@@ -2332,6 +2332,9 @@ const CHECKS = [
       // its place, 300 ms). Recorded: the screen was a quarter of the way off at the tap and gone in one step.
       cases.push({ back: "system", wait: 20, to: "g_browse", hold: 60, direct: true }, { back: "system", wait: 50, to: "g_app", hold: 60, direct: true }, { back: "system", wait: 150, to: "g_browse", hold: 60, direct: true },
         { back: "system", wait: 60, to: "g_browse", hold: 260, direct: true }); // a slow tap: the slide is over while the finger is still down
+      // Second phone run: the click came 30 to 45 ms after the press, before the hurried slide had shown: the
+      // old screen was 40% away (Back key) or 70% (swipe) and gone in one step.
+      cases.push({ back: "system", wait: 20, to: "g_browse", hold: 30, direct: true }, { back: "system", wait: 20, to: "g_app", hold: 35, direct: true }, { back: "swipe", wait: 20, to: "g_browse", hold: 30, direct: true }, { back: "swipe", wait: 50, to: "g_app", hold: 40, direct: true }, { back: "system", wait: 0, to: "g_browse", direct: true });
       // Back while the screen is still growing out of its card, then the next card at once
       cases.push({ back: "arrow", wait: 80, to: "g_browse", early: 90 }, { back: "swipe", wait: 80, to: "g_browse", early: 90 }, { back: "key", wait: 0, to: "g_app", early: 150 });
       // a mouse (the App view in a browser): the press and the release can land on different parts of a moving menu
@@ -2375,7 +2378,7 @@ const CHECKS = [
         else if (!r.first || Math.max(...r.first.map((v, j) => Math.abs(v - rest[c.to][j]))) > 4) bad.push(`${tag}: the screen grew from ${r.first ? Math.round(Math.max(...r.first.map((v, j) => Math.abs(v - rest[c.to][j])))) + "px beside" : "somewhere other than"} its card`);
         if (r.kept === false) bad.push(`${tag}: the menu was built again on the tap that left it`);
         if (r.bar > .2) bad.push(`${tag}: the top bar's new buttons stood at full strength (${r.bar.toFixed(2)}) while the screen was still unseen`);
-        if (c.direct && c.back === "system" && r.gone < .85) bad.push(`${tag}: the old screen was only ${Math.round(r.gone * 100)}% away when it was cut`);
+        if (c.direct && r.gone < .85) bad.push(`${tag}: the old screen was only ${Math.round(r.gone * 100)}% away when it was cut`);
         if (c.direct && fr.some(x => x.page)) bad.push(`${tag}: the plain menu page was drawn for ${fr.filter(x => x.page).length} frame(s) between the sliding screen and the growing one`);
         const flash = fr.find(x => !x.grow && !x.menu && x.pk > .02);
         if (flash) bad.push(`${tag}: the main menu showed over the new screen (opacity ${flash.pk.toFixed(2)})`);

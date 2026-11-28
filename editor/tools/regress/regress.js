@@ -2388,6 +2388,44 @@ const CHECKS = [
     },
   },
   {
+    name: "menu-glass-is-complete-before-a-card-opens-after-a-back-swipe",
+    report: "Nov 28 (phone recordings): after a Back swipe and a quick tap on a card, the menu's UI design toggle was drawn without its words and thumb for one frame of the growth",
+    async run() {
+      const { p, ctx } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); }); await sleep(1200);
+      await p.evaluate(() => { if ($("phone").dataset.gt !== "2") { glassForced = 2; glassTierApply(); } lastTab.g_app = "misc"; if (!pickerOpen) setPicker(true); }); await sleep(900);
+      ok(await p.evaluate(() => $("phone").dataset.gt === "2" && /lens/.test(document.querySelector("#picker .uirow .seg3-th").style.backdropFilter)), "Full glass could not be switched on for this check (the toggle's thumb wears no lens on the open menu)");
+      const xy = g => p.evaluate(g => { const r = document.querySelector(`#pickGrid [data-group="${g}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, g);
+      const app = await xy("g_app"), browse = await xy("g_browse");
+      // from either edge: under the swipe the menu starts 30% to the side, so a thumb near that edge was
+      // off the screen when the glass was dealt (the recordings swiped from the right, UI design on Glass)
+      for (const [wait, edge] of [[1500, 1], [300, 1], [1500, 0], [300, 0]]) { // the menu drawn again while hidden (900 ms after its card was tapped), and not yet
+        await p.touchscreen.tap(...app); await sleep(wait);
+        await p.evaluate(() => {
+          const out = window.__lens = { fr: [], tap: -1 }, t0 = performance.now(), root = document.documentElement;
+          const f = () => { if (window.__lens !== out || performance.now() - t0 > 2200) return;
+            const segs = [...document.querySelectorAll("#picker .seg3")];
+            out.fr.push({ lens: segs.map(s => s.querySelector(".seg3-th").style.backdropFilter).join(" | "), th: segs.every(s => s.classList.contains("th")), peek: root.classList.contains("peekback"), grow: root.classList.contains("cardgrow") }); requestAnimationFrame(f); };
+          requestAnimationFrame(f);
+        });
+        await p.evaluate(e => morpheBackStart(e, e ? innerWidth : 0), edge); for (let i = 1; i <= 8; i++) { await p.evaluate(([e, i]) => morpheBackProgress(i / 12, e ? innerWidth - i * 30 : i * 30), [edge, i]); await sleep(30); }
+        await p.evaluate(() => morpheBack()); await sleep(50);
+        await p.evaluate(() => { window.__lens.tap = window.__lens.fr.length; });
+        await p.touchscreen.tap(...browse); await sleep(900);
+        const r = await p.evaluate(() => ({ ...window.__lens, group: groupOf(section).id }));
+        const tag = `swipe from the ${edge ? "right" : "left"}, card opened ${wait} ms before`, swipe = r.fr.slice(0, r.tap).filter(x => x.peek), grow = r.fr.slice(r.tap).filter(x => x.grow);
+        ok(r.group === "g_browse", `${tag}: the tap opened ${r.group}`);
+        ok(swipe.length > 4 && grow.length > 4, `${tag}: the swipe (${swipe.length} frames) or the growth (${grow.length}) was not seen`);
+        const bare = x => !x.th || x.lens.split(" | ").some(v => !/lens/.test(v)), late = swipe.filter(bare).length;
+        ok(!late, `${tag}: under the swipe a three-way toggle of the menu had no ${swipe.some(x => !x.th) ? "thumb" : "lens on its thumb"} for ${late} of ${swipe.length} frames (it arrives when a card is tapped, in the growth's first frames)`);
+        const last = swipe[swipe.length - 1], turn = grow.findIndex(x => x.lens !== last.lens || x.th !== last.th);
+        ok(turn < 0, `${tag}: the toggles' glass changed in frame ${turn + 1} of the growth ("${last.lens}" to "${turn >= 0 ? grow[turn].lens : ""}")`);
+        await p.evaluate(() => { setPicker(true); }); await sleep(900);
+      }
+      await ctx.close();
+    },
+  },
+  {
     name: "gesture-hint-not-stuck",
     report: "Nov 25 (12:49): the 'Pull up for precise seeking' pill stayed on screen in Slide to seek, Precise seeking gesture and others",
     async run() {

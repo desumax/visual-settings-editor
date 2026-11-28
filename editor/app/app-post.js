@@ -428,7 +428,14 @@ if (INAPP) {
     if (pickDirty) paintPicker(); // (left undrawn when its last card was tapped, list.js renderBar)
     pk.classList.add("open"); // the menu, drawn behind the screen
     document.documentElement.classList.add("peekback");
-    ed.style.transition = pk.style.transition = "none"; peekDraw(0);
+    // The menu is complete from the swipe's first frame: its three-way toggles get their thumbs (they can
+    // be measured now) and the glass its lenses, worked out where the menu rests, before it is put beside
+    // the screen. Under the swipe it starts 30% to one side, so a thumb near that edge counted as off the
+    // screen and got its lens only when the menu took over: in the very frames a tapped card began to grow,
+    // and on the phone the UI design toggle was drawn without its words and thumb for one of them.
+    ed.style.transition = pk.style.transition = "none"; pk.style.transform = "none";
+    placeSeg3(); liquidSync(0, true);
+    peekDraw(0);
   };
   window.morpheBackProgress = (p, x) => { if (lp) lpDraw(leaveAt(p, x)); else if (peek && !peek.timer && !peek.leaving) peekDraw(peekAt(p, x)); };
   window.morpheBackCancel = () => {

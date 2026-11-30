@@ -88,9 +88,18 @@ async function openPage(browser, url, seed) {
   // The wall clock is frozen too: the status bar shows the time of day, and a few waits measure Date.now()
   // differences, which would otherwise follow the real clock while timers follow the virtual one. Date
   // starts at a fixed moment and moves with performance.now(), the page's own (virtual) clock.
+  // performance.now() and event time stamps are rounded to whole milliseconds: Chromium blurs them by up
+  // to 0.1 ms with a random jitter (a timing-attack guard), so the same virtual moment read slightly
+  // differently on every run, and anything computed from it (the Niconico comments' start offsets) did too.
+  // The tool only ever moves the clock in whole milliseconds, so rounding gives back the exact value.
+  await page.addInitScript(() => {
+    const pn = performance.now.bind(performance); performance.now = () => Math.round(pn());
+    const ts = Object.getOwnPropertyDescriptor(Event.prototype, "timeStamp");
+    if (ts && ts.get) Object.defineProperty(Event.prototype, "timeStamp", { configurable: true, get() { return Math.round(ts.get.call(this)); } });
+  });
   await page.addInitScript(() => {
     const Real = Date, T0 = Real.UTC(2026, 10, 30, 8, 41, 0);
-    const now = () => T0 + Math.floor(performance.now());
+    const now = () => T0 + performance.now();
     function D(...a) { if (!new.target) return new Real(now()).toString(); return a.length ? new Real(...a) : new Real(now()); }
     D.prototype = Real.prototype; D.now = now; D.UTC = Real.UTC; D.parse = Real.parse;
     window.Date = D;
@@ -135,7 +144,16 @@ async function openPage(browser, url, seed) {
 const results = {}, problems = [];
 let BROWSER = "", SEQ = 0; // seq: the order captures were taken in (for finding where two runs part)
 async function shoot(P, name, settle = 50) {
-  const png = await P.step(settle, true);
+  // The picture is taken with the running animations held still for its last 3 ms. Moving text (the
+  // Niconico comments) was drawn a fraction of a pixel apart from run to run although the page reported
+  // the same markup and animation times to a ten-thousandth of a millisecond; holding still before the
+  // picture made that rarer (19 of 57 to 14 of 57 cards) but not gone. recheck.js treats such cards by
+  // markup and animations only (see there).
+  await P.step(settle - 3);
+  await P.page.evaluate(() => { window.__equivHeld = document.getAnimations().filter(a => a.playState === "running" && !a.pending); window.__equivHeld.forEach(a => a.pause()); });
+  await P.step(1); await P.step(1);
+  const png = await P.step(1, true);
+  await P.page.evaluate(() => { (window.__equivHeld || []).forEach(a => a.play()); window.__equivHeld = null; });
   const sig = await P.page.evaluate(pageSig);
   results[name] = { seq: ++SEQ, png: png ? crypto.createHash("sha256").update(png).digest("hex").slice(0, 32) : "none", dom: sig.dom, anim: sig.anim };
   if (PNG && png) { const f = path.join(OUT, "png", name.replace(/[^\w.-]+/g, "_") + ".png"); fs.writeFileSync(f, png); }

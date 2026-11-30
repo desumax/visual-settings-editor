@@ -84,7 +84,7 @@ Promise.all(Array.from({ length: JOBS }, work)).then(() => {
   const S = { before1: caps("before1"), before2: caps("before2"), after1: caps("after1"), after2: caps("after2") };
   const png = (side, k) => { const dir = path.join(tmp, side), [size, ...name] = k.split(" "), f = name.join(" ").replace(/[^\w.-]+/g, "_") + ".png";
     for (const d of fs.readdirSync(dir)) { const p = path.join(dir, d, "png", f); if (fs.existsSync(p) && Object.values(load(path.join(dir, d))).some(c => c.size === size)) return p; } return null; };
-  const real = [], noisy = [];
+  const real = [], noisy = [], unsteady = [];
   for (const k of diffs) {
     const verdicts = [1, 2].map(n => {
       const x = S["before" + n][k], y = S["after" + n][k];
@@ -95,9 +95,15 @@ Promise.all(Array.from({ length: JOBS }, work)).then(() => {
       const d = pixelDiff(png("before" + n, k), png("after" + n, k));
       return noise(d) ? { real: false, why: `raster noise (${(d.share * 100).toFixed(3)}% of pixels, up to ${d.max} levels)` } : { real: true, why: `pixels (${(d.share * 100).toFixed(2)}%, up to ${d.max} levels)` };
     });
+    // A picture that differs between two re-draws of the same code, beyond raster noise, cannot tell a change
+    // (moving text lands a fraction of a pixel apart from run to run): such a capture is decided by its
+    // markup and animations alone, and listed as unsteady.
+    const steady = side => { const p1 = png(side + "1", k), p2 = png(side + "2", k); return !p1 || !p2 || S[side + "1"][k]?.png === S[side + "2"][k]?.png || noise(pixelDiff(p1, p2)); };
+    if (verdicts.every(v => v.real) && verdicts.every(v => v.why.startsWith("pixels")) && !(steady("before") && steady("after"))) { unsteady.push(`${k}: ${verdicts[0].why}, but the same code also differs between re-draws`); continue; }
     if (verdicts.every(v => v.real)) real.push(`${k}: ${verdicts[0].why}`); else noisy.push(`${k}: ${verdicts.map(v => v.why || "same").join(" / ")}`);
   }
   console.log(`\nREAL (${real.length}):`); real.forEach(x => console.log("  " + x));
+  console.log(`\nunsteady pictures, same markup and animations (${unsteady.length}):`); unsteady.slice(0, 40).forEach(x => console.log("  " + x));
   console.log(`\nnoise, not repeated on a re-draw (${noisy.length}):`); noisy.slice(0, 80).forEach(x => console.log("  " + x));
   fs.rmSync(tmp, { recursive: true, force: true });
   process.exit(real.length ? 1 : 0);

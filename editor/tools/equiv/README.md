@@ -37,6 +37,9 @@ setting key, for example `--grep m3/fullscreen/morphe_swipe`).
   begin-frame control (as in animcheck): timers, `performance.now()`, frames and CSS or scripted
   animations all move only when the tool advances them. The page's start is checked at fixed moments
   of virtual time, never "when loading finished" on the real clock.
+- **Whole-millisecond page clock.** `performance.now()` and event time stamps are rounded to whole
+  milliseconds: Chromium blurs them by up to 0.1 ms at random (a timing-attack guard), which made the
+  Niconico comments start at slightly different offsets on every run.
 - **Frozen wall clock and zone.** `Date` starts at a fixed moment (Nov 30 2026, 9:41 in Zurich) and
   moves with `performance.now()`; the time zone and language are fixed.
 - **Fresh page per story, own browser per screens, cards or tutorial run,** so what one capture
@@ -49,6 +52,19 @@ Measured on the cloud container (4 cores): three runs of 320 story captures with
 cores matched each other and a one-at-a-time run, except one markup hash in one run that did not come
 back in five later runs. So a difference counts only if it **comes back on a re-capture** of that item
 on both commits (`--grep <its name>`); one that does not is noise, and it is listed in the step's report.
+
+## Re-checking differences
+
+`recheck.js <before> <after> --before-web <dir>` draws every differing capture again, twice on each
+commit, and sorts each one into:
+- **REAL**: the difference comes back in both re-draws (markup, animations, or pixels beyond raster noise).
+- **unsteady**: only the pixels differ, and the same code's own two re-draws differ too (moving text can
+  land a fraction of a pixel apart from run to run). Markup and animations decide these.
+- **noise**: the difference does not come back.
+
+Raster noise is at most 8 colour levels on at most 0.5% of the pixels. A change to a style sheet alone
+shows up in the pixels (and usually in the markup, through sizes written into it); one smaller than
+raster noise, or on an unsteady picture only, would be missed.
 
 ## Rules
 

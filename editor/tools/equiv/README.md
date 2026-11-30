@@ -65,6 +65,20 @@ picture alone, would be missed.
 `recheck.js` (re-draws each differing capture twice on each commit) is only needed now for a markup or
 animation difference that might not repeat.
 
+## Unstable captures
+
+Some captures still depend on the machine's timing (Nov 30 on the PC: 495 of 21,476, in cards, stories,
+the tutorial and the web preview's screens). Capture the baseline twice from the same code and save
+the differences as the unstable list; later comparisons list differences on those captures apart and do not
+fail on them:
+
+```sh
+node tools/equiv/compare.js /tmp/eq-before /tmp/eq-before2 --save-unstable /tmp/unstable.txt
+node tools/equiv/compare.js /tmp/eq-before /tmp/eq-after --unstable /tmp/unstable.txt
+```
+
+The list is a property of the machine and the baseline, so it stays next to the baseline, not in the repo.
+
 ## Rules
 
 - Compare only captures from the same kind of machine and the same Playwright (1.63.0); `compare.js`

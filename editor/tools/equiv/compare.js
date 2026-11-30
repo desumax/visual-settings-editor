@@ -7,8 +7,14 @@
 // (anim) differ, or when it exists on one side only. Page errors on the after side are listed too.
 "use strict";
 const fs = require("fs"), path = require("path"), { smallDiff, TOL } = require("./png.js");
-const [A, B] = process.argv.slice(2);
-if (!A || !B) { console.error("usage: compare.js <before dir> <after dir>"); process.exit(2); }
+// --save-unstable <file>: on two captures of the SAME code, write every differing capture to <file>.
+// --unstable <file>: such a list (several can be joined); differences on those captures are listed apart and
+// do not fail the comparison. They are captures whose timing still depends on the machine (measured Nov 30
+// on the PC: 495 of 21,476, in cards, stories, the tutorial and the web preview's screens).
+const opt = n => { const i = process.argv.indexOf("--" + n); return i < 0 ? null : process.argv[i + 1]; };
+const [A, B] = process.argv.slice(2).filter((x, i, all) => !x.startsWith("--") && !(all[i - 1] || "").startsWith("--"));
+if (!A || !B) { console.error("usage: compare.js <before dir> <after dir> [--unstable <file>] [--save-unstable <file>]"); process.exit(2); }
+const UNSTABLE = new Set(opt("unstable") ? fs.readFileSync(opt("unstable"), "utf8").split("\n").map(x => x.trim()).filter(Boolean) : []);
 const load = dir => {
   const caps = {}, problems = [], machines = new Set();
   for (const f of fs.readdirSync(dir).filter(f => /^captures-.*\.json$/.test(f))) {
@@ -37,9 +43,12 @@ for (const k of Object.keys(a.caps)) {
   }
 }
 for (const k of Object.keys(b.caps)) if (!(k in a.caps)) diff.onlyAfter.push(k);
-const n = Object.keys(a.caps).length, bad = new Set([...diff.png.map(x => x.split(" (")[0]), ...diff.dom, ...diff.anim, ...diff.onlyBefore, ...diff.onlyAfter]);
+const n = Object.keys(a.caps).length, all = new Set([...diff.png.map(x => x.split(" (")[0]), ...diff.dom, ...diff.anim, ...diff.onlyBefore, ...diff.onlyAfter]);
+if (opt("save-unstable")) { fs.writeFileSync(opt("save-unstable"), [...new Set([...UNSTABLE, ...all])].sort().join("\n") + "\n"); console.log(`unstable list: ${all.size} captures written to ${opt("save-unstable")}`); }
+const known = [...all].filter(k => UNSTABLE.has(k)), bad = new Set([...all].filter(k => !UNSTABLE.has(k)));
+for (const kind in diff) diff[kind] = diff[kind].filter(x => !UNSTABLE.has(x.split(" (")[0]));
 const newProblems = b.problems.filter(p => !a.problems.includes(p));
-console.log(`${n} captures before, ${Object.keys(b.caps).length} after: ${bad.size} differ (pixels ${diff.png.length}, markup ${diff.dom.length}, animations ${diff.anim.length}, only before ${diff.onlyBefore.length}, only after ${diff.onlyAfter.length}); ${newProblems.length} new page errors; ${within} pictures not byte-identical but within tolerance (up to ${worst} levels)`);
+console.log(`${n} captures before, ${Object.keys(b.caps).length} after: ${bad.size} differ (pixels ${diff.png.length}, markup ${diff.dom.length}, animations ${diff.anim.length}, only before ${diff.onlyBefore.length}, only after ${diff.onlyAfter.length}); ${newProblems.length} new page errors; ${within} pictures not byte-identical but within tolerance (up to ${worst} levels)${UNSTABLE.size ? `; ${known.length} more on the unstable list, not counted` : ""}`);
 for (const [kind, ks] of Object.entries(diff)) if (ks.length) { console.log(`\n${kind} (${ks.length}):`); for (const k of ks.slice(0, 60)) console.log("  " + k); if (ks.length > 60) console.log(`  ... ${ks.length - 60} more`); }
 if (newProblems.length) { console.log(`\nnew page errors (${newProblems.length}):`); for (const p of newProblems.slice(0, 40)) console.log("  " + p); }
 process.exit(bad.size || newProblems.length ? 1 : 0);

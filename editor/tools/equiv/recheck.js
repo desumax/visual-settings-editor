@@ -56,7 +56,8 @@ function pixelDiff(f1, f2) {
 const noise = d => d.max <= 8 && d.share <= 0.005;
 
 // ---- which captures differ, and how to draw each one again -------------------------------------------
-const load = dir => { const c = {}; for (const f of fs.readdirSync(dir).filter(f => /^captures-.*\.json$/.test(f))) { const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); for (const k in j.captures) c[k] = { ...j.captures[k], size: j.size }; } return c; };
+// keys are "<size> <name>": a folder can hold both phone sizes, and capture names do not carry the size
+const load = dir => { const c = {}; for (const f of fs.readdirSync(dir).filter(f => /^captures-.*\.json$/.test(f))) { const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); for (const k in j.captures) c[`${j.size} ${k}`] = { ...j.captures[k], size: j.size, name: k }; } return c; };
 const a = load(A), b = load(B);
 const diffs = Object.keys(a).filter(k => b[k] && ["png", "dom", "anim"].some(f => a[k][f] !== b[k][f]));
 // name -> one capture run that draws it: [target, part, grep, size]
@@ -67,7 +68,7 @@ const runFor = (k, size) => {
   if (part === "screens") return [target, "screens", `screens/${rest[0]}`, size];
   return [target, "screens", `tutorial/${rest[0]}`, size]; // tutorial pages run with the screens part
 };
-const runs = new Map(); for (const k of diffs) { const r = runFor(k, a[k].size); runs.set(r.join("|"), r); }
+const runs = new Map(); for (const k of diffs) { const r = runFor(a[k].name, a[k].size); runs.set(r.join("|"), r); }
 console.log(`${diffs.length} differing captures, ${runs.size} re-draws per pass (2 passes on each commit)`);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "recheck-"));
 const jobs = [];
@@ -79,7 +80,8 @@ Promise.all(Array.from({ length: JOBS }, work)).then(() => {
   // each re-draw wrote its own folder (several run at once): gather them per side and pass
   const caps = side => { const c = {}, dir = path.join(tmp, side); for (const d of fs.readdirSync(dir)) Object.assign(c, load(path.join(dir, d))); return c; };
   const S = { before1: caps("before1"), before2: caps("before2"), after1: caps("after1"), after2: caps("after2") };
-  const png = (side, k) => { const dir = path.join(tmp, side), f = k.replace(/[^\w.-]+/g, "_") + ".png"; for (const d of fs.readdirSync(dir)) { const p = path.join(dir, d, "png", f); if (fs.existsSync(p)) return p; } return null; };
+  const png = (side, k) => { const dir = path.join(tmp, side), [size, ...name] = k.split(" "), f = name.join(" ").replace(/[^\w.-]+/g, "_") + ".png";
+    for (const d of fs.readdirSync(dir)) { const p = path.join(dir, d, "png", f); if (fs.existsSync(p) && Object.values(load(path.join(dir, d))).some(c => c.size === size)) return p; } return null; };
   const real = [], noisy = [];
   for (const k of diffs) {
     const verdicts = [1, 2].map(n => {

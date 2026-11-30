@@ -13,7 +13,9 @@ const load = dir => {
   const caps = {}, problems = [], machines = new Set();
   for (const f of fs.readdirSync(dir).filter(f => /^captures-.*\.json$/.test(f))) {
     const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
-    Object.assign(caps, j.captures); problems.push(...j.problems); machines.add(`${j.machine || "?"} / playwright ${j.playwright || "?"}`);
+    // a folder can hold both phone sizes, and capture names do not carry the size
+    for (const k in j.captures) caps[`${j.size} ${k}`] = j.captures[k];
+    problems.push(...j.problems); machines.add(`${j.machine || "?"} / playwright ${j.playwright || "?"}`);
   }
   return { caps, problems, machines };
 };

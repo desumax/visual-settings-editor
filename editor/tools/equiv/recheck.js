@@ -7,8 +7,9 @@
 // It takes the same captures compare.js counts: markup or animations different, or the small pictures
 // beyond the tolerance (png.js), and not on the --unstable list. Each is drawn again, twice on each commit.
 // A difference is REAL when it comes back in both re-draws; otherwise it is noise (the capture's timing
-// still depends on the machine). A picture-only difference is also not real when the same commit's own two
-// re-draws differ beyond the tolerance (listed as unsteady). Exits 1 when any difference is real.
+// still depends on the machine). It is not real either when a commit's own two re-draws differ from each
+// other (listed as unsteady): a real change repeats on each side and differs only between them.
+// Exits 1 when any difference is real.
 // Use it after compare.js on a refactor step: what is left after it is the step's real change.
 "use strict";
 const fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), zlib = require("zlib");
@@ -45,22 +46,25 @@ const runFor = (k, size) => {
 // one capture run per target, part and size, asking for all its items at once (--grep a|b|c)
 const runs = new Map(); for (const k of diffs) { const [t, p, g, z] = runFor(a[k].name, a[k].size), key = [t, p, z].join(" "); const r = runs.get(key) || [t, p, new Set(), z]; r[2].add(g); runs.set(key, r); }
 for (const r of runs.values()) r[2] = [...r[2]].join("|");
-console.log(`${diffs.length} differing captures, ${runs.size} capture runs per pass (2 passes on each commit)`);
+// --passes N re-draws of each side (default 3): a capture whose timing depends on the machine passes as
+// REAL only if it differs between the commits in every pass and never between its own re-draws
+const PASSES = Array.from({ length: Number(arg("passes", 3)) }, (_, i) => i + 1);
+console.log(`${diffs.length} differing captures, ${runs.size} capture runs per pass (${PASSES.length} passes on each commit)`);
 if (!diffs.length) { console.log("nothing to re-check"); process.exit(0); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "recheck-"));
 const jobs = [];
-for (const [key, [target, part, grep, size]] of runs) for (const side of ["before", "after"]) for (const pass of [1, 2])
+for (const [key, [target, part, grep, size]] of runs) for (const side of ["before", "after"]) for (const pass of PASSES)
   jobs.push({ out: path.join(tmp, `${side}${pass}`, String(jobs.length)), args: [side === "before" && BEFORE_ROOT ? path.join(BEFORE_ROOT, "tools", "equiv", "capture.js") : path.join(HERE, "capture.js"), "--target", target, "--part", part, "--grep", grep, "--size", size, "--jobs", String(Math.max(1, Math.floor(JOBS / 4))), ...(side === "before" && BEFORE_ROOT ? [] : ["--web", side === "before" ? BEFORE_WEB : AFTER_WEB])] });
 let i = 0;
 const work = async () => { for (let j; (j = jobs[i++]);) await new Promise(res => cp.execFile(process.execPath, [...j.args, "--out", j.out], { maxBuffer: 1 << 26 }, () => res())); };
 Promise.all(Array.from({ length: JOBS }, work)).then(() => {
   // each re-draw wrote its own folder (several run at once): gather them per side and pass
   const caps = side => { const c = {}, dir = path.join(tmp, side); for (const d of fs.readdirSync(dir)) Object.assign(c, load(path.join(dir, d))); return c; };
-  const S = { before1: caps("before1"), before2: caps("before2"), after1: caps("after1"), after2: caps("after2") };
+  const S = {}; for (const side of ["before", "after"]) for (const n of PASSES) S[side + n] = caps(side + n);
   const png = (side, k) => { const dir = path.join(tmp, side), f = k.replace(/[^\w.-]+/g, "_") + ".bin"; for (const d of fs.readdirSync(dir)) { const p = path.join(dir, d, "small", f); if (fs.existsSync(p)) return p; } return null; };
   const real = [], noisy = [], unsteady = [];
   for (const k of diffs) {
-    const verdicts = [1, 2].map(n => {
+    const verdicts = PASSES.map(n => {
       const x = S["before" + n][k], y = S["after" + n][k];
       if (!x || !y) return { real: true, why: "not drawn again" };
       if (x.dom !== y.dom) return { real: true, why: "markup" };
@@ -69,15 +73,16 @@ Promise.all(Array.from({ length: JOBS }, work)).then(() => {
       const d = pixelDiff(png("before" + n, k), png("after" + n, k));
       return noise(d) ? { real: false, why: `within tolerance (up to ${d.max} levels)` } : { real: true, why: `pixels (${d.over} blocks over ${TOL} levels, up to ${d.max})` };
     });
-    // A picture that differs between two re-draws of the same code, beyond raster noise, cannot tell a change
-    // (moving text lands a fraction of a pixel apart from run to run): such a capture is decided by its
-    // markup and animations alone, and listed as unsteady.
-    const steady = side => { const p1 = png(side + "1", k), p2 = png(side + "2", k); return !p1 || !p2 || S[side + "1"][k]?.png === S[side + "2"][k]?.png || noise(pixelDiff(p1, p2)); };
-    if (verdicts.every(v => v.real) && verdicts.every(v => v.why.startsWith("pixels")) && !(steady("before") && steady("after"))) { unsteady.push(`${k}: ${verdicts[0].why}, but the same code also differs between re-draws`); continue; }
+    // A capture whose own commit draws it differently twice (markup, animations or picture beyond the
+    // tolerance) cannot show a change: its timing still depends on the machine. Nov 30: the swipe stories
+    // differed in 13 to 16% of same-code runs, so both re-draws sometimes differed by chance.
+    const same = (side, m, n) => { const x = S[side + m][k], y = S[side + n][k]; if (!x || !y) return true; if (x.dom !== y.dom || x.anim !== y.anim) return false; if (x.png === y.png) return true; const p1 = png(side + m, k), p2 = png(side + n, k); return !p1 || !p2 || noise(pixelDiff(p1, p2)); };
+    const steady = side => PASSES.slice(1).every(n => same(side, 1, n));
+    if (verdicts.every(v => v.real) && !(steady("before") && steady("after"))) { unsteady.push(`${k}: ${verdicts[0].why}, but the same commit also differs between its own re-draws`); continue; }
     if (verdicts.every(v => v.real)) real.push(`${k}: ${verdicts[0].why}`); else noisy.push(`${k}: ${verdicts.map(v => v.why || "same").join(" / ")}`);
   }
   console.log(`\nREAL (${real.length}):`); real.forEach(x => console.log("  " + x));
-  console.log(`\nunsteady pictures, same markup and animations (${unsteady.length}):`); unsteady.slice(0, 40).forEach(x => console.log("  " + x));
+  console.log(`\nunsteady: the same commit differs between its own re-draws (${unsteady.length}):`); unsteady.slice(0, 40).forEach(x => console.log("  " + x));
   console.log(`\nnoise, not repeated on a re-draw (${noisy.length}):`); noisy.slice(0, 80).forEach(x => console.log("  " + x));
   fs.rmSync(tmp, { recursive: true, force: true });
   process.exit(real.length ? 1 : 0);

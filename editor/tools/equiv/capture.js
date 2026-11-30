@@ -105,6 +105,10 @@ async function openPage(browser, url, seed) {
   // The tool only ever moves the clock in whole milliseconds, so rounding gives back the exact value.
   await page.addInitScript(() => {
     const pn = performance.now.bind(performance); performance.now = () => Math.round(pn());
+    // requestAnimationFrame callbacks get the page clock too: their own time stamp is the frame time the
+    // tool hands Chromium, whose offset from performance.now() differs from run to run, so code that mixes
+    // the two (the swipe HUD's progress) landed a little differently on every run.
+    const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(() => cb(performance.now()));
     const ts = Object.getOwnPropertyDescriptor(Event.prototype, "timeStamp");
     if (ts && ts.get) Object.defineProperty(Event.prototype, "timeStamp", { configurable: true, get() { return Math.round(ts.get.call(this)); } });
   });

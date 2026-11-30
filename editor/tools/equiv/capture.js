@@ -144,14 +144,15 @@ async function openPage(browser, url, seed) {
 const results = {}, problems = [];
 let BROWSER = "", SEQ = 0; // seq: the order captures were taken in (for finding where two runs part)
 async function shoot(P, name, settle = 50) {
-  // The picture is taken with the running animations held still for its last 3 ms. Moving text (the
+  // The picture is taken with the running animations held still for its last 3 ms (1 ms for stories). Moving text (the
   // Niconico comments) was drawn a fraction of a pixel apart from run to run although the page reported
   // the same markup and animation times to a ten-thousandth of a millisecond; holding still before the
   // picture made that rarer (19 of 57 to 14 of 57 cards) but not gone. recheck.js treats such cards by
   // markup and animations only (see there).
-  await P.step(settle - 3);
+  const hold = Math.min(3, settle); // stories shoot 1 ms after their moment
+  if (settle > hold) await P.step(settle - hold);
   await P.page.evaluate(() => { window.__equivHeld = document.getAnimations().filter(a => a.playState === "running" && !a.pending); window.__equivHeld.forEach(a => a.pause()); });
-  await P.step(1); await P.step(1);
+  for (let i = 1; i < hold; i++) await P.step(1);
   const png = await P.step(1, true);
   await P.page.evaluate(() => { (window.__equivHeld || []).forEach(a => a.play()); window.__equivHeld = null; });
   const sig = await P.page.evaluate(pageSig);

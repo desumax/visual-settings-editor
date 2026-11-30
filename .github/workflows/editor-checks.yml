@@ -40,9 +40,10 @@ jobs:
           python-version: "3.12"
 
       # in a folder of its own, so the release tooling's packages are not installed
+      # (and Roboto, the phone's font, which the checks draw in on every machine: tools/fonts.js)
       - name: Install Playwright and Chromium
         run: |
-          npm install --prefix "$RUNNER_TEMP/pw" --no-package-lock playwright@1.63.0
+          npm install --prefix "$RUNNER_TEMP/pw" --no-package-lock playwright@1.63.0 @fontsource/roboto@5.1.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
           echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
 

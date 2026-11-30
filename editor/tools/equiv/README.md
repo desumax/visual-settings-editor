@@ -23,7 +23,7 @@ preview (`--target app|web|both`):
 | `cards` | every card opened, 400 ms after the tap, in each UI design (Clean list, grouped) |
 | `stories` | every story and demo, for every option animcheck plays, at 0, 100, 250, 500, 1000, 2000, 3500 and 5000 ms after the tap or the pick |
 
-About 10,700 captures for both targets at one size; 15 to 20 minutes on 4 cores.
+About 10,700 captures for both targets at one size. The App view and web preview run side by side, and each design's cards are walked in 4 jobs. A run stops by itself once 20 tasks crash.
 
 Each capture is a fingerprint, not a file: SHA-256 of the screenshot, a hash of the page's markup
 (scripts and styles left out) and a hash of the running animations (keyframes, timing, state, current
@@ -53,18 +53,17 @@ cores matched each other and a one-at-a-time run, except one markup hash in one 
 back in five later runs. So a difference counts only if it **comes back on a re-capture** of that item
 on both commits (`--grep <its name>`); one that does not is noise, and it is listed in the step's report.
 
-## Re-checking differences
+## Tolerance (Max, Nov 30)
 
-`recheck.js <before> <after> --before-web <dir>` draws every differing capture again, twice on each
-commit, and sorts each one into:
-- **REAL**: the difference comes back in both re-draws (markup, animations, or pixels beyond raster noise).
-- **unsteady**: only the pixels differ, and the same code's own two re-draws differ too (moving text can
-  land a fraction of a pixel apart from run to run). Markup and animations decide these.
-- **noise**: the difference does not come back.
+Markup and animations must match exactly. Pictures need not be byte-identical: each capture also keeps a
+small picture (the screenshot averaged over 4x4 blocks, `small/`), and `compare.js` counts a picture as
+different only when a block is more than 24 colour levels apart (png.js). Measured Nov 30: two runs of
+the same code differ by at most 16 (moving Niconico text a fraction of a pixel apart); a 1 px padding
+change differs by 48 on 200 to 350 blocks of every affected card. A change smaller than that, on the
+picture alone, would be missed.
 
-Raster noise is at most 8 colour levels on at most 0.5% of the pixels. A change to a style sheet alone
-shows up in the pixels (and usually in the markup, through sizes written into it); one smaller than
-raster noise, or on an unsteady picture only, would be missed.
+`recheck.js` (re-draws each differing capture twice on each commit) is only needed now for a markup or
+animation difference that might not repeat.
 
 ## Rules
 

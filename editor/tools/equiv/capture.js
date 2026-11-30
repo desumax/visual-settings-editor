@@ -33,6 +33,7 @@ const [SHARD, SHARDS] = String(arg("shard", "1/1")).split("/").map(Number);
 const DUMP = !!arg("dump"), PNG = !!arg("png") || DUMP, GREP = arg("grep") ? String(arg("grep")).split("|") : null, grepOk = n => GREP.some(g => n.includes(g)); // --grep a|b: any of them
 // story and demo frames, in ms after the card is tapped (or the option picked)
 const AT = [0, 100, 250, 500, 1000, 2000, 3500, 5000];
+const { small } = require("./png.js"), CARD_SLICES = 4;
 const THEMES = ["yt", "m3", "glass"], DESIGNS = ["classic", "toggles", "clean"];
 const LSKEY = "morphe-visual-editor-v1";
 
@@ -157,6 +158,8 @@ async function shoot(P, name, settle = 50) {
   await P.page.evaluate(() => { (window.__equivHeld || []).forEach(a => a.play()); window.__equivHeld = null; });
   const sig = await P.page.evaluate(pageSig);
   results[name] = { seq: ++SEQ, png: png ? crypto.createHash("sha256").update(png).digest("hex").slice(0, 32) : "none", dom: sig.dom, anim: sig.anim };
+  // the small picture compare.js checks within a tolerance (png.js)
+  if (png) fs.writeFileSync(path.join(OUT, "small", `${SIZE} ${name}`.replace(/[^\w.-]+/g, "_") + ".bin"), small(png));
   if (PNG && png) { const f = path.join(OUT, "png", name.replace(/[^\w.-]+/g, "_") + ".png"); fs.writeFileSync(f, png); }
   if (DUMP) fs.writeFileSync(path.join(OUT, "png", name.replace(/[^\w.-]+/g, "_") + ".html"), (await P.page.evaluate(() => window.__equivHtml || "")).replace(/></g, ">\n<"));
   if (DUMP) fs.writeFileSync(path.join(OUT, "png", name.replace(/[^\w.-]+/g, "_") + ".anims"), await P.page.evaluate(() => window.__equivAnims || ""));
@@ -180,7 +183,9 @@ function tasksFor(target) {
     for (const th of THEMES) for (const de of DESIGNS) for (const gr of [true, false]) t.push({ kind: "screens", target, th, de, gr, name: `${target}/screens/${th}-${de}-${gr ? "grouped" : "flat"}` });
     for (const th of THEMES) t.push({ kind: "tutorial", target, th, name: `${target}/tutorial/${th}` });
   }
-  if (PART === "all" || PART === "cards") for (const th of THEMES) t.push({ kind: "cards", target, th, name: `${target}/cards/${th}` });
+  // the cards of one design are walked in CARD_SLICES jobs (every 4th screen each), so no single long walk
+  // keeps the run going while the other workers wait
+  if (PART === "all" || PART === "cards") for (const th of THEMES) for (let sl = 0; sl < CARD_SLICES; sl++) t.push({ kind: "cards", target, th, sl, name: `${target}/cards/${th}` });
   if (PART === "all" || PART === "stories") t.push({ kind: "stories", target, name: `${target}/stories` });
   return t;
 }
@@ -221,7 +226,7 @@ async function runPageTask(task, url, browser) {
     const Q = await openPage(browser, url, { save: save(task.th) });
     try {
       await call(Q, go.closeMenu); await Q.run(900, 100);
-      for (const s of await call(Q, go.screens)) {
+      for (const s of (await call(Q, go.screens)).filter((x, i) => i % CARD_SLICES === task.sl)) {
         await call(Q, go.screen, s); await Q.run(1000, 100);
         for (const k of await call(Q, go.keys, s)) {
           if (GREP && !grepOk(`${task.name}/${s}/${k}`)) continue;
@@ -252,9 +257,11 @@ async function runStory(P, task, url) {
 }
 
 (async () => {
-  fs.mkdirSync(OUT, { recursive: true }); if (PNG) fs.mkdirSync(path.join(OUT, "png"), { recursive: true });
+  fs.mkdirSync(path.join(OUT, "small"), { recursive: true }); if (PNG) fs.mkdirSync(path.join(OUT, "png"), { recursive: true });
   const t0 = Date.now();
-  for (const target of TARGETS) {
+  // the App view and the web preview run side by side, each with its share of the workers
+  const perTarget = Math.max(1, Math.ceil(JOBS / TARGETS.length));
+  await Promise.all(TARGETS.map(async target => {
     let dir = WEB;
     if (target === "app") {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), "equiv-app-"));
@@ -273,7 +280,7 @@ async function runStory(P, task, url) {
     }
     if (GREP) tasks = tasks.filter(t => grepOk(t.name) || t.kind === "cards");
     tasks = tasks.filter((t, i) => i % SHARDS === SHARD - 1);
-    const queue = tasks.slice(), n = Math.min(JOBS, Math.max(1, tasks.length));
+    const queue = tasks.slice(), n = Math.min(perTarget, Math.max(1, tasks.length));
     const workers = [first, ...await Promise.all(Array.from({ length: n - 1 }, open))];
     let done = 0;
     await Promise.all(workers.map(async P => {
@@ -281,6 +288,8 @@ async function runStory(P, task, url) {
         try { await runTask(P, task, url); }
         catch (e) {
           problems.push(`${task.name}: CRASH ${String(e.message).split("\n")[0]}`);
+          // a broken tool must not run on for an hour: stop once crashes pile up
+          if (problems.filter(p => p.includes(": CRASH ")).length >= 20) { console.error("stopped: 20 tasks crashed\n  " + problems.slice(-5).join("\n  ")); process.exit(3); }
           try { await P.browser.close(); } catch (x) { /* gone */ }
           Object.assign(P, await open());
         }
@@ -289,7 +298,7 @@ async function runStory(P, task, url) {
     }));
     await Promise.all(workers.map(P => P.browser.close().catch(() => {})));
     srv.close();
-  }
+  }));
   const file = path.join(OUT, `captures-${SIZE}-${TARGETS.join("+")}-${PART}${SHARDS > 1 ? `-shard${SHARD}of${SHARDS}` : ""}.json`);
   const sorted = Object.fromEntries(Object.keys(results).sort().map(k => [k, results[k]]));
   fs.writeFileSync(file, JSON.stringify({ machine: `${os.platform()}-${os.arch()} chromium ${BROWSER}`, playwright: require("playwright/package.json").version, commit: (() => { try { return cp.execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: VE }).toString().trim(); } catch (e) { return ""; } })(), size: SIZE, targets: TARGETS, part: PART, shard: `${SHARD}/${SHARDS}`, problems, captures: sorted }, null, 1));

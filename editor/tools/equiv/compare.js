@@ -6,7 +6,7 @@
 // A capture counts as different when its screenshot (png), its markup (dom) or its running animations
 // (anim) differ, or when it exists on one side only. Page errors on the after side are listed too.
 "use strict";
-const fs = require("fs"), path = require("path");
+const fs = require("fs"), path = require("path"), { smallDiff, TOL } = require("./png.js");
 const [A, B] = process.argv.slice(2);
 if (!A || !B) { console.error("usage: compare.js <before dir> <after dir>"); process.exit(2); }
 const load = dir => {
@@ -23,14 +23,23 @@ const a = load(A), b = load(B);
 // pixels are only comparable from the same browser build on the same kind of machine (fonts and rasterizing differ)
 if ([...a.machines].join() !== [...b.machines].join()) console.log(`WARNING: captured on different machines (${[...a.machines].join(", ")} vs ${[...b.machines].join(", ")}): pixel differences may come from the machine, not the code`);
 const diff = { png: [], dom: [], anim: [], onlyBefore: [], onlyAfter: [] };
+// Pictures are compared within a tolerance: a screenshot that is not byte-identical still matches when its
+// small picture (4x4 blocks, png.js) has no block more than TOL levels apart. Markup and animations must
+// match exactly.
+const smallOf = (dir, k) => { const f = path.join(dir, "small", k.replace(/[^\w.-]+/g, "_") + ".bin"); return fs.existsSync(f) ? fs.readFileSync(f) : null; };
+let within = 0, worst = 0;
 for (const k of Object.keys(a.caps)) {
   if (!(k in b.caps)) { diff.onlyBefore.push(k); continue; }
-  for (const f of ["png", "dom", "anim"]) if (a.caps[k][f] !== b.caps[k][f]) diff[f].push(k);
+  for (const f of ["dom", "anim"]) if (a.caps[k][f] !== b.caps[k][f]) diff[f].push(k);
+  if (a.caps[k].png !== b.caps[k].png) {
+    const x = smallOf(A, k), y = smallOf(B, k), d = x && y ? smallDiff(x, y) : null;
+    if (d && !d.over) { within++; worst = Math.max(worst, d.max); } else diff.png.push(d ? `${k} (${d.over} blocks over ${TOL} levels, up to ${d.max})` : `${k} (no small picture)`);
+  }
 }
 for (const k of Object.keys(b.caps)) if (!(k in a.caps)) diff.onlyAfter.push(k);
-const n = Object.keys(a.caps).length, bad = new Set([...diff.png, ...diff.dom, ...diff.anim, ...diff.onlyBefore, ...diff.onlyAfter]);
+const n = Object.keys(a.caps).length, bad = new Set([...diff.png.map(x => x.split(" (")[0]), ...diff.dom, ...diff.anim, ...diff.onlyBefore, ...diff.onlyAfter]);
 const newProblems = b.problems.filter(p => !a.problems.includes(p));
-console.log(`${n} captures before, ${Object.keys(b.caps).length} after: ${bad.size} differ (pixels ${diff.png.length}, markup ${diff.dom.length}, animations ${diff.anim.length}, only before ${diff.onlyBefore.length}, only after ${diff.onlyAfter.length}); ${newProblems.length} new page errors`);
+console.log(`${n} captures before, ${Object.keys(b.caps).length} after: ${bad.size} differ (pixels ${diff.png.length}, markup ${diff.dom.length}, animations ${diff.anim.length}, only before ${diff.onlyBefore.length}, only after ${diff.onlyAfter.length}); ${newProblems.length} new page errors; ${within} pictures not byte-identical but within tolerance (up to ${worst} levels)`);
 for (const [kind, ks] of Object.entries(diff)) if (ks.length) { console.log(`\n${kind} (${ks.length}):`); for (const k of ks.slice(0, 60)) console.log("  " + k); if (ks.length > 60) console.log(`  ... ${ks.length - 60} more`); }
 if (newProblems.length) { console.log(`\nnew page errors (${newProblems.length}):`); for (const p of newProblems.slice(0, 40)) console.log("  " + p); }
 process.exit(bad.size || newProblems.length ? 1 : 0);

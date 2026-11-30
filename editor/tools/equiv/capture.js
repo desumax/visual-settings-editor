@@ -101,7 +101,10 @@ async function openPage(browser, url, seed) {
   // The page loads on the virtual clock as well, from the first byte: performance.now(), timers and frame
   // times then start from the same point on every run (a page loaded on the real clock starts its virtual
   // time wherever loading happened to end, and loops and timestamps keyed to that shift from run to run).
-  let ticks = 1000000;
+  // Frame times start an hour ahead of the machine's own monotonic clock: an animation whose start time is
+  // taken from the real clock (a race with the compositor) then always lies far in the past and simply
+  // finishes, the same way on every run, instead of sitting at its first frame until frame time catches up.
+  let ticks = hr() + 3600000;
   const frame = (interval, shot) => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: ticks, interval, noDisplayUpdates: !shot, ...(shot ? { screenshot: { format: "png" } } : {}) });
   const grant = ms => new Promise((res, rej) => {
     const to = setTimeout(() => rej(new Error("virtual time stalled")), 20000);
@@ -130,11 +133,11 @@ async function openPage(browser, url, seed) {
 
 // ---- recording ----------------------------------------------------------------------------------------
 const results = {}, problems = [];
-let BROWSER = "";
+let BROWSER = "", SEQ = 0; // seq: the order captures were taken in (for finding where two runs part)
 async function shoot(P, name, settle = 50) {
   const png = await P.step(settle, true);
   const sig = await P.page.evaluate(pageSig);
-  results[name] = { png: png ? crypto.createHash("sha256").update(png).digest("hex").slice(0, 32) : "none", dom: sig.dom, anim: sig.anim };
+  results[name] = { seq: ++SEQ, png: png ? crypto.createHash("sha256").update(png).digest("hex").slice(0, 32) : "none", dom: sig.dom, anim: sig.anim };
   if (PNG && png) { const f = path.join(OUT, "png", name.replace(/[^\w.-]+/g, "_") + ".png"); fs.writeFileSync(f, png); }
   if (DUMP) fs.writeFileSync(path.join(OUT, "png", name.replace(/[^\w.-]+/g, "_") + ".html"), (await P.page.evaluate(() => window.__equivHtml || "")).replace(/></g, ">\n<"));
   if (DUMP) fs.writeFileSync(path.join(OUT, "png", name.replace(/[^\w.-]+/g, "_") + ".anims"), await P.page.evaluate(() => window.__equivAnims || ""));

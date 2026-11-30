@@ -618,6 +618,7 @@ scen("seekbar", "speed_tap_and_hold", (box, v) => {
 const YT_VERSIONS = ["21.45.82", "21.44.528", "21.43.523", "21.30.216", "21.28.208", "21.23.492", "20.51.39", "20.26.46"];
 const YT_EXPERIMENTAL = new Set(["21.45.82", "21.44.528", "21.43.523"]);
 let ytVersion = YT_VERSIONS[0];
+function setYtVersion(v) { return (ytVersion = v); } // set from another file
 const vNum = v => v.split(".").slice(0, 2).map(Number);
 const ytAtLeast = (maj, min) => { const [a, b] = vNum(ytVersion); return a > maj || (a === maj && b >= min); };
 // Everything below is driven by the catalogue, so new version checks in Morphe show up here
@@ -716,7 +717,7 @@ function applyVersion() {
       if (nd !== undefined) STOCK[k] = defaults[k];
     }
   }
-  if (selected && !inVersion(selected)) selected = null;
+  if (selected && !inVersion(selected)) setSelected(null);
 }
 function coerceVal(k, v) { const t = PREF[k].type; return (t === "integer" || t === "long" || t === "float") && v !== "" && v != null ? Number(v) : v; }
 
@@ -1352,7 +1353,7 @@ def("shorts", "vis", "hide_shorts_paused_overlay_buttons hide_shorts_save_sound_
   const base = navBar;
   let measure = null;
   const textW = t => { measure = measure || document.createElement("canvas").getContext("2d"); measure.font = "10px Roboto, sans-serif"; return measure.measureText(t).width; };
-  navBar = function (plain) {
+  setNavBar(function (plain) {
     const html = base(plain);
     if (!V("morphe_navigation_bar_glass") || V("morphe_hide_navigation_bar")) return html;
     const num = (k, d) => { const key = "morphe_navigation_bar_glass_" + k, v = V(key); return PREF[key] ? slid(key) : v === "" || v == null || !isFinite(Number(v)) ? d : Number(v); };
@@ -1381,7 +1382,7 @@ def("shorts", "vis", "hide_shorts_paused_overlay_buttons hide_shorts_save_sound_
     bar.classList.add("glassnav");
     bar.setAttribute("style", `--gr:${r}px;--gbw:${bw}px;width:${shown * bw}px;height:${h}px;border-radius:${r}px;background:linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,0) 55%) rgba(49,49,49,${alpha.toFixed(3)});backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1.5px solid rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.3);border-bottom-color:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 1px 0 0 rgba(255,255,255,.2),inset -1px 0 0 rgba(255,255,255,.2),0 2px 10px rgba(0,0,0,.1)`);
     return bar.outerHTML;
-  };
+  });
 }
 def("nav", "style", "navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing");
 scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {

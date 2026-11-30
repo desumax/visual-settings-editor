@@ -16,8 +16,11 @@ const HERE = __dirname, VE = path.join(HERE, "..", "..");
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : process.argv[i + 1]; };
 const [A, B] = process.argv.slice(2).filter((x, i, all) => !x.startsWith("--") && !(all[i - 1] || "").startsWith("--"));
 const UNSTABLE = new Set(arg("unstable") ? fs.readFileSync(arg("unstable"), "utf8").split("\n").map(x => x.trim()).filter(Boolean) : []);
-const BEFORE_WEB = arg("before-web"), AFTER_WEB = arg("after-web", path.join(VE, "web")), JOBS = Number(arg("jobs", Math.max(1, Math.min(4, os.cpus().length))));
-if (!A || !B || !BEFORE_WEB) { console.error("usage: recheck.js <before dir> <after dir> --before-web <dir> [--after-web <dir>] [--unstable <file>]"); process.exit(2); }
+// --before-root <editor dir of a checkout of the before commit>: the before side is drawn by that checkout's
+// own capture.js, web and app layer (needed when the step changes editor/app too); else --before-web only
+// swaps editor/web.
+const BEFORE_ROOT = arg("before-root"), BEFORE_WEB = arg("before-web") || (BEFORE_ROOT && path.join(BEFORE_ROOT, "web")), AFTER_WEB = arg("after-web", path.join(VE, "web")), JOBS = Number(arg("jobs", Math.max(1, Math.min(4, os.cpus().length))));
+if (!A || !B || !BEFORE_WEB) { console.error("usage: recheck.js <before dir> <after dir> --before-root <editor dir> | --before-web <dir> [--after-web <dir>] [--unstable <file>]"); process.exit(2); }
 
 // pictures are judged by their small pictures within the tolerance, as in compare.js (png.js)
 const { smallDiff, TOL } = require("./png.js");
@@ -47,7 +50,7 @@ if (!diffs.length) { console.log("nothing to re-check"); process.exit(0); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "recheck-"));
 const jobs = [];
 for (const [key, [target, part, grep, size]] of runs) for (const side of ["before", "after"]) for (const pass of [1, 2])
-  jobs.push({ out: path.join(tmp, `${side}${pass}`, String(jobs.length)), args: [path.join(HERE, "capture.js"), "--target", target, "--part", part, "--grep", grep, "--size", size, "--jobs", String(Math.max(1, Math.floor(JOBS / 4))), "--web", side === "before" ? BEFORE_WEB : AFTER_WEB] });
+  jobs.push({ out: path.join(tmp, `${side}${pass}`, String(jobs.length)), args: [side === "before" && BEFORE_ROOT ? path.join(BEFORE_ROOT, "tools", "equiv", "capture.js") : path.join(HERE, "capture.js"), "--target", target, "--part", part, "--grep", grep, "--size", size, "--jobs", String(Math.max(1, Math.floor(JOBS / 4))), ...(side === "before" && BEFORE_ROOT ? [] : ["--web", side === "before" ? BEFORE_WEB : AFTER_WEB])] });
 let i = 0;
 const work = async () => { for (let j; (j = jobs[i++]);) await new Promise(res => cp.execFile(process.execPath, [...j.args, "--out", j.out], { maxBuffer: 1 << 26 }, () => res())); };
 Promise.all(Array.from({ length: JOBS }, work)).then(() => {

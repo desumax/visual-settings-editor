@@ -173,10 +173,12 @@ const GROUPS = [
   { id: "g_app", icon: "palette", title: "App", tabs: [["look", "App look"], ["snackbar", "Snackbar"], ["misc", "Miscellaneous"]] },
 ];
 let grouped = true; // tabs are the default layout; the menu toggle switches back to 24 screens
+function setGrouped(v) { return (grouped = v); } // set from another file
 const lastTab = {};
 const groupOf = id => GROUPS.find(g => g.tabs.some(([t]) => t === id)) || GROUPS[GROUPS.length - 1];
 // tabs follow Morphe's order unless they were rearranged (hold a tab, then drag it)
 let tabOrder = {};
+function setTabOrder(v) { return (tabOrder = v); } // set from another file
 const tabsOf = g => { const base = g.tabs.filter(([t]) => SECTIONS.some(s => s.id === t)), o = tabOrder[g.id]; if (!o) return base; const pos = id => { const i = o.indexOf(id); return i < 0 ? 1e3 + base.findIndex(([t]) => t === id) : i; }; return [...base].sort((a, b) => pos(a[0]) - pos(b[0])); };
 
 // ------------------------------------------------------------------ adapters
@@ -272,6 +274,10 @@ const KIND_NAME = { vis: "VisibilityPreview", overlay: "OverlayPreview", gesture
 
 // ------------------------------------------------------------------ state
 let CAT, PREF = {}, mode = "mod", section = "player", selected = null;
+function setSelected(v) { return (selected = v); } // set from another file
+function setModeValue(v) { return (mode = v); } // set from another file
+function setSection(v) { return (section = v); } // set from another file
+function setCAT(v) { return (CAT = v); } // set from another file
 // Setting values. THE ONE WAY a value changes is setPref(k, v) (or setPrefs for several): it records
 // the key in changedPrefs. In the app, every save sends exactly those keys to Morphe and empties
 // the set (app-post.js); the preview saves all its changed values to localStorage (boot.js). loadPrefs() is for values that come from outside (the
@@ -375,6 +381,7 @@ function classicParentsOk(k) {
   const okAny = !any.length || any.some(x => !!state[x.key]);
   return okRest && okAny;
 }
+hook("classicParentsOk", f => { classicParentsOk = f; }); // set from another file
 // Morphe leaves a few titles blank because the row is a drawing of its own
 const TITLE_FALLBACK = { morphe_swipe_zone_preview: "Press for Swipe zone preview", morphe_hide_aislist_attribution: "About AiSList" };
 // Morphe draws a few notes without a title (the AI channel and keyword filters' "about" texts); the row takes
@@ -402,6 +409,7 @@ const unitOf = k => {
 // "clean" is derived at runtime from Morphe's title, so renamed or new settings convert by themselves.
 // A setting it can't read (no title) keeps Morphe's look and is listed at the end of its screen.
 let design = "clean";
+function setDesign(v) { return (design = v); } // set from another file
 const CLEAN_RE = /^(hide|show|enable|disable)\s+(.+)$/i;
 const CLEAN_MODE = new Set(["morphe_native_snackbar"]);
 function cleanOf(k) {

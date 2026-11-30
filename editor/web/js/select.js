@@ -16,7 +16,7 @@ function openFor(k) {
   const par = PARENT_OF[k], hidden = !!par && !kidVisible(k);
   if (!par || !(hidden || collapsed.has(par))) return false;
   collapsed.delete(par);
-  if (hidden) { peekKid = k; renderList(); }
+  if (hidden) { setPeekKid(k); renderList(); }
   else { lastOpen.add(par); document.querySelector(`[data-kids-of="${par}"]`)?.classList.add("open"); document.querySelector(`[data-kidtoggle="${par}"]`)?.setAttribute("aria-expanded", "true"); }
   return true;
 }
@@ -29,7 +29,7 @@ function focusSetting(k, { from, arrive = false } = {}) {
   const par = PARENT_OF[k], hidden = !!par && !kidVisible(k);
   const bring = from === "stage" || arrive, opened = bring && openFor(k);
   const blocked = hidden || !parentsOk(k);
-  if (arrive) quietFlashUntil = Date.now() + 700; // one synced flash on arrival instead of a first one mid-scroll
+  if (arrive) setQuietFlashUntil(Date.now() + 700); // one synced flash on arrival instead of a first one mid-scroll
   highlight(k, !selQuiet, from !== "stage" && !selQuiet);
   if (selQuiet) return;
   if (bring) fT(() => scrollRowIntoView(k, true), opened ? 300 : 0);
@@ -40,7 +40,7 @@ function focusSetting(k, { from, arrive = false } = {}) {
 }
 function select(k, from, arrive = false) {
   const prevSel = selected;
-  selected = k;
+  setSelected(k);
   clock.start("focus");
   const dropGhost = prevSel && prevSel !== k && ghosts.has(prevSel) ? prevSel : null, renders = renderCount;
   // A comparison that opens at once covers the preview: the preview is not redrawn under it for the
@@ -49,11 +49,11 @@ function select(k, from, arrive = false) {
   // round 142, "Show only in fullscreen": "an awkward hitch or pre-animation"), and cost a frame. The
   // preview catches up when the comparison closes (stopScenario).
   const covered = !!(SCN[k] && from);
-  const redraw = () => { if (covered) stageStale = true; else renderStage(); };
+  const redraw = () => { if (covered) setStageStale(true); else renderStage(); };
   if (section === "flyout" && (FLY_SUB[k] || null) !== flySub) redraw();
   if (section === "player" && mode === "mod") {
     // the tray of 13 buttons only opens from its own pill; selecting a hidden one previews it in place
-    if (trayOpen && from !== "stage") trayOpen = false;
+    if (trayOpen && from !== "stage") setTrayOpen(false);
     // a sub-option of an off button (Swap Save and Queue, Show resolution) previews that button too
     const cust = x => !!x && [x, PARENT_OF[x]].some(y => y && CUSTOM_KEYS.has(y));
     if (cust(k) || cust(prevSel)) redraw();
@@ -89,7 +89,7 @@ function pointToParents(k) {
   // wait for the element's own flash (it may first scroll into view), then flash everything together
   const onStage = document.querySelector(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`);
   if (!onStage || selected !== k || (lastFlash.k === k && Date.now() - lastFlash.t < 200)) return flashParents(k);
-  parentFlashFor = k;
+  setParentFlashFor(k);
   fT(() => { if (parentFlashFor === k) flashParents(k); }, 1500);
 }
 // elements a setting needs (NEEDS) show as ghosts while it is selected, and go again when it isn't
@@ -149,11 +149,11 @@ function toggle(k) {
     // collapse the visible component first, then draw the new layout
     const els = [...stageEls(k)].filter(e => !e.classList.contains("intray") && e.offsetParent);
     if (els.length) {
-      stageHold++;
-      const done = () => { if (!stageHold) return; stageHold = 0; renderStage(); if (selected) highlight(selected); if (selected && DEMOS[selected]) startDemo(selected); };
+      setStageHold(stageHold + 1);
+      const done = () => { if (!stageHold) return; setStageHold(0); renderStage(); if (selected) highlight(selected); if (selected && DEMOS[selected]) startDemo(selected); };
       els.forEach(e => e.classList.remove("pressing", "charging"));
       // scroll the component into view first so you see it go
-      const wait = revealInStage(els) ? 360 : 0; skipReveal = true;
+      const wait = revealInStage(els) ? 360 : 0; setSkipReveal(true);
       setTimeout(() => { els.forEach(e => sizeAnim(e, false)); setTimeout(done, SIZE_MS + 20); }, wait);
     }
   }
@@ -212,7 +212,7 @@ function sizeAnim(el, show, ms = SIZE_MS) {
 function holdRow(k) {
   // Rebuilding the list can clamp or nudge the scroll position for a moment. That must not read as
   // the user scrolling, or the hidden top bar slides back in and pushes the whole list down.
-  progScrollUntil = Math.max(progScrollUntil, performance.now() + 950);
+  setProgScrollUntil(Math.max(progScrollUntil, performance.now() + 950));
   const row = document.querySelector(`#list [data-row="${k}"]`), sc = $("scroller"); if (!row || !sc || searching) return () => {};
   const top = row.getBoundingClientRect().top, h = row.offsetHeight;
   return () => {
@@ -234,8 +234,8 @@ function holdRow(k) {
 function afterChange(k, before, sure) {
   // a setting Morphe asks about before it leaves its default: the editor asks first, in its own dialog
   if (sure !== true && confirmChange(k, before, () => afterChange(k, before, true))) return;
-  if (peekKid && kidVisible(peekKid)) peekKid = null;
-  if (peekPar && sectionKeys().filter(x => PARENT_OF[x] === peekPar || DIRECT_PARENT[x] === peekPar).every(kidVisible)) peekPar = null; // unlocked: shown as usual
+  if (peekKid && kidVisible(peekKid)) setPeekKid(null);
+  if (peekPar && sectionKeys().filter(x => PARENT_OF[x] === peekPar || DIRECT_PARENT[x] === peekPar).every(kidVisible)) setPeekPar(null); // unlocked: shown as usual
   const settle = holdRow(k);
   if (k === "morphe_change_form_factor") buildMembers(); // a Tablet layout brings back tablet-only settings (offDevice)
   const own = inlineSwOf(k); // a switch drawn among a list's toggles (LIST_SWITCHES): its list's card stays selected and its picture shows it
@@ -246,7 +246,7 @@ function afterChange(k, before, sure) {
   if (own) { if (SCN[own]) playScenario(own); } else if (SCN[k]) playScenario(k, before);
   // teleport back to the setting that was waiting on this one
   if (returnTo && parentsOk(returnTo.key) && dependsOn(returnTo.key, k)) {
-    const back = returnTo; returnTo = null;
+    const back = returnTo; setReturnTo(null);
     setTimeout(() => goToSetting(back.key, () => {
       const row = document.querySelector(`[data-row="${back.key}"]`);
       if (row) unlockFx(row);
@@ -256,7 +256,7 @@ function afterChange(k, before, sure) {
 }
 // Colour inputs only take #RRGGBB; keep the alpha byte of Morphe's #AARRGGBB values.
 function fromColor(k, hex) { const cur = String(state[k] || ""); const alpha = cur.length === 9 ? cur.slice(1, 3) : ""; return ("#" + alpha + hex.slice(1)).toUpperCase(); }
-function ensureMod() { if (mode === "orig") { mode = "mod"; modeButtons("orig", "mod"); } }
+function ensureMod() { if (mode === "orig") { setModeValue("mod"); modeButtons("orig", "mod"); } }
 function coerce(k, v) { const t = PREF[k].type; if (t === "integer" || t === "long" || t === "float") return Number(v); if (t === "boolean") return v === true || v === "true"; return v; }
 
 // Opening a screen from a menu that covers the editor (the app's card menu): the new screen is drawn
@@ -265,10 +265,10 @@ function coerce(k, v) { const t = PREF[k].type; if (t === "integer" || t === "lo
 function quickSection(id) {
   if (id === section) return;
   stopDemo(); stopScenario();
-  section = id; selected = null; peekKid = null; peekPar = null; trayOpen = false; lastTab[groupOf(id).id] = id;
+  setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null); setTrayOpen(false); lastTab[groupOf(id).id] = id;
   window.__drawBehind = null; // drawn here, not the old screen first (boot.js)
   $("scroller").scrollTop = 0;
-  pickLeaving = true; try { renderAll(); } finally { pickLeaving = false; } // the menu itself is drawn again once it is out of sight
+  setPickLeaving(true); try { renderAll(); } finally { setPickLeaving(false); } // the menu itself is drawn again once it is out of sight
 }
 const menuCovers = () => document.documentElement.classList.contains("menupage");
 const parts0 = () => [$("stage"), $("list")];
@@ -292,7 +292,7 @@ function switchSection(id, after) {
   const me = switching = { h0, timer: 0 };
   me.timer = setTimeout(() => {
     if (switching !== me) return; switching = null;
-    section = id; selected = null; peekKid = null; peekPar = null; trayOpen = false; lastTab[groupOf(id).id] = id;
+    setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null); setTrayOpen(false); lastTab[groupOf(id).id] = id;
     $("scroller").scrollTop = 0; renderAll();
     const h1 = shown(box) ? box.offsetHeight : 0;
     if (h0 && h1 && Math.abs(h1 - h0) > 2) {

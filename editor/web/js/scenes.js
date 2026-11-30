@@ -272,6 +272,7 @@ function navBar(plain) {
     <div class="ntab" style="display:grid;justify-items:center;gap:2px">${av(6, 24)}${lab("You")}</div>
   </div>`;
 }
+function setNavBar(v) { return (navBar = v); } // set from another file
 
 SCENES.nav = () => {
   const logo = V("morphe_header_logo");
@@ -404,6 +405,10 @@ function navBarStatic() {
 
 // ------------------------------------------------------------------ more sections and scenes
 let fading = new Set(), trayOpen = false, baseline = {}, returnTo = null, pickerOpen = false;
+function setPickerOpen(v) { return (pickerOpen = v); } // set from another file
+function setReturnTo(v) { return (returnTo = v); } // set from another file
+function setBaseline(v) { return (baseline = v); } // set from another file
+function setTrayOpen(v) { return (trayOpen = v); } // set from another file
 
 const EXTRA_SECTIONS = [
   { id: "description", icon: "list", title: "Description", scopes: [["PLAYER", "morphe_hide_description_components_screen"]] },

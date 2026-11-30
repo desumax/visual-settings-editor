@@ -5,6 +5,7 @@
 // UI design (Max, Nov 23): "yt" = Original (YouTube's own settings look), "m3" = Morphe (Morphe Manager's
 // Material 3), "glass" = Glass (Liquid Glass, design 1: the Morphe layout as clear glass over a colourful backdrop).
 let theme = "yt";
+function setTheme(v) { return (theme = v); } // set from another file
 const UI_DESIGNS = [["yt", "Original"], ["m3", "Morphe"], ["glass", "Glass"]];
 function applyTheme() {
   if (theme === "glass" && glassUnsupported()) theme = "m3"; // saved from a device where it ran, or pretended
@@ -430,6 +431,7 @@ const DEVICES = [
   { id: "desktop", label: "Desktop", w: 1180, h: 760, desktop: true },
 ];
 let device_ = "phone", uiScale = 100;
+function setDevice_(v) { return (device_ = v); } // set from another file
 function applyDevice() {
   const d = DEVICES.find(x => x.id === device_);
   const ph = $("phone");

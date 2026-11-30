@@ -35,7 +35,7 @@ const ctx = { console, Math, JSON, Date, Number, String, Object, Array, Set, Map
 ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
 vm.createContext(ctx);
 
-const files = "core iconstyles scenes scenarios demos scenario-kit list interactions select press layout tutorial".split(" ");
+const files = "env hooks core iconstyles scenes scenarios demos scenario-kit list interactions select press layout tutorial".split(" ");
 let src = files.map(f => fs.readFileSync(W + "js/" + f + ".js", "utf8")).join("\n;\n");
 src += `
 CAT = ${fs.readFileSync(W + "catalogue.json", "utf8")};

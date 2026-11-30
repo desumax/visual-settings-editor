@@ -54,7 +54,7 @@ if (INAPP) {
   // parents say. Not available: the catalogue's parents explain it if they can, otherwise the
   // availability rule (which reads the native value, see applyLive) locks it.
   const catalogueParentsOk = classicParentsOk;
-  classicParentsOk = k => (__liveAvail[k] === true ? true : catalogueParentsOk(k));
+  override("classicParentsOk", k => (__liveAvail[k] === true ? true : catalogueParentsOk(k)));
   window.morpheAvailability = map => {
     let changed = false;
     for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail && __liveAvail[k] !== map[mk]) { __liveAvail[k] = map[mk]; changed = true; } }
@@ -275,9 +275,9 @@ if (INAPP) {
     a.onfinish = end; a.oncancel = end; ed._growEnd = end; // (stopGrow ends it early: Back, or another motion, while it grows)
   }
   // Every caller that closed the dropdown (a card, search, the scrim) now leaves the menu page.
-  setPicker = (open, src) => setMenu(open, src);
+  override("setPicker", (open, src) => setMenu(open, src));
   const searchOpen = openResult;
-  openResult = k => { const s = menuPage && sectionOf(k); if (s && s !== section) quickSection(s); setMenu(false); searchOpen(k); };
+  override("openResult", k => { const s = menuPage && sectionOf(k); if (s && s !== section) quickSection(s); setMenu(false); searchOpen(k); });
 
   // Leaving the editor (Max, Nov 25: "too abrupt", the window went white and then animated): the editor
   // shrinks a little and fades into the dark background first, and the app then closes Morphe's settings
@@ -352,18 +352,18 @@ if (INAPP) {
     const body = (d.texts || []).map(dialogBody).join("") + fields;
     openDialog(`<h2 id="dlgTitle">${esc(d.title || "")}</h2>${body ? `<div class="dbody">${body}</div>` : ""}<div class="acts">${btns.map(b => `<button class="dbtn ${b.primary ? "primary" : "tonal"}" data-nb="${b.i}">${esc(b.label)}</button>`).join("")}</div>`);
     const box = $("dlgBox"); box.onchange = null; nativeDlg = d.id;
-    dlgOnClose = () => { nativeDlg = 0; try { MorpheApp.dialogCancel(d.id); } catch (e) { /* older app */ } };
+    setDlgOnClose(() => { nativeDlg = 0; try { MorpheApp.dialogCancel(d.id); } catch (e) { /* older app */ } });
     box.onclick = e => {
       const b = e.target.closest("[data-nb]"); if (!b) return;
       const typed = [...box.querySelectorAll("[data-ni]")].map(x => x.value);
-      dlgOnClose = null; nativeDlg = 0; closeDialog();
+      setDlgOnClose(null); nativeDlg = 0; closeDialog();
       try { MorpheApp.dialogButton(d.id, +b.dataset.nb, JSON.stringify(typed)); } catch (e) { /* older app */ }
     };
     const first = box.querySelector("[data-ni]"); if (first) setTimeout(() => { first.focus(); try { first.setSelectionRange(first.value.length, first.value.length); } catch (e) { /* not a text field */ } }, 80);
     return true;
   };
   // Morphe closed its dialog itself: the editor's copy goes too
-  window.morpheNativeDialogClosed = id => { if (nativeDlg !== id) return; nativeDlg = 0; dlgOnClose = null; closeDialog(); };
+  window.morpheNativeDialogClosed = id => { if (nativeDlg !== id) return; nativeDlg = 0; setDlgOnClose(null); closeDialog(); };
   let actionRan = false;
   window.morpheReloadValues = () => {
     let live; try { live = JSON.parse(MorpheApp.state()); } catch (e) { return; }

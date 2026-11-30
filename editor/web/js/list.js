@@ -128,6 +128,7 @@ function renderBar() {
   if ((pickerOpen && !pickLeaving) || !$("pickGrid").firstChild) paintPicker(); else { pickDirty = true; clearTimeout(pickLater); pickLater = setTimeout(() => { if (pickDirty) paintPicker(); }, pickLeaving ? 900 : 400); }
 }
 let pickDirty = false, pickLater = 0, pickLeaving = false;
+function setPickLeaving(v) { return (pickLeaving = v); } // set from another file
 // No card shows as the current one until a screen has been opened from the menu (or search): Max, Nov 24,
 // the first open already had a card marked (app and web view alike)
 let menuChosen = false;
@@ -318,6 +319,7 @@ function markTab(id) {
 // Screen menu order: Morphe's own order by default (its settings screens, then their sub-screens);
 // hold a card to drag it somewhere else. The custom order is saved; Reset order restores Morphe's.
 let customOrder = null, morpheOrder = [];
+function setCustomOrder(v) { return (customOrder = v); } // set from another file
 function computeMorpheOrder() {
   const titleOf = scr => scr || "~"; // the screen's id: its place in Morphe's list
   const rank = id => {
@@ -389,7 +391,7 @@ let pickFrom = null; // the button the screen menu grew out of (the pill, or App
 // growth at all, the menu is already in place (the app's Back swipe drew it behind the screen, Max Nov 25:
 // it popped in a second time, from whatever button the swipe started on)
 function setPicker(open, src) {
-  const was = pickerOpen; pickerOpen = open;
+  const was = pickerOpen; setPickerOpen(open);
   if (open && pickDirty) paintPicker(); // a change made in a screen, not drawn yet
   if (open && !was) { const t = cardTap && performance.now() - cardTap.t < 1500 && cardTap.el; pickFrom = src !== undefined ? src : t && t.matches("button") && !t.closest("#picker") ? t : $("secPill"); cardTap = null; }
   $("picker").classList.toggle("open", open); $("pickScrim").classList.toggle("open", open);
@@ -400,6 +402,7 @@ function setPicker(open, src) {
   document.documentElement.classList.toggle("pickopen", open);
   if (open) fitMenu();
 }
+hook("setPicker", f => { setPicker = f; }); // set from another file
 // The card menu fills its space without scrolling while screens are grouped into tabs (Max, Nov 24: on
 // a 6.8" phone it was a little longer than the screen; the web view's menu the same). The group cards take the height the rows under
 // them leave, split evenly, and their contents are zoomed to it: smaller on a shorter screen (or larger
@@ -490,8 +493,10 @@ if (window.ResizeObserver) new ResizeObserver(() => fitMenu()).observe($("picker
 if (document.fonts) { document.fonts.addEventListener("loadingdone", () => fitMenu()); document.fonts.ready.then(() => fitMenu()); } // words measured in the final font
 
 let stageHold = 0;
+function setStageHold(v) { return (stageHold = v); } // set from another file
 let renderCount = 0;
 let stageStale = false; // the preview skipped a redraw while a comparison covered it (select.js)
+function setStageStale(v) { return (stageStale = v); } // set from another file
 // One preview height (Max, Nov 25: the previews' heights differed from tab to tab). The player-type previews
 // (a 16:9 video: Player, SponsorBlock, Flying comments, Seekbar, Fullscreen, Captions, End screen) and Shorts
 // (a full phone screen) keep their own; every other preview is SCENE_H tall, the tallest of them before.
@@ -726,6 +731,7 @@ function listItems(k, from = V(k)) {
 // one switched to Show keeps its toggle until the editor reloads. The names are read from the description, of
 // the setting or of its parent, so a name Morphe adds there shows up on its own.
 let lchPeek = null; // a list name just tapped ({ k, name, t }): its menu picture marks where that item sits
+function setLchPeek(v) { return (lchPeek = v); } // set from another file
 const lchOff = {}; // names switched to Show in this visit that aren't Morphe's: their toggles stay
 // Menus whose filter takes the names of YouTube's own menu items, which Morphe's description does not list:
 // the items those menus really have (YouTube's English names). LayoutComponentsFilter: the Library / You
@@ -1052,7 +1058,7 @@ function runActionRow(k) {
   // In the app Morphe's own row runs instead (app-post.js); this is only reached on an app build that can't.
   // The App view's stand-in has no Morphe behind it (MorpheApp.preview): it gets the web's copy of Morphe's
   // dialog, as the preview does (Max, Nov 24: Import / Export only said "Update the visual editor patch").
-  const realApp = typeof INAPP !== "undefined" && INAPP && !(window.MorpheApp && MorpheApp.preview);
+  const realApp = INAPP && !(window.MorpheApp && MorpheApp.preview);
   if (a.run && !realApp) return a.run();
   if (realApp) { snack("Update the visual editor patch to use this"); return; }
   openDialog(`<div class="di">${I(a.icon)}</div><h2 id="dlgTitle">${esc(a.ask)}</h2><p>${esc(a.msg)}</p>
@@ -1517,6 +1523,8 @@ const foldingKids = new Map(); // sub-option groups still folding away: their ol
 // peekPar: a parent whose locked sub-settings are shown, locked, after a tap on its lock pill (Max, Nov 20:
 // the pill looked like a button and did nothing). Each one says what unlocks it.
 let peekKid = null, peekPar = null, lastOpen = new Set(), lastDis = { sec: null, keys: new Set() };
+function setPeekKid(v) { return (peekKid = v); } // set from another file
+function setPeekPar(v) { return (peekPar = v); } // set from another file
 const collapsed = new Set();
 function renderList() {
   if (searching) return renderSearch();
@@ -2353,6 +2361,7 @@ const stripUnlock = root => { root.querySelectorAll(".ulk, .lk7.go").forEach(e =
 
 // ------------------------------------------------------------------ search
 let searching = false, query = "";
+function setQuery(v) { return (query = v); } // set from another file
 // A search started on the screen menu and closed without opening a result goes back to the menu (Max,
 // Nov 24: it opened the screen of the last card used); search closes the menu while it is open.
 let searchFromMenu = false;
@@ -2428,8 +2437,9 @@ $("q").addEventListener("keydown", e => { if (e.key === "Escape") { query = ""; 
 // a setting this device leaves out has no row to open: its result stays, and its reason pulses
 function openResult(k) {
   if (offDevice(k)) { const r = $("list").querySelector(`[data-res="${k}"] .need`); if (r) r.animate([{ opacity: .35 }, { opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 700 }); return; }
-  searchFromMenu = false; chooseCard(); setSearch(false); returnTo = null; goToSetting(k);
+  searchFromMenu = false; chooseCard(); setSearch(false); setReturnTo(null); goToSetting(k);
 }
+hook("openResult", f => { openResult = f; }); // set from another file
 // the tab a result belongs to; a setting left out on this device keeps the tab it would be in
 const resSection = k => offDevice(k) && A[k] && SECTIONS.some(s => s.id === A[k].section) ? A[k].section : sectionOf(k);
 
@@ -2502,6 +2512,7 @@ const pendingRestart = () => Object.keys(PREF).filter(k => PREF[k].rebootApp && 
 // it (the Back key, a timer, a popup opened from another popup) it springs up in place (CSS). Closing
 // finds the row again by its key when the list was redrawn meanwhile (a choice was made).
 let cardTap = null, cardOrigin = null, cardAnim = null;
+function setCardTap(v) { return (cardTap = v); } // set from another file
 // Nov 24 round 3 (Max: "too slow, increase animation by 50%"): 520 and 300 ms played 1.5x as fast
 const DLG_OPEN_MS = 350, DLG_CLOSE_MS = 200;
 document.addEventListener("pointerdown", e => {
@@ -2549,6 +2560,7 @@ function cardPlay(frames, o, done) {
 // What a dialog does when it is left without one of its buttons (the scrim, Back, Escape, or another dialog
 // taking its place): a question that was asked before a change counts as answered "no" (confirmChange).
 let dlgOnClose = null;
+function setDlgOnClose(v) { return (dlgOnClose = v); } // set from another file
 function dlgLeft() { const f = dlgOnClose; dlgOnClose = null; if (f) f(); }
 // o.low: the dialog sits under the preview, which stays in view and undimmed (the colour picker: the colour is
 // followed in the preview while it is picked)
@@ -2609,7 +2621,7 @@ function popFrom(el, src, open, done, spring = "--spring") {
 const pendingList = keys => `<ul>${keys.map(k => `<li>${esc(shownTitle(k))}</li>`).join("")}</ul>`;
 const nSettings = n => `${n} setting${n > 1 ? "s" : ""}`;
 const leaveHost = {
-  restart() { $("restarting").classList.add("on"); setTimeout(() => { baseline = { ...state }; storeBaseline(); savedPending(null); renderBar(); $("restarting").classList.remove("on"); snack("YouTube restarted. All changes are applied."); }, 1400); },
+  restart() { $("restarting").classList.add("on"); setTimeout(() => { setBaseline({ ...state }); storeBaseline(); savedPending(null); renderBar(); $("restarting").classList.remove("on"); snack("YouTube restarted. All changes are applied."); }, 1400); },
   saveForLater() { savedPending(pendingRestart()); webLeave("Saved. They apply the next time YouTube restarts"); },
   reset(leaving) { for (const k of pendingRestart()) setPref(k, baseline[k]); savedPending(null); commit(); if (leaving) webLeave("Changes reset"); else snack("Changes reset"); },
 };
@@ -2783,6 +2795,7 @@ $("btnReset").onclick = () => {
 };
 // hide the top bar while scrolling down, show it again on the way up
 var progScrollUntil = 0;
+function setProgScrollUntil(v) { return (progScrollUntil = v); } // set from another file
 // Tablets and desktops have room to spare, so there the bar always stays (phone portrait and
 // landscape still hide it). Based on the app's own size, so the in-app WebView follows the device.
 const barStays = () => { const a = $("app"); return a.clientWidth >= 600 && a.clientHeight >= 600; };

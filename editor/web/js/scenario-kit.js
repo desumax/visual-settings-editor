@@ -1359,7 +1359,7 @@ const MISC_HOME = {
   morphe_seek_notification_media_fast_forward_length: "miniplayer", morphe_seek_notification_media_rewind_length: "miniplayer",
 };
 function buildMembers() {
-  MEMBERS = {};
+  setMEMBERS({});
   SECTIONS.forEach(s => (MEMBERS[s.id] = { live: [], misc: [] }));
   const assigned = new Set();
   // scenarios are written for "playback"; the ones of Morphe's Player screen belong to the Behaviour tab

@@ -81,7 +81,7 @@ The list is a property of the machine and the baseline, so it stays next to the 
 ```sh
 node tools/equiv/capture.js --out /tmp/eq-after --jobs 24                         # and --size 360x740
 node tools/equiv/compare.js <baseline> /tmp/eq-after --unstable <unstable.txt>
-node tools/equiv/recheck.js <baseline> /tmp/eq-after --before-web <baseline web> --unstable <unstable.txt>
+node tools/equiv/recheck.js <baseline> /tmp/eq-after --before-root <editor dir of a checkout of the baseline commit> --unstable <unstable.txt>
 ```
 
 The unstable list does not catch every capture whose timing depends on the machine: a third run of the

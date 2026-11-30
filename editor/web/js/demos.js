@@ -535,6 +535,7 @@ scen("seekbar", "expand_live_stream_dvr_duration", (box, on) => {
 });
 // ------------------------------------------------------------------ section membership
 let MEMBERS = {};
+function setMEMBERS(v) { return (MEMBERS = v); } // set from another file
 // ------------------------------------------------------------------ round 7 additions
 Object.assign(DEMOS, {
   // The + button opens the segment editor and the like button the voting menu. Each panel opens once

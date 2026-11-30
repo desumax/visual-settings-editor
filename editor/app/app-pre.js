@@ -3,7 +3,7 @@
 // visual editor patch provides window.MorpheApp. The preview then edits the real Morphe settings:
 //   - the list holds exactly the rows Morphe's own list has (adaptCatalogue), at the installed YouTube version
 //   - the starting values are the live values, not localStorage
-const INAPP = typeof window.MorpheApp !== "undefined";
+setInApp(typeof window.MorpheApp !== "undefined"); // env.js
 let LIVE = { values: {}, version: "" };
 if (INAPP) {
   document.documentElement.classList.add("inapp");
@@ -165,7 +165,7 @@ if (INAPP) {
   //   - Rows Morphe has that the catalogue doesn't know are added as plain rows.
   // Elsewhere the editor only leaves out rows that do nothing on this device (offDevice, a design
   // rule). The App view's stand-in (MorpheApp.preview) keeps the preview's catalogue.
-  window.adaptCatalogue = cat => {
+  ext.adaptCatalogue = cat => {
     if (MorpheApp.preview || window.MORPHE_STOP) return;
     const meta = LIVE.meta || {}, values = LIVE.values || {};
     const sbScreen = "morphe_sb_enabled" in meta;

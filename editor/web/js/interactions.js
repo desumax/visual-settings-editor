@@ -49,7 +49,7 @@ function proxyEls(k) {
 // Selecting by tapping a card's control (a switch, a value pill) ends the running comparison too: it used
 // to set the selection before select() ran, so select() saw no change and the last setting's comparison
 // kept playing (Max, Nov 23: it happened only when the new setting was picked through its control)
-function touchSel(k) { if (selected === k) return; stopScenario(); if (ghosts.has(selected)) unghost(selected); selected = k; highlight(k, false); renderInspector(); }
+function touchSel(k) { if (selected === k) return; stopScenario(); if (ghosts.has(selected)) unghost(selected); setSelected(k); highlight(k, false); renderInspector(); }
 // Descriptions show two lines; a longer one is cut (with a fade) and unfolds when its setting is
 // selected, folding back when another one is. Every card keeps the same size whatever its state.
 // An unfold starts two frames later, after the work that selected the card (a redraw, the preview,
@@ -94,10 +94,13 @@ function highlight(k, flash = true, reveal = false) {
   }, 60);
 }
 let skipReveal = false;
+function setSkipReveal(v) { return (skipReveal = v); } // set from another file
 // One flash look for everything: the selected element, and the parent settings it depends on,
 // in the preview and in the list, all start on the same frame with the same pulse (FLASH_MS each).
 const FLASH_MS = 480;
 let lastFlash = { k: null, t: 0 }, parentFlashFor = null, quietFlashUntil = 0;
+function setQuietFlashUntil(v) { return (quietFlashUntil = v); } // set from another file
+function setParentFlashFor(v) { return (parentFlashFor = v); } // set from another file
 function flashStage(e, times = 1) {
   if (times === 1 && Date.now() < quietFlashUntil) return;
   const big = e.offsetWidth > $("stage").clientWidth * .5 || e.offsetHeight > 80; // big components only glow
@@ -398,7 +401,7 @@ let rowGlide = null;
 ["wheel", "touchstart", "pointerdown", "keydown"].forEach(t => document.addEventListener(t, e => { if (rowGlide && $("scroller")?.contains(e.target)) rowGlide = null; }, { capture: true, passive: true }));
 function glideScrollTo(sc, targetOf, ms = 620) {
   const id = {}, t0 = performance.now(), y0 = sc.scrollTop; rowGlide = id;
-  progScrollUntil = t0 + ms + 400;
+  setProgScrollUntil(t0 + ms + 400);
   const step = now => {
     if (rowGlide !== id) return;
     const raw = targetOf(); if (Number.isNaN(raw)) { rowGlide = null; return; }
@@ -424,7 +427,7 @@ function scrollRowIntoView(k, center) {
   const sc = $("scroller"), two = $("content").offsetWidth >= 600 && !$("content").classList.contains("stacked"), stickH = two ? 0 : $("stick").offsetHeight;
   const top = row.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
   const target = center ? top - stickH - (sc.clientHeight - stickH) / 2 + row.offsetHeight / 2 : top - stickH - 8;
-  if (center || top < sc.scrollTop + stickH || top + row.offsetHeight > sc.scrollTop + sc.clientHeight) { progScrollUntil = performance.now() + 900; sc.scrollTo({ top: target, behavior: "smooth" }); }
+  if (center || top < sc.scrollTop + stickH || top + row.offsetHeight > sc.scrollTop + sc.clientHeight) { setProgScrollUntil(performance.now() + 900); sc.scrollTo({ top: target, behavior: "smooth" }); }
 }
 
 // ------------------------------------------------------------------ scrolling and rubber-band ends

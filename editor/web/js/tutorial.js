@@ -230,7 +230,7 @@ function runTutorial(startAt) {
     const u = e.target.closest("[data-tui]"), l = e.target.closest("[data-tld]");
     if (u || l) seg3Snap($("tStyle"));
     if (u && u.dataset.tui !== theme) uiPick(u.dataset.tui);
-    if (l && l.dataset.tld !== design) { design = l.dataset.tld; setRowDesign(design); renderBar(); renderList(); store.save(); }
+    if (l && l.dataset.tld !== design) { setDesign(l.dataset.tld); setRowDesign(design); renderBar(); renderList(); store.save(); }
     if (u || l) { t.querySelectorAll("#tStyle [role=radio]").forEach(b => b.setAttribute("aria-checked", String((b.dataset.tui || b.dataset.tld) === (b.dataset.tui ? theme : design)))); placeSeg3($("tStyle")); }
   });
   $("tutOk").onclick = () => { if (single || step === pages.length - 1) return close(); step++; show(); };

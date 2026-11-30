@@ -30,7 +30,7 @@ const SIZE = String(arg("size", "412x896")), [VW, VH] = SIZE.split("x").map(Numb
 const PART = String(arg("part", "all"));
 const JOBS = Number(arg("jobs", Math.max(1, Math.min(8, os.cpus().length))));
 const [SHARD, SHARDS] = String(arg("shard", "1/1")).split("/").map(Number);
-const PNG = !!arg("png"), GREP = arg("grep") ? String(arg("grep")) : null;
+const DUMP = !!arg("dump"), PNG = !!arg("png") || DUMP, GREP = arg("grep") ? String(arg("grep")) : null;
 // story and demo frames, in ms after the card is tapped (or the option picked)
 const AT = [0, 100, 250, 500, 1000, 2000, 3500, 5000];
 const THEMES = ["yt", "m3", "glass"], DESIGNS = ["classic", "toggles", "clean"];
@@ -55,16 +55,27 @@ function pageSig() {
   const h = s => { let a = 0x811c9dc5; for (let i = 0; i < s.length; i++) { a ^= s.charCodeAt(i); a = Math.imul(a, 0x01000193); } return (a >>> 0).toString(16); };
   const b = document.body.cloneNode(true);
   b.querySelectorAll("script, link, style").forEach(e => e.remove());
+  // time stamps the page keeps in its markup (when a comparison was first fitted): a moment, not a look,
+  // and it can land a fraction of a millisecond apart from run to run
+  b.querySelectorAll("[data-fit]").forEach(e => e.setAttribute("data-fit", "t"));
   const desc = el => !el ? "-" : el.id ? "#" + el.id : el.tagName ? el.tagName.toLowerCase() + "." + String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).trim().split(/\s+/).join(".") : String(el);
-  const anims = document.getAnimations().map(a => {
+  // An animation still waiting for its first frame (pending) is left out: when it gets its start time
+  // depends on the compositor thread, on the real clock, so on a busy machine it can sit there for a few
+  // frames in one run and not in another. Once it really runs it is counted, in the next capture.
+  // Likewise an animation on a part that is not drawn at all (the closed menu): it changes no pixel, and
+  // whether a hidden part starts a transition while loading can also depend on the real clock.
+  const seen = a => { const t = a.effect && a.effect.target; return !t || !t.checkVisibility || t.checkVisibility({ opacityProperty: true, visibilityProperty: true }); };
+  const anims = document.getAnimations().filter(a => !a.pending && seen(a)).map(a => {
     const e = a.effect, t = e && e.getTiming ? e.getTiming() : {};
     let kf = ""; try { kf = JSON.stringify(e.getKeyframes()); } catch (x) { kf = "?"; }
     return [a.constructor.name, a.animationName || a.transitionProperty || "", desc(e && e.target), e && e.pseudoElement || "", kf, t.duration, t.delay, t.easing, t.iterations, t.fill, a.playState, Math.round(a.currentTime || 0)].join("|");
   });
+  if (window.__equivDump) { window.__equivHtml = b.innerHTML; window.__equivAnims = anims.join("\n"); }
   return { dom: h(b.innerHTML) + ":" + b.innerHTML.length, anim: h(anims.join("\n")) + ":" + anims.length, nAnim: anims.length };
 }
 async function openPage(browser, url, seed) {
-  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true });
+  // one time zone and language on every machine
+  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true, timezoneId: "Europe/Zurich", locale: "en-US" });
   const errors = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await routeFonts(page);
   await page.addInitScript(([key, seed]) => {
@@ -74,22 +85,44 @@ async function openPage(browser, url, seed) {
       if (seed.save) localStorage.setItem(key, JSON.stringify(seed.save));
     } catch (e) { /* no storage */ }
   }, [LSKEY, seed]);
+  // The wall clock is frozen too: the status bar shows the time of day, and a few waits measure Date.now()
+  // differences, which would otherwise follow the real clock while timers follow the virtual one. Date
+  // starts at a fixed moment and moves with performance.now(), the page's own (virtual) clock.
+  await page.addInitScript(() => {
+    const Real = Date, T0 = Real.UTC(2026, 10, 30, 8, 41, 0);
+    const now = () => T0 + Math.floor(performance.now());
+    function D(...a) { if (!new.target) return new Real(now()).toString(); return a.length ? new Real(...a) : new Real(now()); }
+    D.prototype = Real.prototype; D.now = now; D.UTC = Real.UTC; D.parse = Real.parse;
+    window.Date = D;
+  });
   await page.addInitScript({ path: path.join(VE, "tools", "animcheck", "probe.js") });
+  if (DUMP) await page.addInitScript(() => { window.__equivDump = true; });
   const cdp = await page.context().newCDPSession(page);
-  let ticks = hr(), pumping = true;
+  // The page loads on the virtual clock as well, from the first byte: performance.now(), timers and frame
+  // times then start from the same point on every run (a page loaded on the real clock starts its virtual
+  // time wherever loading happened to end, and loops and timestamps keyed to that shift from run to run).
+  let ticks = 1000000;
   const frame = (interval, shot) => cdp.send("HeadlessExperimental.beginFrame", { frameTimeTicks: ticks, interval, noDisplayUpdates: !shot, ...(shot ? { screenshot: { format: "png" } } : {}) });
-  const pump = (async () => { while (pumping) { ticks = Math.max(ticks + 1, hr()); try { await frame(16, false); } catch (e) { /* navigating */ } await sleep(12); } })();
-  await page.goto(url);
-  await page.waitForFunction(() => typeof PREF !== "undefined" && Object.keys(PREF).length > 100 && typeof MEMBERS !== "undefined" && Object.keys(MEMBERS).length > 3, null, { polling: 50 });
-  await sleep(300);
-  pumping = false; await pump;
-  await cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause" });
   const grant = ms => new Promise((res, rej) => {
     const to = setTimeout(() => rej(new Error("virtual time stalled")), 20000);
     cdp.once("Emulation.virtualTimeBudgetExpired", () => { clearTimeout(to); res(); });
     cdp.send("Emulation.setVirtualTimePolicy", { policy: "pauseIfNetworkFetchesPending", budget: ms }).catch(rej);
   });
   const step = async (ms, shot) => { await grant(ms); ticks += ms; const r = await frame(ms, shot); return shot && r.screenshotData ? Buffer.from(r.screenshotData, "base64") : null; };
+  await cdp.send("Emulation.setVirtualTimePolicy", { policy: "pause" });
+  let loaded = false;
+  const nav = page.goto(url).then(() => { loaded = true; }, e => { loaded = e; });
+  const ready = () => page.evaluate(() => typeof PREF !== "undefined" && Object.keys(PREF).length > 100 && typeof MEMBERS !== "undefined" && Object.keys(MEMBERS).length > 3).catch(() => false);
+  for (let t = 0; ; t += 16) {
+    await step(16).catch(() => {});
+    if (loaded instanceof Error) throw loaded;
+    // checked at fixed moments of virtual time, never "as soon as loading finished" on the real clock,
+    // so the page starts at the same virtual moment on every run
+    if (t % 160 === 0 && await ready()) break;
+    if (t > 20000) throw new Error("the page did not start within 20 s of virtual time");
+  }
+  await nav;
+  for (let t = 0; t < 300; t += 16) await step(16);
   const run = async (ms, every = 50) => { for (let t = 0; t < ms; t += every) await step(Math.min(every, ms - t)); };
   const ev = (fn, a) => page.evaluate(([f, x]) => window.__animcheck[f](x), [fn, a]);
   return { page, step, run, ev, errors };
@@ -103,6 +136,8 @@ async function shoot(P, name, settle = 50) {
   const sig = await P.page.evaluate(pageSig);
   results[name] = { png: png ? crypto.createHash("sha256").update(png).digest("hex").slice(0, 32) : "none", dom: sig.dom, anim: sig.anim };
   if (PNG && png) { const f = path.join(OUT, "png", name.replace(/[^\w.-]+/g, "_") + ".png"); fs.writeFileSync(f, png); }
+  if (DUMP) fs.writeFileSync(path.join(OUT, "png", name.replace(/[^\w.-]+/g, "_") + ".html"), (await P.page.evaluate(() => window.__equivHtml || "")).replace(/></g, ">\n<"));
+  if (DUMP) fs.writeFileSync(path.join(OUT, "png", name.replace(/[^\w.-]+/g, "_") + ".anims"), await P.page.evaluate(() => window.__equivAnims || ""));
   for (const e of new Set(P.errors)) problems.push(`${name}: ${e}`);
   P.errors.length = 0;
 }
@@ -130,7 +165,7 @@ function tasksFor(target) {
 // Screens, cards and the tutorial each get a browser of their own: pages of one browser share its
 // virtual clock, and the worker's own page must not move while another page is driven.
 async function runTask(P, task, url) {
-  if (task.kind === "story") return runStory(P, task);
+  if (task.kind === "story") return runStory(P, task, url);
   const browser = await chromium.launch({ args: FLAGS });
   try { await runPageTask(task, url, browser); } finally { await browser.close().catch(() => {}); }
 }
@@ -177,8 +212,12 @@ async function runPageTask(task, url, browser) {
     return;
   }
 }
-async function runStory(P, task) {
+// Each story starts on a freshly loaded page, so what it shows never depends on which stories the same
+// worker happened to play before it (workers take tasks in whatever order they finish).
+async function runStory(P, task, url) {
   {
+    await P.page.close().catch(() => {});
+    Object.assign(P, await openPage(P.browser, url, { save: { theme: "yt", design: "clean", grouped: true, lv: 2 } }));
     const { job } = task;
     await P.ev("prepare", job); await P.run(1300, 100);
     await P.ev("rest", job); await P.run(900, 100);

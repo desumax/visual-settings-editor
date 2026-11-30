@@ -1,0 +1,58 @@
+# equiv
+
+The before-and-after proof for refactors that must not change anything a person sees (the ES modules
+plan: https://claude.ai/artifact/LYeTj16WjiyGR1LWeTvbA1). A refactor step is finished only when the
+capture of the new code matches the capture of the code before it.
+
+```sh
+node tools/equiv/capture.js --out /tmp/eq-before            # on the commit before the step
+node tools/equiv/capture.js --out /tmp/eq-after             # on the step's commit
+node tools/equiv/compare.js /tmp/eq-before /tmp/eq-after    # exits 1 on any difference
+```
+
+`tools/run-parallel.js --equiv <dir>` runs it at both phone sizes alongside regress and animcheck.
+
+## What it captures
+
+At 412x896 by default (`--size 360x740` for the small phone), on the App view build and the web
+preview (`--target app|web|both`):
+
+| Part (`--part`) | Captures |
+| --- | --- |
+| `screens` | for each UI design (Original, Morphe, Glass) x list design (Morphe, Switches, Clean) x grouped or not: the first screen, the menu, every screen at its top and scrolled to the end; with Clean and grouped also the restart dialog and search; the tutorial pages at 300, 1000, 2000 and 3500 ms |
+| `cards` | every card opened, 400 ms after the tap, in each UI design (Clean list, grouped) |
+| `stories` | every story and demo, for every option animcheck plays, at 0, 100, 250, 500, 1000, 2000, 3500 and 5000 ms after the tap or the pick |
+
+About 10,700 captures for both targets at one size; 15 to 20 minutes on 4 cores.
+
+Each capture is a fingerprint, not a file: SHA-256 of the screenshot, a hash of the page's markup
+(scripts and styles left out) and a hash of the running animations (keyframes, timing, state, current
+time). `--png` also keeps the screenshots, `--dump` the markup and animation lists, for looking at a
+difference. `--grep text` limits the run to captures whose name contains the text (for cards, the
+setting key, for example `--grep m3/fullscreen/morphe_swipe`).
+
+## Why the same code gives the same fingerprints
+
+- **Virtual clock from the first byte.** The page loads and runs on Chromium's virtual time with
+  begin-frame control (as in animcheck): timers, `performance.now()`, frames and CSS or scripted
+  animations all move only when the tool advances them. The page's start is checked at fixed moments
+  of virtual time, never "when loading finished" on the real clock.
+- **Frozen wall clock and zone.** `Date` starts at a fixed moment (Nov 30 2026, 9:41 in Zurich) and
+  moves with `performance.now()`; the time zone and language are fixed.
+- **Fresh page per story, own browser per screens, cards or tutorial run,** so what one capture
+  shows never depends on what the same worker played before it.
+- **Left out of the fingerprints:** `data-fit` time stamps in the markup, animations still waiting for
+  their first frame (`pending`, whose start time comes from the compositor thread on the real clock),
+  and animations on parts that are not drawn (the closed menu).
+
+Measured on the cloud container (4 cores): three runs of 320 story captures with 12 browsers on 4
+cores matched each other and a one-at-a-time run, except one markup hash in one run that did not come
+back in five later runs. So a difference counts only if it **comes back on a re-capture** of that item
+on both commits (`--grep <its name>`); one that does not is noise, and it is listed in the step's report.
+
+## Rules
+
+- Compare only captures from the same kind of machine and the same Playwright (1.63.0); `compare.js`
+  warns when the machines differ, because fonts and rasterizing differ between machines.
+- Keep the baseline of the commit before each step: re-capturing "before" later from the same commit is
+  fine (it is deterministic), but never compare against a capture from a different machine.

@@ -13,14 +13,23 @@ const fs = require("fs"), path = require("path");
 const req = n => { try { return require(n); } catch (e) { return require(path.join("/opt/node-tools/node_modules", n)); } };
 const espree = req("espree"), eslintScope = req("eslint-scope");
 const VE = path.join(__dirname, "..", "..");
-// today's load order (index.html, then the app layer around boot.js)
-const FILES = ["core", "iconstyles", "scenes", "scenarios", "demos", "scenario-kit", "list", "interactions", "select", "press", "layout", "tutorial"].map(f => `web/js/${f}.js`)
-  .concat(["web/js/hooks.js", "web/js/env.js", "app/app-pre.js", "web/js/boot.js", "app/app-post.js"]).filter(f => fs.existsSync(path.join(VE, f)));
+// the load order: web/index.html, with the app layer around boot.js (app/build_app_web.py)
+const WEB = ["env", "hooks", "core", "iconstyles", "scenes", "scenarios", "demos", "scenario-kit", "list", "interactions", "select", "press", "layout", "tutorial"];
+const FILES = WEB.map(f => `web/js/${f}.js`).concat(["app/app-pre.js", "web/js/boot.js", "app/app-post.js"]).filter(f => fs.existsSync(path.join(VE, f)));
+// A file as a classic script: since Phase 2 every file starts with the import lines and ends with the
+// exports block that tools/esm/convert.js writes; both are left out, so the analysis sees what the file
+// itself declares and uses.
+const GEN_TAIL = "// Exports, and window access";
+function classic(code) {
+  const t = code.indexOf("\n" + GEN_TAIL);
+  if (t >= 0) code = code.slice(0, t + 1);
+  return code.replace(/^import\b[^;]*;.*\n/gm, "");
+}
 // analyze(): { files, decl: name -> file, uses: name -> { file: { reads, writes, lines } }, refs: [cross-file references] }
 function analyze(files = FILES) {
   const decl = {}, uses = {}, refs = [], parsed = [];
   for (const f of files) {
-    const code = fs.readFileSync(path.join(VE, f), "utf8");
+    const code = classic(fs.readFileSync(path.join(VE, f), "utf8"));
     const ast = espree.parse(code, { ecmaVersion: "latest", sourceType: "script", loc: true, range: true });
     const sm = eslintScope.analyze(ast, { ecmaVersion: 2025, sourceType: "script" });
     for (const v of sm.globalScope.variables) if (v.defs.length) { if (decl[v.name] && decl[v.name] !== f) console.error(`note: ${v.name} declared in ${decl[v.name]} and ${f}`); decl[v.name] = decl[v.name] || f; }
@@ -38,7 +47,7 @@ function analyze(files = FILES) {
   }
   return { files, decl, uses, refs, parsed };
 }
-module.exports = { analyze, FILES, VE, espree, eslintScope };
+module.exports = { analyze, classic, GEN_TAIL, FILES, VE, espree, eslintScope };
 if (require.main !== module) return;
 const { decl, uses } = analyze();
 const arg = n => { const i = process.argv.indexOf("--" + n); return i < 0 ? null : (process.argv[i + 1] || true); };

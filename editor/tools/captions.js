@@ -36,7 +36,10 @@ ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
 vm.createContext(ctx);
 
 const files = "env hooks core iconstyles scenes scenarios demos scenario-kit list interactions select press layout tutorial".split(" ");
-let src = files.map(f => fs.readFileSync(W + "js/" + f + ".js", "utf8")).join("\n;\n");
+// The files are ES modules: their import lines and the exports block at the end (tools/esm/convert.js)
+// are left out, so they run here as one classic script (a node vm runs scripts, not modules).
+const classic = c => { const t = c.indexOf("\n// Exports, and window access"); return (t >= 0 ? c.slice(0, t + 1) : c).replace(/^import\b[^;]*;.*\n/gm, ""); };
+let src = files.map(f => classic(fs.readFileSync(W + "js/" + f + ".js", "utf8"))).join("\n;\n");
 src += `
 CAT = ${fs.readFileSync(W + "catalogue.json", "utf8")};
 CAT.preferences.push(...SB_CATS.map(([k, t, d]) => ({ key: "morphe_sb_" + k, title: t, widget: "ListPreference", type: "string", default: d, parents: [{ key: "morphe_sb_enabled", mode: "all" }], customAvailability: [], screen: "SPONSORBLOCK", subScreen: null, synthetic: true, entries: SB_BEHAVIOUR })).filter(p => !CAT.preferences.some(x => x.key === p.key)));

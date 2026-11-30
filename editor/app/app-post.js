@@ -1,6 +1,19 @@
 "use strict";
 // In-app mode, part 2 (loaded after boot.js). Every change the editor stores is sent to Morphe's
 // own settings; Back and Restart go to the app.
+import "./app-pre.js"; import "./boot.js"; // run first: the files keep their old order (tools/esm/convert.js)
+import { INAPP } from "./env.js";
+import { override } from "./hooks.js";
+import { esc, PREF, section, changedPrefs, state, loadPrefs, store, classicParentsOk } from "./core.js";
+import { baseline } from "./scenes.js";
+import { sectionOf } from "./scenario-kit.js";
+import { $, renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, searching, openResult, commit, pendingRestart,
+  DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog, pendingDialog, placeSeg3,
+  dialogBody, confirmedKeys } from "./list.js";
+import { snack } from "./interactions.js";
+import { select, quickSection } from "./select.js";
+import { liquidSync } from "./layout.js";
+import { LIVE } from "./app-pre.js";
 if (INAPP) {
   // Every change goes through setPref (core.js), which lists the key in changedPrefs; each save
   // sends exactly those keys to Morphe. The first save only ends the start-up (values the editor

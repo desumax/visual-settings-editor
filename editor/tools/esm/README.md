@@ -6,7 +6,17 @@ mechanical step is a script, so it can be replayed on a newer commit instead of 
 | Script | What it does |
 | --- | --- |
 | `xref.js` | Parses every editor script (acorn via espree, eslint-scope) and lists the top-level names each one declares and which other scripts read or write them. `--check` exits 1 if any name is written from another file. `--name n` shows one name. |
+| `convert.js` | Phase 2. Writes the generated parts of every file: the imports at the top (the first one is the file that ran before it, so the files still run in their old order; then the names it uses from other files) and, at the end, `export { ... }` for the names other files use and `expose(...)`, which keeps every top-level name reachable from the window, as globals were (the checks, the console and the device tools use them; web/js/env.js). `--check` exits 1 if a file's generated parts are out of date (CI). Run it after a change that makes a file use a name from another file. |
 | `seams.js` | Phase 1. Gives every name written from another file a setter in its owner (`setSelected(v)`; `mode` gets `setModeValue`, since `setMode` exists) and makes the writers call it; the app's replacements of `setPicker`, `openResult` and `classicParentsOk` go through `override()` (web/js/hooks.js); `INAPP` and `adaptCatalogue` move to web/js/env.js. Running it again changes nothing. |
+
+How the page loads since Phase 2: web/index.html loads `js/boot.js` as a module and lists the other
+files as `modulepreload` links, so they download in parallel (and the page's markup stays as it was:
+one tag per line where each script was). In the app, `app/build_app_web.py` makes `app-post.js` the
+entry; it imports `app-pre.js`, then `boot.js`. A module runs after everything it imports, depth first,
+and every file imports the one before it first, so the files run env, hooks, core, ... tutorial,
+(app-pre,) boot, (app-post,) exactly as the classic scripts did. The App view's stand-in for the app
+(`build_app_view.py`) is a classic script that now runs before all of them; it says `preview: true`,
+which list.js's `DEV_WEB` reads.
 
 They need espree, eslint-scope and estraverse: found next to a global ESLint install, or put them on
 `NODE_PATH`.

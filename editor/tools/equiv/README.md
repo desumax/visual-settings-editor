@@ -62,9 +62,6 @@ the same code differ by at most 16 (moving Niconico text a fraction of a pixel a
 change differs by 48 on 200 to 350 blocks of every affected card. A change smaller than that, on the
 picture alone, would be missed.
 
-`recheck.js` (re-draws each differing capture twice on each commit) is only needed now for a markup or
-animation difference that might not repeat.
-
 ## Unstable captures
 
 Some captures still depend on the machine's timing (Nov 30 on the PC: 495 of 21,476, in cards, stories,
@@ -78,6 +75,19 @@ node tools/equiv/compare.js /tmp/eq-before /tmp/eq-after --unstable /tmp/unstabl
 ```
 
 The list is a property of the machine and the baseline, so it stays next to the baseline, not in the repo.
+
+## Checking a refactor step
+
+```sh
+node tools/equiv/capture.js --out /tmp/eq-after --jobs 24                         # and --size 360x740
+node tools/equiv/compare.js <baseline> /tmp/eq-after --unstable <unstable.txt>
+node tools/equiv/recheck.js <baseline> /tmp/eq-after --before-web <baseline web> --unstable <unstable.txt>
+```
+
+The unstable list does not catch every capture whose timing depends on the machine: a third run of the
+same code on the PC (Nov 30) still counted 206 of 21,476 that were not on the list from the first two.
+`recheck.js` draws those counted captures again, twice on each commit; only a difference that comes back
+is REAL. For a refactor step, REAL must be 0.
 
 ## Rules
 

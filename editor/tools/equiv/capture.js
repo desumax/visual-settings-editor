@@ -30,7 +30,7 @@ const SIZE = String(arg("size", "412x896")), [VW, VH] = SIZE.split("x").map(Numb
 const PART = String(arg("part", "all"));
 const JOBS = Number(arg("jobs", Math.max(1, Math.min(8, os.cpus().length))));
 const [SHARD, SHARDS] = String(arg("shard", "1/1")).split("/").map(Number);
-const DUMP = !!arg("dump"), PNG = !!arg("png") || DUMP, GREP = arg("grep") ? String(arg("grep")) : null;
+const DUMP = !!arg("dump"), PNG = !!arg("png") || DUMP, GREP = arg("grep") ? String(arg("grep")).split("|") : null, grepOk = n => GREP.some(g => n.includes(g)); // --grep a|b: any of them
 // story and demo frames, in ms after the card is tapped (or the option picked)
 const AT = [0, 100, 250, 500, 1000, 2000, 3500, 5000];
 const THEMES = ["yt", "m3", "glass"], DESIGNS = ["classic", "toggles", "clean"];
@@ -205,7 +205,7 @@ async function runPageTask(task, url, browser) {
       for (const s of await call(Q, go.screens)) {
         await call(Q, go.screen, s); await Q.run(1000, 100);
         for (const k of await call(Q, go.keys, s)) {
-          if (GREP && !`${task.name}/${s}/${k}`.includes(GREP)) continue;
+          if (GREP && !grepOk(`${task.name}/${s}/${k}`)) continue;
           await Q.ev("prepare", { key: k }); await Q.run(600, 100);
           await Q.ev("tap", { key: k }); await Q.run(400, 50);
           await shoot(Q, `${task.name}/${s}/${k.replace(/^morphe_/, "")}`);
@@ -252,7 +252,7 @@ async function runStory(P, task, url) {
       const defs = await first.page.evaluate(() => Object.fromEntries(Object.keys(PREF).map(k => [k, defaults[k]])));
       tasks = tasks.filter(t => t.kind !== "stories").concat(info.jobs.map(j => ({ kind: "story", target, job: { ...j, def: defs[j.key] }, name: `${target}/stories/${j.key.replace(/^morphe_/, "")}=${String(j.value)}` })));
     }
-    if (GREP) tasks = tasks.filter(t => t.name.includes(GREP) || t.kind === "cards");
+    if (GREP) tasks = tasks.filter(t => grepOk(t.name) || t.kind === "cards");
     tasks = tasks.filter((t, i) => i % SHARDS === SHARD - 1);
     const queue = tasks.slice(), n = Math.min(JOBS, Math.max(1, tasks.length));
     const workers = [first, ...await Promise.all(Array.from({ length: n - 1 }, open))];

@@ -28,7 +28,7 @@ About 10,700 captures for both targets at one size; 15 to 20 minutes on 4 cores.
 Each capture is a fingerprint, not a file: SHA-256 of the screenshot, a hash of the page's markup
 (scripts and styles left out) and a hash of the running animations (keyframes, timing, state, current
 time). `--png` also keeps the screenshots, `--dump` the markup and animation lists, for looking at a
-difference. `--grep text` limits the run to captures whose name contains the text (for cards, the
+difference. `--grep text` limits the run to captures whose name contains the text (`a|b` for any of several) (for cards, the
 setting key, for example `--grep m3/fullscreen/morphe_swipe`).
 
 ## Why the same code gives the same fingerprints

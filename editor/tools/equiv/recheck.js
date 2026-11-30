@@ -68,12 +68,14 @@ const runFor = (k, size) => {
   if (part === "screens") return [target, "screens", `screens/${rest[0]}`, size];
   return [target, "screens", `tutorial/${rest[0]}`, size]; // tutorial pages run with the screens part
 };
-const runs = new Map(); for (const k of diffs) { const r = runFor(a[k].name, a[k].size); runs.set(r.join("|"), r); }
-console.log(`${diffs.length} differing captures, ${runs.size} re-draws per pass (2 passes on each commit)`);
+// one capture run per target, part and size, asking for all its items at once (--grep a|b|c)
+const runs = new Map(); for (const k of diffs) { const [t, p, g, z] = runFor(a[k].name, a[k].size), key = [t, p, z].join(" "); const r = runs.get(key) || [t, p, new Set(), z]; r[2].add(g); runs.set(key, r); }
+for (const r of runs.values()) r[2] = [...r[2]].join("|");
+console.log(`${diffs.length} differing captures, ${runs.size} capture runs per pass (2 passes on each commit)`);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "recheck-"));
 const jobs = [];
 for (const [key, [target, part, grep, size]] of runs) for (const side of ["before", "after"]) for (const pass of [1, 2])
-  jobs.push({ out: path.join(tmp, `${side}${pass}`, String(jobs.length)), args: [path.join(HERE, "capture.js"), "--target", target, "--part", part, "--grep", grep, "--size", size, "--jobs", "1", "--png", "--web", side === "before" ? BEFORE_WEB : AFTER_WEB] });
+  jobs.push({ out: path.join(tmp, `${side}${pass}`, String(jobs.length)), args: [path.join(HERE, "capture.js"), "--target", target, "--part", part, "--grep", grep, "--size", size, "--jobs", String(Math.max(1, Math.floor(JOBS / 4))), "--png", "--web", side === "before" ? BEFORE_WEB : AFTER_WEB] });
 let i = 0;
 const work = async () => { for (let j; (j = jobs[i++]);) await new Promise(res => cp.execFile(process.execPath, [...j.args, "--out", j.out], { maxBuffer: 1 << 26 }, () => res())); };
 Promise.all(Array.from({ length: JOBS }, work)).then(() => {

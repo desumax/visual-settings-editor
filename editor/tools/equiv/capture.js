@@ -32,17 +32,27 @@ const JOBS = Number(arg("jobs", Math.max(1, Math.min(8, os.cpus().length))));
 const [SHARD, SHARDS] = String(arg("shard", "1/1")).split("/").map(Number);
 const DUMP = !!arg("dump"), PNG = !!arg("png") || DUMP, GREP = arg("grep") ? String(arg("grep")).split("|") : null, grepOk = n => GREP.some(g => n.includes(g)); // --grep a|b: any of them
 // story and demo frames, in ms after the card is tapped (or the option picked)
-const AT = [0, 100, 250, 500, 1000, 2000, 3500, 5000];
+// --lite: stories at 4 moments instead of 8 (the check after each refactor step; the full set at each
+// phase's end). A lite run is compared with a lite baseline: the moments shot change the clock's steps.
+const LITE = process.argv.includes("--lite");
+const AT = LITE ? [0, 250, 1000, 3500] : [0, 100, 250, 500, 1000, 2000, 3500, 5000];
+// Between pictures the clock moves in steps of at least STEP ms, each with one frame. Every step is a round
+// trip to the browser, and the run waits on those, not on the CPU (Nov 30: 20 to 25% CPU on 24 jobs).
+const STEP = Number(arg("step", 100));
 const { small } = require("./png.js"), CARD_SLICES = 4;
 const THEMES = ["yt", "m3", "glass"], DESIGNS = ["classic", "toggles", "clean"];
 const LSKEY = "morphe-visual-editor-v1";
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
 function serve(dir) {
+  const cache = new Map();
   return new Promise(res => {
     const srv = http.createServer((q, r) => {
       const u = decodeURIComponent(q.url.split("?")[0]), f = path.join(dir, u === "/" ? "index.html" : u);
-      fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "Content-Type": (types[path.extname(f)] || "application/octet-stream") + "; charset=utf-8" }); r.end(d); });
+      // files are read once and kept: every story loads a fresh page with all of them
+      const send = d => { r.writeHead(200, { "Content-Type": (types[path.extname(f)] || "application/octet-stream") + "; charset=utf-8" }); r.end(d); };
+      if (cache.has(f)) return send(cache.get(f));
+      fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } cache.set(f, d); send(d); });
     });
     srv.listen(0, "127.0.0.1", () => res(srv));
   });
@@ -126,17 +136,18 @@ async function openPage(browser, url, seed) {
   let loaded = false;
   const nav = page.goto(url).then(() => { loaded = true; }, e => { loaded = e; });
   const ready = () => page.evaluate(() => typeof PREF !== "undefined" && Object.keys(PREF).length > 100 && typeof MEMBERS !== "undefined" && Object.keys(MEMBERS).length > 3).catch(() => false);
-  for (let t = 0; ; t += 16) {
-    await step(16).catch(() => {});
+  for (let t = 0; ; t += 50) {
+    await step(50).catch(() => {});
     if (loaded instanceof Error) throw loaded;
     // checked at fixed moments of virtual time, never "as soon as loading finished" on the real clock,
     // so the page starts at the same virtual moment on every run
-    if (t % 160 === 0 && await ready()) break;
+    if (t % 150 === 0 && await ready()) break;
     if (t > 20000) throw new Error("the page did not start within 20 s of virtual time");
   }
   await nav;
-  for (let t = 0; t < 300; t += 16) await step(16);
-  const run = async (ms, every = 50) => { for (let t = 0; t < ms; t += every) await step(Math.min(every, ms - t)); };
+  for (let t = 0; t < 300; t += STEP) await step(Math.min(STEP, 300 - t));
+  // run(ms, every, exact): exact keeps the given step (a story between its pictures)
+  const run = async (ms, every = 50, exact = false) => { if (!exact) every = Math.max(every, STEP); for (let t = 0; t < ms; t += every) await step(Math.min(every, ms - t)); };
   const ev = (fn, a) => page.evaluate(([f, x]) => window.__animcheck[f](x), [fn, a]);
   return { page, step, run, ev, errors };
 }
@@ -189,6 +200,7 @@ function tasksFor(target) {
   if (PART === "all" || PART === "stories") t.push({ kind: "stories", target, name: `${target}/stories` });
   return t;
 }
+const open = async url => { const browser = await chromium.launch({ args: FLAGS }); return { browser, ...await openPage(browser, url, { save: { theme: "yt", design: "clean", grouped: true, lv: 2 } }) }; };
 // Screens, cards and the tutorial each get a browser of their own: pages of one browser share its
 // virtual clock, and the worker's own page must not move while another page is driven.
 async function runTask(P, task, url) {
@@ -251,17 +263,20 @@ async function runStory(P, task, url) {
     if (String(job.value) === String(job.def)) await P.ev("tap", job);
     else { await P.ev("tap", job); await P.run(700); await P.ev("pick", job); }
     let t = 0;
-    for (const at of AT) { if (at > t) await P.run(at - t, 50); t = at; await shoot(P, `${task.name}@${at}`, 1); }
-    await P.ev("leave", job); await P.run(1300, 100);
+    for (const at of AT) { if (at > t) await P.run(at - t, 50, true); t = at; await shoot(P, `${task.name}@${at}`, 1); }
+    // no "leave": the next story gets a fresh page anyway
   }
 }
 
 (async () => {
   fs.mkdirSync(path.join(OUT, "small"), { recursive: true }); if (PNG) fs.mkdirSync(path.join(OUT, "png"), { recursive: true });
   const t0 = Date.now();
-  // the App view and the web preview run side by side, each with its share of the workers
-  const perTarget = Math.max(1, Math.ceil(JOBS / TARGETS.length));
-  await Promise.all(TARGETS.map(async target => {
+  // One queue for both targets, longest tasks first (screens and card walks, then stories): a worker that
+  // finishes its share takes the next task of either target instead of idling while the other half runs on
+  // (Nov 30 on the PC: the web stories ran alone for 10 minutes at 6 to 16% CPU).
+  const servers = [], urls = {}, firsts = [];
+  let tasks = [];
+  for (const target of TARGETS) {
     let dir = WEB;
     if (target === "app") {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), "equiv-app-"));
@@ -269,36 +284,38 @@ async function runStory(P, task, url) {
       cp.execFileSync("python3", [path.join(APP, "build_app_view.py"), dir], { stdio: "ignore" });
       dir = path.join(dir, "app");
     }
-    const srv = await serve(dir), url = `http://127.0.0.1:${srv.address().port}/index.html`;
-    const open = async () => { const browser = await chromium.launch({ args: FLAGS }); return { browser, ...await openPage(browser, url, { save: { theme: "yt", design: "clean", grouped: true, lv: 2 } }) }; };
-    const first = await open(); BROWSER = first.browser.version();
-    let tasks = tasksFor(target);
-    if (tasks.some(t => t.kind === "stories")) {
+    const srv = await serve(dir); servers.push(srv); urls[target] = `http://127.0.0.1:${srv.address().port}/index.html`;
+    let t = tasksFor(target);
+    const first = await open(urls[target]); firsts.push(first); BROWSER = first.browser.version();
+    if (t.some(x => x.kind === "stories")) {
       const info = await first.ev("info");
       const defs = await first.page.evaluate(() => Object.fromEntries(Object.keys(PREF).map(k => [k, defaults[k]])));
-      tasks = tasks.filter(t => t.kind !== "stories").concat(info.jobs.map(j => ({ kind: "story", target, job: { ...j, def: defs[j.key] }, name: `${target}/stories/${j.key.replace(/^morphe_/, "")}=${String(j.value)}` })));
+      t = t.filter(x => x.kind !== "stories").concat(info.jobs.map(j => ({ kind: "story", target, job: { ...j, def: defs[j.key] }, name: `${target}/stories/${j.key.replace(/^morphe_/, "")}=${String(j.value)}` })));
     }
-    if (GREP) tasks = tasks.filter(t => grepOk(t.name) || t.kind === "cards");
-    tasks = tasks.filter((t, i) => i % SHARDS === SHARD - 1);
-    const queue = tasks.slice(), n = Math.min(perTarget, Math.max(1, tasks.length));
-    const workers = [first, ...await Promise.all(Array.from({ length: n - 1 }, open))];
-    let done = 0;
-    await Promise.all(workers.map(async P => {
-      for (let task; (task = queue.shift());) {
-        try { await runTask(P, task, url); }
-        catch (e) {
-          problems.push(`${task.name}: CRASH ${String(e.message).split("\n")[0]}`);
-          // a broken tool must not run on for an hour: stop once crashes pile up
-          if (problems.filter(p => p.includes(": CRASH ")).length >= 20) { console.error("stopped: 20 tasks crashed\n  " + problems.slice(-5).join("\n  ")); process.exit(3); }
-          try { await P.browser.close(); } catch (x) { /* gone */ }
-          Object.assign(P, await open());
-        }
-        if (++done % 50 === 0) process.stderr.write(`  ${target}: ${done}/${tasks.length} tasks\n`);
+    tasks.push(...t);
+  }
+  if (GREP) tasks = tasks.filter(t => grepOk(t.name) || t.kind === "cards");
+  tasks = tasks.filter((t, i) => i % SHARDS === SHARD - 1);
+  const rank = { cards: 0, screens: 1, tutorial: 2, story: 3 };
+  const queue = tasks.slice().sort((a, b) => rank[a.kind] - rank[b.kind]), n = Math.min(JOBS, Math.max(1, tasks.length));
+  const workers = [...firsts.slice(0, n), ...await Promise.all(Array.from({ length: Math.max(0, n - firsts.length) }, () => open(urls[TARGETS[0]])))];
+  await Promise.all(firsts.slice(n).map(P => P.browser.close().catch(() => {})));
+  let done = 0;
+  await Promise.all(workers.map(async P => {
+    for (let task; (task = queue.shift());) {
+      try { await runTask(P, task, urls[task.target]); }
+      catch (e) {
+        problems.push(`${task.name}: CRASH ${String(e.message).split("\n")[0]}`);
+        // a broken tool must not run on for an hour: stop once crashes pile up
+        if (problems.filter(p => p.includes(": CRASH ")).length >= 20) { console.error("stopped: 20 tasks crashed\n  " + problems.slice(-5).join("\n  ")); process.exit(3); }
+        try { await P.browser.close(); } catch (x) { /* gone */ }
+        Object.assign(P, await open(urls[task.target]));
       }
-    }));
-    await Promise.all(workers.map(P => P.browser.close().catch(() => {})));
-    srv.close();
+      if (++done % 100 === 0) process.stderr.write(`  ${done}/${tasks.length} tasks\n`);
+    }
   }));
+  await Promise.all(workers.map(P => P.browser.close().catch(() => {})));
+  servers.forEach(s => s.close());
   const file = path.join(OUT, `captures-${SIZE}-${TARGETS.join("+")}-${PART}${SHARDS > 1 ? `-shard${SHARD}of${SHARDS}` : ""}.json`);
   const sorted = Object.fromEntries(Object.keys(results).sort().map(k => [k, results[k]]));
   fs.writeFileSync(file, JSON.stringify({ machine: `${os.platform()}-${os.arch()} chromium ${BROWSER}`, playwright: require("playwright/package.json").version, commit: (() => { try { return cp.execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: VE }).toString().trim(); } catch (e) { return ""; } })(), size: SIZE, targets: TARGETS, part: PART, shard: `${SHARD}/${SHARDS}`, problems, captures: sorted }, null, 1));

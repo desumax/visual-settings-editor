@@ -23,7 +23,15 @@ preview (`--target app|web|both`):
 | `cards` | every card opened, 400 ms after the tap, in each UI design (Clean list, grouped) |
 | `stories` | every story and demo, for every option animcheck plays, at 0, 100, 250, 500, 1000, 2000, 3500 and 5000 ms after the tap or the pick |
 
-About 10,700 captures for both targets at one size. The App view and web preview run side by side, and each design's cards are walked in 4 jobs. A run stops by itself once 20 tasks crash.
+About 10,700 captures for both targets at one size. Both targets share one queue of tasks, longest
+first, so no worker idles while the other target finishes; each design's cards are walked in 4 jobs; the
+served files are read once. Between pictures the clock moves in steps of at least 100 ms (`--step`), each
+one frame: every step is a round trip to the browser, and that waiting, not the CPU, sets the run's speed.
+A run stops by itself once 20 tasks crash.
+
+`--lite` shoots the stories at 4 moments instead of 8: the check after each refactor step, compared with a
+lite baseline (the moments shot change the clock's steps, so lite and full runs are not comparable). The
+full set runs at each phase's end.
 
 Each capture is a fingerprint, not a file: SHA-256 of the screenshot, a hash of the page's markup
 (scripts and styles left out) and a hash of the running animations (keyframes, timing, state, current

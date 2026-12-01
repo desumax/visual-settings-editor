@@ -4490,6 +4490,29 @@ const CHECKS = [
     },
   },
   {
+    name: "info-rows-are-plain-notes-not-setting-cards",
+    report: "Dec 1 (Max): \"Guidelines\" cards like this, that are informative rather than having a function, cannot be displayed inside a settings pill as that's reserved for functions (Still video captures, About this screen too)",
+    async run() {
+      for (const theme of ["m3", "glass", "yt"]) {
+        const { p, ctx, errors } = await open("app/index.html");
+        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t })); }, theme);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => { setPicker(false); goToSetting("morphe_dearrow_guidelines"); }); await sleep(1200);
+        const r = await p.evaluate(() => {
+          const look = k => { const e = document.querySelector(`#list [data-row="${k}"]`); if (!e) return null; const cs = getComputedStyle(e); return { note: e.classList.contains("note"), inGroup: !!e.closest(".group"), bg: cs.backgroundColor, shadow: cs.boxShadow, icon: !!e.querySelector(".noteico") }; };
+          return { notes: ["morphe_dearrow_guidelines", "morphe_dearrow_thumbnail_stills_about", "morphe_dearrow_about"].map(k => [k, look(k)]), setting: look("morphe_dearrow_api_url") };
+        });
+        for (const [k, x] of r.notes) {
+          ok(x && x.note && x.icon, `${theme}: ${k} is not drawn as a note: ${JSON.stringify(x)}`);
+          ok(x && !x.inGroup && /rgba\(0, 0, 0, 0\)|transparent/.test(x.bg) && x.shadow === "none", `${theme}: ${k} still sits in a card: ${JSON.stringify(x)}`);
+        }
+        ok(r.setting && !r.setting.note && r.setting.inGroup, `${theme}: API endpoint is no longer a setting card: ${JSON.stringify(r.setting)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "text-settings-open-a-dialog-that-rides-up-for-the-keyboard",
     report: "Dec 1 (Max): API endpoint should open the animated pop up when the box is pressed, apply to any other such instances, and work with the snap to top when the keyboard is shown",
     async run() {

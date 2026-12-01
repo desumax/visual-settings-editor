@@ -942,6 +942,13 @@ const ACTION_ROWS = {
   morphe_loop_count_clear: { btn: "Clear", icon: "reset", ask: "Clear saved loop counts?", msg: "The videos of your playlists forget their loop count, and Loop video no longer turns on when a playlist plays them", ok: "Clear", done: "Saved loop counts cleared" },
   morphe_pref_import_export: { btn: "Open", icon: "copy", run: () => importExportDialog() },
 };
+// Info rows (Max, Dec 1: "cards like this, that are informative, rather than having a function cannot be displayed
+// inside a settings pill as that's reserved for functions"): Morphe's rows that only explain (a screen's About text,
+// an attribution, guidelines, a note about another setting) are drawn as a plain note between the cards, with an
+// info icon and no card around them (renderList takes them out of their group; list.css .row.note).
+const NOTE_KEY = /_(about|attribution|info|guidelines|not_available)$/;
+const isNote = k => { const p = PREF[k]; return !!p && p.widget === "NonInteractivePreference" && !p.type && !ACTION_ROWS[k] && !ROW_TOGGLES[k] && !SCN[k] && !DEMOS[k] && !/^morphe_settings_screen_/.test(k) && NOTE_KEY.test(k.replace(/:.*/, "")) && !/(Tap|Click) here to (continue|fetch)/i.test(String(p.summary || "")); };
+const NOTE_CARD = /^<div class="row note[ "]/;
 // Import / Export as Morphe's own dialog has it (AbstractPreferenceFragment.showImportExportTextDialog,
 // Setting.exportToJson / importFromJSON): the settings that differ from their default, sorted by key, as
 // JSON lines without the outer braces, editable; Export to file / Import from file; Save applies the text (a
@@ -1363,7 +1370,8 @@ function rowHTML(k, live) {
   const sole = !info && isListBox(k) && DIRECT_PARENT[k] && soleList(DIRECT_PARENT[k]) === k;
   if (!info && isListBox(k)) { right = ""; if (!sole) lreset = lresetHTML(k, dis); }
   const lk = right && soleList(k); if (lk) right += `<div class="sreset"><div>${lresetHTML(lk, !parentsOk(lk))}</div></div>`;
-  const cls = ["row", live ? "live" : "fallback"];
+  const note = isNote(k);
+  const cls = note ? ["row", "note", live ? "live" : "fallback"] : ["row", live ? "live" : "fallback"];
   if (sole) cls.push("lsole");
   if (selected === k) cls.push("sel");
   if (dis) cls.push("dis");
@@ -1385,7 +1393,7 @@ function rowHTML(k, live) {
   const over = overOf(k) ? `<div class="over">${esc(overOf(k))}</div>` : "";
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
-    <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${ttlHTML(rowTitle(k), (dis ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
+    <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k), (dis ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
       ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${ctl}</div>${right || goto || need ? `<div class="side">${right}${need}${goto}</div>` : ""}</div>`;
 }
 // "Hide in comments" alone does not say what is hidden: the row carries its Morphe sub-screen's title
@@ -1647,6 +1655,14 @@ function renderList() {
   // height and the two fade where they were, instead of the card snapping shorter (Max, Nov 23)
   const lockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
   const textsWere = list.dataset.view === section ? rowTexts(list) : null;
+  // an info note leaves its group: the cards before and after it stay groups of their own (isNote)
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const g = parts[i]; if (!Array.isArray(g) || !g.some(c => NOTE_CARD.test(c))) continue;
+    const out = []; let run = [];
+    for (const c of g) { if (NOTE_CARD.test(c)) { if (run.length) out.push(run); run = []; out.push(c); } else run.push(c); }
+    if (run.length) out.push(run);
+    parts.splice(i, 1, ...out);
+  }
   const fresh = paintList(list, parts, mergeZonePreview); list.dataset.view = section;
   if (textsWere) requestAnimationFrame(() => { if (list.dataset.view === section) swapRowTexts(list, textsWere); });
   const goneNow = listQuiet(() => { fitOpts(fresh); fitLines(list); return hideLocked(list); });
@@ -2987,43 +3003,44 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   whereOf: () => whereOf, shortNeed: () => shortNeed, needText: () => needText, splitAnd: () => splitAnd,
   unmetClauses: () => unmetClauses, clauseText: () => clauseText, blockerOf: () => blockerOf,
   availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
-  ACTION_ROWS: () => ACTION_ROWS, IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText,
-  importText: () => importText, SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog,
-  textDialog: () => textDialog, isColor: () => isColor, colCss: () => colCss, hsv2rgb: () => hsv2rgb,
-  rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop, importExportDialog: () => importExportDialog,
-  actionFor: () => actionFor, runActionRow: () => runActionRow, linkFor: () => linkFor, deepKidPill: () => deepKidPill,
-  peeking: () => peeking, kidLock: () => kidLock, COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord,
-  compactWord: () => compactWord, dropWord: () => dropWord, withWord: () => withWord, AREAS: () => AREAS,
-  AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX,
-  AREA_OVER: () => AREA_OVER, boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast,
-  areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows,
-  PACK_COLS: () => PACK_COLS, packCols: () => packCols, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE,
-  mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle,
-  soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled,
-  OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
-  overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache,
-  LAYOUT: () => LAYOUT, stagePositions: () => stagePositions, byPosition: () => byPosition, RELATED: () => RELATED,
-  relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether, condOf: () => condOf,
-  alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis,
-  pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids,
-  peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen, lastDis: () => lastDis,
-  setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed, renderList: () => renderList,
-  unlockMorph: () => unlockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked, optCtx: () => optCtx,
-  pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES,
-  glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED,
-  gSpring: () => gSpring, gLerp: () => gLerp, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
-  gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF,
-  GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint,
-  settledPaint: () => settledPaint, glideStop: () => glideStop, settled: () => settled, settledBg: () => settledBg,
-  settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun,
-  inkClear: () => inkClear, glideRun: () => glideRun, thumbBox: () => thumbBox, toggleGlide: () => toggleGlide,
-  SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide,
-  modeButtons: () => modeButtons, pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom,
-  optSnap: () => optSnap, optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME,
-  hideLocked: () => hideLocked, HEADS: () => HEADS, isOut: () => isOut, headId: () => headId,
-  shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads, syncGroups: () => syncGroups,
-  foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking,
-  ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
+  ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
+  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
+  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, textDialog: () => textDialog, isColor: () => isColor,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  importExportDialog: () => importExportDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
+  linkFor: () => linkFor, deepKidPill: () => deepKidPill, peeking: () => peeking, kidLock: () => kidLock,
+  COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord, dropWord: () => dropWord,
+  withWord: () => withWord, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle,
+  FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, boxable: () => boxable,
+  gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK,
+  FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS, packCols: () => packCols,
+  fitLines: () => fitLines, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
+  resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML,
+  rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins,
+  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, overOf: () => overOf, shareCards: () => shareCards,
+  ttlHTML: () => ttlHTML, posCache: () => posCache, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions,
+  byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO,
+  keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents,
+  swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
+  renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked,
+  optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
+  GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
+  GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp, GLIDE_MOTION: () => GLIDE_MOTION,
+  rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow,
+  GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG,
+  fillPaint: () => fillPaint, settledPaint: () => settledPaint, glideStop: () => glideStop, settled: () => settled,
+  settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep,
+  inkRun: () => inkRun, inkClear: () => inkClear, glideRun: () => glideRun, thumbBox: () => thumbBox,
+  toggleGlide: () => toggleGlide, SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS,
+  glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons, pickSnap: () => pickSnap,
+  pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap, optGlide: () => optGlide,
+  OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked, HEADS: () => HEADS,
+  isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
+  syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
+  mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
+  unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
   carryUnlocks: () => carryUnlocks, LOCK_SVG: () => LOCK_SVG, LOCK_COVER: () => LOCK_COVER, withLock: () => withLock,
   lockHost: () => lockHost, lockOpening: () => lockOpening, lockClosed: () => lockClosed,
   stripUnlock: () => stripUnlock, searching: () => searching, query: () => query, setQuery: () => setQuery,

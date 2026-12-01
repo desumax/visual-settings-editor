@@ -456,3 +456,13 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 .ctl .ladd input.lin[data-lin$="_channel_whitelist"] { width: 132px; }
 .ctl .ladd:focus-within input.lin[data-lin$="_channel_whitelist"], .ctl .ladd.has input.lin[data-lin$="_channel_whitelist"] { width: 210px; }
 .ctl.lst .lhint { grid-column: 1 / -1; justify-self: start; margin-left: calc(-1 * var(--lcenter, 0px)); font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); }
+/* an info note (isNote, list.js; Max, Dec 1): Morphe's explaining text, drawn as plain text with an info icon between
+   the cards, never as a card or pill (those are for settings). Every design. */
+#list .row.note { background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding-top: 4px; padding-bottom: 4px; }
+#list > .row.note::before, #list > .row.note::after { display: none; }
+#list .row.note .ttl { font-size: calc(13px * var(--tx, 1)); font-weight: 500; color: var(--m-on-var); }
+#list .row.note .sum { font-size: calc(12.5px * var(--tx, 1)); color: var(--m-on-var); }
+#list .row.note .noteico { width: calc(16px * var(--tx, 1)); height: calc(16px * var(--tx, 1)); fill: currentColor; flex: none; margin-right: 6px; vertical-align: -3px; opacity: .85; }
+#list .row.note .linkbtn { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; min-height: 0; color: var(--m-primary); text-decoration: underline; text-underline-offset: 2px; }
+#list .row.note .linkbtn svg { display: none; }
+

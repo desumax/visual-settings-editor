@@ -55,31 +55,30 @@ scen("feed", "feed_long_press_menu", (box, on) => {
 SCN_HOLD.morphe_playback_in_feeds = 3600;
 scen("feed", "playback_in_feeds", (box, v) => {
   const n = Number(v), plays = wifi => n === 2 || (n === 1 && wifi);
-  const art = `<span class="pz7" style="position:absolute;inset:0;border-radius:3px;background:inherit;transition:scale 2.4s linear"></span><span class="badge7 mu7" style="left:3px;top:3px;opacity:0;transition:opacity .2s">${ico7("mute", 6)} Muted</span><i class="pp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="badge7 du7" style="left:auto;right:3px;top:auto;bottom:3px;transition:opacity .2s">12:04</span>`;
+  const art = `<span class="pz7" style="position:absolute;inset:0;border-radius:3px;background:inherit;transition:scale 2.4s linear"></span><span class="badge7 mu7" style="left:3px;top:3px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s">${ico7("mute", 6)} Muted</span><i class="pp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="badge7 du7" style="left:auto;right:3px;top:auto;bottom:3px;transition:opacity .2s">12:04</span>`;
   box.innerHTML = device("port", pageRows(feed7(`<div style="overflow:hidden;margin:0 -6px;padding:0 6px"><div class="fd7" style="display:grid;gap:5px;transition:transform .55s var(--ease)">${row7(4, "Night train to Bodø")}<div class="v7">${big7(3, "Building a tiny cabin", art)}</div><div class="v7">${big7(5, "Northern lights timelapse", art)}</div>${row7(2, "Lo-fi beats")}</div></div>`))
     + `<span class="badge7 net7" style="left:4px;top:auto;bottom:6px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), fd = dev.querySelector(".fd7"), vids = [...dev.querySelectorAll(".v7")], net = dev.querySelector(".net7");
   const W = dev.clientWidth, H = dev.clientHeight;
   const play = (el, on) => {
     const pp = el.querySelector(".pp7"), pz = el.querySelector(".pz7");
-    el.querySelector(".mu7").style.opacity = on ? 1 : 0; el.querySelector(".du7").style.opacity = on ? 0 : 1;
+    const mu = el.querySelector(".mu7"); mu.style.opacity = on ? 1 : 0; mu.style.visibility = on ? "visible" : "hidden"; el.querySelector(".du7").style.opacity = on ? 0 : 1;
     pp.getAnimations().forEach(a => a.cancel());
     if (on) { pp.animate([{ width: "0%" }, { width: "30%" }], { duration: 1500 * scStretch, fill: "forwards" }); pz.style.scale = "1.05"; }
     else { pp.style.width = "0"; pz.style.scale = "1"; }
   };
   // a scroll: the finger pushes the feed up until the next video rests in view
-  const scroll = (to, t) => {
+  // (what changes after a scroll waits for the feed to rest: a badge that changed while it slid read as a jump)
+  const scroll = (to, t, then) => {
     at(t, () => fingerTo(f, W * .55, H * .78));
-    at(t + 120, () => { fingerTo(f, W * .55, H * .5, 450); fd.style.transform = `translateY(${-(vids[to].offsetTop - fd.offsetTop - 2)}px)`; });
+    at(t + 120, () => { if (to) { const mu = vids[0].querySelector(".mu7"); mu.style.transition = "none"; mu.style.opacity = 0; mu.style.visibility = "hidden"; } // the preview stops as the feed moves
+      fingerTo(f, W * .55, H * .5, 450); fd.style.transform = `translateY(${-(vids[to].offsetTop - fd.offsetTop - 2)}px)`; later(then, 620); });
     at(t + 620, () => f.classList.remove("show"));
   };
-  scroll(0, 60);
-  at(800, () => play(vids[0], plays(true)));
+  scroll(0, 60, () => play(vids[0], plays(true)));
   // on mobile data now; the next video comes into view and the first one stops, out of view
   at(1800, () => { net.querySelectorAll(".nt7").forEach((e, i) => { e.style.opacity = i; }); flash7(net); });
-  scroll(1, 2000);
-  at(2200, () => play(vids[0], false));
-  at(2750, () => play(vids[1], plays(false)));
+  scroll(1, 2000, () => { play(vids[0], false); play(vids[1], plays(false)); });
   return "";
 });
 // Swap thumbnail queue actions (Show queue button on thumbnails): a tap on the queue button adds the video to the
@@ -409,7 +408,7 @@ const kwIn = w => `<span class="kw7" style="background:rgba(255,213,79,.3);borde
 const kwPost = (i, name, text) => `<div style="display:grid;gap:3px;padding:4px;border-radius:4px;background:#1b1b1b"><div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[i % AV.length]}"></span><b style="font-size:6.5px;flex:1">${name}</b>${ico7("more", 7)}</div><div style="font-size:6.5px;line-height:1.3">${text}</div></div>`;
 const KW_PAGES = {
   home: w => feed7(big7(3, "Building a tiny cabin") + tgt7(row7(1, `${kwIn(kwCap(w))} speedrun in 10 minutes`)) + row7(2, "Night train to Bergen")),
-  subscriptions: w => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + row7(3, "Building a tiny cabin") + tgt7(row7(1, `My first ${kwIn(w)} house`)) + row7(2, "Night train to Bergen"),
+  subscriptions: w => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + row7(3, "Building a tiny cabin") + tgt7(row7(1, `My first ${kwIn(w)} house`)) + row7(2, "Night train to Bergen"),
   search: w => search7("cabin", row7(3, "Building a tiny cabin") + tgt7(row7(1, `${kwIn(kwCap(w))} cabin tour`)) + row7(4, "A cabin in the snow")),
   comments: w => top7("Comments", ["sort", "close"]) + cmt7(2, "Lovely build!") + tgt7(cmt7(4, `Anyone here from ${kwIn(w)}?`)) + cmt7(3, "Subscribed for part 2"),
   posts: w => top7("Posts") + kwPost(0, "Fjord & Timber", "The roof is done! Next week: the wood stove.") + tgt7(kwPost(3, "Pocket Science", `New ${kwIn(w)} video out tonight`)),

@@ -3823,6 +3823,65 @@ const CHECKS = [
     },
   },
   {
+    name: "tap-during-spring-back",
+    report: "Dec 1 (phase 8, found while writing the navigation's table, app/nav.js): a Back swipe on a screen was cancelled and the Back arrow tapped while the screen sprang back: the menu was believed to be the page but the spring's end closed it, so the screen showed under the menu page's top bar",
+    async run() {
+      const { p, f, ctx, errors } = await open("appview.html", { touch: true });
+      const box = await (await f.frameElement()).boundingBox();
+      const at = async sel => { const xy = await f.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); return [box.x + xy[0], box.y + xy[1]]; };
+      await p.touchscreen.tap(...await at("#picker .pick")); await sleep(900);
+      const opened = await f.evaluate(() => !document.documentElement.classList.contains("menupage"));
+      // a Back swipe a fifth of the way, cancelled, then the arrow while the screen springs back
+      await f.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        window.morpheBackStart(0, 2);
+        for (let i = 1; i <= 6; i++) { await wait(16); window.morpheBackProgress(i / 30, 2 + i * 14); }
+        window.morpheBackCancel(); await wait(40);
+      });
+      await p.touchscreen.tap(...await at("#btnBack")); await sleep(1200);
+      const r = await f.evaluate(() => {
+        const c = document.documentElement.classList, pk = document.getElementById("picker");
+        const mid = document.elementFromPoint(innerWidth / 2, innerHeight * .55);
+        return { menupage: c.contains("menupage"), open: pk.classList.contains("open"), drawn: !!(mid && pk.contains(mid)), peek: c.contains("peekback") };
+      });
+      ok(opened, "setup: the card's screen did not open");
+      ok(!r.peek, "the Back swipe's look is still on the page");
+      ok(r.menupage === r.open && r.menupage === r.drawn, `the page believes the ${r.menupage ? "menu" : "screen"} is shown, but the menu is ${r.open ? "open" : "closed"} and the centre shows ${r.drawn ? "the menu" : "the screen"}`);
+      ok(!errors.length, `page errors: ${errors.join("; ")}`);
+      await ctx.close();
+    },
+  },
+  {
+    name: "second-finger-during-back-swipe",
+    report: "Dec 1 (phase 8, found while writing the navigation's table, app/nav.js): while a Back swipe held a screen, a tap on the Back arrow (a second finger) made the menu the page under the finger: the screen vanished mid-swipe once the menu's growth ended",
+    async run() {
+      const { p, f, ctx, errors } = await open("appview.html", { touch: true });
+      const box = await (await f.frameElement()).boundingBox();
+      const at = async sel => { const xy = await f.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); return [box.x + xy[0], box.y + xy[1]]; };
+      await p.touchscreen.tap(...await at("#picker .pick")); await sleep(900);
+      const opened = await f.evaluate(() => !document.documentElement.classList.contains("menupage"));
+      // the swipe holds the screen a quarter of the way while another finger taps the arrow
+      await f.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        window.morpheBackStart(0, 2);
+        for (let i = 1; i <= 6; i++) { await wait(16); window.morpheBackProgress(i / 24, 2 + i * 17); }
+      });
+      await p.touchscreen.tap(...await at("#btnBack")); await sleep(700);
+      const held = await f.evaluate(() => getComputedStyle(document.querySelector(".editor")).visibility);
+      await f.evaluate(() => window.morpheBack()); await sleep(1000);
+      const r = await f.evaluate(() => {
+        const c = document.documentElement.classList, pk = document.getElementById("picker");
+        const mid = document.elementFromPoint(innerWidth / 2, innerHeight * .55);
+        return { menupage: c.contains("menupage"), drawn: !!(mid && pk.contains(mid)), peek: c.contains("peekback") };
+      });
+      ok(opened, "setup: the card's screen did not open");
+      ok(held === "visible", `the screen under the held swipe is ${held}`);
+      ok(r.menupage && r.drawn && !r.peek, `after the swipe went through: menu page ${r.menupage}, menu drawn ${r.drawn}, swipe look ${r.peek}`);
+      ok(!errors.length, `page errors: ${errors.join("; ")}`);
+      await ctx.close();
+    },
+  },
+  {
     name: "screen-bar-fades-in-once",
     report: "Dec 1 (tools/fuzz, phase 7): a card's screen opened and the menu was closed again right after (as a tab tap does): the top bar's parts faded in a second time, dropping back to nothing halfway",
     async run() {

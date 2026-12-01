@@ -51,11 +51,12 @@ jobs:
         run: python editor/tools/check_changelog.py
 
       # the files are ES modules: every import and export is generated from what the files use
-      - name: Module imports and exports up to date
+      - name: Module imports and exports up to date, and one owner for the navigation state
         working-directory: editor
         run: |
           node tools/esm/xref.js --check
           node tools/esm/convert.js --check
+          node tools/esm/navstate.js
 
       - name: Regression checks
         working-directory: editor

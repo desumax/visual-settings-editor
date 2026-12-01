@@ -65,7 +65,7 @@ function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>>
 
 // ---- what runs inside the page: the frame checks --------------------------------------------------------
 function installChecks() {
-  const fz = (window.__fz = { dup: [], seen: new Set() });
+  const fz = (window.__fz = { dup: [], seen: new Set(), navc: [] });
   if (window.__trace && !__trace.on) __trace.start();
   const SKIP = new Set(["offset", "easing", "composite", "computedOffset"]);
   const name = el => el ? (el.id ? "#" + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "")) : "?";
@@ -85,6 +85,15 @@ function installChecks() {
     for (const [t, m] of by) for (const [p, list] of m) if (list.length > 1) {
       const id = name(t) + " " + p + " x" + list.length;
       if (!fz.seen.has(id)) { fz.seen.add(id); fz.dup.push({ t: Math.round(performance.now()), what: id, anims: list.map(a => a.id || (a.animationName ? "css:" + a.animationName : "waapi")).join(", ") }); }
+    }
+    // the navigation's classes are the ones its state shows (app/nav.js, since phase 8)
+    if (window.nav && window.NAV_CLASSES) {
+      const c = document.documentElement.classList, own = [...new Set(Object.values(NAV_CLASSES).flat())];
+      const want = NAV_CLASSES[nav.state] || [], have = own.filter(x => c.contains(x));
+      if (want.length !== have.length || want.some(x => !c.contains(x))) {
+        const id = nav.state + ": " + have.join(" ");
+        if (!fz.seen.has(id)) { fz.seen.add(id); fz.navc.push(`${Math.round(performance.now())} ms: state ${nav.state} shows [${want.join(" ")}], <html> has [${have.join(" ")}]`); }
+      }
     }
     requestAnimationFrame(frame);
   };
@@ -109,7 +118,7 @@ function settledState() {
     if (!c.contains("menupage") && !inEd && !inMenu && !belief) belief = `the page believes a screen is shown, but the centre shows ${at ? at.id || at.className || at.tagName : "nothing"}`;
   }
   const bad = window.__trace ? __trace.dump().split("\n").filter(l => l.split("\t")[1] === "BAD") : [];
-  return { left, motion, belief, bad, dup: window.__fz ? window.__fz.dup : [], menupage: c.contains("menupage") };
+  return { left, motion, belief, bad, dup: window.__fz ? window.__fz.dup : [], navc: window.__fz ? window.__fz.navc : [], menupage: c.contains("menupage"), state: window.nav ? nav.state : null };
 }
 
 // ---- actions --------------------------------------------------------------------------------------------
@@ -117,11 +126,15 @@ function settledState() {
 const TAPS = ["#picker .pick", "#picker [data-group]", "#list [data-row]", "#list .row button", "#list .seg button", "[data-sec]", "#btnBack", "#btnSearch", "#qClose", "#dlg button", "#dlg .opt", ".snack button"];
 function draw(r) {
   const pick = a => a[Math.floor(r() * a.length)], u = r();
-  if (u < .42) return { kind: "tap", sel: pick(TAPS), n: r(), gap: Math.round(r() * r() * 900) };
-  if (u < .55) return { kind: "back", gap: Math.round(r() * r() * 900) };
-  if (u < .67) return { kind: "edge", to: Math.round(40 + r() * 300), ms: Math.round(80 + r() * 500), cancel: r() < .3, gap: Math.round(r() * r() * 900) };
-  if (u < .82) return { kind: "scroll", dy: Math.round((r() - .5) * 1200), ms: Math.round(60 + r() * 400), gap: Math.round(r() * r() * 600) };
-  if (u < .88) return { kind: "search", q: pick(["speed", "shorts", "hide", "glass", "seek", "comments"]), gap: Math.round(r() * 600) };
+  if (u < .40) return { kind: "tap", sel: pick(TAPS), n: r(), gap: Math.round(r() * r() * 900) };
+  if (u < .50) return { kind: "back", gap: Math.round(r() * r() * 900) };
+  // the Back key: the app sends its start, then Back itself (on the phone 104 ms apart), maybe a tap between
+  if (u < .56) return { kind: "key", mid: Math.round(30 + r() * 170), tap: r() < .5 ? pick(TAPS) : null, n: r(), cancel: r() < .15, gap: Math.round(r() * r() * 900) };
+  if (u < .66) return { kind: "edge", to: Math.round(40 + r() * 300), ms: Math.round(80 + r() * 500), cancel: r() < .3, gap: Math.round(r() * r() * 900) };
+  // the system's Back gesture, as the app passes it on (Android 14+: start, the finger's place, Back or cancel)
+  if (u < .72) return { kind: "swipe", edge: r() < .8 ? 0 : 1, to: Math.round(40 + r() * 300), ms: Math.round(80 + r() * 500), cancel: r() < .3, gap: Math.round(r() * r() * 900) };
+  if (u < .86) return { kind: "scroll", dy: Math.round((r() - .5) * 1200), ms: Math.round(60 + r() * 400), gap: Math.round(r() * r() * 600) };
+  if (u < .91) return { kind: "search", q: pick(["speed", "shorts", "hide", "glass", "seek", "comments"]), gap: Math.round(r() * 600) };
   return { kind: "wait", gap: Math.round(r() * 1500) };
 }
 async function touchDrag(cdp, x0, y0, x1, y1, ms) {
@@ -151,6 +164,26 @@ async function play(ctx, a) {
     return !!xy;
   }
   if (a.kind === "back") { await f.evaluate(() => window.morpheBack && window.morpheBack()); return true; }
+  if (a.kind === "key") {
+    await f.evaluate(() => window.morpheBackStart && window.morpheBackStart(2));
+    await sleep(a.mid / 2);
+    if (a.tap) await play(ctx, { kind: "tap", sel: a.tap, n: a.n });
+    await sleep(a.mid / 2);
+    await f.evaluate(c => { const fn = c ? window.morpheBackCancel : window.morpheBack; if (fn) fn(); }, a.cancel);
+    return true;
+  }
+  if (a.kind === "swipe") {
+    const x0 = a.edge ? off.w - 2 : 2, x1 = a.edge ? off.w - a.to : a.to, n = Math.max(3, Math.round(a.ms / 16));
+    await f.evaluate(([e, x]) => window.morpheBackStart && window.morpheBackStart(e, x), [a.edge, x0]);
+    let p = 0;
+    for (let i = 1; i <= n; i++) {
+      await sleep(a.ms / n);
+      const x = x0 + (x1 - x0) * i / n; p = Math.min(1, Math.abs(x - x0) / (off.w * .45));
+      await f.evaluate(([q, xx]) => window.morpheBackProgress && window.morpheBackProgress(q, xx), [p, x]);
+    }
+    await f.evaluate(back => { const fn = back ? window.morpheBack : window.morpheBackCancel; if (fn) fn(); }, !a.cancel && p > .33);
+    return true;
+  }
   if (a.kind === "edge") {
     // the App view turns a touch from the left edge into the app's Back gesture (app-post.js)
     const y = off.y + off.h * .5, x0 = off.x + 6, x1 = off.x + Math.min(a.to, off.w - 10);
@@ -205,6 +238,8 @@ async function runSeed(browser, base, seed, actions) {
   if (st.left.length) fails.push({ inv: "left-classes", detail: st.left.join(", ") });
   if (st.motion.length) fails.push({ inv: "left-motion", detail: st.motion.slice(0, 4).join(", ") });
   if (st.belief) fails.push({ inv: "belief", detail: st.belief });
+  if (st.navc && st.navc.length) fails.push({ inv: "nav-classes", detail: st.navc.slice(0, 3).join(" | ") });
+  if (st.state && !["menu", "screen"].includes(st.state)) fails.push({ inv: "left-state", detail: `the navigation is still ${st.state} 3 s after the last action` });
   const res = { seed, steps: list.length, fails: ONLY ? fails.filter(x => x.inv === ONLY) : fails, actions: log };
   if (res.fails.length) res.trace = trace.split("\n").slice(-200).join("\n");
   return res;

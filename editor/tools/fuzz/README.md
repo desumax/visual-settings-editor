@@ -11,8 +11,10 @@ node tools/fuzz/fuzz.js --replay /tmp/fuzz/seed-17.json --times 5 --shrink
 ```
 
 The actions: taps on menu cards, rows, their buttons, tabs, the top bar, search and dialogs; Back from
-the app (`morpheBack`); swipes from the left edge (the App view turns them into the app's Back gesture,
-some let go early); scrolls; search; waits. A seed always draws the same actions, and each seed's actions
+the app (`morpheBack`); the Back key (its start, then Back or a cancel, sometimes a tap between); swipes
+from the left edge (the App view turns them into the app's Back gesture, some let go early); the system's
+Back gesture as the app passes it on (start, the finger's place, then Back or a cancel); scrolls; search;
+waits. A seed always draws the same actions, and each seed's actions
 with their times go to `<out>/seed-N.json`.
 
 | Invariant | Fails when |
@@ -23,6 +25,8 @@ with their times go to `<out>/seed-N.json`.
 | `left-classes` | a motion class is still on `<html>` 3 s after the last action (cardgrow, grown, menupop, peekreset, peekback, touchwait) |
 | `left-motion` | a finite animation still runs 3 s after the last action (comparisons and live demos loop on purpose and are left out) |
 | `belief` | once settled, the page believes the menu (or a screen) is shown and something else is drawn there |
+| `nav-classes` | on any frame, the navigation's `<html>` classes are not the ones its state shows (app/nav.js, since phase 8) |
+| `left-state` | the navigation is still in a motion's state (growing, a Back swipe...) 3 s after the last action (since phase 8) |
 
 The clock is the real one, so a replay can miss a failure that depends on timing alone: `--times` plays
 it several times, and `--shrink` drops actions while the same invariant still fails at least once.

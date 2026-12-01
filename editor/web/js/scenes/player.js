@@ -5,7 +5,7 @@ import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, mode, selected, slid, V, shown, C, pb } from "../core.js";
 import { SCENES, sharedTime, sharedSeek, videoFrame, playerAdd, PLAYER_SCRIM } from "./shared.js";
 import { trayOpen } from "./sections.js";
-import { PARENT_OF } from "../scenario-kit.js";
+import { PARENT_OF } from "../stories/members.js";
 
 SCENES.player = () => {
   const add = playerAdd || {};

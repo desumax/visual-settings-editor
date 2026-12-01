@@ -10,10 +10,14 @@ import { SCENES } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
 import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { FLY_SUB, flySub } from "./scenes/extras.js";
-import { SCN, inVersion, OFF_LIST, offListPick, entriesFor, SHORTS_SHEET, LIGHT_LOOK, playScenario,
-  stopScenario } from "./scenarios.js";
-import { stopDemo, label, ENDSCREEN_SEL, DEMOS, startDemo } from "./demos.js";
-import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectionOf } from "./scenario-kit.js";
+import { SCN } from "./stories/kit.js";
+import { inVersion, OFF_LIST, offListPick, entriesFor } from "./stories/version.js";
+import { SHORTS_SHEET } from "./stories/shorts.js";
+import { LIGHT_LOOK } from "./stories/misc.js";
+import { playScenario, stopScenario } from "./stories/section-order.js";
+import { stopDemo, label, ENDSCREEN_SEL } from "./demos/engine.js";
+import { DEMOS, startDemo } from "./demos/gestures.js";
+import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectionOf } from "./stories/members.js";
 import { setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, renderStage, hugWidth, inlineSwOf,
   needText, dependsOn, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, modeButtons, unlockFx,
   searching, renderInspector, renderAll, commit, confirmChange, progScrollUntil, setProgScrollUntil } from "./list.js";
@@ -82,7 +86,7 @@ function select(k, from, arrive = false) {
   if (section === "shorts" && (SHORTS_SHEET.has(k) || SHORTS_SHEET.has(prevSel))) redraw();
   if (section === "feed" && (k === "morphe_feed_card_layout" || prevSel === "morphe_feed_card_layout")) redraw();
   if (section === "captions" && (k === "morphe_secondary_caption_language" || prevSel === "morphe_secondary_caption_language")) redraw();
-  if (section === "look" && LIGHT_LOOK.has(k) !== LIGHT_LOOK.has(prevSel)) redraw(); // the light theme page (scenarios.js)
+  if (section === "look" && LIGHT_LOOK.has(k) !== LIGHT_LOOK.has(prevSel)) redraw(); // the light theme page (stories/misc.js)
   // a hidden setting stays revealed while it is selected; it collapses once you move to another one
   // (unless the new selection needs it, such as the hidden seekbar for Tap to seek)
   if (dropGhost && lentTo(k, dropGhost)) { ghosts.delete(dropGhost); stageEls(dropGhost).forEach(e => e.classList.remove("sel", "selx")); wakeRings(); }

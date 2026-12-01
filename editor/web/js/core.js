@@ -14,8 +14,9 @@
 import "./dom.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { hook } from "./hooks.js";
-import { SCN, inVersion, availOk, OFF_LIST } from "./scenarios.js";
-import { DEMOS } from "./demos.js";
+import { SCN } from "./stories/kit.js";
+import { inVersion, availOk, OFF_LIST } from "./stories/version.js";
+import { DEMOS } from "./demos/gestures.js";
 "use strict";
 // Data, state and shared helpers: icons, screens, adapters, list designs, the component helper and the animation clock.
 // The editor is split into plain scripts loaded in order (see index.html); they share one global scope.
@@ -499,7 +500,7 @@ const clock = (() => {
 // In the app they are the phone's own system haptics (MorpheApp.haptic: crisp, and they follow the
 // phone's touch-feedback setting); an older app or a browser gets a short vibration instead. Only in
 // answer to the finger or a key: nothing buzzes on its own (a redraw, a demo, start-up), and two taps
-// closer than 30 ms are one. The haptic settings' demos keep their own longer buzz (scenarios.js buzz).
+// closer than 30 ms are one. The haptic settings' demos keep their own longer buzz (stories/kit.js buzz).
 let feelAct = 0, feelLast = 0;
 ["pointerdown", "pointermove", "keydown", "input"].forEach(t => addEventListener(t, e => { if (t !== "pointermove" || e.buttons) feelAct = performance.now(); }, { capture: true, passive: true }));
 const HAPTIC_MS = { toggle: 10, tick: 4, snap: 6, lock: 14, lift: 12 };

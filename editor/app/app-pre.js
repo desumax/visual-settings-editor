@@ -6,7 +6,8 @@
 import "./tutorial.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, setInApp, ext, expose } from "./env.js";
 import { STALE_VALUES, dropHints, LS, store } from "./core.js";
-import { RUNTIME_ENTRIES, SB_CATS } from "./scenarios.js";
+import { RUNTIME_ENTRIES } from "./stories/version.js";
+import { SB_CATS } from "./stories/sponsorblock.js";
 setInApp(typeof window.MorpheApp !== "undefined"); // env.js
 let LIVE = { values: {}, version: "" };
 if (INAPP) {

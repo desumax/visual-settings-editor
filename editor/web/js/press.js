@@ -7,9 +7,12 @@ import { I, esc, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder, tabsOf
   setSelected, setModeValue, state, setPref, store, defaults, shown, design, setDesign, shownTitle, entryLabel,
   tapFeel } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
-import { SCN, inVersion, liveScenario, playScenario, stopScenario } from "./scenarios.js";
-import { stopDemo, DEMOS, LIVE_HUD, startDemo } from "./demos.js";
-import { sectionOf } from "./scenario-kit.js";
+import { SCN } from "./stories/kit.js";
+import { inVersion } from "./stories/version.js";
+import { liveScenario, playScenario, stopScenario } from "./stories/section-order.js";
+import { stopDemo } from "./demos/engine.js";
+import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
+import { sectionOf } from "./stories/members.js";
 import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOrder, pickSuppress, setPicker,
   setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd,
   listRemove, listSet, blockerOf, availKeys, choiceDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine,

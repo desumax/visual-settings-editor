@@ -4,7 +4,7 @@ import "./press.js"; // runs first: the files keep their old order (tools/esm/co
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, state, LS, store } from "./core.js";
-import { themeColor } from "./scenarios.js";
+import { themeColor } from "./stories/misc.js";
 import { renderBar, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, openDialog, closeDialog,
   barStays } from "./list.js";
 import { snack } from "./interactions.js";

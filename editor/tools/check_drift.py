@@ -24,7 +24,7 @@ WEB_JS = Path(__file__).resolve().parent.parent / "web" / "js"
 cat = json.load(open(sys.argv[1], encoding="utf-8"))
 keys = {p["key"] for p in cat["preferences"]}
 # Rows the editor adds itself (boot.js): SponsorBlock's segment categories, built by Morphe in code.
-scen = (WEB_JS / "scenarios.js").read_text(encoding="utf-8")
+scen = (WEB_JS / "stories" / "sponsorblock.js").read_text(encoding="utf-8")
 m = re.search(r"const SB_CATS = (\[.*?\]);", scen)
 keys |= {"morphe_sb_" + c[0] for c in json.loads(m.group(1))} if m else set()
 

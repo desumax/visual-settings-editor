@@ -6,9 +6,9 @@ import { $ } from "./dom.js";
 import { SECTIONS, grouped, setGrouped, lastTab, tabOrder, setTabOrder, CAT, PREF, section, setSection, setCAT, state,
   loadPrefs, LS, store, initialValue, defaults, changedOnly, addCoveredParents, design, setDesign } from "./core.js";
 import { baseline, setBaseline, setTrayOpen } from "./scenes/sections.js";
-import { YT_VERSIONS, YT_EXPERIMENTAL, ytVersion, setYtVersion, applyVersion, SB_BEHAVIOUR,
-  SB_CATS } from "./scenarios.js";
-import { buildMembers } from "./scenario-kit.js";
+import { YT_VERSIONS, YT_EXPERIMENTAL, ytVersion, setYtVersion, applyVersion } from "./stories/version.js";
+import { SB_BEHAVIOUR, SB_CATS } from "./stories/sponsorblock.js";
+import { buildMembers } from "./stories/members.js";
 import { renderBar, customOrder, setCustomOrder, applyOrder, renderStage, renderList, renderInspector, renderAll,
   commit, pendingRestart, pendingDialog, borrowed } from "./list.js";
 import { theme, setTheme, UI_DESIGNS, applyTheme, applyLayout, DEVICES, device_, setDevice_,

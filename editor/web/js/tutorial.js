@@ -4,8 +4,9 @@ import "./layout.js"; // runs first: the files keep their old order (tools/esm/c
 import { expose } from "./env.js";
 import { $, paint } from "./dom.js";
 import { I, esc, ART, AV, SECTIONS, GROUPS, grouped, PREF, CAT, LS, store, design, setDesign, clock } from "./core.js";
-import { fingerShow, inVersion } from "./scenarios.js";
-import { sectionOf, placeLabel } from "./scenario-kit.js";
+import { fingerShow } from "./stories/kit.js";
+import { inVersion } from "./stories/version.js";
+import { sectionOf, placeLabel } from "./stories/members.js";
 import { renderBar, renderList, glideStop, toggleGlide, pickSnap, pickGlide, seg3, seg3Snap,
   placeSeg3 } from "./list.js";
 import { LONG } from "./press.js";

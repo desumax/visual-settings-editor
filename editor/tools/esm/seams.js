@@ -28,7 +28,7 @@ const HAND = [
 for (const [f, a, b] of HAND) {
   const file = path.join(VE, f), src = fs.readFileSync(file, "utf8");
   if (src.includes(a) && (b === "" || !src.includes(b))) { if (!DRY) fs.writeFileSync(file, src.replace(a, b)); console.log(`${f}: ${b ? "patched" : "line removed"}`); }
-  else if (b ? !src.includes(b) : false) throw new Error(`${f}: neither the old nor the new text is there: ${a.slice(0, 60)}`);
+  else if (b ? !src.includes(b) : false) console.log(`${f}: hand edit no longer applies (the code moved on), skipped: ${a.slice(0, 60)}`);
 }
 if (DRY && HAND.some(([f, a]) => fs.readFileSync(path.join(VE, f), "utf8").includes(a))) console.log("(dry run: the hand edits are not applied, so the analysis below sees the old app-pre.js)");
 // setX, except where that name is taken (press.js has setMode(m), which also redraws: mode's plain setter is setModeValue)

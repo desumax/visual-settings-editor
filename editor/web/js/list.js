@@ -1,6 +1,6 @@
 "use strict";
 // Rendering the settings list and tabs, search, and the restart prompt.
-import "./scenario-kit.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./stories/ryd.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
 import { hook } from "./hooks.js";
 import { $, textSwap, rowTexts, swapRowTexts, paint } from "./dom.js";
@@ -11,11 +11,16 @@ import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, A, KIND_NAME, se
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, fading, baseline, setPickerOpen, setReturnTo, setBaseline } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
-import { SCN, previewIsTablet, needsTablet, offDevice, evalRule, inYtVersion, inVersion, deviceWhy, OFF_LIST,
-  entriesFor, coerceVal, sbColor, inkOn, stopScenario } from "./scenarios.js";
-import { stopDemo, DEMOS, isAnimated, MEMBERS } from "./demos.js";
+import { SCN } from "./stories/kit.js";
+import { previewIsTablet, needsTablet, offDevice, evalRule, inYtVersion, inVersion, deviceWhy, OFF_LIST, entriesFor,
+  coerceVal } from "./stories/version.js";
+import { sbColor, inkOn } from "./stories/sponsorblock.js";
+import { stopScenario } from "./stories/section-order.js";
+import { stopDemo } from "./demos/engine.js";
+import { DEMOS, isAnimated } from "./demos/gestures.js";
+import { MEMBERS } from "./demos/more.js";
 import { buildMembers, DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionKeys, sectionOf,
-  placeLabel } from "./scenario-kit.js";
+  placeLabel } from "./stories/members.js";
 import { snack, PROXY_K, touchSel, afterBusy, fitSums, fitRing, watchRing, wakeRings,
   scrollRowIntoView } from "./interactions.js";
 import { select, sizeAnim, afterChange, ensureMod, coerce, goToSetting } from "./select.js";

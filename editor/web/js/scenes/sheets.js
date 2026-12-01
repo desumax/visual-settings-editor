@@ -4,7 +4,7 @@ import "./nav.js"; // runs first: the files keep their old order (tools/esm/conv
 import { expose } from "../env.js";
 import { I, esc, VIDEOS, thumb, av, selected, slid, V, C } from "../core.js";
 import { SCENES, videoFrame } from "./shared.js";
-import { CAP_LINE } from "../scenarios.js";
+import { CAP_LINE } from "../stories/version.js";
 
 SCENES.comments = () => {
   const cm = (i, name, txt, likes) => `<div style="display:flex;gap:10px;padding:10px 12px">${av(i, 28)}<div style="flex:1;min-width:0">

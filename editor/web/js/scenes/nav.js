@@ -4,7 +4,7 @@ import "./shorts.js"; // runs first: the files keep their old order (tools/esm/c
 import { expose } from "../env.js";
 import { I, esc, VIDEOS, thumb, av, V, C } from "../core.js";
 import { SCENES } from "./shared.js";
-import { indicatorColor } from "../scenarios.js";
+import { indicatorColor } from "../stories/misc.js";
 
 function navBar(plain) {
   const swap = !!V("morphe_swap_create_with_notifications_button");

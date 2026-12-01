@@ -4,8 +4,10 @@ import "./list.js"; // runs first: the files keep their old order (tools/esm/con
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { selected, PREF, setSelected, state, ghosts, clock } from "./core.js";
-import { AWAY, moveEase, availOk, stopScenario } from "./scenarios.js";
-import { PARENT_OF } from "./scenario-kit.js";
+import { AWAY, moveEase } from "./stories/kit.js";
+import { availOk } from "./stories/version.js";
+import { stopScenario } from "./stories/section-order.js";
+import { PARENT_OF } from "./stories/members.js";
 import { availKeys, syncLocked, renderInspector, progScrollUntil, setProgScrollUntil } from "./list.js";
 import { fT, unghost } from "./select.js";
 import { cancelPress } from "./press.js";

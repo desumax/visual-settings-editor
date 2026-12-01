@@ -2390,11 +2390,11 @@ function renderSearch() {
     const sec = SECTIONS.find(s => s.id === resSection(p.key));
     const hay = searchStems(`${title(p.key)} ${shownTitle(p.key)} ${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
     if (!terms.every(alts => alts.some(w => hay.some(h => h.startsWith(w))))) continue;
-    const t = title(p.key).toLowerCase();
+    const t = shownTitle(p.key).toLowerCase(); // the title the result shows (Clean's own; Morphe's in the other designs)
     hits.push({ p, sec, score: (t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2) });
   }
   // a sub-screen and its own main switch with the same name (Voice over translation) are one result: the setting
-  for (let i = hits.length - 1; i >= 0; i--) { const s = hits[i].p; if (s.type === "screen" && hits.some(h => h.p.subScreen === s.key && title(h.p.key) === title(s.key))) hits.splice(i, 1); }
+  for (let i = hits.length - 1; i >= 0; i--) { const s = hits[i].p; if (s.type === "screen" && hits.some(h => h.p.subScreen === s.key && shownTitle(h.p.key) === shownTitle(s.key))) hits.splice(i, 1); }
   hits.sort((a, b) => a.score - b.score || SECTIONS.indexOf(a.sec) - SECTIONS.indexOf(b.sec));
   // the typed words are found in the plain title and only then escaped: marking the escaped text found a short
   // word inside "&amp;" or inside an earlier <mark> (Max, Nov 30: "Help &amp;amp; feedback" in a result)
@@ -2404,12 +2404,14 @@ function renderSearch() {
     let h = "", i = 0; while (i < t.length) { let j = i; while (j < t.length && on[j] === on[i]) j++; h += on[i] ? `<mark>${esc(t.slice(i, j))}</mark>` : esc(t.slice(i, j)); i = j; }
     return h;
   };
+  // a result reads as the row it opens: the Clean design's own titles and descriptions there, Morphe's in the
+  // Morphe and Switches designs (Max, Dec 1: "compact banners" found "Hide compact banners" in Clean)
   paint($("list"), hits.length
     ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, 120).map(({ p, sec }) => {
         const par = PARENT_OF[p.key];
-        const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${placeLabel(resSection(p.key))}${par ? ` › ${title(par)}` : ""}`;
+        const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${placeLabel(resSection(p.key))}${par ? ` › ${shownTitle(par)}` : ""}`;
         const off = offDevice(p.key);
-        return `<div class="sres${off ? " soff" : ""}" data-res="${p.key}" tabindex="0"><div class="ttl">${mark(title(p.key))}${off ? I("lock", "lk") : ""}</div><div class="where">${esc(where)}</div>${off ? `<div class="sum need">${esc(deviceWhy(p.key))}</div>` : summaryFor(p.key) ? `<div class="sum">${esc(summaryFor(p.key))}</div>` : ""}</div>`;
+        return `<div class="sres${off ? " soff" : ""}" data-res="${p.key}" tabindex="0"><div class="ttl">${mark(shownTitle(p.key))}${off ? I("lock", "lk") : ""}</div><div class="where">${esc(where)}</div>${off ? `<div class="sum need">${esc(deviceWhy(p.key))}</div>` : summaryFor(p.key) ? `<div class="sum">${esc(summaryFor(p.key))}</div>` : ""}</div>`;
       }).join("")}</div>`
     : `<div class="shint">No settings match “${esc(query)}”.</div>`);
 }

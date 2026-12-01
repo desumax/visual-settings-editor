@@ -4109,6 +4109,28 @@ const CHECKS = [
     },
   },
   {
+    name: "search-shows-the-designs-own-titles",
+    report: "Dec 1 (Max, 0.1.23): searching \"compact banners\" showed \"Hide compact banners\"; the Clean design should show its own titles and descriptions, Morphe's titles only in the Switches and Morphe designs",
+    async run() {
+      for (const [design, want] of [["clean", "Compact banners"], ["toggles", "Hide compact banners"], ["classic", "Hide compact banners"]]) {
+        const { p, ctx, errors } = await open("app/index.html");
+        await p.evaluate(d => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: d })); }, design);
+        await p.reload(); await sleep(1500);
+        const r = await p.evaluate(async () => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          setSearch(true); await wait(200); const q = document.getElementById("q"); q.value = "compact banners"; q.dispatchEvent(new Event("input")); await wait(300);
+          const hit = document.querySelector('#list [data-res="morphe_hide_compact_banner"]');
+          return hit ? { t: hit.querySelector(".ttl").textContent.trim(), s: hit.querySelector(".sum")?.textContent || "", row: summaryFor("morphe_hide_compact_banner") } : null;
+        });
+        ok(r, `${design}: setup: no result for Compact banners`);
+        ok(r.t === want, `${design}: the result reads "${r.t}", not "${want}"`);
+        ok(r.s === r.row, `${design}: the result's description differs from its row's: ${JSON.stringify(r)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "top-bar-parts-take-turns-on-back",
     report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
     async run() {

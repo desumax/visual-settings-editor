@@ -35,7 +35,8 @@ const ctx = { console, Math, JSON, Date, Number, String, Object, Array, Set, Map
 ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
 vm.createContext(ctx);
 
-const files = "env hooks core iconstyles scenes scenarios demos scenario-kit list interactions select press layout tutorial".split(" ");
+// every file before boot.js, in the page's order (web/index.html)
+const files = [...fs.readFileSync(W + "index.html", "utf8").matchAll(/<link rel="modulepreload" href="js\/([\w\/-]+)\.js"/g)].map(m => m[1]);
 // The files are ES modules: their import lines and the exports block at the end (tools/esm/convert.js)
 // are left out, so they run here as one classic script (a node vm runs scripts, not modules).
 const classic = c => { const t = c.indexOf("\n// Exports, and window access"); return (t >= 0 ? c.slice(0, t + 1) : c).replace(/^import\b[^;]*;.*\n/gm, ""); };

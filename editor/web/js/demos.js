@@ -2,14 +2,16 @@
 // Live demos: the looping animations played on the preview itself for gestures and behaviours.
 import "./scenarios.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
+import { $ } from "./dom.js";
 import { P, I, esc, ART, AV, VIDEOS, thumb, av, A, hintOk, hintFailed, def, selected, state, slid, ghosts, isHideKey, V,
   entryLabel, C, clock } from "./core.js";
 import { ICON_STYLES } from "./iconstyles.js";
-import { SCENES, videoFrame, fading } from "./scenes.js";
+import { SCENES, videoFrame } from "./scenes/shared.js";
+import { fading } from "./scenes/sections.js";
 import { SCN_HOLD, scen, devBand, device, playerArea, scStretch, situation, later, at, fingerShow, fingerTo, tapF,
   miniVideo, VE, speedList, DEVICE_VOLUME_LEVELS, keepPillIn, flash7 } from "./scenarios.js";
 import { ico7, fingerOn } from "./scenario-kit.js";
-import { $, stageHold } from "./list.js";
+import { stageHold } from "./list.js";
 import { popOrigin } from "./interactions.js";
 
 // ------------------------------------------------------------------ demos (gesture / behaviour), faster loop

@@ -7,7 +7,10 @@ mechanical step is a script, so it can be replayed on a newer commit instead of 
 | --- | --- |
 | `xref.js` | Parses every editor script (acorn via espree, eslint-scope) and lists the top-level names each one declares and which other scripts read or write them. `--check` exits 1 if any name is written from another file. `--name n` shows one name. |
 | `convert.js` | Phase 2. Writes the generated parts of every file: the imports at the top (the first one is the file that ran before it, so the files still run in their old order; then the names it uses from other files) and, at the end, `export { ... }` for the names other files use and `expose(...)`, which keeps every top-level name reachable from the window, as globals were (the checks, the console and the device tools use them; web/js/env.js). `--check` exits 1 if a file's generated parts are out of date (CI). Run it after a change that makes a file use a name from another file. |
+| `split.js` | Phase 3, pure moves: scenes.js becomes `web/js/scenes/` (one file per screen, in the old order), and `$`, `paint()` and `textSwap` move from list.js to `web/js/dom.js` (just before core.js). It updates web/index.html and runs convert.js. Running it again changes nothing. |
 | `seams.js` | Phase 1. Gives every name written from another file a setter in its owner (`setSelected(v)`; `mode` gets `setModeValue`, since `setMode` exists) and makes the writers call it; the app's replacements of `setPicker`, `openResult` and `classicParentsOk` go through `override()` (web/js/hooks.js); `INAPP` and `adaptCatalogue` move to web/js/env.js. Running it again changes nothing. |
+
+The file order is read from web/index.html (xref.js), so a new file only needs its line there.
 
 How the page loads since Phase 2: web/index.html loads `js/boot.js` as a module and lists the other
 files as `modulepreload` links, so they download in parallel (and the page's markup stays as it was:

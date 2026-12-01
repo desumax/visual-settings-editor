@@ -2,10 +2,11 @@
 // Snackbar, proxies, flashes, scrolling the preview to an element, and the selection ring.
 import "./list.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
+import { $ } from "./dom.js";
 import { selected, PREF, setSelected, state, ghosts, clock } from "./core.js";
 import { AWAY, moveEase, availOk, stopScenario } from "./scenarios.js";
 import { PARENT_OF } from "./scenario-kit.js";
-import { $, availKeys, syncLocked, renderInspector, progScrollUntil, setProgScrollUntil } from "./list.js";
+import { availKeys, syncLocked, renderInspector, progScrollUntil, setProgScrollUntil } from "./list.js";
 import { fT, unghost } from "./select.js";
 import { cancelPress } from "./press.js";
 

@@ -2,15 +2,16 @@
 // More comparison animations built from the small scenario kit (home feed, other screens, playback).
 import "./demos.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
+import { textSwap } from "./dom.js";
 import { P, I, esc, ART, AV, SECTIONS, grouped, groupOf, A, PREF, CAT, section, state, slid, V,
   classicParentsOk } from "./core.js";
-import { AMB_ART, AMB_GLOW } from "./scenes.js";
+import { AMB_ART, AMB_GLOW } from "./scenes/ambient.js";
 import { SCN_HOLD, AWAY, scen, duo7, scKey, device, playerArea, rotate, MOVE_MS, devScale, scStretch, scSide, situation,
   later, at, fingerTo, tapF, miniVideo, ytVersion, inVersion, availOk, VE, entriesFor, flash7, devContent, turnTo, turn,
   youColor, themeColor, themeInk, DUO_OTHER, DUO_UNIT, duoValues, scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE,
   liveGlide } from "./scenarios.js";
 import { MEMBERS, setMEMBERS, pageRows, bar7, cmt7, toast7, sheet7, holdAt } from "./demos.js";
-import { textSwap, sameVal, lchPeek, unmetClauses, availKeys } from "./list.js";
+import { sameVal, lchPeek, unmetClauses, availKeys } from "./list.js";
 
 // ------------------------------------------------------------------ round 9: scenario kit
 // Small phone pages for settings that have no place in the live preview. Most are "remove this

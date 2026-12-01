@@ -3,11 +3,14 @@
 import "./scenario-kit.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
 import { hook } from "./hooks.js";
+import { $, textSwap, rowTexts, swapRowTexts, paint } from "./dom.js";
 import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, A, KIND_NAME, section, mode, PREF, selected, CAT,
   changedPrefs, state, setPref, setPrefs, ghosts, NEEDS, LS, store, defaults, changedOnly, stockOf, V, shown, parentsOk,
   classicParentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, toggleHTML,
   tapFeel } from "./core.js";
-import { SCENES, pickerOpen, fading, baseline, setPickerOpen, setReturnTo, setBaseline, flySub } from "./scenes.js";
+import { SCENES } from "./scenes/shared.js";
+import { pickerOpen, fading, baseline, setPickerOpen, setReturnTo, setBaseline } from "./scenes/sections.js";
+import { flySub } from "./scenes/extras.js";
 import { SCN, previewIsTablet, needsTablet, offDevice, evalRule, inYtVersion, inVersion, deviceWhy, OFF_LIST,
   entriesFor, coerceVal, sbColor, inkOn, stopScenario } from "./scenarios.js";
 import { stopDemo, DEMOS, isAnimated, MEMBERS } from "./demos.js";
@@ -21,53 +24,6 @@ import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, len
   lensFor, lensCopyOf, lensTint, lensItems, lensOver, glassSample, applyAppColors, applyLayout } from "./layout.js";
 
 // ------------------------------------------------------------------ rendering
-const $ = id => document.getElementById(id);
-// Every redraw of the editor's own UI goes through paint(), always in the same order:
-//   1. the new HTML is written;
-//   2. the mark passes run: they set classes, attributes and structure from the data only (greyed parts,
-//      hidden rows, merged groups) and never read a size or a style. The box is .painting while they run,
-//      which turns transitions off, so whatever they set is the element's first look and never plays;
-//   3. one style flush, then transitions are back on;
-//   4. back in the caller: measure (sizes, scroll positions), place, animate.
-// A class set after something read a style plays its transition: that was the Player icon style flash
-// (greyed parts faded on every redraw). Phones inside comparisons are not painted this way: their
-// stories draw and then change on purpose, on their own clock.
-// iOS-like value changes (Max, Nov 24, every design): a number or label that changes cross-fades, the old
-// text blurring away over the new one as it comes into focus. el already shows the new text; was is the old.
-// The old text is a short-lived copy laid exactly over el (placed, measured, corrected: the preview phone
-// is scaled), so nothing around it moves. Used by the list's descriptions and value readouts (renderList),
-// a slider's readout while it is dragged (press.js) and the screen's name in the top bar (renderBar).
-function textSwap(el, was, ms = 240) {
-  if (!el || !el.isConnected || was == null || was === el.textContent || GLIDE_REDUCED.matches) return;
-  if (el._tsGhost) { el._tsGhost.remove(); el._tsGhost = null; }
-  if (el.offsetWidth && el.parentElement) {
-    const g = el.cloneNode(false); g.textContent = was; g.removeAttribute("id"); g.removeAttribute("data-val-of"); g.setAttribute("aria-hidden", "true");
-    Object.assign(g.style, { position: "absolute", left: el.offsetLeft + "px", top: el.offsetTop + "px", width: el.offsetWidth + "px", margin: "0", pointerEvents: "none" });
-    el.after(g); el._tsGhost = g;
-    const er = el.getBoundingClientRect(), gr = g.getBoundingClientRect(), k = er.width / el.offsetWidth || 1;
-    g.style.left = el.offsetLeft + (er.left - gr.left) / k + "px"; g.style.top = el.offsetTop + (er.top - gr.top) / k + "px";
-    g.animate([{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(4px)" }], { duration: ms * .75, easing: "ease-in", fill: "forwards" })
-      .onfinish = () => { g.remove(); if (el._tsGhost === g) el._tsGhost = null; };
-  }
-  el.animate([{ opacity: 0, filter: "blur(4px)" }, { opacity: 1, filter: "blur(0px)" }], { duration: ms, easing: "ease-out" });
-}
-// a card's description and value readout, by setting, to compare after a redraw of the same screen
-const rowTexts = list => new Map([...list.querySelectorAll(".row[data-row]")].map(r => [r.dataset.row, [r.querySelector(":scope > .txt > .sum")?.textContent, r.querySelector(".ctl .val")?.textContent]]));
-function swapRowTexts(list, was) {
-  list.querySelectorAll(".row[data-row]").forEach(r => {
-    const w = was.get(r.dataset.row); if (!w) return;
-    textSwap(r.querySelector(":scope > .txt > .sum"), w[0]); textSwap(r.querySelector(".ctl .val"), w[1]);
-  });
-}
-function paint(el, html, ...marks) {
-  el.__cards = false; // drawn whole: paintList has nothing of its own to keep here
-  el.classList.add("painting");
-  el.innerHTML = html;
-  for (const m of marks) m(el);
-  void el.offsetHeight;
-  el.classList.remove("painting");
-  return el;
-}
 // The settings list's own paint (Nov 23 evening): the same steps as paint(), but a card whose markup is the
 // same as last time, and that nothing has touched since it was drawn, stays where it is. A tap used to
 // replace every card of the screen and lay all of them out again (most of a redraw's time); now only the
@@ -1128,7 +1084,7 @@ const AREAS = {
   player: [
     ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button"]],
     ["Middle area", ["hide_player_previous_next_buttons"]],
-    // Morphe's own buttons sit in the bottom row, left of the Fullscreen button (scenes.js)
+    // Morphe's own buttons sit in the bottom row, left of the Fullscreen button (scenes/player.js)
     ["Bottom area", ["hide_fullscreen_button", "loop_video_button", "mute_video_button", "pip_button_overlay", "reload_video_button", "playlist_panel_button", "video_delay_button_overlay", "external_downloader_overlay_button",
       "copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "save_to_watch_later_button", "play_all_button", "fullscreen_video_scale_button"]],
     // the shading behind all three areas comes right after their boxes, before the Bottom area's cards (Max,
@@ -2895,21 +2851,20 @@ window.addEventListener("resize", () => { if (barStays()) $("app").classList.rem
 $("dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDialog(); });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { $, textSwap, paint, renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut, paintPicker, markTab,
-  customOrder, setCustomOrder, applyOrder, pickSuppress, setPicker, stageHold, setStageHold, renderCount, stageStale,
-  setStageStale, renderStage, hugWidth, sameVal, listNumeric, listJSON, listItems, lchPeek, setLchPeek, inlineSwOf,
-  listChoose, listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog,
-  colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar,
-  collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, glideStop,
-  toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching, setQuery, setSearch,
-  openResult, renderInspector, renderAll, commit, pendingRestart, setCardTap, DLG_OPEN_MS, cssVar, setDlgOnClose,
-  openDialog, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3,
-  dialogBody, confirmedKeys, confirmChange, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil, barStays };
-expose({ $: () => $, textSwap: () => textSwap, rowTexts: () => rowTexts, swapRowTexts: () => swapRowTexts,
-  paint: () => paint, listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote,
-  fitLinesRaf: () => fitLinesRaf, listSeen: () => listSeen, listQuiet: () => listQuiet, cardKey: () => cardKey,
-  srcKey: () => srcKey, lockedCard: () => lockedCard, paintList: () => paintList, secInfo: () => secInfo,
-  renderBar: () => renderBar, pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving,
+export { renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut, paintPicker, markTab, customOrder,
+  setCustomOrder, applyOrder, pickSuppress, setPicker, stageHold, setStageHold, renderCount, stageStale, setStageStale,
+  renderStage, hugWidth, sameVal, listNumeric, listJSON, listItems, lchPeek, setLchPeek, inlineSwOf, listChoose,
+  listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog, colCss, colorPop,
+  runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed,
+  renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, glideStop, toggleGlide,
+  modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching, setQuery, setSearch, openResult,
+  renderInspector, renderAll, commit, pendingRestart, setCardTap, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog,
+  closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody,
+  confirmedKeys, confirmChange, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil, barStays };
+expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
+  listSeen: () => listSeen, listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey,
+  lockedCard: () => lockedCard, paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar,
+  pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving,
   setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen, chooseCard: () => chooseCard,
   markCurrent: () => markCurrent, groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut,
   paintPicker: () => paintPicker, ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons,
@@ -2995,8 +2950,7 @@ expose({ $: () => $, textSwap: () => textSwap, rowTexts: () => rowTexts, swapRow
   borrowed: () => borrowed, borrowPopup: () => borrowPopup, changedKeys: () => changedKeys,
   screenChanges: () => screenChanges, allChanges: () => allChanges, doReset: () => doReset,
   progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil, barStays: () => barStays },
-  { textSwap: v => (textSwap = v), swapRowTexts: v => (swapRowTexts = v), paint: v => (paint = v),
-  fitLinesRaf: v => (fitLinesRaf = v), listQuiet: v => (listQuiet = v), paintList: v => (paintList = v),
+  { fitLinesRaf: v => (fitLinesRaf = v), listQuiet: v => (listQuiet = v), paintList: v => (paintList = v),
   renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v), pickLater: v => (pickLater = v),
   pickLeaving: v => (pickLeaving = v), setPickLeaving: v => (setPickLeaving = v), menuChosen: v => (menuChosen = v),
   paintPicker: v => (paintPicker = v), inkOffset: v => (inkOffset = v), centreIcons: v => (centreIcons = v),

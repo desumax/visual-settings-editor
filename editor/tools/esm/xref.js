@@ -13,8 +13,9 @@ const fs = require("fs"), path = require("path");
 const req = n => { try { return require(n); } catch (e) { return require(path.join("/opt/node-tools/node_modules", n)); } };
 const espree = req("espree"), eslintScope = req("eslint-scope");
 const VE = path.join(__dirname, "..", "..");
-// the load order: web/index.html, with the app layer around boot.js (app/build_app_web.py)
-const WEB = ["env", "hooks", "core", "iconstyles", "scenes", "scenarios", "demos", "scenario-kit", "list", "interactions", "select", "press", "layout", "tutorial"];
+// the load order: web/index.html (its modulepreload links, then the entry), with the app layer around
+// boot.js (app/build_app_web.py)
+const WEB = [...fs.readFileSync(path.join(VE, "web", "index.html"), "utf8").matchAll(/<(?:link rel="modulepreload" href|script type="module" src)="js\/([\w\/-]+)\.js"/g)].map(m => m[1]).filter(f => f !== "boot");
 const FILES = WEB.map(f => `web/js/${f}.js`).concat(["app/app-pre.js", "web/js/boot.js", "app/app-post.js"]).filter(f => fs.existsSync(path.join(VE, f)));
 // A file as a classic script: since Phase 2 every file starts with the import lines and ends with the
 // exports block that tools/esm/convert.js writes; both are left out, so the analysis sees what the file

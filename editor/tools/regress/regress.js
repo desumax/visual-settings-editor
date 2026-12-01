@@ -3502,7 +3502,7 @@ const CHECKS = [
     report: "Nov 29 (17:11): Double-tap chapter skip's taps were written after a // comment on the same line and never ran",
     async run() {
       const fs = require("fs"), path = require("path"), dir = path.join(__dirname, "../../web/js"), bad = [];
-      for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".js"))) fs.readFileSync(path.join(dir, f), "utf8").split("\n").forEach((l, i) => {
+      for (const f of fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith(".js"))) fs.readFileSync(path.join(dir, f), "utf8").split("\n").forEach((l, i) => {
         const c = l.search(/(^|[\s;)}])\/\/ /); if (c < 0) return; const tail = l.slice(c);
         // a step or call written after the comment: "at(350, () => {", "fingerTo(f, ...);"
         if (/\b(at|later|dT|setTimeout|fingerTo|tapF)\(\d*[^)]*\)\s*=>|\);\s*(at|later|dT|fingerTo|tapF)\(/.test(tail) && /=> \{[^}]*\}\);/.test(tail)) bad.push(`${f}:${i + 1}`);

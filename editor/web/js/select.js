@@ -2,16 +2,19 @@
 // Selecting a setting (focus path), ghosts, toggling and navigating to a setting.
 import "./interactions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
+import { $ } from "./dom.js";
 import { esc, SECTIONS, lastTab, groupOf, A, selected, section, mode, PREF, CAT, setSelected, setModeValue, setSection,
   state, setPref, ghosts, NEEDS, lentTo, isHideKey, shown, parentsOk, title, shownTitle, clock,
   tapFeel } from "./core.js";
-import { SCENES, CUSTOM_KEYS, trayOpen, fading, returnTo, setReturnTo, setTrayOpen, FLY_SUB,
-  flySub } from "./scenes.js";
+import { SCENES } from "./scenes/shared.js";
+import { CUSTOM_KEYS } from "./scenes/player.js";
+import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
+import { FLY_SUB, flySub } from "./scenes/extras.js";
 import { SCN, inVersion, OFF_LIST, offListPick, entriesFor, SHORTS_SHEET, LIGHT_LOOK, playScenario,
   stopScenario } from "./scenarios.js";
 import { stopDemo, label, ENDSCREEN_SEL, DEMOS, startDemo } from "./demos.js";
 import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectionOf } from "./scenario-kit.js";
-import { $, setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, renderStage, hugWidth, inlineSwOf,
+import { setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, renderStage, hugWidth, inlineSwOf,
   needText, dependsOn, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, modeButtons, unlockFx,
   searching, renderInspector, renderAll, commit, confirmChange, progScrollUntil, setProgScrollUntil } from "./list.js";
 import { snack, proxyEls, highlight, setSkipReveal, lastFlash, parentFlashFor, setQuietFlashUntil, setParentFlashFor,

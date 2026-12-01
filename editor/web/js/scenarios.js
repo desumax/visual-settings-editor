@@ -1,15 +1,19 @@
 "use strict";
 // Off / On comparison animations: the kit, the canvas, and the scenarios for the player screens.
-import "./scenes.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./scenes/extras.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
+import { $ } from "./dom.js";
 import { P, I, esc, ART, AV, VIDEOS, thumb, av, SECTIONS, grouped, A, hintOk, hintFailed, def, STOCK, selected, PREF,
   mode, section, setSelected, state, slid, setPref, defaults, V, parentsOk, unitOf, design, cleanOf, shownTitle,
   NEG_WORD, C, clock } from "./core.js";
 import { SHORTS_ICON_STYLES } from "./iconstyles.js";
-import { SCENES, videoFrame, playerWith, navBar, setNavBar, navBarStatic, baseline } from "./scenes.js";
+import { SCENES, videoFrame, playerWith } from "./scenes/shared.js";
+import { navBar, setNavBar } from "./scenes/nav.js";
+import { navBarStatic } from "./scenes/miniplayer.js";
+import { baseline } from "./scenes/sections.js";
 import { pageRows, toast7 } from "./demos.js";
 import { ico7, row7, big7, nav7, feed7 } from "./scenario-kit.js";
-import { $, stageStale, renderStage, sameVal } from "./list.js";
+import { stageStale, renderStage, sameVal } from "./list.js";
 
 // ------------------------------------------------------------------ scenario animations (standard canvas)
 // Every scenario uses the same frame: fade the preview to black (220 ms), caption top-left with the

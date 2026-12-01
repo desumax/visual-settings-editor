@@ -2,19 +2,20 @@
 // Pointer handling (tap, hold, drag), list controls, tabs and the menus.
 import "./select.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
+import { $, textSwap } from "./dom.js";
 import { I, esc, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder, tabsOf, A, mode, selected, section, PREF,
   setSelected, setModeValue, state, setPref, store, defaults, shown, design, setDesign, shownTitle, entryLabel,
   tapFeel } from "./core.js";
-import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes.js";
+import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN, inVersion, liveScenario, playScenario, stopScenario } from "./scenarios.js";
 import { stopDemo, DEMOS, LIVE_HUD, startDemo } from "./demos.js";
 import { sectionOf } from "./scenario-kit.js";
-import { $, textSwap, renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOrder, pickSuppress,
-  setPicker, setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose,
-  listAdd, listRemove, listSet, blockerOf, availKeys, choiceDialog, colCss, colorPop, runActionRow, FILE_PICK,
-  slideLine, pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, toggleGlide, modeButtons, optSnap,
-  optGlide, searching, setQuery, setSearch, openResult, commit, setCardTap, openDialog, closeDialog, popFrom,
-  designPopup, seg3Snap, borrowPopup } from "./list.js";
+import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOrder, pickSuppress, setPicker,
+  setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd,
+  listRemove, listSet, blockerOf, availKeys, choiceDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine,
+  pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, toggleGlide, modeButtons, optSnap, optGlide,
+  searching, setQuery, setSearch, openResult, commit, setCardTap, openDialog, closeDialog, popFrom, designPopup,
+  seg3Snap, borrowPopup } from "./list.js";
 import { snack, touchSel, highlight, flashRow, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, afterChange, fromColor, ensureMod, coerce,
   quickSection, menuCovers, switchSection, goToSetting } from "./select.js";

@@ -11,7 +11,7 @@
  *
  * Any preference without an adapter falls back to its ordinary widget under "Misc".
  */
-import "./hooks.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./dom.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { hook } from "./hooks.js";
 import { SCN, inVersion, availOk, OFF_LIST } from "./scenarios.js";

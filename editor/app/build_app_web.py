@@ -38,8 +38,10 @@ html = html.replace('<script type="module" src="js/boot.js"></script>',
                     '<link rel="modulepreload" href="js/app-pre.js">\n<link rel="modulepreload" href="js/boot.js">\n<script type="module" src="js/app-post.js"></script>', 1)
 assert "js/app-pre.js" in html, "boot.js script tag not found"
 (out / "index.html").write_text(html, encoding="utf-8")
-for f in (WEB / "js").glob("*.js"):
-    shutil.copy2(f, out / "js" / f.name)
+for f in (WEB / "js").rglob("*.js"):  # with its folders (js/scenes/)
+    dst = out / "js" / f.relative_to(WEB / "js")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(f, dst)
 shutil.copy2(HERE / "app-pre.js", out / "js" / "app-pre.js")
 shutil.copy2(HERE / "app-post.js", out / "js" / "app-post.js")
 shutil.copy2(HERE / "app.css", out / "app.css")

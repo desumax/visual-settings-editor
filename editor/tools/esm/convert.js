@@ -24,12 +24,16 @@ const { analyze, classic, GEN_TAIL, FILES, VE } = require("./xref.js");
 
 // The file each one imports first (the one that ran before it). In the app, app-pre.js runs between
 // tutorial.js and boot.js, and app-post.js (the app's entry) pulls in app-pre.js, then boot.js.
-const name = f => path.basename(f, ".js");
+// a file's path as the page serves it, under js/ (the app layer is copied there by app/build_app_web.py)
+const served = f => f.startsWith("app/") ? path.basename(f, ".js") : f.replace(/^web\/js\//, "").replace(/\.js$/, "");
+const name = served;
+// the import specifier of file `to` from file `from`
+const spec = (from, to) => { let r = path.posix.relative(path.posix.dirname(served(from)), served(to)); if (!r.startsWith(".")) r = "./" + r; return r + ".js"; };
 const CHAIN = {};
 {
   const web = FILES.filter(f => f.startsWith("web/"));
   web.forEach((f, i) => { if (i) CHAIN[f] = [name(web[i - 1])]; });
-  if (FILES.includes("app/app-pre.js")) CHAIN["app/app-pre.js"] = ["tutorial"];
+  if (FILES.includes("app/app-pre.js")) CHAIN["app/app-pre.js"] = [name(web[web.length - 2])]; // the file before boot.js
   if (FILES.includes("app/app-post.js")) CHAIN["app/app-post.js"] = ["app-pre", "boot"];
 }
 const ENV = "web/js/env.js";
@@ -77,11 +81,11 @@ function generate() {
       if (d.type === "FunctionName" || d.type === "ClassName" || (d.type === "Variable" && d.parent.kind !== "const")) settable.add(v.name);
     }
     const head = [];
-    if (CHAIN[f]) head.push(CHAIN[f].map(p => `import "./${p}.js";`).join(" ") + ` // ${CHAIN[f].length > 1 ? "run" : "runs"} first: the files keep their old order (tools/esm/convert.js)`);
+    if (CHAIN[f]) head.push(CHAIN[f].map(p => `import "${spec(f, FILES.find(x => served(x) === p))}";`).join(" ") + ` // ${CHAIN[f].length > 1 ? "run" : "runs"} first: the files keep their old order (tools/esm/convert.js)`);
     const order = f2 => FILES.indexOf(f2);
     for (const [owner, set] of Object.entries(imports[f] || {}).sort((a, b) => order(a[0]) - order(b[0]))) {
       const names = [...set].sort((a, b) => r.decl[a] === r.decl[b] ? declLine(r, a) - declLine(r, b) : 0);
-      head.push(wrap("import { ", names, ` } from "./${name(owner)}.js";`));
+      head.push(wrap("import { ", names, ` } from "${spec(f, owner)}";`));
     }
     const lines = code.split("\n");
     const at = headerEnd(lines);

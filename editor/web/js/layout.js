@@ -2,9 +2,10 @@
 // Theme colours, tablet layout, devices and UI scale.
 import "./press.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
+import { $ } from "./dom.js";
 import { I, state, LS, store } from "./core.js";
 import { themeColor } from "./scenarios.js";
-import { $, renderBar, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, openDialog, closeDialog,
+import { renderBar, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, openDialog, closeDialog,
   barStays } from "./list.js";
 import { snack } from "./interactions.js";
 

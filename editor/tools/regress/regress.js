@@ -909,7 +909,8 @@ const CHECKS = [
       const r = await p.evaluate(async () => {
         const f = [...document.querySelectorAll("#list input[type=text], #list input:not([type]), #list input[type=number], #list textarea")].find(x => x.offsetParent);
         if (!f) return { none: true };
-        const sc = $("scroller"); f.scrollIntoView({ block: "end" }); await new Promise(r => setTimeout(r, 200)); f.focus({ preventScroll: true });
+        // (pressed on: since Dec 1 only a press on the box gives it the keyboard, and its card then rides under the top bar)
+        const sc = $("scroller"); f.scrollIntoView({ block: "end" }); await new Promise(r => setTimeout(r, 200)); f.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); f.focus({ preventScroll: true });
         await new Promise(r => setTimeout(r, 100));
         const shown = getComputedStyle(f).caretColor;
         const st = $("stick").getBoundingClientRect(), fr = f.getBoundingClientRect();
@@ -919,8 +920,8 @@ const CHECKS = [
         return { shown, under, hidden: getComputedStyle(f).caretColor };
       });
       ok(!r.none, "no text field on the Navigation screen");
-      ok(r.under, `the field didn't reach the preview: ${JSON.stringify(r)}`);
-      ok(r.shown !== "rgba(0, 0, 0, 0)" && r.hidden === "rgba(0, 0, 0, 0)", `the caret stays drawn under the preview: ${JSON.stringify(r)}`);
+      // either the field stays clear of the preview (a text box's card is lifted over it while typing) or its caret hides
+      ok(r.shown !== "rgba(0, 0, 0, 0)" && (!r.under || r.hidden === "rgba(0, 0, 0, 0)"), `the caret stays drawn under the preview: ${JSON.stringify(r)}`);
       await ctx.close();
     },
   },
@@ -4102,6 +4103,36 @@ const CHECKS = [
       ok(!bad.length, bad.join("; "));
       ok(!errors.length, errors.join("; "));
       await ctx.close();
+    },
+  },
+  {
+    name: "typing-lifts-the-card-over-the-preview-and-enter-puts-the-keyboard-away",
+    report: "Dec 1 (Max): when typing in text boxes the keyboard covers the box; move the whole pill to the top, over the live preview, under the top bar, animated (e.g. Custom filter's Filter). After Enter the cursor returned and the keyboard opened again; typing must take a new press. Add report entry to video menu opened the keyboard on Submitter name",
+    async run() {
+      const cases = [["morphe_custom_filter_strings", "[data-lin=morphe_custom_filter_strings]", "morphe_custom_filter"], ["morphe_aislist_submit_username", "[data-row=morphe_aislist_submit_username] input", "morphe_aislist_submit_flyout_menu"]];
+      for (const [k, sel, par] of cases) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+        await p.evaluate(([k, par]) => { setPref(par, true); renderAll(); setPicker(false); goToSetting(k); }, [k, par]); await sleep(1500);
+        const xy = await p.evaluate(s => { const e = document.querySelector(s); e.scrollIntoView({ block: "end" }); $("scroller").scrollTop += 120; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); await sleep(400);
+        const xy2 = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+        await p.touchscreen.tap(xy2[0], xy2[1]); await sleep(700);
+        const up = await p.evaluate(s => { const e = document.querySelector(s), card = e.closest(".group > *") || e.closest(".row"), cr = card.getBoundingClientRect(), bar = document.querySelector(".appbar").getBoundingClientRect(), st = $("stick").getBoundingClientRect();
+          const hit = document.elementFromPoint(e.getBoundingClientRect().x + 10, e.getBoundingClientRect().y + 5);
+          return { focus: document.activeElement === e, top: cr.top - bar.bottom, overPreview: e.getBoundingClientRect().top < st.bottom, onTop: hit === e || e.contains(hit) }; }, sel);
+        ok(up.focus, `${k}: setup: the tap did not give the box the keyboard`);
+        ok(up.top > 0 && up.top < 24, `${k}: the card did not move up under the top bar while typing (${Math.round(up.top)} px below it)`);
+        ok(up.overPreview && up.onTop, `${k}: the box is not drawn over the preview while typing: ${JSON.stringify(up)}`);
+        await p.keyboard.type("abc"); await p.keyboard.press("Enter"); await sleep(1000);
+        const after = await p.evaluate(([s, k]) => ({ active: document.activeElement && document.activeElement.matches("#list input"), lifted: !!document.querySelector("#list .typing7"), val: String(state[k]) }), [sel, k]);
+        ok(!after.active, `${k}: after Enter the box still has the keyboard`);
+        ok(!after.lifted, `${k}: after Enter the card did not go back to its place`);
+        ok(/abc/.test(after.val), `${k}: the typed text was not kept (${after.val})`);
+        // a box given the keyboard without a press on it (a box that appeared under the finger, a hold) does not keep it
+        const stray = await p.evaluate(async s => { document.querySelector("#list .row .ttl")?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); const e = document.querySelector(s); e.focus(); await new Promise(r => setTimeout(r, 100)); return document.activeElement === e; }, sel);
+        ok(!stray, `${k}: a box took the keyboard without a press on it`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
     },
   },
 ];

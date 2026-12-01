@@ -192,7 +192,7 @@ function centreIcons(root) {
 // Screens Max has signed off ("lock it"). Shown as a small check in the screen menu and on the tabs.
 // To remove before shipping: delete this block, the .devdone CSS rule, and the three devMark /
 // devMarkGroup calls (screen menu card, group card, tab).
-const DEV_DONE = new Set(["player", "seekbar", "fullscreen", "flyout", "endscreen", "playback", "behaviour", "captions", "sponsorblock", "watch", "description"]); // section ids, e.g. "player"
+const DEV_DONE = new Set(["player", "seekbar", "fullscreen", "flyout", "endscreen", "playback", "behaviour", "captions", "sponsorblock", "watch", "description", "ambient"]); // section ids, e.g. "player"
 // settings Max approved without a preview: a tab id approves all of its settings that have none, a key one setting
 const NO_PREVIEW_OK = new Set(["fullscreen", "player", "morphe_custom_seekbar_thumb_file", "morphe_swipe_seek_sensitivity"]);
 const devMark = id => DEV_DONE.has(id) ? `<span class="devdone" title="Finished (development marker)">✓</span>` : "";
@@ -826,7 +826,7 @@ function listRemove0(k, i) {
   ensureMod(); touchSel(k); const before = state[k]; setPref(k, es.length ? JSON.stringify(es) : ""); afterChange(k, before);
 }
 function listSet(k, items) { if (listJSON(k)) { ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.length ? JSON.stringify(items.map(n => ({ id: n, name: n }))) : ""); afterChange(k, before); return; }
-  ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.join("\n")); afterChange(k, before); requestAnimationFrame(() => document.querySelector(`[data-lin="${k}"]`)?.focus({ preventScroll: true })); }
+  ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.join("\n")); afterChange(k, before); } // (the keyboard stays away: typing again takes a new press on the box, Max, Dec 1)
 const whereOf = x => { const s = sectionOf(x); return s !== section ? ` (${esc(SECTIONS.find(z => z.id === s)?.title || "Miscellaneous")})` : ""; };
 function shortNeed(k) {
   if (!classicParentsOk(k)) { const b = PREF[k].parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || PREF[k].parents[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; } // the setting named, not "Parent setting" (Max, Nov 29)
@@ -1179,9 +1179,17 @@ function gatherAreas(list, rest) {
   list.splice(0, list.length, ...out, ...list.filter(k => !taken.has(k)));
   for (let i = rest.length - 1; i >= 0; i--) if (taken.has(rest[i])) rest.splice(i, 1);
 }
+// An odd number of toggles two to a line leaves one alone on the last line, beside an empty half: the longest
+// name takes that line, so the short ones pair up above it and the free room is the least (Max, Dec 1: Live
+// chat's Tooltips sat alone with half a line free while Scroll to bottom was cut).
+const soloLast = keys => {
+  if (keys.length < 3 || keys.length % 2 === 0) return keys;
+  const len = k => String(shownTitle(k)).length, at = keys.reduce((m, k, j) => len(k) > len(keys[m]) ? j : m, 0);
+  return at === keys.length - 1 ? keys : [...keys.slice(0, at), ...keys.slice(at + 1), keys[at]];
+};
 function areaCard(i, live) {
   const a = AREA_BOX[i]; if (!a) return "";
-  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${a.keys.map(k => rowHTML(k, live(k))).join("")}</div></div>`;
+  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${soloLast(a.keys).map(k => rowHTML(k, live(k))).join("")}</div></div>`;
 }
 // One-line titles beside toggles (two-column cells, a list's name toggles): one that doesn't fit is marked
 // (.ovf: it fades out with an ellipsis), and a press slides it right to left to show the rest, then back.
@@ -2805,6 +2813,7 @@ window.addEventListener("resize", () => { if (barStays()) $("app").classList.rem
   const caretCheck = () => {
     const f = document.activeElement;
     if (!f || !f.matches || !f.matches("#list input, #list textarea")) return;
+    if (f.closest(".typing7")) { f.classList.remove("caretoff"); return; } // (its card is lifted over the preview while you type, press.js)
     const r = f.getBoundingClientRect(), sr = $("stick")?.getBoundingClientRect();
     // the preview covers the field only where they share columns (beside the list in landscape, it doesn't)
     const over = sr && sr.left < r.right && sr.right > r.left ? sr.bottom : 0, cover = Math.max(over, $("scroller").getBoundingClientRect().top);

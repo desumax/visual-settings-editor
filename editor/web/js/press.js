@@ -18,7 +18,8 @@ import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOr
   listRemove, listSet, blockerOf, availKeys, choiceDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine,
   pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, toggleGlide, modeButtons, optSnap, optGlide,
   searching, setQuery, setSearch, openResult, commit, setCardTap, openDialog, closeDialog, popFrom, designPopup,
-  seg3Snap, borrowPopup } from "./list.js";
+  seg3Snap, borrowPopup, GLIDE_REDUCED } from "./list.js";
+import { motion } from "./motion.js";
 import { snack, touchSel, highlight, flashRow, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, afterChange, fromColor, ensureMod, coerce,
   quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
@@ -177,9 +178,85 @@ $("list").addEventListener("click", e => {
     $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { closeDialog(); if (listJSON(k)) { ensureMod(); touchSel(k); const before = state[k]; setPref(k, defaults[k] ?? ""); afterChange(k, before); } else listSet(k, def); };
     return;
   }
-  const add = e.target.closest("[data-ladd]"); if (add) { const k = add.dataset.ladd, inp = document.querySelector(`[data-lin="${k}"]`); listMsg(k, listAdd(k, inp ? inp.value : "")); }
+  const add = e.target.closest("[data-ladd]"); if (add) { const k = add.dataset.ladd, inp = document.querySelector(`[data-lin="${k}"]`), v = inp ? inp.value : ""; afterTyping(() => listMsg(k, listAdd(k, v))); }
 });
-$("list").addEventListener("keydown", e => { const inp = e.target.closest("[data-lin]"); if (inp && e.key === "Enter") { e.preventDefault(); listMsg(inp.dataset.lin, listAdd(inp.dataset.lin, inp.value)); } });
+// Enter adds the entry and puts the keyboard away: typing again takes a new press on the box (Max, Dec 1)
+$("list").addEventListener("keydown", e => {
+  const inp = e.target.closest("[data-lin], input[type=text][data-set]"); if (!inp || e.key !== "Enter") return;
+  e.preventDefault();
+  if (inp.dataset.lin) { const k = inp.dataset.lin, v = inp.value; afterTyping(() => listMsg(k, listAdd(k, v))); }
+  inp.blur(); // (a text setting keeps its value on change, which the blur sends)
+});
+
+// ---- typing in the list (Max, Dec 1: "you can never see where you're typing because the box gets covered by
+// the keyboard ... the whole pill gets moved to the very top of the page, on top of the live preview, under the
+// top bar ... It must all be nicely animated"). Every text box in the list (a text setting's box, a list's Add
+// field): while it has the keyboard, its whole card glides up to just under the top bar, over the preview, and
+// glides back when the keyboard goes. Only a press on the box itself opens the keyboard: a box that appears or
+// slides under the finger (a switch above it opening it) or a hold does not take it (Max, Dec 1: Add report
+// entry to video menu opened the keyboard on Submitter name).
+const TYPE_FIELDS = "#list input[type=text][data-set], #list input.lin";
+let typing = null, typedDown = null, typedHeld = false, typingAfter = [];
+document.addEventListener("pointerdown", e => { typedDown = e.target; typedHeld = true; }, true);
+["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, () => { typedHeld = false; }, true));
+const typingCard = f => f.closest(".group > *") || f.closest(".row");
+const typingTop = () => {
+  const bar = document.querySelector(".appbar"), sc = $("scroller").getBoundingClientRect().top;
+  return ($("app").classList.contains("barhidden") || !bar ? sc : Math.max(sc, bar.getBoundingClientRect().bottom)) + TYPE_GAP;
+};
+const TYPE_GAP = 8;
+function typingPlace(still) {
+  const t = typing; if (!t) return;
+  const now = parseFloat(t.card.style.getPropertyValue("--type-y")) || 0, at = t.card.getBoundingClientRect().top - now;
+  if (still) t.card.classList.add("typestill");
+  t.card.style.setProperty("--type-y", (typingTop() - at).toFixed(1) + "px");
+  if (still) requestAnimationFrame(() => t.card.classList.remove("typestill"));
+}
+function typingLift(f) {
+  const card = typingCard(f); if (!card) return;
+  if (typing && typing.card === card) { typing.f = f; return; }
+  typingDrop();
+  typing = { card, f, group: card.closest(".group") };
+  typing.group?.classList.add("typinggroup");
+  card.style.setProperty("--type-y", "0px"); card.classList.add("typing7"); void card.offsetWidth;
+  typingPlace(false);
+  $("scroller").classList.add("typingon");
+}
+function typingDrop() {
+  const t = typing; if (!t) { const q = typingAfter; typingAfter = []; q.forEach(fn => fn()); return; }
+  typing = null;
+  const card = t.card; $("scroller").classList.remove("typingon");
+  card.classList.add("typeback"); card.style.setProperty("--type-y", "0px");
+  const done = () => {
+    card.classList.remove("typing7", "typeback", "typestill"); card.style.removeProperty("--type-y"); t.group?.classList.remove("typinggroup");
+    const q = typingAfter; typingAfter = []; q.forEach(fn => fn());
+  };
+  if (!card.isConnected || GLIDE_REDUCED.matches) { done(); return; }
+  motion.transition(card, "transform", 460).then(done);
+}
+// what changes the card (adding the entry, keeping the text) waits until the card is back in its place, so the
+// card is drawn again where it rests and not in mid-air
+function afterTyping(fn) { if (typing || document.querySelector("#list .typeback")) typingAfter.push(fn); else fn(); }
+$("list").addEventListener("focusin", e => {
+  const f = e.target; if (!f.matches || !f.matches(TYPE_FIELDS)) return;
+  if (typedDown !== f) { f.blur(); return; } // (not pressed on itself)
+  typingLift(f);
+});
+$("list").addEventListener("focusout", e => {
+  const f = e.target; if (!typing || typing.f !== f) return;
+  // a press on the card's own + button: the card stays until that press has done its click
+  const next = e.relatedTarget;
+  if (next && next.matches && next.matches(TYPE_FIELDS) && typing.card.contains(next)) return;
+  if (typedHeld && typedDown && typedDown !== f && typing.card.contains(typedDown)) {
+    const t = typing, go = () => setTimeout(() => { if (typing === t) typingDrop(); }, 0); // (after the list's own click handler)
+    document.addEventListener("click", go, { once: true, capture: true }); setTimeout(go, 700); return;
+  }
+  typingDrop();
+});
+// the list moves under the card (the phone scrolls it as the keyboard opens, or the finger does): the card
+// stays under the top bar
+$("scroller").addEventListener("scroll", () => { if (typing) typingPlace(true); }, { passive: true });
+window.addEventListener("resize", () => { if (typing) typingPlace(true); });
 $("list").addEventListener("click", e => {
   const res = e.target.closest("[data-res]");
   if (res) { openResult(res.dataset.res); return; }
@@ -267,6 +344,7 @@ function colorLive(k, v, before, done) {
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-selbtn]"); if (b && !b.disabled) { select(b.dataset.selbtn, "list"); choiceDialog(b.dataset.selbtn); } });
 $("list").addEventListener("change", e => {
   const t = e.target; const k = t.dataset && t.dataset.set; if (!k) return;
+  if (t.type === "text" && (typing?.f === t || t.closest(".typing7"))) { const v = t.value; afterTyping(() => { t.value = v; t.dispatchEvent(new Event("change", { bubbles: true })); }); return; }
   ensureMod();
   const before = "before" in t.dataset ? JSON.parse(t.dataset.before) : state[k]; delete t.dataset.before;
   setPref(k, t.type === "range" || t.type === "number" ? Number(t.value) : t.type === "color" ? fromColor(k, t.value) : coerce(k, t.value));

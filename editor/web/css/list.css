@@ -435,3 +435,12 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 .dlg .acts.cpacts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* buttons side by side in one row are one size (Max, Nov 29: OK, Cancel and Default differed) */
 .dlg :is(.acts.cpacts, .iexrow) > .dbtn { height: 44px; padding: 0 6px; min-width: 0; }
+
+/* typing in the list (press.js typingLift; Max, Dec 1): the card of the box being typed in glides up to just under
+   the top bar, over the preview, opaque and raised, and glides back when the keyboard goes */
+.group.typinggroup { overflow: visible; }
+#list .typing7 { position: relative; z-index: 30; transform: translateY(var(--type-y, 0px)); transition: transform var(--spring-dur) var(--spring), box-shadow var(--spring-dur) var(--ease);
+  background: linear-gradient(var(--m-c-high), var(--m-c-high)), var(--m-bg) !important; border-radius: var(--r-l); box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 1px var(--m-outline-var, rgba(255,255,255,.12)); }
+#list .typing7.typeback { box-shadow: none; }
+#list .typing7.typestill { transition: none; }
+#scroller.typingon { overscroll-behavior: contain; }

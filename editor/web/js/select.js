@@ -149,7 +149,8 @@ function focusControl(k) {
   const row = document.querySelector(`[data-row="${k}"]`); if (!row) return;
   const ctl = row.querySelector("input,select,textarea,button.opt");
   row.classList.remove("nudge"); void row.offsetWidth; row.classList.add("nudge");
-  if (ctl) setTimeout(() => ctl.focus({ preventScroll: true }), 250);
+  // (a text box is not given the keyboard: that takes a press on the box itself, Max, Dec 1)
+  if (ctl && !ctl.matches("input[type=text], input.lin, textarea")) setTimeout(() => ctl.focus({ preventScroll: true }), 250);
 }
 const canToggle = k => { const p = PREF[k]; return !!p && (OFF_LIST.has(k) || p.type === "boolean" || entriesFor(k).length > 0); };
 function toggle(k) {

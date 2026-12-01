@@ -6,7 +6,7 @@ import { P, ART, AV, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, playerArea, situation, later, at, fingerTo, tapF, miniVideo } from "./kit.js";
 import { devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
-import { pageRows, cmt7, toast7, sheet7 } from "../demos/more.js";
+import { pageRows, cmt7, toast7, sheet7, DLG7_BOX } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fingerOn, hidePage, feed7, player7,
   chat7 } from "./kit-more.js";
 
@@ -315,6 +315,29 @@ scen("playback", "vot_enabled", (box, on) => {
   vb.classList.add("new7");
   at(900, () => fingerOn(dev, f, vb, .3)); at(1250, () => tapF(f));
   at(1450, () => { f.classList.remove("show"); vb.style.opacity = 1; vb.style.background = "rgba(62,166,255,.85)"; });
+  return "";
+});
+// Time adjustment step (DeArrow, Max Dec 1: "animation possible?"): submitting a thumbnail picks a frame of the
+// video; the fine buttons under it move that frame by the step. The finger taps + twice and − once, the
+// time moves by the typed step each tap and the picked frame slides with it (a larger step, a larger jump).
+SCN_HOLD.morphe_dearrow_vote_time_step = 2600;
+scen("dearrow", "dearrow_vote_time_step", (box, v) => {
+  const step = Math.max(1, Math.round(Number(v) || 100));
+  const btn = (s, t) => `<span class="ta7" data-s="${s}" style="flex:none;padding:2px 4px;border-radius:6px;background:#3a3a3a;font-size:5.5px;white-space:nowrap">${t}</span>`;
+  const frame = `<div class="fr7" style="height:30px;border-radius:3px;background:${ART[2]};position:relative;overflow:hidden"><i class="fs7" style="position:absolute;top:8px;left:30%;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.75);transition:left .3s var(--ease)"></i><b class="tt7" style="position:absolute;right:2px;bottom:2px;padding:0 2px;border-radius:2px;background:rgba(0,0,0,.6);font-size:5.5px;font-variant-numeric:tabular-nums">1:30.000</b></div>`;
+  box.innerHTML = device("port", pageRows(player7(2) + `<div style="${DLG7_BOX};top:auto;bottom:6px;animation:none">
+    <b style="font-size:6.5px">Submit a thumbnail</b>${frame}
+    <div style="display:flex;gap:3px;justify-content:space-between">${btn("minus", `−${step} ms`)}${btn("plus", `+${step} ms`)}</div></div>`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), tt = dev.querySelector(".tt7"), fs = dev.querySelector(".fs7");
+  const B = s => dev.querySelector(`.ta7[data-s="${s}"]`);
+  let ms = 90000;
+  const show = () => { tt.textContent = `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}.${String(ms % 1000).padStart(3, "0")}`; fs.style.left = `calc(30% + ${Math.max(-26, Math.min(26, (ms - 90000) * .06))}px)`; };
+  const tap = (t0, s) => {
+    at(t0, () => fingerOn(dev, f, B(s), .5, .5, 250));
+    at(t0 + 330, () => { tapF(f); B(s).animate([{ scale: 1 }, { scale: .85, offset: .4 }, { scale: 1 }], { duration: 280, easing: "ease-out" }); ms += s === "plus" ? step : -step; show(); });
+  };
+  tap(60, "plus"); tap(760, "plus"); tap(1460, "minus");
+  at(2100, () => f.classList.remove("show"));
   return "";
 });
 hidePage("dearrow", "dearrow_connection_toast", "DeArrow can't reach its server", feed7(big7(3, "Building a tiny cabin")) + tgt7(`<div style="padding:3px 5px;border-radius:8px;background:#323232;font-size:6px;text-align:center">DeArrow is temporarily unavailable</div>`), { invert: true, shown: "A toast tells you when DeArrow is down", hidden: "Fails silently" });

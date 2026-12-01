@@ -81,7 +81,8 @@ function markGone(targets, remove, o = {}) {
 function hidePage(sec, key, sit, page, o = {}) {
   scen(sec, key, (box, on) => {
     situation(sit);
-    box.innerHTML = device(o.dev || "port", (o.raw ? page : pageRows(page)) + (o.nav ? nav7(o.nav === true ? undefined : o.nav) : ""));
+    const pg = typeof page === "function" ? page() : page; // a page drawn from the settings now (Keyword filter: the typed keyword)
+    box.innerHTML = device(o.dev || "port", (o.raw ? pg : pageRows(pg)) + (o.nav ? nav7(o.nav === true ? undefined : o.nav) : ""));
     const dev = box.querySelector(".dev"), t = [...dev.querySelectorAll(".tgt7")];
     const show = o.invert ? on : !on;
     if (o.invert) t.forEach(e => e.classList.add("gone7", "instant7"));

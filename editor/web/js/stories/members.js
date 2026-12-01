@@ -81,7 +81,12 @@ function buildKids() {
       const shared = avKeys.length > 1 && av.includes("||");
       // with several required parents, the nearest one is the one that itself needs the others
       // (Audio time stretching needs the speed menu and Audio pitch controls: it belongs under the latter)
-      const ps = (PREF[k].parents || []).map(x => x.key).filter(ok);
+      // Morphe's "any of these" parents work the same way: Keywords to hide is used when any of the four keyword
+      // switches is on, so it hangs under none of them (it was nested under Comments by keywords alone and stayed
+      // locked with Home videos by keywords on, Max, Dec 1)
+      const anyPs = (PREF[k].parents || []).filter(x => x.mode === "any").map(x => x.key).filter(ok);
+      const peers = anyPs.length > 1;
+      const ps = (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x));
       // and of a chain, the deepest: the one that needs the most of the others (Display area in portrait needs
       // Niconico comments, Show in portrait and Separate settings for portrait: it belongs under the last, which
       // needs both others; picking the first match put it under Show in portrait, above its real parent, Max, Nov 24)
@@ -91,7 +96,7 @@ function buildKids() {
       const upOf = x => new Set([...(PREF[x]?.parents || []).map(z => z.key), ...(PREF[x] ? avOf(x)[1] : [])]);
       const deepest = list => { const needs = x => list.filter(y => y !== x && upOf(x).has(y)).length; return list.reduce((b, x) => needs(x) > (b ? needs(b) : 0) ? x : b, null) || list[0]; };
       const near = ps.length ? deepest(ps) : null;
-      const par = MANUAL_PARENT[k] && set.has(MANUAL_PARENT[k].key) ? MANUAL_PARENT[k].key : near || (shared ? null : deepest(avKeys));
+      const par = MANUAL_PARENT[k] && set.has(MANUAL_PARENT[k].key) ? MANUAL_PARENT[k].key : near || (shared || peers ? null : deepest(avKeys));
       if (par && !NO_NEST.has(k)) PARENT_OF[k] = par;
     }
   }

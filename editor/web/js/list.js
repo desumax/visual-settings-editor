@@ -8,7 +8,7 @@ import { motion } from "./motion.js";
 import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, A, KIND_NAME, section, mode, PREF, selected, CAT,
   changedPrefs, state, setPref, setPrefs, ghosts, NEEDS, LS, store, defaults, changedOnly, stockOf, V, shown, parentsOk,
   classicParentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, toggleHTML,
-  tapFeel } from "./core.js";
+  tapFeel, ROW_TOGGLES } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, fading, baseline, setPickerOpen, setReturnTo, setBaseline } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
@@ -590,6 +590,8 @@ function stateChip(k) {
   }
   return "";
 }
+// a description as drawn: escaped, with Morphe's bold and italic parts kept (its HTML descriptions, boot.js)
+const sumHtml = t => esc(t).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>");
 function summaryFor(k) { const p = PREF[k]; const v = V(k);
   // a list drawn as toggles (listChoices): Morphe's "Enter ... separated by new lines" would ask for typing
   if (p.type === "string" && isListBox(k) && !listJSON(k) && !listNumeric(k) && listNames(k)) return ""; // name lists carry no explanation line (Max, Nov 29: menu items, then the carousel filter)
@@ -805,6 +807,27 @@ function listNope(k, t) {
   const same = [...box.querySelectorAll(".lchip")].find(c => c.dataset.t === t || (listNumeric(k) && Number(c.dataset.t) === Number(String(t).replace(",", "."))));
   same?.animate([{ transform: "none", boxShadow: "0 0 0 0 transparent" }, { transform: "scale(1.08)", boxShadow: "0 0 0 2px var(--m-primary)", offset: .4 }, { transform: "none", boxShadow: "0 0 0 0 transparent" }], { duration: 520, easing: "ease-out" });
 }
+// Match whole words (Max, Dec 1: "no toggle"). Morphe has no switch for it: a keyword in double quotes matches only
+// whole words (KeywordContentFilter). The row gets a toggle that writes those quotes into Keywords to hide: On puts
+// every keyword in quotes, and keywords added while it is on get them; Off takes them off. With every keyword quoted
+// it reads On, so the list typed by hand on the phone shows the same. With no keywords yet it remembers the choice.
+const WHOLE_WORDS = "morphe_hide_keyword_content_about_whole_words", KW_LIST = "morphe_hide_keyword_content_phrases";
+let wwWanted = false;
+const wwQuoted = t => t.length > 1 && t.startsWith('"') && t.endsWith('"');
+function wholeWordsOn() { const it = PREF[KW_LIST] ? listItems(KW_LIST) : []; return it.length ? it.every(wwQuoted) : wwWanted; }
+function setWholeWords(on) {
+  wwWanted = on; tapFeel("tick");
+  const it = PREF[KW_LIST] ? listItems(KW_LIST) : [];
+  if (!it.length) return renderList();
+  listSet(KW_LIST, it.map(t => on ? (wwQuoted(t) ? t : `"${t}"`) : wwQuoted(t) ? t.slice(1, -1) : t));
+}
+ROW_TOGGLES[WHOLE_WORDS] = { on: wholeWordsOn, flip: () => setWholeWords(!wholeWordsOn()) };
+function wwToggle(k) {
+  const on = wholeWordsOn(), t = esc(shownTitle(k));
+  return design === "clean"
+    ? `<button class="lt7" role="switch" data-sw="${k}" aria-checked="${on}" data-at="${on ? "r" : "l"}" data-tone="${on ? "pos" : "neg"}" aria-label="${t}: ${on ? "On" : "Off"}"><i></i><span>Off</span><span>On</span></button>`
+    : `<button class="sw" role="switch" data-sw="${k}" aria-checked="${on}" aria-label="${t}"></button>`;
+}
 function listAdd(k, raw) {
   const t = String(raw).trim(); if (!t) { listNope(k, ""); return null; }
   const err = listAdd0(k, t); if (err) listNope(k, t); return err;
@@ -812,7 +835,7 @@ function listAdd(k, raw) {
 function listAdd0(k, t) {
   const items = listItems(k);
   if (listNumeric(k)) { const n = Number(t.replace(",", ".")); if (!(n > 0 && n <= 8)) return "Enter a speed between 0.05 and 8"; if (items.some(x => Number(x) === n)) return "Already in the list"; items.push(String(n).includes(".") ? String(n) : n.toFixed(1)); if (!/cycle/.test(k)) items.sort((a, b) => a - b); } // a cycle keeps its order: it is the order taps go through
-  else { if (items.includes(t)) return "Already in the list"; items.push(t); }
+  else { if (k === KW_LIST && wholeWordsOn() && !wwQuoted(t)) t = `"${t}"`; if (items.includes(t)) return "Already in the list"; items.push(t); }
   const shown = listNumeric(k) ? items.find(x => Number(x) === Number(t.replace(",", "."))) : t;
   listFlip(k, () => listSet(k, items), shown); return null;
 }
@@ -1300,6 +1323,7 @@ function rowHTML(k, live) {
   else if (!info) ctl = controlFor(k);
   else if (ACTION_ROWS[k]) right = actionFor(k); // a compact pill on the right, where the toggles sit (Max, Nov 24)
   else ctl = linkFor(k);
+  if (ROW_TOGGLES[k]) { ctl = ""; right = wwToggle(k); }
   // A list setting (speeds, filter words): the chips are the control, so nothing sits on the right and
   // they get the card's full width. Its Reset is a small pill beside the title, greyed out like the
   // screen's Reset until the list differs from Morphe's own (it asks before restoring).
@@ -1333,7 +1357,7 @@ function rowHTML(k, live) {
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
     <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${ttlHTML(rowTitle(k), (dis ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
-      ${sum ? `<div class="sum">${esc(sum)}</div>` : ""}${ctl}</div>${right || goto || need ? `<div class="side">${right}${need}${goto}</div>` : ""}</div>`;
+      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${ctl}</div>${right || goto || need ? `<div class="side">${right}${need}${goto}</div>` : ""}</div>`;
 }
 // "Hide in comments" alone does not say what is hidden: the row carries its Morphe sub-screen's title
 // ("Filter bar") above its own. Rows of one such family that end up next to each other share one card
@@ -1403,7 +1427,7 @@ const LAYOUT = {
     ["Subscriptions and notifications", ["hide_subscribed_channels_bar", "hide_notifications_menu_header", "hide_invite_to_message_card"]],
     ["You tab", ["hide_account_menu", "hide_handle", "hide_history_shelf", "hide_get_premium_button"]],
     ["Playlists", ["playlist_long_press_drag", "playlist_wide_drag_handles", "playlist_hide_removal_snackbar", "hide_unavailable_videos_hidden_banner"]],
-    ["Keyword filter", ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"]],
+    ["Keyword filter", ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_posts", "hide_keyword_content_phrases", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"]],
     ["AI channel filter", ["hide_aislist_blocklist_home", "hide_aislist_blocklist_search", "hide_aislist_warnlist_home", "hide_aislist_warnlist_search", "aislist_submit_flyout_menu", "hide_aislist_about", "hide_aislist_attribution"]],
   ],
 };
@@ -1460,7 +1484,7 @@ const RELATED = [
   ["hide_view_count", "feed_view_count"],
   ["hide_community_posts", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "post_translate"],
   ["hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"],
-  ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"],
+  ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_posts", "hide_keyword_content_phrases", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"],
   ["hide_aislist_blocklist_home", "hide_aislist_blocklist_search", "hide_aislist_warnlist_home", "hide_aislist_warnlist_search", "aislist_submit_flyout_menu", "hide_aislist_about", "hide_aislist_attribution"],
   ["hide_feed_flyout_menu", "ads_channel_whitelist_flyout_menu", "ask_summarize_flyout_menu", "playback_speed_channel_whitelist_flyout_menu", "feed_download_flyout_button"],
   ["playlist_long_press_drag", "playlist_wide_drag_handles", "playlist_hide_removal_snackbar"],
@@ -2411,7 +2435,7 @@ function renderSearch() {
         const par = PARENT_OF[p.key];
         const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${placeLabel(resSection(p.key))}${par ? ` › ${shownTitle(par)}` : ""}`;
         const off = offDevice(p.key);
-        return `<div class="sres${off ? " soff" : ""}" data-res="${p.key}" tabindex="0"><div class="ttl">${mark(shownTitle(p.key))}${off ? I("lock", "lk") : ""}</div><div class="where">${esc(where)}</div>${off ? `<div class="sum need">${esc(deviceWhy(p.key))}</div>` : summaryFor(p.key) ? `<div class="sum">${esc(summaryFor(p.key))}</div>` : ""}</div>`;
+        return `<div class="sres${off ? " soff" : ""}" data-res="${p.key}" tabindex="0"><div class="ttl">${mark(shownTitle(p.key))}${off ? I("lock", "lk") : ""}</div><div class="where">${esc(where)}</div>${off ? `<div class="sum need">${esc(deviceWhy(p.key))}</div>` : summaryFor(p.key) ? `<div class="sum">${sumHtml(summaryFor(p.key))}</div>` : ""}</div>`;
       }).join("")}</div>`
     : `<div class="shint">No settings match “${esc(query)}”.</div>`);
 }

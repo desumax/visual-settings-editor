@@ -4154,6 +4154,34 @@ const CHECKS = [
     },
   },
   {
+    name: "keyword-filter-works-and-is-animated",
+    report: "Dec 1 (Max, 0.1.23): the Keyword filter section in Home has no animations; Comments by keywords and its setting appear broken (Keywords to hide hung under Comments by keywords alone); Match whole words showed its description's HTML and had no toggle",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_hide_keyword_content_home"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const K = "morphe_hide_keyword_content_", ks = ["home", "subscriptions", "search", "comments", "phrases", "about_whole_words"].map(x => K + x);
+        const stories = ks.filter(k => !SCN[k]);
+        setPref(K + "home", true); setPref(K + "comments", false); renderList(); await wait(400);
+        const kw = document.querySelector(`[data-row="${K}phrases"]`);
+        const ww = () => document.querySelector(`[data-row="${K}about_whole_words"]`);
+        const sum = ww().querySelector(".sum").innerHTML;
+        setPref(K + "phrases", "cats\nai"); renderList(); await wait(300);
+        ww().querySelector("[data-sw]").click(); await wait(500);
+        const quoted = V(K + "phrases"), on = ww().querySelector("[data-sw]").getAttribute("aria-checked");
+        return { stories, nested: DIRECT_PARENT[K + "phrases"] || null, kwLocked: kw ? kw.classList.contains("dis") : "missing", sum, quoted, on };
+      });
+      ok(!r.stories.length, `no story for ${r.stories.join(", ")}`);
+      ok(!r.nested, `Keywords to hide still hangs under ${r.nested}`);
+      ok(r.kwLocked === false, `Keywords to hide stays locked with Home videos by keywords on (${r.kwLocked})`);
+      ok(!/&lt;|<br/.test(r.sum) && /<b>/.test(r.sum), `Match whole words' description is drawn wrong: ${r.sum.slice(0, 120)}`);
+      ok(r.quoted === '"cats"\n"ai"' && r.on === "true", `Match whole words' toggle did not put the keywords in quotes: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "top-bar-parts-take-turns-on-back",
     report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
     async run() {

@@ -48,7 +48,7 @@ const CROP7 = {};
   + "hide_subscribed_channels_bar_names hide_unavailable_videos_hidden_banner hide_web_search_results hide_you_may_like_section "
   + "hide_floating_microphone_button playlist_hide_removal_snackbar hide_aislist_blocklist_home hide_aislist_blocklist_search "
   + "hide_aislist_warnlist_home hide_aislist_warnlist_search hide_filter_bar_in_comments hide_filter_bar_in_history "
-  + "hide_filter_bar_in_related_videos hide_filter_bar_in_search hide_keyword_content_comments hide_channel_tab "
+  + "hide_filter_bar_in_related_videos hide_filter_bar_in_search hide_keyword_content_comments hide_keyword_content_home hide_keyword_content_subscriptions hide_keyword_content_search hide_keyword_content_posts hide_channel_tab "
   + "override_youtube_music_buttons settings_search_history series_tracker hide_toolbar_microphone_button "
   + "hide_subscribers_community_guidelines hide_comments_carousel hide_comments_zero_state disable_layout_updates "
   + "fix_status_bar_layout spoof_app_version theme_color_change_foreground custom_filter bypass_ambient_mode_restrictions "

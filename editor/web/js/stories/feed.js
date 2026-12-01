@@ -3,7 +3,7 @@
 import "./kit-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { esc, ART, AV, V } from "../core.js";
-import { SCN_HOLD, scen, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
+import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, holdAt } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chips7, tgt7, sheetRows, x7, clock7, check7, fingerOn, MARK_T, markGone,
@@ -369,7 +369,42 @@ for (const [k, where, page, chips, body] of [
   ["hide_filter_bar_in_related_videos", "Up next", player7(3), ["All", "From Fjord & Timber", "Related", "Watched"], vids7],
   ["hide_filter_bar_in_search", "Search results", search7("cabin", ""), ["All", "Shorts", "Videos", "Unwatched", "Live"], vids7]])
   hidePage("feed", k, where, page + tgt7(chips7(chips)) + body);
-hidePage("feed", "hide_keyword_content_comments", "Comments with filtered words", top7("Comments", ["sort", "close"]) + cmt7(2, "Lovely build!") + tgt7(cmt7(4, "FREE GIFT CARDS click my profile")) + cmt7(3, "Subscribed for part 2"), { hidden: "Comments with your keywords are removed" });
+// Keyword filter (KeywordContentFilter): each switch hides, in its own place, what matches a keyword of Keywords to
+// hide: video titles and channel names, comment text and authors, post text (Max, Dec 1: the section had no
+// animations). Every story uses the first keyword typed there ("minecraft" while the list is empty), marked in the
+// title, so the stories follow the list.
+const KW_LIST = "morphe_hide_keyword_content_phrases";
+const kwWords = (v = V(KW_LIST)) => String(v ?? "").split("\n").map(x => x.trim()).filter(Boolean);
+const kwBare = w => w.replace(/^"(.*)"$/, "$1"), kwCap = w => w.charAt(0).toUpperCase() + w.slice(1);
+const kwWord = () => kwBare(kwWords()[0] || "minecraft") || "minecraft";
+const kwIn = w => `<span class="kw7" style="background:rgba(255,213,79,.3);border-radius:2px;padding:0 1px">${esc(w)}</span>`;
+const kwPost = (i, name, text) => `<div style="display:grid;gap:3px;padding:4px;border-radius:4px;background:#1b1b1b"><div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[i % AV.length]}"></span><b style="font-size:6.5px;flex:1">${name}</b>${ico7("more", 7)}</div><div style="font-size:6.5px;line-height:1.3">${text}</div></div>`;
+const KW_PAGES = {
+  home: w => feed7(big7(3, "Building a tiny cabin") + tgt7(row7(1, `${kwIn(kwCap(w))} speedrun in 10 minutes`)) + row7(2, "Night train to Bergen")),
+  subscriptions: w => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + row7(3, "Building a tiny cabin") + tgt7(row7(1, `My first ${kwIn(w)} house`)) + row7(2, "Night train to Bergen"),
+  search: w => search7("cabin", row7(3, "Building a tiny cabin") + tgt7(row7(1, `${kwIn(kwCap(w))} cabin tour`)) + row7(4, "A cabin in the snow")),
+  comments: w => top7("Comments", ["sort", "close"]) + cmt7(2, "Lovely build!") + tgt7(cmt7(4, `Anyone here from ${kwIn(w)}?`)) + cmt7(3, "Subscribed for part 2"),
+  posts: w => top7("Posts") + kwPost(0, "Fjord & Timber", "The roof is done! Next week: the wood stove.") + tgt7(kwPost(3, "Pocket Science", `New ${kwIn(w)} video out tonight`)),
+};
+for (const [k, page] of Object.entries(KW_PAGES)) hidePage("feed", "hide_keyword_content_" + k, "", () => page(kwWord()));
+// Keywords to hide: the Home feed with a video for each typed keyword (the first three); they go as the list
+// changes. One phone that tells the list it holds now.
+scen("feed", "hide_keyword_content_phrases", (box, v) => {
+  const ws = kwWords(v).slice(0, 3).map(kwBare).filter(Boolean);
+  const mine = ws.map((w, i) => tgt7(row7(i + 1, [`${kwIn(kwCap(w))} speedrun in 10 minutes`, `Best ${kwIn(w)} moments`, `Why ${kwIn(w)} is everywhere`][i])));
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + (mine[0] || "") + row7(2, "Night train to Bergen") + (mine[1] || "") + row7(4, "A cabin in the snow") + (mine[2] || ""))));
+  markGone(box.querySelectorAll(".tgt7"), true);
+  return "";
+});
+// Match whole words (Morphe's own example): "ai" in quotes hides "How does AI work?" but no longer "What does fair
+// use mean?", where the letters sit inside a word. Off (no quotes) both go.
+scen("feed", "hide_keyword_content_about_whole_words", box => {
+  const v = (i, t) => big7(i, t, "", "height:24px");
+  const page = whole => pageRows(feed7(tgt7(v(1, `How does ${kwIn("AI")} work?`)) + (whole ? v(2, `Is f${kwIn("ai")}r use fair?`) : tgt7(v(2, `Is f${kwIn("ai")}r use fair?`))) + v(4, "A cabin in the snow")));
+  box.innerHTML = duo7(page(false), page(true));
+  markGone(box.querySelectorAll(".tgt7"), true);
+  return "";
+});
 
 // Expandable cards under videos (LayoutComponentsFilter, expandable_metadata / inline_expander): the cards
 // that fold open under a video's title, such as the AI summary ("PAfeedback_genai") and the chapter or

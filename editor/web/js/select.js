@@ -5,7 +5,7 @@ import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { esc, SECTIONS, lastTab, groupOf, A, selected, section, mode, PREF, CAT, setSelected, setModeValue, setSection,
   state, setPref, ghosts, NEEDS, lentTo, isHideKey, shown, parentsOk, title, shownTitle, clock,
-  tapFeel } from "./core.js";
+  tapFeel, ROW_TOGGLES } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
 import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
@@ -156,6 +156,7 @@ const canToggle = k => { const p = PREF[k]; return !!p && (OFF_LIST.has(k) || p.
 function toggle(k) {
   const p = PREF[k];
   if (mode === "orig") setMode("mod");
+  if (ROW_TOGGLES[k]) { ROW_TOGGLES[k].flip(); return; }
   if (!parentsOk(k)) { tapFeel("lock"); pointToParents(k); snack(needText(k)); return; }
   const before = state[k];
   if (OFF_LIST.has(k)) { if (String(state[k]) === "off") setPref(k, offListPick[k] || entriesFor(k).find(e => e.value !== "off" && e.value !== "en").value); else { offListPick[k] = state[k]; setPref(k, "off"); } }

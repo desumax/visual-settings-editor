@@ -3,9 +3,9 @@
 import "./members.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, slid, V } from "../core.js";
-import { SCN_HOLD, scen, device, playerArea, MOVE_MS, at } from "./kit.js";
+import { SCN_HOLD, scen, device, playerArea, MOVE_MS, at, later, scSide } from "./kit.js";
 import { turn } from "./fullscreen.js";
-import { DUO_OTHER, DUO_UNIT } from "./section-order.js";
+import { DUO_OTHER, DUO_UNIT, scLive } from "./section-order.js";
 import { pageRows, cmt7, toast7 } from "../demos/more.js";
 import { ico7, row7, feed7 } from "./kit-more.js";
 
@@ -39,7 +39,22 @@ function nico7(area, text, lane, o = {}) {
   const w = area.clientWidth + e.offsetWidth + 4;
   const a = e.animate([{ transform: "translateX(0)" }, { transform: `translateX(-${w}px)` }], { duration: o.ms || (Number(area.dataset.ms) || 2400) * (o.k ? .8 : 1), easing: "linear" });
   a.onfinish = () => e.remove();
+  if (o.elapsed) a.currentTime = o.elapsed; // a comment already on its way (nicoFlow: a slider moved)
   return e;
+}
+// The stream of a slider's story, kept going while the slider moves (Max, Dec 1: Max comment length and the three
+// portrait sliders started their comments over at every step). Comment i starts `gap` ms after the one before, on
+// one clock per side that a slider step keeps: a redraw puts the comments already on their way back where they
+// are now (at the new size, pace and area) and only starts the ones still to come. each(e, text, i) dresses one.
+const nicoFlows = {};
+function nicoFlow(dev, list, key, { from = 60, gap = 300, lanes = 3 } = {}, each) {
+  const id = key + "|" + (scSide ? scSide.i : 0), now = performance.now();
+  if (!scLive || !nicoFlows[id]) nicoFlows[id] = { t0: now + from };
+  const t0 = nicoFlows[id].t0, area = () => dev.querySelector(".na7");
+  list.forEach((t, i) => {
+    const wait = t0 + i * gap - now, go = elapsed => { const a = area(); if (!a) return; const ms = Number(a.dataset.ms) || 2400; if (elapsed >= ms) return; const e = nico7(a, t, i % lanes, { elapsed }); if (e && each) each(e, t, i, elapsed); };
+    if (wait > 0) later(() => go(0), wait); else go(-wait);
+  });
 }
 // a stream of comments, one every `gap` ms from `from`, lanes taken in turn
 function nicoRun(dev, list, { from = 250, gap = 330, lanes = 3, fs, ms, k, area = ".na7" } = {}) {
@@ -58,31 +73,34 @@ for (const [key, badge, bg, on1, off1] of [
     return on ? on1 : off1;
   });
 }
-// NiconicoCommentsOverlayView.setHideCrowdedComments: when every lane of the display area is taken, a new
-// comment is dropped instead of being drawn over the others
+// CommentSchedule.place (setHideCrowdedComments): a new comment takes a free lane; with every lane taken it is
+// drawn over the lane whose comment has moved the farthest (Off), or not drawn at all (On). Drawn large, so the
+// few lanes fill at once and the two late comments are easy to follow (Max, Dec 1: the animation was wrong; the
+// dropped comments used to fly across as faint ghosts and the burst was too small to read).
 scen("danmaku", "niconico_comments_hide_crowded", (box, on) => {
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div>${naLayer()}`);
-  const dev = box.querySelector(".dev"), area = () => dev.querySelector(".na7"), n = naLanes(area(), Number(area().dataset.fs) || 6);
-  // a burst: the first comments take every lane, the rest arrive while they are full
-  const pool = ["8888888", "the stove!!", "cosy", "wow", "need this cabin", "lol", "草", "nice", "so calm", "cabin goals", "88888", "the snow!"];
-  const burst = Array.from({ length: n + Math.min(6, n + 2) }, (_, i) => pool[i % pool.length]), drop = burst.length - n;
-  burst.forEach((t, i) => at(250 + i * Math.max(60, 140 * 2 / n), () => {
-    if (!on || i < n) return void nico7(area(), t, i % n, { ms: 2600 });
-    if (i < n + 2) { const e = nico7(area(), t, i % n, { ms: 2600, css: "opacity:.25" }); if (e) e.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 420, fill: "forwards" }); } // dropped: a ghost that fades at the edge
-  }));
-  at(1700, () => toast7(dev, on ? `Full: ${drop} dropped, none overlap` : "Comments pile on each other", "72%"));
-  return on ? "When the area is full, new comments are dropped" : "New comments are drawn over the others (stock)";
+  const dev = box.querySelector(".dev"), area = () => dev.querySelector(".na7"), fs = 18, n = naLanes(area(), fs), ms = 3000;
+  const fill = ["need this cabin", "the stove!!", "so cosy here", "cabin goals", "88888888"], late = ["wow!!", "草草草"];
+  // every lane taken, one after the other
+  for (let i = 0; i < n; i++) at(250 + i * 60, () => nico7(area(), fill[i % fill.length], i, { fs, ms }));
+  // two more while they are all still on screen: Off, over the lanes that started first; On, never drawn
+  late.forEach((t, i) => at(250 + n * 60 + 300 + i * 160, () => { if (!on) nico7(area(), t, i, { fs, ms, color: "#ffe9a8" }); }));
+  at(1700, () => toast7(dev, on ? "2 comments not shown" : "Comments overlap", "80%"));
+  return "";
 });
 // NiconicoCommentsController: a comment longer than the limit is never shown (100 is "no limit")
 scen("danmaku", "niconico_comments_max_length", (box, v) => {
   const max = Number(v) || 100, none = max >= 100;
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div>${naLayer()}`);
   const dev = box.querySelector(".dev"), long = "the most relaxing cabin build I have seen in my whole life";
-  ["cosy", long, "wow", "8888888"].forEach((t, i) => at(250 + i * 380, () => {
-    const e = nico7(dev.querySelector(".na7"), t, i % 3, { ms: 2800 });
-    if (e && t === long && !none) { e.style.textDecoration = "line-through"; e.style.color = "#ff6b6b"; e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: 250, fill: "forwards" }); }
-  }));
-  at(1500, () => toast7(dev, none ? "Every comment flies" : `1 comment over ${max} characters hidden`, "72%"));
+  // the long comment is struck out and fades where it is; past its fade, a redraw leaves it out
+  nicoFlow(dev, ["cosy", long, "wow", "8888888"], "morphe_niconico_comments_max_length", { gap: 380 }, (e, t, i, el) => {
+    if (t !== long || none) return;
+    e.style.textDecoration = "line-through"; e.style.color = "#ff6b6b";
+    if (el > 750) e.remove(); else e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: Math.max(0, 250 - el), fill: "forwards" });
+  });
+  if (!scLive) at(1500, () => toast7(dev, none ? "Every comment flies" : `1 comment over ${max} characters hidden`, "72%"));
+  else toast7(dev, none ? "Every comment flies" : `1 comment over ${max} characters hidden`, "72%");
   return none ? "Comments of any length fly" : `Comments over ${max} characters are hidden`;
 });
 // NiconicoCommentsController: in picture-in-picture the comments are drawn scaled down to fit the window
@@ -125,7 +143,7 @@ for (const [k, other, unit] of [["portrait_font_size", 12, " sp"], ["portrait_tr
   DUO_OTHER[key] = other; DUO_UNIT[key] = unit;
   scen("danmaku", "niconico_comments_" + k, (box, v) => {
     box.innerHTML = device("port", playerArea(3, naLayer(nicoCfg(true, { [k.slice(9)]: v }, true))));
-    nicoRun(box.querySelector(".dev"), NICO7, { gap: 300 });
+    nicoFlow(box.querySelector(".dev"), NICO7, key, { gap: 300 });
     return "";
   });
 }

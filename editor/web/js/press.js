@@ -5,7 +5,7 @@ import { expose } from "./env.js";
 import { $, textSwap } from "./dom.js";
 import { I, esc, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder, tabsOf, A, mode, selected, section, PREF,
   setSelected, setModeValue, state, setPref, store, defaults, shown, design, setDesign, shownTitle, entryLabel,
-  tapFeel } from "./core.js";
+  tapFeel, DRAWS_NOTHING } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion } from "./stories/version.js";
@@ -318,6 +318,7 @@ $("list").addEventListener("input", e => {
     // comparison closes, as for a selection (select.js): redrawing it at every value made the wheel lag,
     // Quick actions top margin, Max, Nov 25)
     else if (SCN[k] && t.type === "range" && selected === k && $("canvas").classList.contains("show")) setStageStale(true);
+    else if (DRAWS_NOTHING.has(k)) { if (selected !== k) { stopScenario(); setSelected(k); } }
     else { if (selected !== k) stopScenario(); setSelected(k); renderStage(); highlight(k, false); if (LIVE_HUD[k]) LIVE_HUD[k](); }
     if (SCN[k] && t.type === "range") liveScenario(k, JSON.parse(t.dataset.before)); // its comparison follows the slider
   }
@@ -348,7 +349,7 @@ $("list").addEventListener("change", e => {
   ensureMod();
   const before = "before" in t.dataset ? JSON.parse(t.dataset.before) : state[k]; delete t.dataset.before;
   setPref(k, t.type === "range" || t.type === "number" ? Number(t.value) : t.type === "color" ? fromColor(k, t.value) : coerce(k, t.value));
-  if (t.type === "range" || t.type === "color") { commit(); if (t.type === "range" && selected === k) selectQuiet(k); else select(k); if (SCN[k] && t.type === "range") liveScenario(k, before); if (returnTo) afterChange(k, before); } else afterChange(k, before);
+  if (t.type === "range" || t.type === "color") { commit(); if (DRAWS_NOTHING.has(k)) { /* nothing to draw */ } else if (t.type === "range" && selected === k) selectQuiet(k); else select(k); if (SCN[k] && t.type === "range") liveScenario(k, before); if (returnTo) afterChange(k, before); } else afterChange(k, before);
 });
 
 $("secPill").onclick = () => setPicker(!pickerOpen);

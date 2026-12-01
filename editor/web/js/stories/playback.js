@@ -234,7 +234,7 @@ const cssColor = c => { c = String(c || ""); return /^#[0-9a-f]{8}$/i.test(c) ? 
 function lcChat(o = {}) {
   const tr = !!o.tr, bold = o.bold ?? !!V("morphe_live_chat_translate_bold"), copy = o.copy ?? !!V("morphe_live_chat_translate_copy_button");
   const color = (o.color ?? !!V("morphe_live_chat_translate_use_color")) ? cssColor(o.hex || V("morphe_live_chat_translate_color") || "#38BDF8") : "";
-  const style = String(V("morphe_live_chat_translate_style") || "ORIGINAL_AND_TRANSLATED");
+  const style = String(o.style ?? V("morphe_live_chat_translate_style") ?? "ORIGINAL_AND_TRANSLATED");
   return `<div class="lc7" style="display:grid;gap:6px">${LC_MSGS.map(([c, n, orig, t]) => {
     const tt = `<span class="lt8" style="${color ? `color:${color};` : ""}${bold ? "font-weight:700;" : ""}">${style === "TRANSLATED_ONLY" ? t : `(${t})`}</span>`;
     const msg = !tr ? orig : style === "TRANSLATED_ONLY" ? tt : style === "TRANSLATED_AND_ORIGINAL" ? `${tt} ${orig}` : `${orig} ${tt}`;
@@ -248,6 +248,15 @@ scen("comments", "live_chat_translate", (box, on) => {
   const dev = box.querySelector(".dev");
   at(800, () => { if (!on) return; const c = dev.querySelector(".lc7"); c.outerHTML = lcChat({ tr: true }); dev.querySelector(".lc7").animate([{ opacity: .3 }, { opacity: 1 }], { duration: 300 }); });
   return ""; // the chat with and without its translations says it
+});
+// Translation style: the chat arrives in its own languages and each message turns into the chosen style, the
+// translation gliding in where that style puts it (Max, Dec 1: it only flashed the preview)
+scen("comments", "live_chat_translate_style", (box, v) => {
+  box.innerHTML = lcPage(lcChat());
+  const dev = box.querySelector(".dev");
+  at(700, () => { const c = dev.querySelector(".lc7"); c.outerHTML = lcChat({ tr: true, style: String(v || "ORIGINAL_AND_TRANSLATED") });
+    dev.querySelectorAll(".lt8").forEach((e, i) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, delay: i * 90, easing: "ease-out", fill: "backwards" })); });
+  return "";
 });
 scen("comments", "live_chat_translate_bold", (box, on) => {
   // drawn with its weight from the first frame (it used to turn bold 0.7 s in, which read as lag)

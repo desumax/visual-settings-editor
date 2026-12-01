@@ -450,6 +450,9 @@ const OFF_CHOICE = /^(disable|disabled|none|never|nothing)$/i;
 // Rows whose toggle the editor works out from another setting's value (Match whole words: every keyword in quotes,
 // list.js); select.js toggle() asks them first. { on(), flip() } by key.
 const ROW_TOGGLES = {};
+// Settings whose value no picture can show (Max refresh rate only caps how often Morphe redraws the comments):
+// turning their wheel redraws nothing and flashes nothing (Max, Dec 1: each step stuttered the preview)
+const DRAWS_NOTHING = new Set(["morphe_niconico_comments_max_refresh_rate"]);
 function toggleHTML(k) {
   const c = cleanOf(k), on = !!V(k), [l0, l1] = c.labels, cur = on ? l1 : l0;
   const [left, right] = NEG_WORD.has(l0) ? [l0, l1] : [l1, l0];
@@ -524,7 +527,7 @@ export { P, I, esc, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, grouped, setGr
   section, CAT, setSelected, setModeValue, setSection, setCAT, changedPrefs, state, slid, setPref, setPrefs, loadPrefs,
   ghosts, NEEDS, lentTo, LS, store, initialValue, defaults, changedOnly, isHideKey, stockOf, V, shown,
   addCoveredParents, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord,
-  cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, toggleHTML, entryLabel, C, pb, clock, tapFeel };
+  cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,

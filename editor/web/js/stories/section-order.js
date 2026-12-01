@@ -132,7 +132,7 @@ function playScenario(k, prevValue) {
     try { drawSides(); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
     if (failed) { hintFailed(k, failed); stopScenario(); return; } // the story broke on this build's data: the comparison closes, the editor goes on
     fitDev();
-    if (!self && !SCN_NO_FLASH.has(k)) diffFlash(box);
+    if (!self && !SCN_NO_FLASH.has(k) && !scLive) diffFlash(box); // a slider step redraws without a flash (Max, Dec 1: it read as starting over)
   };
   // The waiting side, drawn with the pair (before it is laid out, so the pair is laid out once with it:
   // Nov 24, Max's second report: it was added after, and the layout picked without it, labels beside

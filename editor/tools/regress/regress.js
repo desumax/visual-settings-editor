@@ -316,8 +316,8 @@ const CHECKS = [
       const bad = [];
       for (const q of ["hide m", "help amp", "p", "a", "hide & m"]) {
         await p.evaluate(q => { setSearch(true); const e = $("q"); e.value = q; e.dispatchEvent(new Event("input", { bubbles: true })); }, q); await sleep(500);
-        bad.push(...await p.evaluate(q => [...document.querySelectorAll("#list .sres .ttl")].map(t => { const k = t.closest(".sres").dataset.res, want = title(k), got = t.textContent.trim();
-          return got === want ? null : `"${q}": "${got}" (title "${want}")`; }).filter(Boolean), q));
+        bad.push(...await p.evaluate(q => [...document.querySelectorAll("#list .sres .ttl")].map(t => { const k = t.closest(".sres").dataset.res, want = shownTitle(k), got = t.textContent.trim();
+          return got === want ? null : `"${q}": "${got}" (shown title "${want}")`; }).filter(Boolean), q));
       }
       ok(!bad.length, `${bad.length} result titles were not shown as written: ${bad.slice(0, 4).join("; ")}`);
       await ctx.close();
@@ -4177,6 +4177,44 @@ const CHECKS = [
       ok(r.kwLocked === false, `Keywords to hide stays locked with Home videos by keywords on (${r.kwLocked})`);
       ok(!/&lt;|<br/.test(r.sum) && /<b>/.test(r.sum), `Match whole words' description is drawn wrong: ${r.sum.slice(0, 120)}`);
       ok(r.quoted === '"cats"\n"ai"' && r.on === "true", `Match whole words' toggle did not put the keywords in quotes: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "flying-comment-and-chat-stories-as-asked-dec1",
+    report: "Dec 1 (Max, 0.1.23): Translation style had no animation, it only flashed the preview; Comments that would overlap was animated wrong (dropped comments flew as ghosts); Max comment length and the three portrait sliders restarted at every step instead of changing live; Max refresh rate stuttered the preview though nothing can be shown",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); setPref("morphe_niconico_comments", true); setPref("morphe_live_chat_translate", true); goToSetting("morphe_niconico_comments_hide_crowded"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        out.style = !!SCN.morphe_live_chat_translate_style;
+        // overlap: On draws only one comment a lane, Off draws more comments than lanes
+        let k = "morphe_niconico_comments_hide_crowded"; select(k); playScenario(k); await wait(1300);
+        const sides = [...document.querySelectorAll("#canvas .dl7")].map(c => ({ on: c.querySelector("span").textContent, n: c.querySelectorAll(".nc7").length, faint: [...c.querySelectorAll(".nc7")].filter(e => /opacity/.test(e.style.cssText)).length }));
+        out.crowd = sides;
+        // a slider step: the comments keep flying from where they are
+        for (k of ["morphe_niconico_comments_max_length", "morphe_niconico_comments_portrait_font_size", "morphe_niconico_comments_portrait_travel_duration", "morphe_niconico_comments_portrait_display_area"]) {
+          select(k); playScenario(k); await wait(1100);
+          const t = () => [...document.querySelectorAll("#canvas .nc7")].map(e => e.getAnimations()[0]?.currentTime || 0);
+          const a = Math.max(...t()); const was = V(k); setPref(k, was + (k.includes("area") ? -20 : 2)); liveScenario(k, was); await wait(60);
+          out[k] = { before: Math.round(a), after: Math.round(Math.max(...t())) };
+        }
+        // Max refresh rate: its wheel steps redraw no preview
+        k = "morphe_niconico_comments_max_refresh_rate"; stopScenario(); select(k); await wait(300);
+        const st = document.getElementById("stage"); let muts = 0; const mo = new MutationObserver(m => { muts += m.length; }); mo.observe(st, { childList: true, subtree: true });
+        const src = document.querySelector(`[data-row="${k}"] .wsrc`) || document.querySelector(`[data-set="${k}"]`);
+        if (src) { src.dataset.before = JSON.stringify(V(k)); src.value = 60; src.dispatchEvent(new Event("input", { bubbles: true })); src.value = 90; src.dispatchEvent(new Event("input", { bubbles: true })); }
+        await wait(200); mo.disconnect(); out.refresh = { src: !!src, muts };
+        return out;
+      });
+      ok(r.style, "Translation style has no story");
+      const on = r.crowd.find(s => s.on === "Hide"), off = r.crowd.find(s => s.on === "Show");
+      ok(on && off, `setup: overlap sides ${JSON.stringify(r.crowd)}`);
+      ok(off.n > on.n && on.faint === 0, `Comments that would overlap: dropped comments still drawn or none overlap: ${JSON.stringify(r.crowd)}`);
+      for (const k of Object.keys(r).filter(x => x.startsWith("morphe_"))) ok(r[k].after >= r[k].before, `${k}: the comments started over at a slider step (${r[k].before} -> ${r[k].after} ms into their flight)`);
+      ok(r.refresh.src && r.refresh.muts === 0, `Max refresh rate's wheel redrew the preview (${JSON.stringify(r.refresh)})`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

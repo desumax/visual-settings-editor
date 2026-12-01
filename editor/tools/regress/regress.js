@@ -4131,6 +4131,29 @@ const CHECKS = [
     },
   },
   {
+    name: "dropdown-popup-grows-from-its-pill",
+    report: "Dec 1 (Max, 0.1.23): the Post translation language popup spawns from the bottom of the screen instead of from the dropdown pill",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const k = "morphe_post_translate_language", sel = `#list [data-row="${k}"] [data-selbtn]`;
+      await p.evaluate(k => { setPicker(false); setPref("morphe_post_translate", true); goToSetting(k); }, k); await sleep(1200);
+      // the pill low on the screen, where the popup's first frame showed most
+      await p.evaluate(s => { const b = document.querySelector(s); b.scrollIntoView({ block: "center" }); const sc = document.getElementById("scroller"); sc.scrollTop -= 780 - b.getBoundingClientRect().top; }, sel); await sleep(500);
+      const bb = await p.locator(sel).boundingBox();
+      await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+      const r = await p.evaluate(() => {
+        const box = document.getElementById("dlgBox"), a = box.getAnimations()[0]; if (!a) return null;
+        a.pause(); a.currentTime = 0; const q = box.getBoundingClientRect(); return { cy: q.top + q.height / 2, h: q.height };
+      });
+      ok(r, "setup: the popup has no opening motion");
+      const pc = bb.y + bb.height / 2;
+      ok(Math.abs(r.cy - pc) < 20, `the popup starts ${Math.round(r.cy - pc)}px from the pill's middle`);
+      ok(r.h <= bb.height * 3.5, `the popup starts ${Math.round(r.h)}px tall around a ${Math.round(bb.height)}px pill (reads as rising from the bottom)`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "top-bar-parts-take-turns-on-back",
     report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
     async run() {

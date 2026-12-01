@@ -2505,7 +2505,7 @@ document.addEventListener("pointerdown", e => {
   // the button or pill itself when one was tapped (Max, Nov 24: it grew from the whole row, not the button),
   // the row when the row was; a part too small or too wide to read as a source falls back to its row
   const row = el && el.closest(".row"), r = el && el.getBoundingClientRect();
-  const own = el && (el.matches("button, .c, .pick") && r.width >= 16 && r.height >= 12 && r.width < 300 || !row);
+  const own = el && (el.matches("button, .c, .pick") && r.width >= 16 && r.height >= 12 && (r.width < 300 || el.matches(".selbtn")) || !row); // a dropdown pill is the source however wide
   // (a menu card's place and corners are kept too: the menu may be drawn again before its screen grows from it)
   const card = el && el.closest("#picker .pick");
   cardTap = el && !el.closest("#dlg") ? { el: own ? el : row, key: el.closest("[data-row]")?.dataset.row, cls: own && el !== row ? el.classList[0] : null, t: performance.now(), card: card ? { rect: card.getBoundingClientRect(), radius: getComputedStyle(card).borderRadius } : null } : null;
@@ -2528,7 +2528,10 @@ function cardRect(o) {
 // from about the size of the part, centred on it.
 function cardFrames(box, r) {
   const b = box.getBoundingClientRect(), k = b.width / box.offsetWidth || 1, w = box.offsetWidth || 1, h = box.offsetHeight || 1;
-  const s0 = Math.max(.12, Math.min(.6, Math.max(r.width / k / w, r.height / k / h)));
+  // a long, flat part (a dropdown pill across the card) starts the popup no taller than about three times the
+  // part: sized by its width, the popup began at 60% of its height around the pill and seemed to rise from the
+  // bottom of the screen (Max, Dec 1: Post translation language)
+  const s0 = Math.max(.12, Math.min(.6, Math.max(r.width / k / w, r.height / k / h), 3 * r.height / k / h));
   const dx = (r.left + r.width / 2 - b.left - b.width / 2) / k, dy = (r.top + r.height / 2 - b.top - b.height / 2) / k;
   return [{ transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s0.toFixed(3)})` }, { transform: "translate(0px, 0px) scale(1)" }];
 }

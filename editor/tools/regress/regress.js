@@ -4048,6 +4048,28 @@ const CHECKS = [
     },
   },
   {
+    name: "glass-unlock-is-glass-not-grey",
+    report: "Dec 1 (Max, 0.1.23): in Glass, the unlocking animation should have the glass effect instead of grey (Submitter name under Add report entry to video menu)",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) {
+        const { p, ctx, errors } = await open(page);
+        await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: "clean" })); });
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => { setPicker(false); goToSetting("morphe_aislist_submit_username"); }); await sleep(900);
+        const r = await p.evaluate(() => {
+          const lk = document.querySelector('[data-row="morphe_aislist_submit_username"] .lk7');
+          if (!lk) return null;
+          const s = getComputedStyle(lk.classList.contains("go") ? lk.querySelector(".lkh") : lk);
+          return { img: s.backgroundImage, rim: s.boxShadow, bg: s.backgroundColor };
+        });
+        ok(r, `${page}: setup: Submitter name has no lock while its parent is off`);
+        ok(/gradient/.test(r.img) && /inset/.test(r.rim), `${page}: the glass lock is still a flat grey cover: ${JSON.stringify(r)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "top-bar-parts-take-turns-on-back",
     report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
     async run() {

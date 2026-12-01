@@ -5,6 +5,7 @@
 //   node tools/run-parallel.js --equiv /tmp/eq-base  ... and the equivalence capture (tools/equiv) as well
 //   node tools/run-parallel.js --only regress        one suite: regress | animcheck | equiv
 //   options: --cores N (default: this machine's)  --out dir (logs and reports)  --shards N (regress shards)
+//            --reruns N (failed regress checks run again alone, N at a time; default 3)
 //
 // How the machine is shared: regress runs on the real clock (its checks wait in real time), so it gets
 // about a third of the cores as separate shards and never more than one shard per two cores; animcheck and
@@ -44,14 +45,18 @@ Promise.all(runs.map(r => new Promise(res => {
   const log = path.join(OUT, r.name.replace(/[^\w]+/g, "-") + ".log"), fd = fs.openSync(log, "w"), s = Date.now();
   const p = cp.spawn(process.execPath, r.args, { cwd: path.join(HERE, ".."), stdio: ["ignore", fd, fd] });
   p.on("exit", code => { fs.closeSync(fd); const tail = fs.readFileSync(log, "utf8").trim().split("\n").slice(-3).join(" | "); console.log(`${code === 0 ? "ok  " : "FAIL"} ${r.name} (${((Date.now() - s) / 1000).toFixed(0)} s): ${tail}`); res({ ...r, code, log }); });
-}))).then(rs => {
-  // the regress checks that failed under load, each run again alone: only one that fails alone too fails the run
+}))).then(async rs => {
+  // the regress checks that failed under load, each run again alone: only one that fails alone too fails the run.
+  // (Three at a time, Dec 1: one by one, 7 reruns took 194 s of a 450 s run; three is far below the load that
+  // made them fail)
   const failed = rs.filter(r => r.code !== 0 && r.name.startsWith("regress")).flatMap(r => [...fs.readFileSync(r.log, "utf8").matchAll(/^FAIL (\S+?):/gm)].map(m => m[1]));
-  const alone = failed.map(name => {
-    const res = cp.spawnSync(process.execPath, [path.join(HERE, "regress", "regress.js"), "--only", name], { cwd: path.join(HERE, ".."), encoding: "utf8" });
-    const okAlone = res.status === 0; console.log(`${okAlone ? "flaky" : "FAIL "} ${name}: ${okAlone ? "passes when run alone" : (res.stdout || "").split("\n").find(l => l.startsWith("FAIL")) || "fails alone"}`);
-    return okAlone;
+  const rerun = name => new Promise(res => {
+    let out = ""; const p = cp.spawn(process.execPath, [path.join(HERE, "regress", "regress.js"), "--only", name], { cwd: path.join(HERE, ".."), stdio: ["ignore", "pipe", "pipe"] });
+    p.stdout.on("data", d => { out += d; }); p.stderr.on("data", () => {});
+    p.on("exit", code => { const okAlone = code === 0; console.log(`${okAlone ? "flaky" : "FAIL "} ${name}: ${okAlone ? "passes when run alone" : out.split("\n").find(l => l.startsWith("FAIL")) || "fails alone"}`); res(okAlone); });
   });
+  const RERUNS = Number(arg("reruns", 3)), alone = new Array(failed.length); let next = 0;
+  await Promise.all(Array.from({ length: Math.min(RERUNS, failed.length) }, async () => { while (next < failed.length) { const i = next++; alone[i] = await rerun(failed[i]); } }));
   const bad = rs.filter(r => r.code !== 0 && !(r.name.startsWith("regress") && failed.length && alone.every(Boolean)));
   console.log(`${rs.length} runs in ${((Date.now() - t0) / 1000).toFixed(0)} s, ${bad.length} failed${failed.length ? ` (${alone.filter(Boolean).length} of ${failed.length} regress failures passed alone)` : ""}. Logs: ${OUT}`);
   process.exit(bad.length ? 1 : 0);

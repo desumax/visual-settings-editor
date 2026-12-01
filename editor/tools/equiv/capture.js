@@ -18,6 +18,7 @@
 // every card opened (each UI design, Clean list, grouped); the restart dialog and search; the tutorial;
 // and every story and demo of every option at fixed times (the jobs animcheck plays).
 "use strict";
+const { python } = require("../python.js");
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const { routeFonts } = require("../fonts.js");
 const { chromium } = require("playwright");
@@ -285,7 +286,7 @@ async function runStory(P, task, url) {
     if (target === "app") {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), "equiv-app-"));
       fs.rmSync(dir, { recursive: true });
-      cp.execFileSync("python3", [path.join(APP, "build_app_view.py"), dir], { stdio: "ignore" });
+      cp.execFileSync(python(), [path.join(APP, "build_app_view.py"), dir], { stdio: "ignore" });
       dir = path.join(dir, "app");
     }
     const srv = await serve(dir); servers.push(srv); urls[target] = `http://127.0.0.1:${srv.address().port}/index.html`;

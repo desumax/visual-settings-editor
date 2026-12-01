@@ -10,6 +10,7 @@
 // Exits 1 when a check fails. Adding a check: write it so it fails on the code that had the bug and
 // passes on the fix (try both), give it the date and the words of the report.
 "use strict";
+const { python } = require("../python.js");
 const { chromium } = require("playwright");
 const { routeFonts } = require("../fonts.js");
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
@@ -25,7 +26,7 @@ function buildSite() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "regress-"));
   fs.cpSync(path.join(VE, "web"), dir, { recursive: true });
   const av = dir + ".av";
-  cp.execFileSync("python3", [path.join(VE, "app", "build_app_view.py"), av], { stdio: "ignore" });
+  cp.execFileSync(python(), [path.join(VE, "app", "build_app_view.py"), av], { stdio: "ignore" });
   fs.copyFileSync(path.join(av, "appview.html"), path.join(dir, "appview.html"));
   fs.cpSync(path.join(av, "app"), path.join(dir, "app"), { recursive: true });
   return dir;
@@ -775,8 +776,14 @@ const CHECKS = [
       // (packCols, Nov 30, now gives Community its room: columns kept equal here so the name is still too long)
       await p.evaluate(async k => { packCols = () => {}; setPicker(false); setPref("morphe_hide_comments_carousel", true); commit(); quickSection(sectionOf(k)); renderList(); await new Promise(r => setTimeout(r, 900)); document.querySelector(`#list [data-lst="${k}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300)); }, k);
       const name = `#list [data-lst="${k}"] .lchc:has([data-lch="Community"]) .lchn`;
-      const st = await p.evaluate(sel => { const e = document.querySelector(sel); return e && { ovf: e.classList.contains("ovf"), over: e.scrollWidth - e.clientWidth }; }, name);
-      ok(st && st.over > 1 && st.ovf, `Community at 290 px: ${JSON.stringify(st)}`);
+      // (a narrower screen until the name is too long: Community fit at 290 px in a narrower fallback font, on a PC without Roboto)
+      let st = null, w = 290;
+      for (; w >= 210; w -= 20) {
+        if (w < 290) { await p.setViewportSize({ width: w, height: 740 }); await p.evaluate(async k => { renderList(); await new Promise(r => setTimeout(r, 500)); document.querySelector(`#list [data-lst="${k}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300)); }, k); }
+        st = await p.evaluate(sel => { const e = document.querySelector(sel); return e && { ovf: e.classList.contains("ovf"), over: e.scrollWidth - e.clientWidth }; }, name);
+        if (st && st.over > 1) break;
+      }
+      ok(st && st.over > 1 && st.ovf, `Community at ${w} px: ${JSON.stringify(st)}`);
       await p.evaluate(sel => { window.__slid = []; const o = Element.prototype.animate; Element.prototype.animate = function (k, t) { if (Array.isArray(k) && k.some(f => "textIndent" in f)) window.__slid.push(this.textContent); return o.call(this, k, t); }; }, name);
       await p.locator(`#list [data-lst="${k}"] .lchc:has([data-lch="Community"]) [data-lch]`).tap(); await p.waitForTimeout(600); // a real touch, scrolled into view
       const slid = await p.evaluate(() => window.__slid);
@@ -905,10 +912,11 @@ const CHECKS = [
     report: "Nov 25: with the cursor in a text field, scrolling it up under the preview drew the blinking cursor over the preview",
     async run() {
       const { p, ctx } = await open();
-      await p.evaluate(async () => { setPicker(false); quickSection("nav"); await new Promise(r => setTimeout(r, 700)); });
+      // (a text setting opens a dialog since Dec 1: a list's Add field is the text field in the list, Channel speed whitelist)
+      await p.evaluate(async () => { setPicker(false); goToSetting("morphe_playback_speed_channel_whitelist"); await new Promise(r => setTimeout(r, 1200)); });
       // a text field in the list: focus it in view, then scroll it up under the pinned preview
       const r = await p.evaluate(async () => {
-        const f = [...document.querySelectorAll("#list input[type=text], #list input:not([type]), #list input[type=number], #list textarea")].find(x => x.offsetParent);
+        const f = [...document.querySelectorAll("#list input[type=text], #list input:not([type]), #list input[type=number], #list textarea")].find(x => x.offsetParent && !x.closest(".typing7"));
         if (!f) return { none: true };
         // (pressed on: since Dec 1 only a press on the box gives it the keyboard, and its card then rides under the top bar)
         const sc = $("scroller"); f.scrollIntoView({ block: "end" }); await new Promise(r => setTimeout(r, 200)); f.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); f.focus({ preventScroll: true });
@@ -918,9 +926,11 @@ const CHECKS = [
         sc.scrollTop += fr.top - st.bottom + 30; // the field's top now under the preview
         sc.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 100));
         const under = f.getBoundingClientRect().top < $("stick").getBoundingClientRect().bottom;
-        return { shown, under, hidden: getComputedStyle(f).caretColor };
+        // (a card being typed in is lifted above the preview since Dec 1, so its caret is drawn on the card, over the preview)
+        const lifted = !!f.closest(".typing7") && +getComputedStyle(f.closest(".typing7")).zIndex > +getComputedStyle($("stick")).zIndex;
+        return { shown, under: under && !lifted, hidden: getComputedStyle(f).caretColor, lifted };
       });
-      ok(!r.none, "no text field on the Navigation screen");
+      ok(!r.none, "no text field on the Channel speed whitelist screen");
       // either the field stays clear of the preview (a text box's card is lifted over it while typing) or its caret hides
       ok(r.shown !== "rgba(0, 0, 0, 0)" && (!r.under || r.hidden === "rgba(0, 0, 0, 0)"), `the caret stays drawn under the preview: ${JSON.stringify(r)}`);
       await ctx.close();
@@ -1488,7 +1498,7 @@ const CHECKS = [
         for (const [k, v] of [["morphe_video_effects_filter", code], ["morphe_video_effects_script", js]]) {
           PREF[k] = { key: k, title: "Edit video effects", type: "string", widget: "TextPreference", default: v, parents: [] }; setPref(k, v);
           const html = controlFor(k, "");
-          out[k] = { chips: (html.match(/class="lchip"/g) || []).length, field: /type="text"/.test(html) };
+          out[k] = { chips: (html.match(/class="lchip"/g) || []).length, field: /type="text"|data-txtbtn=/.test(html) }; // (a text box, or since Dec 1 the box that opens its dialog)
           delete PREF[k];
         }
         // a real word list keeps its chips
@@ -2713,6 +2723,9 @@ const CHECKS = [
           else el = document.querySelector('.appbar .seg button[aria-pressed="false"]');
           if (!el) return "no " + k;
           el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerType: "mouse" })); el.click();
+          // (a glass switch moves its own thumb since Dec 1, swelling past the track: no glide copy, so its own motion is filmed)
+          const swn = k === "sw" && [el, ...document.querySelectorAll(".sw")].find(e => e._swAnim);
+          if (swn) { const r = swn.getBoundingClientRect(); window.__gl = { a: swn._swAnim, clip: [r.left - 14, r.top - 14, r.width + 28, r.height + 28] }; window.__gl.dur = swn._swAnim.effect.getTiming().duration; return ""; }
           const box = document.querySelector(".gliding > .glayer")?.parentElement; if (!box || !box._glide) return "no glide for " + k;
           const r = box.getBoundingClientRect(); window.__gl = { a: box._glide.anims[0], clip: [r.left - 4, r.top - 4, r.width + 8, r.height + 8] };
           window.__gl.dur = window.__gl.a.effect.getTiming().duration; return "";
@@ -3374,8 +3387,10 @@ const CHECKS = [
         for (let i = 0; i < 16; i++) {
           await wait(30); const c = document.querySelector(".lenscopy"); if (!c) continue; seen++;
           peak = Math.max(peak, scaleOf(c));
-          const o = c.previousElementSibling; // the toggle itself: its words are hidden while the copy shows them, never both
-          if (!o.classList.contains("lensing") || getComputedStyle(o.querySelector("span")).webkitTextFillColor !== "rgba(0, 0, 0, 0)") doubled++;
+          const o = c.previousElementSibling; // the toggle itself: each word is hidden while the copy shows it, never both
+          // (since Nov 30 only the words under the moving glass go to the copy: the others stay the toggle's own)
+          const ws = [...o.children].filter(e => e.tagName !== "GLIDE-LAYER" && !e.classList.contains("glayer")), cw = [...c.children];
+          if (!o.classList.contains("lensing") || ws.some((e, k) => cw[k] && getComputedStyle(cw[k]).visibility !== "hidden" && e.textContent.trim() && getComputedStyle(e).webkitTextFillColor !== "rgba(0, 0, 0, 0)")) doubled++;
           const a = o.querySelectorAll(":scope > span"), b = c.querySelectorAll(":scope > span");
           a.forEach((sp, k) => { if (b[k]) drift = Math.max(drift, Math.abs(gx(sp) - gx(b[k]))); });
         }

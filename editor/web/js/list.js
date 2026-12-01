@@ -2253,7 +2253,14 @@ function toggleGlide(x, was, now, put) {
   if (running) f.r = running;
   put(was); void x.offsetWidth; x.classList.remove("still"); void x.offsetWidth; put(now); // the labels' colour still eases
   if (x.matches(".sw") && x.closest(".theme-glass")) { glassSwitchGlide(x, f, t); return; }
-  glideRun(x, f.r, t.r, { bg: t.bg, fromBg: f.bg, rim: t.rim, paint: t.paint, radius: t.rad, z: x.matches(".sw") ? 1 : -1 });
+  glideRun(x, f.r, t.r, { bg: t.bg, fromBg: f.bg, rim: t.rim, paint: t.paint, radius: t.rad, z: x.matches(".sw") ? 1 : -1, done: () => thumbSettle(x) });
+}
+// The thumb moves by its own transition while the glide hides it, and the springy one outlasts the glide (the top
+// bar's Original/Morphe: 560 ms under a 467 ms glide), so it was still swinging past its place when it showed
+// again: once the colour has landed the thumb is put where it rests.
+function thumbSettle(x) {
+  const th = x.matches(".lt7") && x.querySelector(":scope > i");
+  x.getAnimations({ subtree: true }).forEach(a => { if (!(a instanceof CSSTransition) || a.transitionProperty !== "transform") return; const e = a.effect; if (th ? e.target === th : (e.target === x && /^::(before|after)$/.test(e.pseudoElement || ""))) a.finish(); });
 }
 // A glass switch's thumb travels as a lens (Max, Dec 1: the glass switch showed no effect): the thumb itself moves
 // (no glide copy), swells past the track as it goes, turns clear so the track shows through it, lifted and ringed

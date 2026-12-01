@@ -4286,6 +4286,30 @@ const CHECKS = [
     },
   },
   {
+    name: "channel-whitelist-takes-a-link-and-fullscreen-ad-outline",
+    report: "Dec 1 (Max, 0.1.23): Channel ad whitelist (Ads) had no way to add to the whitelist; Fullscreen ads' red outline needed improving (it ran round the text in the ad's middle)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_ads_channel_whitelist"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), k = "morphe_ads_channel_whitelist";
+        const field = !!document.querySelector(`[data-row="${k}"] input.lin`);
+        const e1 = listAdd(k, "https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv?si=x"); await wait(400);
+        const e2 = listAdd(k, "hello"); await wait(200);
+        const v = V(k);
+        const f = "morphe_hide_fullscreen_ads"; select(f); playScenario(f); await wait(450);
+        const marked = [...document.querySelectorAll("#canvas .mark7")].map(e => { const d = e.closest(".dev").getBoundingClientRect(), r = e.getBoundingClientRect(), own = getComputedStyle(e).outlineStyle; return { cover: r.width / d.width, own }; });
+        return { field, e1, e2, v, marked };
+      });
+      ok(r.field, "Channel ad whitelist has no field to add a channel");
+      ok(r.e1 === null && r.v === '[{"id":"UCabcdefghijklmnopqrstuv","name":""}]', `a pasted channel link was not added as Morphe stores it: ${JSON.stringify(r)}`);
+      ok(typeof r.e2 === "string", "a text without a channel ID was added");
+      ok(r.marked.length > 0 && r.marked.every(m => m.cover > .85 && m.own === "dashed"), `Fullscreen ads: the red outline is not round the whole ad: ${JSON.stringify(r.marked)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "top-bar-parts-take-turns-on-back",
     report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
     async run() {

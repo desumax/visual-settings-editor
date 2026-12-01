@@ -444,3 +444,7 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 #list .typing7.typeback { box-shadow: none; }
 #list .typing7.typestill { transition: none; }
 #scroller.typingon { overscroll-behavior: contain; }
+/* a channel whitelist's field takes a channel link or ID (Max, Dec 1), so it is wider; its hint sits under it */
+.ctl .ladd input.lin[data-lin$="_channel_whitelist"] { width: 132px; }
+.ctl .ladd:focus-within input.lin[data-lin$="_channel_whitelist"], .ctl .ladd.has input.lin[data-lin$="_channel_whitelist"] { width: 210px; }
+.ctl.lst .lhint { grid-column: 1 / -1; justify-self: start; margin-left: calc(-1 * var(--lcenter, 0px)); font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); }

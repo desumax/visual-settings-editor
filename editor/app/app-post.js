@@ -199,6 +199,10 @@ if (INAPP) {
     if ($("picker")._pop) $("picker")._pop.finish(); // and so is a menu still growing out of the Back arrow
     // the card just tapped, before the menu goes: its screen grows out of it (cardGrow)
     const tap = !on && menuPage && opened && performance.now() - opened.t < 1000 && opened;
+    // the page does not change (the menu closed again while a screen is already the page, as a tab tap
+    // does right after its card's tap): the top bar is already that page's, and fading its parts in again
+    // dropped them back to nothing halfway through their fade (found by tools/fuzz, Dec 1)
+    const same = on === menuPage;
     __trace.mark("nav", on ? `the menu takes over${src ? " (grows out of " + (src.id || "a button") + ")" : src === null ? " (already in place)" : ""}` : menuPage ? `the menu is left for ${section}${tap ? ", growing out of its card" : " WITHOUT a card to grow from"}` : "the menu is closed (it was not the page)");
     opened = null;
     // a bar morph still running (the arrow's, below) is in place at once
@@ -230,7 +234,7 @@ if (INAPP) {
       barArrowT = setTimeout(() => { if (!bm || peek) return; barMorphEnd(); parts.forEach(x => { x.style.opacity = x.style.transition = ""; }); quiet(); }, BAR_ARROW_MS + 20);
     }
     // (after a Back slide or the arrow the menu's bar is already in place: src null, or the morph above)
-    const bar = GLIDE_REDUCED.matches || (on && (src === null || arrow)) ? [] : [...document.querySelectorAll(on ? ".appbar .menutitle, .appbar > .barord, .appbar > .baroff" : ".appbar .secpill, .appbar #btnReset, .appbar .seg")].filter(x => x.offsetWidth)
+    const bar = GLIDE_REDUCED.matches || same || (on && (src === null || arrow)) ? [] : [...document.querySelectorAll(on ? ".appbar .menutitle, .appbar > .barord, .appbar > .baroff" : ".appbar .secpill, .appbar #btnReset, .appbar .seg")].filter(x => x.offsetWidth)
       .map(x => x.animate([{ opacity: 0, offset: 0 }], { duration: tap ? BAR_IN_MS + 40 : BAR_IN_MS, easing: "ease-out", fill: "backwards" }));
     if (tap) cardGrow(tap.rect, tap.radius, bar);
   }
@@ -301,12 +305,17 @@ if (INAPP) {
   // Max, Nov 26: leaving is smooth, 15% faster (200 -> 170 ms); entering is the same motion played backwards
   // (it was the app fading and lifting the whole WebView, which hitched). Both run on the page's compositor.
   const LEAVE_MS = 170, AWAY = { transform: "scale(.9)", opacity: 0, borderRadius: "28px" };
+  // A second Back while the editor is already leaving (Back twice in quick succession) changes nothing: it
+  // started a second shrink over the first and told the app to close twice (found by tools/fuzz, Dec 1).
+  let leavingOut = null;
   const leaveOut = done => {
+    if (leavingOut) return;
     if (GLIDE_REDUCED.matches) return done();
     const cur = getComputedStyle(phone).transform, from = cur && cur !== "none" ? cur : "scale(1)";
     phone.style.transformOrigin = "50% 50%";
     const a = phone.animate([{ transform: from, opacity: 1, borderRadius: getComputedStyle(phone).borderRadius }, AWAY], { duration: LEAVE_MS, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" });
-    a.onfinish = done;
+    leavingOut = a;
+    a.onfinish = () => { leavingOut = null; done(); };
   };
   // Entering: the page waits drawn but out of sight (AWAY) until the app shows its window
   // (WebEditorDialog.reveal calls morpheEnter), then grows in: leaveOut reversed, same length, the

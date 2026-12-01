@@ -3801,6 +3801,50 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "back-twice-leaves-once",
+    report: "Dec 1 (tools/fuzz, phase 7): Back twice in quick succession on the menu started a second shrink of the editor over the first and told the app to close twice",
+    async run() {
+      const { f, ctx, errors } = await open("appview.html", { touch: true });
+      const r = await f.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        let closes = 0; const close = MorpheApp.close; MorpheApp.close = () => { closes++; };
+        const before = document.documentElement.classList.contains("menupage");
+        window.morpheBack(); await wait(40); window.morpheBack(); await wait(20);
+        const running = document.getElementById("app").getAnimations().filter(a => a.playState === "running").length;
+        await wait(400); MorpheApp.close = close;
+        return { before, running, closes };
+      });
+      ok(r.before, "setup: the App view did not start on the menu page");
+      ok(r.running <= 1, `the editor shrinks ${r.running} times at once`);
+      ok(r.closes === 1, `the app was told to close ${r.closes} times`);
+      ok(!errors.length, `page errors: ${errors.join("; ")}`);
+      await ctx.close();
+    },
+  },
+  {
+    name: "screen-bar-fades-in-once",
+    report: "Dec 1 (tools/fuzz, phase 7): a card's screen opened and the menu was closed again right after (as a tab tap does): the top bar's parts faded in a second time, dropping back to nothing halfway",
+    async run() {
+      const { p, f, ctx, errors } = await open("appview.html", { touch: true });
+      const xy = await f.evaluate(() => { const c = document.querySelector("#picker .pick"); const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      const box = await (await f.frameElement()).boundingBox();
+      await p.touchscreen.tap(box.x + xy[0], box.y + xy[1]); await sleep(60);
+      const r = await f.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const page = document.documentElement.classList.contains("menupage");
+        const parts = [...document.querySelectorAll(".appbar .secpill, .appbar #btnReset, .appbar .seg")].filter(x => x.offsetWidth);
+        const n0 = parts.map(x => x.getAnimations().length);
+        setPicker(false); await wait(16);
+        const n1 = parts.map(x => x.getAnimations().filter(a => a.playState === "running").length);
+        return { page, n0, n1 };
+      });
+      ok(!r.page, "setup: the card's screen did not open");
+      ok(r.n1.every(n => n <= 1), `the top bar's parts fade in more than once at a time (${r.n1.join(", ")})`);
+      ok(!errors.length, `page errors: ${errors.join("; ")}`);
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

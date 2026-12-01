@@ -45,7 +45,7 @@ function buildSite() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fuzz-site-"));
   fs.cpSync(path.join(VE, "web"), dir, { recursive: true });
   const av = dir + ".av";
-  cp.execFileSync(python(), [path.join(VE, "app", "build_app_view.py"), av], { stdio: "ignore" });
+  cp.execFileSync(...python([path.join(VE, "app", "build_app_view.py"), av]), { stdio: "ignore" });
   fs.copyFileSync(path.join(av, "appview.html"), path.join(dir, "appview.html"));
   fs.cpSync(path.join(av, "app"), path.join(dir, "app"), { recursive: true });
   return dir;

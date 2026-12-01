@@ -286,7 +286,7 @@ async function runStory(P, task, url) {
     if (target === "app") {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), "equiv-app-"));
       fs.rmSync(dir, { recursive: true });
-      cp.execFileSync(python(), [path.join(APP, "build_app_view.py"), dir], { stdio: "ignore" });
+      cp.execFileSync(...python([path.join(APP, "build_app_view.py"), dir]), { stdio: "ignore" });
       dir = path.join(dir, "app");
     }
     const srv = await serve(dir); servers.push(srv); urls[target] = `http://127.0.0.1:${srv.address().port}/index.html`;

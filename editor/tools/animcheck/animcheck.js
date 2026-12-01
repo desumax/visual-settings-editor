@@ -113,7 +113,7 @@ async function runJob(P, job, info, sheetDir) {
   if (sheetDir && shots.length) {
     const name = `${job.target}__${job.key.replace(/^morphe_/, "")}__${String(job.value)}.png`;
     fs.writeFileSync(path.join(sheetDir, "frames.json"), JSON.stringify({ frames: shots, height: box }));
-    cp.execFileSync(python(), [path.join(HERE, "sheet.py"), path.join(sheetDir, "frames.json"), path.join(OUT, "sheets", name)]);
+    cp.execFileSync(...python([path.join(HERE, "sheet.py"), path.join(sheetDir, "frames.json"), path.join(OUT, "sheets", name)]));
     res.sheet = path.join(OUT, "sheets", name);
   }
   return res;
@@ -123,7 +123,7 @@ async function runJob(P, job, info, sheetDir) {
   const t0 = Date.now(), all = [];
   for (const target of TARGETS) {
     let dir = WEB;
-    if (target === "app") { dir = path.join(OUT, "appbuild"); cp.execFileSync(python(), [path.join(VE, "app", "build_app_view.py"), dir], { stdio: "ignore" }); dir = path.join(dir, "app"); }
+    if (target === "app") { dir = path.join(OUT, "appbuild"); cp.execFileSync(...python([path.join(VE, "app", "build_app_view.py"), dir]), { stdio: "ignore" }); dir = path.join(dir, "app"); }
     const srv = await serve(dir), url = `http://127.0.0.1:${srv.address().port}/index.html`;
     // one browser per worker: pages of one browser share a process, and with it the virtual clock
     const open = async () => { const browser = await chromium.launch({ args: FLAGS }); return { browser, ...await openPage(browser, url) }; };

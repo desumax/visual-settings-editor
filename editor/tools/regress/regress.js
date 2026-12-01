@@ -4220,6 +4220,27 @@ const CHECKS = [
     },
   },
   {
+    name: "live-avatar-story-presses-the-avatar",
+    report: "Dec 1 (Max, 0.1.23): Open channel from live avatar: the animation is not pressing the avatar",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_open_channel_of_live_avatar"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), k = "morphe_open_channel_of_live_avatar";
+        select(k); playScenario(k); await wait(560);
+        return [...document.querySelectorAll("#canvas .dl7")].map(c => {
+          const f = c.querySelector(".finger, #scFinger"), av = c.querySelector(".th7")?.nextElementSibling?.firstElementChild;
+          if (!f || !av) return null; const a = f.getBoundingClientRect(), b = av.getBoundingClientRect();
+          return { dx: Math.round(a.left + a.width / 2 - (b.left + b.width / 2)), dy: Math.round(a.top + a.height / 2 - (b.top + b.height / 2)), w: b.width };
+        });
+      });
+      ok(r.length === 2 && r.every(Boolean), `setup: no finger or avatar in the story: ${JSON.stringify(r)}`);
+      for (const s of r) ok(Math.abs(s.dx) <= s.w && Math.abs(s.dy) <= s.w, `the finger presses ${s.dx}, ${s.dy} px off the avatar's middle`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "top-bar-parts-take-turns-on-back",
     report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
     async run() {

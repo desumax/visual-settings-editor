@@ -4,8 +4,8 @@ import "./interactions.js"; // runs first: the files keep their old order (tools
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { esc, SECTIONS, lastTab, groupOf, A, selected, section, mode, PREF, CAT, setSelected, setModeValue, setSection,
-  state, setPref, ghosts, NEEDS, lentTo, isHideKey, shown, parentsOk, title, shownTitle, clock,
-  tapFeel, ROW_TOGGLES } from "./core.js";
+  state, setPref, ghosts, NEEDS, lentTo, isHideKey, shown, parentsOk, title, shownTitle, ROW_TOGGLES, clock,
+  tapFeel } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
 import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";

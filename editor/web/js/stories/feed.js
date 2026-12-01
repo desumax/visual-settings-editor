@@ -269,8 +269,10 @@ scen("feed", "open_channel_of_live_avatar", (box, on) => {
   situation("Tapping the avatar of a live stream");
   box.innerHTML = device("port", pageRows(feed7(`<div style="position:relative">${big7(5, "Live: northern lights")}<span style="position:absolute;left:3px;top:3px;background:#cc0000;font-size:5px;font-weight:700;padding:0 3px;border-radius:2px">LIVE</span></div>`)));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
-  at(250, () => fingerTo(f, 11, H * .41)); at(600, () => tapF(f));
-  at(850, () => { f.classList.remove("show"); dev.querySelector(".pg7").innerHTML = on ? top7("Pocket Science", ["search", "more"]) + `<div style="height:16px;border-radius:2px;background:${ART[5]}"></div><div style="display:flex;gap:4px;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:${AV[5]}"></span><b style="font-size:7px">Pocket Science</b></div>${row7(1, "Live now")}${row7(2, "Why ice is slippery")}` : player7(5, `<span style="position:absolute;left:3px;top:3px;background:#cc0000;font-size:5px;font-weight:700;padding:0 3px;border-radius:2px">LIVE</span>`) + chat7([[1, "ola", "wow!!"], [2, "mia", "green!"], [3, "ken", "😍"]]); });
+  // the finger lands on the avatar itself and presses it (Max, Dec 1: it tapped beside it, on a fixed spot)
+  const avEl = dev.querySelector(".th7").nextElementSibling.firstElementChild;
+  at(250, () => fingerOn(dev, f, avEl)); at(600, () => { tapF(f); avEl.animate([{ scale: 1, boxShadow: "0 0 0 0 rgba(255,255,255,.5)" }, { scale: .82, boxShadow: "0 0 0 3px rgba(255,255,255,.35)", offset: .4 }, { scale: 1, boxShadow: "0 0 0 0 rgba(255,255,255,0)" }], { duration: 300, easing: "ease-out" }); });
+  at(900, () => { f.classList.remove("show"); dev.querySelector(".pg7").innerHTML = on ? top7("Pocket Science", ["search", "more"]) + `<div style="height:16px;border-radius:2px;background:${ART[5]}"></div><div style="display:flex;gap:4px;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:${AV[5]}"></span><b style="font-size:7px">Pocket Science</b></div>${row7(1, "Live now")}${row7(2, "Why ice is slippery")}` : player7(5, `<span style="position:absolute;left:3px;top:3px;background:#cc0000;font-size:5px;font-weight:700;padding:0 3px;border-radius:2px">LIVE</span>`) + chat7([[1, "ola", "wow!!"], [2, "mia", "green!"], [3, "ken", "😍"]]); });
   return on ? "The avatar opens the channel" : "The avatar opens the live stream (stock)";
 });
 // the middle of an element in the phone's own px (its drawing is scaled on screen)
@@ -373,8 +375,8 @@ for (const [k, where, page, chips, body] of [
 // hide: video titles and channel names, comment text and authors, post text (Max, Dec 1: the section had no
 // animations). Every story uses the first keyword typed there ("minecraft" while the list is empty), marked in the
 // title, so the stories follow the list.
-const KW_LIST = "morphe_hide_keyword_content_phrases";
-const kwWords = (v = V(KW_LIST)) => String(v ?? "").split("\n").map(x => x.trim()).filter(Boolean);
+const KW_PHRASES = "morphe_hide_keyword_content_phrases";
+const kwWords = (v = V(KW_PHRASES)) => String(v ?? "").split("\n").map(x => x.trim()).filter(Boolean);
 const kwBare = w => w.replace(/^"(.*)"$/, "$1"), kwCap = w => w.charAt(0).toUpperCase() + w.slice(1);
 const kwWord = () => kwBare(kwWords()[0] || "minecraft") || "minecraft";
 const kwIn = w => `<span class="kw7" style="background:rgba(255,213,79,.3);border-radius:2px;padding:0 1px">${esc(w)}</span>`;
@@ -431,6 +433,7 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   youMenuScen: () => youMenuScen, nameHit: () => nameHit, youNames: () => youNames, CAROUSEL: () => CAROUSEL,
   carouselScen: () => carouselScen, carouselNames: () => carouselNames, FLYOUT_MENU: () => FLYOUT_MENU,
   FLYOUT_EX: () => FLYOUT_EX, wholeHit: () => wholeHit, flyoutScen: () => flyoutScen, flyNames: () => flyNames,
-  rowMid: () => rowMid, vids7: () => vids7 },
+  rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare,
+  kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), youMenuScen: v => (youMenuScen = v),
   carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });

@@ -3,9 +3,10 @@
 import "./select.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $, textSwap } from "./dom.js";
+import { motion } from "./motion.js";
 import { I, esc, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder, tabsOf, A, mode, selected, section, PREF,
-  setSelected, setModeValue, state, setPref, store, defaults, shown, design, setDesign, shownTitle, entryLabel,
-  tapFeel, DRAWS_NOTHING } from "./core.js";
+  setSelected, setModeValue, state, setPref, store, defaults, shown, design, setDesign, shownTitle, DRAWS_NOTHING,
+  entryLabel, tapFeel } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion } from "./stories/version.js";
@@ -16,10 +17,9 @@ import { sectionOf } from "./stories/members.js";
 import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOrder, pickSuppress, setPicker,
   setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd,
   listRemove, listSet, blockerOf, availKeys, choiceDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine,
-  pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, toggleGlide, modeButtons, optSnap, optGlide,
-  searching, setQuery, setSearch, openResult, commit, setCardTap, openDialog, closeDialog, popFrom, designPopup,
-  seg3Snap, borrowPopup, GLIDE_REDUCED } from "./list.js";
-import { motion } from "./motion.js";
+  pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, GLIDE_REDUCED, toggleGlide, modeButtons, optSnap,
+  optGlide, searching, setQuery, setSearch, openResult, commit, setCardTap, openDialog, closeDialog, popFrom,
+  designPopup, seg3Snap, borrowPopup } from "./list.js";
 import { snack, touchSel, highlight, flashRow, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, afterChange, fromColor, ensureMod, coerce,
   quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
@@ -652,7 +652,10 @@ function vEditClose(keep) {
 export { press, LONG, cancelPress, colorLive, askOrderReset, setMode, wheelHTML };
 expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, drag: () => drag,
   scrollTargets: () => scrollTargets, down: () => down, cancelPress: () => cancelPress, move: () => move, up: () => up,
-  setTray: () => setTray, listMsg: () => listMsg, colRaf: () => colRaf, colNext: () => colNext,
+  setTray: () => setTray, listMsg: () => listMsg, TYPE_FIELDS: () => TYPE_FIELDS, typing: () => typing,
+  typedDown: () => typedDown, typedHeld: () => typedHeld, typingAfter: () => typingAfter, typingCard: () => typingCard,
+  typingTop: () => typingTop, TYPE_GAP: () => TYPE_GAP, typingPlace: () => typingPlace, typingLift: () => typingLift,
+  typingDrop: () => typingDrop, afterTyping: () => afterTyping, colRaf: () => colRaf, colNext: () => colNext,
   colorLive: () => colorLive, tabDrag: () => tabDrag, askOrderReset: () => askOrderReset, setMode: () => setMode,
   WHEEL_H: () => WHEEL_H, WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R,
   wheelFmt: () => wheelFmt, wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem,
@@ -661,9 +664,11 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   wheelGlide: () => wheelGlide, vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
-  colRaf: v => (colRaf = v), colNext: v => (colNext = v), colorLive: v => (colorLive = v),
-  askOrderReset: v => (askOrderReset = v), setMode: v => (setMode = v), wheelHTML: v => (wheelHTML = v),
-  wheelItem: v => (wheelItem = v), wheelItems: v => (wheelItems = v), wheelLens: v => (wheelLens = v),
-  wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v), backFor: v => (backFor = v),
-  wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v),
-  vEditClose: v => (vEditClose = v) });
+  typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),
+  typingAfter: v => (typingAfter = v), typingPlace: v => (typingPlace = v), typingLift: v => (typingLift = v),
+  typingDrop: v => (typingDrop = v), afterTyping: v => (afterTyping = v), colRaf: v => (colRaf = v),
+  colNext: v => (colNext = v), colorLive: v => (colorLive = v), askOrderReset: v => (askOrderReset = v),
+  setMode: v => (setMode = v), wheelHTML: v => (wheelHTML = v), wheelItem: v => (wheelItem = v),
+  wheelItems: v => (wheelItems = v), wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v),
+  wheelSet: v => (wheelSet = v), backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v),
+  vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });

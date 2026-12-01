@@ -4046,6 +4046,34 @@ const CHECKS = [
       }
     },
   },
+  {
+    name: "top-bar-parts-take-turns-on-back",
+    report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
+    async run() {
+      for (const mode of ["swipe", "key", "arrow"]) {
+        const { p, ctx, errors } = await open("app/index.html", { touch: true });
+        const gid = await p.evaluate(() => groupOf("player").id);
+        await p.locator(`#pickGrid [data-group="${gid}"]`).tap(); await sleep(1200);
+        const r = await p.evaluate(async mode => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          const op = s => { const e = document.querySelector(s); return e && e.offsetWidth && getComputedStyle(e).display !== "none" ? +getComputedStyle(e).opacity : 0; };
+          const olds = [".appbar .secpill", "#btnReset", ".appbar .seg"], fresh = ["#barOrd", "#barOff"];
+          const both = []; let frames = 0, run = true;
+          const loop = () => { if (!run) return; frames++; const o = Math.max(...olds.map(op)), n = Math.max(...fresh.map(op)); if (o > .04 && n > .04) both.push(`${o.toFixed(2)}/${n.toFixed(2)}`); requestAnimationFrame(loop); }; loop();
+          if (mode === "swipe") { morpheBackStart(0, 4); for (let x = 20; x < 260; x += 30) { morpheBackProgress(0, x); await wait(16); } morpheBack(); }
+          else if (mode === "key") { morpheBackStart(2, 0); await wait(30); morpheBack(); }
+          else document.querySelector("#btnBack").click();
+          await wait(900); run = false;
+          return { both, frames, menu: document.documentElement.classList.contains("menupage") };
+        }, mode);
+        ok(r.menu, `${mode}: setup: Back did not end on the menu`);
+        ok(r.frames > 20, `${mode}: setup: only ${r.frames} frames sampled`);
+        ok(!r.both.length, `${mode}: the screen's top bar parts and the menu's were drawn together in ${r.both.length} frames (old/new opacity: ${r.both.slice(0, 4).join(", ")})`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
 ];
 
 (async () => {

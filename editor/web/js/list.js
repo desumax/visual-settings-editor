@@ -1418,8 +1418,8 @@ const LAYOUT = {
   // to repeat and were grouped poorly): grouped by where each one acts in YouTube, read from Morphe's code
   feed: [
     ["Top of the feed", ["hide_youtube_doodles", "hide_latest_videos_button", "disable_auto_feed_refresh", "hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"]],
-    ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button"]],
-    ["Tapping a video", ["playback_in_feeds", "feed_long_press_menu", "queue_type"]],
+    ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button", "playback_in_feeds"]],
+    ["Tapping a video", ["feed_long_press_menu", "queue_type"]],
     ["Video menu (⋮)", ["hide_feed_flyout_menu", "ask_summarize_flyout_menu", "feed_download_flyout_button", "ads_channel_whitelist_flyout_menu", "playback_speed_channel_whitelist_flyout_menu"]],
     ["Shelves and sections", ["hide_shorts_home", "hide_horizontal_shelves", "hide_mix_playlists", "hide_movies_section", "hide_ticket_shelf", "hide_playables", "hide_surveys", "hide_compact_banner"]],
     ["Community posts", ["hide_community_posts", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "post_translate"]],

@@ -47,30 +47,56 @@ scen("feed", "feed_long_press_menu", (box, on) => {
   at(1100, () => { f.classList.remove("hold", "show"); if (on) sheet7(dev, sheetRows([["clock", "Save to Watch later"], ["plist", "Save to playlist"], ["dl", "Download"], ["share", "Share"], ["close", "Not interested"]])); else { dev.querySelector(".pg7").style.filter = "brightness(.6)"; toast7(dev, "Inline preview plays", "40%"); } });
   return on ? "Hold a video: its menu opens" : "Hold a video: it starts an inline preview (stock)";
 });
-// Playback in feeds (YouTube's own "Playback in feeds" setting, kept in Morphe's menu): a video that stops
-// in view starts a muted preview in its thumbnail: Always on, only on Wi-Fi, or never. The story starts on
-// Wi-Fi and switches to mobile data, so all three end differently.
-SCN_HOLD.morphe_playback_in_feeds = 3400;
+// Playback in feeds (YouTube's own "Playback in feeds" setting, kept in Morphe's menu): while you scroll the feed,
+// the video that comes to rest in view plays a muted preview in its thumbnail: always, only on Wi-Fi, or never.
+// Nothing is tapped (Max, Dec 1: it sat under "Tapping a video" and the story was confusing). The finger scrolls
+// one video into view on Wi-Fi, the phone moves to mobile data, and it scrolls the next one in: the three values
+// end differently, the same way on both phones.
+SCN_HOLD.morphe_playback_in_feeds = 3600;
 scen("feed", "playback_in_feeds", (box, v) => {
   const n = Number(v), plays = wifi => n === 2 || (n === 1 && wifi);
-  situation(n === 2 ? "A video stops in view, on any network" : "A video stops in view, on Wi-Fi and then on mobile data");
   const art = `<span class="pz7" style="position:absolute;inset:0;border-radius:3px;background:inherit;transition:scale 2.4s linear"></span><span class="badge7 mu7" style="left:3px;top:3px;opacity:0;transition:opacity .2s">${ico7("mute", 6)} Muted</span><i class="pp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="badge7 du7" style="left:auto;right:3px;top:auto;bottom:3px;transition:opacity .2s">12:04</span>`;
-  box.innerHTML = device("port", pageRows(feed7(`<div class="fd7" style="display:grid;gap:5px;transition:transform .5s var(--ease)">${row7(4, "Night train to Bodø")}${big7(3, "Building a tiny cabin", art)}${row7(2, "Lo-fi beats")}</div>`)) + (n === 2
-    // Always on: the network does not matter, so both are shown together and nothing switches (Max, round 136)
-    ? `<span class="badge7 net7" style="left:4px;top:auto;bottom:6px;display:inline-flex;flex-direction:row;align-items:center;gap:3px;white-space:nowrap">${ico7("wifi", 6)}${ico7("phone", 6)}<span>Any network</span></span>`
-    : `<span class="badge7 net7" style="left:4px;top:auto;bottom:6px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`));
-  const dev = box.querySelector(".dev"), pp = dev.querySelector(".pp7"), pz = dev.querySelector(".pz7"), mu = dev.querySelector(".mu7"), du = dev.querySelector(".du7"), net = dev.querySelector(".net7");
-  const play = (on, from) => {
-    mu.style.opacity = on ? 1 : 0; du.style.opacity = on ? 0 : 1;
+  box.innerHTML = device("port", pageRows(feed7(`<div style="overflow:hidden;margin:0 -6px;padding:0 6px"><div class="fd7" style="display:grid;gap:5px;transition:transform .55s var(--ease)">${row7(4, "Night train to Bodø")}<div class="v7">${big7(3, "Building a tiny cabin", art)}</div><div class="v7">${big7(5, "Northern lights timelapse", art)}</div>${row7(2, "Lo-fi beats")}</div></div>`))
+    + `<span class="badge7 net7" style="left:4px;top:auto;bottom:6px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), fd = dev.querySelector(".fd7"), vids = [...dev.querySelectorAll(".v7")], net = dev.querySelector(".net7");
+  const W = dev.clientWidth, H = dev.clientHeight;
+  const play = (el, on) => {
+    const pp = el.querySelector(".pp7"), pz = el.querySelector(".pz7");
+    el.querySelector(".mu7").style.opacity = on ? 1 : 0; el.querySelector(".du7").style.opacity = on ? 0 : 1;
     pp.getAnimations().forEach(a => a.cancel());
-    if (on) { pp.animate([{ width: from + "%" }, { width: from + 22 + "%" }], { duration: 1600 * scStretch, fill: "forwards" }); pz.style.scale = "1.04"; }
-    else { pp.style.width = from + "%"; pz.style.scale = "1"; }
+    if (on) { pp.animate([{ width: "0%" }, { width: "30%" }], { duration: 1500 * scStretch, fill: "forwards" }); pz.style.scale = "1.05"; }
+    else { pp.style.width = "0"; pz.style.scale = "1"; }
   };
-  at(60, () => play(plays(true), 0));
-  if (n === 2) return "";
-  // both labels share the pill's box, so it keeps its size and place when the network changes
-  at(1900, () => { net.querySelectorAll(".nt7").forEach((e, i) => { e.style.opacity = i; }); flash7(net); });
-  at(2200, () => { if (!plays(false)) play(false, plays(true) ? 22 : 0); else play(true, 22); });
+  // a scroll: the finger pushes the feed up until the next video rests in view
+  const scroll = (to, t) => {
+    at(t, () => fingerTo(f, W * .55, H * .78));
+    at(t + 120, () => { fingerTo(f, W * .55, H * .5, 450); fd.style.transform = `translateY(${-(vids[to].offsetTop - fd.offsetTop - 2)}px)`; });
+    at(t + 620, () => f.classList.remove("show"));
+  };
+  scroll(0, 60);
+  at(800, () => play(vids[0], plays(true)));
+  // on mobile data now; the next video comes into view and the first one stops, out of view
+  at(1800, () => { net.querySelectorAll(".nt7").forEach((e, i) => { e.style.opacity = i; }); flash7(net); });
+  scroll(1, 2000);
+  at(2200, () => play(vids[0], false));
+  at(2750, () => play(vids[1], plays(false)));
+  return "";
+});
+// Swap thumbnail queue actions (Show queue button on thumbnails): a tap on the queue button adds the video to the
+// end of the queue and a hold plays it next; swapped, a tap plays it next and a hold adds it to the end (Max,
+// Dec 1: it had no animation). The finger taps the button, then holds it.
+SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3200;
+scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
+  const qb = `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`;
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", qb) + row7(4, "Night train to Bodø"))));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".qb7");
+  const press = () => b.animate([{ scale: 1 }, { scale: .8, offset: .4 }, { scale: 1 }], { duration: 300, easing: "ease-out" });
+  const [tap, hold] = on ? ["Playing next", "Added to the queue"] : ["Added to the queue", "Playing next"];
+  at(60, () => fingerOn(dev, f, b)); at(380, () => { tapF(f); press(); });
+  at(600, () => { f.classList.remove("show"); toast7(dev, `${ico7("queue", 7)} ${tap}`, "62%"); });
+  at(1600, () => { dev.querySelectorAll(".t7").forEach(e => e.remove()); fingerOn(dev, f, b); });
+  at(1900, () => { const r = b.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = d.width / dev.clientWidth; holdAt(f, (r.left + r.width / 2 - d.left) / k, (r.top + r.height / 2 - d.top) / k); b.animate([{ scale: 1 }, { scale: .85 }], { duration: 500, fill: "forwards" }); });
+  at(2500, () => { f.classList.remove("hold", "show"); b.getAnimations().forEach(a => a.cancel()); toast7(dev, `${ico7("queue", 7)} ${hold}`, "62%"); });
   return "";
 });
 // Play next in queue type (AddToQueuePatch.QueueType): what "Play next in queue" in a video's menu does.

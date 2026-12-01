@@ -4241,6 +4241,28 @@ const CHECKS = [
     },
   },
   {
+    name: "feed-playback-and-queue-swap-stories",
+    report: "Dec 1 (Max, 0.1.23): Playback in feeds sat in \"Tapping a video\" though tapping opens the video, and its animation was confusing; Swap thumbnail queue actions had no animation",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); setPref("morphe_native_queue_thumbnail_button", true); goToSetting("morphe_playback_in_feeds"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const head = [...document.querySelectorAll("#list .subhead")].find(h => { let n = h.nextElementSibling; while (n && !n.classList.contains("subhead")) { if (n.querySelector?.('[data-row="morphe_playback_in_feeds"]') || n.dataset?.row === "morphe_playback_in_feeds") return true; n = n.nextElementSibling; } return false; });
+        let k = "morphe_playback_in_feeds"; setPref(k, 1); select(k); playScenario(k, 2); await wait(1600);
+        const moved = [...document.querySelectorAll("#canvas .fd7")].map(e => e.style.transform);
+        k = "morphe_native_queue_thumbnail_swap_actions"; select(k); playScenario(k); await wait(1000);
+        const toasts = [...document.querySelectorAll("#canvas .dl7")].map(c => c.querySelector(".t7")?.textContent.trim() || "");
+        return { group: head?.textContent || null, moved, toasts };
+      });
+      ok(r.group && !/Tapping/.test(r.group), `Playback in feeds is under "${r.group}"`);
+      ok(r.moved.length === 2 && r.moved.every(t => /translateY\(-/.test(t)), `Playback in feeds: the feed is not scrolled in its story: ${JSON.stringify(r.moved)}`);
+      ok(r.toasts.length === 2 && r.toasts[0] && r.toasts[1] && r.toasts[0] !== r.toasts[1], `Swap thumbnail queue actions: a tap does the same on both sides: ${JSON.stringify(r.toasts)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "top-bar-parts-take-turns-on-back",
     report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
     async run() {

@@ -123,6 +123,12 @@ tasks {
         dependsOn(checkAndroidApi)
     }
 
+    // src/test holds only the listBundlePatches tool, no tests; Gradle 9 fails a test run that finds none,
+    // and the release runs it.
+    named<Test>("test") {
+        failOnNoDiscoveredTests = false
+    }
+
     // Used by gradle-semantic-release-plugin.
     publish {
         dependsOn("generatePatchesList")

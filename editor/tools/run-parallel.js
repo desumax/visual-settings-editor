@@ -39,6 +39,14 @@ if (vtSuites.includes("equiv")) {
   for (const size of ["412x896", "360x740"]) runs.push({ name: `equiv ${size}`, args: [path.join(HERE, "equiv", "capture.js"), "--size", size, "--jobs", String(perVt), "--out", EQUIV] });
 }
 
+// The checks are tuned on the Playwright GitHub Actions pins (Dec 1: Max's PC had 1.61.1, whose Chromium lays a page
+// without a viewport tag out 980 px wide on a phone and redraws text at a glide's end, and 2 checks failed only there)
+try {
+  const pin = (/playwright@([\d.]+)/.exec(fs.readFileSync(path.join(HERE, "..", "..", ".github", "workflows", "editor-checks.yml"), "utf8")) || [])[1];
+  const have = require("playwright/package.json").version, { robotoFound } = require("./fonts.js");
+  if (pin && have !== pin) console.log(`WARNING: Playwright ${have} here, the checks are tuned on ${pin} (npm install --prefix <dir> playwright@${pin} @fontsource/roboto@5.1.0, then NODE_PATH=<dir>/node_modules)`);
+  if (!robotoFound()) console.log("WARNING: @fontsource/roboto not found: the checks draw in this machine's fallback font");
+} catch (e) { /* no workflow file or no playwright: the runs report that themselves */ }
 console.log(`${CORES} cores, ${(os.totalmem() / 2 ** 30).toFixed(1)} GB (${(os.freemem() / 2 ** 30).toFixed(1)} GB free): ${regressShards} regress shard(s), ${perVt} browser worker(s) per virtual-clock run, ${runs.length} runs at once`);
 const t0 = Date.now();
 Promise.all(runs.map(r => new Promise(res => {

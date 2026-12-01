@@ -54,7 +54,7 @@ const CROP7 = {};
   + "fix_status_bar_layout spoof_app_version theme_color_change_foreground custom_filter bypass_ambient_mode_restrictions "
   + "enhanced_ambient_mode_dim_while_scrolling fix_transcript minimal_comments_button sanitize_comments_highlighted_search_links "
   + "hide_shorts_channel hide_shorts_history hide_shorts_notifications hide_shorts_search hide_shorts_subscriptions "
-  + "hide_shorts_live_preview shorts_disable_background_playback "
+  + "hide_shorts_live_preview "
   + "autoplay_control disable_playlist_autoplay do_not_remember_loop_video "
   + "seek_notification_media_prev_next force_original_audio remember_live_stream_position video_delay_bluetooth_only "
   + "disable_playback_speed_music shorts_quality_default_mobile shorts_quality_default_wifi remember_playback_speed_last_selected "

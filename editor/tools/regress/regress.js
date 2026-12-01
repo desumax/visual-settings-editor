@@ -4263,6 +4263,29 @@ const CHECKS = [
     },
   },
   {
+    name: "home-screen-previews-share-one-home-screen",
+    report: "Dec 1 (Max, 0.1.23): Background play showed \"Home screen\" on a plain box; the home screen of Autoplay in background is to be used in every home screen preview",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_shorts_disable_background_playback"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        for (const k of ["morphe_shorts_autoplay_background", "morphe_shorts_disable_background_playback", "morphe_splash_screen_style"]) {
+          select(k); playScenario(k); await wait(1500);
+          const devs = [...document.querySelectorAll("#canvas .dev")];
+          out[k] = devs.map(d => ({ widget: /Mon, Nov 30/.test(d.textContent), plain: /Home screen/.test(d.textContent) }));
+        }
+        return out;
+      });
+      for (const [k, devs] of Object.entries(r)) {
+        ok(devs.length > 0, `${k}: setup: no phone drawn`);
+        for (const d of devs) ok(d.widget && !d.plain, `${k}: a phone without the shared home screen: ${JSON.stringify(d)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "top-bar-parts-take-turns-on-back",
     report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
     async run() {

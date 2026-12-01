@@ -115,6 +115,21 @@ scen("look", "theme_color_change_foreground", (box, on) => {
   at(300, () => { if (!on) return; dev.querySelectorAll(".fg7").forEach(e => { e.style.color = ink; e.style.fill = ink; }); pg.style.color = ink; dev.querySelectorAll(".pg7 > div:first-child svg").forEach(e => { e.style.fill = ink; }); });
   return "";
 });
+// The phone's home screen, one drawing for every story that leaves YouTube or opens it (Max, Dec 1: Background play
+// said "Home screen" in grey on a plain box; the one drawn for Autoplay in background is used everywhere): wallpaper,
+// status bar, clock widget, app tiles with their glyphs, a search bar and a dock whose last tile is YouTube (o.app:
+// another tile there, class ic7, so a story can tap it).
+const hsTile = (n, c) => `<i style="width:12px;height:12px;border-radius:4px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 7)}</i>`;
+function homeScreen7(o = {}) {
+  const grid = [["phone7", "#34a853"], ["chat", "#1a73e8"], ["image", "#ea4335"], ["music", "#f29900"], ["clock", "#5f6368"], ["gear", "#80868b"], ["search", "#9334e6"], ["bookmark", "#00897b"]].map(([n, c]) => hsTile(n, c)).join("");
+  const dock = [["phone7", "#34a853"], ["chat", "#1a73e8"], ["image", "#ea4335"]].map(([n, c]) => hsTile(n, c)).join("") + `<span class="ic7" style="display:grid">${o.app || hsTile("play", "#ff0033")}</span>`;
+  return `<div style="position:absolute;inset:0;background:radial-gradient(circle at 20% 15%,#6d5bd0 0,transparent 45%),radial-gradient(circle at 85% 70%,#1f8a9e 0,transparent 50%),linear-gradient(170deg,#2a2f6b,#121628 70%)"></div>`
+    + `<div style="position:absolute;left:6px;right:6px;top:3px;display:flex;justify-content:space-between;align-items:center;font-size:5px;color:#fff"><span>9:41</span><span style="display:flex;gap:2px;align-items:center">${ico7("wifi", 6)}<i style="width:8px;height:4px;border:1px solid #fff;border-radius:1px;box-sizing:border-box;background:linear-gradient(90deg,#fff 70%,transparent 70%)"></i></span></div>`
+    + `<div style="position:absolute;left:8px;top:14px;color:#fff;line-height:1"><div style="font-size:19px;font-weight:300;letter-spacing:-.5px">9:41</div><div style="font-size:5.5px;opacity:.85;margin-top:2px">Mon, Nov 30 · 4°</div></div>`
+    + `<div style="position:absolute;left:8px;right:8px;top:48px;display:grid;grid-template-columns:repeat(4,12px);justify-content:space-between;row-gap:8px">${grid}</div>`
+    + `<div style="position:absolute;left:8px;right:8px;bottom:30px;height:11px;border-radius:6px;background:rgba(255,255,255,.88);display:flex;align-items:center;gap:3px;padding:0 4px;box-sizing:border-box">${ico7("search", 6, "#5f6368")}<i style="flex:1"></i>${ico7("mic", 6, "#5f6368")}</div>`
+    + `<div style="position:absolute;left:5px;right:5px;bottom:6px;height:18px;border-radius:7px;background:rgba(255,255,255,.14);display:flex;justify-content:space-around;align-items:center">${dock}</div>`;
+}
 // Startup animation (Max, Nov 25: it did nothing): opening the app from the home screen, as Morphe plays it.
 // Drawn from SplashAnimationPatch and Morphe's own animation file (custom-branding/raw/morphe_startup_animation
 // .json, 42 frames at 60 fps): the Morphe mark's left pillar (#1E5AA8) and right pillar (#00AFAE) grow up from
@@ -155,9 +170,8 @@ function splashStory(box, style, glowMs) {
   const bg = themeColor(true), ink = themeInk(true), mono = /BLACK_AND_WHITE|MONOCHROME/.test(style) ? ink : null;
   const morphe = /^MORPHE|^RIVE_GLOW_MORPHE/.test(style);
   const icon = `<span style="width:20px;height:20px;border-radius:6px;background:#0f1a2b;display:grid;place-items:center">${morpheMark(13)}</span>`;
-  const apps = ["#3ddc84", "#4285f4", "#ea4335", "#fbbc04", "#a142f4", "#24c1e0", "#f6aea9"];
-  box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0;background:linear-gradient(160deg,#22304f,#3b2a55 55%,#1b1e2b);display:grid;grid-template-columns:repeat(4,1fr);align-content:end;gap:9px 0;justify-items:center;padding:0 6px 26px">
-      ${apps.map(c => `<span style="width:20px;height:20px;border-radius:6px;background:${c};opacity:.85"></span>`).join("")}<span class="ic7">${icon}</span></div>
+  // the home screen every story uses, with the patched app's icon in the dock
+  box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7({ app: `<span style="width:12px;height:12px;border-radius:4px;background:#0f1a2b;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${morpheMark(8)}</span>` })}</div>
     <div class="spl7" style="position:absolute;inset:0;background:${bg};display:grid;place-items:center;opacity:0;clip-path:circle(0 at 80% 84%)"></div>
     <div class="app7" style="position:absolute;inset:0;opacity:0">${pageRows(feed7(`${big7(2, "Night train to Bodø")}${big7(4, "Building a tiny cabin")}`)).replace("background:#0f0f0f", `background:${bg}`)}</div>`);
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), spl = dev.querySelector(".spl7"), app = dev.querySelector(".app7");
@@ -455,16 +469,8 @@ scen("shorts", "shorts_autoplay_background", (box, on) => {
   // with its own name; Off, the same Short starts again under a loop mark
   // the home screen (Max, Nov 30: "poor, redesign it"): wallpaper, status bar, clock widget, app tiles with their
   // glyphs, a search bar and a dock, the Short's window floating over the tiles at the right
-  const tile = (n, c) => `<i style="width:12px;height:12px;border-radius:4px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 7)}</i>`;
-  const grid = [["phone7", "#34a853"], ["chat", "#1a73e8"], ["image", "#ea4335"], ["music", "#f29900"], ["clock", "#5f6368"], ["gear", "#80868b"], ["search", "#9334e6"], ["bookmark", "#00897b"]].map(([n, c]) => tile(n, c)).join("");
-  const dock = [["phone7", "#34a853"], ["chat", "#1a73e8"], ["image", "#ea4335"], ["play", "#ff0033"]].map(([n, c]) => tile(n, c)).join("");
   const sh = (a, ch, t) => `<div class="pv8" style="position:absolute;inset:0;background:${ART[a]}"><div style="position:absolute;left:4px;right:4px;bottom:6px;font-size:5.5px;line-height:1.25;text-shadow:0 1px 2px #000"><b style="display:block">${ch}</b>${t}</div></div>`;
-  box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:radial-gradient(circle at 20% 15%,#6d5bd0 0,transparent 45%),radial-gradient(circle at 85% 70%,#1f8a9e 0,transparent 50%),linear-gradient(170deg,#2a2f6b,#121628 70%)"></div>`
-    + `<div style="position:absolute;left:6px;right:6px;top:3px;display:flex;justify-content:space-between;align-items:center;font-size:5px;color:#fff"><span>9:41</span><span style="display:flex;gap:2px;align-items:center">${ico7("wifi", 6)}<i style="width:8px;height:4px;border:1px solid #fff;border-radius:1px;box-sizing:border-box;background:linear-gradient(90deg,#fff 70%,transparent 70%)"></i></span></div>`
-    + `<div style="position:absolute;left:8px;top:14px;color:#fff;line-height:1"><div style="font-size:19px;font-weight:300;letter-spacing:-.5px">9:41</div><div style="font-size:5.5px;opacity:.85;margin-top:2px">Mon, Nov 30 · 4°</div></div>`
-    + `<div style="position:absolute;left:8px;right:8px;top:48px;display:grid;grid-template-columns:repeat(4,12px);justify-content:space-between;row-gap:8px">${grid}</div>`
-    + `<div style="position:absolute;left:8px;right:8px;bottom:30px;height:11px;border-radius:6px;background:rgba(255,255,255,.88);display:flex;align-items:center;gap:3px;padding:0 4px;box-sizing:border-box">${ico7("search", 6, "#5f6368")}<i style="flex:1"></i>${ico7("mic", 6, "#5f6368")}</div>`
-    + `<div style="position:absolute;left:5px;right:5px;bottom:6px;height:18px;border-radius:7px;background:rgba(255,255,255,.14);display:flex;justify-content:space-around;align-items:center">${dock}</div>`
+  box.innerHTML = device("port", homeScreen7()
     + `<div class="pip7" style="position:absolute;right:6px;top:56px;width:46%;aspect-ratio:9/15;border-radius:6px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.7);background:#000;z-index:2">${sh(5, "@fjordtimber", "Tiny cabin tour")}<i class="pb7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033;z-index:2"></i></div>`);
   const dev = box.querySelector(".dev"), pip = dev.querySelector(".pip7"), pb = dev.querySelector(".pb7");
   // the first Short is mostly played already, so its end comes soon after the phones appear
@@ -484,12 +490,14 @@ scen("shorts", "shorts_autoplay_background", (box, on) => {
   at(0, () => run(70)); at(PLAY * .3 + 100, () => end(0)); at(PLAY * 1.3 + 250, () => end(1));
   return "";
 });
+// Disable background play: leaving the app during a Short, the Short shrinks into its icon on the home screen
+// (the same home screen as Autoplay in background); On, it pauses; Off, it keeps playing in the background
 scen("shorts", "shorts_disable_background_playback", (box, on) => {
-  situation("Leaving the app during a Short", true);
-  box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:${ART[5]}"></div>`);
-  const dev = box.querySelector(".dev");
-  at(600, () => { dev.innerHTML = `<div style="position:absolute;inset:0;background:#222;display:grid;place-items:center;font-size:6.5px;color:#aaa">Home screen</div><div class="toastin" style="top:6px">${on ? `${ico7("pause", 7)} Short paused` : `${ico7("music", 7)} Short keeps playing`}</div>`; });
-  return on ? "Shorts stop when you leave the app" : "Shorts keep playing in the background like videos (patched default)";
+  box.innerHTML = device("port", homeScreen7() + `<div class="sv7" style="position:absolute;inset:0;background:${ART[5]};transform-origin:84% 91%;z-index:2"></div>`);
+  const dev = box.querySelector(".dev"), sv = dev.querySelector(".sv7");
+  at(500, () => sv.animate([{ transform: "none", opacity: 1, borderRadius: "0" }, { transform: "scale(.08)", opacity: 0, borderRadius: "40px" }], { duration: 380, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" }));
+  at(950, () => dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:6px;z-index:3">${on ? `${ico7("pause", 7)} Short paused` : `${ico7("music", 7)} Short keeps playing`}</div>`));
+  return "";
 });
 scen("shorts", "shorts_remember_playback_speed", (box, on) => {
   situation("Changing speed on a Short, then swiping"); // no blue line (Max, Nov 20)
@@ -583,11 +591,11 @@ scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-expose({ SNACK_LOOP: () => SNACK_LOOP, SNACK_N: () => SNACK_N, MORPHE_MARK: () => MORPHE_MARK, markN: () => markN,
-  morpheMark: () => morpheMark, ytLogo: () => ytLogo, LOTTIE_EASE: () => LOTTIE_EASE, F60: () => F60,
-  playMorpheMark: () => playMorpheMark, SPLASH_RIVE: () => SPLASH_RIVE, splashStory: () => splashStory,
-  ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT, AMB_STEP: () => AMB_STEP,
-  AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm, ambDim: () => ambDim,
-  DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
-  { markN: v => (markN = v), morpheMark: v => (morpheMark = v), playMorpheMark: v => (playMorpheMark = v),
-  splashStory: v => (splashStory = v), ambFilm: v => (ambFilm = v) });
+expose({ SNACK_LOOP: () => SNACK_LOOP, SNACK_N: () => SNACK_N, hsTile: () => hsTile, homeScreen7: () => homeScreen7,
+  MORPHE_MARK: () => MORPHE_MARK, markN: () => markN, morpheMark: () => morpheMark, ytLogo: () => ytLogo,
+  LOTTIE_EASE: () => LOTTIE_EASE, F60: () => F60, playMorpheMark: () => playMorpheMark, SPLASH_RIVE: () => SPLASH_RIVE,
+  splashStory: () => splashStory, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
+  AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
+  ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
+  { homeScreen7: v => (homeScreen7 = v), markN: v => (markN = v), morpheMark: v => (morpheMark = v),
+  playMorpheMark: v => (playMorpheMark = v), splashStory: v => (splashStory = v), ambFilm: v => (ambFilm = v) });

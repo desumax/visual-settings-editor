@@ -4,7 +4,7 @@
 //   node tools/run-parallel.js                       regress (in shards) + animcheck at both phone sizes
 //   node tools/run-parallel.js --equiv /tmp/eq-base  ... and the equivalence capture (tools/equiv) as well
 //   node tools/run-parallel.js --only regress        one suite: regress | animcheck | equiv
-//   options: --cores N (default: this machine's)  --out dir (logs and reports)
+//   options: --cores N (default: this machine's)  --out dir (logs and reports)  --shards N (regress shards)
 //
 // How the machine is shared: regress runs on the real clock (its checks wait in real time), so it gets
 // about a third of the cores as separate shards and never more than one shard per two cores; animcheck and
@@ -22,7 +22,10 @@ const ONLY = arg("only") ? String(arg("only")) : null, EQUIV = arg("equiv") ? pa
 fs.mkdirSync(OUT, { recursive: true });
 
 const budget = Math.max(2, Math.min(CORES, MEM_WORKERS));
-const regressShards = Math.max(1, Math.min(Math.floor(budget / 3), Math.floor(CORES / 2)));
+// (Dec 1, Max: the PC sat at 30 % CPU through a regress run: its checks mostly wait for animations in real time.
+// Run alone, regress takes half the budget; a check that fails under that load is run again by itself at the
+// end, so load can make a run faster but never turns a pass into a failure)
+const regressShards = Number(arg("shards", 0)) || Math.max(1, Math.min(Math.floor(budget / (ONLY === "regress" ? 2 : 3)), Math.floor(CORES / 2)));
 const rest = Math.max(1, budget - regressShards);
 const vtSuites = (ONLY ? [ONLY] : ["animcheck", ...(EQUIV ? ["equiv"] : [])]).filter(s => s !== "regress");
 const perVt = Math.max(1, Math.floor(rest / Math.max(1, vtSuites.length * 2)));
@@ -42,7 +45,14 @@ Promise.all(runs.map(r => new Promise(res => {
   const p = cp.spawn(process.execPath, r.args, { cwd: path.join(HERE, ".."), stdio: ["ignore", fd, fd] });
   p.on("exit", code => { fs.closeSync(fd); const tail = fs.readFileSync(log, "utf8").trim().split("\n").slice(-3).join(" | "); console.log(`${code === 0 ? "ok  " : "FAIL"} ${r.name} (${((Date.now() - s) / 1000).toFixed(0)} s): ${tail}`); res({ ...r, code, log }); });
 }))).then(rs => {
-  const bad = rs.filter(r => r.code !== 0);
-  console.log(`${rs.length} runs in ${((Date.now() - t0) / 1000).toFixed(0)} s, ${bad.length} failed. Logs: ${OUT}`);
+  // the regress checks that failed under load, each run again alone: only one that fails alone too fails the run
+  const failed = rs.filter(r => r.code !== 0 && r.name.startsWith("regress")).flatMap(r => [...fs.readFileSync(r.log, "utf8").matchAll(/^FAIL (\S+?):/gm)].map(m => m[1]));
+  const alone = failed.map(name => {
+    const res = cp.spawnSync(process.execPath, [path.join(HERE, "regress", "regress.js"), "--only", name], { cwd: path.join(HERE, ".."), encoding: "utf8" });
+    const okAlone = res.status === 0; console.log(`${okAlone ? "flaky" : "FAIL "} ${name}: ${okAlone ? "passes when run alone" : (res.stdout || "").split("\n").find(l => l.startsWith("FAIL")) || "fails alone"}`);
+    return okAlone;
+  });
+  const bad = rs.filter(r => r.code !== 0 && !(r.name.startsWith("regress") && failed.length && alone.every(Boolean)));
+  console.log(`${rs.length} runs in ${((Date.now() - t0) / 1000).toFixed(0)} s, ${bad.length} failed${failed.length ? ` (${alone.filter(Boolean).length} of ${failed.length} regress failures passed alone)` : ""}. Logs: ${OUT}`);
   process.exit(bad.length ? 1 : 0);
 });

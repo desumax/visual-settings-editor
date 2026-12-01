@@ -406,9 +406,13 @@ scen("dearrow", "dearrow_thumbnail_stills_time", (box, v) => {
     const k = devScale(dev), d = dev.getBoundingClientRect(), a = cell.getBoundingClientRect(), b = th.getBoundingClientRect();
     const x = (a.left - d.left) / k - dev.clientLeft, y = (a.top - d.top) / k - dev.clientTop, w = a.width / k, h = a.height / k;
     const fly = document.createElement("div");
-    fly.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col};border-radius:2px;z-index:3;transform-origin:0 0;transition:transform ${450 * scStretch}ms var(--ease)`;
+    fly.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col};border-radius:2px;z-index:3;transform-origin:0 0;transition:transform ${450 * scStretch}ms var(--ease), border-radius ${450 * scStretch}ms var(--ease)`;
     dev.appendChild(fly); void fly.offsetWidth;
-    fly.style.transform = `translate(${(b.left - a.left) / k}px,${(b.top - a.top) / k}px) scale(${b.width / a.width},${b.height / a.height})`;
+    // its corners land as the thumbnail's: stretched by the scale, they ended wide and flat and snapped round when the
+    // thumbnail took over (Max, Dec 1: a stutter at the end as the shape adjusts)
+    const sx = b.width / a.width, sy = b.height / a.height, r = parseFloat(getComputedStyle(th).borderTopLeftRadius) || 0;
+    fly.style.transform = `translate(${(b.left - a.left) / k}px,${(b.top - a.top) / k}px) scale(${sx},${sy})`;
+    fly.style.borderRadius = `${r / sx}px / ${r / sy}px`;
     later(() => { th.style.background = col; fly.remove(); }, 470 * scStretch);
   });
   return "";

@@ -219,11 +219,7 @@ function sizeAnim(el, show, ms = SIZE_MS) {
   if (ax === "w") {
     // in a flex row the gap would stay behind and jump away at the end, so pull it in with a negative margin
     const gap = parseFloat(getComputedStyle(el.parentElement).columnGap) || 0;
-    // (a part that sizes its content box, as a navigation button does, is given its content width and its side
-    // paddings move too: its border box was set as its width, so it grew wider than its place, Max, Dec 1: Search
-    // button, hidden and picked, swelled and then jumped back)
-    const cb = cs.boxSizing === "content-box", side = cb ? parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) : 0;
-    full = { width: Math.max(0, r.width - side) + "px", marginLeft: cs.marginLeft, marginRight: cs.marginRight, paddingLeft: cs.paddingLeft, paddingRight: cs.paddingRight, opacity: 1 }; zero = { width: "0px", marginLeft: "0px", marginRight: -gap + "px", paddingLeft: "0px", paddingRight: "0px", opacity: 0 };
+    full = { width: r.width + "px", marginLeft: cs.marginLeft, marginRight: cs.marginRight, opacity: 1 }; zero = { width: "0px", marginLeft: "0px", marginRight: -gap + "px", opacity: 0 };
     el.classList.add("sizew");
     if (cs.display === "inline") el.classList.add("sizei");
   }
@@ -231,21 +227,16 @@ function sizeAnim(el, show, ms = SIZE_MS) {
   else if (ax === "h") { full = { height: r.height + "px", minHeight: "0px", marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 }; zero = { height: "0px", minHeight: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", borderTopWidth: "0px", opacity: 0 }; }
   else { full = { opacity: 1, transform: cs.transform === "none" ? "scale(1)" : cs.transform }; zero = { opacity: 0, transform: (cs.transform === "none" ? "" : cs.transform + " ") + "scale(.8)" }; }
   if (!r.width && !r.height && ax !== "none") return null;
+  // a selected or ghost part's ring takes its shape now, at the part's full size, and keeps it while it unfolds (fitRing)
+  if (show && el.matches(".sel, .ghost")) { fitRing(el); el._fitRest = el.classList.contains("fit"); }
   el.classList.add("sizing");
   let start = show ? zero : full;
   if (from && ax !== "none") { start = { ...start, opacity: from.o }; if (ax === "w") start.width = from.w + "px"; else start.height = from.h + "px"; }
   const a = el.animate([start, show ? full : zero], { duration: ms, easing: "cubic-bezier(.4,0,.2,1)", fill: show ? "none" : "forwards" });
   el._sizeA = a;
-  // a selected or ghost part's ring follows it while it unfolds or folds (Max, Dec 1: the red outline of Search
-  // button, hidden and picked, snapped to its shape only at the end of its pop-in; the ring was fitted to the part
-  // at its first size and the ring layer, woken by CSS animations only, didn't see this one)
-  const follow = () => { if (el._sizeA !== a || !el.isConnected) return; if (el.matches(".sel, .ghost")) { fitRing(el); wakeRings(); } requestAnimationFrame(follow); };
-  requestAnimationFrame(follow);
   // a collapsed element keeps overflow:hidden until it is hidden for good, otherwise its content
   // would paint at full size for a frame between the end of the animation and display:none
-  // (the part's own layout takes over without its transitions: a navigation button's flex eased from the size motion's
-  // fixed width back to its share, so it jumped narrow and grew again)
-  if (show) a.onfinish = a.oncancel = () => { if (el._sizeA !== a && el._sizeA) return; if (el._sizeA === a) el._sizeA = null; const keep = el.style.transition; el.style.transition = "none"; el.classList.remove("sizing", "sizew", "sizei"); void el.offsetWidth; el.style.transition = keep; };
+  if (show) a.onfinish = a.oncancel = () => { if (el._sizeA !== a && el._sizeA) return; if (el._sizeA === a) el._sizeA = null; el.classList.remove("sizing", "sizew", "sizei"); };
   return a;
 }
 // A card changed through its own control stays where it is on screen: whatever else moves (the preview

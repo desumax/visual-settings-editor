@@ -128,7 +128,9 @@ scen("channel", "channel_search", (box, on) => {
   box.innerHTML = device("port", pageRows(`<div class="top7" style="height:14px;display:flex;align-items:center;justify-content:flex-end;gap:2px;white-space:nowrap;overflow:hidden">${on ? btn(CH_SEARCH_ICO(10), "chb7") : ""}${btn(ico(), "ysb7")}</div><div style="height:22px;border-radius:4px;background:${ART[3]}"></div><div style="display:flex;gap:4px;align-items:center"><span style="width:16px;height:16px;border-radius:50%;background:${AV[0]}"></span><b style="font-size:8px">Fjord &amp; Timber</b></div><div class="body7" style="display:grid;gap:5px">${bar7(80)}${bar7(60)}${[0, 1, 2].map(i => `<div style="display:flex;gap:4px;align-items:center"><div style="width:26px;height:15px;border-radius:2px;background:${ART[i + 1]}"></div>${bar7(50)}</div>`).join("")}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth;
   const top = dev.querySelector(".top7"), body = dev.querySelector(".body7"), hit = dev.querySelector(on ? ".chb7" : ".ysb7");
-  const tx = hit.offsetLeft + 7 + 6, ty = 6 + 7; // the button's middle (pageRows pads 6px)
+  // the button's middle across, its lower edge down: the hand sits lower, under the button (pageRows pads 6px;
+  // Max, Dec 1: finger lower)
+  const tx = hit.offsetLeft + 7 + 6, ty = 6 + 13;
   at(150, () => fingerTo(f, tx, ty));
   at(500, () => { tapF(f); hit.style.background = "rgba(255,255,255,.2)"; });
   // the field opens out of the tapped button, its hint fades in

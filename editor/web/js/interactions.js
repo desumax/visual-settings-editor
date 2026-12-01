@@ -116,10 +116,9 @@ function flashStage(e, times = 1) {
   if (times === 1 && Date.now() < quietFlashUntil) return;
   // a part that is folded away (hidden by its setting, drawn at no size) has nothing to light up: its glow showed
   // around the part next to it (Max, Dec 1: on the Explore menu the previous item flashed, not the one changed)
-  // the same for a part its setting is hiding right now (it folds a moment later), and one still unfolding (it
-  // lights up once it is in place: select.js toggle)
-  const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || e.classList.contains("leaving") || (e._sizeA && e._sizeA.playState === "running")) return;
-  const ek = e.dataset.k; if (ek && A[ek] && (A[ek].kind === "vis" || A[ek].kind === "overlay") && !shown(ek)) return;
+  // the same for a part its setting is hiding right now (it folds a moment later)
+  const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || e.classList.contains("leaving")) return;
+  const ek = e.dataset.k; if (ek && A[ek] && (A[ek].kind === "vis" || A[ek].kind === "overlay") && !shown(ek) && !e.classList.contains("ghost")) return; // (a hidden part picked shows as a ghost, and flashes)
   const big = e.offsetWidth > $("stage").clientWidth * .5 || e.offsetHeight > 80; // big components only glow
   clearTimeout(e._flashT); e.classList.remove("flash", "flat", "twice"); void e.offsetWidth;
   if (!big) popOrigin(e);
@@ -240,7 +239,7 @@ function ringRadius(el, box, u, st) {
   const r = cornerPx(u.best.st, q);
   el.style.setProperty("--ring-r", Math.round(Math.min(r + room, Math.min(box.right - box.left, box.bottom - box.top) / 2)) + "px");
 }
-function fitRing(el, moving = false) {
+function fitRing(el) {
   if (!el.isConnected || el.classList.contains("shade")) { el.classList.remove("fit"); return; }
   const st = getComputedStyle(el);
   if (st.display === "none") return;
@@ -250,7 +249,13 @@ function fitRing(el, moving = false) {
   if (!u || !box.width) { el.classList.remove("fit"); ringRadius(el, box, null, st); return; }
   const P = 3; // breathing room between the content and the ring
   const g = [u.l - box.left, u.t - box.top, box.right - u.r, box.bottom - u.b].map(x => Math.max(0, Math.round(x - P)));
-  if (Math.max(...g) < 8 && !moving) { el.classList.remove("fit"); ringRadius(el, box, u, st); return; } // (while it changes size the ring keeps hugging what it shows, so it never jumps when the gap passes 8 px)
+  // while a part unfolds or pops in, its ring keeps the shape it takes once the part is in place (select.js sizeAnim
+  // decides it at the start): it was decided on the passing size, so the ring snapped to its fitted shape when the
+  // motion ended (Max, Dec 1: Search button and Settings button, hidden and picked)
+  const moving = el.classList.contains("sizing") || el.getAnimations().some(a => a.playState === "running");
+  if (!moving) el._fitRest = undefined;
+  const rest = moving ? el._fitRest : undefined;
+  if (rest === false || (rest === undefined && Math.max(...g) < 8)) { el.classList.remove("fit"); ringRadius(el, box, u, st); return; }
   // an unselected ghost's ring that would run into the edge of what clips it stays just inside; a
   // selected part's ring is drawn on the ring layer instead, which may run past the preview's border
   if (!el.classList.contains("sel")) {
@@ -374,10 +379,6 @@ function syncRings() {
   }
   let key = `${Math.round(F.left)},${Math.round(F.top)},${Math.round(V.t)},${Math.round(V.b)}`;
   for (const el of live) {
-    // a part changing size (unfolding, popping in) is refitted as it goes: its ring was fitted at its first size and
-    // snapped to its shape only when the motion ended (Max, Dec 1: Search button and Settings button, hidden and picked)
-    const wh = el.offsetWidth + "x" + el.offsetHeight;
-    if (el._fitWH !== wh) { const first = el._fitWH === undefined; el._fitWH = wh; if (!first && (el.classList.contains("sizing") || el.getAnimations().length)) fitRing(el, true); }
     const g = ringGeom(el, F, frameR);
     if (g) {
       const R = g.R, was = { ...R };
@@ -387,13 +388,21 @@ function syncRings() {
     }
     el.classList.toggle("selx", !!g);
     if (!g) { const q = el.getBoundingClientRect(); key += `|${q.left | 0},${q.top | 0},${q.width | 0},${q.height | 0}`; continue; }
-    const f = n => Math.round(n * 10) / 10, fl = el.classList.contains("flash") && !el.classList.contains("flat");
-    out.push({ ghost: g.ghost, ring: el.classList.contains("sel"), flash: fl ? el._flashN || 1 : 0, red: el.classList.contains("off") || el.classList.contains("ghost"), twice: el.classList.contains("twice"), css: g.hidden ? "display:none" : `left:${f(g.R.l - L.left)}px;top:${f(g.R.t - L.top)}px;width:${f(g.R.r - g.R.l)}px;height:${f(g.R.b - g.R.t)}px;border-width:${f(g.w)}px;border-radius:${g.rad.map(x => x + "px").join(" ")};clip-path:inset(${g.ins.map(x => f(x) + "px").join(" ")})` });
+    // a big part ("flat": it only glows, without the pop) glows here too: its own glow is hidden against the frame
+    // edge, so a full-width item lit up nothing (Max, Dec 1: on the Explore menu the item brought back did not flash)
+    const f = n => Math.round(n * 10) / 10, fl = el.classList.contains("flash");
+    out.push({ el, ghost: g.ghost, ring: el.classList.contains("sel"), flash: fl ? el._flashN || 1 : 0, red: el.classList.contains("off") || el.classList.contains("ghost"), twice: el.classList.contains("twice"), css: g.hidden ? "display:none" : `left:${f(g.R.l - L.left)}px;top:${f(g.R.t - L.top)}px;width:${f(g.R.r - g.R.l)}px;height:${f(g.R.b - g.R.t)}px;border-width:${f(g.w)}px;border-radius:${g.rad.map(x => x + "px").join(" ")};clip-path:inset(${g.ins.map(x => f(x) + "px").join(" ")})` });
   }
-  while (layer.children.length > out.length) layer.lastChild.remove();
-  while (layer.children.length < out.length) layer.appendChild(document.createElement("i"));
+  // each ring stays with its part: rings were handed out by place in the list, so when a part above the old one was
+  // picked, the old part's glow moved onto the new one (already played, so it showed nothing) and the old part got a
+  // fresh ring that played its glow again (Max, Dec 1: on the Explore menu the previous item flashed, not the new one).
+  // A ring is never moved in the layer either: moving it would restart its glow.
+  const mine = new Map([...layer.children].map(r => [r._el, r]));
+  const rings = out.map(o => { const r = mine.get(o.el); mine.delete(o.el); return r; });
+  mine.forEach(r => r.remove());
+  out.forEach((o, i) => { if (!rings[i]) { rings[i] = layer.appendChild(document.createElement("i")); rings[i]._el = o.el; } });
   out.forEach((o, i) => {
-    const ring = layer.children[i]; if (ring._css !== o.css) { ring.style.cssText = o.css; ring._css = o.css; }
+    const ring = rings[i]; if (ring._css !== o.css) { ring.style.cssText = o.css; ring._css = o.css; }
     ring.classList.toggle("ghost", o.ghost); ring.classList.toggle("bare", !o.ring); ring.classList.toggle("red", o.red); ring.classList.toggle("twice", o.twice);
     // a new flash starts the glow again (the part's own flash restarted)
     if (o.flash !== ring._fl) { ring.classList.remove("flash"); if (o.flash) { void ring.offsetWidth; ring.classList.add("flash"); } ring._fl = o.flash; }

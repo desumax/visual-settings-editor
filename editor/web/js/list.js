@@ -1554,9 +1554,13 @@ function stagePositions() {
     if (e.dataset.also && e.dataset.k && (pos[e.dataset.k] === undefined || v < pos[e.dataset.k])) pos[e.dataset.k] = v;
   });
   st.classList.remove("measure");
+  // a part drawn in another part's slot, one at a time (the top bar's Notifications button where Create is, by the swap)
+  // takes that slot's place in the list when it isn't drawn (Max, Dec 1: it sat with the navigation bar's cards)
+  for (const [k, like] of Object.entries(SAME_SLOT)) if (pos[k] === undefined && pos[like] !== undefined) pos[k] = pos[like] + 1;
   posCache = { sec: section, pos };
   return pos;
 }
+const SAME_SLOT = { morphe_hide_toolbar_notification_button: "morphe_hide_toolbar_create_button", morphe_hide_toolbar_create_button: "morphe_hide_toolbar_notification_button" };
 function byPosition(keys) {
   const pos = stagePositions(), idx = new Map(keys.map((k, i) => [k, i]));
   const at = k => pos[k] !== undefined ? pos[k] : null;
@@ -1705,7 +1709,8 @@ function renderList() {
     // (the screen you are on is not named again: Max, Dec 1, "Miscellaneous › PoToken provider" on Miscellaneous;
     // its own settings lead without a heading, each of its sub-screens is headed by its own name)
     const here = placeLabel(section).split(" › ").pop();
-    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k]), k => { const sc = PREF[k].screenTitle || "Unplaced", sub = PREF[k].subScreenTitle; return sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
+    // (settings Morphe places on no screen go without a heading too: Max, Dec 1, remove "Unplaced · 5")
+    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k]), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
     for (const g of Object.keys(groups).sort()) parts.push(...(g ? [`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`] : []), shareCards(groups[g].map(withKids)));
   }
   const list = $("list");
@@ -3211,21 +3216,22 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf,
   subTwin: () => subTwin, overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards,
   ttlHTML: () => ttlHTML, posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT,
-  stagePositions: () => stagePositions, byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate,
-  NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike,
-  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
-  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
-  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
-  collapsed: () => collapsed, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
-  syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills,
-  fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
-  setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
-  GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
-  glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,
-  GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint, settledPaint: () => settledPaint, glideStop: () => glideStop,
-  settled: () => settled, settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP,
-  inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear, glideRun: () => glideRun,
-  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
+  stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition,
+  RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether,
+  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
+  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
+  renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked,
+  optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
+  GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
+  GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp, GLIDE_MOTION: () => GLIDE_MOTION,
+  rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow,
+  GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG,
+  fillPaint: () => fillPaint, settledPaint: () => settledPaint, glideStop: () => glideStop, settled: () => settled,
+  settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep,
+  inkRun: () => inkRun, inkClear: () => inkClear, glideRun: () => glideRun, thumbBox: () => thumbBox,
+  toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
   SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
   pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
   optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked,

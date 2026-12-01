@@ -348,9 +348,9 @@ scen("feed", "post_image_download", (box, on) => {
   const act = (n, cls = "") => `<span class="${cls}" style="display:grid;place-items:center;width:13px;height:11px;border-radius:5px;background:#272727;flex:none">${ico7(n, 7)}</span>`;
   box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]}"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div style="height:38px;border-radius:4px;background:${ART[0]}"></div><div style="display:flex;gap:4px;align-items:center">${act("like")}${act("dislike")}${act("comment")}<span style="flex:1"></span>${on ? act("dl", "pd7 new7") : ""}${act("share")}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
-  if (!on) { toast7(dev, "No way to save the image", "56%"); return "Images in posts can't be saved (stock)"; }
+  if (!on) { toast7(dev, "No way to save the image"); return "Images in posts can't be saved (stock)"; }
   at(700, () => fingerOn(dev, f, dev.querySelector(".pd7"))); at(1050, () => tapF(f));
-  at(1350, () => { f.classList.remove("show"); toast7(dev, "Saved to Pictures", "56%"); });
+  at(1350, () => { f.classList.remove("show"); toast7(dev, "Saved to Pictures"); });
   return "A download button next to Share saves the image";
 });
 // Morphe: "Adds a flyout menu item to translate content creator posts" (the story used to draw a link under the post).

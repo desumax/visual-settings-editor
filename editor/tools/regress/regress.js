@@ -4856,6 +4856,8 @@ const CHECKS = [
       const heads = await p.evaluate(() => [...document.querySelectorAll("#list .gtitle")].map(e => e.textContent.trim()));
       ok(heads.length > 1, `setup: Miscellaneous has headings: ${heads.join(" | ")}`);
       ok(!heads.some(h => /^Miscellaneous\b/.test(h)), `a heading repeats the screen's name: ${heads.join(" | ")}`);
+      // round 6: settings Morphe places on no screen have no "Unplaced" heading
+      ok(!heads.some(h => /^Unplaced\b/.test(h)), `an "Unplaced" heading is shown: ${heads.join(" | ")}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -4918,11 +4920,17 @@ const CHECKS = [
     async run() {
       const { p, ctx, errors } = await open();
       await p.evaluate(() => { setPicker(false); quickSection("explore"); }); await sleep(1200);
-      await p.evaluate(() => { window.__fl = []; new MutationObserver(ms => ms.forEach(m => { const e = m.target; if (!e.classList.contains("flash") || /\bflash\b/.test(m.oldValue || "") || !e.dataset.k) return; const q = e.getBoundingClientRect(); window.__fl.push({ k: e.dataset.k, h: q.height, w: q.width }); })).observe($("stage"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true }); });
+      await p.evaluate(() => { window.__fl = []; new MutationObserver(ms => ms.forEach(m => { const e = m.target; if (!e.classList.contains("flash") || /\bflash\b/.test(m.oldValue || "") || !e.dataset.k) return; const q = e.getBoundingClientRect(); window.__fl.push({ k: e.dataset.k, h: q.height, w: q.width }); })).observe($("stage"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+        // the glow itself: a full-width item against the frame edge glows on the ring layer, and it must glow there
+        window.__rg = []; new MutationObserver(ms => ms.forEach(m => { const e = m.target; if (!e.classList.contains("flash") || /\bflash\b/.test(m.oldValue || "")) return; const q = e.getBoundingClientRect(); window.__rg.push({ t: q.top, b: q.bottom }); })).observe($("ringLayer"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true }); });
       const tap = async k => { const t = await p.$(`[data-row="${k}"] .lt7, [data-row="${k}"] .sw`); await t.scrollIntoViewIfNeeded(); await t.click(); await sleep(1300); };
       const k = "morphe_hide_music_menu";
       await tap(k); const hiding = await p.evaluate(() => window.__fl.splice(0));
-      await tap(k); const showing = await p.evaluate(() => window.__fl.splice(0));
+      await p.evaluate(() => window.__rg.splice(0));
+      await tap(k); const showing = await p.evaluate(() => window.__fl.splice(0)), glows = await p.evaluate(() => window.__rg.splice(0));
+      const at = await p.evaluate(k => { const q = document.querySelector(`#stage [data-k="${k}"]`).getBoundingClientRect(); return { t: q.top, b: q.bottom }; }, k);
+      ok(glows.some(g => g.t < at.b && g.b > at.t), `the item brought back lit up no glow of its own: item ${JSON.stringify(at)}, glows ${JSON.stringify(glows)}`);
+      ok(!glows.some(g => g.b <= at.t || g.t >= at.b), `a glow lit up away from the item brought back: item ${JSON.stringify(at)}, glows ${JSON.stringify(glows)}`);
       ok(!hiding.some(f => f.h < 2 || f.w < 2), `a folded part flashed when it was hidden: ${JSON.stringify(hiding)}`);
       ok(showing.some(f => f.k === k && f.h >= 2), `the part shown again did not flash: ${JSON.stringify(showing)}`);
       ok(!showing.some(f => f.h < 2 || f.w < 2), `a folded part flashed: ${JSON.stringify(showing)}`);
@@ -4932,28 +4940,28 @@ const CHECKS = [
   },
   {
     name: "ring-follows-a-part-while-it-unfolds",
-    report: "Dec 1 (Max, round 5): \"Search button\" hidden and selected: the red outline snaps to shape at the end of the pop-in (also Settings button)",
+    report: "Dec 1 (Max, round 5 and 6): \"Search button\" hidden and selected: the red outline snaps to the shape at the end of the pop-in (also Settings button, not Watch later button)",
     async run() {
-      const { p, ctx, errors } = await open();
-      const k = "morphe_show_search_button";
-      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
-      await p.evaluate(k => document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }), k); await sleep(400);
-      // picked while hidden: the button pops in as a ghost; its ring must grow with it, frame by frame
-      await p.evaluate(k => {
-        window.__w = []; const t0 = performance.now();
-        const f = () => { const e = document.querySelector(`#stage [data-k="${k}"]`); if (e) window.__w.push([Math.round(performance.now() - t0), e.offsetWidth, parseFloat(getComputedStyle(e).getPropertyValue("--fr")) || 0, e.classList.contains("fit")]); if (performance.now() - t0 < 700) requestAnimationFrame(f); };
-        requestAnimationFrame(f);
-        select(k, "list");
-      }, k);
-      await sleep(900);
-      const w = await p.evaluate(() => window.__w);
-      const widths = w.map(x => x[1]), mid = w.filter(x => x[1] > widths[0] + 4 && x[1] < Math.max(...widths) - 4);
-      ok(Math.max(...widths) - Math.min(...widths) > 20, `setup: the button did not unfold: ${JSON.stringify(widths)}`);
-      const swell = Math.max(...widths) - widths[widths.length - 1];
-      ok(swell < 4, `the button grew ${swell}px past its place and jumped back: ${JSON.stringify(widths)}`);
-      ok(mid.length >= 3, `the unfold has too few frames to follow: ${JSON.stringify(w)}`);
-      ok(!errors.length, errors.join("; "));
-      await ctx.close();
+      for (const k of ["morphe_show_search_button", "morphe_show_settings_button"]) {
+        const { p, ctx, errors } = await open();
+        await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
+        await p.evaluate(k => document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }), k); await sleep(400);
+        // picked while hidden: the button pops in as a ghost; its ring keeps one shape through the motion
+        await p.evaluate(k => {
+          window.__w = []; const t0 = performance.now();
+          const f = () => { const e = document.querySelector(`#stage [data-k="${k}"]`), ring = $("ringLayer").firstElementChild; if (e && ring) window.__w.push([Math.round(performance.now() - t0), e.getBoundingClientRect().width, ring.getBoundingClientRect().width]); if (performance.now() - t0 < 900) requestAnimationFrame(f); };
+          requestAnimationFrame(f);
+          select(k, "list");
+        }, k);
+        await sleep(1100);
+        const w = await p.evaluate(() => window.__w.filter(x => x[1] > 2 && x[2] > 2));
+        ok(w.length > 10, `setup: no frames for ${k}: ${JSON.stringify(w)}`);
+        // the ring never jumps more than the button moves: at the end it snapped from the button's box to its fitted shape
+        const jumps = w.slice(1).map((x, i) => [x[0], Math.abs(x[2] - w[i][2]) - Math.abs(x[1] - w[i][1])]).filter(j => j[1] > 6);
+        ok(!jumps.length, `${k}: the ring jumped while the button popped in (ms, px): ${JSON.stringify(jumps)}; frames ${JSON.stringify(w)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
     },
   },
   {
@@ -5005,6 +5013,92 @@ const CHECKS = [
       await p.click("#odOk"); await sleep(900);
       const bar = await p.evaluate(() => [...document.querySelectorAll("#stage .navbar > .ntab")].filter(e => e.offsetWidth).map(e => e.dataset.k || "you"));
       ok(bar[0] === "morphe_hide_shorts_button" && bar[1] === "morphe_hide_home_button", `the navigation bar is drawn as ${bar.join(",")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "post-image-pills-sit-under-the-post",
+    report: "Dec 1 (Max, round 6): \"Download post images\": lower the black pills to the bottom, the black part of the preview",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await sleep(1200);
+      await p.evaluate(() => select("morphe_post_image_download", "list")); await sleep(2600);
+      // each phone's pill is under the post's buttons (the lowest icons), not over them
+      const devs = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => {
+        const t = d.querySelector(".t7"), icons = [...d.querySelectorAll("svg")].filter(s => !s.closest(".t7, #scFinger")).map(s => s.getBoundingClientRect().bottom);
+        return { pill: t && t.getBoundingClientRect().top, row: Math.max(...icons), text: t && t.textContent };
+      }));
+      ok(devs.length === 2 && devs.every(d => d.pill), `setup: two phones with a pill: ${JSON.stringify(devs)}`);
+      ok(devs.every(d => d.pill >= d.row + 2), `a pill sits over the post: ${JSON.stringify(devs)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "flying-frame-lands-with-the-thumbnail-corners",
+    report: "Dec 1 (Max, round 6): \"Extract video frame from\": at the end there's a stutter as the shape adjusts",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("dearrow"); }); await sleep(1200);
+      // the copy's drawn corners on its last frame against the thumbnail's: they must match, or the shape snaps
+      await p.evaluate(() => {
+        window.__c = []; const t0 = performance.now();
+        const f = () => { document.querySelectorAll("#canvas .dev").forEach((d, n) => { const fl = [...d.children].find(c => c.style && c.style.transformOrigin === "0px 0px"), th = d.querySelector(".th8"); if (fl && th) { const cs = getComputedStyle(fl), m = new DOMMatrix(cs.transform), [rx, ry = rx] = cs.borderTopLeftRadius.split(" ").map(parseFloat); window.__c[n] = [rx * m.a, ry * m.d, parseFloat(getComputedStyle(th).borderTopLeftRadius)]; } }); if (performance.now() - t0 < 2600) requestAnimationFrame(f); };
+        requestAnimationFrame(f); select("morphe_dearrow_thumbnail_stills_time", "list");
+      });
+      await sleep(2800);
+      const c = (await p.evaluate(() => window.__c)).filter(Boolean);
+      ok(c.length, "setup: no flying copy seen");
+      ok(c.every(([x, y, r]) => Math.abs(x - r) < 1 && Math.abs(y - r) < 1), `the copy's corners (x, y) end unlike the thumbnail's (r): ${JSON.stringify(c.map(a => a.map(v => +v.toFixed(1))))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "channel-search-hand-sits-low-and-little-fade",
+    report: "Dec 1 (Max, round 6): \"Search within channel\": finger icon lower, less fade on the bottom",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("channel"); }); await sleep(1200);
+      await p.evaluate(() => { window.__t = []; new MutationObserver(ms => ms.forEach(m => { const f = m.target; if (f.id === "scFinger" && f.classList.contains("tap") && !/\btap\b/.test(m.oldValue || "")) { const d = f.closest(".dev"), hit = d.querySelector(".chb7") || d.querySelector(".ysb7"), a = f.getBoundingClientRect(), b = hit.getBoundingClientRect(); window.__t.push({ y: (a.top - b.top) / b.height, cut: +d.dataset.cut || 44 }); } })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true }); select("morphe_channel_search", "list"); });
+      await sleep(1800);
+      const t = await p.evaluate(() => window.__t);
+      ok(t.length, "setup: the hand never tapped");
+      // the hand's point on the button's lower edge (it was on its middle, the hand over the button)
+      ok(t.every(x => x.y >= .8), `the hand points too high on the button (share of its height): ${JSON.stringify(t)}`);
+      ok(t.every(x => x.cut <= 20), `the phone's bottom is cut and faded by ${JSON.stringify(t.map(x => x.cut))} px`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "toolbar-cards-sit-outside-the-navigation-bar-group",
+    report: "Dec 1 (Max, round 6): \"Notifications button\" in Navigation says \"Toolbar\" (the top bar's card sat inside the Navigation bar group)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1400);
+      const rows = await p.evaluate(() => [...document.querySelectorAll("#list [data-row]")].map(r => ({ k: r.dataset.row, inNav: !!r.closest('.kids[data-kids-of="morphe_hide_navigation_bar"]') })));
+      const at = k => rows.findIndex(r => r.k === k);
+      for (const k of ["morphe_hide_toolbar_notification_button", "morphe_hide_toolbar_create_button"]) {
+        ok(at(k) >= 0, `setup: no card ${k}`);
+        ok(!rows[at(k)].inNav, `${k} sits inside the Navigation bar group`);
+      }
+      ok(Math.abs(at("morphe_hide_toolbar_notification_button") - at("morphe_hide_toolbar_create_button")) === 1, `the top bar's Notifications and Create cards are apart: ${rows.map(r => r.k.replace("morphe_", "")).join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "buttons-order-pill-fits-its-buttons",
+    report: "Dec 1 (Max, round 6): \"Navigation buttons order\": make the pill not as long, the empty space makes it look awkward",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1400);
+      const g = await p.evaluate(() => [...document.querySelectorAll("[data-ordbtn]")].map(b => { const ic = b.querySelector(".ordic").getBoundingClientRect(), h = b.querySelector(":scope > svg").getBoundingClientRect(); return { k: b.dataset.ordbtn, space: Math.round(h.left - ic.right) }; }));
+      ok(g.length >= 1, "setup: no order card");
+      // the handle comes right after the buttons, not at the far end of a full-width pill
+      ok(g.every(x => x.space <= 20), `empty space inside the pill (px): ${JSON.stringify(g)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

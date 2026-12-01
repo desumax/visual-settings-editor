@@ -52,7 +52,10 @@ const NOT_PARENT = {};
 // Two settings that are alternatives, not a setting and its sub-option: the second stays its own row,
 // greyed out (with its lock) while the first is on. Enhanced Ambient mode takes the place of Ambient mode,
 // so nesting "Ambient mode" under "Enhanced Ambient mode" read as one of Enhanced's options (Max, Nov 23 PM).
-const NO_NEST = new Set(["morphe_disable_ambient_mode"]);
+// The top bar's Create and Notifications buttons depend on the swap, a navigation bar card, but they sit with the other
+// top bar cards, not inside the Navigation bar group (Max, Dec 1: "Notifications button" in the navigation bar
+// group said "Toolbar")
+const NO_NEST = new Set(["morphe_disable_ambient_mode", "morphe_hide_toolbar_create_button", "morphe_hide_toolbar_notification_button"]);
 let DIRECT_PARENT = {};
 let PARENT_OF = {}, KIDS = {};
 function buildKids() {

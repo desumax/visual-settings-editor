@@ -39,7 +39,9 @@ const CROP_CUT = 44, CROP_FADE = 12; // the same lengths as --cut7 and --fade7 i
 // a story whose phone keeps more of its lower half: a shorter cut (Max, Nov 28: Remove viewer discretion
 // dialog, its messages even lower, under the dialog)
 // the same for parts that reached into the fade (Nov 29 17:11, found by the faded rule once it allowed 2 px)
-const CROP_CUT_OF = { morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_zero_state: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
+// (Download post images: its messages in the black part under the post, Max, Dec 1)
+// (Search within channel: less of its bottom faded, Max, Dec 1)
+const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_zero_state: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
 const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 const CROP7 = {};
 ("hide_artist_cards hide_channel_buttons hide_get_premium_button hide_handle hide_help_feedback_menu "

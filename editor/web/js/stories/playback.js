@@ -402,17 +402,16 @@ scen("dearrow", "dearrow_thumbnail_stills_time", (box, v) => {
   at(200, () => { sd.style.transform = `translateX(${pos * sd.parentElement.clientWidth}px)`; });
   at(950, () => {
     cell.style.opacity = 1;
-    // the frame's copy flies into the thumbnail (transform only)
+    // the frame's copy flies into the thumbnail (transform only). The copy is the thumbnail's own size and shape,
+    // shrunk onto the frame at the start: drawn at the frame's size and stretched, its picture and corners were
+    // stretched too and shifted when the thumbnail took over (Max, Dec 1: the colour inside the square shifts in the
+    // last frames)
     const k = devScale(dev), d = dev.getBoundingClientRect(), a = cell.getBoundingClientRect(), b = th.getBoundingClientRect();
-    const x = (a.left - d.left) / k - dev.clientLeft, y = (a.top - d.top) / k - dev.clientTop, w = a.width / k, h = a.height / k;
+    const x = (b.left - d.left) / k - dev.clientLeft, y = (b.top - d.top) / k - dev.clientTop, w = b.width / k, h = b.height / k;
     const fly = document.createElement("div");
-    fly.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col};border-radius:2px;z-index:3;transform-origin:0 0;transition:transform ${450 * scStretch}ms var(--ease), border-radius ${450 * scStretch}ms var(--ease)`;
+    fly.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${col};border-radius:${getComputedStyle(th).borderRadius};z-index:3;transform-origin:0 0;transform:translate(${(a.left - b.left) / k}px,${(a.top - b.top) / k}px) scale(${a.width / b.width},${a.height / b.height});transition:transform ${450 * scStretch}ms var(--ease)`;
     dev.appendChild(fly); void fly.offsetWidth;
-    // its corners land as the thumbnail's: stretched by the scale, they ended wide and flat and snapped round when the
-    // thumbnail took over (Max, Dec 1: a stutter at the end as the shape adjusts)
-    const sx = b.width / a.width, sy = b.height / a.height, r = parseFloat(getComputedStyle(th).borderTopLeftRadius) || 0;
-    fly.style.transform = `translate(${(b.left - a.left) / k}px,${(b.top - a.top) / k}px) scale(${sx},${sy})`;
-    fly.style.borderRadius = `${r / sx}px / ${r / sy}px`;
+    fly.style.transform = "none";
     later(() => { th.style.background = col; fly.remove(); }, 470 * scStretch);
   });
   return "";

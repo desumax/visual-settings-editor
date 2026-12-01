@@ -2237,8 +2237,9 @@ const CHECKS = [
     async run() {
       const { p, ctx } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       await p.evaluate(() => { quickSection("sponsorblock"); setPicker(false); }); await sleep(1500);
-      const xy = await p.evaluate(() => { const r = document.querySelector('#list [data-row="morphe_sb_compact_skip_button"]'); r.scrollIntoView({ block: "center" }); const q = r.getBoundingClientRect(); return [q.x + q.width * .3, q.y + q.height / 2]; });
-      await sleep(300);
+      // (a scroll lets the preview above the list settle first: the row is read where it ends up)
+      await p.evaluate(() => document.querySelector('#list [data-row="morphe_sb_compact_skip_button"]').scrollIntoView({ block: "center" })); await sleep(600);
+      const xy = await p.evaluate(() => { const q = document.querySelector('#list [data-row="morphe_sb_compact_skip_button"]').getBoundingClientRect(); return [q.x + q.width * .3, q.y + q.height / 2]; });
       // how far the hold has run in the first frame it shows
       await p.evaluate(() => { const r = document.querySelector('#list [data-row="morphe_sb_compact_skip_button"]');
         new MutationObserver((ms, o) => { if (!r.classList.contains("pressing")) return; o.disconnect();
@@ -4940,7 +4941,7 @@ const CHECKS = [
   },
   {
     name: "ring-follows-a-part-while-it-unfolds",
-    report: "Dec 1 (Max, round 5 and 6): \"Search button\" hidden and selected: the red outline snaps to the shape at the end of the pop-in (also Settings button, not Watch later button)",
+    report: "Dec 1 (Max, rounds 5 to 7): \"Search button\" hidden and selected: the red outline snaps to the shape at the end of the pop-in (also Settings button); Watch later button works well, copy its behaviour",
     async run() {
       for (const k of ["morphe_show_search_button", "morphe_show_settings_button"]) {
         const { p, ctx, errors } = await open();
@@ -4949,7 +4950,7 @@ const CHECKS = [
         // picked while hidden: the button pops in as a ghost; its ring keeps one shape through the motion
         await p.evaluate(k => {
           window.__w = []; const t0 = performance.now();
-          const f = () => { const e = document.querySelector(`#stage [data-k="${k}"]`), ring = $("ringLayer").firstElementChild; if (e && ring) window.__w.push([Math.round(performance.now() - t0), e.getBoundingClientRect().width, ring.getBoundingClientRect().width]); if (performance.now() - t0 < 900) requestAnimationFrame(f); };
+          const f = () => { const e = document.querySelector(`#stage [data-k="${k}"]`), ring = $("ringLayer").firstElementChild; if (e && ring) window.__w.push([Math.round(performance.now() - t0), e.getBoundingClientRect().width, ring.getBoundingClientRect().width, e.classList.contains("fit")]); if (performance.now() - t0 < 900) requestAnimationFrame(f); };
           requestAnimationFrame(f);
           select(k, "list");
         }, k);
@@ -4959,6 +4960,9 @@ const CHECKS = [
         // the ring never jumps more than the button moves: at the end it snapped from the button's box to its fitted shape
         const jumps = w.slice(1).map((x, i) => [x[0], Math.abs(x[2] - w[i][2]) - Math.abs(x[1] - w[i][1])]).filter(j => j[1] > 6);
         ok(!jumps.length, `${k}: the ring jumped while the button popped in (ms, px): ${JSON.stringify(jumps)}; frames ${JSON.stringify(w)}`);
+        // round 7 (Max: "Watch later button works well, copy the behaviour"): the outline stays on the button's box
+        // the whole way, as Watch later button's does, never hugging the icon and label
+        ok(!w.some(x => x[3]), `${k}: the outline hugged the button's content on some frames: ${JSON.stringify(w.filter(x => x[3]).map(x => x[0]))}`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();
       }
@@ -5037,20 +5041,22 @@ const CHECKS = [
   },
   {
     name: "flying-frame-lands-with-the-thumbnail-corners",
-    report: "Dec 1 (Max, round 6): \"Extract video frame from\": at the end there's a stutter as the shape adjusts",
+    report: "Dec 1 (Max, rounds 6 and 7): \"Extract video frame from\": at the end there's a stutter as the shape adjusts; the colour inside the square still shifts in the last frames",
     async run() {
       const { p, ctx, errors } = await open();
       await p.evaluate(() => { setPicker(false); quickSection("dearrow"); }); await sleep(1200);
       // the copy's drawn corners on its last frame against the thumbnail's: they must match, or the shape snaps
       await p.evaluate(() => {
         window.__c = []; const t0 = performance.now();
-        const f = () => { document.querySelectorAll("#canvas .dev").forEach((d, n) => { const fl = [...d.children].find(c => c.style && c.style.transformOrigin === "0px 0px"), th = d.querySelector(".th8"); if (fl && th) { const cs = getComputedStyle(fl), m = new DOMMatrix(cs.transform), [rx, ry = rx] = cs.borderTopLeftRadius.split(" ").map(parseFloat); window.__c[n] = [rx * m.a, ry * m.d, parseFloat(getComputedStyle(th).borderTopLeftRadius)]; } }); if (performance.now() - t0 < 2600) requestAnimationFrame(f); };
+        const f = () => { document.querySelectorAll("#canvas .dev").forEach((d, n) => { const fl = [...d.children].find(c => c.style && c.style.transformOrigin === "0px 0px"), th = d.querySelector(".th8"); if (fl && th) { const cs = getComputedStyle(fl), m = new DOMMatrix(cs.transform), [rx, ry = rx] = cs.borderTopLeftRadius.split(" ").map(parseFloat); window.__c[n] = [rx * m.a, ry * m.d, parseFloat(getComputedStyle(th).borderTopLeftRadius), fl.offsetWidth - th.offsetWidth, fl.offsetHeight - th.offsetHeight]; } }); if (performance.now() - t0 < 2600) requestAnimationFrame(f); };
         requestAnimationFrame(f); select("morphe_dearrow_thumbnail_stills_time", "list");
       });
       await sleep(2800);
       const c = (await p.evaluate(() => window.__c)).filter(Boolean);
       ok(c.length, "setup: no flying copy seen");
       ok(c.every(([x, y, r]) => Math.abs(x - r) < 1 && Math.abs(y - r) < 1), `the copy's corners (x, y) end unlike the thumbnail's (r): ${JSON.stringify(c.map(a => a.map(v => +v.toFixed(1))))}`);
+      // round 7: the copy draws its picture at the thumbnail's own size, so the picture doesn't shift when the thumbnail takes over
+      ok(c.every(a => Math.abs(a[3]) < 1 && Math.abs(a[4]) < 1), `the copy is drawn at another size than the thumbnail (w, h px off): ${JSON.stringify(c.map(a => a.slice(3)))}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -5099,6 +5105,64 @@ const CHECKS = [
       ok(g.length >= 1, "setup: no order card");
       // the handle comes right after the buttons, not at the far end of a full-width pill
       ok(g.every(x => x.space <= 20), `empty space inside the pill (px): ${JSON.stringify(g)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "post-buttons-fit-inside-the-post",
+    report: "Dec 1 (Max, round 7): \"Download post images\": the preview's items are not centred (Share ran past the phone's edge)",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await sleep(1200);
+      await p.evaluate(() => select("morphe_post_image_download", "list")); await sleep(2400);
+      // every button of the post's row sits within the post's width (the image above sets it)
+      const g = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => {
+        const img = [...d.querySelectorAll(".pg7 div")].find(e => e.style.height === "38px").getBoundingClientRect();
+        const row = [...d.querySelectorAll(".pg7 span")].filter(s => s.style.borderRadius === "5px").map(s => s.getBoundingClientRect());
+        return { l: Math.round(Math.min(...row.map(r => r.left)) - img.left), r: Math.round(img.right - Math.max(...row.map(r => r.right))), n: row.length };
+      }));
+      ok(g.length === 2 && g[1].n === 5, `setup: ${JSON.stringify(g)}`);
+      ok(g.every(x => x.l >= -1 && x.r >= -1 && Math.abs(x.l - x.r) <= 2), `the row is not lined up with the post (px left, right): ${JSON.stringify(g)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "menu-disable-button-asks-and-turns-the-editor-off",
+    report: "Dec 1 (Max, round 7): \"Disable redesign\" button on 0.1.23 is not working, I press and nothing happens",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { window.__off = 0; window.MorpheApp = Object.assign(window.MorpheApp || {}, { disableEditor() { window.__off++; } }); setPicker(true); }); await sleep(900);
+      await p.click("#barOff"); await sleep(500);
+      const asked = await p.evaluate(() => !!document.querySelector("#dlgBox [data-dlg-ok]") && /Disable/.test($("dlgBox").textContent));
+      ok(asked, "pressing Disable opened no dialog");
+      if (asked) { await p.click("#dlgBox [data-dlg-ok]"); await sleep(400); }
+      ok(await p.evaluate(() => window.__off === 1), "confirming did not turn the editor off");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "reset-buttons-do-nothing-when-nothing-to-reset",
+    report: "Dec 1 (Max, round 7): when any reset button is pressed with nothing to reset (already default), no popup and the button does nothing; Navigation buttons order and Toolbar buttons order Reset red as in other menus",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
+      // the top bar's Reset with every setting at its default: no popup, no message
+      const top = await p.evaluate(async () => { $("btnReset").disabled = false; $("btnReset").click(); await new Promise(r => setTimeout(r, 400)); return { dlg: $("dlg").classList.contains("open"), snack: ($("snack")?.classList.contains("show") || false) }; });
+      ok(!top.dlg && !top.snack, `Reset with nothing to reset still answered: ${JSON.stringify(top)}`);
+      // the order dialog: Reset greyed out (and red) at Morphe's order, live once a button is moved
+      const ord = await p.evaluate(async () => { orderDialog("morphe_navigation_buttons_order"); await new Promise(r => setTimeout(r, 500)); const b = $("odReset"), red = getComputedStyle(b).color;
+        const l = $("ordList"); l.insertBefore(l.children[1], l.children[0]); l.dispatchEvent(new Event("ordmoved")); const after = b.disabled; closeDialog(); return { dis: b.disabled, before: true, red, neg: b.classList.contains("neg"), after }; });
+      ok(ord.neg && /^rgb\((1[5-9]\d|2\d\d),/.test(ord.red), `the order dialog's Reset is not red: ${JSON.stringify(ord)}`);
+      ok(!ord.after, `Reset stayed greyed out after a button was moved: ${JSON.stringify(ord)}`);
+      const ord0 = await p.evaluate(async () => { orderDialog("morphe_toolbar_buttons_order"); await new Promise(r => setTimeout(r, 500)); const d = $("odReset").disabled; closeDialog(); return d; });
+      ok(ord0, "the order dialog's Reset can be pressed with the buttons in Morphe's order");
+      // a text dialog's Default: greyed out while the field holds the default
+      const k = "morphe_aislist_submit_username";
+      const txt = await p.evaluate(async k => { setPref(k, defaults[k]); textDialog(k); await new Promise(r => setTimeout(r, 400)); const b = $("dtDef"); if (!b) return null; const d0 = b.disabled; const f = $("dText"); f.value += "x"; f.dispatchEvent(new Event("input")); const d1 = b.disabled; closeDialog(); return { d0, d1 }; }, k);
+      ok(txt && txt.d0 && !txt.d1, `the text dialog's Default does not follow the field: ${JSON.stringify(txt)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

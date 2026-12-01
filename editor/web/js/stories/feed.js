@@ -345,8 +345,10 @@ scen("feed", "post_buttons_layout", (box, v) => {
 // download item is added to their menu" (the story used to be a long press on the image).
 scen("feed", "post_image_download", (box, on) => {
   situation("A community post with an image");
-  const act = (n, cls = "") => `<span class="${cls}" style="display:grid;place-items:center;width:13px;height:11px;border-radius:5px;background:#272727;flex:none">${ico7(n, 7)}</span>`;
-  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]}"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div style="height:38px;border-radius:4px;background:${ART[0]}"></div><div style="display:flex;gap:4px;align-items:center">${act("like")}${act("dislike")}${act("comment")}<span style="flex:1"></span>${on ? act("dl", "pd7 new7") : ""}${act("share")}</div>`));
+  // (five buttons fit the post's width: with the download button the row ran past the phone's edge and Share was cut
+  // off, Max, Dec 1: the preview items were not centred)
+  const act = (n, cls = "") => `<span class="${cls}" style="display:grid;place-items:center;width:11px;height:11px;border-radius:5px;background:#272727;flex:none">${ico7(n, 7)}</span>`;
+  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]}"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div style="height:38px;border-radius:4px;background:${ART[0]}"></div><div style="display:flex;gap:3px;align-items:center">${act("like")}${act("dislike")}${act("comment")}<span style="flex:1"></span>${on ? act("dl", "pd7 new7") : ""}${act("share")}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   if (!on) { toast7(dev, "No way to save the image"); return "Images in posts can't be saved (stock)"; }
   at(700, () => fingerOn(dev, f, dev.querySelector(".pd7"))); at(1050, () => tapF(f));

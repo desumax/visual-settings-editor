@@ -227,8 +227,6 @@ function sizeAnim(el, show, ms = SIZE_MS) {
   else if (ax === "h") { full = { height: r.height + "px", minHeight: "0px", marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 }; zero = { height: "0px", minHeight: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", borderTopWidth: "0px", opacity: 0 }; }
   else { full = { opacity: 1, transform: cs.transform === "none" ? "scale(1)" : cs.transform }; zero = { opacity: 0, transform: (cs.transform === "none" ? "" : cs.transform + " ") + "scale(.8)" }; }
   if (!r.width && !r.height && ax !== "none") return null;
-  // a selected or ghost part's ring takes its shape now, at the part's full size, and keeps it while it unfolds (fitRing)
-  if (show && el.matches(".sel, .ghost")) { fitRing(el); el._fitRest = el.classList.contains("fit"); }
   el.classList.add("sizing");
   let start = show ? zero : full;
   if (from && ax !== "none") { start = { ...start, opacity: from.o }; if (ax === "w") start.width = from.w + "px"; else start.height = from.h + "px"; }

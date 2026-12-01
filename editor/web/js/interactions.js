@@ -3,7 +3,7 @@
 import "./list.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
-import { A, selected, PREF, setSelected, state, ghosts, shown, clock } from "./core.js";
+import { selected, PREF, setSelected, state, ghosts, clock } from "./core.js";
 import { AWAY, moveEase } from "./stories/kit.js";
 import { availOk } from "./stories/version.js";
 import { stopScenario } from "./stories/section-order.js";
@@ -116,9 +116,7 @@ function flashStage(e, times = 1) {
   if (times === 1 && Date.now() < quietFlashUntil) return;
   // a part that is folded away (hidden by its setting, drawn at no size) has nothing to light up: its glow showed
   // around the part next to it (Max, Dec 1: on the Explore menu the previous item flashed, not the one changed)
-  // the same for a part its setting is hiding right now (it folds a moment later)
   const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || e.classList.contains("leaving")) return;
-  const ek = e.dataset.k; if (ek && A[ek] && (A[ek].kind === "vis" || A[ek].kind === "overlay") && !shown(ek) && !e.classList.contains("ghost")) return; // (a hidden part picked shows as a ghost, and flashes)
   const big = e.offsetWidth > $("stage").clientWidth * .5 || e.offsetHeight > 80; // big components only glow
   clearTimeout(e._flashT); e.classList.remove("flash", "flat", "twice"); void e.offsetWidth;
   if (!big) popOrigin(e);
@@ -249,13 +247,10 @@ function fitRing(el) {
   if (!u || !box.width) { el.classList.remove("fit"); ringRadius(el, box, null, st); return; }
   const P = 3; // breathing room between the content and the ring
   const g = [u.l - box.left, u.t - box.top, box.right - u.r, box.bottom - u.b].map(x => Math.max(0, Math.round(x - P)));
-  // while a part unfolds or pops in, its ring keeps the shape it takes once the part is in place (select.js sizeAnim
-  // decides it at the start): it was decided on the passing size, so the ring snapped to its fitted shape when the
-  // motion ended (Max, Dec 1: Search button and Settings button, hidden and picked)
-  const moving = el.classList.contains("sizing") || el.getAnimations().some(a => a.playState === "running");
-  if (!moving) el._fitRest = undefined;
-  const rest = moving ? el._fitRest : undefined;
-  if (rest === false || (rest === undefined && Math.max(...g) < 8)) { el.classList.remove("fit"); ringRadius(el, box, u, st); return; }
+  // a part marked .boxring keeps its ring on its own box, never hugging what it shows: Morphe's added navigation bar
+  // buttons pop in, and a hugging ring snapped to its shape at the end (Max, Dec 1: Search button and Settings button
+  // to work as Watch later button does, whose label fills its box)
+  if (el.classList.contains("boxring") || Math.max(...g) < 8) { el.classList.remove("fit"); ringRadius(el, box, u, st); return; }
   // an unselected ghost's ring that would run into the edge of what clips it stays just inside; a
   // selected part's ring is drawn on the ring layer instead, which may run past the preview's border
   if (!el.classList.contains("sel")) {

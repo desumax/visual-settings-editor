@@ -19,7 +19,9 @@ function navBar(plain) {
   // Disable navigation buttons without labels is switched off (ClassicSubscriptionsLayoutPatch)
   const iconOnly = !V("morphe_disable_icon_only_navigation_buttons");
   const lab = t => iconOnly ? "" : C("hide_navigation_button_labels", `<span style="font-size:10px;display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span>`, { tag: "span", style: "max-width:100%;min-width:0;overflow:hidden" });
-  const tab = (k, icon, t, extra = "", also) => C(k, `<div style="display:grid;justify-items:center;gap:2px;position:relative;min-width:0">${icon}${lab(t)}${extra}</div>`, { cls: "ntab", also });
+  const tab = (k, icon, t, extra = "", also, cls = "") => C(k, `<div style="display:grid;justify-items:center;gap:2px;position:relative;min-width:0">${icon}${lab(t)}${extra}</div>`, { cls: "ntab" + cls, also });
+  // Morphe's added buttons pop in when shown; their outline stays on the button's box (interactions.js fitRing)
+  const added = (k, icon, t) => tab(k, icon, t, "", undefined, " boxring");
   const dot = C("hide_navigation_new_content_dot", `<span style="position:absolute;left:calc(50% + 7px);top:-1px;width:7px;height:7px;border-radius:50%;background:${(indicatorColor(true) || {}).bg || "#ff0033"};display:block"></span>`, { tag: "span", style: "position:absolute;inset:0;pointer-events:auto" });
   const center = swap
     ? tab("hide_notifications_button", I("bell"), "Notifications", "", SWAP)
@@ -27,7 +29,7 @@ function navBar(plain) {
   return `<div class="navbar${narrow ? " narrow" : ""}" style="display:flex;justify-content:center;align-items:center;height:52px;padding:0 4px;background:${bg};border-top:1px solid #222">
     ${inOrder("morphe_navigation_buttons_order", [["FEwhat_to_watch", tab("hide_home_button", I("home"), "Home")], ["FEshorts", tab("hide_shorts_button", I("shorts"), "Shorts")], [swap ? "FEactivity" : "FEuploads", center],
     ["FEsubscriptions", tab("hide_subscriptions_button", I("subs"), "Subscriptions", dot)],
-    ["morphe_search", tab("show_search_button", I("search"), "Search")], ["morphe_watch_later", tab("show_watch_later_button", I("clock"), "Watch later")], ["morphe_settings", tab("show_settings_button", I("gear"), "Settings")],
+    ["morphe_search", added("show_search_button", I("search"), "Search")], ["morphe_watch_later", added("show_watch_later_button", I("clock"), "Watch later")], ["morphe_settings", added("show_settings_button", I("gear"), "Settings")],
     ["FElibrary", `<div class="ntab" style="display:grid;justify-items:center;gap:2px">${av(6, 24)}${lab("You")}</div>`]]).join("")}
   </div>`;
 }

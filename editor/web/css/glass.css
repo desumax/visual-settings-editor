@@ -141,8 +141,16 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
    icons on a clear track): a clear glass pill thumb lit like the slider knob, no icons, faint when off and
    bright on the green track when on. Same box as Morphe's switch, so rows keep their size and the glide
    (thumbBox reads the ::after) carries the glass paint */
-.theme-glass .sw::after { left: 3px; top: 4px; width: 26px; height: 20px; border-radius: 10px; background: var(--g-knob-paint-top), rgba(255,255,255,.2); box-shadow: var(--g-thumb-edge); }
-.theme-glass .sw[aria-checked="true"]::after { left: 19px; top: 4px; width: 26px; height: 20px; background: var(--g-knob-paint-top), rgba(255,255,255,.62); }
+/* Round 3 (Max, Dec 1: "effect insufficient, you can't see any effect happening"): the thumb is a lens. At rest it
+   shows the track under it magnified (a bright green bulge when on, a dark one when off) inside bright glass rims,
+   and lifts the colour under it as the slider knob does (--gx-knob-fx). As it travels it swells past the track into
+   a clear lens and settles back (glassSwitchGlide, list.js). */
+.theme-glass .sw { overflow: visible; --g-sw-edge: inset 0 0 0 1px rgba(255,255,255,calc(.75 * var(--g-k))), inset 0 1px 1px rgba(255,255,255,calc(1 * var(--g-k))), inset 0 -2px 3px rgba(255,255,255,calc(.4 * var(--g-k))), 0 3px 10px rgba(0,0,0,.35); }
+.theme-glass .sw::after { left: 3px; top: 4px; width: 26px; height: 20px; border-radius: 10px; box-shadow: var(--g-sw-edge);
+  background: var(--g-knob-paint-top), radial-gradient(ellipse 42% 38% at 50% 56%, rgba(10,12,20,.5), rgba(10,12,20,0) 100%), rgba(255,255,255,.26);
+  -webkit-backdrop-filter: var(--gx-knob-fx); backdrop-filter: var(--gx-knob-fx); transition: none; /* (the thumb's own glide moves it) */ }
+.theme-glass .sw[aria-checked="true"]::after { left: 19px; top: 4px; width: 26px; height: 20px;
+  background: var(--g-knob-paint-top), radial-gradient(ellipse 42% 38% at 50% 56%, rgba(120,240,150,.95), rgba(60,200,100,.55) 72%, rgba(60,200,100,0) 100%), rgba(255,255,255,.34); }
 .theme-glass .row.sel .kind { background-color: rgba(150,195,255,.3); }
 .theme-glass .ctl.optgrid.gliding > .opt[aria-pressed="true"] { background-color: var(--g-ctl); box-shadow: var(--g-ctl-edge); }
 

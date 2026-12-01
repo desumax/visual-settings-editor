@@ -1,3 +1,20 @@
+## [0.1.23](https://github.com/desumax/visual-settings-editor/compare/v0.1.22...v0.1.23) (2026-12-01)
+
+### ✨ New Features
+
+* Deeper glass for tabs and pills, Default (160) in Volume steps, two-column toggles share room by name ([7da809b](https://github.com/desumax/visual-settings-editor/commit/7da809bc7007de9fdbaf360fe191eeb4405b58c8))
+* Disable redesign in the menu's top bar, Settings design row, card titles 20% larger ([4b20602](https://github.com/desumax/visual-settings-editor/commit/4b206027f7cd5e5ced4177c20b28d48d3bfe5c19))
+* list editor motion, Downloads among the You menu filter's toggles, Light blur as Morphe makes the light ([90683fb](https://github.com/desumax/visual-settings-editor/commit/90683fb8488770ec4bc9812175299913e367b0fe))
+* main menu fits every phone, Seekbar&Gestures, matching toggles, Morphe order when ungrouped ([defe4fc](https://github.com/desumax/visual-settings-editor/commit/defe4fc6de33885fdfc6bd369ce0e5789a426db8))
+* Reset under the switch's toggle; glass contained and stronger; story fixes ([5d269ce](https://github.com/desumax/visual-settings-editor/commit/5d269ce5a0775668f4d6dc35270a17b61fddb86a))
+* the editor's code runs as modules, with one owner for the App view's navigation and for each motion ([7dde56f](https://github.com/desumax/visual-settings-editor/commit/7dde56fc6bfa7a330d77c6cc8339d2d2dc368571)), closes [desumax/visual-settings-editor#1](https://github.com/desumax/visual-settings-editor/issues/1)
+
+### 🐛 Bug Fixes
+
+* preview brings in the tab label wrap, App card Back hitch and menu scroll flash fixes ([389bd72](https://github.com/desumax/visual-settings-editor/commit/389bd72e82349e3fddc0a51e954e46e94ef18c04))
+* the animation check skips switches drawn among a list's toggles ([57e6bf2](https://github.com/desumax/visual-settings-editor/commit/57e6bf28e91c1dbf7d9ddba9fa05211599093f40))
+* the bundle build can run gradlew again (it had lost its executable bit) ([c7e63b7](https://github.com/desumax/visual-settings-editor/commit/c7e63b78737f8eb2816c5de8e97ea0cd3a0c6656))
+
 # Changelog
 
 Changes of each release, newest first, as Morphe Manager shows them. New entries are written by

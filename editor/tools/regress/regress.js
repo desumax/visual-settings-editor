@@ -4069,7 +4069,7 @@ const CHECKS = [
   },
   {
     name: "switches-design-has-a-glass-look",
-    report: "Dec 1 (Max, 0.1.23): the Switches settings design doesn't have a glass version (Morphe's switch, with its cross and tick icons, sat on the clear glass track)",
+    report: "Dec 1 (Max, 0.1.23): the Switches settings design doesn't have a glass version (Morphe's switch, with its cross and tick icons, sat on the clear glass track); round 3: the glass effect was too weak to see",
     async run() {
       for (const page of ["index.html", "app/index.html"]) {
         const { p, ctx, errors } = await open(page);
@@ -4080,11 +4080,21 @@ const CHECKS = [
         const r = await p.evaluate(async () => {
           const wait = ms => new Promise(r => setTimeout(r, ms));
           const sws = () => [...document.querySelectorAll("#list .sw")];
-          const off = sws().find(x => x.getAttribute("aria-checked") === "false"); if (off) off.click(); await wait(900);
+          const off = sws().find(x => x.getAttribute("aria-checked") === "false");
+          // round 3 (Max, Dec 1: "effect insufficient, you can't see any effect happening"): the thumb travels as a lens
+          // that swells past the track and settles back
+          let swell = 1, moved = 0; const x0 = off && parseFloat(getComputedStyle(off, "::after").left);
+          const cur = () => document.querySelector(`#list .sw[data-sw="${off.dataset.sw}"]`) || off; // (the list may be drawn again)
+          if (off) { off.click(); const t0 = performance.now(); while (performance.now() - t0 < 700) { const a = getComputedStyle(cur(), "::after"), m = a.transform && a.transform !== "none" ? new DOMMatrixReadOnly(a.transform) : null; if (m) { swell = Math.max(swell, Math.hypot(m.a, m.b)); moved = Math.max(moved, Math.abs(m.e)); } await new Promise(r => requestAnimationFrame(r)); } }
+          window.__swGlide = { swell, moved, x0, x1: off && parseFloat(getComputedStyle(cur(), "::after").left) };
+          await wait(300);
           return sws().map(x => { const a = getComputedStyle(x, "::after"); return { on: x.getAttribute("aria-checked"), img: a.backgroundImage, w: parseFloat(a.width), h: parseFloat(a.height), rim: a.boxShadow }; });
         });
         ok(r.length > 2, `${page}: setup: no switches drawn in the Switches design (${r.length})`);
         ok(r.some(x => x.on === "true") && r.some(x => x.on === "false"), `${page}: setup: no switch on and off`);
+        const g = await p.evaluate(() => window.__swGlide);
+        ok(g.swell > 1.3, `${page}: the glass thumb did not swell into a lens as it moved: ${JSON.stringify(g)}`);
+        ok(g.moved > 8, `${page}: the glass thumb did not travel itself: ${JSON.stringify(g)}`);
         for (const x of r) {
           ok(!/svg/.test(x.img), `${page}: a glass switch (${x.on === "true" ? "on" : "off"}) still shows Morphe's icon`);
           ok(/gradient/.test(x.img) && x.w > x.h && /inset/.test(x.rim), `${page}: a switch (${x.on === "true" ? "on" : "off"}) has no glass thumb: ${JSON.stringify(x)}`);
@@ -4438,7 +4448,8 @@ const CHECKS = [
     name: "typing-lifts-the-card-over-the-preview-and-enter-puts-the-keyboard-away",
     report: "Dec 1 (Max): when typing in text boxes the keyboard covers the box; move the whole pill to the top, over the live preview, under the top bar, animated (e.g. Custom filter's Filter). After Enter the cursor returned and the keyboard opened again; typing must take a new press. Add report entry to video menu opened the keyboard on Submitter name",
     async run() {
-      const cases = [["morphe_custom_filter_strings", "[data-lin=morphe_custom_filter_strings]", "morphe_custom_filter"], ["morphe_aislist_submit_username", "[data-row=morphe_aislist_submit_username] input", "morphe_aislist_submit_flyout_menu"]];
+      // (a text setting's box such as Submitter name opens a dialog since Dec 1 round 3: text-settings-open-a-dialog-...)
+      const cases = [["morphe_custom_filter_strings", "[data-lin=morphe_custom_filter_strings]", "morphe_custom_filter"]];
       for (const [k, sel, par] of cases) {
         const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
         await p.evaluate(([k, par]) => { setPref(par, true); renderAll(); setPicker(false); goToSetting(k); }, [k, par]); await sleep(1500);
@@ -4462,6 +4473,61 @@ const CHECKS = [
         ok(!errors.length, errors.join("; "));
         await ctx.close();
       }
+    },
+  },
+  {
+    name: "dearrow-time-adjustment-step-story-moves-by-the-step",
+    report: "Dec 1 (Max): \"Time adjustment step\" in DeArrow, animation possible?",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); setPref("morphe_dearrow_vote_time_step", 250); renderAll(); goToSetting("morphe_dearrow_vote_time_step"); }); await sleep(3500);
+      const r = await p.evaluate(() => ({ kind: A.morphe_dearrow_vote_time_step && A.morphe_dearrow_vote_time_step.kind, times: [...document.querySelectorAll("#stage .tt7, #canvas .tt7")].map(e => e.textContent), btns: [...document.querySelectorAll("#stage .ta7, #canvas .ta7")].map(e => e.textContent) }));
+      ok(r.kind === "scenario", `Time adjustment step has no story: ${JSON.stringify(r)}`);
+      ok(r.btns.includes("+250 ms") && r.btns.includes("−250 ms"), `the buttons do not carry the typed step: ${JSON.stringify(r)}`);
+      ok(r.times.includes("1:30.250"), `two taps on + and one on − did not move the frame by one step of 250 ms: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "text-settings-open-a-dialog-that-rides-up-for-the-keyboard",
+    report: "Dec 1 (Max): API endpoint should open the animated pop up when the box is pressed, apply to any other such instances, and work with the snap to top when the keyboard is shown",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const k = "morphe_aislist_submit_username";
+      await p.evaluate(k => { setPref("morphe_aislist_submit_flyout_menu", true); renderAll(); setPicker(false); goToSetting(k); }, k); await sleep(1500);
+      const kinds = await p.evaluate(() => Object.keys(PREF).filter(k => PREF[k].type === "string" && document.querySelector(`#list [data-row="${k}"] input[type=text][data-set]`)));
+      ok(!kinds.length, `text settings still drawn as a bare box: ${kinds.join(", ")}`);
+      const sel = `[data-txtbtn="${k}"]`;
+      const xy = await p.evaluate(s => { const e = document.querySelector(s); e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); await sleep(400);
+      // the dialog grows out of the box (its first frame is small and sits on the box)
+      await p.evaluate(() => { window.__dlgFrames = []; const box = $("dlgBox"); let n = 0; const f = () => { const r = box.getBoundingClientRect(); if ($("dlg").classList.contains("open")) window.__dlgFrames.push([r.width, r.y + r.height / 2]); if (window.__dlgFrames.length < 30 && n++ < 400) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.touchscreen.tap(xy[0], xy[1]); await sleep(800);
+      const grow = await p.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(), fr = window.__dlgFrames.filter(x => x[0] > 0), full = $("dlgBox").getBoundingClientRect().width; return { open: $("dlg").classList.contains("open"), field: !!document.querySelector("#dlgBox input.dtext"), first: fr[0], full, boxY: b.y + b.height / 2, focus: document.activeElement && document.activeElement.matches("#dlgBox input") }; }, sel);
+      ok(grow.open && grow.field, `pressing the box did not open its dialog with a text field: ${JSON.stringify(grow)}`);
+      ok(grow.first && grow.first[0] < grow.full * .8, `the dialog did not grow from the box: ${JSON.stringify(grow)}`);
+      ok(!grow.focus, "the dialog's field took the keyboard without a press on it");
+      const rest = await p.evaluate(() => $("dlgBox").getBoundingClientRect().top);
+      const fxy = await p.evaluate(() => { const r = $("dText").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.touchscreen.tap(fxy[0], fxy[1]); await sleep(900);
+      const up = await p.evaluate(() => ({ focus: document.activeElement === $("dText"), top: $("dlgBox").getBoundingClientRect().top - document.querySelector(".appbar").getBoundingClientRect().bottom }));
+      ok(up.focus, "setup: a press on the dialog's field did not give it the keyboard");
+      ok(up.top > 0 && up.top < 24, `the dialog did not ride up under the top bar while typing (${Math.round(up.top)} px below it; it rested ${Math.round(rest)} px from the top)`);
+      await p.keyboard.type("abc"); await p.keyboard.press("Enter"); await sleep(900);
+      const after = await p.evaluate(k => ({ open: $("dlg").classList.contains("open"), val: String(state[k]), shown: document.querySelector(`[data-txtbtn="${k}"]`)?.textContent || "", lift: $("dlgBox").classList.contains("dtyping") }), k);
+      ok(!after.open, "Enter did not close the dialog");
+      ok(/abc/.test(after.val) && /abc/.test(after.shown), `the typed text was not kept: ${JSON.stringify(after)}`);
+      ok(!after.lift, "the dialog's lift was not cleared after it closed");
+      // the field gives the keyboard back without closing (a press on the dialog's text): the dialog glides back down
+      await p.touchscreen.tap(xy[0], xy[1]); await sleep(800);
+      const f2 = await p.evaluate(() => { const r = $("dText").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.touchscreen.tap(f2[0], f2[1]); await sleep(800);
+      const t2 = await p.evaluate(() => { const r = $("dlgTitle").getBoundingClientRect(); return [r.x + 4, r.y + r.height / 2]; });
+      await p.touchscreen.tap(t2[0], t2[1]); await sleep(900);
+      const back = await p.evaluate(() => $("dlgBox").getBoundingClientRect().top);
+      ok(Math.abs(back - rest) < 3, `the dialog did not glide back when its field lost the keyboard (${Math.round(back)} vs ${Math.round(rest)})`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
     },
   },
 ];

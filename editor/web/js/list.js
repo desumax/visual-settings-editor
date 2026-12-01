@@ -672,7 +672,10 @@ function controlFor(k) {
     if (p.widget === "NonInteractivePreference" && /_file$/.test(k)) { const fp = FILE_PICK[k] || FILE_PICK.image; return `<div class="ctl side"><label class="opt filepick" ${dis ? 'aria-disabled="true"' : ""}>${I(fp.icon)}${v ? "Change " + fp.word : "Choose " + fp.word}<input type="file" accept="${fp.accept}" data-file="${k}" ${dis} hidden></label>${v ? `<span class="val">${esc(v)}</span>` : ""}</div>`; }
     if (isColor(k)) return `<div class="ctl side"><button class="colpill" data-color="${k}" style="--c:${colCss(v)}" ${dis} aria-label="${esc(shownTitle(k))}: ${esc(v)}"></button><span class="val" data-val-of="${k}">${esc(v)}</span></div>`;
     if (isListBox(k)) return listBox(k, dis);
-    return `<div class="ctl"><input type="text" value="${esc(v)}" data-set="${k}" ${dis} aria-label="${esc(shownTitle(k))}"></div>`;
+    // a text value (API endpoint, Submitter name): a box that opens the value in one of the editor's dialogs, grown
+    // out of the box like every popup; the dialog rides up under the top bar while it has the keyboard (textDialog;
+    // Max, Dec 1)
+    return `<div class="ctl"><button class="selbtn txtbtn" data-txtbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(v ?? "")}"><span>${esc(v ?? "")}</span>${I("pencil")}</button></div>`;
   }
   return "";
 }
@@ -977,6 +980,21 @@ function choiceDialog(k) {
     list.querySelectorAll(".chopt").forEach(x => x.setAttribute("aria-selected", String(x === b))); tapFeel("tick");
     setTimeout(() => { closeDialog(); ensureMod(); const before = state[k]; setPref(k, coerce(k, b.dataset.chv)); afterChange(k, before); }, 140);
   };
+}
+// A text setting's dialog (Max, Dec 1: "API endpoint should open the animated pop up when the box is pressed. apply
+// to any other such instances"): Morphe's own text dialog in the editor's design, grown from the box. The field
+// takes the keyboard only from a press on it; then the dialog glides up under the top bar (dlgTyping, press.js).
+// OK (or Enter) keeps the text, Cancel, Back or a tap beside it leave the value as it was, Default puts Morphe's back.
+function textDialog(k) {
+  const d = defaults[k];
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><input class="dtext" id="dText" type="text" spellcheck="false" autocomplete="off" value="${esc(V(k) ?? "")}" aria-labelledby="dlgTitle">
+    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`);
+  const f = $("dText");
+  const keep = () => { const v = f.value; closeDialog(); if (sameVal(coerce(k, v), V(k))) return; ensureMod(); const before = state[k]; setPref(k, coerce(k, v)); afterChange(k, before); };
+  $("dtOk").onclick = keep;
+  f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); keep(); } };
+  $("dBack").onclick = closeDialog;
+  if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); tapFeel("tick"); };
 }
 // ---------- Colour settings (Max, Nov 29: "Translated text color" opened the phone's plain white colour box, and the
 // preview could not be followed while the colour changed). One picker for every colour setting, in the editor's
@@ -2175,7 +2193,28 @@ function toggleGlide(x, was, now, put) {
   put(now); void x.offsetWidth; const t = thumbBox(x); // read at once: the style object is live
   if (running) f.r = running;
   put(was); void x.offsetWidth; x.classList.remove("still"); void x.offsetWidth; put(now); // the labels' colour still eases
+  if (x.matches(".sw") && x.closest(".theme-glass")) { glassSwitchGlide(x, f, t); return; }
   glideRun(x, f.r, t.r, { bg: t.bg, fromBg: f.bg, rim: t.rim, paint: t.paint, radius: t.rad, z: x.matches(".sw") ? 1 : -1 });
+}
+// A glass switch's thumb travels as a lens (Max, Dec 1: the glass switch showed no effect): the thumb itself moves
+// (no glide copy), swells past the track as it goes, turns clear so the track shows through it, lifted and ringed
+// by a brighter rim, and settles back to its resting size. Transform, colour and rim only, on the thumb (::after).
+// A tap during the motion carries on from where the thumb is.
+const SW_SWELL = [1.55, 1.45], SW_GLIDE_MS = 520;
+function glassSwitchGlide(x, f, t) {
+  const cur = x._swAnim; let from = f.r.x - t.r.x;
+  if (cur && cur.playState === "running") { const m = new DOMMatrixReadOnly(getComputedStyle(x, "::after").transform); from = (x._swTo ?? t.r.x) + m.e - t.r.x; cur.cancel(); }
+  x._swTo = t.r.x;
+  if (GLIDE_REDUCED.matches || Math.abs(from) < 1) return;
+  const rest = getComputedStyle(x, "::after"), bg = rest.backgroundColor, rim = rest.boxShadow;
+  const lens = "rgba(255,255,255,.04)", ring = "inset 0 0 0 1.5px rgba(255,255,255,.95), inset 0 2px 2px rgba(255,255,255,1), inset 0 -3px 5px rgba(255,255,255,.55), 0 6px 16px rgba(0,0,0,.4)";
+  const a = x._swAnim = x.animate([
+    { transform: `translateX(${from.toFixed(1)}px) scale(1)`, backgroundColor: bg, boxShadow: rim },
+    { offset: .18, transform: `translateX(${(from * .8).toFixed(1)}px) scale(${SW_SWELL[0]}, ${SW_SWELL[1]})`, backgroundColor: lens, boxShadow: ring },
+    { offset: .62, transform: `translateX(${(from * .06).toFixed(1)}px) scale(${SW_SWELL[0]}, ${SW_SWELL[1]})`, backgroundColor: lens, boxShadow: ring },
+    { transform: "translateX(0px) scale(1)", backgroundColor: bg, boxShadow: rim },
+  ], { pseudoElement: "::after", duration: SW_GLIDE_MS, easing: "cubic-bezier(.3, .7, .25, 1)" });
+  a.onfinish = a.oncancel = () => { if (x._swAnim === a) x._swAnim = null; };
 }
 // The Original/Morphe toggle in the top bar
 function modeButtons(was, now) {
@@ -2905,13 +2944,14 @@ $("dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDialog
 export { renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut, paintPicker, markTab, customOrder,
   setCustomOrder, applyOrder, pickSuppress, setPicker, stageHold, setStageHold, renderCount, stageStale, setStageStale,
   renderStage, hugWidth, sameVal, listNumeric, listJSON, listItems, lchPeek, setLchPeek, inlineSwOf, listChoose,
-  listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog, colCss, colorPop,
-  runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed,
-  renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, glideStop, toggleGlide,
-  modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching, setQuery, setSearch, openResult,
-  renderInspector, renderAll, commit, pendingRestart, setCardTap, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog,
-  closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody,
-  confirmedKeys, confirmChange, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil, barStays };
+  listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog, textDialog,
+  colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar,
+  collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, glideStop,
+  toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching, setQuery, setSearch,
+  openResult, renderInspector, renderAll, commit, pendingRestart, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar,
+  setDlgOnClose, openDialog, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, seg3, seg3Snap,
+  placeSeg3, dialogBody, confirmedKeys, confirmChange, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil,
+  barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   listSeen: () => listSeen, listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey,
   lockedCard: () => lockedCard, paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar,
@@ -2948,62 +2988,63 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   unmetClauses: () => unmetClauses, clauseText: () => clauseText, blockerOf: () => blockerOf,
   availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
   ACTION_ROWS: () => ACTION_ROWS, IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText,
-  importText: () => importText, SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, isColor: () => isColor,
-  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
-  importExportDialog: () => importExportDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
-  linkFor: () => linkFor, deepKidPill: () => deepKidPill, peeking: () => peeking, kidLock: () => kidLock,
-  COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord, dropWord: () => dropWord,
-  withWord: () => withWord, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle,
-  FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, boxable: () => boxable,
-  gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK,
-  FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS, packCols: () => packCols,
-  fitLines: () => fitLines, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
-  resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML,
-  rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins,
-  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, overOf: () => overOf, shareCards: () => shareCards,
-  ttlHTML: () => ttlHTML, posCache: () => posCache, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions,
-  byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO,
-  keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents,
-  swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
-  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
-  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
-  renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked,
-  optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
-  GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
-  GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp, GLIDE_MOTION: () => GLIDE_MOTION,
-  rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow,
-  GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG,
-  fillPaint: () => fillPaint, settledPaint: () => settledPaint, glideStop: () => glideStop, settled: () => settled,
-  settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep,
-  inkRun: () => inkRun, inkClear: () => inkClear, glideRun: () => glideRun, thumbBox: () => thumbBox,
-  toggleGlide: () => toggleGlide, modeButtons: () => modeButtons, pickSnap: () => pickSnap, pickGlide: () => pickGlide,
-  optFrom: () => optFrom, optSnap: () => optSnap, optGlide: () => optGlide, OPT_PAD: () => OPT_PAD,
-  LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked, HEADS: () => HEADS, isOut: () => isOut,
-  headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
-  syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
-  ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
-  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, carryUnlocks: () => carryUnlocks, LOCK_SVG: () => LOCK_SVG,
-  LOCK_COVER: () => LOCK_COVER, withLock: () => withLock, lockHost: () => lockHost, lockOpening: () => lockOpening,
-  lockClosed: () => lockClosed, stripUnlock: () => stripUnlock, searching: () => searching, query: () => query,
-  setQuery: () => setQuery, searchFromMenu: () => searchFromMenu, setSearch: () => setSearch,
-  SEARCH_LITTLE: () => SEARCH_LITTLE, SEARCH_SAME: () => SEARCH_SAME, searchStem: () => searchStem,
-  searchStems: () => searchStems, searchTerms: () => searchTerms, renderSearch: () => renderSearch,
-  openResult: () => openResult, resSection: () => resSection, renderInspector: () => renderInspector,
-  selectPre: () => selectPre, renderAll: () => renderAll, commit: () => commit, pendingRestart: () => pendingRestart,
-  cardTap: () => cardTap, cardOrigin: () => cardOrigin, cardAnim: () => cardAnim, setCardTap: () => setCardTap,
-  DLG_OPEN_MS: () => DLG_OPEN_MS, DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar, cardRect: () => cardRect,
-  cardFrames: () => cardFrames, cardStop: () => cardStop, cardPlay: () => cardPlay, dlgOnClose: () => dlgOnClose,
-  setDlgOnClose: () => setDlgOnClose, dlgLeft: () => dlgLeft, openDialog: () => openDialog,
-  closeDialog: () => closeDialog, popFrom: () => popFrom, pendingList: () => pendingList, nSettings: () => nSettings,
-  leaveHost: () => leaveHost, webLeave: () => webLeave, savedPending: () => savedPending,
-  resetConfirm: () => resetConfirm, restartDialog: () => restartDialog, pendingDialog: () => pendingDialog,
-  DESIGN_SAMPLE: () => DESIGN_SAMPLE, LIST_DESIGNS: () => LIST_DESIGNS, designPreview: () => designPreview,
-  designPopup: () => designPopup, seg3: () => seg3, seg3From: () => seg3From, seg3Snap: () => seg3Snap,
-  placeSeg3: () => placeSeg3, storeBaseline: () => storeBaseline, dialogBody: () => dialogBody,
-  confirmedKeys: () => confirmedKeys, confirmChange: () => confirmChange, borrowed: () => borrowed,
-  borrowPopup: () => borrowPopup, changedKeys: () => changedKeys, screenChanges: () => screenChanges,
-  allChanges: () => allChanges, doReset: () => doReset, progScrollUntil: () => progScrollUntil,
-  setProgScrollUntil: () => setProgScrollUntil, barStays: () => barStays },
+  importText: () => importText, SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog,
+  textDialog: () => textDialog, isColor: () => isColor, colCss: () => colCss, hsv2rgb: () => hsv2rgb,
+  rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop, importExportDialog: () => importExportDialog,
+  actionFor: () => actionFor, runActionRow: () => runActionRow, linkFor: () => linkFor, deepKidPill: () => deepKidPill,
+  peeking: () => peeking, kidLock: () => kidLock, COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord,
+  compactWord: () => compactWord, dropWord: () => dropWord, withWord: () => withWord, AREAS: () => AREAS,
+  AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX,
+  AREA_OVER: () => AREA_OVER, boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast,
+  areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows,
+  PACK_COLS: () => PACK_COLS, packCols: () => packCols, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE,
+  mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle,
+  soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled,
+  OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
+  overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache,
+  LAYOUT: () => LAYOUT, stagePositions: () => stagePositions, byPosition: () => byPosition, RELATED: () => RELATED,
+  relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether, condOf: () => condOf,
+  alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis,
+  pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids,
+  peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen, lastDis: () => lastDis,
+  setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed, renderList: () => renderList,
+  unlockMorph: () => unlockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked, optCtx: () => optCtx,
+  pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES,
+  glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED,
+  gSpring: () => gSpring, gLerp: () => gLerp, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
+  gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF,
+  GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint,
+  settledPaint: () => settledPaint, glideStop: () => glideStop, settled: () => settled, settledBg: () => settledBg,
+  settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun,
+  inkClear: () => inkClear, glideRun: () => glideRun, thumbBox: () => thumbBox, toggleGlide: () => toggleGlide,
+  SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide,
+  modeButtons: () => modeButtons, pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom,
+  optSnap: () => optSnap, optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME,
+  hideLocked: () => hideLocked, HEADS: () => HEADS, isOut: () => isOut, headId: () => headId,
+  shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads, syncGroups: () => syncGroups,
+  foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking,
+  ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
+  carryUnlocks: () => carryUnlocks, LOCK_SVG: () => LOCK_SVG, LOCK_COVER: () => LOCK_COVER, withLock: () => withLock,
+  lockHost: () => lockHost, lockOpening: () => lockOpening, lockClosed: () => lockClosed,
+  stripUnlock: () => stripUnlock, searching: () => searching, query: () => query, setQuery: () => setQuery,
+  searchFromMenu: () => searchFromMenu, setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE,
+  SEARCH_SAME: () => SEARCH_SAME, searchStem: () => searchStem, searchStems: () => searchStems,
+  searchTerms: () => searchTerms, renderSearch: () => renderSearch, openResult: () => openResult,
+  resSection: () => resSection, renderInspector: () => renderInspector, selectPre: () => selectPre,
+  renderAll: () => renderAll, commit: () => commit, pendingRestart: () => pendingRestart, cardTap: () => cardTap,
+  cardOrigin: () => cardOrigin, cardAnim: () => cardAnim, setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS,
+  DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar, cardRect: () => cardRect, cardFrames: () => cardFrames,
+  cardStop: () => cardStop, cardPlay: () => cardPlay, dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose,
+  dlgLeft: () => dlgLeft, openDialog: () => openDialog, closeDialog: () => closeDialog, popFrom: () => popFrom,
+  pendingList: () => pendingList, nSettings: () => nSettings, leaveHost: () => leaveHost, webLeave: () => webLeave,
+  savedPending: () => savedPending, resetConfirm: () => resetConfirm, restartDialog: () => restartDialog,
+  pendingDialog: () => pendingDialog, DESIGN_SAMPLE: () => DESIGN_SAMPLE, LIST_DESIGNS: () => LIST_DESIGNS,
+  designPreview: () => designPreview, designPopup: () => designPopup, seg3: () => seg3, seg3From: () => seg3From,
+  seg3Snap: () => seg3Snap, placeSeg3: () => placeSeg3, storeBaseline: () => storeBaseline,
+  dialogBody: () => dialogBody, confirmedKeys: () => confirmedKeys, confirmChange: () => confirmChange,
+  borrowed: () => borrowed, borrowPopup: () => borrowPopup, changedKeys: () => changedKeys,
+  screenChanges: () => screenChanges, allChanges: () => allChanges, doReset: () => doReset,
+  progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil, barStays: () => barStays },
   { fitLinesRaf: v => (fitLinesRaf = v), listQuiet: v => (listQuiet = v), paintList: v => (paintList = v),
   renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v), pickLater: v => (pickLater = v),
   pickLeaving: v => (pickLeaving = v), setPickLeaving: v => (setPickLeaving = v), menuChosen: v => (menuChosen = v),
@@ -3030,43 +3071,44 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   shortNeed: v => (shortNeed = v), needText: v => (needText = v), splitAnd: v => (splitAnd = v),
   unmetClauses: v => (unmetClauses = v), clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v),
   exportText: v => (exportText = v), importText: v => (importText = v), choiceDialog: v => (choiceDialog = v),
-  rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v), importExportDialog: v => (importExportDialog = v),
-  actionFor: v => (actionFor = v), runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v),
-  deepKidPill: v => (deepKidPill = v), compactWord: v => (compactWord = v), areaTitle: v => (areaTitle = v),
-  FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v), AREA_OVER: v => (AREA_OVER = v),
-  gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v), packCols: v => (packCols = v),
-  fitLines: v => (fitLines = v), mqLast: v => (mqLast = v), slideLine: v => (slideLine = v),
-  resumeSlide: v => (resumeSlide = v), rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v),
-  subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v),
-  ttlHTML: v => (ttlHTML = v), posCache: v => (posCache = v), stagePositions: v => (stagePositions = v),
-  byPosition: v => (byPosition = v), relate: v => (relate = v), keepTogether: v => (keepTogether = v),
-  placeDependents: v => (placeDependents = v), lastVis: v => (lastVis = v), peekKid: v => (peekKid = v),
-  peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v), lastDis: v => (lastDis = v),
-  setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v), renderList: v => (renderList = v),
-  unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v),
-  optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
-  fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
-  gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
-  glideNow: v => (glideNow = v), fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v),
-  glideStop: v => (glideStop = v), settled: v => (settled = v), settledBg: v => (settledBg = v),
-  settledRim: v => (settledRim = v), inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v),
-  inkClear: v => (inkClear = v), glideRun: v => (glideRun = v), thumbBox: v => (thumbBox = v),
-  toggleGlide: v => (toggleGlide = v), modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v),
-  pickGlide: v => (pickGlide = v), optFrom: v => (optFrom = v), optSnap: v => (optSnap = v),
-  optGlide: v => (optGlide = v), hideLocked: v => (hideLocked = v), headBody: v => (headBody = v),
-  syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v),
-  ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v),
-  unlockPlan: v => (unlockPlan = v), carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v),
-  searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
-  searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v),
-  renderSearch: v => (renderSearch = v), openResult: v => (openResult = v), renderInspector: v => (renderInspector = v),
-  selectPre: v => (selectPre = v), renderAll: v => (renderAll = v), commit: v => (commit = v),
-  cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v),
-  setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v),
-  cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v),
-  setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v),
-  closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v), webLeave: v => (webLeave = v),
-  savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
+  textDialog: v => (textDialog = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
+  importExportDialog: v => (importExportDialog = v), actionFor: v => (actionFor = v),
+  runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v), deepKidPill: v => (deepKidPill = v),
+  compactWord: v => (compactWord = v), areaTitle: v => (areaTitle = v), FAMILY: v => (FAMILY = v),
+  AREA_BOX: v => (AREA_BOX = v), AREA_OVER: v => (AREA_OVER = v), gatherAreas: v => (gatherAreas = v),
+  areaCard: v => (areaCard = v), packCols: v => (packCols = v), fitLines: v => (fitLines = v),
+  mqLast: v => (mqLast = v), slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v),
+  rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v),
+  subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
+  posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),
+  relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),
+  lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
+  lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
+  renderList: v => (renderList = v), unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v),
+  syncLocked: v => (syncLocked = v), optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v),
+  fitPills: v => (fitPills = v), fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v),
+  setGlideStyle: v => (setGlideStyle = v), gSpring: v => (gSpring = v), rimParts: v => (rimParts = v),
+  gooFilter: v => (gooFilter = v), gRect: v => (gRect = v), glideNow: v => (glideNow = v),
+  fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v), glideStop: v => (glideStop = v),
+  settled: v => (settled = v), settledBg: v => (settledBg = v), settledRim: v => (settledRim = v),
+  inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v), inkClear: v => (inkClear = v), glideRun: v => (glideRun = v),
+  thumbBox: v => (thumbBox = v), toggleGlide: v => (toggleGlide = v), glassSwitchGlide: v => (glassSwitchGlide = v),
+  modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v),
+  optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
+  hideLocked: v => (hideLocked = v), headBody: v => (headBody = v), syncHeads: v => (syncHeads = v),
+  foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v),
+  unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v),
+  carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v), searching: v => (searching = v),
+  query: v => (query = v), setQuery: v => (setQuery = v), searchFromMenu: v => (searchFromMenu = v),
+  setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v), renderSearch: v => (renderSearch = v),
+  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
+  renderAll: v => (renderAll = v), commit: v => (commit = v), cardTap: v => (cardTap = v),
+  cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v),
+  cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v),
+  cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v),
+  dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v), closeDialog: v => (closeDialog = v),
+  popFrom: v => (popFrom = v), webLeave: v => (webLeave = v), savedPending: v => (savedPending = v),
+  resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
   pendingDialog: v => (pendingDialog = v), designPreview: v => (designPreview = v), designPopup: v => (designPopup = v),
   seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v),
   storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v),

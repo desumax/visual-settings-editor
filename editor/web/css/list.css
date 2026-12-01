@@ -109,6 +109,8 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .selbtn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .selbtn svg { width: 18px; height: 18px; fill: currentColor; flex: none; opacity: .8; }
 .selbtn:disabled { opacity: .5; cursor: default; }
+/* a text setting's box (textDialog): the same box, a pencil instead of the arrow */
+.txtbtn svg { width: 16px; height: 16px; }
 .chlist { max-height: min(52vh, 420px); overflow-y: auto; margin: 4px -8px 12px; overscroll-behavior: contain; }
 .chopt { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 14px; background: transparent; color: var(--m-on); font: inherit; font-size: calc(15px * var(--tx, 1)); text-align: left; cursor: pointer; }
 .chopt .rad { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--m-on-var); box-sizing: border-box; position: relative; transition: border-color .15s; }
@@ -338,6 +340,12 @@ html:not(.touchwait) .dbtn:active { transform: scale(.98); }
 .tut .wait { font-size: calc(12px * var(--tx, 1)); color: var(--m-outline); height: 16px; }
 
 /* Import / Export, as Morphe's dialog (list.js importExportDialog) */
+/* a text setting's dialog field (textDialog), drawn like Import / Export's text */
+.dlg input.dtext { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
+.dlg input.dtext:focus { outline-color: var(--m-primary); }
+/* a dialog's text field has the keyboard: the dialog rides up under the top bar and back (press.js dlgTypeLift) */
+.dlg { translate: 0 var(--dlg-type-y, 0px); }
+.dlg.dtyping { transition: translate var(--spring-dur) var(--spring), opacity calc(var(--dur) / 1.5) var(--ease); }
 .dlg textarea.iex { display: block; width: 100%; box-sizing: border-box; min-height: 180px; max-height: 46vh; margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: calc(12px * var(--tx, 1))/1.45 "Roboto Mono", ui-monospace, monospace; resize: vertical; white-space: pre; overflow: auto; }
 .dlg .iexrow { display: flex; gap: 8px; margin: 10px 0 2px; } .dlg .iexrow .dbtn { flex: 1 1 0; }
 

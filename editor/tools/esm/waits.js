@@ -23,6 +23,8 @@ const LISTED = [
   ["web/js/stories/kit.js", "setTimeout(() => { throw e", "task", "a step's error is thrown outside, so the other steps run"],
   ["web/js/press.js", "setTimeout(show, lead)", "pause", "the press look waits a moment, so a scroll is not a press"],
   ["web/js/press.js", "go = () => setTimeout(() => { if (typing === t) typingDrop(); }, 0)", "task", "a lifted text box drops after the click of its own + button has run"],
+  ["web/js/press.js", "const go = () => setTimeout(() => { // (after the click)", "task", "a dialog's lifted text field decides after the click of the press that took its keyboard"],
+  ["web/js/press.js", "setTimeout(() => { if (dlgTyping === f) dlgTypeDrop(true); }, DLG_CLOSE_MS + 40)", "motion", "a closed dialog clears its lift once it has shrunk back into its box"],
   ["web/js/press.js", "{ once: true, capture: true }); setTimeout(go, 700)", "net", "a press on the + button whose click never comes still drops the lifted box"],
   ["web/js/press.js", "press.peek = setTimeout(", "pause", "a hold on the preview selects its row after a moment"],
   ["web/js/press.js", "scrollRowIntoView(k, true), o ? 300 : 0)", "pause", "after the list has opened the row's group"],

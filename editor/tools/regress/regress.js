@@ -4091,6 +4091,24 @@ const CHECKS = [
     },
   },
   {
+    name: "a-setting-spawns-under-the-setting-that-unlocks-it",
+    report: "Dec 1 (Max, 0.1.23): DeepL API key should spawn under Translation provider, the setting it depends on (it sat under Translate live chat)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_live_chat_translate_provider"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        setPref("morphe_live_chat_translate", true); setPref("morphe_live_chat_translate_provider", "DEEPL"); renderList(); await wait(700);
+        const rows = [...document.querySelectorAll("#list [data-row]")].map(x => x.dataset.row);
+        return { up: DIRECT_PARENT.morphe_live_chat_translate_deepl_api_key, after: rows[rows.indexOf("morphe_live_chat_translate_deepl_api_key") - 1] };
+      });
+      ok(r.up === "morphe_live_chat_translate_provider", `DeepL API key hangs under ${r.up}, not Translation provider`);
+      ok(r.after === "morphe_live_chat_translate_provider", `DeepL API key is drawn after ${r.after}, not right under Translation provider`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "top-bar-parts-take-turns-on-back",
     report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
     async run() {

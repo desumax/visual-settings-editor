@@ -85,9 +85,13 @@ function buildKids() {
       // and of a chain, the deepest: the one that needs the most of the others (Display area in portrait needs
       // Niconico comments, Show in portrait and Separate settings for portrait: it belongs under the last, which
       // needs both others; picking the first match put it under Show in portrait, above its real parent, Max, Nov 24)
-      const needs = x => ps.filter(y => y !== x && (PREF[x]?.parents || []).some(z => z.key === y)).length;
-      const near = ps.reduce((b, x) => needs(x) > (b ? needs(b) : 0) ? x : b, null) || ps[0];
-      const par = MANUAL_PARENT[k] && set.has(MANUAL_PARENT[k].key) ? MANUAL_PARENT[k].key : near || (shared ? null : avKeys[0]);
+      // The same goes for a rule that needs several settings at once: DeepL API key needs Translate live chat
+      // AND Translation provider set to DeepL, and belongs under the provider, which itself needs the switch
+      // (it spawned under the switch, far from the menu that unlocks it, Max, Dec 1)
+      const upOf = x => new Set([...(PREF[x]?.parents || []).map(z => z.key), ...(PREF[x] ? avOf(x)[1] : [])]);
+      const deepest = list => { const needs = x => list.filter(y => y !== x && upOf(x).has(y)).length; return list.reduce((b, x) => needs(x) > (b ? needs(b) : 0) ? x : b, null) || list[0]; };
+      const near = ps.length ? deepest(ps) : null;
+      const par = MANUAL_PARENT[k] && set.has(MANUAL_PARENT[k].key) ? MANUAL_PARENT[k].key : near || (shared ? null : deepest(avKeys));
       if (par && !NO_NEST.has(k)) PARENT_OF[k] = par;
     }
   }

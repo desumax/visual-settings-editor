@@ -4019,6 +4019,33 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "switches-design-has-a-glass-look",
+    report: "Dec 1 (Max, 0.1.23): the Switches settings design doesn't have a glass version (Morphe's switch, with its cross and tick icons, sat on the clear glass track)",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) {
+        const { p, ctx, errors } = await open(page);
+        await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: "toggles" })); });
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => { setPicker(false); goToSetting("morphe_mute_video_button"); }); await sleep(900);
+        // one switch on and one off, then each thumb's look
+        const r = await p.evaluate(async () => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          const sws = () => [...document.querySelectorAll("#list .sw")];
+          const off = sws().find(x => x.getAttribute("aria-checked") === "false"); if (off) off.click(); await wait(900);
+          return sws().map(x => { const a = getComputedStyle(x, "::after"); return { on: x.getAttribute("aria-checked"), img: a.backgroundImage, w: parseFloat(a.width), h: parseFloat(a.height), rim: a.boxShadow }; });
+        });
+        ok(r.length > 2, `${page}: setup: no switches drawn in the Switches design (${r.length})`);
+        ok(r.some(x => x.on === "true") && r.some(x => x.on === "false"), `${page}: setup: no switch on and off`);
+        for (const x of r) {
+          ok(!/svg/.test(x.img), `${page}: a glass switch (${x.on === "true" ? "on" : "off"}) still shows Morphe's icon`);
+          ok(/gradient/.test(x.img) && x.w > x.h && /inset/.test(x.rim), `${page}: a switch (${x.on === "true" ? "on" : "off"}) has no glass thumb: ${JSON.stringify(x)}`);
+        }
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
 ];
 
 (async () => {

@@ -137,7 +137,12 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .ctl .opt[aria-pressed="true"]:is(.def, .offw) { background-color: var(--g-def); }
 .theme-glass .tab7[aria-selected="true"], .theme-glass .tut .ttabs span.on { background-color: var(--g-white); color: #111; }
 .theme-glass .dbtn.primary { background-color: var(--g-blue); color: #fff; }
-.theme-glass .sw::after { box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(.4 * var(--g-k))), 0 2px 6px rgba(0,0,0,.3); }
+/* the Switches settings design in Glass (Max, Dec 1: it had no glass version, only Morphe's switch with its
+   icons on a clear track): a clear glass pill thumb lit like the slider knob, no icons, faint when off and
+   bright on the green track when on. Same box as Morphe's switch, so rows keep their size and the glide
+   (thumbBox reads the ::after) carries the glass paint */
+.theme-glass .sw::after { left: 3px; top: 4px; width: 26px; height: 20px; border-radius: 10px; background: var(--g-knob-paint-top), rgba(255,255,255,.2); box-shadow: var(--g-thumb-edge); }
+.theme-glass .sw[aria-checked="true"]::after { left: 19px; top: 4px; width: 26px; height: 20px; background: var(--g-knob-paint-top), rgba(255,255,255,.62); }
 .theme-glass .row.sel .kind { background-color: rgba(150,195,255,.3); }
 .theme-glass .ctl.optgrid.gliding > .opt[aria-pressed="true"] { background-color: var(--g-ctl); box-shadow: var(--g-ctl-edge); }
 

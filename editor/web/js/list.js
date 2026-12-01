@@ -144,11 +144,11 @@ function paintPicker() {
 // line under the cards cost them room; web and app alike). press.js askOrderReset; greyed out until the
 // screens have been moved.
 { const b = document.createElement("button"); b.id = "barOrd"; b.className = "ordreset barord"; b.dataset.orderReset = ""; b.title = "Hold a screen to move it. This restores Morphe's order.";
-  b.innerHTML = `${I("reset")}Reset order`; b.onclick = () => askOrderReset(); $("btnSearch").before(b); }
+  b.innerHTML = `${I("reset")}<span class="ofl">Reset order</span>`; b.onclick = () => askOrderReset(); $("btnSearch").before(b); }
 // Disable redesign sits in the top bar while the menu is open, right of the back arrow, on one line (Max, Nov 30:
 // it took a corner of the menu's last row); press.js [data-editor-off] asks first
 { const b = document.createElement("button"); b.id = "barOff"; b.className = "offnew baroff"; b.dataset.editorOff = "";
-  b.innerHTML = `${I("power")}<span class="ofl">Disable redesign</span>`; $("btnBack").after(b); }
+  b.innerHTML = `${I("power")}<span class="ofl">Disable</span>`; $("btnBack").after(b); }
 // An icon's drawing rarely fills its 24 px box evenly (a gear sits a little low, a play triangle to one
 // side), so an icon centred by its box looks off centre in a round pill: each one is moved so the
 // drawing itself is centred (Max, Nov 24: "slightly offset downwards"). For any .pi icon, whatever the set.

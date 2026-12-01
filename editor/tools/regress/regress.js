@@ -1072,7 +1072,7 @@ const CHECKS = [
           out.ptWant = document.documentElement.classList.contains("inapp") ? 17.4 : 16.8;
           return out;
         });
-        ok(r.offNext && r.offText === "Disable redesign" && r.offLines === 1 && !r.offInMenu, `${page}: Disable redesign isn't one line right of the back arrow (${JSON.stringify([r.offNext, r.offText, r.offLines, r.offInMenu])})`);
+        ok(r.offNext && r.offText === "Disable" && r.offLines === 1 && !r.offInMenu, `${page}: Disable isn't one line right of the back arrow (${JSON.stringify([r.offNext, r.offText, r.offLines, r.offInMenu])})`);
         ok(r.barFits, `${page}: the menu's top bar runs past the phone`);
         ok(JSON.stringify(r.rows) === JSON.stringify(["UI design", "Settings design", "Group screens into tabs"]), `${page}: rows ${r.rows}`);
         ok(!r.togDesc && r.togLt7, `${page}: Group screens into tabs has a description or not the Off/On toggle`);
@@ -4307,6 +4307,26 @@ const CHECKS = [
       ok(r.marked.length > 0 && r.marked.every(m => m.cover > .85 && m.own === "dashed"), `Fullscreen ads: the red outline is not round the whole ad: ${JSON.stringify(r.marked)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
+    },
+  },
+  {
+    name: "menu-bar-keeps-search-on-screen-with-large-text",
+    report: "Dec 1 (Max, phone): on the main menu the search button was pushed off the screen to the right (Reset order and Disable redesign too wide with the phone's text); Disable redesign is now just Disable",
+    async run() {
+      for (const page of ["app/index.html", "index.html"]) {
+        const { p, ctx, errors } = await open(page, { viewport: { width: 360, height: 780 } });
+        const r = await p.evaluate(async () => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          setPicker(true); await wait(800);
+          document.documentElement.style.setProperty("--tx", "1.5"); await wait(300); // the phone's larger text
+          const s = document.getElementById("btnSearch").getBoundingClientRect(), bar = document.querySelector(".appbar").getBoundingClientRect();
+          return { right: Math.round(s.right), w: Math.round(s.width), edge: Math.round(Math.min(innerWidth, bar.right)), off: document.querySelector("#barOff .ofl")?.textContent };
+        });
+        ok(r.off === "Disable", `${page}: the menu bar's button reads "${r.off}"`);
+        ok(r.right <= r.edge && r.w >= 36, `${page}: search is pushed off the bar with large text (right ${r.right} of ${r.edge}, ${r.w}px wide)`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
     },
   },
   {

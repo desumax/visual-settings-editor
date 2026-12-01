@@ -38,7 +38,7 @@ try:
         sha += "+"
 except (OSError, subprocess.CalledProcessError):
     sha = ""
-text = label + (" · " + sha if sha else "")
+text = label + (" &middot; " + sha if sha else "")  # (an entity: the page may be read without a charset)
 TAG = ('<div id="previewVersion" aria-label="Preview version" style="position:fixed;top:calc(6px + '
        'env(safe-area-inset-top,0px));right:8px;z-index:2147483647;pointer-events:none;padding:2px 8px;'
        'border-radius:999px;background:rgba(40,40,40,.72);color:#e8e8e8;font:500 11px/16px Roboto,'

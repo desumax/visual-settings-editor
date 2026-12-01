@@ -4070,6 +4070,27 @@ const CHECKS = [
     },
   },
   {
+    name: "card-side-gaps-and-sub-setting-indent-halved",
+    report: "Dec 1 (Max, 0.1.23): for all list settings, reduce the left and right settings pill borders by half; sub-settings' shift to the right from the parent setting reduced by half",
+    async run() {
+      for (const theme of ["glass", "m3"]) {
+        const { p, ctx, errors } = await open("app/index.html");
+        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, design: "clean" })); }, theme);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => { setPicker(false); goToSetting("morphe_aislist_submit_username"); }); await sleep(900);
+        const r = await p.evaluate(() => {
+          const g = document.querySelector("#list .group"), kid = document.querySelector('.kids [data-row="morphe_aislist_submit_username"]') || document.querySelector(".kids .row");
+          const lr = document.getElementById("list").getBoundingClientRect(), gr = g.getBoundingClientRect();
+          return { left: gr.left - lr.left, right: lr.right - gr.right, pad: kid ? parseFloat(getComputedStyle(kid).paddingLeft) : null };
+        });
+        ok(r.left <= 7 && r.right <= 7, `${theme}: cards still sit ${r.left}/${r.right}px from the list's sides (want about half of 10-12)`);
+        ok(r.pad !== null && r.pad <= 26, `${theme}: a sub-setting is still indented ${r.pad}px (was 34, want half the shift)`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "top-bar-parts-take-turns-on-back",
     report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
     async run() {

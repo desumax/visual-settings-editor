@@ -104,20 +104,20 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .kids { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 280ms var(--ease); }
 .kids.open { grid-template-rows: 1fr; }
 .kids > .kin { overflow: hidden; min-height: 0; }
-.kids .row { padding-left: 34px; border-top: 1px solid rgba(67,71,78,.35); }
-.kids .row::after { content: ""; position: absolute; left: 20px; top: 0; bottom: 0; width: 2px; background: rgba(164,201,255,.18); }
+.kids .row { padding-left: 25px; border-top: 1px solid rgba(67,71,78,.35); }
+.kids .row::after { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: rgba(164,201,255,.18); }
 .kids .row .ttl { font-size: calc(14px * var(--tx, 1)); }
 .kids .row.peek { display: flex; }
 .kids .row.hide { display: none; }
-.kids .row.deep, .theme-yt .kids .row.deep { padding-left: 54px; }
-.kids .row.deep::after { left: 40px; }
+.kids .row.deep, .theme-yt .kids .row.deep { padding-left: 35px; } /* sub-settings shift right half as far as before (Max, Dec 1) */
+.kids .row.deep::after { left: 26px; }
 /* a family of plain switches two to a line, title then toggle (compactWord / familyCard in list.js; Max, Nov 25):
    each cell is a row of its own, so selecting, holding and the switches work as on any row. Every cell keeps
    12px before its title, so the selection line never touches the text (Max: it clipped the left column). */
 :is(.kids, .shared) > .kin.duo2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); position: relative; }
-.kids > .kin.duo2 { padding-left: 22px; }
+.kids > .kin.duo2 { padding-left: 15px; }
 .shared > .kin.duo2 { padding: 0 0 4px 2px; }
-.kids > .kin.duo2::before { content: ""; position: absolute; left: 20px; top: 0; bottom: 0; width: 2px; background: rgba(164,201,255,.18); }
+.kids > .kin.duo2::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: rgba(164,201,255,.18); }
 .theme-yt .kids > .kin.duo2::before { background: #303030; }
 :is(.kids, .shared) > .kin.duo2 > .row { padding: 8px 4px 8px 8px; min-height: 50px; gap: 6px; }
 .shared > .kin.duo2 > .row { border-top: 0; }

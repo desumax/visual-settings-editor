@@ -100,7 +100,7 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .snack code { color: #b9c0d0; }
 
 /* role: card */
-.theme-glass .group { background: none; margin: 0 10px 2px; overflow: visible; }
+.theme-glass .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards (Max, Dec 1) */
 .theme-glass .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--g-card); border-radius: 22px; margin-bottom: 2px; overflow: hidden; } /* close together, only a hair apart (Max, Nov 23 evening) */
 .theme-glass .group > .row { box-shadow: var(--g-card-edge); }
 .theme-glass .group > :is(.unit, .zgrid, .shared) { position: relative; isolation: isolate; } /* isolate: the rim stays under the sticky preview and the menus */

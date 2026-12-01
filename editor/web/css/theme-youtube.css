@@ -27,7 +27,7 @@
 .theme-yt .row + .row, .theme-yt .unit + .row, .theme-yt .unit + .unit > .row:first-child, .theme-yt .row + .unit > .row:first-child { border-top: 1px solid rgba(255,255,255,.09); }
 .theme-yt .shared + .row, .theme-yt .row + .shared, .theme-yt .unit + .shared, .theme-yt .shared + .shared, .theme-yt .shared + .unit > .row:first-child { border-top: 1px solid rgba(255,255,255,.09); }
 .theme-yt .kids .row { border-top: 0; }
-.theme-yt .kids .row { padding-left: 34px; }
+.theme-yt .kids .row { padding-left: 25px; }
 .theme-yt .row .ttl { font-size: calc(16px * var(--tx, 1)); font-weight: 400; }
 .theme-yt .row .sum { font-size: calc(13.5px * var(--tx, 1)); }
 .theme-yt .row.sel { background: rgba(255,255,255,.08); }

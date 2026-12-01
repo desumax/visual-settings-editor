@@ -1,3 +1,37 @@
+## [0.1.24](https://github.com/desumax/visual-settings-editor/compare/v0.1.23...v0.1.24) (2026-12-01)
+
+### ✨ New Features
+
+* channel whitelists take a pasted channel link or ID, and Fullscreen ads is outlined as a whole ad that fades away ([04a56a6](https://github.com/desumax/visual-settings-editor/commit/04a56a616097dac99224512aedadba9ac2eca5fd))
+* DeArrow's Time adjustment step has a story: the fine buttons move the picked frame by the step ([d80938b](https://github.com/desumax/visual-settings-editor/commit/d80938b5aae2f803acc14e377b20f6ebf8e0d9a9))
+* info rows such as Guidelines and Still video captures are plain notes between the cards, not setting cards ([ed9cc2c](https://github.com/desumax/visual-settings-editor/commit/ed9cc2c13df5f6683852426862cfb11d70a78d56))
+* Keyword filter works as on the phone and is animated: Keywords to hide unlocks with any keyword switch, Match whole words gets a toggle and a readable description, each switch has its story ([ded926b](https://github.com/desumax/visual-settings-editor/commit/ded926b1d1ba90d0a400eb81bd59dbc077b5faa9))
+* text settings such as API endpoint open their value in a popup grown from the box, and a dialog with a text field rides up under the top bar while typing ([671617a](https://github.com/desumax/visual-settings-editor/commit/671617af2e724f4cbc0a70b1d633d77769e1dd42))
+* the redesign follows YouTube's light or dark theme in every design, with its theme and accent colours ([c709721](https://github.com/desumax/visual-settings-editor/commit/c709721fc87d5234fba80f201e1d75fe15855951))
+* typing in a text box lifts its card above the keyboard, and Enter puts the keyboard away ([6c1e310](https://github.com/desumax/visual-settings-editor/commit/6c1e310628d2bd8ee0c75e7d13503edb812c72e0))
+
+### 🐛 Bug Fixes
+
+* a popup opened from a wide dropdown pill grows out of the pill instead of rising from the bottom ([0861518](https://github.com/desumax/visual-settings-editor/commit/0861518fc5b02dd9c370b5c5ab9d464de0534eda))
+* a setting that needs several others shows under the one that unlocks it last (DeepL API key under Translation provider) ([8241462](https://github.com/desumax/visual-settings-editor/commit/8241462183cdc3768cb0684a2205cb424aa3e513))
+* every home screen preview uses the one home screen drawn for Autoplay in background (Background play, Startup animation) ([0e5fe22](https://github.com/desumax/visual-settings-editor/commit/0e5fe22aa12ab2cfa3c5480f956559639dcef0df))
+* glass switches show a clear lens thumb that swells as it travels and settles back ([90d78e0](https://github.com/desumax/visual-settings-editor/commit/90d78e01f60a91ea9e945b708ef047a811037d0b))
+* in Glass, a setting unlocks behind a glass cover instead of a grey one ([df36f36](https://github.com/desumax/visual-settings-editor/commit/df36f361e17da66f1a70bb8f0cbd4bf89d96d1b8))
+* leaving a card, the top bar's old and new buttons take turns instead of fading over each other ([6e25a2f](https://github.com/desumax/visual-settings-editor/commit/6e25a2f88203901ae7b1058f480c1012814f5937))
+* main menu cards open smoothly, still growing out of the card's own outline ([40eadc5](https://github.com/desumax/visual-settings-editor/commit/40eadc5ef6d67df5452228ab34c75073cd96b313))
+* Open channel from live avatar presses the avatar itself; module and timer lists brought up to date ([8fe59cd](https://github.com/desumax/visual-settings-editor/commit/8fe59cdc7dca60983610a5c4a6115f0eedc2314b))
+* Playback in feeds changes its badges once the feed rests, and the Subscriptions keyword story keeps its avatars round ([679b7b4](https://github.com/desumax/visual-settings-editor/commit/679b7b450e39a45e283f0c3809ce49b294705817))
+* Playback in feeds moves to the feed's videos with a scrolling story, and Swap thumbnail queue actions gets its story ([31f0ed0](https://github.com/desumax/visual-settings-editor/commit/31f0ed04ef1389c385339fcf0f41bfb7231b19ce))
+* Search and Settings buttons keep their outline like Watch later, Reset buttons do nothing when there is nothing to reset, and the menu's Disable button works again ([576e0b2](https://github.com/desumax/visual-settings-editor/commit/576e0b2d8941fd95026291a110fe8e4f343c78a7))
+* search shows the titles and descriptions of the settings design in use ([6dd06a1](https://github.com/desumax/visual-settings-editor/commit/6dd06a15b3a655350fe1f801d4ad161ee95da8cc))
+* settings cards sit closer to the screen's sides, and sub-settings step in half as far ([9a701e3](https://github.com/desumax/visual-settings-editor/commit/9a701e3cce38c9451a907541a73c0cd5b1260a83))
+* smoother glass glides, selection fade, typo-tolerant search and clearer stories ([3d19132](https://github.com/desumax/visual-settings-editor/commit/3d191320cc6a38bb65549a7cbd110ab0a9e3904f))
+* Swap thumbnail queue actions shows what a tap on the queue button does on each side ([1786482](https://github.com/desumax/visual-settings-editor/commit/17864824c0a56901a8c6f283b38835fcd210f46b))
+* the item brought back on the Explore menu glows itself, picked hidden buttons pop in as before with an outline that keeps its shape, and round 6 fixes ([49eafe5](https://github.com/desumax/visual-settings-editor/commit/49eafe56c8d403e73039001f142b0d8884c22680))
+* the main menu's top bar keeps the search button on screen with large text; Disable redesign is now just Disable ([7d77247](https://github.com/desumax/visual-settings-editor/commit/7d77247ba2d6bcaf4cf660ae061d59d402aa69e6))
+* the Switches settings design has a glass version ([d3cddb4](https://github.com/desumax/visual-settings-editor/commit/d3cddb49e7783a02bbe0be162ad8277c7e23a8eb))
+* Translation style is animated, Comments that would overlap shows what Morphe does, comment sliders change live, Max refresh rate leaves the preview alone ([042b27a](https://github.com/desumax/visual-settings-editor/commit/042b27a682b7eceb1305fb61427a5c0e804ee498))
+
 ## [0.1.23](https://github.com/desumax/visual-settings-editor/compare/v0.1.22...v0.1.23) (2026-12-01)
 
 ### ✨ New Features

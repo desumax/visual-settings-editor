@@ -4074,6 +4074,36 @@ const CHECKS = [
       }
     },
   },
+  {
+    name: "card-growth-moves-only-transform-and-opacity",
+    report: "Dec 1 (Max, 0.1.23): opening most of the cards in the main menu appears sluggish, frame times not smooth or drops (the emulator, measured: the growth's rounded clip-path was drawn again at every frame, 33 to 50 ms frames; without it nearly 60 fps)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const bad = [];
+      for (const sec of ["player", "watch", "feed"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(800); }
+        const gid = await p.evaluate(s => groupOf(s).id, sec);
+        await p.locator(`#pickGrid [data-group="${gid}"]`).tap(); await sleep(120);
+        const r = await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), a = ed._grow; if (!a) return null;
+          // the growth's motions (on the screen and on its content, #scroller): only what the GPU moves by itself
+          // (transform, opacity) and the round corners on the moving screen; no clip that changes shape
+          const props = new Set(), sc = $("scroller");
+          for (const x of document.getAnimations()) { const t = x.effect?.target; if (t !== ed && t !== sc) continue; if (x.playState !== "running" && x.playState !== "paused") continue;
+            for (const k of x.effect.getKeyframes()) for (const q of Object.keys(k)) if (!["offset", "computedOffset", "easing", "composite"].includes(q)) props.add(q); }
+          return { props: [...props], clip: getComputedStyle($("scroller")).clipPath + " " + getComputedStyle(ed).clipPath };
+        });
+        if (!r) { bad.push(`${sec}: no growth`); continue; }
+        const extra = r.props.filter(x => !["transform", "opacity", "borderRadius"].includes(x));
+        if (extra.length) bad.push(`${sec}: the growth also animates ${extra.join(", ")}`);
+        if (/inset|path|polygon|circle|ellipse/.test(r.clip)) bad.push(`${sec}: a clip-path is drawn while the screen grows (${r.clip})`);
+        await sleep(900);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

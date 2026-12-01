@@ -8,7 +8,13 @@
 .group { margin: 0 6px 4px; background: var(--m-c); border-radius: var(--r-l); overflow: hidden; }
 .gtitle { display: flex; align-items: center; gap: 6px; padding: 10px 16px 4px; font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; color: var(--m-on-var); text-transform: uppercase; letter-spacing: .06em; }
 .gtitle svg { width: 14px; height: 14px; fill: currentColor; }
-.row { display: flex; gap: 14px; align-items: center; padding: 12px 16px; cursor: pointer; position: relative; user-select: none; -webkit-user-select: none; min-height: 52px; transition: background var(--dur) var(--ease), opacity 600ms var(--ease); }
+.row { display: flex; gap: 14px; align-items: center; padding: 12px 16px; cursor: pointer; position: relative; user-select: none; -webkit-user-select: none; min-height: 52px; transition: background var(--dur) var(--ease), opacity 600ms var(--ease), --sel 120ms ease-out; }
+/* The selected card's tint fades in fast and fades out when another card takes the selection (Max, Dec 1: it popped
+   in and out). Every design's selected look is drawn at strength --sel: a fresh card starts from its other state
+   (@starting-style), and a card that loses the selection keeps the look (.selout, list.js selOut) while it fades. */
+@property --sel { syntax: "<number>"; inherits: true; initial-value: 0; }
+.row.sel { --sel: 1; }
+@starting-style { .row.sel { --sel: 0; } .row.selout:not(.sel) { --sel: 1; } }
 .zgrid > .row.zprev { writing-mode: vertical-rl; transform: rotate(180deg); min-height: 0; width: 52px; padding: 12px 0; justify-content: center; align-items: center; border-left: 1px solid rgba(67,71,78,.55); }
 .zgrid > .row.zprev .txt { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; } .zgrid > .row.zprev .ttl { text-align: center; } .zgrid > .row.zprev .sum { display: none; }
 .zgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .zgrid > .zcol { min-width: 0; }
@@ -19,8 +25,8 @@
 .shared > .shead + .row { padding-top: 6px; }
 .shared + .row, .row + .shared, .unit + .shared, .shared + .shared, .shared + .unit > .row:first-child { border-top: 1px solid rgba(67,71,78,.55); }
 .row:hover { background: rgba(227,226,230,.04); }
-.row.sel { background: rgba(164,201,255,.12); }
-.row.sel::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); }
+.row:is(.sel, .selout) { background: rgba(164,201,255,calc(.12 * var(--sel))); }
+.row:is(.sel, .selout)::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); opacity: var(--sel); }
 .row.dis .kind, .row.dis .ttl, .row.dis .sum:not(.need), .row.dis .ctl, .row.dis .state, .row.dis .sw { opacity: var(--disabled); }
 .row.pressing::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; background: var(--yt-red); animation: bar var(--press-dur, .48s) linear forwards; }
 @keyframes bar { from { width: 0; } to { width: 100%; } }
@@ -341,8 +347,8 @@ html:not(.touchwait) .dbtn:active { transform: scale(.98); }
 
 /* Import / Export, as Morphe's dialog (list.js importExportDialog) */
 /* a text setting's dialog field (textDialog), drawn like Import / Export's text */
-.dlg input.dtext { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
-.dlg input.dtext:focus { outline-color: var(--m-primary); }
+.dlg .dtext { display: block; resize: none; overflow: hidden; max-height: 40vh; word-break: break-all; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
+.dlg .dtext:focus { outline-color: var(--m-primary); }
 /* a dialog's text field has the keyboard: the dialog rides up under the top bar and back (press.js dlgTypeLift) */
 .dlg { translate: 0 var(--dlg-type-y, 0px); }
 .dlg.dtyping { transition: translate var(--spring-dur) var(--spring), opacity calc(var(--dur) / 1.5) var(--ease); }
@@ -365,7 +371,7 @@ html:not(.touchwait) .actpill:active { filter: brightness(1.25); }
 .theme-m3 .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards (Max, Dec 1) */
 .theme-m3 .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--m-c); border-radius: 22px; margin-bottom: 2px; overflow: hidden; }
 .theme-m3 .group > .row, .theme-m3 .group > .shared, .theme-m3 .group > .unit > .row:first-child, .theme-m3 .group > .zgrid, .theme-m3 .group > * + .zgrid, .theme-m3 .zgrid + * { border-top: 0; }
-.theme-m3 .group > .row.sel::before, .theme-m3 .group > .unit > .row.sel:first-child::before { top: 14px; bottom: 14px; }
+.theme-m3 .group > .row:is(.sel, .selout)::before, .theme-m3 .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
 
 /* a focused field scrolled under the pinned preview hides its caret (list.js caretCheck) */
 #list .caretoff { caret-color: transparent !important; }
@@ -445,10 +451,10 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 .dlg :is(.acts.cpacts, .iexrow) > .dbtn { height: 44px; padding: 0 6px; min-width: 0; }
 
 /* typing in the list (press.js typingLift; Max, Dec 1): the card of the box being typed in glides up to just under
-   the top bar, over the preview, opaque and raised, and glides back when the keyboard goes */
+   the top bar, over the preview, opaque and raised in its own colours, and glides back when the keyboard goes */
 .group.typinggroup { overflow: visible; }
 #list .typing7 { position: relative; z-index: 30; transform: translateY(var(--type-y, 0px)); transition: transform var(--spring-dur) var(--spring), box-shadow var(--spring-dur) var(--ease);
-  background: linear-gradient(var(--m-c-high), var(--m-c-high)), var(--m-bg) !important; border-radius: var(--r-l); box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 0 1px var(--m-outline-var, rgba(255,255,255,.12)); }
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); } /* its own fill and corners, over the phone's background it rests on (press.js typingFill) */
 #list .typing7.typeback { box-shadow: none; }
 #list .typing7.typestill { transition: none; }
 #scroller.typingon { overscroll-behavior: contain; }

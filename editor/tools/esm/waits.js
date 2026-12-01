@@ -21,6 +21,7 @@ const VE = path.join(__dirname, "..", "..");
 const LISTED = [
   ["web/js/core.js", "setTimeout(() => { throw err", "task", "a hint's error is thrown outside, so the redraw goes on"],
   ["web/js/stories/kit.js", "setTimeout(() => { throw e", "task", "a step's error is thrown outside, so the other steps run"],
+  ["web/js/list.js", "r._selOut = setTimeout(() => r.classList.remove(\"selout\"), SEL_FADE_MS + 40)", "motion", "a card that lost the selection drops its fading look once the fade is over"],
   ["web/js/press.js", "setTimeout(show, lead)", "pause", "the press look waits a moment, so a scroll is not a press"],
   ["web/js/press.js", "go = () => setTimeout(() => { if (typing === t) typingDrop(); }, 0)", "task", "a lifted text box drops after the click of its own + button has run"],
   ["web/js/press.js", "const go = () => setTimeout(() => { // (after the click)", "task", "a dialog's lifted text field decides after the click of the press that took its keyboard"],

@@ -106,7 +106,7 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .group > :is(.unit, .zgrid, .shared) { position: relative; isolation: isolate; } /* isolate: the rim stays under the sticky preview and the menus */
 .theme-glass .group > :is(.unit, .zgrid, .shared)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--g-card-edge); pointer-events: none; z-index: 6; } /* the rim over the rows inside */
 .theme-glass .group > .row, .theme-glass .group > .shared, .theme-glass .group > .unit > .row:first-child, .theme-glass .group > .zgrid, .theme-glass .group > * + .zgrid, .theme-glass .zgrid + * { border-top: 0; }
-.theme-glass .group > .row.sel::before, .theme-glass .group > .unit > .row.sel:first-child::before { top: 14px; bottom: 14px; }
+.theme-glass .group > .row:is(.sel, .selout)::before, .theme-glass .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
 .theme-glass .kids .row, .theme-glass .shared > .row + .row, .theme-glass .zcol .row + .row, .theme-glass .zcol .unit + .row, .theme-glass .zcol .unit + .unit > .row:first-child, .theme-glass .zcol .row + .unit > .row:first-child { border-top-color: var(--g-line); }
 .theme-glass .zgrid > .row.zprev { border-left-color: var(--g-line); }
 .theme-glass .pick { background-color: var(--g-card); box-shadow: var(--g-card-edge); border-radius: 18px; }
@@ -151,7 +151,7 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
   -webkit-backdrop-filter: var(--gx-knob-fx); backdrop-filter: var(--gx-knob-fx); transition: none; /* (the thumb's own glide moves it) */ }
 .theme-glass .sw[aria-checked="true"]::after { left: 19px; top: 4px; width: 26px; height: 20px;
   background: var(--g-knob-paint-top), radial-gradient(ellipse 42% 38% at 50% 56%, rgba(120,240,150,.95), rgba(60,200,100,.55) 72%, rgba(60,200,100,0) 100%), rgba(255,255,255,.34); }
-.theme-glass .row.sel .kind { background-color: rgba(150,195,255,.3); }
+.theme-glass .row:is(.sel, .selout) .kind { background-color: rgba(150,195,255,calc(.3 * var(--sel))); }
 .theme-glass .ctl.optgrid.gliding > .opt[aria-pressed="true"] { background-color: var(--g-ctl); box-shadow: var(--g-ctl-edge); }
 
 /* role: dlg */
@@ -198,7 +198,7 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 
 /* per element: only what a role can't say */
 .theme-glass .themerow { border-top-color: var(--g-line); }
-.theme-glass .row.sel { background: linear-gradient(90deg, rgba(150,195,255,.2), rgba(150,195,255,.06)); }
+.theme-glass .row:is(.sel, .selout) { background: linear-gradient(90deg, rgba(150,195,255,calc(.2 * var(--sel))), rgba(150,195,255,calc(.06 * var(--sel)))); }
 .theme-glass .tut .tseg, .theme-glass .tut .tseg3, .theme-glass .tut .ttabs span:not(.on) { background-color: rgba(255,255,255,.08); }
 .theme-glass .stagebox { box-shadow: 0 0 0 1px rgba(255,255,255,calc(.14 * var(--g-k))), 0 8px 24px rgba(0,0,0,.4); }
 .theme-glass .tut { background: rgba(8,10,18,.84); } /* a full-screen cover: no blur in any tier */
@@ -220,3 +220,8 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 .wmag { display: none; }
 .theme-glass .wheel.wbend > .wmag { display: block; font-weight: inherit; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .theme-glass .wheel.wbend > .wtrack { visibility: hidden; }
+/* the unlock's doors in glass: each holds a copy of the control, bent by the motion lens (lockLens, list.js); it shows
+   as the doors start to part, under the lock's halves */
+.lk7.go .lkcopy { position: absolute !important; left: 0; top: 0; margin: 0 !important; transform-origin: 0 0; pointer-events: none; animation-name: lkA-copy; }
+@keyframes lkA-copy { 0%, 30% { opacity: 0; } 38%, 100% { opacity: 1; } }
+

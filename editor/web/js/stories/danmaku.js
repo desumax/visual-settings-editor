@@ -50,9 +50,13 @@ const nicoFlows = {};
 function nicoFlow(dev, list, key, { from = 60, gap = 300, lanes = 3 } = {}, each) {
   const id = key + "|" + (scSide ? scSide.i : 0), now = performance.now();
   if (!scLive || !nicoFlows[id]) nicoFlows[id] = { t0: now + from };
-  const t0 = nicoFlows[id].t0, area = () => dev.querySelector(".na7");
+  const t0 = nicoFlows[id].t0, area = () => dev.querySelector(".na7"), fly = Number(area()?.dataset.ms) || 2400, period = list.length * gap + fly;
   list.forEach((t, i) => {
-    const wait = t0 + i * gap - now, go = elapsed => { const a = area(); if (!a) return; const ms = Number(a.dataset.ms) || 2400; if (elapsed >= ms) return; const e = nico7(a, t, i % lanes, { elapsed }); if (e && each) each(e, t, i, elapsed); };
+    // the stream goes round while the slider is used: a comment whose flight is over comes again on its next round,
+    // so a wheel taken again later still has comments flying (Max, Dec 1: once they had all gone, the next turn of
+    // the wheel had nothing to change)
+    let start = t0 + i * gap; if (scLive && now - start >= fly) start += Math.ceil((now - start - fly) / period) * period;
+    const wait = start - now, go = elapsed => { const a = area(); if (!a) return; const ms = Number(a.dataset.ms) || 2400; if (elapsed >= ms) return; const e = nico7(a, t, i % lanes, { elapsed }); if (e && each) each(e, t, i, elapsed); };
     if (wait > 0) later(() => go(0), wait); else go(-wait);
   });
 }

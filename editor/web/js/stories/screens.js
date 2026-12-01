@@ -494,12 +494,26 @@ scen("shorts", "shorts_autoplay_background", (box, on) => {
   return "";
 });
 // Disable background play: leaving the app during a Short, the Short shrinks into its icon on the home screen
-// (the same home screen as Autoplay in background); On, it pauses; Off, it keeps playing in the background
+// (the same home screen as Autoplay in background); On, it pauses; Off, it keeps playing in the background, shown
+// as the media pill at the top of the screen: the Short's picture, its name, sound bars moving and its time running
+// (Max, Dec 1: the Short left too fast, twice as slow now; the playing side shows the Short playing in a pill)
 scen("shorts", "shorts_disable_background_playback", (box, on) => {
   box.innerHTML = device("port", homeScreen7() + `<div class="sv7" style="position:absolute;inset:0;background:${ART[5]};transform-origin:84% 91%;z-index:2"></div>`);
-  const dev = box.querySelector(".dev"), sv = dev.querySelector(".sv7");
-  at(500, () => sv.animate([{ transform: "none", opacity: 1, borderRadius: "0" }, { transform: "scale(.08)", opacity: 0, borderRadius: "40px" }], { duration: 380, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" }));
-  at(950, () => dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:6px;z-index:3">${on ? `${ico7("pause", 7)} Short paused` : `${ico7("music", 7)} Short keeps playing`}</div>`));
+  const dev = box.querySelector(".dev"), sv = dev.querySelector(".sv7"), LEAVE = 760;
+  at(500, () => sv.animate([{ transform: "none", opacity: 1, borderRadius: "0" }, { transform: "scale(.08)", opacity: 0, borderRadius: "40px" }], { duration: LEAVE, easing: "cubic-bezier(.3,0,.2,1)", fill: "forwards" }));
+  at(500 + LEAVE + 60, () => {
+    if (on) { dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:6px;z-index:3">${ico7("pause", 7)} Short paused</div>`); return; }
+    const bars = [0, 1, 2].map(i => `<i style="width:1.5px;height:7px;border-radius:1px;background:#ff4e45;transform-origin:50% 100%;transform:scaleY(.4)"></i>`).join("");
+    dev.insertAdjacentHTML("beforeend", `<div class="np7" style="position:absolute;left:50%;top:5px;z-index:3;translate:-50% 0;max-width:calc(100% - 14px);box-sizing:border-box;display:flex;align-items:center;gap:3px;padding:2px 6px 2px 2px;border-radius:999px;background:rgba(18,18,18,.94);box-shadow:0 2px 8px rgba(0,0,0,.55);font-size:5.5px;white-space:nowrap;overflow:hidden">`
+      + `<span style="width:11px;height:11px;border-radius:50%;background:${ART[5]};flex:none"></span><span style="line-height:1.2;min-width:0;overflow:hidden;text-overflow:ellipsis"><b style="display:block;overflow:hidden;text-overflow:ellipsis">Tiny cabin tour</b><span style="color:#aaa">@fjordtimber</span></span>`
+      + `<span class="eq7" style="display:flex;gap:1px;align-items:flex-end;height:7px;margin-left:1px;flex:none">${bars}</span>${ico7("pause", 7)}`
+      + `<i class="nb7" style="position:absolute;left:10px;right:10px;bottom:1px;height:1px;background:rgba(255,255,255,.25)"><i style="position:absolute;left:0;top:0;bottom:0;width:20%;background:#fff"></i></i></div>`);
+    const np = dev.querySelector(".np7");
+    // the pill opens out of the status bar, then the Short plays on in it
+    np.animate([{ scale: ".35 .6", opacity: 0 }, { scale: "1 1", opacity: 1 }], { duration: 520, easing: "cubic-bezier(.2,1.25,.3,1)" });
+    np.querySelectorAll(".eq7 i").forEach((e, i) => e.animate([{ transform: "scaleY(.35)" }, { transform: "scaleY(1)" }, { transform: "scaleY(.5)" }, { transform: "scaleY(.85)" }, { transform: "scaleY(.35)" }], { duration: 620 + i * 110, delay: i * 90, iterations: 6, easing: "ease-in-out" }));
+    np.querySelector(".nb7 > i").animate([{ width: "20%" }, { width: "62%" }], { duration: 4000 * scStretch, easing: "linear", fill: "forwards" });
+  });
   return "";
 });
 scen("shorts", "shorts_remember_playback_speed", (box, on) => {

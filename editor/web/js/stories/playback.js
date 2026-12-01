@@ -237,7 +237,8 @@ function lcChat(o = {}) {
   const style = String(o.style ?? V("morphe_live_chat_translate_style") ?? "ORIGINAL_AND_TRANSLATED");
   return `<div class="lc7" style="display:grid;gap:6px">${LC_MSGS.map(([c, n, orig, t]) => {
     const tt = `<span class="lt8" style="${color ? `color:${color};` : ""}${bold ? "font-weight:700;" : ""}">${style === "TRANSLATED_ONLY" ? t : `(${t})`}</span>`;
-    const msg = !tr ? orig : style === "TRANSLATED_ONLY" ? tt : style === "TRANSLATED_AND_ORIGINAL" ? `${tt} ${orig}` : `${orig} ${tt}`;
+    const og = `<span class="lo8">${orig}</span>`; // (the original words, which the style story moves)
+    const msg = !tr ? og : style === "TRANSLATED_ONLY" ? tt : style === "TRANSLATED_AND_ORIGINAL" ? `${tt} ${og}` : `${og} ${tt}`;
     return `<div style="display:flex;gap:4px;font-size:8px;line-height:1.35"><span style="width:10px;height:10px;border-radius:50%;background:${AV[c]};flex:none"></span><span><b style="color:#aaa;font-weight:500">${n}</b> ${msg}${tr && copy ? ` <span class="cp8" style="display:inline-grid;vertical-align:-1px">${ico7("copy", 8, "#aaa")}</span>` : ""}</span></div>`;
   }).join("")}</div>`;
 }
@@ -250,12 +251,48 @@ scen("comments", "live_chat_translate", (box, on) => {
   return ""; // the chat with and without its translations says it
 });
 // Translation style: the chat arrives in its own languages and each message turns into the chosen style, the
-// translation gliding in where that style puts it (Max, Dec 1: it only flashed the preview)
+// translation gliding in where that style puts it (Max, Dec 1: it only flashed the preview). Each style moves
+// differently (Max, Dec 1: the first and last looked the same): "Original (translated)" adds the translation
+// after the words, which stay put; "(Translated) original" slides it in in front, pushing the words to the
+// right; "Translated only" lifts the words away as the translation takes their place.
 scen("comments", "live_chat_translate_style", (box, v) => {
+  const style = String(v || "ORIGINAL_AND_TRANSLATED");
   box.innerHTML = lcPage(lcChat());
   const dev = box.querySelector(".dev");
-  at(700, () => { const c = dev.querySelector(".lc7"); c.outerHTML = lcChat({ tr: true, style: String(v || "ORIGINAL_AND_TRANSLATED") });
-    dev.querySelectorAll(".lt8").forEach((e, i) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, delay: i * 90, easing: "ease-out", fill: "backwards" })); });
+  at(700, () => {
+    const c = dev.querySelector(".lc7"), k = dev.getBoundingClientRect().width / dev.offsetWidth || 1;
+    const was = [...c.children].map(row => ({ top: row.getBoundingClientRect().top, html: row.children[1] ? row.children[1].outerHTML : "" }));
+    c.outerHTML = lcChat({ tr: true, style });
+    const n = dev.querySelector(".lc7"), ease = "cubic-bezier(.2,.9,.25,1)";
+    const go = (e, kf, o) => { e.style.position = "relative"; return e.animate(kf, { easing: ease, fill: "backwards", ...o }); }; // (relative offsets: the words keep wrapping as Morphe's do)
+    [...n.children].forEach((row, i) => {
+      const tt = row.querySelector(".lt8"), og = row.querySelector(".lo8"), w = was[i], delay = i * 140, ts = row.children[1];
+      if (!tt || !w || !ts) return;
+      // the rows make room for the longer messages together, gliding rather than jumping (one by one they ran into
+      // each other)
+      const dy = (w.top - row.getBoundingClientRect().top) / k;
+      if (Math.abs(dy) > .5) row.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 460, easing: ease });
+      // the original words leave from where they were: the message as it was, laid over the new one with the same
+      // width (so it wraps the same), only its words showing
+      let g = null;
+      if (style !== "ORIGINAL_AND_TRANSLATED") {
+        row.style.position = "relative";
+        const h = document.createElement("div"); h.innerHTML = w.html; g = h.firstElementChild; g.classList.add("lg8");
+        g.style.cssText = `position:absolute;left:${ts.offsetLeft}px;top:${ts.offsetTop}px;width:${row.clientWidth - ts.offsetLeft}px;pointer-events:none`;
+        g.querySelectorAll(":scope > :not(.lo8)").forEach(e => { e.style.visibility = "hidden"; });
+        row.appendChild(g);
+      }
+      if (style === "TRANSLATED_ONLY") { // the words lift away as the translation rises into their place
+        g.animate([{ opacity: 1, transform: "none", filter: "blur(0)" }, { opacity: 0, transform: "translateY(-5px)", filter: "blur(1.5px)" }], { duration: 380, delay, easing: "ease-in", fill: "both" }).onfinish = () => g.remove();
+        go(tt, [{ opacity: 0, top: "5px" }, { opacity: 1, top: "0px" }], { duration: 420, delay: delay + 120 });
+      } else if (style === "TRANSLATED_AND_ORIGINAL") { // the translation comes in in front and pushes the words on
+        g.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateX(14px)" }], { duration: 300, delay, easing: "ease-in", fill: "both" }).onfinish = () => g.remove();
+        go(tt, [{ opacity: 0, left: "-12px" }, { opacity: 1, left: "0px" }], { duration: 460, delay });
+        if (og) go(og, [{ opacity: 0, left: "-8px" }, { opacity: 1, left: "0px" }], { duration: 420, delay: delay + 200 });
+      } else // the words stay put and the translation follows them in
+        go(tt, [{ opacity: 0, left: "12px" }, { opacity: 1, left: "0px" }], { duration: 460, delay: delay + 80 });
+    });
+  });
   return "";
 });
 scen("comments", "live_chat_translate_bold", (box, on) => {
@@ -317,24 +354,32 @@ scen("playback", "vot_enabled", (box, on) => {
   at(1450, () => { f.classList.remove("show"); vb.style.opacity = 1; vb.style.background = "rgba(62,166,255,.85)"; });
   return "";
 });
-// Time adjustment step (DeArrow, Max Dec 1: "animation possible?"): submitting a thumbnail picks a frame of the
-// video; the fine buttons under it move that frame by the step. The finger taps + twice and − once, the
-// time moves by the typed step each tap and the picked frame slides with it (a larger step, a larger jump).
+// Time adjustment step (DeArrow). As Morphe draws it (DeArrowVoteDialog.showNewThumbnailDialog, checked Dec 1 when
+// Max asked whether the story follows Morphe's code): the "New thumbnail" dialog asks "Submit the frame at 1:30.00
+// as a thumbnail?" over a copy of the frame, with four buttons, -1 s, -step, +step and +1 s (the outer ones always a
+// second, the inner ones this setting, labelled like "+0.1 s"), then Cancel and Submit. A tap seeks the video: the
+// time in the question changes at once and the frame shown is copied again 400 ms later
+// (FRAME_STEP_COPY_DELAY_MILLISECONDS). The finger taps the inner + twice and the inner - once.
 SCN_HOLD.morphe_dearrow_vote_time_step = 2600;
 scen("dearrow", "dearrow_vote_time_step", (box, v) => {
   const step = Math.max(1, Math.round(Number(v) || 100));
-  const btn = (s, t) => `<span class="ta7" data-s="${s}" style="flex:none;padding:2px 4px;border-radius:6px;background:#3a3a3a;font-size:5.5px;white-space:nowrap">${t}</span>`;
-  const frame = `<div class="fr7" style="height:30px;border-radius:3px;background:${ART[2]};position:relative;overflow:hidden"><i class="fs7" style="position:absolute;top:8px;left:30%;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.75);transition:left .3s var(--ease)"></i><b class="tt7" style="position:absolute;right:2px;bottom:2px;padding:0 2px;border-radius:2px;background:rgba(0,0,0,.6);font-size:5.5px;font-variant-numeric:tabular-nums">1:30.000</b></div>`;
-  box.innerHTML = device("port", pageRows(player7(2) + `<div style="${DLG7_BOX};top:auto;bottom:6px;animation:none">
-    <b style="font-size:6.5px">Submit a thumbnail</b>${frame}
-    <div style="display:flex;gap:3px;justify-content:space-between">${btn("minus", `−${step} ms`)}${btn("plus", `+${step} ms`)}</div></div>`));
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), tt = dev.querySelector(".tt7"), fs = dev.querySelector(".fs7");
+  const lab = ms => `${ms < 0 ? "-" : "+"}${String(+(Math.abs(ms) / 1000).toFixed(3))} s`; // (DecimalFormat "+0.###;-0.###")
+  const btn = (s, ms) => `<span class="ta7" data-s="${s}" style="flex:1 1 0;min-width:0;text-align:center;padding:2px 0;border-radius:6px;background:#3a3a3a;font-size:5px;white-space:nowrap">${lab(ms)}</span>`;
+  const frame = `<div class="fr7" style="height:28px;border-radius:3px;background:${ART[2]};position:relative;overflow:hidden"><i class="fs7" style="position:absolute;top:7px;left:30%;width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.75);transition:left .25s var(--ease)"></i></div>`;
+  box.innerHTML = device("port", pageRows(player7(2) + `<div style="${DLG7_BOX};top:auto;bottom:6px;animation:none;gap:4px">
+    <b style="font-size:6.5px">New thumbnail</b><div class="tq7" style="font-size:5.5px;line-height:1.3;color:#ddd"></div>${frame}
+    <div style="display:flex;gap:2px">${btn("m1", -1000)}${btn("minus", -step)}${btn("plus", step)}${btn("p1", 1000)}</div>
+    <div style="display:flex;gap:4px;justify-content:flex-end;font-size:5.5px;margin-top:2px"><span style="color:#aaa">Cancel</span><b style="color:#3ea6ff">Submit</b></div></div>`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), tq = dev.querySelector(".tq7"), fs = dev.querySelector(".fs7");
   const B = s => dev.querySelector(`.ta7[data-s="${s}"]`);
-  let ms = 90000;
-  const show = () => { tt.textContent = `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}.${String(ms % 1000).padStart(3, "0")}`; fs.style.left = `calc(30% + ${Math.max(-26, Math.min(26, (ms - 90000) * .06))}px)`; };
+  const fmt = ms => `${Math.floor(ms / 60000)}:${(ms % 60000 / 1000).toFixed(2).padStart(5, "0")}`; // (formatTime: m:ss.ss)
+  let ms = 90000, n = 0;
+  const ask = () => { tq.textContent = `Submit the frame at ${fmt(ms)} as a thumbnail?`; };
+  const copy = () => { fs.style.left = `calc(30% + ${Math.max(-26, Math.min(26, (ms - 90000) * .06))}px)`; }; // the frame copied again
+  ask();
   const tap = (t0, s) => {
     at(t0, () => fingerOn(dev, f, B(s), .5, .5, 250));
-    at(t0 + 330, () => { tapF(f); B(s).animate([{ scale: 1 }, { scale: .85, offset: .4 }, { scale: 1 }], { duration: 280, easing: "ease-out" }); ms += s === "plus" ? step : -step; show(); });
+    at(t0 + 330, () => { tapF(f); B(s).animate([{ scale: 1 }, { scale: .85, offset: .4 }, { scale: 1 }], { duration: 280, easing: "ease-out" }); ms += s === "plus" ? step : -step; ask(); const me = ++n; later(() => { if (me === n) copy(); }, 400); });
   };
   tap(60, "plus"); tap(760, "plus"); tap(1460, "minus");
   at(2100, () => f.classList.remove("show"));

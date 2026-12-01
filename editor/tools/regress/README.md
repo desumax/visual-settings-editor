@@ -6,7 +6,7 @@ are the behaviours a frame check can't see: scrolling, menus, gestures, dialogs,
 
 ```sh
 node tools/regress/regress.js              # every check, on web/ and the App view build
-node tools/regress/regress.js --only menu  # checks whose name contains "menu"
+node tools/regress/regress.js --only menu  # checks whose name contains "menu" (a,b: either)
 ```
 
 It builds the site the way the preview is published (web/ plus `app/build_app_view.py`), serves it,

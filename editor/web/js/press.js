@@ -16,10 +16,10 @@ import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
 import { sectionOf } from "./stories/members.js";
 import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOrder, pickSuppress, setPicker,
   setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd,
-  listRemove, listSet, blockerOf, availKeys, choiceDialog, textDialog, colCss, colorPop, runActionRow, FILE_PICK,
-  slideLine, pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, GLIDE_REDUCED, toggleGlide, modeButtons,
-  optSnap, optGlide, searching, setQuery, setSearch, openResult, commit, setCardTap, DLG_CLOSE_MS, openDialog,
-  closeDialog, popFrom, designPopup, seg3Snap, borrowPopup } from "./list.js";
+  listRemove, listSet, blockerOf, availKeys, choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow,
+  FILE_PICK, slideLine, pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, GLIDE_REDUCED, toggleGlide,
+  modeButtons, optSnap, optGlide, searching, setQuery, setSearch, openResult, commit, setCardTap, DLG_CLOSE_MS,
+  openDialog, closeDialog, popFrom, designPopup, seg3Snap, borrowPopup } from "./list.js";
 import { snack, touchSel, highlight, flashRow, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, afterChange, fromColor, ensureMod, coerce,
   quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
@@ -414,6 +414,7 @@ function colorLive(k, v, before, done) {
 }
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-selbtn]"); if (b && !b.disabled) { select(b.dataset.selbtn, "list"); choiceDialog(b.dataset.selbtn); } });
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-txtbtn]"); if (b && !b.disabled) { select(b.dataset.txtbtn, "list"); textDialog(b.dataset.txtbtn); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-ordbtn]"); if (b && !b.disabled) { select(b.dataset.ordbtn, "list"); orderDialog(b.dataset.ordbtn); } });
 $("list").addEventListener("change", e => {
   const t = e.target; const k = t.dataset && t.dataset.set; if (!k) return;
   if (t.type === "text" && (typing?.f === t || t.closest(".typing7"))) { const v = t.value; afterTyping(() => { t.value = v; t.dispatchEvent(new Event("change", { bubbles: true })); }); return; }

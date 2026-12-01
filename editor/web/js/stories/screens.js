@@ -11,8 +11,8 @@ import { flash7 } from "./fullscreen.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
 import { pageRows, bar7, cmt7, toast7 } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, nav7, x7, check7, fingerOn, markGone,
-  hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, nav7, x7, check7, fingerOn, markGone, hidePage, feed7,
+  search7, player7, chat7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
 import { sameVal } from "../list.js";
 
@@ -225,15 +225,37 @@ scen("look", "custom_filter", (box, on) => {
 });
 // Morphe adds a Series page to History (series/HistoryUi, HistorySwitcher) with the series you follow
 hidePage("look", "series_tracker", "", top7("History", ["search", "more"]) + `<div style="display:flex;gap:3px">${chip7("All", true)}${tgt7(chip7("Series"), 1)}</div>` + tgt7(`<div style="display:flex;gap:4px;align-items:center;padding:3px;border-radius:3px;background:#1b1b1b"><div style="width:22px;height:13px;border-radius:2px;background:${ART[3]};flex:none"></div><div style="flex:1;min-width:0;font-size:6px">Cabin build · 3 of 12${bar7(25, "#ff0033", 2)}</div></div>`) + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats"), { invert: true });
-// Morphe: "Shows Subscriptions in the navigation bar, if YouTube moves it to a tab at the top of Home".
-// The phone with the tabs has Subscriptions at the top of Home and none in the bar; the other has it in the bar.
+// Toolbar navigation tabs (ClassicSubscriptionsLayoutPatch.filterBrowseTabs, Max, Dec 1: checked against Morphe's code).
+// YouTube's A/B layout puts tabs at the top of Home ("Home, Subscriptions, Music, Live, More") in place of the filter
+// bar, and Subscriptions is no navigation button. Disabling the tabs removes only the Subscriptions tab (the others are
+// the filter bar) and puts Subscriptions back in the navigation bar, before You; the Subscriptions feed it opens shows
+// only its own tab. Off: a tap on the Subscriptions tab moves the selection there; On: a tap on the navigation
+// button opens Subscriptions with its one tab. No sentences.
+SCN_HOLD.morphe_disable_toolbar_navigation_tabs = 2200;
 scen("nav", "disable_toolbar_navigation_tabs", (box, on) => {
-  situation("Where Subscriptions lives");
-  const tabs = !on; // the setting disables the tabs: without it YouTube keeps Home / Subscriptions in the toolbar
-  const tab = (t, hi) => `<span style="padding:0 0 1px;border-bottom:1px solid ${hi ? "#fff" : "transparent"};color:${hi ? "#fff" : "#aaa"}">${t}</span>`;
+  const tabsOn = !on; // the setting disables the tabs
+  const tab = (t, hi, cls = "") => `<span class="${cls}" style="flex:none;padding:0 0 1px;border-bottom:1px solid ${hi ? "#fff" : "transparent"};color:${hi ? "#fff" : "#aaa"};transition:color .2s,border-color .2s">${t}</span>`;
+  const row = list => `<div class="tb7" style="display:flex;gap:5px;font-size:5.5px;overflow:hidden;white-space:nowrap">${list}</div>`;
   const navBtn = (n, t, cls = "") => `<span class="${cls}" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;color:#ddd">${ico7(n, 8)}${t}</span>`;
-  box.innerHTML = device("port", pageRows(top7() + (tabs ? `<div class="new7" style="display:flex;gap:7px;font-size:6.5px">${tab("Home", 1)}${tab("Subscriptions")}</div>` : "") + chips7(["All", "Music", "Live", "Gaming"]) + big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))
-    + nav7([navBtn("home", "Home"), navBtn("shorts", "Shorts"), ico7("plus", 9), ...(tabs ? [] : [navBtn("subs", "Subscriptions", "new7")]), navBtn("you", "You")]));
+  const home = `<div class="fd7" style="display:grid;gap:5px;transition:opacity .25s">${big7(3, "Building a tiny cabin")}${row7(4, "Night train to Bodø")}</div>`;
+  const subs = `<div class="fs7" style="position:absolute;left:6px;right:6px;top:34px;display:grid;gap:5px;opacity:0;transition:opacity .25s">${row7(2, "Fjord & Timber · new")}${row7(5, "Lo-fi beats · live")}${row7(1, "Rain on a roof")}</div>`;
+  const tabs = tabsOn ? tab("Home", 1, "tbh7") + tab("Subscriptions", 0, "tbs7") + tab("Music") + tab("Live") + tab("More") : tab("Home", 1, "tbh7") + tab("Music") + tab("Live") + tab("More");
+  box.innerHTML = device("port", pageRows(top7() + row(tabs) + home) + subs
+    + nav7([navBtn("home", "Home"), navBtn("shorts", "Shorts"), ico7("plus", 9), ...(tabsOn ? [] : [navBtn("subs", "Subscriptions", "nsub7")]), navBtn("you", "You")]));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), k = devScale(dev), d = dev.getBoundingClientRect();
+  const target = dev.querySelector(tabsOn ? ".tbs7" : ".nsub7"); if (!target) return "";
+  const r = target.getBoundingClientRect(), x = (r.left + r.width / 2 - d.left) / k, y = (r.top + r.height / 2 - d.top) / k;
+  at(250, () => fingerTo(f, x, y)); at(650, () => tapF(f));
+  at(720, () => {
+    f.classList.remove("show");
+    dev.querySelector(".fd7").style.opacity = 0; dev.querySelector(".fs7").style.opacity = 1;
+    const hi = (el, on) => { if (el) { el.style.color = on ? "#fff" : "#aaa"; el.style.borderBottomColor = on ? "#fff" : "transparent"; } };
+    if (tabsOn) { hi(dev.querySelector(".tbh7"), false); hi(target, true); return; }
+    // the Subscriptions feed opened from its button: only its own tab
+    const tb = dev.querySelector(".tb7"); tb.style.transition = "opacity .2s"; tb.style.opacity = 0;
+    later(() => { tb.innerHTML = tab("Subscriptions", 1); tb.style.opacity = 1; }, 200);
+    target.querySelector("svg").style.fill = "#fff";
+  });
   return "";
 });
 hidePage("nav", "hide_toolbar_microphone_button", "The search bar", search7("", "").replace(ico7("mic"), tgt7(ico7("mic"), 1)) + `<div style="display:grid;gap:3px">${item7("clock", "cabin build")}${item7("clock", "lo-fi beats")}</div>`);

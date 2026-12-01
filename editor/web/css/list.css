@@ -471,4 +471,18 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 #list .row.note .noteico { width: calc(16px * var(--tx, 1)); height: calc(16px * var(--tx, 1)); fill: currentColor; flex: none; margin-right: 6px; vertical-align: -3px; opacity: .85; }
 #list .row.note .linkbtn { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; min-height: 0; color: var(--m-primary); text-decoration: underline; text-underline-offset: 2px; }
 #list .row.note .linkbtn svg { display: none; }
+/* Navigation buttons order, Toolbar buttons order: the card's button shows the buttons in their order; the dialog
+   lists them with Morphe's drag handles (list.js orderDialog) */
+.ordbtn .ordic { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; }
+.ordbtn .ordic svg { width: 16px; height: 16px; flex: none; }
+.ordbtn .ordic b { font-size: 12px; font-weight: 500; }
+.ordbtn > svg { width: 18px; height: 18px; flex: none; }
+.ordlist { display: grid; max-height: min(60vh, 432px); overflow: auto; overscroll-behavior: contain; }
+.ordrow { display: flex; align-items: center; gap: 12px; min-height: 48px; position: relative; background: inherit; }
+.ordrow.dim .ordl { opacity: .5; }
+.ordrow.drag { opacity: .7; z-index: 1; }
+.ordl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; font-size: 16px; }
+.ordl svg { width: 22px; height: 22px; flex: none; }
+.ordh { width: 48px; height: 48px; flex: none; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.ordh svg { width: 24px; height: 24px; }
 

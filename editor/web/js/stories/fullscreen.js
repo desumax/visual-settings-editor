@@ -115,8 +115,16 @@ function pillsApart(dev) {
 // Auto button of Autoplay control, a Translate link, the 4K row): it flashes once the phones are up, so
 // the eye finds what differs even when nothing in the story changes it later.
 const CHG_SEL = ".badge7, .chg7", NEW_SEL = ".new7", NEW_FLASH_MS = 380;
+// A part the story's hand is on (or about to press) doesn't flash: the flash and the tap read as two taps (Max, Dec 1:
+// Download post images). The story's first step comes within LEAD_MS of the phones appearing, so a hand can be on a
+// new part before its flash is due; calmFlash (kit-more.js fingerOn) quiets a flash the hand arrives during.
+function handOn(el) {
+  const f = el.closest(".dev")?.querySelector("#scFinger.show"); if (!f) return false;
+  const a = f.getBoundingClientRect(), b = el.getBoundingClientRect(), m = 4;
+  return a.left < b.right + m && a.right > b.left - m && a.top < b.bottom + m && a.bottom > b.top - m;
+}
 function flash7(el) {
-  if (!el || !el.isConnected || el._flashAt && performance.now() - el._flashAt < 300) return;
+  if (!el || !el.isConnected || el._flashAt && performance.now() - el._flashAt < 300 || handOn(el)) return;
   el._flashAt = performance.now();
   const cs = getComputedStyle(el);
   if (cs.borderTopLeftRadius === "0px") el.style.borderRadius = ".35em"; // plain text (a time readout): a rounded ring
@@ -156,7 +164,7 @@ function flash7(el) {
     }
   }
   const off = ring.startsWith("inset") ? "inset 0 0 0 0" : "0 0 0 0";
-  el.animate([{ ...k(1), boxShadow: `${off} rgba(62,166,255,0)` }, { ...k(big), boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .25 },
+  el._flash7 = el.animate([{ ...k(1), boxShadow: `${off} rgba(62,166,255,0)` }, { ...k(big), boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .25 },
     { ...k(1), boxShadow: `${half} rgba(62,166,255,.5)`, offset: .5 }, { ...k(big), boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .75 },
     { ...k(1), boxShadow: `${off} rgba(62,166,255,0)` }], { duration: 900, easing: "ease-in-out" });
 }
@@ -360,10 +368,12 @@ scen("fullscreen", "restore_pinch_to_zoom", (box, on) => {
 export { keepPillIn, flash7, diffFlash, devContent, turnTo, turn };
 expose({ gestureScen: () => gestureScen, keepPillIn: () => keepPillIn, pillOffText: () => pillOffText,
   pillsApart: () => pillsApart, CHG_SEL: () => CHG_SEL, NEW_SEL: () => NEW_SEL, NEW_FLASH_MS: () => NEW_FLASH_MS,
-  flash7: () => flash7, DIFF_MAX: () => DIFF_MAX, smallPart: () => smallPart, diffFlash: () => diffFlash,
-  revealFlash: () => revealFlash, devContent: () => devContent, turnTo: () => turnTo, turn: () => turn,
-  turnInPair: () => turnInPair, r1: () => r1, r2: () => r2, r3: () => r3, pinchStory: () => pinchStory },
+  handOn: () => handOn, flash7: () => flash7, DIFF_MAX: () => DIFF_MAX, smallPart: () => smallPart,
+  diffFlash: () => diffFlash, revealFlash: () => revealFlash, devContent: () => devContent, turnTo: () => turnTo,
+  turn: () => turn, turnInPair: () => turnInPair, r1: () => r1, r2: () => r2, r3: () => r3,
+  pinchStory: () => pinchStory },
   { keepPillIn: v => (keepPillIn = v), pillOffText: v => (pillOffText = v), pillsApart: v => (pillsApart = v),
-  flash7: v => (flash7 = v), smallPart: v => (smallPart = v), diffFlash: v => (diffFlash = v),
-  revealFlash: v => (revealFlash = v), devContent: v => (devContent = v), turnTo: v => (turnTo = v),
-  turn: v => (turn = v), turnInPair: v => (turnInPair = v), pinchStory: v => (pinchStory = v) });
+  handOn: v => (handOn = v), flash7: v => (flash7 = v), smallPart: v => (smallPart = v),
+  diffFlash: v => (diffFlash = v), revealFlash: v => (revealFlash = v), devContent: v => (devContent = v),
+  turnTo: v => (turnTo = v), turn: v => (turn = v), turnInPair: v => (turnInPair = v),
+  pinchStory: v => (pinchStory = v) });

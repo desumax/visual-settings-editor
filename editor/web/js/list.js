@@ -9,6 +9,7 @@ import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, A, KIND_NAME, se
   changedPrefs, state, setPref, setPrefs, ghosts, NEEDS, LS, store, defaults, changedOnly, stockOf, V, shown, parentsOk,
   classicParentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES,
   toggleHTML, tapFeel } from "./core.js";
+import { ORDER_KEYS, orderList } from "./btnorder.js";
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, fading, baseline, setPickerOpen, setReturnTo, setBaseline } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
@@ -135,12 +136,12 @@ function paintPicker() {
   const pick = (x, i) => {
     const m = MEMBERS[x.id];
     const sub = `${m.live.length + m.misc.length} settings`;
-    return `<button class="pick" role="menuitem" data-sec="${x.id}" aria-current="${x.id === cur}" style="transition-delay:${Math.min(i, 12) * 12}ms"><span class="pi">${I(x.icon)}</span><span><div class="pt">${markLast(x.title, devMark(x.id))}</div><div class="ps">${sub}</div></span></button>`;
+    return `<button class="pick" role="menuitem" data-sec="${x.id}" aria-current="${x.id === cur}" style="transition-delay:${Math.min(i, 12) * 12}ms"><span class="pi">${I(x.icon)}</span><span><div class="pt">${markLast(x.title, screenMark(x.id))}</div><div class="ps">${sub}</div></span></button>`;
   };
   // a group card (design D, Max Nov 22): a rail on the left with the icon and the number of settings,
   // the group's name and one line per tab on the right
   const gpick = (x, i) => { const n = tabsOf(x).reduce((a, [t]) => a + MEMBERS[t].live.length + MEMBERS[t].misc.length, 0);
-    return `<button class="pick gcard" role="menuitem" data-group="${x.id}" aria-current="${x === g}" style="transition-delay:${i * 12}ms"><span class="gc-rail"><span class="pi">${I(x.icon)}</span><span class="gc-n"><b>${n}</b><small>settings</small></span></span><span class="gc-body"><span class="gc-t">${esc(x.title)}${devMarkGroup(x)}</span><span class="gc-tabs">${tabsOf(x).map(([, t]) => `<span>${esc(t)}</span>`).join("")}</span></span></button>`; };
+    return `<button class="pick gcard" role="menuitem" data-group="${x.id}" aria-current="${x === g}" style="transition-delay:${i * 12}ms"><span class="gc-rail"><span class="pi">${I(x.icon)}</span><span class="gc-n"><b>${n}</b><small>settings</small></span></span><span class="gc-body"><span class="gc-t">${esc(x.title)}${screenMark(x.id)}</span><span class="gc-tabs">${tabsOf(x).map(([id, t]) => `<span data-tab="${id}">${esc(t)}</span>`).join("")}</span></span></button>`; };
   paint($("pickGrid"), (grouped ? `<div class="pg pvis pgroups">${GROUPS.map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
     // Settings design (Max, Nov 30): the UI design and the list design, two rows of one look together, then
     // Group screens into tabs with the Off / On toggle used everywhere else, no description; Disable redesign
@@ -200,38 +201,20 @@ function centreIcons(root) {
     s.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
   }));
 }
-// ---- DEV ONLY: "finished" checkmarks -------------------------------------------------------------
-// Screens Max has signed off ("lock it"). Shown as a small check in the screen menu and on the tabs.
-// To remove before shipping: delete this block, the .devdone CSS rule, and the three devMark /
-// devMarkGroup calls (screen menu card, group card, tab).
-const DEV_DONE = new Set(["player", "seekbar", "fullscreen", "flyout", "endscreen", "playback", "behaviour", "captions", "sponsorblock", "watch", "description", "ambient"]); // section ids, e.g. "player"
+// A mark after a screen's name, on the screen menu, a group card's title and a tab (none here). The web preview's own
+// build puts its development checkmarks there (override("screenMark"), kept off this repo: Max, Dec 1). A section
+// id or a group id comes in; the mark's HTML goes out.
+let screenMark = id => "";
+hook("screenMark", f => { screenMark = f; });
 // settings Max approved without a preview: a tab id approves all of its settings that have none, a key one setting
 const NO_PREVIEW_OK = new Set(["fullscreen", "player", "morphe_custom_seekbar_thumb_file", "morphe_swipe_seek_sensitivity"]);
-const devMark = id => DEV_DONE.has(id) ? `<span class="devdone" title="Finished (development marker)">✓</span>` : "";
-// A title's mark stays on the line of its last word: "Seekbar&Gestures" put its ✓ alone on a second line in
+// A title's mark stays on the line of its last word: "Seekbar&Gestures" put its mark alone on a second line in
 // the web menu (Max, Nov 30). The last word and the mark share one unbreakable span; fitWords counts the mark.
 // A title may also break after "&" when the card is too narrow for it as one word ("Seekbar&" over "Gestures").
 const ampBreak = h => h.replace(/&amp;(?!\s)/g, "&amp;<wbr>");
 const markLast = (t, mark) => { if (!mark) return ampBreak(esc(t)); const m = /^(.*[\s&])?([^\s&]+)$/s.exec(t); return m ? `${ampBreak(esc(m[1] || ""))}<span class="wmark">${esc(m[2])}${mark}</span>` : ampBreak(esc(t)) + mark; };
-const devMarkGroup = g => tabsOf(g).length && tabsOf(g).every(([id]) => DEV_DONE.has(id)) ? devMark(tabsOf(g)[0][0]) : "";
-// Click a title with the mouse to copy it in quotes ("Open advanced quality menu"), for writing feedback
-// faster. Only in the web preview (no MorpheApp bridge) and only for a mouse, so a phone never sees it.
+// The animation tour and other development helpers show only in the web preview (no MorpheApp bridge)
 const DEV_WEB = typeof window.MorpheApp === "undefined" || window.MorpheApp.preview === true; // the App view counts as the web (env.js)
-function devCopy(t, x, y) {
-  t = String(t).replace(/✓/g, "").replace(/\s+/g, " ").trim(); if (!t) return;
-  const q = `"${t}"`, done = () => { const n = document.createElement("div"); n.className = "devcopy"; n.textContent = "Copied " + q; n.style.left = x + "px"; n.style.top = y + "px"; document.body.appendChild(n); setTimeout(() => n.remove(), 1100); };
-  const old = () => { const ta = document.createElement("textarea"); ta.value = q; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { /* no clipboard */ } ta.remove(); };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(q).then(done, old); else old();
-}
-document.addEventListener("click", e => {
-  if (!DEV_WEB || e.pointerType !== "mouse" || !(e.target instanceof Element) || e.target.closest("#devTour")) return;
-  const row = e.target.closest(".row .ttl") && e.target.closest("[data-row]"), res = e.target.closest(".sres .ttl") && e.target.closest("[data-res]");
-  const plain = e.target.closest(".gc-t, .tab7, .pick .pt, .sit, .gtitle, #canvas .cap");
-  // (a row in an area box shows its title shortened: "'New posts'" is copied as shown, not with "button")
-  const inBox = row && row.closest(".shared[data-area]"), shownTtl = inBox && row.querySelector(".ttl");
-  const t = row ? (shownTtl ? shownTtl.textContent : shownTitle(row.dataset.row)) : res ? title(res.dataset.res) : plain ? plain.textContent : "";
-  if (t) devCopy(t, e.clientX, e.clientY);
-}, true);
 // Animation tour: step through every setting that has an animation (a two-phone comparison or a live
 // preview animation), tab by tab in menu order, with the buttons, the arrow keys or the mouse wheel over
 // the bar. Each step opens the setting the way a search result does. Click the name to copy it.
@@ -264,7 +247,7 @@ function tourOpen(open) {
     document.body.appendChild(b);
     b.addEventListener("click", e => {
       const go = e.target.closest(".dt-go"), x = e.target.closest(".dt-x"), nm = e.target.closest(".dt-k");
-      if (go) tourGo(Number(go.dataset.d)); else if (x) tourOpen(false); else if (nm && nm.dataset.k) devCopy(nm.textContent, e.clientX, e.clientY);
+      if (go) tourGo(Number(go.dataset.d)); else if (x) tourOpen(false);
     });
     let wheelAt = 0;
     b.addEventListener("wheel", e => { e.preventDefault(); const now = performance.now(); if (now - wheelAt < 350 || !e.deltaY) return; wheelAt = now; tourGo(e.deltaY > 0 ? 1 : -1); }, { passive: false });
@@ -291,7 +274,7 @@ function renderTabs() {
   const g = groupOf(section), tabs = tabsOf(g), key = tabs.map(x => x[0]).join(" ");
   if (box.dataset.key === key && box.children.length) { if (box.dataset.sel !== section) markTab(section); return; }
   glideStop(box);
-  paint(box, tabs.map(([id, t]) => `<button class="tab7" role="tab" data-tab="${id}" aria-selected="${id === section}"><span class="ol"><span class="tx">${esc(t)}</span>${devMark(id)}</span></button>`).join(""));
+  paint(box, tabs.map(([id, t]) => `<button class="tab7" role="tab" data-tab="${id}" aria-selected="${id === section}"><span class="ol"><span class="tx">${esc(t)}</span>${screenMark(id)}</span></button>`).join(""));
   box.dataset.key = key; box.dataset.sel = section;
   const cur = box.querySelector('[aria-selected="true"]');
   if (cur) box.scrollTo({ left: cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2, behavior: "smooth" });
@@ -429,7 +412,7 @@ function fitMenu() {
   // the widest tab line of every card at the base size, and the room its line has (card px, before any zoom)
   // (zoomed, a card is narrower in its own px, W / z, while the rail and paddings beside the line keep their size)
   const subs = [];
-  cards.forEach(c => { const k = c.getBoundingClientRect().width / c.offsetWidth || 1; c.querySelectorAll(".gc-tabs span").forEach(el => { const r = document.createRange(); r.selectNodeContents(el); const w = r.getBoundingClientRect().width / k; if (w > 0 && el.clientWidth > 0) subs.push([c.offsetWidth, c.offsetWidth - el.clientWidth, w]); }); });
+  cards.forEach(c => { const k = c.getBoundingClientRect().width / c.offsetWidth || 1; c.querySelectorAll(".gc-tabs > span").forEach(el => { const r = document.createRange(); r.selectNodeContents(el); const w = r.getBoundingClientRect().width / k, room = el.parentElement.clientWidth; /* (the line's room is its column's: a finished tab's line is only as wide as its name) */ if (w > 0 && room > 0) subs.push([c.offsetWidth, c.offsetWidth - room, w]); }); });
   const subFit = zz => Math.min(Infinity, ...subs.map(([W, side, w]) => (W / zz - side) / w));
   cards.forEach(c => { const k = c.getBoundingClientRect().width / c.offsetWidth || 1; c.querySelectorAll(".gc-t").forEach(el => { const r = document.createRange(); r.selectNodeContents(el); const w = r.getBoundingClientRect().width / k; if (w > 0) wide = Math.min(wide, c.offsetWidth / (w + c.offsetWidth - el.clientWidth)); }); });
   // sideways the screen is too short for the whole menu: the cards keep their size (and the menu scrolls)
@@ -443,7 +426,7 @@ function fitMenu() {
   const z = was && Math.abs(z0 - was) < .012 && z0 >= was - .012 && was <= wide * .99 ? was : z0;
   const rowH = Math.max(nat * MENU_ZOOM[0], fit);
   // height the zoom leaves over goes between the lines (up to 4.5 px each), the rest stays below them
-  const spare = Math.max(0, rowH / z - nat), most = Math.max(...cards.map(c => c.querySelectorAll(".gc-tabs span").length), 1);
+  const spare = Math.max(0, rowH / z - nat), most = Math.max(...cards.map(c => c.querySelectorAll(".gc-tabs > span").length), 1);
   // The tab lines grow, the same for every card, to the largest size at which the longest of them (Seekbar&Gestures)
   // still fits its line at this zoom and the lines still fit the card's height (Max, Nov 30: "increase the sub-menu
   // size for all to a default max that doesn't cause cut-off text"), smaller than the base size when even that one would be cut on
@@ -466,7 +449,7 @@ function fitWords(root = document) {
     if (el.dataset.fw) { el.style.fontSize = ""; delete el.dataset.fw; }
     if (!el.offsetWidth) return;
     const cs = getComputedStyle(el), room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const wm = el.querySelector(":scope > .wmark"), mk = wm && wm.querySelector(".devdone");
+    const wm = el.querySelector(":scope > .wmark"), mk = wm && wm.lastElementChild; // (the mark after the last word)
     const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" "); // its own words (a caption under it keeps its size)
     const words = own.split(/\s+|(?<=&)(?=\S)/).filter(Boolean), tail = wm ? (wm.firstChild?.textContent || "").trim() : ""; if ((!words.length && !tail) || room <= 0) return;
     fitCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
@@ -577,7 +560,9 @@ function hugComponents(root) {
     const ch = c.firstElementChild, cs = ch.style;
     if (!MARGINS.some(m => cs[m]) || c.style.padding || c.style.background) return;
     const own = getComputedStyle(ch);
-    moves.push([c, ch, MARGINS.map(m => own[m]), own.borderTopLeftRadius]);
+    // an auto margin (a centred card) stays on the card: its computed px is only today's free room, and pinned on the
+    // wrapper it left the card at the start of a wider place (Max, Dec 1: Create button off centre in the navigation bar)
+    moves.push([c, ch, MARGINS.map(m => cs[m] === "auto" ? "auto" : own[m]), own.borderTopLeftRadius]);
   });
   moves.forEach(([c, ch, ms, rad]) => {
     MARGINS.forEach((m, i) => { if (ms[i] && ms[i] !== "0px" && ms[i] !== "auto") { c.style[m] = ms[i]; ch.style[m] = "0px"; } });
@@ -604,7 +589,21 @@ function stateChip(k) {
 }
 // a description as drawn: escaped, with Morphe's bold and italic parts kept (its HTML descriptions, boot.js)
 const sumHtml = t => esc(t).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>");
+// Descriptions Morphe writes in code, not in the settings list (empty in the catalogue): worked out from the settings
+// as Morphe does. Spoofing side effects: SpoofVideoStreamsSideEffectsPreference.updateUI, one bullet per side effect
+// of the chosen client (Max, Dec 1: its text was empty). WebView is taken as up to date, as on a normal phone.
+const SPOOF_FX = { tracks: "'Audio Track' menu is missing", stable: "Stable volume is not available", av1: "No AV1 video codec", p720: "Quality may be limited to 720p", orig: "Force original audio is not available", vr: "Sign in to Android VR is required", fail: "Playback may fail at 1 minute", early: "Playback may end 1 second early", js: "If deobfuscation fails, playback may fail", immersive: "360° VR immersive mode is not available" };
+const DYN_SUMMARY = {
+  morphe_spoof_video_streams_about: () => {
+    const c = String(V("morphe_spoof_video_streams_client_type") ?? defaults.morphe_spoof_video_streams_client_type ?? "");
+    const fx = c === "ANDROID_CREATOR" ? ["tracks", "stable", "av1", "p720", "orig"] : /^ANDROID_(VR|XR)_DASH$/.test(c) ? ["tracks", "stable", "vr"]
+      : /^ANDROID_(VR|XR)_/.test(c) ? ["stable", "vr"] : /^VISIONOS_/.test(c) ? ["fail", "early"] : /^(TV_|MWEB$|WEB$)/.test(c) ? ["js"] : [];
+    if (!/^ANDROID_(VR|XR)_/.test(c)) fx.push("immersive"); // (ClientType.supportsVRImmersiveMode: the VR and XR clients)
+    return fx.map(f => "• " + SPOOF_FX[f]).join("\n");
+  },
+};
 function summaryFor(k) { const p = PREF[k]; const v = V(k);
+  if (DYN_SUMMARY[k] && !p.summary) return DYN_SUMMARY[k]();
   // a list drawn as toggles (listChoices): Morphe's "Enter ... separated by new lines" would ask for typing
   if (p.type === "string" && isListBox(k) && !listJSON(k) && !listNumeric(k) && listNames(k)) return ""; // name lists carry no explanation line (Max, Nov 29: menu items, then the carousel filter)
   if (p.type === "boolean") return cleanSum(k, fmtSum(k, typedLinesOut(k, (v ? p.summaryOn : p.summaryOff) || p.summary || ""))); return fmtSum(k, p.summary || ""); }
@@ -684,6 +683,9 @@ function controlFor(k) {
     if (p.widget === "NonInteractivePreference" && /_file$/.test(k)) { const fp = FILE_PICK[k] || FILE_PICK.image; return `<div class="ctl side"><label class="opt filepick" ${dis ? 'aria-disabled="true"' : ""}>${I(fp.icon)}${v ? "Change " + fp.word : "Choose " + fp.word}<input type="file" accept="${fp.accept}" data-file="${k}" ${dis} hidden></label>${v ? `<span class="val">${esc(v)}</span>` : ""}</div>`; }
     if (isColor(k)) return `<div class="ctl side"><button class="colpill" data-color="${k}" style="--c:${colCss(v)}" ${dis} aria-label="${esc(shownTitle(k))}: ${esc(v)}"></button><span class="val" data-val-of="${k}">${esc(v)}</span></div>`;
     if (isListBox(k)) return listBox(k, dis);
+    // Navigation buttons order, Toolbar buttons order: the buttons in their order, and a press opens Morphe's dialog
+    // of drag handles (orderDialog; Max, Dec 1: the description says to drag buttons, and there were none)
+    if (ORDER_KEYS.has(k)) return `<div class="ctl"><button class="selbtn ordbtn" data-ordbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}"><span class="ordic">${orderList(k).filter(b => b.shown).map(b => b.icon ? I(b.icon) : `<b>${esc(b.label.slice(0, 1))}</b>`).join("")}</span>${I("dragh")}</button></div>`;
     // a text value (API endpoint, Submitter name): a box that opens the value in one of the editor's dialogs, grown
     // out of the box like every popup; the dialog rides up under the top bar while it has the keyboard (textDialog;
     // Max, Dec 1)
@@ -738,6 +740,9 @@ const lchOff = {}; // names switched to Show in this visit that aren't Morphe's:
 // (isFlyoutMenuFiltered). Max, Nov 29: toggles of the real items, no box to type in.
 const LIST_NAMES = {
   morphe_hide_account_menu_filter_strings: ["Your videos", "Your movies", "Your clips", "Your courses", "Your Premium benefits", "Get YouTube Premium", "Purchases and memberships", "Time watched", "Your data in YouTube", "Help & feedback"],
+  // Channel tab filter (Max, Dec 1: as toggles): the tabs of a channel page; Morphe hides a tab whose name equals an entry
+  // (LayoutComponentsFilter.hideChannelTab, any case). Community is the older name of Posts.
+  morphe_hide_channel_tab_filter_strings: ["Home", "Videos", "Shorts", "Live", "Podcasts", "Courses", "Playlists", "Posts", "Community", "Store", "Releases", "Membership"],
   morphe_hide_feed_flyout_menu_filter_strings: ["Play next in queue", "Add to queue", "Save to Watch later", "Save to playlist", "Download video", "Share", "Not interested", "Don't recommend channel", "Report"],
 };
 // Switches of their own that hide an item of the same menu, drawn among the list's toggles at the item's place
@@ -1018,6 +1023,44 @@ function textDialog(k) {
   $("dBack").onclick = closeDialog;
   if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); tapFeel("tick"); };
 }
+// Navigation buttons order and Toolbar buttons order (NavigationButtonsOrderPreference.onClick): the dialog lists the
+// buttons, each with a drag handle; the buttons not shown now are dimmed. Dragging a handle moves its row, and a row it
+// passes by half its height trades places (Morphe moves the other row, eased here); letting go eases the row into its
+// place. OK saves the order when it changed (from no order, it always saves), Cancel keeps the old one, Reset goes
+// back to YouTube's order. The bar in the preview is drawn in the saved order (btnorder.js inOrder).
+function orderDialog(k) {
+  const row = b => `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${b.icon ? I(b.icon) : ""}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
+    <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn tonal" id="odReset">Reset</button></div>`);
+  const list = $("ordList"), save = v => { closeDialog(); if (v === String(V(k) ?? "")) return; ensureMod(); const before = state[k]; setPref(k, v); afterChange(k, before); };
+  dragSort(list);
+  $("odOk").onclick = () => save([...list.children].map(r => r.dataset.id).join(","));
+  $("dBack").onclick = closeDialog;
+  $("odReset").onclick = () => save(String(defaults[k] ?? ""));
+}
+// a row moved in the list eases from where it was (transform only)
+function slideFrom(el, top) { const d = top - el.offsetTop; if (d) el.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" }); }
+function dragSort(list) {
+  list.addEventListener("pointerdown", e => {
+    const h = e.target.closest(".ordh"); if (!h || e.button > 0) return;
+    const row = h.closest(".ordrow"); e.preventDefault(); h.setPointerCapture(e.pointerId); tapFeel("tick");
+    const z = list.getBoundingClientRect().height / (list.offsetHeight || 1) || 1; // the dialog may be drawn scaled
+    let y0 = e.clientY / z; row.classList.add("drag");
+    const move = ev => {
+      let off = ev.clientY / z - y0;
+      const next = row.nextElementSibling, prev = row.previousElementSibling;
+      if (off > 0 && next && off > next.offsetHeight / 2) { const t = next.offsetTop; list.insertBefore(next, row); slideFrom(next, t); y0 += next.offsetHeight; off -= next.offsetHeight; tapFeel("tick"); }
+      else if (off < 0 && prev && -off > prev.offsetHeight / 2) { const t = prev.offsetTop; list.insertBefore(prev, row.nextSibling); slideFrom(prev, t); y0 -= prev.offsetHeight; off += prev.offsetHeight; tapFeel("tick"); }
+      row.style.transform = `translateY(${off}px)`;
+    };
+    const up = () => {
+      h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
+      const from = row.style.transform; row.style.transform = ""; row.classList.remove("drag");
+      if (from) row.animate([{ transform: from }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" });
+    };
+    h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+  });
+}
 // ---------- Colour settings (Max, Nov 29: "Translated text color" opened the phone's plain white colour box, and the
 // preview could not be followed while the colour changed). One picker for every colour setting, in the editor's
 // dialog design, grown from the colour pill like every popup. It sits under the preview, which stays in view and
@@ -1122,9 +1165,16 @@ function runActionRow(k) {
   $("dBack").onclick = closeDialog;
 }
 // An info row Morphe opens a website from ("Tap here to open OpenRouter.ai"): the same link as a button
+// An info row whose page Morphe opens in code ("Tap here to download PotHelper"): the page it opens (Max, Dec 1:
+// PotHelper's line was not a link). PotHelper: the releases page of MorpheApp/PotHelper, where Morphe's PoToken
+// provider change (#2618) sends you to install it.
+const LINK_PAGES = { morphe_external_potoken_provider_about: "github.com/MorpheApp/PotHelper/releases/latest" };
+const TAP_LINK = /\s*Tap here to (open|download) (\S+?)\.?\s*$/;
 function linkFor(k) {
-  const m = /Tap here to open ([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/.exec(String(PREF[k].summary || "")); if (!m) return "";
-  return `<div class="ctl"><a class="opt linkbtn" href="https://${esc(m[1])}" target="_blank" rel="noopener noreferrer">${I("link")}Open ${esc(m[1])}</a></div>`;
+  const t = String(PREF[k].summary || ""), m = /Tap here to open ([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/.exec(t);
+  if (m) return `<div class="ctl"><a class="opt linkbtn" href="https://${esc(m[1])}" target="_blank" rel="noopener noreferrer">${I("link")}Open ${esc(m[1])}</a></div>`;
+  const d = LINK_PAGES[k] && TAP_LINK.exec(t); if (!d) return "";
+  return `<div class="ctl"><a class="opt linkbtn" href="https://${esc(LINK_PAGES[k])}" target="_blank" rel="noopener noreferrer">${I("link")}${d[1] === "download" ? "Download" : "Open"} ${esc(d[2])}</a></div>`;
 }
 // A sub-option that has sub-options of its own (Audio pitch controls > Audio time stretching): its own
 // dependents sit right under it inside the parent's group, so it gets the same pill as a top-level parent,
@@ -1392,7 +1442,7 @@ function rowHTML(k, live) {
   if (dis) cls.push("dis");
   if (PARENT_OF[k]) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k)) cls.push("hide"); }
   if (live && (a.kind === "vis" || a.kind === "overlay") && !shown(k)) cls.push("offstate");
-  const sum = info ? (fmtSum(k, String(p.summary || "")).replace(/\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "Information")) : summaryFor(k); // the link has its own button (linkFor)
+  const sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "Information")) : summaryFor(k); // the link has its own button (linkFor)
   const blk = dis ? blockerOf(k) : null;
   const bp = dis ? null : borrowedParent(k);
   const goto = blk ? `<button class="goto" data-goto="${k}">${sectionOf(blk) !== section ? "Change it here" : "Take me there"} ${I("arrow")}</button>`
@@ -1433,7 +1483,11 @@ const subTwin = k => {
   }
   return subTwins.has(k);
 };
-const overOf = k => OVER_AWAY[k] || (/^(hide|show) in /i.test(title(k)) && PREF[k] && PREF[k].subScreenTitle ? PREF[k].subScreenTitle : twinTitled(k) ? PREF[k].categoryTitle : subTwin(k) ? PREF[k].subScreenTitle : "");
+const overRaw = k => OVER_AWAY[k] || (/^(hide|show) in /i.test(title(k)) && PREF[k] && PREF[k].subScreenTitle ? PREF[k].subScreenTitle : twinTitled(k) ? PREF[k].categoryTitle : subTwin(k) ? PREF[k].subScreenTitle : "");
+// The line over a title says where a setting acts when another card has the same title ("Toolbar" over Toolbar's
+// Notifications button). A card inside a parent of that very name doesn't repeat it (Max, Dec 1: "Navigation bar"
+// over Notifications button and Settings button, under the Navigation bar card).
+const overOf = k => { const o = overRaw(k); if (!o) return ""; for (let p = DIRECT_PARENT[k] || PARENT_OF[k], n = 0; p && n < 6; p = DIRECT_PARENT[p] || PARENT_OF[p], n++) if (shownTitle(p) === o || title(p) === o) return ""; return o; };
 function shareCards(cards) {
   const keyOf = t => { const r = /^<div class="row[^"]*" data-row="([^"]+)"/.exec(t); return r ? r[1] : null; };
   const out = [];
@@ -1459,7 +1513,7 @@ function ttlHTML(t, after) { if (!after) return esc(t); const i = t.lastIndexOf(
 let posCache = { sec: null, pos: {} };
 // the settings a screen starts with, before those ordered by the preview: DeArrow opens with its About note and the
 // API endpoint it is about (Max, Dec 1)
-const SCREEN_TOP = { dearrow: ["dearrow_about", "dearrow_api_url"] };
+const SCREEN_TOP = { dearrow: ["dearrow_about", "dearrow_api_url"], sponsorblock: ["sb_about_api"] }; // (Max, Dec 1: SponsorBlock's About this screen at the very top, as on DeArrow)
 const LAYOUT = {
   fullscreen: [
     ["On the player", ["hide_video_title", "hide_live_chat_replay_button", "hide_player_related_videos_overlay", "hide_quick_actions", "fullscreen_video_scale", "fullscreen_playlist_panel"]],
@@ -1648,8 +1702,11 @@ function renderList() {
     if (live.length) parts.push(shareCards(live));
     if (rest.length) { if (ordered.length) parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`); parts.push(shareCards(rest.map(withKids))); }
   } else {
-    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k]), k => (PREF[k].screenTitle || "Unplaced") + (PREF[k].subScreenTitle ? " › " + PREF[k].subScreenTitle : ""));
-    for (const g of Object.keys(groups).sort()) parts.push(`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`, shareCards(groups[g].map(withKids)));
+    // (the screen you are on is not named again: Max, Dec 1, "Miscellaneous › PoToken provider" on Miscellaneous;
+    // its own settings lead without a heading, each of its sub-screens is headed by its own name)
+    const here = placeLabel(section).split(" › ").pop();
+    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k]), k => { const sc = PREF[k].screenTitle || "Unplaced", sub = PREF[k].subScreenTitle; return sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
+    for (const g of Object.keys(groups).sort()) parts.push(...(g ? [`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`] : []), shareCards(groups[g].map(withKids)));
   }
   const list = $("list");
   // sub-options that are about to fold away keep their old look (no locks popping in) while they
@@ -3094,13 +3151,13 @@ export { renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut, paint
   setCustomOrder, applyOrder, pickSuppress, setPicker, stageHold, setStageHold, renderCount, stageStale, setStageStale,
   renderStage, hugWidth, sameVal, listNumeric, listJSON, listItems, lchPeek, setLchPeek, inlineSwOf, listChoose,
   listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog, textDialog,
-  colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar,
-  collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, glideStop,
-  toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching, setQuery, setSearch,
-  openResult, renderInspector, renderAll, commit, pendingRestart, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar,
-  setDlgOnClose, openDialog, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, seg3, seg3Snap,
-  placeSeg3, dialogBody, confirmedKeys, confirmChange, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil,
-  barStays };
+  orderDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar,
+  setPeekKid, setPeekPar, collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle,
+  GLIDE_REDUCED, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching,
+  setQuery, setSearch, openResult, renderInspector, renderAll, commit, pendingRestart, setCardTap, DLG_CLOSE_MS,
+  DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog,
+  designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, confirmChange, borrowed, borrowPopup,
+  progScrollUntil, setProgScrollUntil, barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
   listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
@@ -3108,70 +3165,71 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   pickLater: () => pickLater, pickLeaving: () => pickLeaving, setPickLeaving: () => setPickLeaving,
   menuChosen: () => menuChosen, chooseCard: () => chooseCard, markCurrent: () => markCurrent,
   groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker,
-  ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons, DEV_DONE: () => DEV_DONE,
-  NO_PREVIEW_OK: () => NO_PREVIEW_OK, devMark: () => devMark, ampBreak: () => ampBreak, markLast: () => markLast,
-  devMarkGroup: () => devMarkGroup, DEV_WEB: () => DEV_WEB, devCopy: () => devCopy, tourKeys: () => tourKeys,
-  tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel, tourOpen: () => tourOpen,
-  renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder, morpheOrder: () => morpheOrder,
-  setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder, applyOrder: () => applyOrder,
-  pickDrag: () => pickDrag, pickSuppress: () => pickSuppress, endPickDrag: () => endPickDrag, pickFrom: () => pickFrom,
-  setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM, GTS_MAX: () => GTS_MAX, GTS_MIN: () => GTS_MIN,
-  fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS, fitCtx: () => fitCtx, fitWords: () => fitWords,
-  fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon, stageHold: () => stageHold, setStageHold: () => setStageHold,
-  renderCount: () => renderCount, stageStale: () => stageStale, setStageStale: () => setStageStale,
-  SCENE_H: () => SCENE_H, ownHeight: () => ownHeight, renderStage: () => renderStage, FLY_ROW: () => FLY_ROW,
-  FLY_MS: () => FLY_MS, flyTransition: () => flyTransition, FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers,
-  markFixed: () => markFixed, MARGINS: () => MARGINS, hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow,
-  hugWidth: () => hugWidth, stateChip: () => stateChip, sumHtml: () => sumHtml, summaryFor: () => summaryFor,
-  namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL,
-  fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor,
-  LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric,
-  listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek,
-  setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
-  inlineSwOf: () => inlineSwOf, listNames: () => listNames, listChoices: () => listChoices,
-  listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip, listNope: () => listNope,
-  WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted, wwQuoted: () => wwQuoted,
-  wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords, wwToggle: () => wwToggle,
-  listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0, listRemove: () => listRemove,
-  listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf, shortNeed: () => shortNeed,
-  needText: () => needText, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses, clauseText: () => clauseText,
-  blockerOf: () => blockerOf, availKeys: () => availKeys, dependsOn: () => dependsOn,
+  ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
+  NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
+  tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
+  tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder,
+  morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder,
+  applyOrder: () => applyOrder, pickDrag: () => pickDrag, pickSuppress: () => pickSuppress,
+  endPickDrag: () => endPickDrag, pickFrom: () => pickFrom, setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM,
+  GTS_MAX: () => GTS_MAX, GTS_MIN: () => GTS_MIN, fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS,
+  fitCtx: () => fitCtx, fitWords: () => fitWords, fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon,
+  stageHold: () => stageHold, setStageHold: () => setStageHold, renderCount: () => renderCount,
+  stageStale: () => stageStale, setStageStale: () => setStageStale, SCENE_H: () => SCENE_H, ownHeight: () => ownHeight,
+  renderStage: () => renderStage, FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition,
+  FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
+  hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
+  stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
+  summaryFor: () => summaryFor, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum,
+  FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
+  controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
+  listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
+  lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
+  LIST_SWITCHES: () => LIST_SWITCHES, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
+  listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip,
+  listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted,
+  wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords,
+  wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0,
+  listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf,
+  shortNeed: () => shortNeed, needText: () => needText, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
+  clauseText: () => clauseText, blockerOf: () => blockerOf, availKeys: () => availKeys, dependsOn: () => dependsOn,
   borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote,
   NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText,
   importText: () => importText, SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog,
-  textDialog: () => textDialog, isColor: () => isColor, colCss: () => colCss, hsv2rgb: () => hsv2rgb,
-  rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop, importExportDialog: () => importExportDialog,
-  actionFor: () => actionFor, runActionRow: () => runActionRow, linkFor: () => linkFor, deepKidPill: () => deepKidPill,
-  peeking: () => peeking, kidLock: () => kidLock, COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord,
-  compactWord: () => compactWord, dropWord: () => dropWord, withWord: () => withWord, AREAS: () => AREAS,
-  AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX,
-  AREA_OVER: () => AREA_OVER, boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast,
-  areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows,
-  PACK_COLS: () => PACK_COLS, packCols: () => packCols, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE,
-  mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle,
-  soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled,
-  OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
-  overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache,
-  SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions,
-  byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO,
-  keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents,
-  swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
-  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
-  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
-  renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked,
-  optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
-  GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
-  GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp, GLIDE_MOTION: () => GLIDE_MOTION,
-  rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow,
-  GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG,
-  fillPaint: () => fillPaint, settledPaint: () => settledPaint, glideStop: () => glideStop, settled: () => settled,
-  settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep,
-  inkRun: () => inkRun, inkClear: () => inkClear, glideRun: () => glideRun, thumbBox: () => thumbBox,
-  toggleGlide: () => toggleGlide, SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS,
-  glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons, pickSnap: () => pickSnap,
-  pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap, optGlide: () => optGlide,
-  OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked, HEADS: () => HEADS,
-  isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
+  textDialog: () => textDialog, orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort,
+  isColor: () => isColor, colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2,
+  colorPop: () => colorPop, importExportDialog: () => importExportDialog, actionFor: () => actionFor,
+  runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor,
+  deepKidPill: () => deepKidPill, peeking: () => peeking, kidLock: () => kidLock, COMPACT_MIN: () => COMPACT_MIN,
+  lastWord: () => lastWord, compactWord: () => compactWord, dropWord: () => dropWord, withWord: () => withWord,
+  AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle, FAMILY: () => FAMILY,
+  AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, boxable: () => boxable, gatherAreas: () => gatherAreas,
+  soloLast: () => soloLast, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE,
+  overflows: () => overflows, PACK_COLS: () => PACK_COLS, packCols: () => packCols, fitLines: () => fitLines,
+  MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide,
+  rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
+  twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf,
+  subTwin: () => subTwin, overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards,
+  ttlHTML: () => ttlHTML, posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT,
+  stagePositions: () => stagePositions, byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate,
+  NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike,
+  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
+  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
+  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
+  collapsed: () => collapsed, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
+  syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills,
+  fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
+  setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
+  GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
+  glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,
+  GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint, settledPaint: () => settledPaint, glideStop: () => glideStop,
+  settled: () => settled, settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP,
+  inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear, glideRun: () => glideRun,
+  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
+  SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
+  pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
+  optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked,
+  HEADS: () => HEADS, isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
   syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
   mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
   unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
@@ -3202,7 +3260,7 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   paintList: v => (paintList = v), renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v),
   pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v), setPickLeaving: v => (setPickLeaving = v),
   menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v), inkOffset: v => (inkOffset = v),
-  centreIcons: v => (centreIcons = v), devCopy: v => (devCopy = v), tourKeys: v => (tourKeys = v),
+  centreIcons: v => (centreIcons = v), screenMark: v => (screenMark = v), tourKeys: v => (tourKeys = v),
   tourAt: v => (tourAt = v), tourGo: v => (tourGo = v), tourLabel: v => (tourLabel = v), tourOpen: v => (tourOpen = v),
   renderTabs: v => (renderTabs = v), markTab: v => (markTab = v), customOrder: v => (customOrder = v),
   morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
@@ -3225,6 +3283,7 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   needText: v => (needText = v), splitAnd: v => (splitAnd = v), unmetClauses: v => (unmetClauses = v),
   clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v), exportText: v => (exportText = v),
   importText: v => (importText = v), choiceDialog: v => (choiceDialog = v), textDialog: v => (textDialog = v),
+  orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v), dragSort: v => (dragSort = v),
   rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v), importExportDialog: v => (importExportDialog = v),
   actionFor: v => (actionFor = v), runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v),
   deepKidPill: v => (deepKidPill = v), compactWord: v => (compactWord = v), areaTitle: v => (areaTitle = v),
@@ -3246,27 +3305,27 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   glideStop: v => (glideStop = v), settled: v => (settled = v), settledBg: v => (settledBg = v),
   settledRim: v => (settledRim = v), inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v),
   inkClear: v => (inkClear = v), glideRun: v => (glideRun = v), thumbBox: v => (thumbBox = v),
-  toggleGlide: v => (toggleGlide = v), glassSwitchGlide: v => (glassSwitchGlide = v),
-  modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v),
-  optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
-  hideLocked: v => (hideLocked = v), headBody: v => (headBody = v), syncHeads: v => (syncHeads = v),
-  foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v),
-  unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v),
-  carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v), ulkLensRaf: v => (ulkLensRaf = v),
-  lockLens: v => (lockLens = v), ulkLensFrame: v => (ulkLensFrame = v), searching: v => (searching = v),
-  query: v => (query = v), setQuery: v => (setQuery = v), searchFromMenu: v => (searchFromMenu = v),
-  setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v), searchEdits: v => (searchEdits = v),
-  searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v), openResult: v => (openResult = v),
-  renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v), renderAll: v => (renderAll = v),
-  commit: v => (commit = v), cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v),
-  cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v),
-  cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v),
-  dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v),
-  openDialog: v => (openDialog = v), closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v),
-  webLeave: v => (webLeave = v), savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v),
-  restartDialog: v => (restartDialog = v), pendingDialog: v => (pendingDialog = v),
-  designPreview: v => (designPreview = v), designPopup: v => (designPopup = v), seg3From: v => (seg3From = v),
-  seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v), storeBaseline: v => (storeBaseline = v),
-  dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v), borrowPopup: v => (borrowPopup = v),
-  doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
+  toggleGlide: v => (toggleGlide = v), thumbSettle: v => (thumbSettle = v),
+  glassSwitchGlide: v => (glassSwitchGlide = v), modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v),
+  pickGlide: v => (pickGlide = v), optFrom: v => (optFrom = v), optSnap: v => (optSnap = v),
+  optGlide: v => (optGlide = v), hideLocked: v => (hideLocked = v), headBody: v => (headBody = v),
+  syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v),
+  ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v),
+  unlockPlan: v => (unlockPlan = v), carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v),
+  ulkLensRaf: v => (ulkLensRaf = v), lockLens: v => (lockLens = v), ulkLensFrame: v => (ulkLensFrame = v),
+  searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
+  searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v),
+  searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v),
+  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
+  renderAll: v => (renderAll = v), commit: v => (commit = v), cardTap: v => (cardTap = v),
+  cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v),
+  cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v),
+  cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v),
+  dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v), closeDialog: v => (closeDialog = v),
+  popFrom: v => (popFrom = v), webLeave: v => (webLeave = v), savedPending: v => (savedPending = v),
+  resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
+  pendingDialog: v => (pendingDialog = v), designPreview: v => (designPreview = v), designPopup: v => (designPopup = v),
+  seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v),
+  storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v),
+  borrowPopup: v => (borrowPopup = v), doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
   setProgScrollUntil: v => (setProgScrollUntil = v) });

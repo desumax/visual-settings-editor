@@ -4822,6 +4822,193 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "sponsorblock-opens-with-about-card",
+    report: "Dec 1 (Max, round 5): \"About this screen\" in SponsorBlock: convert to a non-pill card and move it to the very top, like DeArrow",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); quickSection("sponsorblock"); }); await sleep(1400);
+      const r = await p.evaluate(() => { const e = document.querySelector("#list [data-row]"); return { k: e && e.dataset.row, note: !!e && e.classList.contains("note") }; });
+      ok(r.k === "morphe_sb_about_api", `SponsorBlock starts with ${r.k}`);
+      ok(r.note, "About this screen is not drawn as an information card");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "spoofing-side-effects-has-text",
+    report: "Dec 1 (Max, round 5): \"Spoofing side effects\" information text is empty",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_spoof_video_streams_about"); }); await sleep(1400);
+      const t = await p.evaluate(() => (document.querySelector('[data-row="morphe_spoof_video_streams_about"] .sum') || {}).textContent || "");
+      ok(/•/.test(t) && t.length > 30, `the side effects text is "${t.slice(0, 60)}"`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "miscellaneous-headings-do-not-repeat-the-screen",
+    report: "Dec 1 (Max, round 5): Miscellaneous repeats its own name (\"Miscellaneous › PoToken provider\"); we are already in that screen",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_external_potoken_provider_about"); }); await sleep(1400);
+      const heads = await p.evaluate(() => [...document.querySelectorAll("#list .gtitle")].map(e => e.textContent.trim()));
+      ok(heads.length > 1, `setup: Miscellaneous has headings: ${heads.join(" | ")}`);
+      ok(!heads.some(h => /^Miscellaneous\b/.test(h)), `a heading repeats the screen's name: ${heads.join(" | ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "pothelper-download-is-a-link",
+    report: "Dec 1 (Max, round 5): \"PotHelper\" info card has a \"tap here to download pothelper\" link that is not a link",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_external_potoken_provider_about"); }); await sleep(1400);
+      const hrefs = await p.evaluate(() => [...document.querySelectorAll('[data-row="morphe_external_potoken_provider_about"] a[href]')].map(a => a.href));
+      ok(hrefs.some(h => /github\.com\/MorpheApp\/PotHelper/.test(h)), `the card links to ${JSON.stringify(hrefs)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "story-finger-waits-for-the-new-part-flash",
+    report: "Dec 1 (Max, round 5): \"Download post images\" animation flashes the UI icon and the finger icon, making it seem like it's a double tap",
+    async run() {
+      const { p, ctx, errors } = await open();
+      // when the new button flashes and when the hand taps it: the two must be well apart (or no flash), or they read as two taps
+      await p.evaluate(() => {
+        window.__ev = []; const t0 = performance.now(), anim = Element.prototype.animate;
+        Element.prototype.animate = function (...a) { if (this.classList && this.classList.contains("pd7")) window.__ev.push(["flash", performance.now() - t0]); return anim.apply(this, a); };
+        new MutationObserver(ms => ms.forEach(m => { if (m.target.id === "scFinger" && m.target.classList.contains("tap") && !/\btap\b/.test(m.oldValue || "") && document.querySelector("#canvas .pd7")) window.__ev.push(["tap", performance.now() - t0]); }))
+          .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+      });
+      await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await sleep(1200);
+      await p.evaluate(() => { window.__ev.length = 0; select("morphe_post_image_download", "list"); });
+      await sleep(3000);
+      const ev = await p.evaluate(() => window.__ev);
+      const taps = ev.filter(e => e[0] === "tap").map(e => e[1]), flashes = ev.filter(e => e[0] === "flash").map(e => e[1]);
+      ok(taps.length, `setup: the hand never tapped the download button: ${JSON.stringify(ev)}`);
+      const gap = flashes.length ? Math.min(...taps.flatMap(t => flashes.map(f => Math.abs(t - f)))) : Infinity; // (no flash under the hand at all is fine)
+      ok(gap > 600, `the button flashed ${gap.toFixed(0)} ms from the tap: ${JSON.stringify(ev.map(e => [e[0], Math.round(e[1])]))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "story-finger-sizes-follow-finger-scale",
+    report: "Dec 1 (Max, round 5): \"Widen playlist drag handles\" and \"Search within channel\": reduce the finger icon by 20%",
+    async run() {
+      const { p, ctx, errors } = await open();
+      // the hand's size against the size every story's hand has on a phone that size (min(40, 30% of its short side))
+      const size = async (sec, k) => { await p.evaluate(sec => { setPicker(false); quickSection(sec); }, sec); await sleep(1200); await p.evaluate(k => select(k, "list"), k); await sleep(900);
+        return p.evaluate(() => { const d = document.querySelector("#canvas .dev"); if (!d) return 0; const w = parseFloat(d.style.width), h = parseFloat(d.style.height); return parseFloat(getComputedStyle(d).getPropertyValue("--fz7")) / Math.min(40, Math.min(w, h) * .3); }); };
+      for (const [sec, k] of [["feed", "morphe_playlist_wide_drag_handles"], ["channel", "morphe_channel_search"]]) {
+        const s = await size(sec, k);
+        ok(Math.abs(s - .8) < .03, `${k}: the hand is ${(s * 100).toFixed(0)}% of the usual size`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "shown-again-part-flashes-itself-not-its-neighbour",
+    report: "Dec 1 (Max, round 5): \"Explore button\": when changing items, the previously selected one flashes green instead of the new one",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("explore"); }); await sleep(1200);
+      await p.evaluate(() => { window.__fl = []; new MutationObserver(ms => ms.forEach(m => { const e = m.target; if (!e.classList.contains("flash") || /\bflash\b/.test(m.oldValue || "") || !e.dataset.k) return; const q = e.getBoundingClientRect(); window.__fl.push({ k: e.dataset.k, h: q.height, w: q.width }); })).observe($("stage"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true }); });
+      const tap = async k => { const t = await p.$(`[data-row="${k}"] .lt7, [data-row="${k}"] .sw`); await t.scrollIntoViewIfNeeded(); await t.click(); await sleep(1300); };
+      const k = "morphe_hide_music_menu";
+      await tap(k); const hiding = await p.evaluate(() => window.__fl.splice(0));
+      await tap(k); const showing = await p.evaluate(() => window.__fl.splice(0));
+      ok(!hiding.some(f => f.h < 2 || f.w < 2), `a folded part flashed when it was hidden: ${JSON.stringify(hiding)}`);
+      ok(showing.some(f => f.k === k && f.h >= 2), `the part shown again did not flash: ${JSON.stringify(showing)}`);
+      ok(!showing.some(f => f.h < 2 || f.w < 2), `a folded part flashed: ${JSON.stringify(showing)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "ring-follows-a-part-while-it-unfolds",
+    report: "Dec 1 (Max, round 5): \"Search button\" hidden and selected: the red outline snaps to shape at the end of the pop-in (also Settings button)",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_show_search_button";
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
+      await p.evaluate(k => document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }), k); await sleep(400);
+      // picked while hidden: the button pops in as a ghost; its ring must grow with it, frame by frame
+      await p.evaluate(k => {
+        window.__w = []; const t0 = performance.now();
+        const f = () => { const e = document.querySelector(`#stage [data-k="${k}"]`); if (e) window.__w.push([Math.round(performance.now() - t0), e.offsetWidth, parseFloat(getComputedStyle(e).getPropertyValue("--fr")) || 0, e.classList.contains("fit")]); if (performance.now() - t0 < 700) requestAnimationFrame(f); };
+        requestAnimationFrame(f);
+        select(k, "list");
+      }, k);
+      await sleep(900);
+      const w = await p.evaluate(() => window.__w);
+      const widths = w.map(x => x[1]), mid = w.filter(x => x[1] > widths[0] + 4 && x[1] < Math.max(...widths) - 4);
+      ok(Math.max(...widths) - Math.min(...widths) > 20, `setup: the button did not unfold: ${JSON.stringify(widths)}`);
+      const swell = Math.max(...widths) - widths[widths.length - 1];
+      ok(swell < 4, `the button grew ${swell}px past its place and jumped back: ${JSON.stringify(widths)}`);
+      ok(mid.length >= 3, `the unfold has too few frames to follow: ${JSON.stringify(w)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "navigation-cards-do-not-repeat-their-parent-title",
+    report: "Dec 1 (Max, round 5): \"Notifications button\" has a small \"navigation bar\" line over its title, needed? If not, omit it; same for Settings button and others",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1400);
+      const over = await p.evaluate(() => Object.fromEntries(["morphe_hide_notifications_button", "morphe_show_settings_button", "morphe_hide_toolbar_notification_button"].map(k => [k, (document.querySelector(`[data-row="${k}"] .over`) || {}).textContent || ""])));
+      ok(!over.morphe_hide_notifications_button && !over.morphe_show_settings_button, `"Navigation bar" is repeated under the Navigation bar card: ${JSON.stringify(over)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "swapped-create-button-stays-centred-and-both-buttons-flash",
+    report: "Dec 1 (Max, round 5): \"Swap Create button with Notifications button\": Create is not centred in the nav bar; the setting should also flash the top item it changes",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_swap_create_with_notifications_button";
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
+      await p.evaluate(k => { document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }); select(k, "list"); }, k); await sleep(600);
+      await p.evaluate(() => { window.__fl = []; new MutationObserver(ms => ms.forEach(m => { const e = m.target; if (e.classList.contains("flash") && !/\bflash\b/.test(m.oldValue || "") && e.dataset.k) window.__fl.push(e.dataset.k); })).observe($("stage"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true }); });
+      const sw = async () => { const t = await p.$(`[data-row="${k}"] .lt7, [data-row="${k}"] .sw`); await t.click(); await sleep(1300); };
+      await sw(); // Off: the Create circle in the middle of the bar
+      const c = await p.evaluate(() => { const e = document.querySelector('#stage [data-k="morphe_hide_create_button"]'), b = e.parentElement.getBoundingClientRect(), r = e.firstElementChild.getBoundingClientRect(); return { circle: r.left + r.width / 2, bar: b.left + b.width / 2 }; });
+      const fl = await p.evaluate(() => window.__fl.splice(0));
+      ok(Math.abs(c.circle - c.bar) < 2, `the Create button is ${(c.circle - c.bar).toFixed(1)}px off the middle of the navigation bar`);
+      ok(fl.includes("morphe_hide_create_button") && fl.includes("morphe_hide_toolbar_notification_button"), `a swap flashed ${JSON.stringify(fl)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "buttons-order-has-drag-handles",
+    report: "Dec 1 (Max, round 5): \"Navigation buttons order\" and \"Toolbar buttons order\" descriptions mention dragging buttons, but there are none",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
+      const k = "morphe_navigation_buttons_order";
+      const b = await p.$(`[data-ordbtn="${k}"]`); ok(!!b, "the card has no button for the order");
+      await b.scrollIntoViewIfNeeded(); await b.click(); await sleep(700);
+      const h = await p.$$("#ordList .ordh"); ok(h.length >= 5, `the dialog has ${h.length} drag handles`);
+      const bb = await h[0].boundingBox(); await p.mouse.move(bb.x + 24, bb.y + 24); await p.mouse.down();
+      for (let i = 1; i <= 8; i++) { await p.mouse.move(bb.x + 24, bb.y + 24 + i * 9); await sleep(16); }
+      await p.mouse.up(); await sleep(300);
+      const ids = await p.evaluate(() => [...document.querySelectorAll("#ordList .ordrow")].map(r => r.dataset.id));
+      ok(ids[1] === "FEwhat_to_watch", `dragging Home down one row gave ${ids.join(",")}`);
+      await p.click("#odOk"); await sleep(900);
+      const bar = await p.evaluate(() => [...document.querySelectorAll("#stage .navbar > .ntab")].filter(e => e.offsetWidth).map(e => e.dataset.k || "you"));
+      ok(bar[0] === "morphe_hide_shorts_button" && bar[1] === "morphe_hide_home_button", `the navigation bar is drawn as ${bar.join(",")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {
@@ -4829,7 +5016,7 @@ const CHECKS = [
   BASE = `http://localhost:${srv.address().port}/`;
   browser = await chromium.launch();
   let fails = 0;
-  for (const c of CHECKS.filter((c, i) => (!ONLY || c.name.includes(ONLY)) && i % SHARDS === SHARD - 1)) {
+  for (const c of CHECKS.filter((c, i) => (!ONLY || ONLY.split(",").some(o => c.name.includes(o))) && i % SHARDS === SHARD - 1)) {
     const t0 = Date.now();
     try { await c.run(); console.log(`ok   ${c.name} (${Date.now() - t0} ms)`); }
     catch (e) { fails++; console.log(`FAIL ${c.name}: ${e.message}\n     guards: ${c.report}`); }

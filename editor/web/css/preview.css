@@ -28,6 +28,9 @@
    part that sets its own display inline (a flex row) collapses too, instead of leaving an empty gap. */
 .c.off:not(.ghost):not(.charging):not(.intray):not(.leaving) { display: none !important; }
 .c.sizing, .row.sizing { overflow: hidden; }
+/* while a part unfolds or folds (select.js sizeAnim) its own layout transitions stay off: a navigation button's flex
+   transition outranked the motion's fixed size and the button swelled past its place (Max, Dec 1: Search button) */
+.c.sizing { transition: none !important; }
 /* text keeps its line while a component narrows, instead of wrapping into a taller block */
 .c.sizew { white-space: nowrap; flex-shrink: 0; min-width: 0; }
 .c.sizew > * { white-space: nowrap; }

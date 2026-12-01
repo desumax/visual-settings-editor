@@ -5,7 +5,6 @@ html.inapp #phone { width: 100% !important; height: 100% !important; transform: 
 html.inapp #inspector, html.inapp #devBtns, html.inapp .devonly { display: none !important; }
 html.inapp #phone > .status { display: none !important; }
 html.inapp .bench { padding: 0 !important; margin: 0 !important; min-height: 0 !important; height: 100% !important; }
-html.inapp .devdone { display: none !important; } /* development markers stay in the web preview only */
 /* In the app the screen menu is a page of its own: it fills the space under the top bar. On a
    screen the top bar shows only the screen's icon: no title, no arrow, and it can't be tapped
    (a screen is left with Back). */

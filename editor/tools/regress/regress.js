@@ -5176,8 +5176,11 @@ const CHECKS = [
   let fails = 0;
   for (const c of CHECKS.filter((c, i) => (!ONLY || ONLY.split(",").some(o => c.name.includes(o))) && i % SHARDS === SHARD - 1)) {
     const t0 = Date.now();
-    try { await c.run(); console.log(`ok   ${c.name} (${Date.now() - t0} ms)`); }
+    // a check that hangs fails by name after two minutes, and the run goes on (on GitHub a hang cancelled the whole job)
+    let lim; const limit = new Promise((_, no) => { lim = setTimeout(() => no(new Error("still running after 120 s (hung)")), 120000); });
+    try { await Promise.race([c.run(), limit]); console.log(`ok   ${c.name} (${Date.now() - t0} ms)`); }
     catch (e) { fails++; console.log(`FAIL ${c.name}: ${e.message}\n     guards: ${c.report}`); }
+    finally { clearTimeout(lim); }
   }
   await browser.close(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(dir + ".av", { recursive: true, force: true });
   console.log(fails ? `${fails} check(s) failed` : "all checks passed");

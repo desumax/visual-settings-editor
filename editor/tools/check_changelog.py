@@ -36,7 +36,7 @@ if nums != sorted(nums, reverse=True):
 
 feed = json.loads((ROOT / "patches-bundle.json").read_text(encoding="utf-8"))
 desc = feed.get("description", "")
-if len(re.findall(r"^### ", desc, re.M)) > 1:
+if sum(1 for l in desc.splitlines() if HEADING.match(l)) > 1:  # (### Features / ### Bug Fixes are parts of one)
     errors.append("the feed description holds several releases; Manager shows it as one entry")
 
 for e in errors:

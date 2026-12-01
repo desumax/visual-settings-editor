@@ -82,20 +82,16 @@ scen("feed", "playback_in_feeds", (box, v) => {
   return "";
 });
 // Swap thumbnail queue actions (Show queue button on thumbnails): a tap on the queue button adds the video to the
-// end of the queue and a hold plays it next; swapped, a tap plays it next and a hold adds it to the end (Max,
-// Dec 1: it had no animation). The finger taps the button, then holds it.
-SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3200;
+// end of the queue (a hold plays it next); swapped, a tap plays it next (Max, Dec 1: it had no animation). The
+// finger taps the button and each phone says what the tap did (the hold is left out: its message would swap
+// sides with the tap's, pills-keep-their-side).
+SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 2200;
 scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
   const qb = `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`;
   box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", qb) + row7(4, "Night train to Bodø"))));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".qb7");
-  const press = () => b.animate([{ scale: 1 }, { scale: .8, offset: .4 }, { scale: 1 }], { duration: 300, easing: "ease-out" });
-  const [tap, hold] = on ? ["Playing next", "Added to the queue"] : ["Added to the queue", "Playing next"];
-  at(60, () => fingerOn(dev, f, b)); at(380, () => { tapF(f); press(); });
-  at(600, () => { f.classList.remove("show"); toast7(dev, `${ico7("queue", 7)} ${tap}`, "62%"); });
-  at(1600, () => { dev.querySelectorAll(".t7").forEach(e => e.remove()); fingerOn(dev, f, b); });
-  at(1900, () => { const r = b.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = d.width / dev.clientWidth; holdAt(f, (r.left + r.width / 2 - d.left) / k, (r.top + r.height / 2 - d.top) / k); b.animate([{ scale: 1 }, { scale: .85 }], { duration: 500, fill: "forwards" }); });
-  at(2500, () => { f.classList.remove("hold", "show"); b.getAnimations().forEach(a => a.cancel()); toast7(dev, `${ico7("queue", 7)} ${hold}`, "62%"); });
+  at(60, () => fingerOn(dev, f, b)); at(380, () => { tapF(f); b.animate([{ scale: 1 }, { scale: .8, offset: .4 }, { scale: 1 }], { duration: 300, easing: "ease-out" }); });
+  at(600, () => { f.classList.remove("show"); toast7(dev, `${ico7("queue", 7)} ${on ? "Playing next" : "Added to the queue"}`, "62%"); });
   return "";
 });
 // Play next in queue type (AddToQueuePatch.QueueType): what "Play next in queue" in a video's menu does.

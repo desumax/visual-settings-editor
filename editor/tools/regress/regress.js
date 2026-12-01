@@ -774,6 +774,9 @@ const CHECKS = [
       const { p, ctx } = await open("index.html", { viewport: { width: 290, height: 740 }, touch: true });
       const k = "morphe_hide_comments_carousel_filter_strings";
       // (packCols, Nov 30, now gives Community its room: columns kept equal here so the name is still too long)
+      // (and the names held to a width Community doesn't fit in any font: with Roboto it fit at every width the
+      // screen was narrowed to, as the list goes to one column)
+      await p.addStyleTag({ content: `#list [data-lst="${k}"] .lchn { max-width: 48px; }` });
       await p.evaluate(async k => { packCols = () => {}; setPicker(false); setPref("morphe_hide_comments_carousel", true); commit(); quickSection(sectionOf(k)); renderList(); await new Promise(r => setTimeout(r, 900)); document.querySelector(`#list [data-lst="${k}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300)); }, k);
       const name = `#list [data-lst="${k}"] .lchc:has([data-lch="Community"]) .lchn`;
       // (a narrower screen until the name is too long: Community fit at 290 px in a narrower fallback font, on a PC without Roboto)
@@ -3576,6 +3579,7 @@ const CHECKS = [
   },
   {
     name: "every-story-keeps-its-parts-clear-of-the-fade",
+    limit: 900000, // (plays every story: minutes, not a hang)
     report: "Nov 29 (17:11), Nov 30: Push notifications sat in a half phone's faded end; Max asked for a check that covers every story made later, and Skip live Shorts was cropped though its swipe runs top to bottom",
     async run() {
       const { p, ctx } = await open();
@@ -3648,7 +3652,8 @@ const CHECKS = [
       const { p, ctx } = await open();
       const r = await p.evaluate(async () => {
         setPicker(false); goToSetting("morphe_hide_toolbar_create_button"); await new Promise(r => setTimeout(r, 1500));
-        const txt = k => { const row = document.querySelector(`[data-row="${k}"]`); return row ? (row.closest(".card, .unit") || row).textContent : ""; };
+        // (rows in a row with the same caption share one heading over them: shareCards, .shared)
+        const txt = k => { const row = document.querySelector(`[data-row="${k}"]`); return row ? (row.closest(".card, .unit, .shared") || row).textContent : ""; };
         return { bar: txt("morphe_hide_create_button"), tool: txt("morphe_hide_toolbar_create_button") };
       });
       ok(/Navigation bar/.test(r.bar), `the navigation bar's Create button row does not say so: ${r.bar.slice(0, 120)}`);
@@ -5176,8 +5181,10 @@ const CHECKS = [
   let fails = 0;
   for (const c of CHECKS.filter((c, i) => (!ONLY || ONLY.split(",").some(o => c.name.includes(o))) && i % SHARDS === SHARD - 1)) {
     const t0 = Date.now();
-    // a check that hangs fails by name after two minutes, and the run goes on (on GitHub a hang cancelled the whole job)
-    let lim; const limit = new Promise((_, no) => { lim = setTimeout(() => no(new Error("still running after 120 s (hung)")), 120000); });
+    // a check that hangs fails by name after two minutes (or its own limit), and the run goes on (on GitHub a hang
+    // cancelled the whole job)
+    const ms = c.limit || 120000;
+    let lim; const limit = new Promise((_, no) => { lim = setTimeout(() => no(new Error(`still running after ${ms / 1000} s (hung)`)), ms); });
     try { await Promise.race([c.run(), limit]); console.log(`ok   ${c.name} (${Date.now() - t0} ms)`); }
     catch (e) { fails++; console.log(`FAIL ${c.name}: ${e.message}\n     guards: ${c.report}`); }
     finally { clearTimeout(lim); }

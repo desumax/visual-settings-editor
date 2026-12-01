@@ -54,8 +54,19 @@ function clock7(dev, label) {
 }
 function check7(dev, text, ok = true) { dev.insertAdjacentHTML("beforeend", `<div class="check7 ${ok ? "ok" : "no"}">${ico7(ok ? "toggle" : "close", 9, ok ? "#4caf50" : "#ff0033")}<span>${text}</span></div>`); }
 // The finger goes to a part of the phone (its middle, or a point inside it given as fractions).
+// A part's flash (flash7: two pulses of a blue ring) settles as the finger is sent to it: the second pulse landed
+// with the tap and read as a double tap (Max, Dec 1: Download post images).
+function calmFlash(el) {
+  const dev = el.closest(".dev"); if (!dev) return;
+  dev.querySelectorAll("*").forEach(x => {
+    const a = x._flash7; if (!a || a.playState !== "running" || !(x.contains(el) || el.contains(x))) return;
+    const cs = getComputedStyle(x), from = { boxShadow: cs.boxShadow, transform: cs.transform, scale: cs.scale };
+    a.cancel(); x._flash7 = x.animate([from, { boxShadow: from.boxShadow.replace(/rgba?\([^)]*\)/, "rgba(62,166,255,0)") }], { duration: 160, easing: "ease-out" });
+  });
+}
 function fingerOn(dev, f, el, fx = .5, fy = .5, ms = 0) {
   if (!el || !f) return;
+  calmFlash(el);
   const k = devScale(dev), d = dev.getBoundingClientRect(), r = el.getBoundingClientRect();
   fingerTo(f, (r.left - d.left + r.width * fx) / k - dev.clientLeft, (r.top - d.top + r.height * fy) / k - dev.clientTop, ms);
 }
@@ -81,7 +92,8 @@ function markGone(targets, remove, o = {}) {
 function hidePage(sec, key, sit, page, o = {}) {
   scen(sec, key, (box, on) => {
     situation(sit);
-    box.innerHTML = device(o.dev || "port", (o.raw ? page : pageRows(page)) + (o.nav ? nav7(o.nav === true ? undefined : o.nav) : ""));
+    const pg = typeof page === "function" ? page() : page; // a page drawn from the settings now (Keyword filter: the typed keyword)
+    box.innerHTML = device(o.dev || "port", (o.raw ? pg : pageRows(pg)) + (o.nav ? nav7(o.nav === true ? undefined : o.nav) : ""));
     const dev = box.querySelector(".dev"), t = [...dev.querySelectorAll(".tgt7")];
     const show = o.invert ? on : !on;
     if (o.invert) t.forEach(e => e.classList.add("gone7", "instant7"));
@@ -103,9 +115,9 @@ export { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, nav7, 
 expose({ ico7: () => ico7, top7: () => top7, row7: () => row7, big7: () => big7, item7: () => item7, chip7: () => chip7,
   chips7: () => chips7, tgt7: () => tgt7, SHORT_PILL: () => SHORT_PILL, swipeShort7: () => swipeShort7,
   short7: () => short7, nav7: () => nav7, sheetRows: () => sheetRows, x7: () => x7, clock7: () => clock7,
-  check7: () => check7, fingerOn: () => fingerOn, atEdges7: () => atEdges7, MARK_T: () => MARK_T,
-  markGone: () => markGone, hidePage: () => hidePage, feed7: () => feed7, search7: () => search7, you7: () => you7,
-  player7: () => player7, chat7: () => chat7 },
+  check7: () => check7, calmFlash: () => calmFlash, fingerOn: () => fingerOn, atEdges7: () => atEdges7,
+  MARK_T: () => MARK_T, markGone: () => markGone, hidePage: () => hidePage, feed7: () => feed7, search7: () => search7,
+  you7: () => you7, player7: () => player7, chat7: () => chat7 },
   { swipeShort7: v => (swipeShort7 = v), x7: v => (x7 = v), clock7: v => (clock7 = v), check7: v => (check7 = v),
-  fingerOn: v => (fingerOn = v), atEdges7: v => (atEdges7 = v), markGone: v => (markGone = v),
-  hidePage: v => (hidePage = v) });
+  calmFlash: v => (calmFlash = v), fingerOn: v => (fingerOn = v), atEdges7: v => (atEdges7 = v),
+  markGone: v => (markGone = v), hidePage: v => (hidePage = v) });

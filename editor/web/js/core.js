@@ -47,6 +47,7 @@ const P = {
   home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
   plus: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
   subs: "M20 8H4V6h16v2zm-2-6H6v2h12V2zm4 10v8c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2v-8c0-1.1.9-2 2-2h16c1.1 0 2 .9 2 2zm-6 4-6-3.27v6.53L16 16z",
+  dragh: "M20 9H4v2h16V9zM4 15h16v-2H4v2z",
   you: "M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z",
   bell: "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z",
   search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
@@ -241,7 +242,7 @@ def("shorts", "gesture", "disable_shorts_double_tap_to_like");
 
 def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button hide_navigation_new_content_dot");
 def("nav", "vis", "hide_toolbar_create_button hide_toolbar_notification_button hide_toolbar_search_button hide_toolbar_chat_button show_toolbar_settings_button");
-def("nav", "layout", "swap_create_with_notifications_button header_logo");
+def("nav", "layout", "swap_create_with_notifications_button header_logo navigation_buttons_order toolbar_buttons_order");
 def("nav", "style", "narrow_navigation_buttons navigation_bar_style disable_icon_only_navigation_buttons");
 
 def("comments", "vis", "hide_comments_filter_bar_options hide_comments_ai_chat_summary hide_comments_community_guidelines hide_comments_channel_guidelines hide_comments_emoji_button hide_comments_timestamp_button hide_comments_gif_button hide_comments_thanks_button hide_comments_create_a_short_button hide_comments_dislike_button hide_comments_translate_button hide_comments_menu_button hide_comments_gift_button hide_comments_info_button");
@@ -447,6 +448,12 @@ const NEG_WORD = new Set(["Hide", "Off"]);
 // a choice that turns the thing off (SponsorBlock's Disable): grey when chosen, like a default, never the green
 // of a choice that does something (Max, Nov 24), and it stays at the end of its row (controlFor)
 const OFF_CHOICE = /^(disable|disabled|none|never|nothing)$/i;
+// Rows whose toggle the editor works out from another setting's value (Match whole words: every keyword in quotes,
+// list.js); select.js toggle() asks them first. { on(), flip() } by key.
+const ROW_TOGGLES = {};
+// Settings whose value no picture can show (Max refresh rate only caps how often Morphe redraws the comments):
+// turning their wheel redraws nothing and flashes nothing (Max, Dec 1: each step stuttered the preview)
+const DRAWS_NOTHING = new Set(["morphe_niconico_comments_max_refresh_rate"]);
 function toggleHTML(k) {
   const c = cleanOf(k), on = !!V(k), [l0, l1] = c.labels, cur = on ? l1 : l0;
   const [left, right] = NEG_WORD.has(l0) ? [l0, l1] : [l1, l0];
@@ -521,7 +528,7 @@ export { P, I, esc, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, grouped, setGr
   section, CAT, setSelected, setModeValue, setSection, setCAT, changedPrefs, state, slid, setPref, setPrefs, loadPrefs,
   ghosts, NEEDS, lentTo, LS, store, initialValue, defaults, changedOnly, isHideKey, stockOf, V, shown,
   addCoveredParents, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord,
-  cleanBroken, NEG_WORD, OFF_CHOICE, toggleHTML, entryLabel, C, pb, clock, tapFeel };
+  cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,
@@ -540,9 +547,10 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title, unitCache: () => unitCache, unitOf: () => unitOf,
   design: () => design, setDesign: () => setDesign, CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE,
   cleanOf: () => cleanOf, shownTitle: () => shownTitle, stateWord: () => stateWord, cleanBroken: () => cleanBroken,
-  NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE, toggleHTML: () => toggleHTML, entryLabel: () => entryLabel,
-  C: () => C, pb: () => pb, clock: () => clock, feelAct: () => feelAct, feelLast: () => feelLast,
-  HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
+  NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE, ROW_TOGGLES: () => ROW_TOGGLES,
+  DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML, entryLabel: () => entryLabel, C: () => C,
+  pb: () => pb, clock: () => clock, feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS,
+  tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
   setTabOrder: v => (setTabOrder = v), hintFailed: v => (hintFailed = v), dropHints: v => (dropHints = v),
   CAT: v => (CAT = v), PREF: v => (PREF = v), mode: v => (mode = v), section: v => (section = v),

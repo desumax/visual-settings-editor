@@ -9,6 +9,7 @@
 //            --keys a,b   --grep text   --sheet (contact sheets for the chosen keys)   --out dir
 //            --at 1500,3000 (whole-screen frames at these times)
 "use strict";
+const { python } = require("../python.js");
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 const { routeFonts } = require("../fonts.js");
 const { chromium } = require("playwright");
@@ -46,7 +47,7 @@ function serve(dir) {
 const FLAGS = ["--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--disable-threaded-animation", "--disable-threaded-scrolling", "--disable-checker-imaging", "--disable-new-content-rendering-timeout", "--disable-image-animation-resync"];
 const hr = () => Number(process.hrtime.bigint() / 1000000n), sleep = ms => new Promise(r => setTimeout(r, ms));
 async function openPage(browser, url) {
-  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true });
+  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true, colorScheme: "dark" }); // YouTube dark, as the checks were written (Dec 1: the editor follows YouTube light or dark)
   const errors = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await routeFonts(page);
   await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); ["tabs", "clean", "grouped"].forEach(x => localStorage.setItem("morphe-visual-editor-v1-tut-" + x, "1")); } catch (e) { /* no storage */ } });
@@ -112,7 +113,7 @@ async function runJob(P, job, info, sheetDir) {
   if (sheetDir && shots.length) {
     const name = `${job.target}__${job.key.replace(/^morphe_/, "")}__${String(job.value)}.png`;
     fs.writeFileSync(path.join(sheetDir, "frames.json"), JSON.stringify({ frames: shots, height: box }));
-    cp.execFileSync("python3", [path.join(HERE, "sheet.py"), path.join(sheetDir, "frames.json"), path.join(OUT, "sheets", name)]);
+    cp.execFileSync(...python([path.join(HERE, "sheet.py"), path.join(sheetDir, "frames.json"), path.join(OUT, "sheets", name)]));
     res.sheet = path.join(OUT, "sheets", name);
   }
   return res;
@@ -122,7 +123,7 @@ async function runJob(P, job, info, sheetDir) {
   const t0 = Date.now(), all = [];
   for (const target of TARGETS) {
     let dir = WEB;
-    if (target === "app") { dir = path.join(OUT, "appbuild"); cp.execFileSync("python3", [path.join(VE, "app", "build_app_view.py"), dir], { stdio: "ignore" }); dir = path.join(dir, "app"); }
+    if (target === "app") { dir = path.join(OUT, "appbuild"); cp.execFileSync(...python([path.join(VE, "app", "build_app_view.py"), dir]), { stdio: "ignore" }); dir = path.join(dir, "app"); }
     const srv = await serve(dir), url = `http://127.0.0.1:${srv.address().port}/index.html`;
     // one browser per worker: pages of one browser share a process, and with it the virtual clock
     const open = async () => { const browser = await chromium.launch({ args: FLAGS }); return { browser, ...await openPage(browser, url) }; };

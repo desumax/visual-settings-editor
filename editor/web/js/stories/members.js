@@ -52,7 +52,10 @@ const NOT_PARENT = {};
 // Two settings that are alternatives, not a setting and its sub-option: the second stays its own row,
 // greyed out (with its lock) while the first is on. Enhanced Ambient mode takes the place of Ambient mode,
 // so nesting "Ambient mode" under "Enhanced Ambient mode" read as one of Enhanced's options (Max, Nov 23 PM).
-const NO_NEST = new Set(["morphe_disable_ambient_mode"]);
+// The top bar's Create and Notifications buttons depend on the swap, a navigation bar card, but they sit with the other
+// top bar cards, not inside the Navigation bar group (Max, Dec 1: "Notifications button" in the navigation bar
+// group said "Toolbar")
+const NO_NEST = new Set(["morphe_disable_ambient_mode", "morphe_hide_toolbar_create_button", "morphe_hide_toolbar_notification_button"]);
 let DIRECT_PARENT = {};
 let PARENT_OF = {}, KIDS = {};
 function buildKids() {
@@ -81,13 +84,22 @@ function buildKids() {
       const shared = avKeys.length > 1 && av.includes("||");
       // with several required parents, the nearest one is the one that itself needs the others
       // (Audio time stretching needs the speed menu and Audio pitch controls: it belongs under the latter)
-      const ps = (PREF[k].parents || []).map(x => x.key).filter(ok);
+      // Morphe's "any of these" parents work the same way: Keywords to hide is used when any of the four keyword
+      // switches is on, so it hangs under none of them (it was nested under Comments by keywords alone and stayed
+      // locked with Home videos by keywords on, Max, Dec 1)
+      const anyPs = (PREF[k].parents || []).filter(x => x.mode === "any").map(x => x.key).filter(ok);
+      const peers = anyPs.length > 1;
+      const ps = (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x));
       // and of a chain, the deepest: the one that needs the most of the others (Display area in portrait needs
       // Niconico comments, Show in portrait and Separate settings for portrait: it belongs under the last, which
       // needs both others; picking the first match put it under Show in portrait, above its real parent, Max, Nov 24)
-      const needs = x => ps.filter(y => y !== x && (PREF[x]?.parents || []).some(z => z.key === y)).length;
-      const near = ps.reduce((b, x) => needs(x) > (b ? needs(b) : 0) ? x : b, null) || ps[0];
-      const par = MANUAL_PARENT[k] && set.has(MANUAL_PARENT[k].key) ? MANUAL_PARENT[k].key : near || (shared ? null : avKeys[0]);
+      // The same goes for a rule that needs several settings at once: DeepL API key needs Translate live chat
+      // AND Translation provider set to DeepL, and belongs under the provider, which itself needs the switch
+      // (it spawned under the switch, far from the menu that unlocks it, Max, Dec 1)
+      const upOf = x => new Set([...(PREF[x]?.parents || []).map(z => z.key), ...(PREF[x] ? avOf(x)[1] : [])]);
+      const deepest = list => { const needs = x => list.filter(y => y !== x && upOf(x).has(y)).length; return list.reduce((b, x) => needs(x) > (b ? needs(b) : 0) ? x : b, null) || list[0]; };
+      const near = ps.length ? deepest(ps) : null;
+      const par = MANUAL_PARENT[k] && set.has(MANUAL_PARENT[k].key) ? MANUAL_PARENT[k].key : near || (shared || peers ? null : deepest(avKeys));
       if (par && !NO_NEST.has(k)) PARENT_OF[k] = par;
     }
   }

@@ -100,13 +100,13 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .snack code { color: #b9c0d0; }
 
 /* role: card */
-.theme-glass .group { background: none; margin: 0 10px 2px; overflow: visible; }
+.theme-glass .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards (Max, Dec 1) */
 .theme-glass .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--g-card); border-radius: 22px; margin-bottom: 2px; overflow: hidden; } /* close together, only a hair apart (Max, Nov 23 evening) */
 .theme-glass .group > .row { box-shadow: var(--g-card-edge); }
 .theme-glass .group > :is(.unit, .zgrid, .shared) { position: relative; isolation: isolate; } /* isolate: the rim stays under the sticky preview and the menus */
 .theme-glass .group > :is(.unit, .zgrid, .shared)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--g-card-edge); pointer-events: none; z-index: 6; } /* the rim over the rows inside */
 .theme-glass .group > .row, .theme-glass .group > .shared, .theme-glass .group > .unit > .row:first-child, .theme-glass .group > .zgrid, .theme-glass .group > * + .zgrid, .theme-glass .zgrid + * { border-top: 0; }
-.theme-glass .group > .row.sel::before, .theme-glass .group > .unit > .row.sel:first-child::before { top: 14px; bottom: 14px; }
+.theme-glass .group > .row:is(.sel, .selout)::before, .theme-glass .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
 .theme-glass .kids .row, .theme-glass .shared > .row + .row, .theme-glass .zcol .row + .row, .theme-glass .zcol .unit + .row, .theme-glass .zcol .unit + .unit > .row:first-child, .theme-glass .zcol .row + .unit > .row:first-child { border-top-color: var(--g-line); }
 .theme-glass .zgrid > .row.zprev { border-left-color: var(--g-line); }
 .theme-glass .pick { background-color: var(--g-card); box-shadow: var(--g-card-edge); border-radius: 18px; }
@@ -137,8 +137,21 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .ctl .opt[aria-pressed="true"]:is(.def, .offw) { background-color: var(--g-def); }
 .theme-glass .tab7[aria-selected="true"], .theme-glass .tut .ttabs span.on { background-color: var(--g-white); color: #111; }
 .theme-glass .dbtn.primary { background-color: var(--g-blue); color: #fff; }
-.theme-glass .sw::after { box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(.4 * var(--g-k))), 0 2px 6px rgba(0,0,0,.3); }
-.theme-glass .row.sel .kind { background-color: rgba(150,195,255,.3); }
+/* the Switches settings design in Glass (Max, Dec 1: it had no glass version, only Morphe's switch with its
+   icons on a clear track): a clear glass pill thumb lit like the slider knob, no icons, faint when off and
+   bright on the green track when on. Same box as Morphe's switch, so rows keep their size and the glide
+   (thumbBox reads the ::after) carries the glass paint */
+/* Round 3 (Max, Dec 1: "effect insufficient, you can't see any effect happening"): the thumb is a lens. At rest it
+   shows the track under it magnified (a bright green bulge when on, a dark one when off) inside bright glass rims,
+   and lifts the colour under it as the slider knob does (--gx-knob-fx). As it travels it swells past the track into
+   a clear lens and settles back (glassSwitchGlide, list.js). */
+.theme-glass .sw { overflow: visible; --g-sw-edge: inset 0 0 0 1px rgba(255,255,255,calc(.75 * var(--g-k))), inset 0 1px 1px rgba(255,255,255,calc(1 * var(--g-k))), inset 0 -2px 3px rgba(255,255,255,calc(.4 * var(--g-k))), 0 3px 10px rgba(0,0,0,.35); }
+.theme-glass .sw::after { left: 3px; top: 4px; width: 26px; height: 20px; border-radius: 10px; box-shadow: var(--g-sw-edge);
+  background: var(--g-knob-paint-top), radial-gradient(ellipse 42% 38% at 50% 56%, rgba(10,12,20,.5), rgba(10,12,20,0) 100%), rgba(255,255,255,.26);
+  -webkit-backdrop-filter: var(--gx-knob-fx); backdrop-filter: var(--gx-knob-fx); transition: none; /* (the thumb's own glide moves it) */ }
+.theme-glass .sw[aria-checked="true"]::after { left: 19px; top: 4px; width: 26px; height: 20px;
+  background: var(--g-knob-paint-top), radial-gradient(ellipse 42% 38% at 50% 56%, rgba(120,240,150,.95), rgba(60,200,100,.55) 72%, rgba(60,200,100,0) 100%), rgba(255,255,255,.34); }
+.theme-glass .row:is(.sel, .selout) .kind { background-color: rgba(150,195,255,calc(.3 * var(--sel))); }
 .theme-glass .ctl.optgrid.gliding > .opt[aria-pressed="true"] { background-color: var(--g-ctl); box-shadow: var(--g-ctl-edge); }
 
 /* role: dlg */
@@ -162,8 +175,15 @@ html:not(.touchwait) .theme-glass .ctl input[type=range]:active::-webkit-slider-
 .theme-glass .ctl input[type=range]::-moz-range-thumb { width: 34px; height: 24px; border-radius: 12px; border: 0; background: var(--g-knob-paint-top), var(--g-knob-lens), var(--g-knob-tint); box-shadow: var(--g-knob-edge); transition: transform .18s var(--ease); }
 html:not(.touchwait) .theme-glass .ctl input[type=range]:active::-moz-range-thumb { transform: scale(1.22); }
 
-/* role: lock (plain paint: a cover never samples what is behind it) */
-.theme-glass .lk7:not(.go), .theme-glass .lk7.go .lkh { box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(.16 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.3 * var(--g-k))); }
+/* role: lock (plain paint: a cover never samples what is behind it). Glass, not grey (Max, Dec 1: "in glass mode,
+   the glass effect must be applied to the unlocking animation, instead of the grey colour"): the cover and the two
+   doors that slide apart are tinted glass with a lit top edge and a bright rim, the control faintly seen through
+   them, and each door carries its own rim as it opens */
+.theme-glass { --lk-glass: rgba(46,50,74,.4); --lk-glass-light: radial-gradient(90% 70% at 50% 0%, rgba(255,255,255,calc(.24 * var(--g-k))), rgba(255,255,255,0) 70%), linear-gradient(rgba(255,255,255,calc(.1 * var(--g-k))), rgba(255,255,255,0) 50%, rgba(190,215,255,calc(.08 * var(--g-k)))); }
+.theme-glass .lk7:not(.go), .theme-glass .lk7.go .lkh { background-color: var(--lk-glass); background-image: var(--lk-glass-light); box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(.32 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.65 * var(--g-k))), inset 0 -1px 0 rgba(255,255,255,calc(.14 * var(--g-k))); }
+.theme-glass .lk7.go .lkshade { background: rgba(0,0,0,.18); box-shadow: inset 0 0 9px 3px rgba(0,0,0,.3); } /* (the gap between the doors: the control deep behind the glass) */
+.theme-glass .ctl > .lk7:not(.go), .theme-glass .ctl > .lk7.go .lkh { background-color: var(--lk-glass); }
+.theme-glass .lki .lkk, .theme-glass .ctl > .lk7 .lkk { fill: #1b1d2b; }
 .theme-glass .ctl > .lk7 .lkk { fill: #252a3a; }
 .theme-glass .tut .ok { background-image: linear-gradient(90deg, var(--m-brand-1), var(--m-brand-2)); box-shadow: var(--g-thumb-edge); }
 
@@ -178,7 +198,7 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 
 /* per element: only what a role can't say */
 .theme-glass .themerow { border-top-color: var(--g-line); }
-.theme-glass .row.sel { background: linear-gradient(90deg, rgba(150,195,255,.2), rgba(150,195,255,.06)); }
+.theme-glass .row:is(.sel, .selout) { background: linear-gradient(90deg, rgba(150,195,255,calc(.2 * var(--sel))), rgba(150,195,255,calc(.06 * var(--sel)))); }
 .theme-glass .tut .tseg, .theme-glass .tut .tseg3, .theme-glass .tut .ttabs span:not(.on) { background-color: rgba(255,255,255,.08); }
 .theme-glass .stagebox { box-shadow: 0 0 0 1px rgba(255,255,255,calc(.14 * var(--g-k))), 0 8px 24px rgba(0,0,0,.4); }
 .theme-glass .tut { background: rgba(8,10,18,.84); } /* a full-screen cover: no blur in any tier */
@@ -200,3 +220,8 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 .wmag { display: none; }
 .theme-glass .wheel.wbend > .wmag { display: block; font-weight: inherit; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .theme-glass .wheel.wbend > .wtrack { visibility: hidden; }
+/* the unlock's doors in glass: each holds a copy of the control, bent by the motion lens (lockLens, list.js); it shows
+   as the doors start to part, under the lock's halves */
+.lk7.go .lkcopy { position: absolute !important; left: 0; top: 0; margin: 0 !important; transform-origin: 0 0; pointer-events: none; animation-name: lkA-copy; }
+@keyframes lkA-copy { 0%, 30% { opacity: 0; } 38%, 100% { opacity: 1; } }
+

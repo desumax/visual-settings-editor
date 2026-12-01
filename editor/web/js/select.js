@@ -4,7 +4,7 @@ import "./interactions.js"; // runs first: the files keep their old order (tools
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { esc, SECTIONS, lastTab, groupOf, A, selected, section, mode, PREF, CAT, setSelected, setModeValue, setSection,
-  state, setPref, ghosts, NEEDS, lentTo, isHideKey, shown, parentsOk, title, shownTitle, clock,
+  state, setPref, ghosts, NEEDS, lentTo, isHideKey, shown, parentsOk, title, shownTitle, ROW_TOGGLES, clock,
   tapFeel } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
@@ -22,7 +22,8 @@ import { setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, re
   needText, dependsOn, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, modeButtons, unlockFx,
   searching, renderInspector, renderAll, commit, confirmChange, progScrollUntil, setProgScrollUntil } from "./list.js";
 import { snack, proxyEls, highlight, setSkipReveal, lastFlash, parentFlashFor, setQuietFlashUntil, setParentFlashFor,
-  flashRow, flashTarget, flashParents, revealInStage, fitRing, wakeRings, scrollRowIntoView } from "./interactions.js";
+  flashStage, flashRow, flashTarget, flashParents, revealInStage, fitRing, wakeRings,
+  scrollRowIntoView } from "./interactions.js";
 import { setMode } from "./press.js";
 
 // ------------------------------------------------------------------ focus: select, scroll, flash
@@ -149,12 +150,14 @@ function focusControl(k) {
   const row = document.querySelector(`[data-row="${k}"]`); if (!row) return;
   const ctl = row.querySelector("input,select,textarea,button.opt");
   row.classList.remove("nudge"); void row.offsetWidth; row.classList.add("nudge");
-  if (ctl) setTimeout(() => ctl.focus({ preventScroll: true }), 250);
+  // (a text box is not given the keyboard: that takes a press on the box itself, Max, Dec 1)
+  if (ctl && !ctl.matches("input[type=text], input.lin, textarea")) setTimeout(() => ctl.focus({ preventScroll: true }), 250);
 }
 const canToggle = k => { const p = PREF[k]; return !!p && (OFF_LIST.has(k) || p.type === "boolean" || entriesFor(k).length > 0); };
 function toggle(k) {
   const p = PREF[k];
   if (mode === "orig") setMode("mod");
+  if (ROW_TOGGLES[k]) { ROW_TOGGLES[k].flip(); return; }
   if (!parentsOk(k)) { tapFeel("lock"); pointToParents(k); snack(needText(k)); return; }
   const before = state[k];
   if (OFF_LIST.has(k)) { if (String(state[k]) === "off") setPref(k, offListPick[k] || entriesFor(k).find(e => e.value !== "off" && e.value !== "en").value); else { offListPick[k] = state[k]; setPref(k, "off"); } }
@@ -181,8 +184,12 @@ function toggle(k) {
       setTimeout(() => { els.forEach(e => sizeAnim(e, false)); setTimeout(done, SIZE_MS + 20); }, wait);
     }
   }
+  if (visual && !wasShown && nowShown && !DEMOS[k]) setQuietFlashUntil(Date.now() + SIZE_MS); // (its one flash comes once it has unfolded, below)
   afterChange(k, before);
   if (visual && !wasShown && nowShown) stageEls(k).forEach(e => { if (wasGhost || e.closest(".tray")) { e.classList.remove("reveal"); void e.offsetWidth; e.classList.add("reveal"); } else if (!DEMOS[k]) sizeAnim(e, true); }); // a part with a demo is brought in by the demo itself: unfolding it at the same time clipped it as the demo began (Seekbar thumbnails, round 139)
+  // a part shown again lights up once it has unfolded, as a newly picked one does (Max, Dec 1: the item brought
+  // back on the Explore menu never flashed)
+  if (visual && !wasShown && nowShown && !DEMOS[k]) setTimeout(() => { if (selected === k && shown(k)) stageEls(k).forEach(e => { if (!e.classList.contains("flash")) flashStage(e); }); }, SIZE_MS + 60);
 }
 // Collapse or expand a component along the axis it takes space in.
 const SIZE_MS = 280;

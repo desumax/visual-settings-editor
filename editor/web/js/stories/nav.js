@@ -5,7 +5,8 @@ import { $ } from "../dom.js";
 import { ART, def, PREF, slid, V } from "../core.js";
 import { navBar, setNavBar } from "../scenes/nav.js";
 import { SCN_HOLD, scen, device, devScale, situation, at, fingerTo, tapF } from "./kit.js";
-import { nav7 } from "./kit-more.js";
+import { pageRows, holdAt } from "../demos/more.js";
+import { ico7, top7, row7, item7, nav7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ navigation: glass bar
 // Drawn from YouTubeGlassNavigationBar, GlassNavigationBarLayout and GlassCapsuleDrawable (dark style):
@@ -87,3 +88,36 @@ scen("nav", "navigation_bar_animations", (box, on) => {
 // four plays per loop instead of two (Max, Nov 25): a body under SC_TOTAL / (4 x 1.45), the story itself
 // ends by 1250 ms, so each play is slowed only to fit its slot (stretch 1.3)
 SCN_HOLD.morphe_navigation_bar_animations = 1800;
+
+// Settings button action (NavigationBarPatch): the Settings button Morphe adds to the navigation bar (or the
+// toolbar) takes a tap and a long press. On: tap opens Morphe settings, long press opens YouTube settings;
+// Off: the two are swapped (openMorpheSettings / openYouTubeSettings, setTabLongPressAction). Max (Dec 1): the
+// setting had no animation. One story for both buttons: tap, its page slides in and out, then a hold opens the
+// other page. Pages are titles and rows only (no sentences).
+{
+  const PAGES = {
+    morphe: ["Morphe", [["home", "Feed"], ["play", "Player"], ["shorts", "Shorts"], ["dollar", "Ads"], ["more", "Miscellaneous"]]],
+    youtube: ["Settings", [["gear", "General"], ["you", "Account"], ["play", "Autoplay"], ["tune", "Video quality"], ["bell", "Notifications"]]],
+  };
+  const page7 = id => { const [t, rows] = PAGES[id]; return `<div class="sp7" style="position:absolute;inset:0;background:#0f0f0f;padding:6px;display:grid;grid-auto-rows:max-content;gap:3px;font-size:6.5px;color:#ddd;transform:translateX(102%);transition:transform .38s var(--ease);z-index:4"><div style="display:flex;gap:4px;align-items:center;height:12px">${ico7("back")}<b style="font-size:7.5px">${t}</b></div>${rows.map(([i, r]) => item7(i, r)).join("")}</div>`; };
+  const story = toolbar => (box, on) => {
+    const top = toolbar ? top7("YouTube", ["bell", "search", "gear"]) : top7();
+    box.innerHTML = device("port", pageRows(top + row7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")) + nav7(toolbar ? undefined : ["home", "shorts", "plus", "subs", "gear", "you"]));
+    const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+    const gear = [...dev.querySelectorAll("svg")].find(s => s.innerHTML.includes('M19.14')) || dev;
+    const r = gear.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = devScale(dev);
+    const gx = (r.left + r.width / 2 - d.left) / k, gy = (r.top + r.height / 2 - d.top) / k;
+    const tapPage = on ? "morphe" : "youtube", holdPage = on ? "youtube" : "morphe";
+    const open = id => { dev.insertAdjacentHTML("beforeend", page7(id)); const p = dev.lastElementChild; void p.offsetWidth; p.style.transform = "none"; return p; };
+    let p1;
+    at(200, () => fingerTo(f, gx, gy)); at(450, () => tapF(f));
+    at(550, () => { f.classList.remove("show"); p1 = open(tapPage); });
+    at(1350, () => { if (p1) p1.style.transform = "translateX(102%)"; });
+    at(1750, () => { p1 && p1.remove(); holdAt(f, gx, gy); });
+    at(2250, () => { f.classList.remove("hold", "show"); open(holdPage); });
+    return "";
+  };
+  scen("nav", "show_settings_button_type", story(false));
+  scen("nav", "show_toolbar_settings_button_type", story(true));
+  SCN_HOLD.morphe_show_settings_button_type = SCN_HOLD.morphe_show_toolbar_settings_button_type = 3100;
+}

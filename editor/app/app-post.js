@@ -233,7 +233,8 @@ if (INAPP) {
     if (arrow && bm) {
       const t = `${BAR_ARROW_MS}ms cubic-bezier(.2, .8, .3, 1)`, parts = barParts().filter(x => x.offsetWidth);
       barMorphDraw(0); parts.forEach(x => { x.style.transition = "none"; x.style.opacity = getComputedStyle(x).opacity; }); void document.querySelector(".appbar").offsetWidth;
-      barMorphGo(t); barMorphDraw(1); parts.forEach(x => { x.style.transition = `opacity ${t}`; x.style.opacity = "0"; });
+      const sw = barSwap(BAR_ARROW_MS, "cubic-bezier(.2, .8, .3, 1)", true);
+      barMorphGo(t, sw.fresh); barMorphDraw(1); parts.forEach(x => { x.style.transition = sw.old; x.style.opacity = "0"; });
       // over when its own move ends (motion.js), not on a clock guessed beside it
       const n = ++barArrowN;
       motion.transition(bm.sr, "transform", BAR_ARROW_MS).then(() => { if (n !== barArrowN || !bm || peek) return; barMorphEnd(); parts.forEach(x => { x.style.opacity = x.style.transition = ""; }); quiet(); });
@@ -243,7 +244,7 @@ if (INAPP) {
       .map(x => motion.play(x, "fade", [{ opacity: 0, offset: 0 }], { duration: tap ? BAR_IN_MS + 40 : BAR_IN_MS, easing: "ease-out", fill: "backwards" }));
     if (tap) cardGrow(tap.rect, tap.radius, bar);
   }
-  const BAR_IN_MS = 140, BAR_ARROW_MS = 260, GROWN_AT = .7;
+  const BAR_IN_MS = 140, BAR_ARROW_MS = 260, GROWN_AT = .7, GROW_STEPS = 24, CUT_END = .94;
   let barArrowN = 0, growPop = null; // (share of the growth's time after which the screen covers the menu; the menu's growth out of the arrow)
   // A card opens its screen the way a popup opens from its button (Max, Nov 25: "cards on the main menu also
   // have a pop-in animation with the appropriate morph effect"): the screen starts as the card, in its
@@ -258,23 +259,34 @@ if (INAPP) {
     // own. The screen started at the card's width but at its own tall shape, centred on the card: far taller
     // than the card, so over the top cards it ran past the menu's top (and past the bottom over the lowest).
     // It now starts as the card exactly: scaled to the card's width, centred on it, and cut to the card's
-    // height and corners (clip-path, in the screen's own px), then opens out to the whole screen.
+    // height and corners (below), then opens out to the whole screen.
     const b = ed.getBoundingClientRect(), k = b.width / (ed.offsetWidth || 1) || 1, w = ed.offsetWidth || 1, h = ed.offsetHeight || 1;
     const s0 = Math.max(.12, Math.min(1, r.width / k / w)), rad = parseFloat(radius) || 20;
     const dx = (r.left + r.width / 2 - b.left - b.width / 2) / k, dy = (r.top + r.height / 2 - b.top - b.height / 2) / k;
-    const cut = Math.max(0, (h - r.height / k / s0) / 2), round = (rad / s0).toFixed(1);
+    const cut = Math.max(0, (h - r.height / k / s0) / 2) / h; // (the share of the screen's height cut off at the top and at the bottom)
     ed.style.transformOrigin = "50% 50%";
-    // The card's shape (the clip) is cut on the screen's content, not on the moving screen itself (Max, Nov 30:
-    // a rare frame with parts of the screen missing while a card opened, often Browsing and App > Miscellaneous;
-    // the phone: never once the clip was taken off). A clip that changes every frame keeps the screen's move
-    // on the page's own thread, where the screen is drawn again at each new size, and on a busy frame parts
-    // of it were not ready. The move alone runs by itself and the screen is drawn once.
+    // The card's shape is not a clip that changes every frame any more (Max, Dec 1: "opening most of the cards
+    // appears sluggish"; the emulator, measured: the rounded clip-path made the WebView raster the whole
+    // screen again at every frame of the growth, 33 to 50 ms frames, 20 to 30 fps; without it nearly 60 fps).
+    // The screen is squeezed to the card's height (scale(sx, sy), cut by its overflow and its round corners)
+    // while its content, #scroller, is stretched back by the same share (scaleY(c)), so the content keeps its
+    // shape: two scales the GPU moves by itself, and nothing is drawn again. (Before, Nov 30: a clip on the
+    // moving screen itself left parts of it missing on busy frames; this one moves no clip at all.)
+    // Keyframes at GROW_STEPS points, so the two scales multiply back to the content's own scale at every
+    // frame; the cut is gone a little before the end (CUT_END) so the soft spring's overshoot past the end
+    // does not stretch the content past the screen.
     const sc = $("scroller"), timing = { duration: DLG_OPEN_MS + 30, easing: cssVar("--spring-soft") || "ease-out" };
-    const a = ed._grow = motion.play(ed, "grow", [
-      { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s0.toFixed(3)})`, opacity: 0 },
-      { offset: .22, opacity: 1 },
-      { transform: "translate(0px, 0px) scale(1)", opacity: 1 }], timing);
-    const clip = motion.play(sc, "clip", [{ clipPath: `inset(${cut.toFixed(1)}px 0px ${cut.toFixed(1)}px 0px round ${round}px)` }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], timing);
+    const kfEd = [], kfSc = [];
+    for (let i = 0; i <= GROW_STEPS; i++) {
+      const p = i / GROW_STEPS, q = Math.min(1, p / CUT_END), sx = s0 + (1 - s0) * p, c = 1 / (1 - 2 * cut * (1 - q)), sy = sx / c;
+      const disp = rad * (1 - q) * sx / s0; // the corners as the card's, opening out to none
+      kfEd.push({ offset: p, transform: `translate(${(dx * (1 - p)).toFixed(1)}px, ${(dy * (1 - p)).toFixed(1)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
+        borderRadius: `${(disp / sx).toFixed(1)}px / ${(disp / sy).toFixed(1)}px`, opacity: Math.min(1, p / .22) });
+      kfSc.push({ offset: p, transform: `scaleY(${c.toFixed(4)})` });
+    }
+    const a = ed._grow = motion.play(ed, "grow", kfEd, timing);
+    sc.style.transformOrigin = "50% 50%";
+    const clip = motion.play(sc, "clip", kfSc, timing);
     a._clip = clip;
     // Max, Nov 26 (every card: "animates open and then pops/flashes"). The new screen is drawn in the same
     // moment, so the first frame came late and the growth was already halfway (46% -> 82% in one frame):
@@ -291,7 +303,7 @@ if (INAPP) {
     // And at the end the menu under it (closed, but held in place while the screen grew) faded out over
     // the screen for 200 ms. It goes at once instead, the way the Back swipe puts it away (peekreset).
     const end = () => {
-      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ""; clip.cancel();
+      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = sc.style.transformOrigin = ""; clip.cancel();
       __trace.mark("grow", a.playState === "finished" ? "ended" : "stopped early at " + Math.round(a.currentTime || 0) + " ms");
       quiet(); if (nav.is("growing", "grown")) nav.go("screen", "in place");
     };
@@ -422,7 +434,10 @@ if (INAPP) {
   // navigation, older Android). Without x (an older app) the progress stands in for the finger.
   let peek = null;
   const ed = document.querySelector(".editor"), pk = $("picker");
-  const peekW = () => ed.offsetWidth || innerWidth;
+  // the screen's width, measured once per Back: read on every move of the finger, it made the page work out
+  // its styles again mid-swipe after the last move's writes (the emulator, Dec 1: 22 ms of script and 23 ms of
+  // style in one frame)
+  const peekW = () => (peek && peek.w) || ed.offsetWidth || innerWidth;
   // f: how far the screen has gone (0 = in place, 1 = gone)
   // the screen's own top bar parts (its icon, Reset, Original / Morphe) leave with the screen: they fade as it
   // slides away, on the same clock, the way they fade in with its growth (Max, Nov 30: on Back they stood still
@@ -456,8 +471,21 @@ if (INAPP) {
     bm = { sr, o, bar, dx: (s1 - s0.left) / k, base: +os.opacity || 1, fades: f && bk ? [o, f] : [o] }; bm.fades.forEach(x => { x._bmBase = +getComputedStyle(x).opacity || 1; }); /* each from its own look: a greyed Reset order stays greyed */
     sr.style.transition = "none"; bm.fades.forEach(x => { x.style.transition = "none"; }); // it follows the finger itself (its press spring made it trail)
   };
-  const barMorphDraw = f => { if (!bm) return; bm.sr.style.transform = `translateX(${(bm.dx * f).toFixed(2)}px)`; const v = Math.min(1, Math.max(0, (f - .3) / .7)); bm.fades.forEach(x => { x.style.opacity = String(x._bmBase * v); }); };
-  const barMorphGo = t => { if (!bm) return; bm.sr.style.transition = `transform ${t}`; bm.fades.forEach(x => { x.style.transition = `opacity ${t}`; }); };
+  // The screen's parts and the menu's parts take turns, never both at once (Max, Dec 1: "top bar animation is
+  // broken when leaving a card back to main menu"; the emulator, recorded: Disable redesign faded in over the
+  // half-faded screen pill at the same place, Reset order over Original / Morphe, and search slid over Reset
+  // while it was still there, three labels stacked for 5 frames). The screen's parts are gone by BAR_OUT of
+  // the way, the menu's come in from BAR_IN; search slides the whole way.
+  const BAR_OUT = .45, BAR_IN = .55;
+  const barOldAt = f => Math.max(0, 1 - f / BAR_OUT), barNewAt = f => Math.min(1, Math.max(0, (f - BAR_IN) / (1 - BAR_IN)));
+  // the same turns for a move left to a CSS transition of ms with ease: toward the menu (leaving) the screen's
+  // parts fade in the first BAR_OUT of the time and the menu's in the rest; back toward the screen the other way
+  const barSwap = (ms, ease, leaving) => {
+    const a = `opacity ${Math.round(ms * BAR_OUT)}ms ${ease}`, b = `opacity ${Math.round(ms * (1 - BAR_IN))}ms ${ease} ${Math.round(ms * BAR_IN)}ms`;
+    return leaving ? { old: a, fresh: b } : { old: b, fresh: a };
+  };
+  const barMorphDraw = f => { if (!bm) return; bm.sr.style.transform = `translateX(${(bm.dx * f).toFixed(2)}px)`; const v = barNewAt(f); bm.fades.forEach(x => { x.style.opacity = String(x._bmBase * v); }); };
+  const barMorphGo = (t, fresh) => { if (!bm) return; bm.sr.style.transition = `transform ${t}`; bm.fades.forEach(x => { x.style.transition = fresh || `opacity ${t}`; }); };
   const barMorphFreeze = () => { if (!bm) return; const a = getComputedStyle(bm.sr).transform; bm.sr.style.transition = "none"; bm.sr.style.transform = a; bm.fades.forEach(x => { const v = getComputedStyle(x).opacity; x.style.transition = "none"; x.style.opacity = v; }); };
   function barMorphEnd() {
     if (!bm) return; const { sr, o, bar, fades } = bm; bm = null;
@@ -471,7 +499,7 @@ if (INAPP) {
   const peekDraw = f => {
     const s = peek.edge === 1 ? -1 : 1, w = peekW();
     peek.f = f;
-    barParts().forEach(x => { if (x._peekBase == null) x._peekBase = +getComputedStyle(x).opacity; x.style.opacity = String(x._peekBase * Math.max(0, 1 - f * 1.4)); }); // (from its own look: a greyed Reset stays greyed)
+    barParts().forEach(x => { if (x._peekBase == null) x._peekBase = +getComputedStyle(x).opacity; x.style.opacity = String(x._peekBase * barOldAt(f)); }); // (from its own look: a greyed Reset stays greyed)
     barMorphDraw(f);
     ed.style.transform = `translateX(${s * f * w}px)`;
     ed.style.boxShadow = `${-s * 6}px 0 24px rgba(0,0,0,${(.45 * (1 - f * .6)).toFixed(3)})`;
@@ -508,7 +536,8 @@ if (INAPP) {
     if (__trace.flag("nogrow")) ms = 0;
     const t = `${ms}ms ${ease}`, still = !ms || Math.abs(peekGone() - f) < .004, p = peek;
     ed.style.transition = `transform ${t}, box-shadow ${t}`; pk.style.transition = `transform ${t}, opacity ${t}`;
-    barParts().forEach(x => { x.style.transition = `opacity ${t}`; }); barMorphGo(t);
+    const sw = barSwap(ms, ease, f > peek.f || f === 1);
+    barParts().forEach(x => { x.style.transition = sw.old; }); barMorphGo(t, sw.fresh);
     peekDraw(f); p.done = done;
     if (ed._peekEnd) ed.removeEventListener("transitionend", ed._peekEnd);
     const over = () => {
@@ -554,7 +583,8 @@ if (INAPP) {
       nav.go("exitPeek", "a Back swipe on the menu"); phone.style.transition = "none"; lpDraw(0); return;
     }
     if (peek) { clearTimeout(peek.timer); peekEnd(true); } // (a new swipe over one still on the screen)
-    peek = { edge: edge === 1 ? 1 : 0, key: edge === 2, x: typeof x === "number" && isFinite(x) ? x : (edge === 1 ? peekW() : 0), f: 0 };
+    const w = ed.offsetWidth || innerWidth;
+    peek = { edge: edge === 1 ? 1 : 0, key: edge === 2, w, x: typeof x === "number" && isFinite(x) ? x : (edge === 1 ? w : 0), f: 0 };
     if (pickDirty) paintPicker(); // (left undrawn when its last card was tapped, list.js renderBar)
     pk.classList.add("open"); // the menu, drawn behind the screen
     nav.go(peek.key ? "backKey" : "peeking", peek.key ? "the Back key is down" : "a Back swipe");

@@ -18,6 +18,7 @@
 // every card opened (each UI design, Clean list, grouped); the restart dialog and search; the tutorial;
 // and every story and demo of every option at fixed times (the jobs animcheck plays).
 "use strict";
+const { python } = require("../python.js");
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process"), crypto = require("crypto");
 const { routeFonts } = require("../fonts.js");
 const { chromium } = require("playwright");
@@ -86,7 +87,7 @@ function pageSig() {
 }
 async function openPage(browser, url, seed) {
   // one time zone and language on every machine
-  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true, timezoneId: "Europe/Zurich", locale: "en-US" });
+  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true, timezoneId: "Europe/Zurich", locale: "en-US", colorScheme: "dark" }); // YouTube dark (the editor follows YouTube light or dark)
   const errors = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await routeFonts(page);
   await page.addInitScript(([key, seed]) => {
@@ -285,7 +286,7 @@ async function runStory(P, task, url) {
     if (target === "app") {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), "equiv-app-"));
       fs.rmSync(dir, { recursive: true });
-      cp.execFileSync("python3", [path.join(APP, "build_app_view.py"), dir], { stdio: "ignore" });
+      cp.execFileSync(...python([path.join(APP, "build_app_view.py"), dir]), { stdio: "ignore" });
       dir = path.join(dir, "app");
     }
     const srv = await serve(dir); servers.push(srv); urls[target] = `http://127.0.0.1:${srv.address().port}/index.html`;

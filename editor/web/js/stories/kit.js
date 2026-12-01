@@ -39,7 +39,9 @@ const CROP_CUT = 44, CROP_FADE = 12; // the same lengths as --cut7 and --fade7 i
 // a story whose phone keeps more of its lower half: a shorter cut (Max, Nov 28: Remove viewer discretion
 // dialog, its messages even lower, under the dialog)
 // the same for parts that reached into the fade (Nov 29 17:11, found by the faded rule once it allowed 2 px)
-const CROP_CUT_OF = { morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_zero_state: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
+// (Download post images: its messages in the black part under the post, Max, Dec 1)
+// (Search within channel: less of its bottom faded, Max, Dec 1)
+const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_zero_state: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
 const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 const CROP7 = {};
 ("hide_artist_cards hide_channel_buttons hide_get_premium_button hide_handle hide_help_feedback_menu "
@@ -48,13 +50,13 @@ const CROP7 = {};
   + "hide_subscribed_channels_bar_names hide_unavailable_videos_hidden_banner hide_web_search_results hide_you_may_like_section "
   + "hide_floating_microphone_button playlist_hide_removal_snackbar hide_aislist_blocklist_home hide_aislist_blocklist_search "
   + "hide_aislist_warnlist_home hide_aislist_warnlist_search hide_filter_bar_in_comments hide_filter_bar_in_history "
-  + "hide_filter_bar_in_related_videos hide_filter_bar_in_search hide_keyword_content_comments hide_channel_tab "
+  + "hide_filter_bar_in_related_videos hide_filter_bar_in_search hide_keyword_content_comments hide_keyword_content_home hide_keyword_content_subscriptions hide_keyword_content_search hide_keyword_content_posts hide_channel_tab "
   + "override_youtube_music_buttons settings_search_history series_tracker hide_toolbar_microphone_button "
   + "hide_subscribers_community_guidelines hide_comments_carousel hide_comments_zero_state disable_layout_updates "
   + "fix_status_bar_layout spoof_app_version theme_color_change_foreground custom_filter bypass_ambient_mode_restrictions "
   + "enhanced_ambient_mode_dim_while_scrolling fix_transcript minimal_comments_button sanitize_comments_highlighted_search_links "
   + "hide_shorts_channel hide_shorts_history hide_shorts_notifications hide_shorts_search hide_shorts_subscriptions "
-  + "hide_shorts_live_preview shorts_disable_background_playback "
+  + "hide_shorts_live_preview "
   + "autoplay_control disable_playlist_autoplay do_not_remember_loop_video "
   + "seek_notification_media_prev_next force_original_audio remember_live_stream_position video_delay_bluetooth_only "
   + "disable_playback_speed_music shorts_quality_default_mobile shorts_quality_default_wifi remember_playback_speed_last_selected "
@@ -83,7 +85,7 @@ function devBand(dev) {
 // Open system share sheet, Select text, Drag and drop and others too big).
 // FINGER_SCALE: a story whose hand still reads too big next to what it touches (Max, Nov 28: Rolling
 // number animations 20% smaller, Open system share sheet 10% smaller); every phone of that story uses it.
-const FINGER_K = .3, FINGER_SCALE = { morphe_disable_rolling_number_animations: .8, morphe_open_system_share_sheet: .9 };
+const FINGER_K = .3, FINGER_SCALE = { morphe_disable_rolling_number_animations: .8, morphe_open_system_share_sheet: .9, morphe_playlist_wide_drag_handles: .8, morphe_channel_search: .8 }; // (Max, Dec 1: Widen playlist drag handles and Search within channel 20% smaller)
 const fingerSize = (w, h, k = FINGER_SCALE[scKey] || 1) => (Math.min(40, Math.min(w, h) * FINGER_K) * k).toFixed(1) + "px";
 function device(orient, inner, extra = "", crop = scKey && CROP7[scKey]) {
   const [w, h] = DEV_SIZE[orient], c = crop === true ? "top" : crop || "", cut = c && CROP_CUT_OF[scKey];

@@ -3,9 +3,10 @@
 import "./select.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $, textSwap } from "./dom.js";
+import { motion } from "./motion.js";
 import { I, esc, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder, tabsOf, A, mode, selected, section, PREF,
-  setSelected, setModeValue, state, setPref, store, defaults, shown, design, setDesign, shownTitle, entryLabel,
-  tapFeel } from "./core.js";
+  setSelected, setModeValue, state, setPref, store, defaults, shown, design, setDesign, shownTitle, DRAWS_NOTHING,
+  entryLabel, tapFeel } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion } from "./stories/version.js";
@@ -15,10 +16,10 @@ import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
 import { sectionOf } from "./stories/members.js";
 import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOrder, pickSuppress, setPicker,
   setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd,
-  listRemove, listSet, blockerOf, availKeys, choiceDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine,
-  pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, toggleGlide, modeButtons, optSnap, optGlide,
-  searching, setQuery, setSearch, openResult, commit, setCardTap, openDialog, closeDialog, popFrom, designPopup,
-  seg3Snap, borrowPopup } from "./list.js";
+  listRemove, listSet, blockerOf, availKeys, choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow,
+  FILE_PICK, slideLine, pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, GLIDE_REDUCED, toggleGlide,
+  modeButtons, optSnap, optGlide, searching, setQuery, setSearch, openResult, commit, setCardTap, DLG_CLOSE_MS,
+  openDialog, closeDialog, popFrom, designPopup, seg3Snap, borrowPopup } from "./list.js";
 import { snack, touchSel, highlight, flashRow, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, afterChange, fromColor, ensureMod, coerce,
   quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
@@ -44,7 +45,7 @@ function down(e) {
   if (e.pointerType === "mouse" && e.target.closest("#stage")) drag = { x: e.clientX, y: e.clientY, t: e.target, on: false };
   // tapping a switch flips it straight away (the row itself keeps tap = select, hold = switch)
   if (e.target.closest(".sw,.lt7")) return;
-  if (e.target.closest("input,select,textarea,button.opt,.lst,.lreset,.filepick,.goto,.kidbtn,.replay,[data-tray]")) return;
+  if (e.target.closest("input,select,textarea,button.opt,.lst,.lreset,.filepick,.goto,.kidbtn,.replay,[data-tray],.wheel")) return; // (a value wheel selects on its own press)
   const el = e.target.closest("[data-k]"); if (!el) return;
   const k = el.dataset.k; const from = el.closest("#stage") ? "stage" : "list";
   // holding only does something for settings it can switch (on/off, or a short list it can step
@@ -170,6 +171,8 @@ $("list").addEventListener("click", e => {
   const nm = e.target.closest(".lchc"); if (nm) { const k = nm.closest("[data-lst]").dataset.lst, name = nm.querySelector("[data-lch]")?.dataset.lch; if (name && SCN[k]) { setLchPeek({ k, name, t: performance.now() }); if (selected !== k) select(k, "list"); else playScenario(k); } return; }
   // restoring the default list asks first, so a stray tap can't wipe a list someone built up
   const rs = e.target.closest("[data-lreset]"); if (rs) {
+    // the list already is Morphe's own: nothing to restore, so no question either (Max, Dec 1)
+    if (rs.disabled || JSON.stringify(listItems(rs.dataset.lreset)) === JSON.stringify(listItems(rs.dataset.lreset, defaults[rs.dataset.lreset]))) return;
     const k = rs.dataset.lreset, def = listItems(k, defaults[k]), num = listNumeric(k);
     openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Restore the default list?</h2><p>${esc(shownTitle(k))} goes back to Morphe's own list${def.length ? ":" : "."}</p>${def.length ? `<p class="t2">${def.map(t => esc(t) + (num ? "×" : "")).join(", ")}</p>` : ""}<div class="acts"><button class="dbtn tonal" data-dlg-cancel>Cancel</button><button class="dbtn primary" data-dlg-ok>Restore</button></div>`);
     $("dlgBox").onclick = null;
@@ -177,9 +180,155 @@ $("list").addEventListener("click", e => {
     $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { closeDialog(); if (listJSON(k)) { ensureMod(); touchSel(k); const before = state[k]; setPref(k, defaults[k] ?? ""); afterChange(k, before); } else listSet(k, def); };
     return;
   }
-  const add = e.target.closest("[data-ladd]"); if (add) { const k = add.dataset.ladd, inp = document.querySelector(`[data-lin="${k}"]`); listMsg(k, listAdd(k, inp ? inp.value : "")); }
+  const add = e.target.closest("[data-ladd]"); if (add) { const k = add.dataset.ladd, inp = document.querySelector(`[data-lin="${k}"]`), v = inp ? inp.value : ""; afterTyping(() => listMsg(k, listAdd(k, v))); }
 });
-$("list").addEventListener("keydown", e => { const inp = e.target.closest("[data-lin]"); if (inp && e.key === "Enter") { e.preventDefault(); listMsg(inp.dataset.lin, listAdd(inp.dataset.lin, inp.value)); } });
+// Enter adds the entry and puts the keyboard away: typing again takes a new press on the box (Max, Dec 1)
+$("list").addEventListener("keydown", e => {
+  const inp = e.target.closest("[data-lin], input[type=text][data-set]"); if (!inp || e.key !== "Enter") return;
+  e.preventDefault();
+  if (inp.dataset.lin) { const k = inp.dataset.lin, v = inp.value; afterTyping(() => listMsg(k, listAdd(k, v))); }
+  inp.blur(); // (a text setting keeps its value on change, which the blur sends)
+});
+
+// ---- typing in the list (Max, Dec 1: "you can never see where you're typing because the box gets covered by
+// the keyboard ... the whole pill gets moved to the very top of the page, on top of the live preview, under the
+// top bar ... It must all be nicely animated"). Every text box in the list (a text setting's box, a list's Add
+// field): while it has the keyboard, its whole card glides up to just under the top bar, over the preview, and
+// glides back when the keyboard goes. Only a press on the box itself opens the keyboard: a box that appears or
+// slides under the finger (a switch above it opening it) or a hold does not take it (Max, Dec 1: Add report
+// entry to video menu opened the keyboard on Submitter name).
+const TYPE_FIELDS = "#list input[type=text][data-set], #list input.lin";
+let typing = null, typedDown = null, typedHeld = false, typingAfter = [];
+document.addEventListener("pointerdown", e => { typedDown = e.target; typedHeld = true; }, true);
+["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, () => { typedHeld = false; }, true));
+const typingCard = f => f.closest(".group > *") || f.closest(".row");
+const typingTop = () => {
+  const bar = document.querySelector(".appbar"), sc = $("scroller").getBoundingClientRect().top;
+  return ($("app").classList.contains("barhidden") || !bar ? sc : Math.max(sc, bar.getBoundingClientRect().bottom)) + TYPE_GAP;
+};
+const TYPE_GAP = 8;
+function typingPlace(still) {
+  const t = typing; if (!t) return;
+  const now = parseFloat(t.card.style.getPropertyValue("--type-y")) || 0, at = t.card.getBoundingClientRect().top - now;
+  if (still) t.card.classList.add("typestill");
+  t.card.style.setProperty("--type-y", (typingTop() - at).toFixed(1) + "px");
+  if (still) requestAnimationFrame(() => t.card.classList.remove("typestill"));
+}
+// The card keeps its own look while it rides up (Max, Dec 1, Speed whitelist: it turned another colour). A card is
+// see-through: its colour is its own tint over the phone's background behind it. So the lifted card carries, under
+// its own fill, the part of the phone's background it rests on (the phone's layers placed as seen from where the card
+// rests), and looks the same over the preview as in its place.
+const TYPE_FILL = ["background-image", "background-size", "background-position", "background-repeat"];
+const cssLayers = v => { const out = []; let d = 0, cur = ""; for (const ch of String(v)) { if (ch === "(") d++; if (ch === ")") d--; if (ch === "," && !d) { out.push(cur.trim()); cur = ""; } else cur += ch; } if (cur.trim()) out.push(cur.trim()); return out; };
+function typingFill(card) {
+  const cs = getComputedStyle(card), ph = card.closest(".phone") || document.body, ps = getComputedStyle(ph), pr = ph.getBoundingClientRect(), cr = card.getBoundingClientRect();
+  const imgs = [], sizes = [], pos = [], flat = c => `linear-gradient(${c}, ${c})`;
+  const own = cs.backgroundImage !== "none" ? cssLayers(cs.backgroundImage) : [], ownSize = cssLayers(cs.backgroundSize), ownPos = cssLayers(cs.backgroundPosition);
+  own.forEach((im, i) => { imgs.push(im); sizes.push(ownSize[i % ownSize.length] || "auto"); pos.push(ownPos[i % ownPos.length] || "0% 0%"); });
+  imgs.push(flat(cs.backgroundColor)); sizes.push("100% 100%"); pos.push("0 0");
+  const at = `${(pr.left - cr.left).toFixed(1)}px ${(pr.top - cr.top).toFixed(1)}px`, whole = `${pr.width.toFixed(1)}px ${pr.height.toFixed(1)}px`;
+  if (ps.backgroundImage !== "none") cssLayers(ps.backgroundImage).forEach(im => { imgs.push(im); sizes.push(whole); pos.push(at); });
+  const base = ps.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(ps.backgroundColor) ? ps.backgroundColor : "var(--m-bg)";
+  imgs.push(flat(base)); sizes.push("100% 100%"); pos.push("0 0");
+  card.style.setProperty("background-image", imgs.join(", "), "important"); card.style.setProperty("background-size", sizes.join(", "), "important");
+  card.style.setProperty("background-position", pos.join(", "), "important"); card.style.setProperty("background-repeat", "no-repeat", "important");
+}
+function typingLift(f) {
+  const card = typingCard(f); if (!card) return;
+  if (typing && typing.card === card) { typing.f = f; return; }
+  typingDrop();
+  typing = { card, f, group: card.closest(".group") };
+  typing.group?.classList.add("typinggroup");
+  typingFill(card);
+  card.style.setProperty("--type-y", "0px"); card.classList.add("typing7"); void card.offsetWidth;
+  typingPlace(false);
+  $("scroller").classList.add("typingon");
+}
+function typingDrop() {
+  const t = typing; if (!t) { const q = typingAfter; typingAfter = []; q.forEach(fn => fn()); return; }
+  typing = null;
+  const card = t.card; $("scroller").classList.remove("typingon");
+  card.classList.add("typeback"); card.style.setProperty("--type-y", "0px");
+  const done = () => {
+    card.classList.remove("typing7", "typeback", "typestill"); card.style.removeProperty("--type-y"); TYPE_FILL.forEach(q => card.style.removeProperty(q)); t.group?.classList.remove("typinggroup");
+    const q = typingAfter; typingAfter = []; q.forEach(fn => fn());
+  };
+  if (!card.isConnected || GLIDE_REDUCED.matches) { done(); return; }
+  motion.transition(card, "transform", 460).then(done);
+}
+// what changes the card (adding the entry, keeping the text) waits until the card is back in its place, so the
+// card is drawn again where it rests and not in mid-air
+function afterTyping(fn) { if (typing || document.querySelector("#list .typeback")) typingAfter.push(fn); else fn(); }
+$("list").addEventListener("focusin", e => {
+  const f = e.target; if (!f.matches || !f.matches(TYPE_FIELDS)) return;
+  if (typedDown !== f) { f.blur(); return; } // (not pressed on itself)
+  typingLift(f);
+});
+$("list").addEventListener("focusout", e => {
+  const f = e.target; if (!typing || typing.f !== f) return;
+  // a press on the card's own + button: the card stays until that press has done its click
+  const next = e.relatedTarget;
+  if (next && next.matches && next.matches(TYPE_FIELDS) && typing.card.contains(next)) return;
+  if (typedHeld && typedDown && typedDown !== f && typing.card.contains(typedDown)) {
+    const t = typing, go = () => setTimeout(() => { if (typing === t) typingDrop(); }, 0); // (after the list's own click handler)
+    document.addEventListener("click", go, { once: true, capture: true }); setTimeout(go, 700); return;
+  }
+  typingDrop();
+});
+// A text field in one of the editor's dialogs (a text setting's dialog, Import / Export) gets the same snap to the
+// top (Max, Dec 1): while it has the keyboard the dialog glides up to just under the top bar and glides back when
+// the keyboard goes. The dialog's own grow and shrink move `transform`; this moves `translate`, so the two add up.
+// The colour picker's dialog sits under the preview on purpose and stays there.
+const DLG_FIELDS = "#dlg:not(.low) #dlgBox :is(input[type=text], textarea)";
+let dlgTyping = null;
+function dlgTypePlace(resized) {
+  const dlg = $("dlg"), box = $("dlgBox"), D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
+  const rest = D.top + box.offsetTop * k; // where it rests, whatever motion is running
+  // the keyboard coming up (or going) resizes the page and the dialog's resting place moves with it at once: the
+  // glide carries on from where the dialog is seen, not from a jump (Max, Dec 1: boxes like API endpoint and
+  // Submitter name are to move with the keyboard as it opens)
+  if (resized && box._typeRest != null && Math.abs(rest - box._typeRest) > .5) {
+    const seen = parseFloat(String(getComputedStyle(box).translate).split(/\s+/)[1]) || 0;
+    box.style.transition = "none"; box.style.setProperty("--dlg-type-y", (seen - (rest - box._typeRest) / k).toFixed(1) + "px"); void box.offsetWidth; box.style.transition = "";
+  }
+  box._typeRest = rest;
+  box.style.setProperty("--dlg-type-y", Math.min(0, (typingTop() - rest) / k).toFixed(1) + "px");
+}
+function dlgTypeLift(f) {
+  if (dlgTyping) { dlgTyping = f; return; }
+  dlgTyping = f; const box = $("dlgBox"); box._typeRest = null;
+  box.classList.remove("dtypeback"); box.classList.add("dtyping"); dlgTypePlace();
+}
+function dlgTypeDrop(now) {
+  if (!dlgTyping) return;
+  dlgTyping = null; const box = $("dlgBox");
+  if (now) { box.classList.remove("dtyping", "dtypeback"); box.style.removeProperty("--dlg-type-y"); return; }
+  box.classList.add("dtypeback"); box.style.setProperty("--dlg-type-y", "0px");
+  motion.transition(box, "translate", 460).then(() => { if (!dlgTyping) box.classList.remove("dtyping", "dtypeback"); });
+}
+$("dlgBox").addEventListener("focusin", e => {
+  const f = e.target; if (!f.matches || !f.matches(DLG_FIELDS)) return;
+  if (typedDown !== f) { f.blur(); return; } // only a press on the field itself brings the keyboard
+  dlgTypeLift(f);
+});
+$("dlgBox").addEventListener("focusout", e => {
+  if (!dlgTyping || dlgTyping !== e.target) return;
+  // decided after the press that took the keyboard away has done its click: the dialog still open (Default, a tap
+  // on its text) glides back; closed (OK, Cancel, a tap beside it, Back) it shrinks back into its box from up
+  // there, and only then is the lift cleared
+  const f = dlgTyping; let done = false;
+  const go = () => setTimeout(() => { // (after the click)
+    if (done || dlgTyping !== f || document.activeElement === f) return; done = true;
+    if ($("dlg").classList.contains("open")) dlgTypeDrop();
+    else setTimeout(() => { if (dlgTyping === f) dlgTypeDrop(true); }, DLG_CLOSE_MS + 40);
+  }, 0);
+  if (typedHeld) { document.addEventListener("click", go, { once: true, capture: true }); setTimeout(go, 700); } else go();
+});
+window.addEventListener("resize", () => { if (dlgTyping) dlgTypePlace(true); });
+// the list moves under the card (the phone scrolls it as the keyboard opens, or the finger does): the card
+// stays under the top bar
+$("scroller").addEventListener("scroll", () => { if (typing) typingPlace(true); }, { passive: true });
+window.addEventListener("resize", () => { if (typing) typingPlace(true); });
 $("list").addEventListener("click", e => {
   const res = e.target.closest("[data-res]");
   if (res) { openResult(res.dataset.res); return; }
@@ -241,6 +390,7 @@ $("list").addEventListener("input", e => {
     // comparison closes, as for a selection (select.js): redrawing it at every value made the wheel lag,
     // Quick actions top margin, Max, Nov 25)
     else if (SCN[k] && t.type === "range" && selected === k && $("canvas").classList.contains("show")) setStageStale(true);
+    else if (DRAWS_NOTHING.has(k)) { if (selected !== k) { stopScenario(); setSelected(k); } }
     else { if (selected !== k) stopScenario(); setSelected(k); renderStage(); highlight(k, false); if (LIVE_HUD[k]) LIVE_HUD[k](); }
     if (SCN[k] && t.type === "range") liveScenario(k, JSON.parse(t.dataset.before)); // its comparison follows the slider
   }
@@ -265,12 +415,15 @@ function colorLive(k, v, before, done) {
   if (!colRaf) colRaf = requestAnimationFrame(run); // one redraw a frame, however fast the knob moves
 }
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-selbtn]"); if (b && !b.disabled) { select(b.dataset.selbtn, "list"); choiceDialog(b.dataset.selbtn); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-txtbtn]"); if (b && !b.disabled) { select(b.dataset.txtbtn, "list"); textDialog(b.dataset.txtbtn); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-ordbtn]"); if (b && !b.disabled) { select(b.dataset.ordbtn, "list"); orderDialog(b.dataset.ordbtn); } });
 $("list").addEventListener("change", e => {
   const t = e.target; const k = t.dataset && t.dataset.set; if (!k) return;
+  if (t.type === "text" && (typing?.f === t || t.closest(".typing7"))) { const v = t.value; afterTyping(() => { t.value = v; t.dispatchEvent(new Event("change", { bubbles: true })); }); return; }
   ensureMod();
   const before = "before" in t.dataset ? JSON.parse(t.dataset.before) : state[k]; delete t.dataset.before;
   setPref(k, t.type === "range" || t.type === "number" ? Number(t.value) : t.type === "color" ? fromColor(k, t.value) : coerce(k, t.value));
-  if (t.type === "range" || t.type === "color") { commit(); if (t.type === "range" && selected === k) selectQuiet(k); else select(k); if (SCN[k] && t.type === "range") liveScenario(k, before); if (returnTo) afterChange(k, before); } else afterChange(k, before);
+  if (t.type === "range" || t.type === "color") { commit(); if (DRAWS_NOTHING.has(k)) { /* nothing to draw */ } else if (t.type === "range" && selected === k) selectQuiet(k); else select(k); if (SCN[k] && t.type === "range") liveScenario(k, before); if (returnTo) afterChange(k, before); } else afterChange(k, before);
 });
 
 $("secPill").onclick = () => setPicker(!pickerOpen);
@@ -334,7 +487,13 @@ $("pickGrid").addEventListener("click", e => {
     if (menuCovers()) { quickSection(id); setPicker(false); } else { setPicker(false); switchSection(id); } return; }
   // leaves the new design for Morphe's own settings screen; in the app the patch's switch at the top
   // of Morphe's settings turns it back on
-  if (e.target.closest("[data-editor-off]")) {
+  if (e.target.closest("[data-editor-off]")) { askEditorOff(); return; }
+  if (e.target.closest("[data-order-reset]")) { askOrderReset(); return; }
+  const b = e.target.closest("[data-sec]"); if (!b) return; setReturnTo(null); chooseCard();
+  if (menuCovers()) { quickSection(b.dataset.sec); setPicker(false); } else { setPicker(false); switchSection(b.dataset.sec); } });
+// Disable: from the menu's top bar (list.js #barOff, outside the menu's grid: listening on the grid only, the button
+// did nothing, Max, Dec 1)
+function askEditorOff() {
     openDialog(`<div class="di">${I("power")}</div><h2 id="dlgTitle">Disable the new design?</h2><p>Morphe's settings open in their original look. You can turn the new design back on from the top of Morphe's settings. Your settings are not changed.</p><div class="acts"><button class="dbtn primary" data-dlg-ok>Disable</button><button class="dbtn tonal" data-dlg-cancel>Cancel</button></div>`);
     $("dlgBox").querySelector("[data-dlg-cancel]").onclick = closeDialog;
     $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => {
@@ -342,11 +501,7 @@ $("pickGrid").addEventListener("click", e => {
       if (typeof window.MorpheApp !== "undefined" && window.MorpheApp.disableEditor) { try { window.MorpheApp.disableEditor(); } catch (err) { /* ignore */ } }
       else snack("In the app this switches back to Morphe's original settings");
     };
-    return;
-  }
-  if (e.target.closest("[data-order-reset]")) { askOrderReset(); return; }
-  const b = e.target.closest("[data-sec]"); if (!b) return; setReturnTo(null); chooseCard();
-  if (menuCovers()) { quickSection(b.dataset.sec); setPicker(false); } else { setPicker(false); switchSection(b.dataset.sec); } });
+}
 // Reset order: from the menu's own row (web) or the top bar beside the menu's title (app)
 function askOrderReset() {
     openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Reset screen order?</h2><p>The screens go back to Morphe's own order. Your settings are not changed.</p><div class="acts"><button class="dbtn primary" data-dlg-ok>Reset</button><button class="dbtn tonal" data-dlg-cancel>Cancel</button></div>`);
@@ -472,7 +627,9 @@ function wheelGlide(el, to, done, over = 0) {
     cancelAnimationFrame(el._raf); el._turning = false;
     g = { el, id: e.pointerId, x: e.clientX, y: e.clientY, p0: Number(el.dataset.pos), on: false, pts: [[performance.now(), e.clientY]], t: performance.now() };
     // the first press on a wheel selects its setting and flashes its part; later presses on it don't
-    if (selected === el.dataset.wheel) selectQuiet(el.dataset.wheel, "list"); else select(el.dataset.wheel, "list");
+    // (a later press is not a tap on the card either: the comparison playing for it carries on, as it does while the
+    // wheel turns, instead of starting over each time the wheel is taken again: Max, Dec 1, Max comment length)
+    if (selected === el.dataset.wheel) selectQuiet(el.dataset.wheel); else select(el.dataset.wheel, "list");
   });
   list.addEventListener("pointermove", e => {
     if (!g || e.pointerId !== g.id) return;
@@ -570,21 +727,31 @@ function vEditClose(keep) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { press, LONG, cancelPress, colorLive, askOrderReset, setMode, wheelHTML };
+export { press, LONG, cancelPress, colorLive, askEditorOff, askOrderReset, setMode, wheelHTML };
 expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, drag: () => drag,
   scrollTargets: () => scrollTargets, down: () => down, cancelPress: () => cancelPress, move: () => move, up: () => up,
-  setTray: () => setTray, listMsg: () => listMsg, colRaf: () => colRaf, colNext: () => colNext,
-  colorLive: () => colorLive, tabDrag: () => tabDrag, askOrderReset: () => askOrderReset, setMode: () => setMode,
-  WHEEL_H: () => WHEEL_H, WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R,
-  wheelFmt: () => wheelFmt, wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem,
-  wheelItems: () => wheelItems, wheelOf: () => wheelOf, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint,
-  wheelSet: () => wheelSet, wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor,
-  wheelGlide: () => wheelGlide, vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
+  setTray: () => setTray, listMsg: () => listMsg, TYPE_FIELDS: () => TYPE_FIELDS, typing: () => typing,
+  typedDown: () => typedDown, typedHeld: () => typedHeld, typingAfter: () => typingAfter, typingCard: () => typingCard,
+  typingTop: () => typingTop, TYPE_GAP: () => TYPE_GAP, typingPlace: () => typingPlace, TYPE_FILL: () => TYPE_FILL,
+  cssLayers: () => cssLayers, typingFill: () => typingFill, typingLift: () => typingLift, typingDrop: () => typingDrop,
+  afterTyping: () => afterTyping, DLG_FIELDS: () => DLG_FIELDS, dlgTyping: () => dlgTyping,
+  dlgTypePlace: () => dlgTypePlace, dlgTypeLift: () => dlgTypeLift, dlgTypeDrop: () => dlgTypeDrop,
+  colRaf: () => colRaf, colNext: () => colNext, colorLive: () => colorLive, tabDrag: () => tabDrag,
+  askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H,
+  WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
+  wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
+  wheelOf: () => wheelOf, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet,
+  wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide,
+  vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
-  colRaf: v => (colRaf = v), colNext: v => (colNext = v), colorLive: v => (colorLive = v),
-  askOrderReset: v => (askOrderReset = v), setMode: v => (setMode = v), wheelHTML: v => (wheelHTML = v),
-  wheelItem: v => (wheelItem = v), wheelItems: v => (wheelItems = v), wheelLens: v => (wheelLens = v),
-  wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v), backFor: v => (backFor = v),
-  wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v),
-  vEditClose: v => (vEditClose = v) });
+  typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),
+  typingAfter: v => (typingAfter = v), typingPlace: v => (typingPlace = v), typingFill: v => (typingFill = v),
+  typingLift: v => (typingLift = v), typingDrop: v => (typingDrop = v), afterTyping: v => (afterTyping = v),
+  dlgTyping: v => (dlgTyping = v), dlgTypePlace: v => (dlgTypePlace = v), dlgTypeLift: v => (dlgTypeLift = v),
+  dlgTypeDrop: v => (dlgTypeDrop = v), colRaf: v => (colRaf = v), colNext: v => (colNext = v),
+  colorLive: v => (colorLive = v), askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v),
+  setMode: v => (setMode = v), wheelHTML: v => (wheelHTML = v), wheelItem: v => (wheelItem = v),
+  wheelItems: v => (wheelItems = v), wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v),
+  wheelSet: v => (wheelSet = v), backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v),
+  vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });

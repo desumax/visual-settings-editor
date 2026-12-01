@@ -47,7 +47,10 @@ const FOOT_OFF = new Set([
 ]);
 let askOnly = false; // drawing only the default side while the other waits for a choice
 const SCN_NO_FLASH = new Set(["morphe_disable_drc_audio", "morphe_post_buttons_layout", "morphe_enhanced_ambient_mode_smoothing", "morphe_enhanced_ambient_mode_dim_duration"]); // its differences are the whole text card: no blue flash (Max, Nov 23)
-const SCN_SELF_DUO = new Set(["morphe_disable_player_popup_panels", "morphe_playback_buffer_size", "morphe_skip_silence_minimum_pause", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings"]); // one phone that tells all values itself (a text: what it holds now)
+const SCN_SELF_DUO = new Set(["morphe_disable_player_popup_panels", "morphe_playback_buffer_size", "morphe_skip_silence_minimum_pause", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings", "morphe_hide_keyword_content_phrases", "morphe_hide_keyword_content_about_whole_words"]); // one phone that tells all values itself (a text: what it holds now)
+// a picture drawn for both sides at once that still plays its story more than once a round (Max, Dec 1: Match whole
+// words played once and then stood still; it loops 3 times)
+const SCN_RUNS = { morphe_hide_keyword_content_about_whole_words: 3 };
 const DUO_OTHER = { morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0 };
 const DUO_UNIT = { morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s" }; // the slider's unit on its Off / On labels
 // a slider Morphe shows divided (Light smoothing: 0 to 30 stored, 0.0 to 3.0 s shown, its SeekBarConfig divisor)
@@ -117,7 +120,7 @@ function playScenario(k, prevValue) {
   // the phones that no other comparison has (Player popup panels, Max, Nov 23)
   canvas.querySelector(".cap").remove();
   canvas.classList.add("nocap");
-  const L = SCN_HOLD[k] || SC_HOLD, runs = self ? 1 : Math.max(1, Math.floor(SC_TOTAL / (L * 1.45)));
+  const L = SCN_HOLD[k] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : Math.max(1, Math.floor(SC_TOTAL / (L * 1.45))));
   const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   let vals = duoValues(k, prevValue);
   // A list setting with several choices, opened on its default (tapping the card or its value):
@@ -132,7 +135,7 @@ function playScenario(k, prevValue) {
     try { drawSides(); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
     if (failed) { hintFailed(k, failed); stopScenario(); return; } // the story broke on this build's data: the comparison closes, the editor goes on
     fitDev();
-    if (!self && !SCN_NO_FLASH.has(k)) diffFlash(box);
+    if (!self && !SCN_NO_FLASH.has(k) && !scLive) diffFlash(box); // a slider step redraws without a flash (Max, Dec 1: it read as starting over)
   };
   // The waiting side, drawn with the pair (before it is laid out, so the pair is laid out once with it:
   // Nov 24, Max's second report: it was added after, and the layout picked without it, labels beside
@@ -194,9 +197,9 @@ function stopScenario() {
 export { DUO_OTHER, DUO_UNIT, duoValues, scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide, liveScenario, playScenario,
   stopScenario };
 expose({ SC_TOTAL: () => SC_TOTAL, FOOT_OFF: () => FOOT_OFF, askOnly: () => askOnly, SCN_NO_FLASH: () => SCN_NO_FLASH,
-  SCN_SELF_DUO: () => SCN_SELF_DUO, DUO_OTHER: () => DUO_OTHER, DUO_UNIT: () => DUO_UNIT, duoShown: () => duoShown,
-  DUO_LABEL: () => DUO_LABEL, duoValues: () => duoValues, scLive: () => scLive, liveRaf: () => liveRaf,
-  liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
+  SCN_SELF_DUO: () => SCN_SELF_DUO, SCN_RUNS: () => SCN_RUNS, DUO_OTHER: () => DUO_OTHER, DUO_UNIT: () => DUO_UNIT,
+  duoShown: () => duoShown, DUO_LABEL: () => DUO_LABEL, duoValues: () => duoValues, scLive: () => scLive,
+  liveRaf: () => liveRaf, liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
   LIVE_GLIDE_EASE: () => LIVE_GLIDE_EASE, liveGlide: () => liveGlide, liveScenario: () => liveScenario,
   playScenario: () => playScenario, scClose: () => scClose, stopScenario: () => stopScenario },
   { askOnly: v => (askOnly = v), duoValues: v => (duoValues = v), scLive: v => (scLive = v),

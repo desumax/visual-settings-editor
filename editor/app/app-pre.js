@@ -8,6 +8,7 @@ import { INAPP, setInApp, ext, expose } from "./env.js";
 import { STALE_VALUES, dropHints, LS, store } from "./core.js";
 import { RUNTIME_ENTRIES } from "./stories/version.js";
 import { SB_CATS } from "./stories/sponsorblock.js";
+import { hexHue } from "./stories/misc.js";
 setInApp(typeof window.MorpheApp !== "undefined"); // env.js
 let LIVE = { values: {}, version: "" };
 if (INAPP) {
@@ -104,6 +105,11 @@ if (INAPP) {
   const some = o => !!o && typeof o === "object" && Object.keys(o).length > 0;
   try { LIVE = JSON.parse(MorpheApp.state()); liveOk = !!LIVE && some(LIVE.values) && some(LIVE.meta); } catch (e) { /* handled below */ }
   if (liveOk && LIVE.confirmTitle) window.__confirmTitle = LIVE.confirmTitle; // Morphe's "Do you wish to proceed?", in the app's language
+  // Whether YouTube is light or dark right now, and the phone's Material You accent (Max, Dec 1: every design
+  // follows YouTube's theme and accent colours; layout.js ytDark, misc.js youHue). An older app sends neither:
+  // the page then follows the phone's light or dark setting, as YouTube does by default.
+  if (LIVE && typeof LIVE.ytDark === "boolean") window.__ytDark = LIVE.ytDark;
+  if (LIVE && LIVE.accent) { const h = hexHue(LIVE.accent); if (h !== null) window.__youHue = h; }
   if (!liveOk && !MorpheApp.preview) {
     LIVE = { values: {}, version: "" };
     window.MORPHE_STOP = true; // boot.js draws nothing while the app swaps in its regular list

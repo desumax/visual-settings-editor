@@ -7,8 +7,9 @@ import { $, textSwap, rowTexts, swapRowTexts, paint } from "./dom.js";
 import { motion } from "./motion.js";
 import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, A, KIND_NAME, section, mode, PREF, selected, CAT,
   changedPrefs, state, setPref, setPrefs, ghosts, NEEDS, LS, store, defaults, changedOnly, stockOf, V, shown, parentsOk,
-  classicParentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, toggleHTML,
-  tapFeel } from "./core.js";
+  classicParentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES,
+  toggleHTML, tapFeel } from "./core.js";
+import { ORDER_KEYS, defaultOrderList, orderList } from "./btnorder.js";
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, fading, baseline, setPickerOpen, setReturnTo, setBaseline } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
@@ -25,9 +26,10 @@ import { buildMembers, DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionKeys, 
 import { snack, PROXY_K, touchSel, afterBusy, fitSums, fitRing, watchRing, wakeRings,
   scrollRowIntoView } from "./interactions.js";
 import { select, sizeAnim, afterChange, ensureMod, coerce, goToSetting } from "./select.js";
-import { press, LONG, colorLive, askOrderReset, wheelHTML } from "./press.js";
-import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, lensMap, lensInstance, motionLensOK,
-  lensFor, lensCopyOf, lensTint, lensItems, lensOver, glassSample, applyAppColors, applyLayout } from "./layout.js";
+import { press, LONG, colorLive, askEditorOff, askOrderReset, wheelHTML } from "./press.js";
+import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, lensMap, lensInstance, LENS_MOTION,
+  motionLensOK, lensFor, lensCopyOf, lensTint, lensItems, lensOver, glassSample, applyAppColors,
+  applyLayout } from "./layout.js";
 
 // ------------------------------------------------------------------ rendering
 // The settings list's own paint (Nov 23 evening): the same steps as paint(), but a card whose markup is the
@@ -52,6 +54,13 @@ const listNote = recs => recs.forEach(r => { const c = cardOf(r.target); if (c) 
 let fitLinesRaf = 0;
 const listSeen = new MutationObserver(recs => { listNote(recs); if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
 listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, characterData: true });
+// A card that stops being the selected one fades its tint out (Max, Dec 1: the selection colour popped in and out):
+// .selout keeps the selected look while --sel eases to 0 (list.css), whether the class was taken off the card or the
+// card was drawn again without it (paintList)
+const SEL_FADE_MS = 120;
+function selOut(r) { r.classList.add("selout"); clearTimeout(r._selOut); r._selOut = setTimeout(() => r.classList.remove("selout"), SEL_FADE_MS + 40); }
+const selSeen = new MutationObserver(recs => recs.forEach(m => { const e = m.target; if (e.classList.contains("row") && !e.classList.contains("sel") && /(^| )sel( |$)/.test(m.oldValue || "")) selOut(e); }));
+selSeen.observe($("list"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
 // a step that only finishes how new cards are drawn (fitting pills, clamping descriptions): what it sets is
 // part of the card as drawn, not a change to it; anything noticed before it still counts
 function listQuiet(fn) { listNote(listSeen.takeRecords()); const r = fn(); listSeen.takeRecords(); return r; }
@@ -81,7 +90,11 @@ function paintList(list, parts, ...marks) {
       }
       if (keep && cur && cur.__src === t && !listTouched.has(cur) && !lockedCard(cur) && !cur.matches(".subhead")) { cur = cur.nextElementSibling; continue; } // kept
       const n = make(t);
-      if (cur && !isGroup(cur) && cardKey(cur) === cardKey(n)) { const nx = cur.nextElementSibling; cur.replaceWith(n); cur = nx; } else box.insertBefore(n, cur);
+      if (cur && !isGroup(cur) && cardKey(cur) === cardKey(n)) {
+        const nx = cur.nextElementSibling, was = (cur.matches(".row.sel") ? [cur] : [...cur.querySelectorAll(".row.sel")]).map(r => r.dataset.row);
+        cur.replaceWith(n); cur = nx;
+        was.forEach(k => { const r = n.matches(`.row[data-row="${k}"]`) ? n : n.querySelector(`.row[data-row="${k}"]`); if (r && !r.classList.contains("sel")) selOut(r); }); // (its tint fades out)
+      } else box.insertBefore(n, cur);
     }
     while (cur) { const nx = cur.nextElementSibling; cur.remove(); cur = nx; }
   };
@@ -123,12 +136,12 @@ function paintPicker() {
   const pick = (x, i) => {
     const m = MEMBERS[x.id];
     const sub = `${m.live.length + m.misc.length} settings`;
-    return `<button class="pick" role="menuitem" data-sec="${x.id}" aria-current="${x.id === cur}" style="transition-delay:${Math.min(i, 12) * 12}ms"><span class="pi">${I(x.icon)}</span><span><div class="pt">${markLast(x.title, devMark(x.id))}</div><div class="ps">${sub}</div></span></button>`;
+    return `<button class="pick" role="menuitem" data-sec="${x.id}" aria-current="${x.id === cur}" style="transition-delay:${Math.min(i, 12) * 12}ms"><span class="pi">${I(x.icon)}</span><span><div class="pt">${markLast(x.title, screenMark(x.id))}</div><div class="ps">${sub}</div></span></button>`;
   };
   // a group card (design D, Max Nov 22): a rail on the left with the icon and the number of settings,
   // the group's name and one line per tab on the right
   const gpick = (x, i) => { const n = tabsOf(x).reduce((a, [t]) => a + MEMBERS[t].live.length + MEMBERS[t].misc.length, 0);
-    return `<button class="pick gcard" role="menuitem" data-group="${x.id}" aria-current="${x === g}" style="transition-delay:${i * 12}ms"><span class="gc-rail"><span class="pi">${I(x.icon)}</span><span class="gc-n"><b>${n}</b><small>settings</small></span></span><span class="gc-body"><span class="gc-t">${esc(x.title)}${devMarkGroup(x)}</span><span class="gc-tabs">${tabsOf(x).map(([, t]) => `<span>${esc(t)}</span>`).join("")}</span></span></button>`; };
+    return `<button class="pick gcard" role="menuitem" data-group="${x.id}" aria-current="${x === g}" style="transition-delay:${i * 12}ms"><span class="gc-rail"><span class="pi">${I(x.icon)}</span><span class="gc-n"><b>${n}</b><small>settings</small></span></span><span class="gc-body"><span class="gc-t">${esc(x.title)}${screenMark(x.id)}</span><span class="gc-tabs">${tabsOf(x).map(([id, t]) => `<span data-tab="${id}">${esc(t)}</span>`).join("")}</span></span></button>`; };
   paint($("pickGrid"), (grouped ? `<div class="pg pvis pgroups">${GROUPS.map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
     // Settings design (Max, Nov 30): the UI design and the list design, two rows of one look together, then
     // Group screens into tabs with the Off / On toggle used everywhere else, no description; Disable redesign
@@ -144,11 +157,11 @@ function paintPicker() {
 // line under the cards cost them room; web and app alike). press.js askOrderReset; greyed out until the
 // screens have been moved.
 { const b = document.createElement("button"); b.id = "barOrd"; b.className = "ordreset barord"; b.dataset.orderReset = ""; b.title = "Hold a screen to move it. This restores Morphe's order.";
-  b.innerHTML = `${I("reset")}Reset order`; b.onclick = () => askOrderReset(); $("btnSearch").before(b); }
+  b.innerHTML = `${I("reset")}<span class="ofl">Reset order</span>`; b.onclick = () => askOrderReset(); $("btnSearch").before(b); }
 // Disable redesign sits in the top bar while the menu is open, right of the back arrow, on one line (Max, Nov 30:
 // it took a corner of the menu's last row); press.js [data-editor-off] asks first
 { const b = document.createElement("button"); b.id = "barOff"; b.className = "offnew baroff"; b.dataset.editorOff = "";
-  b.innerHTML = `${I("power")}<span class="ofl">Disable redesign</span>`; $("btnBack").after(b); }
+  b.innerHTML = `${I("power")}<span class="ofl">Disable</span>`; b.onclick = () => askEditorOff(); $("btnBack").after(b); }
 // An icon's drawing rarely fills its 24 px box evenly (a gear sits a little low, a play triangle to one
 // side), so an icon centred by its box looks off centre in a round pill: each one is moved so the
 // drawing itself is centred (Max, Nov 24: "slightly offset downwards"). For any .pi icon, whatever the set.
@@ -188,38 +201,20 @@ function centreIcons(root) {
     s.style.translate = dx || dy ? `${dx}px ${dy}px` : "";
   }));
 }
-// ---- DEV ONLY: "finished" checkmarks -------------------------------------------------------------
-// Screens Max has signed off ("lock it"). Shown as a small check in the screen menu and on the tabs.
-// To remove before shipping: delete this block, the .devdone CSS rule, and the three devMark /
-// devMarkGroup calls (screen menu card, group card, tab).
-const DEV_DONE = new Set(["player", "seekbar", "fullscreen", "flyout", "endscreen", "playback", "behaviour", "captions", "sponsorblock", "watch", "description"]); // section ids, e.g. "player"
+// A mark after a screen's name, on the screen menu, a group card's title and a tab (none here). The web preview's own
+// build puts its development checkmarks there (override("screenMark"), kept off this repo: Max, Dec 1). A section
+// id or a group id comes in; the mark's HTML goes out.
+let screenMark = id => "";
+hook("screenMark", f => { screenMark = f; });
 // settings Max approved without a preview: a tab id approves all of its settings that have none, a key one setting
 const NO_PREVIEW_OK = new Set(["fullscreen", "player", "morphe_custom_seekbar_thumb_file", "morphe_swipe_seek_sensitivity"]);
-const devMark = id => DEV_DONE.has(id) ? `<span class="devdone" title="Finished (development marker)">✓</span>` : "";
-// A title's mark stays on the line of its last word: "Seekbar&Gestures" put its ✓ alone on a second line in
+// A title's mark stays on the line of its last word: "Seekbar&Gestures" put its mark alone on a second line in
 // the web menu (Max, Nov 30). The last word and the mark share one unbreakable span; fitWords counts the mark.
 // A title may also break after "&" when the card is too narrow for it as one word ("Seekbar&" over "Gestures").
 const ampBreak = h => h.replace(/&amp;(?!\s)/g, "&amp;<wbr>");
 const markLast = (t, mark) => { if (!mark) return ampBreak(esc(t)); const m = /^(.*[\s&])?([^\s&]+)$/s.exec(t); return m ? `${ampBreak(esc(m[1] || ""))}<span class="wmark">${esc(m[2])}${mark}</span>` : ampBreak(esc(t)) + mark; };
-const devMarkGroup = g => tabsOf(g).length && tabsOf(g).every(([id]) => DEV_DONE.has(id)) ? devMark(tabsOf(g)[0][0]) : "";
-// Click a title with the mouse to copy it in quotes ("Open advanced quality menu"), for writing feedback
-// faster. Only in the web preview (no MorpheApp bridge) and only for a mouse, so a phone never sees it.
+// The animation tour and other development helpers show only in the web preview (no MorpheApp bridge)
 const DEV_WEB = typeof window.MorpheApp === "undefined" || window.MorpheApp.preview === true; // the App view counts as the web (env.js)
-function devCopy(t, x, y) {
-  t = String(t).replace(/✓/g, "").replace(/\s+/g, " ").trim(); if (!t) return;
-  const q = `"${t}"`, done = () => { const n = document.createElement("div"); n.className = "devcopy"; n.textContent = "Copied " + q; n.style.left = x + "px"; n.style.top = y + "px"; document.body.appendChild(n); setTimeout(() => n.remove(), 1100); };
-  const old = () => { const ta = document.createElement("textarea"); ta.value = q; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { /* no clipboard */ } ta.remove(); };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(q).then(done, old); else old();
-}
-document.addEventListener("click", e => {
-  if (!DEV_WEB || e.pointerType !== "mouse" || !(e.target instanceof Element) || e.target.closest("#devTour")) return;
-  const row = e.target.closest(".row .ttl") && e.target.closest("[data-row]"), res = e.target.closest(".sres .ttl") && e.target.closest("[data-res]");
-  const plain = e.target.closest(".gc-t, .tab7, .pick .pt, .sit, .gtitle, #canvas .cap");
-  // (a row in an area box shows its title shortened: "'New posts'" is copied as shown, not with "button")
-  const inBox = row && row.closest(".shared[data-area]"), shownTtl = inBox && row.querySelector(".ttl");
-  const t = row ? (shownTtl ? shownTtl.textContent : shownTitle(row.dataset.row)) : res ? title(res.dataset.res) : plain ? plain.textContent : "";
-  if (t) devCopy(t, e.clientX, e.clientY);
-}, true);
 // Animation tour: step through every setting that has an animation (a two-phone comparison or a live
 // preview animation), tab by tab in menu order, with the buttons, the arrow keys or the mouse wheel over
 // the bar. Each step opens the setting the way a search result does. Click the name to copy it.
@@ -252,7 +247,7 @@ function tourOpen(open) {
     document.body.appendChild(b);
     b.addEventListener("click", e => {
       const go = e.target.closest(".dt-go"), x = e.target.closest(".dt-x"), nm = e.target.closest(".dt-k");
-      if (go) tourGo(Number(go.dataset.d)); else if (x) tourOpen(false); else if (nm && nm.dataset.k) devCopy(nm.textContent, e.clientX, e.clientY);
+      if (go) tourGo(Number(go.dataset.d)); else if (x) tourOpen(false);
     });
     let wheelAt = 0;
     b.addEventListener("wheel", e => { e.preventDefault(); const now = performance.now(); if (now - wheelAt < 350 || !e.deltaY) return; wheelAt = now; tourGo(e.deltaY > 0 ? 1 : -1); }, { passive: false });
@@ -279,7 +274,7 @@ function renderTabs() {
   const g = groupOf(section), tabs = tabsOf(g), key = tabs.map(x => x[0]).join(" ");
   if (box.dataset.key === key && box.children.length) { if (box.dataset.sel !== section) markTab(section); return; }
   glideStop(box);
-  paint(box, tabs.map(([id, t]) => `<button class="tab7" role="tab" data-tab="${id}" aria-selected="${id === section}"><span class="ol"><span class="tx">${esc(t)}</span>${devMark(id)}</span></button>`).join(""));
+  paint(box, tabs.map(([id, t]) => `<button class="tab7" role="tab" data-tab="${id}" aria-selected="${id === section}"><span class="ol"><span class="tx">${esc(t)}</span>${screenMark(id)}</span></button>`).join(""));
   box.dataset.key = key; box.dataset.sel = section;
   const cur = box.querySelector('[aria-selected="true"]');
   if (cur) box.scrollTo({ left: cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2, behavior: "smooth" });
@@ -417,7 +412,7 @@ function fitMenu() {
   // the widest tab line of every card at the base size, and the room its line has (card px, before any zoom)
   // (zoomed, a card is narrower in its own px, W / z, while the rail and paddings beside the line keep their size)
   const subs = [];
-  cards.forEach(c => { const k = c.getBoundingClientRect().width / c.offsetWidth || 1; c.querySelectorAll(".gc-tabs span").forEach(el => { const r = document.createRange(); r.selectNodeContents(el); const w = r.getBoundingClientRect().width / k; if (w > 0 && el.clientWidth > 0) subs.push([c.offsetWidth, c.offsetWidth - el.clientWidth, w]); }); });
+  cards.forEach(c => { const k = c.getBoundingClientRect().width / c.offsetWidth || 1; c.querySelectorAll(".gc-tabs > span").forEach(el => { const r = document.createRange(); r.selectNodeContents(el); const w = r.getBoundingClientRect().width / k, room = el.parentElement.clientWidth; /* (the line's room is its column's: a finished tab's line is only as wide as its name) */ if (w > 0 && room > 0) subs.push([c.offsetWidth, c.offsetWidth - room, w]); }); });
   const subFit = zz => Math.min(Infinity, ...subs.map(([W, side, w]) => (W / zz - side) / w));
   cards.forEach(c => { const k = c.getBoundingClientRect().width / c.offsetWidth || 1; c.querySelectorAll(".gc-t").forEach(el => { const r = document.createRange(); r.selectNodeContents(el); const w = r.getBoundingClientRect().width / k; if (w > 0) wide = Math.min(wide, c.offsetWidth / (w + c.offsetWidth - el.clientWidth)); }); });
   // sideways the screen is too short for the whole menu: the cards keep their size (and the menu scrolls)
@@ -431,7 +426,7 @@ function fitMenu() {
   const z = was && Math.abs(z0 - was) < .012 && z0 >= was - .012 && was <= wide * .99 ? was : z0;
   const rowH = Math.max(nat * MENU_ZOOM[0], fit);
   // height the zoom leaves over goes between the lines (up to 4.5 px each), the rest stays below them
-  const spare = Math.max(0, rowH / z - nat), most = Math.max(...cards.map(c => c.querySelectorAll(".gc-tabs span").length), 1);
+  const spare = Math.max(0, rowH / z - nat), most = Math.max(...cards.map(c => c.querySelectorAll(".gc-tabs > span").length), 1);
   // The tab lines grow, the same for every card, to the largest size at which the longest of them (Seekbar&Gestures)
   // still fits its line at this zoom and the lines still fit the card's height (Max, Nov 30: "increase the sub-menu
   // size for all to a default max that doesn't cause cut-off text"), smaller than the base size when even that one would be cut on
@@ -454,7 +449,7 @@ function fitWords(root = document) {
     if (el.dataset.fw) { el.style.fontSize = ""; delete el.dataset.fw; }
     if (!el.offsetWidth) return;
     const cs = getComputedStyle(el), room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const wm = el.querySelector(":scope > .wmark"), mk = wm && wm.querySelector(".devdone");
+    const wm = el.querySelector(":scope > .wmark"), mk = wm && wm.lastElementChild; // (the mark after the last word)
     const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" "); // its own words (a caption under it keeps its size)
     const words = own.split(/\s+|(?<=&)(?=\S)/).filter(Boolean), tail = wm ? (wm.firstChild?.textContent || "").trim() : ""; if ((!words.length && !tail) || room <= 0) return;
     fitCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
@@ -502,7 +497,7 @@ function renderStage() {
   const flyFrom = same && section === "flyout" ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
   // greying is a mark pass (see paint): set after a style read, .fixed7 played its opacity transition and
   // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style, Max, Nov 23
-  paint(st, scene().replace(/background:#0f0f0f/g, "background:var(--app-bg,#0f0f0f)"), markFixed, fillFingers);
+  paint(st, scene().replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers);
   const root = st.firstElementChild; if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
   if (section === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
   st.querySelectorAll(".inner-scroll").forEach((e, i) => { if (scrollers[i]) e.scrollTop = scrollers[i]; });
@@ -565,7 +560,9 @@ function hugComponents(root) {
     const ch = c.firstElementChild, cs = ch.style;
     if (!MARGINS.some(m => cs[m]) || c.style.padding || c.style.background) return;
     const own = getComputedStyle(ch);
-    moves.push([c, ch, MARGINS.map(m => own[m]), own.borderTopLeftRadius]);
+    // an auto margin (a centred card) stays on the card: its computed px is only today's free room, and pinned on the
+    // wrapper it left the card at the start of a wider place (Max, Dec 1: Create button off centre in the navigation bar)
+    moves.push([c, ch, MARGINS.map(m => cs[m] === "auto" ? "auto" : own[m]), own.borderTopLeftRadius]);
   });
   moves.forEach(([c, ch, ms, rad]) => {
     MARGINS.forEach((m, i) => { if (ms[i] && ms[i] !== "0px" && ms[i] !== "auto") { c.style[m] = ms[i]; ch.style[m] = "0px"; } });
@@ -590,7 +587,23 @@ function stateChip(k) {
   }
   return "";
 }
+// a description as drawn: escaped, with Morphe's bold and italic parts kept (its HTML descriptions, boot.js)
+const sumHtml = t => esc(t).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>");
+// Descriptions Morphe writes in code, not in the settings list (empty in the catalogue): worked out from the settings
+// as Morphe does. Spoofing side effects: SpoofVideoStreamsSideEffectsPreference.updateUI, one bullet per side effect
+// of the chosen client (Max, Dec 1: its text was empty). WebView is taken as up to date, as on a normal phone.
+const SPOOF_FX = { tracks: "'Audio Track' menu is missing", stable: "Stable volume is not available", av1: "No AV1 video codec", p720: "Quality may be limited to 720p", orig: "Force original audio is not available", vr: "Sign in to Android VR is required", fail: "Playback may fail at 1 minute", early: "Playback may end 1 second early", js: "If deobfuscation fails, playback may fail", immersive: "360° VR immersive mode is not available" };
+const DYN_SUMMARY = {
+  morphe_spoof_video_streams_about: () => {
+    const c = String(V("morphe_spoof_video_streams_client_type") ?? defaults.morphe_spoof_video_streams_client_type ?? "");
+    const fx = c === "ANDROID_CREATOR" ? ["tracks", "stable", "av1", "p720", "orig"] : /^ANDROID_(VR|XR)_DASH$/.test(c) ? ["tracks", "stable", "vr"]
+      : /^ANDROID_(VR|XR)_/.test(c) ? ["stable", "vr"] : /^VISIONOS_/.test(c) ? ["fail", "early"] : /^(TV_|MWEB$|WEB$)/.test(c) ? ["js"] : [];
+    if (!/^ANDROID_(VR|XR)_/.test(c)) fx.push("immersive"); // (ClientType.supportsVRImmersiveMode: the VR and XR clients)
+    return fx.map(f => "• " + SPOOF_FX[f]).join("\n");
+  },
+};
 function summaryFor(k) { const p = PREF[k]; const v = V(k);
+  if (DYN_SUMMARY[k] && !p.summary) return DYN_SUMMARY[k]();
   // a list drawn as toggles (listChoices): Morphe's "Enter ... separated by new lines" would ask for typing
   if (p.type === "string" && isListBox(k) && !listJSON(k) && !listNumeric(k) && listNames(k)) return ""; // name lists carry no explanation line (Max, Nov 29: menu items, then the carousel filter)
   if (p.type === "boolean") return cleanSum(k, fmtSum(k, typedLinesOut(k, (v ? p.summaryOn : p.summaryOff) || p.summary || ""))); return fmtSum(k, p.summary || ""); }
@@ -670,7 +683,13 @@ function controlFor(k) {
     if (p.widget === "NonInteractivePreference" && /_file$/.test(k)) { const fp = FILE_PICK[k] || FILE_PICK.image; return `<div class="ctl side"><label class="opt filepick" ${dis ? 'aria-disabled="true"' : ""}>${I(fp.icon)}${v ? "Change " + fp.word : "Choose " + fp.word}<input type="file" accept="${fp.accept}" data-file="${k}" ${dis} hidden></label>${v ? `<span class="val">${esc(v)}</span>` : ""}</div>`; }
     if (isColor(k)) return `<div class="ctl side"><button class="colpill" data-color="${k}" style="--c:${colCss(v)}" ${dis} aria-label="${esc(shownTitle(k))}: ${esc(v)}"></button><span class="val" data-val-of="${k}">${esc(v)}</span></div>`;
     if (isListBox(k)) return listBox(k, dis);
-    return `<div class="ctl"><input type="text" value="${esc(v)}" data-set="${k}" ${dis} aria-label="${esc(shownTitle(k))}"></div>`;
+    // Navigation buttons order, Toolbar buttons order: the buttons in their order, and a press opens Morphe's dialog
+    // of drag handles (orderDialog; Max, Dec 1: the description says to drag buttons, and there were none)
+    if (ORDER_KEYS.has(k)) return `<div class="ctl"><button class="selbtn ordbtn" data-ordbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}"><span class="ordic">${orderList(k).filter(b => b.shown).map(b => b.icon ? I(b.icon) : `<b>${esc(b.label.slice(0, 1))}</b>`).join("")}</span>${I("dragh")}</button></div>`;
+    // a text value (API endpoint, Submitter name): a box that opens the value in one of the editor's dialogs, grown
+    // out of the box like every popup; the dialog rides up under the top bar while it has the keyboard (textDialog;
+    // Max, Dec 1)
+    return `<div class="ctl"><button class="selbtn txtbtn" data-txtbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(v ?? "")}"><span>${esc(v ?? "")}</span>${I("pencil")}</button></div>`;
   }
   return "";
 }
@@ -721,6 +740,9 @@ const lchOff = {}; // names switched to Show in this visit that aren't Morphe's:
 // (isFlyoutMenuFiltered). Max, Nov 29: toggles of the real items, no box to type in.
 const LIST_NAMES = {
   morphe_hide_account_menu_filter_strings: ["Your videos", "Your movies", "Your clips", "Your courses", "Your Premium benefits", "Get YouTube Premium", "Purchases and memberships", "Time watched", "Your data in YouTube", "Help & feedback"],
+  // Channel tab filter (Max, Dec 1: as toggles): the tabs of a channel page; Morphe hides a tab whose name equals an entry
+  // (LayoutComponentsFilter.hideChannelTab, any case). Community is the older name of Posts.
+  morphe_hide_channel_tab_filter_strings: ["Home", "Videos", "Shorts", "Live", "Podcasts", "Courses", "Playlists", "Posts", "Community", "Store", "Releases", "Membership"],
   morphe_hide_feed_flyout_menu_filter_strings: ["Play next in queue", "Add to queue", "Save to Watch later", "Save to playlist", "Download video", "Share", "Not interested", "Don't recommend channel", "Report"],
 };
 // Switches of their own that hide an item of the same menu, drawn among the list's toggles at the item's place
@@ -762,7 +784,10 @@ function listBox(k, dis) {
   if (!listJSON(k) && !listNumeric(k) && listNames(k)) return listChoices(k, dis);
   const items = listItems(k), num = listNumeric(k);
   const chips = items.map((t, i) => `<span class="lchip" data-t="${esc(t)}">${esc(t)}${num ? "×" : ""}<button class="lx" data-lx="${i}" ${dis} aria-label="Remove ${esc(t)}">${I("close")}</button></span>`).join("");
-  if (listJSON(k)) return `<div class="ctl lst" data-lst="${k}">${chips}<span class="lhint">${items.length ? "Add more" : "No channels yet. Add one"} from a video's ⋮ menu: Whitelist channel</span></div>`;
+  // a channel whitelist (Morphe keeps channels by their ID): a channel's ID or link can be pasted here too (Max,
+  // Dec 1: there was no way to add one in the editor); the ⋮ menu of a video still adds by tapping
+  if (listJSON(k)) return `<div class="ctl lst" data-lst="${k}">${chips}
+    <span class="ladd"><input class="lin" data-lin="${k}" ${dis} placeholder="Channel link or ID" autocapitalize="off" spellcheck="false" aria-label="Add to ${esc(shownTitle(k))}"><button class="lplus" data-ladd="${k}" ${dis} aria-label="Add">${I("plus")}</button></span><span class="lhint">or from a video's ⋮ menu</span></div>`;
   return `<div class="ctl lst" data-lst="${k}">${chips}
     <span class="ladd"><input class="lin" data-lin="${k}" ${dis} placeholder="${num ? "Add speed" : "Add entry"}" ${num ? 'inputmode="decimal"' : ""} aria-label="Add to ${esc(shownTitle(k))}"><button class="lplus" data-ladd="${k}" ${dis} aria-label="Add">${I("plus")}</button></span></div>`;
 }
@@ -805,14 +830,43 @@ function listNope(k, t) {
   const same = [...box.querySelectorAll(".lchip")].find(c => c.dataset.t === t || (listNumeric(k) && Number(c.dataset.t) === Number(String(t).replace(",", "."))));
   same?.animate([{ transform: "none", boxShadow: "0 0 0 0 transparent" }, { transform: "scale(1.08)", boxShadow: "0 0 0 2px var(--m-primary)", offset: .4 }, { transform: "none", boxShadow: "0 0 0 0 transparent" }], { duration: 520, easing: "ease-out" });
 }
+// Match whole words (Max, Dec 1: "no toggle"). Morphe has no switch for it: a keyword in double quotes matches only
+// whole words (KeywordContentFilter). The row gets a toggle that writes those quotes into Keywords to hide: On puts
+// every keyword in quotes, and keywords added while it is on get them; Off takes them off. With every keyword quoted
+// it reads On, so the list typed by hand on the phone shows the same. With no keywords yet it remembers the choice.
+const WHOLE_WORDS = "morphe_hide_keyword_content_about_whole_words", KW_LIST = "morphe_hide_keyword_content_phrases";
+let wwWanted = false;
+const wwQuoted = t => t.length > 1 && t.startsWith('"') && t.endsWith('"');
+function wholeWordsOn() { const it = PREF[KW_LIST] ? listItems(KW_LIST) : []; return it.length ? it.every(wwQuoted) : wwWanted; }
+function setWholeWords(on) {
+  wwWanted = on; tapFeel("tick");
+  const it = PREF[KW_LIST] ? listItems(KW_LIST) : [];
+  if (!it.length) return renderList();
+  listSet(KW_LIST, it.map(t => on ? (wwQuoted(t) ? t : `"${t}"`) : wwQuoted(t) ? t.slice(1, -1) : t));
+}
+ROW_TOGGLES[WHOLE_WORDS] = { on: wholeWordsOn, flip: () => setWholeWords(!wholeWordsOn()) };
+function wwToggle(k) {
+  const on = wholeWordsOn(), t = esc(shownTitle(k));
+  return design === "clean"
+    ? `<button class="lt7" role="switch" data-sw="${k}" aria-checked="${on}" data-at="${on ? "r" : "l"}" data-tone="${on ? "pos" : "neg"}" aria-label="${t}: ${on ? "On" : "Off"}"><i></i><span>Off</span><span>On</span></button>`
+    : `<button class="sw" role="switch" data-sw="${k}" aria-checked="${on}" aria-label="${t}"></button>`;
+}
 function listAdd(k, raw) {
   const t = String(raw).trim(); if (!t) { listNope(k, ""); return null; }
   const err = listAdd0(k, t); if (err) listNope(k, t); return err;
 }
+// the channel ID in what was pasted: UC and 22 more letters, alone or in a link (youtube.com/channel/UC...)
+const channelIdIn = t => (/(?:^|\/channel\/|[^A-Za-z0-9_-])(UC[A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec(String(t)) || [])[1] || null;
 function listAdd0(k, t) {
+  if (listJSON(k)) { // Morphe's own entries: {"id": channel ID, "name": channel name}; the name fills in once Morphe sees the channel
+    const id = channelIdIn(t); if (!id) return /@/.test(t) ? "A @handle can't be read here: add it from a video's ⋮ menu, or paste the channel's link" : "Paste a channel link or ID (it starts with UC)";
+    const es = jsonEntries(V(k)).filter(e => e.name || e.id); if (es.some(e => e.id === id)) return "Already in the list";
+    es.push({ id, name: "" });
+    listFlip(k, () => { ensureMod(); touchSel(k); const before = state[k]; setPref(k, JSON.stringify(es)); afterChange(k, before); }, id); return null;
+  }
   const items = listItems(k);
   if (listNumeric(k)) { const n = Number(t.replace(",", ".")); if (!(n > 0 && n <= 8)) return "Enter a speed between 0.05 and 8"; if (items.some(x => Number(x) === n)) return "Already in the list"; items.push(String(n).includes(".") ? String(n) : n.toFixed(1)); if (!/cycle/.test(k)) items.sort((a, b) => a - b); } // a cycle keeps its order: it is the order taps go through
-  else { if (items.includes(t)) return "Already in the list"; items.push(t); }
+  else { if (k === KW_LIST && wholeWordsOn() && !wwQuoted(t)) t = `"${t}"`; if (items.includes(t)) return "Already in the list"; items.push(t); }
   const shown = listNumeric(k) ? items.find(x => Number(x) === Number(t.replace(",", "."))) : t;
   listFlip(k, () => listSet(k, items), shown); return null;
 }
@@ -826,7 +880,7 @@ function listRemove0(k, i) {
   ensureMod(); touchSel(k); const before = state[k]; setPref(k, es.length ? JSON.stringify(es) : ""); afterChange(k, before);
 }
 function listSet(k, items) { if (listJSON(k)) { ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.length ? JSON.stringify(items.map(n => ({ id: n, name: n }))) : ""); afterChange(k, before); return; }
-  ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.join("\n")); afterChange(k, before); requestAnimationFrame(() => document.querySelector(`[data-lin="${k}"]`)?.focus({ preventScroll: true })); }
+  ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.join("\n")); afterChange(k, before); } // (the keyboard stays away: typing again takes a new press on the box, Max, Dec 1)
 const whereOf = x => { const s = sectionOf(x); return s !== section ? ` (${esc(SECTIONS.find(z => z.id === s)?.title || "Miscellaneous")})` : ""; };
 function shortNeed(k) {
   if (!classicParentsOk(k)) { const b = PREF[k].parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || PREF[k].parents[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; } // the setting named, not "Parent setting" (Max, Nov 29)
@@ -905,6 +959,13 @@ const ACTION_ROWS = {
   morphe_loop_count_clear: { btn: "Clear", icon: "reset", ask: "Clear saved loop counts?", msg: "The videos of your playlists forget their loop count, and Loop video no longer turns on when a playlist plays them", ok: "Clear", done: "Saved loop counts cleared" },
   morphe_pref_import_export: { btn: "Open", icon: "copy", run: () => importExportDialog() },
 };
+// Info rows (Max, Dec 1: "cards like this, that are informative, rather than having a function cannot be displayed
+// inside a settings pill as that's reserved for functions"): Morphe's rows that only explain (a screen's About text,
+// an attribution, guidelines, a note about another setting) are drawn as a plain note between the cards, with an
+// info icon and no card around them (renderList takes them out of their group; list.css .row.note).
+const NOTE_KEY = /_(about|about_api|attribution|info|guidelines|not_available)$/;
+const isNote = k => { const p = PREF[k]; return !!p && p.widget === "NonInteractivePreference" && !p.type && !ACTION_ROWS[k] && !ROW_TOGGLES[k] && !SCN[k] && !DEMOS[k] && !/^morphe_settings_screen_/.test(k) && NOTE_KEY.test(k.replace(/:.*/, "")) && !/(Tap|Click) here to (continue|fetch)/i.test(String(p.summary || "")); };
+const NOTE_CARD = /^<div class="row note[ "]/;
 // Import / Export as Morphe's own dialog has it (AbstractPreferenceFragment.showImportExportTextDialog,
 // Setting.exportToJson / importFromJSON): the settings that differ from their default, sorted by key, as
 // JSON lines without the outer braces, editable; Export to file / Import from file; Save applies the text (a
@@ -944,6 +1005,69 @@ function choiceDialog(k) {
     setTimeout(() => { closeDialog(); ensureMod(); const before = state[k]; setPref(k, coerce(k, b.dataset.chv)); afterChange(k, before); }, 140);
   };
 }
+// Every Reset (and Default) button does nothing while there is nothing to reset: greyed out, it takes no press and opens
+// no popup (Max, Dec 1: "when there's nothing to reset (targets are already default) the pop up is not triggered and
+// the button does nothing on press"). Returns the check, to run again when what it resets changes.
+function resetGuard(btn, atDefault) { if (!btn) return () => {}; const f = () => { btn.disabled = !!atDefault(); }; f(); return f; }
+// A text setting's dialog (Max, Dec 1: "API endpoint should open the animated pop up when the box is pressed. apply
+// to any other such instances"): Morphe's own text dialog in the editor's design, grown from the box. The field
+// takes the keyboard only from a press on it; then the dialog glides up under the top bar (dlgTyping, press.js).
+// OK (or Enter) keeps the text, Cancel, Back or a tap beside it leave the value as it was, Default puts Morphe's back.
+function textDialog(k) {
+  const d = defaults[k];
+  // the field wraps a long value onto more lines and grows with it (Max, Dec 1: API endpoint's link was cut to one
+  // line); Enter still keeps the value, as a setting's text has no line breaks
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(V(k) ?? "")}</textarea>
+    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`);
+  const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; };
+  const defChk = resetGuard($("dtDef"), () => f.value === String(d));
+  fit(); f.addEventListener("input", () => { if (/\n/.test(f.value)) f.value = f.value.replace(/\n+/g, ""); fit(); defChk(); });
+  const keep = () => { const v = f.value; closeDialog(); if (sameVal(coerce(k, v), V(k))) return; ensureMod(); const before = state[k]; setPref(k, coerce(k, v)); afterChange(k, before); };
+  $("dtOk").onclick = keep;
+  f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); keep(); } };
+  $("dBack").onclick = closeDialog;
+  if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); tapFeel("tick"); };
+}
+// Navigation buttons order and Toolbar buttons order (NavigationButtonsOrderPreference.onClick): the dialog lists the
+// buttons, each with a drag handle; the buttons not shown now are dimmed. Dragging a handle moves its row, and a row it
+// passes by half its height trades places (Morphe moves the other row, eased here); letting go eases the row into its
+// place. OK saves the order when it changed (from no order, it always saves), Cancel keeps the old one, Reset goes
+// back to YouTube's order. The bar in the preview is drawn in the saved order (btnorder.js inOrder).
+function orderDialog(k) {
+  const row = b => `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${b.icon ? I(b.icon) : ""}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
+    <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`); // (Reset in red, as in the other dialogs: Max, Dec 1)
+  const list = $("ordList"), save = v => { closeDialog(); if (v === String(V(k) ?? "")) return; ensureMod(); const before = state[k]; setPref(k, v); afterChange(k, before); };
+  const resetChk = resetGuard($("odReset"), () => String(V(k) ?? "") === String(defaults[k] ?? "") && [...list.children].map(r => r.dataset.id).join(",") === defaultOrderList(k).map(b => b.id).join(","));
+  dragSort(list); list.addEventListener("ordmoved", resetChk);
+  $("odOk").onclick = () => save([...list.children].map(r => r.dataset.id).join(","));
+  $("dBack").onclick = closeDialog;
+  $("odReset").onclick = () => save(String(defaults[k] ?? ""));
+}
+// a row moved in the list eases from where it was (transform only)
+function slideFrom(el, top) { const d = top - el.offsetTop; if (d) el.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" }); }
+function dragSort(list) {
+  list.addEventListener("pointerdown", e => {
+    const h = e.target.closest(".ordh"); if (!h || e.button > 0) return;
+    const row = h.closest(".ordrow"); e.preventDefault(); h.setPointerCapture(e.pointerId); tapFeel("tick");
+    const z = list.getBoundingClientRect().height / (list.offsetHeight || 1) || 1; // the dialog may be drawn scaled
+    let y0 = e.clientY / z; row.classList.add("drag");
+    const move = ev => {
+      let off = ev.clientY / z - y0;
+      const next = row.nextElementSibling, prev = row.previousElementSibling;
+      if (off > 0 && next && off > next.offsetHeight / 2) { const t = next.offsetTop; list.insertBefore(next, row); slideFrom(next, t); y0 += next.offsetHeight; off -= next.offsetHeight; tapFeel("tick"); }
+      else if (off < 0 && prev && -off > prev.offsetHeight / 2) { const t = prev.offsetTop; list.insertBefore(prev, row.nextSibling); slideFrom(prev, t); y0 -= prev.offsetHeight; off += prev.offsetHeight; tapFeel("tick"); }
+      row.style.transform = `translateY(${off}px)`;
+    };
+    const up = () => {
+      h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
+      const from = row.style.transform; row.style.transform = ""; row.classList.remove("drag");
+      if (from) row.animate([{ transform: from }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" });
+      list.dispatchEvent(new Event("ordmoved"));
+    };
+    h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+  });
+}
 // ---------- Colour settings (Max, Nov 29: "Translated text color" opened the phone's plain white colour box, and the
 // preview could not be followed while the colour changed). One picker for every colour setting, in the editor's
 // dialog design, grown from the colour pill like every popup. It sits under the preview, which stays in view and
@@ -972,11 +1096,14 @@ function colorPop(k) {
     </div>
     <div class="acts cpacts"><button class="dbtn primary" id="cpOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn tonal" id="cpDef">Default</button></div>`, { low: true });
   const box = $("dlgBox"), pk = box.querySelector(".cpk"), hx = $("cpHex");
+  const defHex = () => { const d = String(PREF[k].default).toLowerCase(); return alpha && d.length === 7 ? "#ff" + d.slice(1) : d; };
+  const defChk = resetGuard($("cpDef"), () => hex().toLowerCase() === defHex());
   const draw = (typed) => {
     const [r, g, b] = hsv2rgb(c.h, c.s, c.v), col = `rgb(${r},${g},${b})`;
     pk.style.setProperty("--hue", `hsl(${c.h},100%,50%)`); pk.style.setProperty("--rgb", col); pk.style.setProperty("--now", `rgba(${r},${g},${b},${(c.a / 255).toFixed(3)})`);
     pk.style.setProperty("--sx", c.s); pk.style.setProperty("--vy", 1 - c.v); pk.style.setProperty("--hx", c.h / 360); pk.style.setProperty("--ax", c.a / 255);
     if (!typed) hx.value = hex();
+    defChk();
   };
   const apply = () => { draw(); colorLive(k, hex(), before); };
   draw();
@@ -1048,9 +1175,16 @@ function runActionRow(k) {
   $("dBack").onclick = closeDialog;
 }
 // An info row Morphe opens a website from ("Tap here to open OpenRouter.ai"): the same link as a button
+// An info row whose page Morphe opens in code ("Tap here to download PotHelper"): the page it opens (Max, Dec 1:
+// PotHelper's line was not a link). PotHelper: the releases page of MorpheApp/PotHelper, where Morphe's PoToken
+// provider change (#2618) sends you to install it.
+const LINK_PAGES = { morphe_external_potoken_provider_about: "github.com/MorpheApp/PotHelper/releases/latest" };
+const TAP_LINK = /\s*Tap here to (open|download) (\S+?)\.?\s*$/;
 function linkFor(k) {
-  const m = /Tap here to open ([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/.exec(String(PREF[k].summary || "")); if (!m) return "";
-  return `<div class="ctl"><a class="opt linkbtn" href="https://${esc(m[1])}" target="_blank" rel="noopener noreferrer">${I("link")}Open ${esc(m[1])}</a></div>`;
+  const t = String(PREF[k].summary || ""), m = /Tap here to open ([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)/.exec(t);
+  if (m) return `<div class="ctl"><a class="opt linkbtn" href="https://${esc(m[1])}" target="_blank" rel="noopener noreferrer">${I("link")}Open ${esc(m[1])}</a></div>`;
+  const d = LINK_PAGES[k] && TAP_LINK.exec(t); if (!d) return "";
+  return `<div class="ctl"><a class="opt linkbtn" href="https://${esc(LINK_PAGES[k])}" target="_blank" rel="noopener noreferrer">${I("link")}${d[1] === "download" ? "Download" : "Open"} ${esc(d[2])}</a></div>`;
 }
 // A sub-option that has sub-options of its own (Audio pitch controls > Audio time stretching): its own
 // dependents sit right under it inside the parent's group, so it gets the same pill as a top-level parent,
@@ -1179,9 +1313,17 @@ function gatherAreas(list, rest) {
   list.splice(0, list.length, ...out, ...list.filter(k => !taken.has(k)));
   for (let i = rest.length - 1; i >= 0; i--) if (taken.has(rest[i])) rest.splice(i, 1);
 }
+// An odd number of toggles two to a line leaves one alone on the last line, beside an empty half: the longest
+// name takes that line, so the short ones pair up above it and the free room is the least (Max, Dec 1: Live
+// chat's Tooltips sat alone with half a line free while Scroll to bottom was cut).
+const soloLast = keys => {
+  if (keys.length < 3 || keys.length % 2 === 0) return keys;
+  const len = k => String(shownTitle(k)).length, at = keys.reduce((m, k, j) => len(k) > len(keys[m]) ? j : m, 0);
+  return at === keys.length - 1 ? keys : [...keys.slice(0, at), ...keys.slice(at + 1), keys[at]];
+};
 function areaCard(i, live) {
   const a = AREA_BOX[i]; if (!a) return "";
-  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${a.keys.map(k => rowHTML(k, live(k))).join("")}</div></div>`;
+  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${soloLast(a.keys).map(k => rowHTML(k, live(k))).join("")}</div></div>`;
 }
 // One-line titles beside toggles (two-column cells, a list's name toggles): one that doesn't fit is marked
 // (.ovf: it fades out with an ellipsis), and a press slides it right to left to show the rest, then back.
@@ -1273,7 +1415,7 @@ function rowTitle(k) {
 // toggle rises to keep the pair centred, in step with the drop-down, only while the switch is on and its
 // drop-down open (Max, Nov 30; .sreset in list.css, every such card)
 const soleList = par => PREF[par] && PREF[par].type === "boolean" ? (KIDS[par] || []).find(x => isListBox(x) && DIRECT_PARENT[x] === par && !rowTitle(x)) : undefined;
-const lresetHTML = (k, dis) => { const same = String(V(k) ?? "") === String(defaults[k] ?? ""); return `<button class="resetbtn lreset" data-lreset="${k}" ${same || dis ? "disabled" : ""} title="Restore the default list" aria-label="Restore the default list">${I("reset")}Reset</button>`; };
+const lresetHTML = (k, dis) => { const same = String(V(k) ?? "") === String(defaults[k] ?? "") || JSON.stringify(listItems(k)) === JSON.stringify(listItems(k, defaults[k])); return `<button class="resetbtn lreset" data-lreset="${k}" ${same || dis ? "disabled" : ""} title="Restore the default list" aria-label="Restore the default list">${I("reset")}Reset</button>`; };
 function rowHTML(k, live) {
   const p = PREF[k]; const a = A[k];
   const dis = !parentsOk(k);
@@ -1292,6 +1434,7 @@ function rowHTML(k, live) {
   else if (!info) ctl = controlFor(k);
   else if (ACTION_ROWS[k]) right = actionFor(k); // a compact pill on the right, where the toggles sit (Max, Nov 24)
   else ctl = linkFor(k);
+  if (ROW_TOGGLES[k]) { ctl = ""; right = wwToggle(k); }
   // A list setting (speeds, filter words): the chips are the control, so nothing sits on the right and
   // they get the card's full width. Its Reset is a small pill beside the title, greyed out like the
   // screen's Reset until the list differs from Morphe's own (it asks before restoring).
@@ -1302,13 +1445,14 @@ function rowHTML(k, live) {
   const sole = !info && isListBox(k) && DIRECT_PARENT[k] && soleList(DIRECT_PARENT[k]) === k;
   if (!info && isListBox(k)) { right = ""; if (!sole) lreset = lresetHTML(k, dis); }
   const lk = right && soleList(k); if (lk) right += `<div class="sreset"><div>${lresetHTML(lk, !parentsOk(lk))}</div></div>`;
-  const cls = ["row", live ? "live" : "fallback"];
+  const note = isNote(k);
+  const cls = note ? ["row", "note", live ? "live" : "fallback"] : ["row", live ? "live" : "fallback"];
   if (sole) cls.push("lsole");
   if (selected === k) cls.push("sel");
   if (dis) cls.push("dis");
   if (PARENT_OF[k]) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k)) cls.push("hide"); }
   if (live && (a.kind === "vis" || a.kind === "overlay") && !shown(k)) cls.push("offstate");
-  const sum = info ? (fmtSum(k, String(p.summary || "")).replace(/\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "Information")) : summaryFor(k); // the link has its own button (linkFor)
+  const sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "Information")) : summaryFor(k); // the link has its own button (linkFor)
   const blk = dis ? blockerOf(k) : null;
   const bp = dis ? null : borrowedParent(k);
   const goto = blk ? `<button class="goto" data-goto="${k}">${sectionOf(blk) !== section ? "Change it here" : "Take me there"} ${I("arrow")}</button>`
@@ -1324,8 +1468,8 @@ function rowHTML(k, live) {
   const over = overOf(k) ? `<div class="over">${esc(overOf(k))}</div>` : "";
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
-    <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${ttlHTML(rowTitle(k), (dis ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
-      ${sum ? `<div class="sum">${esc(sum)}</div>` : ""}${ctl}</div>${right || goto || need ? `<div class="side">${right}${need}${goto}</div>` : ""}</div>`;
+    <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k), (dis ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
+      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${ctl}</div>${right || goto || need ? `<div class="side">${right}${need}${goto}</div>` : ""}</div>`;
 }
 // "Hide in comments" alone does not say what is hidden: the row carries its Morphe sub-screen's title
 // ("Filter bar") above its own. Rows of one such family that end up next to each other share one card
@@ -1349,7 +1493,11 @@ const subTwin = k => {
   }
   return subTwins.has(k);
 };
-const overOf = k => OVER_AWAY[k] || (/^(hide|show) in /i.test(title(k)) && PREF[k] && PREF[k].subScreenTitle ? PREF[k].subScreenTitle : twinTitled(k) ? PREF[k].categoryTitle : subTwin(k) ? PREF[k].subScreenTitle : "");
+const overRaw = k => OVER_AWAY[k] || (/^(hide|show) in /i.test(title(k)) && PREF[k] && PREF[k].subScreenTitle ? PREF[k].subScreenTitle : twinTitled(k) ? PREF[k].categoryTitle : subTwin(k) ? PREF[k].subScreenTitle : "");
+// The line over a title says where a setting acts when another card has the same title ("Toolbar" over Toolbar's
+// Notifications button). A card inside a parent of that very name doesn't repeat it (Max, Dec 1: "Navigation bar"
+// over Notifications button and Settings button, under the Navigation bar card).
+const overOf = k => { const o = overRaw(k); if (!o) return ""; for (let p = DIRECT_PARENT[k] || PARENT_OF[k], n = 0; p && n < 6; p = DIRECT_PARENT[p] || PARENT_OF[p], n++) if (shownTitle(p) === o || title(p) === o) return ""; return o; };
 function shareCards(cards) {
   const keyOf = t => { const r = /^<div class="row[^"]*" data-row="([^"]+)"/.exec(t); return r ? r[1] : null; };
   const out = [];
@@ -1373,6 +1521,9 @@ function ttlHTML(t, after) { if (!after) return esc(t); const i = t.lastIndexOf(
 // (doodle and top bar first). Settings without a component (scenarios) keep their order after them.
 // Measured once per screen with every hidden component drawn, so toggling never reshuffles the list.
 let posCache = { sec: null, pos: {} };
+// the settings a screen starts with, before those ordered by the preview: DeArrow opens with its About note and the
+// API endpoint it is about (Max, Dec 1)
+const SCREEN_TOP = { dearrow: ["dearrow_about", "dearrow_api_url"], sponsorblock: ["sb_about_api"] }; // (Max, Dec 1: SponsorBlock's About this screen at the very top, as on DeArrow)
 const LAYOUT = {
   fullscreen: [
     ["On the player", ["hide_video_title", "hide_live_chat_replay_button", "hide_player_related_videos_overlay", "hide_quick_actions", "fullscreen_video_scale", "fullscreen_playlist_panel"]],
@@ -1386,8 +1537,8 @@ const LAYOUT = {
   // to repeat and were grouped poorly): grouped by where each one acts in YouTube, read from Morphe's code
   feed: [
     ["Top of the feed", ["hide_youtube_doodles", "hide_latest_videos_button", "disable_auto_feed_refresh", "hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"]],
-    ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button"]],
-    ["Tapping a video", ["playback_in_feeds", "feed_long_press_menu", "queue_type"]],
+    ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button", "playback_in_feeds"]],
+    ["Tapping a video", ["feed_long_press_menu", "queue_type"]],
     ["Video menu (⋮)", ["hide_feed_flyout_menu", "ask_summarize_flyout_menu", "feed_download_flyout_button", "ads_channel_whitelist_flyout_menu", "playback_speed_channel_whitelist_flyout_menu"]],
     ["Shelves and sections", ["hide_shorts_home", "hide_horizontal_shelves", "hide_mix_playlists", "hide_movies_section", "hide_ticket_shelf", "hide_playables", "hide_surveys", "hide_compact_banner"]],
     ["Community posts", ["hide_community_posts", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "post_translate"]],
@@ -1395,7 +1546,7 @@ const LAYOUT = {
     ["Subscriptions and notifications", ["hide_subscribed_channels_bar", "hide_notifications_menu_header", "hide_invite_to_message_card"]],
     ["You tab", ["hide_account_menu", "hide_handle", "hide_history_shelf", "hide_get_premium_button"]],
     ["Playlists", ["playlist_long_press_drag", "playlist_wide_drag_handles", "playlist_hide_removal_snackbar", "hide_unavailable_videos_hidden_banner"]],
-    ["Keyword filter", ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"]],
+    ["Keyword filter", ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_posts", "hide_keyword_content_phrases", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"]],
     ["AI channel filter", ["hide_aislist_blocklist_home", "hide_aislist_blocklist_search", "hide_aislist_warnlist_home", "hide_aislist_warnlist_search", "aislist_submit_flyout_menu", "hide_aislist_about", "hide_aislist_attribution"]],
   ],
 };
@@ -1413,9 +1564,13 @@ function stagePositions() {
     if (e.dataset.also && e.dataset.k && (pos[e.dataset.k] === undefined || v < pos[e.dataset.k])) pos[e.dataset.k] = v;
   });
   st.classList.remove("measure");
+  // a part drawn in another part's slot, one at a time (the top bar's Notifications button where Create is, by the swap)
+  // takes that slot's place in the list when it isn't drawn (Max, Dec 1: it sat with the navigation bar's cards)
+  for (const [k, like] of Object.entries(SAME_SLOT)) if (pos[k] === undefined && pos[like] !== undefined) pos[k] = pos[like] + 1;
   posCache = { sec: section, pos };
   return pos;
 }
+const SAME_SLOT = { morphe_hide_toolbar_notification_button: "morphe_hide_toolbar_create_button", morphe_hide_toolbar_create_button: "morphe_hide_toolbar_notification_button" };
 function byPosition(keys) {
   const pos = stagePositions(), idx = new Map(keys.map((k, i) => [k, i]));
   const at = k => pos[k] !== undefined ? pos[k] : null;
@@ -1452,7 +1607,7 @@ const RELATED = [
   ["hide_view_count", "feed_view_count"],
   ["hide_community_posts", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "post_translate"],
   ["hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"],
-  ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"],
+  ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_posts", "hide_keyword_content_phrases", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"],
   ["hide_aislist_blocklist_home", "hide_aislist_blocklist_search", "hide_aislist_warnlist_home", "hide_aislist_warnlist_search", "aislist_submit_flyout_menu", "hide_aislist_about", "hide_aislist_attribution"],
   ["hide_feed_flyout_menu", "ads_channel_whitelist_flyout_menu", "ask_summarize_flyout_menu", "playback_speed_channel_whitelist_flyout_menu", "feed_download_flyout_button"],
   ["playlist_long_press_drag", "playlist_wide_drag_handles", "playlist_hide_removal_snackbar"],
@@ -1538,6 +1693,9 @@ function renderList() {
     const rest = m.misc.filter(k => !PARENT_OF[k]);
     relate(ordered, rest);
     gatherAreas(ordered, rest);
+    // settings a screen opens with, whatever their preview (SCREEN_TOP)
+    const first = (SCREEN_TOP[section] || []).map(x => "morphe_" + x).filter(x => ordered.includes(x) || rest.includes(x));
+    first.forEach(x => [ordered, rest].forEach(a => { const i = a.indexOf(x); if (i >= 0) a.splice(i, 1); }));
     let live = [];
     const lay = LAYOUT[section];
     if (lay) {
@@ -1554,11 +1712,16 @@ function renderList() {
       }
       live = [...left, ...live];
     } else live = ordered.map(withKids);
+    live = [...first.map(withKids), ...live];
     if (live.length) parts.push(shareCards(live));
     if (rest.length) { if (ordered.length) parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`); parts.push(shareCards(rest.map(withKids))); }
   } else {
-    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k]), k => (PREF[k].screenTitle || "Unplaced") + (PREF[k].subScreenTitle ? " › " + PREF[k].subScreenTitle : ""));
-    for (const g of Object.keys(groups).sort()) parts.push(`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`, shareCards(groups[g].map(withKids)));
+    // (the screen you are on is not named again: Max, Dec 1, "Miscellaneous › PoToken provider" on Miscellaneous;
+    // its own settings lead without a heading, each of its sub-screens is headed by its own name)
+    const here = placeLabel(section).split(" › ").pop();
+    // (settings Morphe places on no screen go without a heading too: Max, Dec 1, remove "Unplaced · 5")
+    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k]), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
+    for (const g of Object.keys(groups).sort()) parts.push(...(g ? [`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`] : []), shareCards(groups[g].map(withKids)));
   }
   const list = $("list");
   // sub-options that are about to fold away keep their old look (no locks popping in) while they
@@ -1586,6 +1749,14 @@ function renderList() {
   // height and the two fade where they were, instead of the card snapping shorter (Max, Nov 23)
   const lockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
   const textsWere = list.dataset.view === section ? rowTexts(list) : null;
+  // an info note leaves its group: the cards before and after it stay groups of their own (isNote)
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const g = parts[i]; if (!Array.isArray(g) || !g.some(c => NOTE_CARD.test(c))) continue;
+    const out = []; let run = [];
+    for (const c of g) { if (NOTE_CARD.test(c)) { if (run.length) out.push(run); run = []; out.push(c); } else run.push(c); }
+    if (run.length) out.push(run);
+    parts.splice(i, 1, ...out);
+  }
   const fresh = paintList(list, parts, mergeZonePreview); list.dataset.view = section;
   if (textsWere) requestAnimationFrame(() => { if (list.dataset.view === section) swapRowTexts(list, textsWere); });
   const goneNow = listQuiet(() => { fitOpts(fresh); fitLines(list); return hideLocked(list); });
@@ -1730,7 +1901,9 @@ function fitPills(box, pills, textOf, chrome, tight = false, pre) {
     const wraps = pills.filter(o => w(textOf(o)) + chrome > need2).length;
     // Labels of two words or more may take two lines whenever one more column saves a line of pills
     // (Max, Nov 23 PM: Player icon style, 2 columns of 5 lines became 3 of 4), every word kept whole.
-    const colsAt = nd => Math.max(1, Math.floor((W + gap) / (nd + gap))), rowsAt = c => Math.ceil(pills.length / Math.min(pills.length, c));
+    // (columns past the number of pills gain nothing: every pill already fitting on one line keeps its words on one
+    // line; Max, Dec 1: "Google Translate" took two lines beside DeepL with half the card empty)
+    const colsAt = nd => Math.min(pills.length, Math.max(1, Math.floor((W + gap) / (nd + gap)))), rowsAt = c => Math.ceil(pills.length / Math.min(pills.length, c));
     const c1 = colsAt(need), c2 = Math.min(colsAt(need2), c1 + 1);
     if (colsAt(need2) > c1 && wraps <= Math.max(1, Math.floor(pills.length / 4))) need = need2; // a few long labels: as many columns as fit
     else if (c2 > c1 && rowsAt(c2) < rowsAt(c1)) { need = need2; colCap = c2; } // many: one more column, one line less
@@ -1801,14 +1974,17 @@ const GLIDE_MOTION = {
   // D1 "Smooth pour" (Max chose it, Nov 23): the drop travels on a critically damped spring; the old
   // fill drains into a drop as it leaves and the drop melts into the new fill as it lands, so the colour
   // is always somewhere. Its goo neck is a little wider than goo's (stdDeviation 7, alpha 18 -7).
-  // iOS-like landing (Max, Nov 24): the new fill grows on its own underdamped spring from the moment the
-  // drop is 40% of the way (113 ms), so it swells about 6% past its size and settles, like a press let go.
+  // iOS-like landing (Max, Nov 24): the new fill grows on its own spring from the moment the drop is 40% of the
+  // way (113 ms); since Dec 1 it stops at its size instead of swelling 6% past it (it spilled over the pill's border).
   pour: { goo: [7, 18, -7], end: 800, draw: (f, t, d) => {
     const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    const [p, v0] = gSpring(d, 150, 1), v = v0 * 1.6, oldK = 1 - sm(p / .55), newK = d < 113 ? 0 : gSpring(d - 113, 180, .66)[0];
+    const [p, v0] = gSpring(d, 150, 1), v = v0 * 1.6, oldK = 1 - sm(p / .55), newK = d < 113 ? 0 : Math.min(1, gSpring(d - 113, 180, .66)[0]);
     const fx = f.x + f.w / 2, fy = f.y + f.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2, hor = Math.abs(tx - fx) >= Math.abs(ty - fy);
     const bell = Math.pow(Math.max(0, 1 - Math.abs(2 * p - 1)), .35), s0 = Math.min(f.h, t.h) * .95 * bell, sp = Math.min(1, Math.abs(v) * .6);
-    const dw = s0 * (hor ? 1 + sp * .8 : 1 - sp * .2), dh = s0 * (hor ? 1 - sp * .2 : 1 + sp * .8), on = p > .005 && p < .995 ? 1 : 0;
+    // the landing stays inside the pill it lands in (Max, Dec 1, Translation provider: the bubble swelled past the
+    // pill's border at the end of the glide, which broke the motion): the new fill grows to its size without
+    // overshooting, and the drop is never wider or taller than the pill it reaches
+    const dw = Math.min(s0 * (hor ? 1 + sp * .8 : 1 - sp * .2), p > .5 ? t.w : Infinity), dh = Math.min(s0 * (hor ? 1 - sp * .2 : 1 + sp * .8), p > .5 ? t.h : Infinity), on = p > .005 && p < .995 ? 1 : 0;
     return [{ x: t.x + t.w * (1 - newK) / 2, y: t.y + t.h * (1 - newK) / 2, w: t.w * newK, h: t.h * newK },
       { x: gLerp(fx, tx, p) - dw * on / 2, y: gLerp(fy, ty, p) - dh * on / 2, w: dw * on, h: dh * on },
       { x: f.x + f.w * (1 - oldK) / 2, y: f.y + f.h * (1 - oldK) / 2, w: f.w * oldK, h: f.h * oldK }]; } },
@@ -1983,6 +2159,11 @@ function glideRun(box, f, t, o) {
   const inside = b => b.w < .5 || b.h < .5 || b.x >= t.x - .5 && b.y >= t.y - .5 && b.x + b.w <= t.x + t.w + .5 && b.y + b.h <= t.y + t.h + .5;
   const still = fr => { const landed = fr.some(b => near(b, t)); return fr.every((b, i) => near(b, frames[frames.length - 1][i] || { x: 0, y: 0, w: 0, h: 0 }) || landed && inside(b)); };
   while (frames.length > 3 && still(frames[frames.length - 2])) frames.splice(frames.length - 2, 1);
+  // a colour that grows into its place without swelling past it covers it only on its last frames: the landing
+  // (below) still gets its 150 ms, the colour standing in place meanwhile, so the part's rim fades in under it
+  // instead of popping in after it (Max, Dec 1, Translation provider)
+  const covers = fr => fr.some(b => (b.o ?? 1) > .98 && b.x <= t.x + 2 && b.y <= t.y + 2 && b.x + b.w >= t.x + t.w - 2 && b.y + b.h >= t.y + t.h - 2); // (the goo draws a colour about 2 px past its blob)
+  if (goo) { let L = frames.length - 1; while (L > 0 && covers(frames[L - 1])) L--; for (let k = frames.length - 1 - L; k < 9; k++) frames.push(frames[frames.length - 1]); }
   // the goo filter turns a see-through colour (a glass switch's off thumb) to nothing: the blobs are
   // drawn opaque and the layer carries the colour's own see-through instead
   const split = c => { const m = /^rgba?\(([^,]+),([^,]+),([^,)]+)(?:,\s*([\d.]+))?\)$/.exec(String(c || "").replace(/\s/g, "")); return m ? [`rgb(${m[1]},${m[2]},${m[3]})`, m[4] === undefined ? 1 : +m[4]] : [c, 1]; };
@@ -2055,7 +2236,6 @@ function glideRun(box, f, t, o) {
   // same strength where the two overlap: the copy's share s makes (1 - a s)(1 - a g) = 1 - a at every frame.
   let land = -1, settle = null;
   if (goo) {
-    const covers = fr => fr.some(b => (b.o ?? 1) > .98 && b.x <= t.x + 1 && b.y <= t.y + 1 && b.x + b.w >= t.x + t.w - 1 && b.y + b.h >= t.y + t.h - 1);
     let L = last; while (L > 0 && covers(frames[L - 1])) L--;
     L = Math.max(L, last - Math.round(GLIDE_LAND / STEP));
     if (last - L >= 6) land = L;
@@ -2081,6 +2261,18 @@ function glideRun(box, f, t, o) {
       cue.onfinish = () => { if (box._glide && box._glide.anims === anims) { box.style.setProperty("--land", Math.round((last - P) * STEP) + "ms"); box.classList.add("glanding"); } };
     }
   } else if (o.alpha) anims.push(layer.animate([{ opacity: o.alpha[0] }, { opacity: o.alpha[1], offset: .4 }, { opacity: o.alpha[1] }], { duration: last * STEP, fill: "forwards" }));
+  // The goo filter draws the colour a little larger and rounder than its blobs, and it merged with the landed fill
+  // past the border of the pill it lands in (Max, Dec 1, Translation provider: "the bubble expands and it surrounds
+  // over the borders of the static pill"). The layer is clipped to the pill as the colour arrives: each frame's clip
+  // reaches past the pill as far as the blobs still do (twice that, so nothing still on its way is cut), and is the
+  // pill's own shape once every blob is inside it. (Only transform, opacity and clip-path move: all three run on
+  // the compositor.)
+  if (goo) {
+    const W = box.scrollWidth, H = box.scrollHeight, rr = Math.max(0, Math.min(R, t.w / 2, t.h / 2)), cut = [];
+    const reach = fr => { let l = 0, r = 0, u = 0, d = 0; fr.forEach(q => { if (q.w < .5 || q.h < .5 || (q.o ?? 1) < .02) return; l = Math.max(l, t.x - q.x); r = Math.max(r, q.x + q.w - t.x - t.w); u = Math.max(u, t.y - q.y); d = Math.max(d, q.y + q.h - t.y - t.h); }); return [l, r, u, d].map(v => v > 0 ? v + Math.min(v, 8) : 0); };
+    frames.forEach((fr, j) => { const [l, r, u, d] = reach(fr), m = Math.max(l, r, u, d); cut.push({ offset: j / last, clipPath: `inset(${(t.y - u).toFixed(1)}px ${(W - t.x - t.w - r).toFixed(1)}px ${(H - t.y - t.h - d).toFixed(1)}px ${(t.x - l).toFixed(1)}px round ${(rr + m).toFixed(1)}px)` }); });
+    anims.push(layer.animate(cut, { duration: last * STEP, easing: "linear", fill: "forwards" }));
+  }
   // the parts the colour passes over lose their glass lens while it moves (a lens bends the fill into
   // streaks and lifts the part above it); the others keep theirs, so nothing else flickers when it ends
   const x0 = Math.min(f.x, t.x) - 4, x1 = Math.max(f.x + f.w, t.x + t.w) + 4, y0 = Math.min(f.y, t.y) - 4, y1 = Math.max(f.y + f.h, t.y + t.h) + 4;
@@ -2132,7 +2324,35 @@ function toggleGlide(x, was, now, put) {
   put(now); void x.offsetWidth; const t = thumbBox(x); // read at once: the style object is live
   if (running) f.r = running;
   put(was); void x.offsetWidth; x.classList.remove("still"); void x.offsetWidth; put(now); // the labels' colour still eases
-  glideRun(x, f.r, t.r, { bg: t.bg, fromBg: f.bg, rim: t.rim, paint: t.paint, radius: t.rad, z: x.matches(".sw") ? 1 : -1 });
+  if (x.matches(".sw") && x.closest(".theme-glass")) { glassSwitchGlide(x, f, t); return; }
+  glideRun(x, f.r, t.r, { bg: t.bg, fromBg: f.bg, rim: t.rim, paint: t.paint, radius: t.rad, z: x.matches(".sw") ? 1 : -1, done: () => thumbSettle(x) });
+}
+// The thumb moves by its own transition while the glide hides it, and the springy one outlasts the glide (the top
+// bar's Original/Morphe: 560 ms under a 467 ms glide), so it was still swinging past its place when it showed
+// again: once the colour has landed the thumb is put where it rests.
+function thumbSettle(x) {
+  const th = x.matches(".lt7") && x.querySelector(":scope > i");
+  x.getAnimations({ subtree: true }).forEach(a => { if (!(a instanceof CSSTransition) || a.transitionProperty !== "transform") return; const e = a.effect; if (th ? e.target === th : (e.target === x && /^::(before|after)$/.test(e.pseudoElement || ""))) a.finish(); });
+}
+// A glass switch's thumb travels as a lens (Max, Dec 1: the glass switch showed no effect): the thumb itself moves
+// (no glide copy), swells past the track as it goes, turns clear so the track shows through it, lifted and ringed
+// by a brighter rim, and settles back to its resting size. Transform, colour and rim only, on the thumb (::after).
+// A tap during the motion carries on from where the thumb is.
+const SW_SWELL = [1.55, 1.45], SW_GLIDE_MS = 520;
+function glassSwitchGlide(x, f, t) {
+  const cur = x._swAnim; let from = f.r.x - t.r.x;
+  if (cur && cur.playState === "running") { const m = new DOMMatrixReadOnly(getComputedStyle(x, "::after").transform); from = (x._swTo ?? t.r.x) + m.e - t.r.x; cur.cancel(); }
+  x._swTo = t.r.x;
+  if (GLIDE_REDUCED.matches || Math.abs(from) < 1) return;
+  const rest = getComputedStyle(x, "::after"), bg = rest.backgroundColor, rim = rest.boxShadow;
+  const lens = "rgba(255,255,255,.04)", ring = "inset 0 0 0 1.5px rgba(255,255,255,.95), inset 0 2px 2px rgba(255,255,255,1), inset 0 -3px 5px rgba(255,255,255,.55), 0 6px 16px rgba(0,0,0,.4)";
+  const a = x._swAnim = x.animate([
+    { transform: `translateX(${from.toFixed(1)}px) scale(1)`, backgroundColor: bg, boxShadow: rim },
+    { offset: .18, transform: `translateX(${(from * .8).toFixed(1)}px) scale(${SW_SWELL[0]}, ${SW_SWELL[1]})`, backgroundColor: lens, boxShadow: ring },
+    { offset: .62, transform: `translateX(${(from * .06).toFixed(1)}px) scale(${SW_SWELL[0]}, ${SW_SWELL[1]})`, backgroundColor: lens, boxShadow: ring },
+    { transform: "translateX(0px) scale(1)", backgroundColor: bg, boxShadow: rim },
+  ], { pseudoElement: "::after", duration: SW_GLIDE_MS, easing: "cubic-bezier(.3, .7, .25, 1)" });
+  a.onfinish = a.oncancel = () => { if (x._swAnim === a) x._swAnim = null; };
 }
 // The Original/Morphe toggle in the top bar
 function modeButtons(was, now) {
@@ -2281,7 +2501,7 @@ function unlockPlan(row, out) {
     row.querySelectorAll(out ? ".ulk, .lk7.go" : ".ulk, .lk7").forEach(e => e.remove());
     row.classList.add("unlock");
     // the locked cover comes back on the now unlocked control and plays its opening (lockOpening)
-    const host = lockHost(row), u = host && lockOpening(host);
+    const host = lockHost(row), u = host && lockOpening(host); if (u) lockLens(host, u, el);
     if (!host) setTimeout(() => row.classList.remove("unlock"), ULK_MS - el);
     // locked again mid-animation (the parent tapped off): the badge fades from where it is, no jump
     else if (out) { unlocking.delete(k); u.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" }).onfinish = () => { lockClosed(host, u); row.classList.remove("unlock"); }; }
@@ -2332,6 +2552,42 @@ function lockOpening(host) {
   return u;
 }
 const lockClosed = (host, u) => u.remove();
+// Glass (Max, Dec 1: "the glass effect on setting unlock ... doesn't have glass like refraction on the animation, just
+// looks frosted. we want a similar glass effect you did for toggles and tabs"): each door is clear glass that shows
+// the control behind it, bent at the door's rim by the same motion lens as the toggles (layout.js lensMap,
+// lensInstance). Each door holds a copy of the control, kept still over the control while the door slides away; the
+// copy's lens follows the door. It shows once the doors start to part and bends only while they move. One frame
+// loop serves every opening at once (reads first, then writes).
+const ulkLens = new Set(), ULK_LENS = .5; let ulkLensRaf = 0;
+function lockLens(host, u, el = 0) {
+  if (!motionLensOK() || !host.offsetWidth) return;
+  const rad = parseFloat(getComputedStyle(host).borderTopLeftRadius) || 0, col = getComputedStyle(host).color, t0 = performance.now() - el;
+  u.querySelectorAll(".lkh").forEach(d => {
+    const c = host.cloneNode(true);
+    c.querySelectorAll(".lk7, glide-layer, .glayer").forEach(e => e.remove()); c.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+    c.removeAttribute("id"); c.classList.add("lkcopy"); c.classList.remove("gliding", "glanding"); c.setAttribute("aria-hidden", "true"); c.inert = true;
+    c.style.width = host.offsetWidth + "px"; c.style.height = host.offsetHeight + "px"; c.style.color = col;
+    d.prepend(c);
+    ulkLens.add({ host, d, c, t0, inst: lensInstance(c, lensMap(d.offsetWidth, d.offsetHeight, rad, LENS_MOTION)) });
+  });
+  if (!ulkLensRaf) ulkLensRaf = requestAnimationFrame(ulkLensFrame);
+}
+function ulkLensFrame() {
+  ulkLensRaf = 0; const now = performance.now(), live = [];
+  for (const L of ulkLens) {
+    if (!L.c.isConnected || now - L.t0 > ULK_MS + 40) { L.inst.remove(); ulkLens.delete(L); continue; }
+    live.push([L, L.host.getBoundingClientRect(), L.d.getBoundingClientRect(), L.host.offsetWidth || 1, L.d.offsetWidth || 1]);
+  }
+  for (const [L, h, d, w, dw] of live) {
+    const k = h.width / w || 1, s = d.width / (dw * k) || 1, p = (now - L.t0) / ULK_MS; // k: the page's zoom, s: the door's own scale
+    L.c.style.transform = `translate(${((h.left - d.left) / (k * s)).toFixed(2)}px, ${((h.top - d.top) / (k * s)).toFixed(2)}px) scale(${(1 / s).toFixed(4)})`;
+    L.inst.place((d.left - h.left) / k, (d.top - h.top) / k);
+    // bent as strongly as a toggle's glass at a brisk pace (ULK_LENS), easing in as the doors start to part (30 %) and
+    // out as they leave: at full strength all the way the words melted at the crack
+    L.inst.set(ULK_LENS * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (p - .3) / .65)))));
+  }
+  if (ulkLens.size) ulkLensRaf = requestAnimationFrame(ulkLensFrame);
+}
 const stripUnlock = root => { root.querySelectorAll(".ulk, .lk7.go").forEach(e => e.remove()); (root.matches?.(".row") ? [root] : []).concat([...root.querySelectorAll(".row")]).forEach(r => { r.classList.remove("unlock"); delete r.dataset.ulk; }); };
 
 // ------------------------------------------------------------------ search
@@ -2354,15 +2610,52 @@ function setSearch(on) {
   else { $("q").blur(); renderStage(); renderList(); if (searchFromMenu) { searchFromMenu = false; setPicker(true); } }
 }
 const SEARCH_LITTLE = new Set(["a", "an", "the", "to", "in", "on", "of", "for", "and", "or", "into", "at", "by", "with"]);
-const SEARCH_SAME = [["swipe", "pull", "slide", "drag", "flick"], ["zoom", "pinch"], ["hide", "remove"], ["button", "btn"], ["fullscreen", "full"]];
+// words that stand for each other in a search (Max, Dec 1: "volume" and "sound" should find the same settings); a
+// group's words only count as "the same" when typed whole, so a short prefix doesn't pull in a whole group
+const SEARCH_SAME = [["swipe", "pull", "slide", "drag", "flick"], ["zoom", "pinch"], ["hide", "remove"], ["button", "btn"], ["fullscreen", "full"],
+  ["volume", "sound", "audio", "loud", "loudness", "mute"], ["brightness", "bright", "dim"], ["speed", "rate", "fast", "slow"],
+  ["quality", "resolution", "hd", "1080p", "4k"], ["comment", "chat"], ["subtitle", "caption", "cc"], ["notification", "alert"],
+  ["thumbnail", "cover"], ["colour", "color", "tint"], ["theme", "dark", "light", "night"], ["ad", "ads", "advert", "advertisement", "promotion", "sponsor"],
+  ["download", "offline"], ["seek", "scrub", "skip", "jump"], ["loop", "repeat"], ["navigation", "nav"], ["landscape", "fullscreen", "rotate", "orientation"],
+  ["translate", "translation", "language"], ["keyword", "word", "filter"], ["channel", "creator"], ["pip", "picture", "miniplayer", "mini"],
+  ["transparency", "opacity", "transparent", "see"], ["size", "scale"], ["restart", "reboot"], ["autoplay", "auto"], ["short", "shorts", "reel"],
+  ["playlist", "queue"], ["like", "dislike", "vote"], ["haptic", "vibration", "vibrate"], ["clock", "time", "timestamp"]];
 const searchStem = w => { w = w.replace(/(?:ing|ed|es|s)$/, ""); if (w.length > 3) w = w.replace(/e$/, ""); return w.replace(/([b-df-hj-np-tv-z])\1$/, "$1"); };
 const searchStems = t => String(t).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
-// the typed words, each as the stems that may stand for it
+// the typed words, each as the stems that may stand for it: [stem, how far from what was typed (0 typed, 2 a word
+// of its group)]
 function searchTerms(q) {
   const raw = String(q).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean);
   const kept = raw.filter(w => !SEARCH_LITTLE.has(w));
-  return (kept.length ? kept : raw).map(w => { const st = searchStem(w), grp = SEARCH_SAME.find(g => g.some(x => searchStem(x) === st)); return grp ? grp.map(searchStem) : [st]; });
+  return (kept.length ? kept : raw).map(w => { const st = searchStem(w), grp = SEARCH_SAME.filter(g => g.some(x => searchStem(x) === st)).flat();
+    return [[st, 0], ...[...new Set(grp.map(searchStem))].filter(x => x !== st).map(x => [x, 2])]; });
 }
+// typos: two words at most n edits apart (a letter missed, added, changed or two swapped), or null past n
+function searchEdits(a, b, n) {
+  if (Math.abs(a.length - b.length) > n) return null;
+  let p2 = null, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i]; let lo = i;
+    for (let j = 1; j <= b.length; j++) {
+      let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (p2 && i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+      c.push(v); lo = Math.min(lo, v);
+    }
+    if (lo > n) return null; p2 = p; p = c;
+  }
+  return p[b.length] <= n ? p[b.length] : null;
+}
+// how well one typed stem w meets a word h of a setting: 0 the word, 1 its start, 3 inside it ("wap" in swap),
+// 4 a typo of the word or its start ("thumbnial", "queu"); null when it doesn't
+function searchMeet(w, h) {
+  if (h === w) return 0;
+  if (h.startsWith(w)) return 1;
+  if (w.length >= 3 && h.includes(w)) return 3;
+  if (w.length >= 4) { const n = w.length >= 7 ? 2 : 1; if (searchEdits(w, h, n) != null || h.length > w.length && searchEdits(w, h.slice(0, w.length), n) != null) return 4; }
+  return null;
+}
+// the best a typed word (its stems) does among a field's words, or null
+const searchBest = (alts, hay) => { let best = null; for (const [w, d] of alts) for (const h of hay) { const m = searchMeet(w, h); if (m != null && (best == null || m + d < best)) best = m + d; } return best; };
 function renderSearch() {
   $("list").dataset.view = "search";
   const q = query.trim().toLowerCase();
@@ -2376,18 +2669,28 @@ function renderSearch() {
   // and little words (to, the, in...) only count when nothing else is typed. Every setting's own title,
   // the title the list shows (the clean design drops Hide / Disable), its descriptions, sub-screen, tab,
   // group heading and key are searched.
+  // Dec 1 (Max: "wap thumbnail queue actions" found nothing; "volume" and "sound" should find the same): a word also
+  // meets a setting inside one of its words, with a typo, or through a word of its group (SEARCH_SAME). Results are
+  // ranked: the typed title first, then by how closely the words were met, those in the title ahead of the rest.
   const terms = searchTerms(q);
   const hits = [];
   for (const p of all) {
     const sec = SECTIONS.find(s => s.id === resSection(p.key));
-    const hay = searchStems(`${title(p.key)} ${shownTitle(p.key)} ${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
-    if (!terms.every(alts => alts.some(w => hay.some(h => h.startsWith(w))))) continue;
-    const t = title(p.key).toLowerCase();
-    hits.push({ p, sec, score: (t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2) });
+    const tHay = searchStems(`${title(p.key)} ${shownTitle(p.key)}`);
+    const hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
+    let near = 0, ok = true;
+    for (const alts of terms) {
+      const inTitle = searchBest(alts, tHay), inRest = searchBest(alts, hay);
+      const m = inTitle == null ? inRest == null ? null : inRest + 1.5 : inRest == null ? inTitle : Math.min(inTitle, inRest + 1.5);
+      if (m == null) { ok = false; break; } near += m;
+    }
+    if (!ok) continue;
+    const t = shownTitle(p.key).toLowerCase(); // the title the result shows (Clean's own; Morphe's in the other designs)
+    hits.push({ p, sec, score: (t.startsWith(q) ? 0 : t.includes(q) ? 1 : 2), near });
   }
   // a sub-screen and its own main switch with the same name (Voice over translation) are one result: the setting
-  for (let i = hits.length - 1; i >= 0; i--) { const s = hits[i].p; if (s.type === "screen" && hits.some(h => h.p.subScreen === s.key && title(h.p.key) === title(s.key))) hits.splice(i, 1); }
-  hits.sort((a, b) => a.score - b.score || SECTIONS.indexOf(a.sec) - SECTIONS.indexOf(b.sec));
+  for (let i = hits.length - 1; i >= 0; i--) { const s = hits[i].p; if (s.type === "screen" && hits.some(h => h.p.subScreen === s.key && shownTitle(h.p.key) === shownTitle(s.key))) hits.splice(i, 1); }
+  hits.sort((a, b) => a.score - b.score || a.near - b.near || SECTIONS.indexOf(a.sec) - SECTIONS.indexOf(b.sec));
   // the typed words are found in the plain title and only then escaped: marking the escaped text found a short
   // word inside "&amp;" or inside an earlier <mark> (Max, Nov 30: "Help &amp;amp; feedback" in a result)
   const mark = t => {
@@ -2396,12 +2699,14 @@ function renderSearch() {
     let h = "", i = 0; while (i < t.length) { let j = i; while (j < t.length && on[j] === on[i]) j++; h += on[i] ? `<mark>${esc(t.slice(i, j))}</mark>` : esc(t.slice(i, j)); i = j; }
     return h;
   };
+  // a result reads as the row it opens: the Clean design's own titles and descriptions there, Morphe's in the
+  // Morphe and Switches designs (Max, Dec 1: "compact banners" found "Hide compact banners" in Clean)
   paint($("list"), hits.length
     ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, 120).map(({ p, sec }) => {
         const par = PARENT_OF[p.key];
-        const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${placeLabel(resSection(p.key))}${par ? ` › ${title(par)}` : ""}`;
+        const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${placeLabel(resSection(p.key))}${par ? ` › ${shownTitle(par)}` : ""}`;
         const off = offDevice(p.key);
-        return `<div class="sres${off ? " soff" : ""}" data-res="${p.key}" tabindex="0"><div class="ttl">${mark(title(p.key))}${off ? I("lock", "lk") : ""}</div><div class="where">${esc(where)}</div>${off ? `<div class="sum need">${esc(deviceWhy(p.key))}</div>` : summaryFor(p.key) ? `<div class="sum">${esc(summaryFor(p.key))}</div>` : ""}</div>`;
+        return `<div class="sres${off ? " soff" : ""}" data-res="${p.key}" tabindex="0"><div class="ttl">${mark(shownTitle(p.key))}${off ? I("lock", "lk") : ""}</div><div class="where">${esc(where)}</div>${off ? `<div class="sum need">${esc(deviceWhy(p.key))}</div>` : summaryFor(p.key) ? `<div class="sum">${sumHtml(summaryFor(p.key))}</div>` : ""}</div>`;
       }).join("")}</div>`
     : `<div class="shint">No settings match “${esc(query)}”.</div>`);
 }
@@ -2495,7 +2800,7 @@ document.addEventListener("pointerdown", e => {
   // the button or pill itself when one was tapped (Max, Nov 24: it grew from the whole row, not the button),
   // the row when the row was; a part too small or too wide to read as a source falls back to its row
   const row = el && el.closest(".row"), r = el && el.getBoundingClientRect();
-  const own = el && (el.matches("button, .c, .pick") && r.width >= 16 && r.height >= 12 && r.width < 300 || !row);
+  const own = el && (el.matches("button, .c, .pick") && r.width >= 16 && r.height >= 12 && (r.width < 300 || el.matches(".selbtn")) || !row); // a dropdown pill is the source however wide
   // (a menu card's place and corners are kept too: the menu may be drawn again before its screen grows from it)
   const card = el && el.closest("#picker .pick");
   cardTap = el && !el.closest("#dlg") ? { el: own ? el : row, key: el.closest("[data-row]")?.dataset.row, cls: own && el !== row ? el.classList[0] : null, t: performance.now(), card: card ? { rect: card.getBoundingClientRect(), radius: getComputedStyle(card).borderRadius } : null } : null;
@@ -2518,7 +2823,10 @@ function cardRect(o) {
 // from about the size of the part, centred on it.
 function cardFrames(box, r) {
   const b = box.getBoundingClientRect(), k = b.width / box.offsetWidth || 1, w = box.offsetWidth || 1, h = box.offsetHeight || 1;
-  const s0 = Math.max(.12, Math.min(.6, Math.max(r.width / k / w, r.height / k / h)));
+  // a long, flat part (a dropdown pill across the card) starts the popup no taller than about three times the
+  // part: sized by its width, the popup began at 60% of its height around the pill and seemed to rise from the
+  // bottom of the screen (Max, Dec 1: Post translation language)
+  const s0 = Math.max(.12, Math.min(.6, Math.max(r.width / k / w, r.height / k / h), 3 * r.height / k / h));
   const dx = (r.left + r.width / 2 - b.left - b.width / 2) / k, dy = (r.top + r.height / 2 - b.top - b.height / 2) / k;
   return [{ transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s0.toFixed(3)})` }, { transform: "translate(0px, 0px) scale(1)" }];
 }
@@ -2756,7 +3064,7 @@ function doReset(keys, all, label) {
 }
 $("btnReset").onclick = () => {
   const scr = screenChanges(), all = allChanges(), name = SECTIONS.find(x => x.id === section)?.title || "this screen";
-  if (!all.length) return snack("Nothing to reset: everything is at its default");
+  if (!all.length) return; // nothing to reset: no popup, nothing happens (it is greyed out too)
   const n = x => `${x} change${x === 1 ? "" : "s"}`;
   openDialog(`<h2 id="dlgTitle">Reset settings?</h2><p>Put settings back to Morphe's defaults.</p>
     <div class="choice"><button data-reset="screen" ${scr.length ? "" : "disabled"}><span>Only ${esc(name)}</span><small>${n(scr.length)}</small></button>
@@ -2805,6 +3113,7 @@ window.addEventListener("resize", () => { if (barStays()) $("app").classList.rem
   const caretCheck = () => {
     const f = document.activeElement;
     if (!f || !f.matches || !f.matches("#list input, #list textarea")) return;
+    if (f.closest(".typing7")) { f.classList.remove("caretoff"); return; } // (its card is lifted over the preview while you type, press.js)
     const r = f.getBoundingClientRect(), sr = $("stick")?.getBoundingClientRect();
     // the preview covers the field only where they share columns (beside the list in landscape, it doesn't)
     const over = sr && sr.left < r.right && sr.right > r.left ? sr.bottom : 0, cover = Math.max(over, $("scroller").getBoundingClientRect().top);
@@ -2856,22 +3165,23 @@ $("dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDialog
 export { renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut, paintPicker, markTab, customOrder,
   setCustomOrder, applyOrder, pickSuppress, setPicker, stageHold, setStageHold, renderCount, stageStale, setStageStale,
   renderStage, hugWidth, sameVal, listNumeric, listJSON, listItems, lchPeek, setLchPeek, inlineSwOf, listChoose,
-  listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog, colCss, colorPop,
-  runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed,
-  renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, glideStop, toggleGlide,
-  modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching, setQuery, setSearch, openResult,
-  renderInspector, renderAll, commit, pendingRestart, setCardTap, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog,
-  closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody,
-  confirmedKeys, confirmChange, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil, barStays };
+  listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog, textDialog,
+  orderDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar,
+  setPeekKid, setPeekPar, collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle,
+  GLIDE_REDUCED, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching,
+  setQuery, setSearch, openResult, renderInspector, renderAll, commit, pendingRestart, setCardTap, DLG_CLOSE_MS,
+  DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog,
+  designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, confirmChange, borrowed, borrowPopup,
+  progScrollUntil, setProgScrollUntil, barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
-  listSeen: () => listSeen, listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey,
-  lockedCard: () => lockedCard, paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar,
-  pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving,
-  setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen, chooseCard: () => chooseCard,
-  markCurrent: () => markCurrent, groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut,
-  paintPicker: () => paintPicker, ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons,
-  DEV_DONE: () => DEV_DONE, NO_PREVIEW_OK: () => NO_PREVIEW_OK, devMark: () => devMark, ampBreak: () => ampBreak,
-  markLast: () => markLast, devMarkGroup: () => devMarkGroup, DEV_WEB: () => DEV_WEB, devCopy: () => devCopy,
+  listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
+  listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
+  paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty,
+  pickLater: () => pickLater, pickLeaving: () => pickLeaving, setPickLeaving: () => setPickLeaving,
+  menuChosen: () => menuChosen, chooseCard: () => chooseCard, markCurrent: () => markCurrent,
+  groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker,
+  ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
+  NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
   tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
   tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder,
   morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder,
@@ -2884,33 +3194,40 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   renderStage: () => renderStage, FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition,
   FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
   hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
-  stateChip: () => stateChip, summaryFor: () => summaryFor, namedKid: () => namedKid,
-  typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum,
-  RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX,
-  wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON,
-  jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek,
-  lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES, inlineSwOf: () => inlineSwOf,
-  listNames: () => listNames, listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox,
-  listFlip: () => listFlip, listNope: () => listNope, listAdd: () => listAdd, listAdd0: () => listAdd0,
+  stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
+  summaryFor: () => summaryFor, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum,
+  FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
+  controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
+  listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
+  lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
+  LIST_SWITCHES: () => LIST_SWITCHES, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
+  listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip,
+  listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted,
+  wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords,
+  wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0,
   listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf,
   shortNeed: () => shortNeed, needText: () => needText, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
   clauseText: () => clauseText, blockerOf: () => blockerOf, availKeys: () => availKeys, dependsOn: () => dependsOn,
-  borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS, IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys,
-  exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
-  choiceDialog: () => choiceDialog, isColor: () => isColor, colCss: () => colCss, hsv2rgb: () => hsv2rgb,
-  rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop, importExportDialog: () => importExportDialog,
-  actionFor: () => actionFor, runActionRow: () => runActionRow, linkFor: () => linkFor, deepKidPill: () => deepKidPill,
+  borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote,
+  NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText,
+  importText: () => importText, SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog,
+  resetGuard: () => resetGuard, textDialog: () => textDialog, orderDialog: () => orderDialog,
+  slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
+  hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  importExportDialog: () => importExportDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
+  LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor, deepKidPill: () => deepKidPill,
   peeking: () => peeking, kidLock: () => kidLock, COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord,
   compactWord: () => compactWord, dropWord: () => dropWord, withWord: () => withWord, AREAS: () => AREAS,
   AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX,
-  AREA_OVER: () => AREA_OVER, boxable: () => boxable, gatherAreas: () => gatherAreas, areaCard: () => areaCard,
-  FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
-  packCols: () => packCols, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast,
-  slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList,
-  lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY,
-  subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, overOf: () => overOf,
-  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, LAYOUT: () => LAYOUT,
-  stagePositions: () => stagePositions, byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate,
+  AREA_OVER: () => AREA_OVER, boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast,
+  areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows,
+  PACK_COLS: () => PACK_COLS, packCols: () => packCols, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE,
+  mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle,
+  soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled,
+  OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
+  overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
+  posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions,
+  SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate,
   NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike,
   placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
   KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
@@ -2924,19 +3241,22 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint, settledPaint: () => settledPaint, glideStop: () => glideStop,
   settled: () => settled, settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP,
   inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear, glideRun: () => glideRun,
-  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, modeButtons: () => modeButtons, pickSnap: () => pickSnap,
-  pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap, optGlide: () => optGlide,
-  OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked, HEADS: () => HEADS,
-  isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
+  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
+  SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
+  pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
+  optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked,
+  HEADS: () => HEADS, isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
   syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
   mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
   unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
   carryUnlocks: () => carryUnlocks, LOCK_SVG: () => LOCK_SVG, LOCK_COVER: () => LOCK_COVER, withLock: () => withLock,
-  lockHost: () => lockHost, lockOpening: () => lockOpening, lockClosed: () => lockClosed,
+  lockHost: () => lockHost, lockOpening: () => lockOpening, lockClosed: () => lockClosed, ulkLens: () => ulkLens,
+  ULK_LENS: () => ULK_LENS, ulkLensRaf: () => ulkLensRaf, lockLens: () => lockLens, ulkLensFrame: () => ulkLensFrame,
   stripUnlock: () => stripUnlock, searching: () => searching, query: () => query, setQuery: () => setQuery,
   searchFromMenu: () => searchFromMenu, setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE,
   SEARCH_SAME: () => SEARCH_SAME, searchStem: () => searchStem, searchStems: () => searchStems,
-  searchTerms: () => searchTerms, renderSearch: () => renderSearch, openResult: () => openResult,
+  searchTerms: () => searchTerms, searchEdits: () => searchEdits, searchMeet: () => searchMeet,
+  searchBest: () => searchBest, renderSearch: () => renderSearch, openResult: () => openResult,
   resSection: () => resSection, renderInspector: () => renderInspector, selectPre: () => selectPre,
   renderAll: () => renderAll, commit: () => commit, pendingRestart: () => pendingRestart, cardTap: () => cardTap,
   cardOrigin: () => cardOrigin, cardAnim: () => cardAnim, setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS,
@@ -2952,32 +3272,36 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   borrowed: () => borrowed, borrowPopup: () => borrowPopup, changedKeys: () => changedKeys,
   screenChanges: () => screenChanges, allChanges: () => allChanges, doReset: () => doReset,
   progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil, barStays: () => barStays },
-  { fitLinesRaf: v => (fitLinesRaf = v), listQuiet: v => (listQuiet = v), paintList: v => (paintList = v),
-  renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v), pickLater: v => (pickLater = v),
-  pickLeaving: v => (pickLeaving = v), setPickLeaving: v => (setPickLeaving = v), menuChosen: v => (menuChosen = v),
-  paintPicker: v => (paintPicker = v), inkOffset: v => (inkOffset = v), centreIcons: v => (centreIcons = v),
-  devCopy: v => (devCopy = v), tourKeys: v => (tourKeys = v), tourAt: v => (tourAt = v), tourGo: v => (tourGo = v),
-  tourLabel: v => (tourLabel = v), tourOpen: v => (tourOpen = v), renderTabs: v => (renderTabs = v),
-  markTab: v => (markTab = v), customOrder: v => (customOrder = v), morpheOrder: v => (morpheOrder = v),
-  setCustomOrder: v => (setCustomOrder = v), computeMorpheOrder: v => (computeMorpheOrder = v),
-  applyOrder: v => (applyOrder = v), pickDrag: v => (pickDrag = v), pickSuppress: v => (pickSuppress = v),
-  endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v), setPicker: v => (setPicker = v),
-  fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v), fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v),
-  stageHold: v => (stageHold = v), setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v),
-  stageStale: v => (stageStale = v), setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v),
-  flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v),
-  hugsNarrow: v => (hugsNarrow = v), hugWidth: v => (hugWidth = v), stateChip: v => (stateChip = v),
-  summaryFor: v => (summaryFor = v), typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v),
-  fmtSum: v => (fmtSum = v), controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v),
-  listItems: v => (listItems = v), lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v),
-  listNames: v => (listNames = v), listChoices: v => (listChoices = v), listChoose: v => (listChoose = v),
-  listBox: v => (listBox = v), listFlip: v => (listFlip = v), listNope: v => (listNope = v),
+  { fitLinesRaf: v => (fitLinesRaf = v), selOut: v => (selOut = v), listQuiet: v => (listQuiet = v),
+  paintList: v => (paintList = v), renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v),
+  pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v), setPickLeaving: v => (setPickLeaving = v),
+  menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v), inkOffset: v => (inkOffset = v),
+  centreIcons: v => (centreIcons = v), screenMark: v => (screenMark = v), tourKeys: v => (tourKeys = v),
+  tourAt: v => (tourAt = v), tourGo: v => (tourGo = v), tourLabel: v => (tourLabel = v), tourOpen: v => (tourOpen = v),
+  renderTabs: v => (renderTabs = v), markTab: v => (markTab = v), customOrder: v => (customOrder = v),
+  morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
+  computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v), pickDrag: v => (pickDrag = v),
+  pickSuppress: v => (pickSuppress = v), endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v),
+  setPicker: v => (setPicker = v), fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v),
+  fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v), stageHold: v => (stageHold = v),
+  setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v), stageStale: v => (stageStale = v),
+  setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v), flyTransition: v => (flyTransition = v),
+  markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v), hugsNarrow: v => (hugsNarrow = v),
+  hugWidth: v => (hugWidth = v), stateChip: v => (stateChip = v), summaryFor: v => (summaryFor = v),
+  typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v), fmtSum: v => (fmtSum = v),
+  controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
+  lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),
+  listChoices: v => (listChoices = v), listChoose: v => (listChoose = v), listBox: v => (listBox = v),
+  listFlip: v => (listFlip = v), listNope: v => (listNope = v), wwWanted: v => (wwWanted = v),
+  wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v),
   listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v),
   listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v), shortNeed: v => (shortNeed = v),
   needText: v => (needText = v), splitAnd: v => (splitAnd = v), unmetClauses: v => (unmetClauses = v),
   clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v), exportText: v => (exportText = v),
-  importText: v => (importText = v), choiceDialog: v => (choiceDialog = v), rgb2hsv: v => (rgb2hsv = v),
-  colorPop: v => (colorPop = v), importExportDialog: v => (importExportDialog = v), actionFor: v => (actionFor = v),
+  importText: v => (importText = v), choiceDialog: v => (choiceDialog = v), resetGuard: v => (resetGuard = v),
+  textDialog: v => (textDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
+  dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
+  importExportDialog: v => (importExportDialog = v), actionFor: v => (actionFor = v),
   runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v), deepKidPill: v => (deepKidPill = v),
   compactWord: v => (compactWord = v), areaTitle: v => (areaTitle = v), FAMILY: v => (FAMILY = v),
   AREA_BOX: v => (AREA_BOX = v), AREA_OVER: v => (AREA_OVER = v), gatherAreas: v => (gatherAreas = v),
@@ -2997,25 +3321,27 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v), glideStop: v => (glideStop = v),
   settled: v => (settled = v), settledBg: v => (settledBg = v), settledRim: v => (settledRim = v),
   inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v), inkClear: v => (inkClear = v), glideRun: v => (glideRun = v),
-  thumbBox: v => (thumbBox = v), toggleGlide: v => (toggleGlide = v), modeButtons: v => (modeButtons = v),
-  pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v), optFrom: v => (optFrom = v),
-  optSnap: v => (optSnap = v), optGlide: v => (optGlide = v), hideLocked: v => (hideLocked = v),
-  headBody: v => (headBody = v), syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v),
-  mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v),
-  unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v), carryUnlocks: v => (carryUnlocks = v),
-  lockOpening: v => (lockOpening = v), searching: v => (searching = v), query: v => (query = v),
-  setQuery: v => (setQuery = v), searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v),
-  searchTerms: v => (searchTerms = v), renderSearch: v => (renderSearch = v), openResult: v => (openResult = v),
-  renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v), renderAll: v => (renderAll = v),
-  commit: v => (commit = v), cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v),
-  cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v),
-  cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v),
-  dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v),
-  openDialog: v => (openDialog = v), closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v),
-  webLeave: v => (webLeave = v), savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v),
-  restartDialog: v => (restartDialog = v), pendingDialog: v => (pendingDialog = v),
-  designPreview: v => (designPreview = v), designPopup: v => (designPopup = v), seg3From: v => (seg3From = v),
-  seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v), storeBaseline: v => (storeBaseline = v),
-  dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v), borrowPopup: v => (borrowPopup = v),
-  doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
+  thumbBox: v => (thumbBox = v), toggleGlide: v => (toggleGlide = v), thumbSettle: v => (thumbSettle = v),
+  glassSwitchGlide: v => (glassSwitchGlide = v), modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v),
+  pickGlide: v => (pickGlide = v), optFrom: v => (optFrom = v), optSnap: v => (optSnap = v),
+  optGlide: v => (optGlide = v), hideLocked: v => (hideLocked = v), headBody: v => (headBody = v),
+  syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v),
+  ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v),
+  unlockPlan: v => (unlockPlan = v), carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v),
+  ulkLensRaf: v => (ulkLensRaf = v), lockLens: v => (lockLens = v), ulkLensFrame: v => (ulkLensFrame = v),
+  searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
+  searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v),
+  searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v),
+  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
+  renderAll: v => (renderAll = v), commit: v => (commit = v), cardTap: v => (cardTap = v),
+  cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v),
+  cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v),
+  cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v),
+  dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v), closeDialog: v => (closeDialog = v),
+  popFrom: v => (popFrom = v), webLeave: v => (webLeave = v), savedPending: v => (savedPending = v),
+  resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
+  pendingDialog: v => (pendingDialog = v), designPreview: v => (designPreview = v), designPopup: v => (designPopup = v),
+  seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v),
+  storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v),
+  borrowPopup: v => (borrowPopup = v), doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
   setProgScrollUntil: v => (setProgScrollUntil = v) });

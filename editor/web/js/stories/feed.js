@@ -3,7 +3,7 @@
 import "./kit-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { esc, ART, AV, V } from "../core.js";
-import { SCN_HOLD, scen, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
+import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, holdAt } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chips7, tgt7, sheetRows, x7, clock7, check7, fingerOn, MARK_T, markGone,
@@ -47,30 +47,57 @@ scen("feed", "feed_long_press_menu", (box, on) => {
   at(1100, () => { f.classList.remove("hold", "show"); if (on) sheet7(dev, sheetRows([["clock", "Save to Watch later"], ["plist", "Save to playlist"], ["dl", "Download"], ["share", "Share"], ["close", "Not interested"]])); else { dev.querySelector(".pg7").style.filter = "brightness(.6)"; toast7(dev, "Inline preview plays", "40%"); } });
   return on ? "Hold a video: its menu opens" : "Hold a video: it starts an inline preview (stock)";
 });
-// Playback in feeds (YouTube's own "Playback in feeds" setting, kept in Morphe's menu): a video that stops
-// in view starts a muted preview in its thumbnail: Always on, only on Wi-Fi, or never. The story starts on
-// Wi-Fi and switches to mobile data, so all three end differently.
-SCN_HOLD.morphe_playback_in_feeds = 3400;
+// Playback in feeds (YouTube's own "Playback in feeds" setting, kept in Morphe's menu): while you scroll the feed,
+// the video that comes to rest in view plays a muted preview in its thumbnail: always, only on Wi-Fi, or never.
+// Nothing is tapped (Max, Dec 1: it sat under "Tapping a video" and the story was confusing). The finger scrolls
+// one video into view on Wi-Fi, the phone moves to mobile data, and it scrolls the next one in: the three values
+// end differently, the same way on both phones.
+SCN_HOLD.morphe_playback_in_feeds = 3600;
 scen("feed", "playback_in_feeds", (box, v) => {
   const n = Number(v), plays = wifi => n === 2 || (n === 1 && wifi);
-  situation(n === 2 ? "A video stops in view, on any network" : "A video stops in view, on Wi-Fi and then on mobile data");
-  const art = `<span class="pz7" style="position:absolute;inset:0;border-radius:3px;background:inherit;transition:scale 2.4s linear"></span><span class="badge7 mu7" style="left:3px;top:3px;opacity:0;transition:opacity .2s">${ico7("mute", 6)} Muted</span><i class="pp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="badge7 du7" style="left:auto;right:3px;top:auto;bottom:3px;transition:opacity .2s">12:04</span>`;
-  box.innerHTML = device("port", pageRows(feed7(`<div class="fd7" style="display:grid;gap:5px;transition:transform .5s var(--ease)">${row7(4, "Night train to Bodø")}${big7(3, "Building a tiny cabin", art)}${row7(2, "Lo-fi beats")}</div>`)) + (n === 2
-    // Always on: the network does not matter, so both are shown together and nothing switches (Max, round 136)
-    ? `<span class="badge7 net7" style="left:4px;top:auto;bottom:6px;display:inline-flex;flex-direction:row;align-items:center;gap:3px;white-space:nowrap">${ico7("wifi", 6)}${ico7("phone", 6)}<span>Any network</span></span>`
-    : `<span class="badge7 net7" style="left:4px;top:auto;bottom:6px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`));
-  const dev = box.querySelector(".dev"), pp = dev.querySelector(".pp7"), pz = dev.querySelector(".pz7"), mu = dev.querySelector(".mu7"), du = dev.querySelector(".du7"), net = dev.querySelector(".net7");
-  const play = (on, from) => {
-    mu.style.opacity = on ? 1 : 0; du.style.opacity = on ? 0 : 1;
+  const art = `<span class="pz7" style="position:absolute;inset:0;border-radius:3px;background:inherit;transition:scale 2.4s linear"></span><span class="badge7 mu7" style="left:3px;top:3px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s">${ico7("mute", 6)} Muted</span><i class="pp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="badge7 du7" style="left:auto;right:3px;top:auto;bottom:3px;transition:opacity .2s">12:04</span>`;
+  box.innerHTML = device("port", pageRows(feed7(`<div style="overflow:hidden;margin:0 -6px;padding:0 6px"><div class="fd7" style="display:grid;gap:5px;transition:transform .55s var(--ease)">${row7(4, "Night train to Bodø")}<div class="v7">${big7(3, "Building a tiny cabin", art)}</div><div class="v7">${big7(5, "Northern lights timelapse", art)}</div>${row7(2, "Lo-fi beats")}</div></div>`))
+    + `<span class="badge7 net7" style="left:4px;top:auto;bottom:6px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), fd = dev.querySelector(".fd7"), vids = [...dev.querySelectorAll(".v7")], net = dev.querySelector(".net7");
+  const W = dev.clientWidth, H = dev.clientHeight;
+  const play = (el, on) => {
+    const pp = el.querySelector(".pp7"), pz = el.querySelector(".pz7");
+    const mu = el.querySelector(".mu7"); mu.style.opacity = on ? 1 : 0; mu.style.visibility = on ? "visible" : "hidden"; el.querySelector(".du7").style.opacity = on ? 0 : 1;
     pp.getAnimations().forEach(a => a.cancel());
-    if (on) { pp.animate([{ width: from + "%" }, { width: from + 22 + "%" }], { duration: 1600 * scStretch, fill: "forwards" }); pz.style.scale = "1.04"; }
-    else { pp.style.width = from + "%"; pz.style.scale = "1"; }
+    if (on) { pp.animate([{ width: "0%" }, { width: "30%" }], { duration: 1500 * scStretch, fill: "forwards" }); pz.style.scale = "1.05"; }
+    else { pp.style.width = "0"; pz.style.scale = "1"; }
   };
-  at(60, () => play(plays(true), 0));
-  if (n === 2) return "";
-  // both labels share the pill's box, so it keeps its size and place when the network changes
-  at(1900, () => { net.querySelectorAll(".nt7").forEach((e, i) => { e.style.opacity = i; }); flash7(net); });
-  at(2200, () => { if (!plays(false)) play(false, plays(true) ? 22 : 0); else play(true, 22); });
+  // a scroll: the finger pushes the feed up until the next video rests in view
+  // (what changes after a scroll waits for the feed to rest: a badge that changed while it slid read as a jump)
+  const scroll = (to, t, then) => {
+    at(t, () => fingerTo(f, W * .55, H * .78));
+    at(t + 120, () => { if (to) { const mu = vids[0].querySelector(".mu7"); mu.style.transition = "none"; mu.style.opacity = 0; mu.style.visibility = "hidden"; } // the preview stops as the feed moves
+      fingerTo(f, W * .55, H * .5, 450); fd.style.transform = `translateY(${-(vids[to].offsetTop - fd.offsetTop - 2)}px)`; later(then, 620); });
+    at(t + 620, () => f.classList.remove("show"));
+  };
+  scroll(0, 60, () => play(vids[0], plays(true)));
+  // on mobile data now; the next video comes into view and the first one stops, out of view
+  at(1800, () => { net.querySelectorAll(".nt7").forEach((e, i) => { e.style.opacity = i; }); flash7(net); });
+  scroll(1, 2000, () => { play(vids[0], false); play(vids[1], plays(false)); });
+  return "";
+});
+// Swap thumbnail queue actions (Show queue button on thumbnails): a tap on the queue button adds the video to the
+// end of the queue and a hold plays it next; swapped, a tap plays it next and a hold adds it to the end (Max, Dec 1:
+// it had no animation; then: it showed only the tap, though the setting swaps two actions). The finger taps the
+// first video's button, then holds the second's, and each phone says what each did. (A tap's "play next" message
+// is YouTube's "Video will play next", a hold's is "Playing next", so no pill reads as one message changing sides.)
+SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3400;
+scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
+  const qb = `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`;
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", qb) + big7(4, "Night train to Bodø", qb))));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), [b1, b2] = dev.querySelectorAll(".qb7");
+  const squeeze = (b, ms) => b.animate([{ scale: 1 }, { scale: .8, offset: .4 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
+  // the tap
+  at(60, () => fingerOn(dev, f, b1)); at(380, () => { tapF(f); squeeze(b1, 300); });
+  at(600, () => { f.classList.remove("show"); toast7(dev, `${ico7("queue", 7)} ${on ? "Video will play next" : "Added to queue"}`, "88%"); });
+  // the hold: the finger stays on the second video's button until YouTube takes it as a hold
+  at(1700, () => fingerOn(dev, f, b2)); at(2000, () => { f.classList.add("hold"); squeeze(b2, 700); });
+  at(2700, () => { tapF(f); f.classList.remove("show"); toast7(dev, `${ico7("queue", 7)} ${on ? "Added to queue" : "Playing next"}`, "88%"); });
   return "";
 });
 // Play next in queue type (AddToQueuePatch.QueueType): what "Play next in queue" in a video's menu does.
@@ -269,8 +296,10 @@ scen("feed", "open_channel_of_live_avatar", (box, on) => {
   situation("Tapping the avatar of a live stream");
   box.innerHTML = device("port", pageRows(feed7(`<div style="position:relative">${big7(5, "Live: northern lights")}<span style="position:absolute;left:3px;top:3px;background:#cc0000;font-size:5px;font-weight:700;padding:0 3px;border-radius:2px">LIVE</span></div>`)));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
-  at(250, () => fingerTo(f, 11, H * .41)); at(600, () => tapF(f));
-  at(850, () => { f.classList.remove("show"); dev.querySelector(".pg7").innerHTML = on ? top7("Pocket Science", ["search", "more"]) + `<div style="height:16px;border-radius:2px;background:${ART[5]}"></div><div style="display:flex;gap:4px;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:${AV[5]}"></span><b style="font-size:7px">Pocket Science</b></div>${row7(1, "Live now")}${row7(2, "Why ice is slippery")}` : player7(5, `<span style="position:absolute;left:3px;top:3px;background:#cc0000;font-size:5px;font-weight:700;padding:0 3px;border-radius:2px">LIVE</span>`) + chat7([[1, "ola", "wow!!"], [2, "mia", "green!"], [3, "ken", "😍"]]); });
+  // the finger lands on the avatar itself and presses it (Max, Dec 1: it tapped beside it, on a fixed spot)
+  const avEl = dev.querySelector(".th7").nextElementSibling.firstElementChild;
+  at(250, () => fingerOn(dev, f, avEl)); at(600, () => { tapF(f); avEl.animate([{ scale: 1, boxShadow: "0 0 0 0 rgba(255,255,255,.5)" }, { scale: .82, boxShadow: "0 0 0 3px rgba(255,255,255,.35)", offset: .4 }, { scale: 1, boxShadow: "0 0 0 0 rgba(255,255,255,0)" }], { duration: 300, easing: "ease-out" }); });
+  at(900, () => { f.classList.remove("show"); dev.querySelector(".pg7").innerHTML = on ? top7("Pocket Science", ["search", "more"]) + `<div style="height:16px;border-radius:2px;background:${ART[5]}"></div><div style="display:flex;gap:4px;align-items:center"><span style="width:14px;height:14px;border-radius:50%;background:${AV[5]}"></span><b style="font-size:7px">Pocket Science</b></div>${row7(1, "Live now")}${row7(2, "Why ice is slippery")}` : player7(5, `<span style="position:absolute;left:3px;top:3px;background:#cc0000;font-size:5px;font-weight:700;padding:0 3px;border-radius:2px">LIVE</span>`) + chat7([[1, "ola", "wow!!"], [2, "mia", "green!"], [3, "ken", "😍"]]); });
   return on ? "The avatar opens the channel" : "The avatar opens the live stream (stock)";
 });
 // the middle of an element in the phone's own px (its drawing is scaled on screen)
@@ -316,12 +345,14 @@ scen("feed", "post_buttons_layout", (box, v) => {
 // download item is added to their menu" (the story used to be a long press on the image).
 scen("feed", "post_image_download", (box, on) => {
   situation("A community post with an image");
-  const act = (n, cls = "") => `<span class="${cls}" style="display:grid;place-items:center;width:13px;height:11px;border-radius:5px;background:#272727;flex:none">${ico7(n, 7)}</span>`;
-  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]}"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div style="height:38px;border-radius:4px;background:${ART[0]}"></div><div style="display:flex;gap:4px;align-items:center">${act("like")}${act("dislike")}${act("comment")}<span style="flex:1"></span>${on ? act("dl", "pd7 new7") : ""}${act("share")}</div>`));
+  // (five buttons fit the post's width: with the download button the row ran past the phone's edge and Share was cut
+  // off, Max, Dec 1: the preview items were not centred)
+  const act = (n, cls = "") => `<span class="${cls}" style="display:grid;place-items:center;width:11px;height:11px;border-radius:5px;background:#272727;flex:none">${ico7(n, 7)}</span>`;
+  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]}"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div style="height:38px;border-radius:4px;background:${ART[0]}"></div><div style="display:flex;gap:3px;align-items:center">${act("like")}${act("dislike")}${act("comment")}<span style="flex:1"></span>${on ? act("dl", "pd7 new7") : ""}${act("share")}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
-  if (!on) { toast7(dev, "No way to save the image", "56%"); return "Images in posts can't be saved (stock)"; }
+  if (!on) { toast7(dev, "No way to save the image"); return "Images in posts can't be saved (stock)"; }
   at(700, () => fingerOn(dev, f, dev.querySelector(".pd7"))); at(1050, () => tapF(f));
-  at(1350, () => { f.classList.remove("show"); toast7(dev, "Saved to Pictures", "56%"); });
+  at(1350, () => { f.classList.remove("show"); toast7(dev, "Saved to Pictures"); });
   return "A download button next to Share saves the image";
 });
 // Morphe: "Adds a flyout menu item to translate content creator posts" (the story used to draw a link under the post).
@@ -369,7 +400,42 @@ for (const [k, where, page, chips, body] of [
   ["hide_filter_bar_in_related_videos", "Up next", player7(3), ["All", "From Fjord & Timber", "Related", "Watched"], vids7],
   ["hide_filter_bar_in_search", "Search results", search7("cabin", ""), ["All", "Shorts", "Videos", "Unwatched", "Live"], vids7]])
   hidePage("feed", k, where, page + tgt7(chips7(chips)) + body);
-hidePage("feed", "hide_keyword_content_comments", "Comments with filtered words", top7("Comments", ["sort", "close"]) + cmt7(2, "Lovely build!") + tgt7(cmt7(4, "FREE GIFT CARDS click my profile")) + cmt7(3, "Subscribed for part 2"), { hidden: "Comments with your keywords are removed" });
+// Keyword filter (KeywordContentFilter): each switch hides, in its own place, what matches a keyword of Keywords to
+// hide: video titles and channel names, comment text and authors, post text (Max, Dec 1: the section had no
+// animations). Every story uses the first keyword typed there ("minecraft" while the list is empty), marked in the
+// title, so the stories follow the list.
+const KW_PHRASES = "morphe_hide_keyword_content_phrases";
+const kwWords = (v = V(KW_PHRASES)) => String(v ?? "").split("\n").map(x => x.trim()).filter(Boolean);
+const kwBare = w => w.replace(/^"(.*)"$/, "$1"), kwCap = w => w.charAt(0).toUpperCase() + w.slice(1);
+const kwWord = () => kwBare(kwWords()[0] || "minecraft") || "minecraft";
+const kwIn = w => `<span class="kw7" style="background:rgba(255,213,79,.3);border-radius:2px;padding:0 1px">${esc(w)}</span>`;
+const kwPost = (i, name, text) => `<div style="display:grid;gap:3px;padding:4px;border-radius:4px;background:#1b1b1b"><div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[i % AV.length]}"></span><b style="font-size:6.5px;flex:1">${name}</b>${ico7("more", 7)}</div><div style="font-size:6.5px;line-height:1.3">${text}</div></div>`;
+const KW_PAGES = {
+  home: w => feed7(big7(3, "Building a tiny cabin") + tgt7(row7(1, `${kwIn(kwCap(w))} speedrun in 10 minutes`)) + row7(2, "Night train to Bergen")),
+  subscriptions: w => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + row7(3, "Building a tiny cabin") + tgt7(row7(1, `My first ${kwIn(w)} house`)) + row7(2, "Night train to Bergen"),
+  search: w => search7("cabin", row7(3, "Building a tiny cabin") + tgt7(row7(1, `${kwIn(kwCap(w))} cabin tour`)) + row7(4, "A cabin in the snow")),
+  comments: w => top7("Comments", ["sort", "close"]) + cmt7(2, "Lovely build!") + tgt7(cmt7(4, `Anyone here from ${kwIn(w)}?`)) + cmt7(3, "Subscribed for part 2"),
+  posts: w => top7("Posts") + kwPost(0, "Fjord & Timber", "The roof is done! Next week: the wood stove.") + tgt7(kwPost(3, "Pocket Science", `New ${kwIn(w)} video out tonight`)),
+};
+for (const [k, page] of Object.entries(KW_PAGES)) hidePage("feed", "hide_keyword_content_" + k, "", () => page(kwWord()));
+// Keywords to hide: the Home feed with a video for each typed keyword (the first three); they go as the list
+// changes. One phone that tells the list it holds now.
+scen("feed", "hide_keyword_content_phrases", (box, v) => {
+  const ws = kwWords(v).slice(0, 3).map(kwBare).filter(Boolean);
+  const mine = ws.map((w, i) => tgt7(row7(i + 1, [`${kwIn(kwCap(w))} speedrun in 10 minutes`, `Best ${kwIn(w)} moments`, `Why ${kwIn(w)} is everywhere`][i])));
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + (mine[0] || "") + row7(2, "Night train to Bergen") + (mine[1] || "") + row7(4, "A cabin in the snow") + (mine[2] || ""))));
+  markGone(box.querySelectorAll(".tgt7"), true);
+  return "";
+});
+// Match whole words (Morphe's own example): "ai" in quotes hides "How does AI work?" but no longer "What does fair
+// use mean?", where the letters sit inside a word. Off (no quotes) both go.
+scen("feed", "hide_keyword_content_about_whole_words", box => {
+  const v = (i, t) => big7(i, t, "", "height:24px");
+  const page = whole => pageRows(feed7(tgt7(v(1, `How does ${kwIn("AI")} work?`)) + (whole ? v(2, `Is f${kwIn("ai")}r use fair?`) : tgt7(v(2, `Is f${kwIn("ai")}r use fair?`))) + v(4, "A cabin in the snow")));
+  box.innerHTML = duo7(page(false), page(true));
+  markGone(box.querySelectorAll(".tgt7"), true);
+  return "";
+});
 
 // Expandable cards under videos (LayoutComponentsFilter, expandable_metadata / inline_expander): the cards
 // that fold open under a video's title, such as the AI summary ("PAfeedback_genai") and the chapter or
@@ -396,6 +462,7 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   youMenuScen: () => youMenuScen, nameHit: () => nameHit, youNames: () => youNames, CAROUSEL: () => CAROUSEL,
   carouselScen: () => carouselScen, carouselNames: () => carouselNames, FLYOUT_MENU: () => FLYOUT_MENU,
   FLYOUT_EX: () => FLYOUT_EX, wholeHit: () => wholeHit, flyoutScen: () => flyoutScen, flyNames: () => flyNames,
-  rowMid: () => rowMid, vids7: () => vids7 },
+  rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare,
+  kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), youMenuScen: v => (youMenuScen = v),
   carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });

@@ -175,11 +175,15 @@ html #pickGrid.gfit .pg.pgroups.pvis:not(.nx) .pick.gcard { zoom: var(--gz); hei
 html:not(.inapp) .picker:has(.pg.pgroups) { bottom: 8px; max-height: none; }
 /* Reset order in the top bar while the menu is open, between its title and search; what compares or resets
    the screen makes room for it then (the menu covers the screen) */
-.appbar > .barord { display: none; flex: none; margin-left: auto; padding: 6px 11px; font-size: calc(13px * var(--tx, 1)); white-space: nowrap; }
+.appbar > .barord { display: none; flex: 0 1 auto; min-width: 0; overflow: hidden; margin-left: auto; padding: 6px 11px; font-size: calc(13px * var(--tx, 1)); white-space: nowrap; }
 html.pickopen .appbar > .barord { display: inline-flex; }
 /* Disable redesign: in the bar while the menu is open, right of the back arrow, one line (Max, Nov 30) */
-.appbar > .baroff { display: none; flex: none; margin-left: 2px; padding: 6px 11px; font-size: calc(13px * var(--tx, 1)); white-space: nowrap; }
+.appbar > .baroff { display: none; flex: 0 1 auto; min-width: 0; overflow: hidden; margin-left: 2px; padding: 6px 11px; font-size: calc(13px * var(--tx, 1)); white-space: nowrap; }
 html.pickopen .appbar > .baroff { display: inline-flex; }
+/* the menu bar never pushes search off the screen (Max, Dec 1, on the phone with its larger text): its two pills
+   give way first, their words cut with an ellipsis, and the round buttons keep their size */
+.appbar > :is(.barord, .baroff) .ofl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.appbar > :is(.barord, .baroff) > svg, .appbar > .iconbtn { flex: none; }
 html.pickopen:not(.inapp) .appbar > .secpill { display: none; } /* no room beside it; the back arrow closes the menu (list.js) */
 html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) #btnReset { display: none; } /* (.barmorph, app-post.js: they fade with the Back arrow's morph) */
 /* the frame's line is drawn on top of the preview (::after), not as a border around it: the clipped

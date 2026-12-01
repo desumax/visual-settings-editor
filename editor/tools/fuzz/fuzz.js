@@ -25,6 +25,7 @@
 // shrunk (--shrink drops actions while the same invariant still fails). The clock is the real one, so a
 // replay can miss a timing-only failure: --times runs it several times.
 "use strict";
+const { python } = require("../python.js");
 const { chromium } = require("playwright");
 const { routeFonts } = require("../fonts.js");
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
@@ -44,7 +45,7 @@ function buildSite() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fuzz-site-"));
   fs.cpSync(path.join(VE, "web"), dir, { recursive: true });
   const av = dir + ".av";
-  cp.execFileSync("python3", [path.join(VE, "app", "build_app_view.py"), av], { stdio: "ignore" });
+  cp.execFileSync(...python([path.join(VE, "app", "build_app_view.py"), av]), { stdio: "ignore" });
   fs.copyFileSync(path.join(av, "appview.html"), path.join(dir, "appview.html"));
   fs.cpSync(path.join(av, "app"), path.join(dir, "app"), { recursive: true });
   return dir;
@@ -204,7 +205,7 @@ async function play(ctx, a) {
 }
 
 async function runSeed(browser, base, seed, actions) {
-  const ctx = await browser.newContext({ viewport: { width: VW + 80, height: VH + 160 }, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { width: VW + 80, height: VH + 160 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
   const p = await ctx.newPage(), errors = [];
   p.on("pageerror", e => errors.push(e.message));
   await routeFonts(p);

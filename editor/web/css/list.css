@@ -5,10 +5,16 @@
 .sechead { padding: 18px 20px 8px; font-size: calc(13px * var(--tx, 1)); font-weight: 600; color: var(--m-primary); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; letter-spacing: .01em; }
 .sechead span { color: var(--m-on-var); font-weight: 400; font-size: calc(12px * var(--tx, 1)); }
 .secnote { padding: 0 20px 8px; font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); line-height: 1.45; }
-.group { margin: 0 12px 4px; background: var(--m-c); border-radius: var(--r-l); overflow: hidden; }
+.group { margin: 0 6px 4px; background: var(--m-c); border-radius: var(--r-l); overflow: hidden; }
 .gtitle { display: flex; align-items: center; gap: 6px; padding: 10px 16px 4px; font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; color: var(--m-on-var); text-transform: uppercase; letter-spacing: .06em; }
 .gtitle svg { width: 14px; height: 14px; fill: currentColor; }
-.row { display: flex; gap: 14px; align-items: center; padding: 12px 16px; cursor: pointer; position: relative; user-select: none; -webkit-user-select: none; min-height: 52px; transition: background var(--dur) var(--ease), opacity 600ms var(--ease); }
+.row { display: flex; gap: 14px; align-items: center; padding: 12px 16px; cursor: pointer; position: relative; user-select: none; -webkit-user-select: none; min-height: 52px; transition: background var(--dur) var(--ease), opacity 600ms var(--ease), --sel 120ms ease-out; }
+/* The selected card's tint fades in fast and fades out when another card takes the selection (Max, Dec 1: it popped
+   in and out). Every design's selected look is drawn at strength --sel: a fresh card starts from its other state
+   (@starting-style), and a card that loses the selection keeps the look (.selout, list.js selOut) while it fades. */
+@property --sel { syntax: "<number>"; inherits: true; initial-value: 0; }
+.row.sel { --sel: 1; }
+@starting-style { .row.sel { --sel: 0; } .row.selout:not(.sel) { --sel: 1; } }
 .zgrid > .row.zprev { writing-mode: vertical-rl; transform: rotate(180deg); min-height: 0; width: 52px; padding: 12px 0; justify-content: center; align-items: center; border-left: 1px solid rgba(67,71,78,.55); }
 .zgrid > .row.zprev .txt { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; } .zgrid > .row.zprev .ttl { text-align: center; } .zgrid > .row.zprev .sum { display: none; }
 .zgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .zgrid > .zcol { min-width: 0; }
@@ -19,8 +25,8 @@
 .shared > .shead + .row { padding-top: 6px; }
 .shared + .row, .row + .shared, .unit + .shared, .shared + .shared, .shared + .unit > .row:first-child { border-top: 1px solid rgba(67,71,78,.55); }
 .row:hover { background: rgba(227,226,230,.04); }
-.row.sel { background: rgba(164,201,255,.12); }
-.row.sel::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); }
+.row:is(.sel, .selout) { background: rgba(164,201,255,calc(.12 * var(--sel))); }
+.row:is(.sel, .selout)::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); opacity: var(--sel); }
 .row.dis .kind, .row.dis .ttl, .row.dis .sum:not(.need), .row.dis .ctl, .row.dis .state, .row.dis .sw { opacity: var(--disabled); }
 .row.pressing::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; background: var(--yt-red); animation: bar var(--press-dur, .48s) linear forwards; }
 @keyframes bar { from { width: 0; } to { width: 100%; } }
@@ -109,6 +115,8 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .selbtn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .selbtn svg { width: 18px; height: 18px; fill: currentColor; flex: none; opacity: .8; }
 .selbtn:disabled { opacity: .5; cursor: default; }
+/* a text setting's box (textDialog): the same box, a pencil instead of the arrow */
+.txtbtn svg { width: 16px; height: 16px; }
 .chlist { max-height: min(52vh, 420px); overflow-y: auto; margin: 4px -8px 12px; overscroll-behavior: contain; }
 .chopt { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 14px; background: transparent; color: var(--m-on); font: inherit; font-size: calc(15px * var(--tx, 1)); text-align: left; cursor: pointer; }
 .chopt .rad { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--m-on-var); box-sizing: border-box; position: relative; transition: border-color .15s; }
@@ -205,6 +213,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlg .dbody textarea.ndin { min-height: 120px; resize: vertical; }
 .dlg .acts { display: grid; gap: 8px; }
 .dbtn { height: 52px; border-radius: 999px; border: 0; font-size: calc(14px * var(--tx, 1)); font-weight: 600; cursor: pointer; }
+.dbtn:disabled { opacity: .38; cursor: default; } /* a Reset or Default with nothing to reset (list.js resetGuard) */
 .dbtn.primary { background: var(--m-primary); color: var(--m-on-primary); }
 .dbtn.tonal { background: var(--m-secondary-c); color: #D8E3F8; }
 html:not(.touchwait) .dbtn:active { transform: scale(.98); }
@@ -338,6 +347,12 @@ html:not(.touchwait) .dbtn:active { transform: scale(.98); }
 .tut .wait { font-size: calc(12px * var(--tx, 1)); color: var(--m-outline); height: 16px; }
 
 /* Import / Export, as Morphe's dialog (list.js importExportDialog) */
+/* a text setting's dialog field (textDialog), drawn like Import / Export's text */
+.dlg .dtext { display: block; resize: none; overflow: hidden; max-height: 40vh; word-break: break-all; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
+.dlg .dtext:focus { outline-color: var(--m-primary); }
+/* a dialog's text field has the keyboard: the dialog rides up under the top bar and back (press.js dlgTypeLift) */
+.dlg { translate: 0 var(--dlg-type-y, 0px); }
+.dlg.dtyping { transition: translate var(--spring-dur) var(--spring), opacity calc(var(--dur) / 1.5) var(--ease); }
 .dlg textarea.iex { display: block; width: 100%; box-sizing: border-box; min-height: 180px; max-height: 46vh; margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: calc(12px * var(--tx, 1))/1.45 "Roboto Mono", ui-monospace, monospace; resize: vertical; white-space: pre; overflow: auto; }
 .dlg .iexrow { display: flex; gap: 8px; margin: 10px 0 2px; } .dlg .iexrow .dbtn { flex: 1 1 0; }
 
@@ -354,10 +369,10 @@ html:not(.touchwait) .actpill:active { filter: brightness(1.25); }
    variant lifted to 2.5:1 contrast on the background) */
 .phone.theme-m3:not(.theme-glass) { --m-c: #252A30; --m-card-edge: #5B5E65; }
 .phone.theme-m3:not(.theme-glass) .group > :is(.row, .unit, .zgrid, .shared) { box-shadow: inset 0 0 0 1px var(--m-card-edge); }
-.theme-m3 .group { background: none; margin: 0 10px 2px; overflow: visible; }
+.theme-m3 .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards (Max, Dec 1) */
 .theme-m3 .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--m-c); border-radius: 22px; margin-bottom: 2px; overflow: hidden; }
 .theme-m3 .group > .row, .theme-m3 .group > .shared, .theme-m3 .group > .unit > .row:first-child, .theme-m3 .group > .zgrid, .theme-m3 .group > * + .zgrid, .theme-m3 .zgrid + * { border-top: 0; }
-.theme-m3 .group > .row.sel::before, .theme-m3 .group > .unit > .row.sel:first-child::before { top: 14px; bottom: 14px; }
+.theme-m3 .group > .row:is(.sel, .selout)::before, .theme-m3 .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
 
 /* a focused field scrolled under the pinned preview hides its caret (list.js caretCheck) */
 #list .caretoff { caret-color: transparent !important; }
@@ -435,3 +450,42 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 .dlg .acts.cpacts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* buttons side by side in one row are one size (Max, Nov 29: OK, Cancel and Default differed) */
 .dlg :is(.acts.cpacts, .iexrow) > .dbtn { height: 44px; padding: 0 6px; min-width: 0; }
+
+/* typing in the list (press.js typingLift; Max, Dec 1): the card of the box being typed in glides up to just under
+   the top bar, over the preview, opaque and raised in its own colours, and glides back when the keyboard goes */
+.group.typinggroup { overflow: visible; }
+#list .typing7 { position: relative; z-index: 30; transform: translateY(var(--type-y, 0px)); transition: transform var(--spring-dur) var(--spring), box-shadow var(--spring-dur) var(--ease);
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); } /* its own fill and corners, over the phone's background it rests on (press.js typingFill) */
+#list .typing7.typeback { box-shadow: none; }
+#list .typing7.typestill { transition: none; }
+#scroller.typingon { overscroll-behavior: contain; }
+/* a channel whitelist's field takes a channel link or ID (Max, Dec 1), so it is wider; its hint sits under it */
+.ctl .ladd input.lin[data-lin$="_channel_whitelist"] { width: 132px; }
+.ctl .ladd:focus-within input.lin[data-lin$="_channel_whitelist"], .ctl .ladd.has input.lin[data-lin$="_channel_whitelist"] { width: 210px; }
+.ctl.lst .lhint { grid-column: 1 / -1; justify-self: start; margin-left: calc(-1 * var(--lcenter, 0px)); font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); }
+/* an info note (isNote, list.js; Max, Dec 1): Morphe's explaining text, drawn as plain text with an info icon between
+   the cards, never as a card or pill (those are for settings). Every design. */
+#list .row.note { background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding-top: 4px; padding-bottom: 4px; }
+#list > .row.note::before, #list > .row.note::after { display: none; }
+#list .row.note .ttl { font-size: calc(13px * var(--tx, 1)); font-weight: 500; color: var(--m-on-var); }
+#list .row.note .sum { font-size: calc(12.5px * var(--tx, 1)); color: var(--m-on-var); }
+#list .row.note .noteico { width: calc(16px * var(--tx, 1)); height: calc(16px * var(--tx, 1)); fill: currentColor; flex: none; margin-right: 6px; vertical-align: -3px; opacity: .85; }
+#list .row.note .linkbtn { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; min-height: 0; color: var(--m-primary); text-decoration: underline; text-underline-offset: 2px; }
+#list .row.note .linkbtn svg { display: none; }
+/* Navigation buttons order, Toolbar buttons order: the card's button shows the buttons in their order; the dialog
+   lists them with Morphe's drag handles (list.js orderDialog) */
+/* (as wide as what it shows, not the card's width: Max, Dec 1, the empty space looked awkward) */
+.selbtn.ordbtn { width: auto; max-width: 100%; justify-content: flex-start; gap: 14px; }
+.ordbtn .ordic { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; }
+.ordbtn .ordic svg { width: 16px; height: 16px; flex: none; }
+.ordbtn .ordic b { font-size: 12px; font-weight: 500; }
+.ordbtn > svg { width: 18px; height: 18px; flex: none; }
+.ordlist { display: grid; max-height: min(60vh, 432px); overflow: auto; overscroll-behavior: contain; }
+.ordrow { display: flex; align-items: center; gap: 12px; min-height: 48px; position: relative; background: inherit; }
+.ordrow.dim .ordl { opacity: .5; }
+.ordrow.drag { opacity: .7; z-index: 1; }
+.ordl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; font-size: 16px; }
+.ordl svg { width: 22px; height: 22px; flex: none; }
+.ordh { width: 48px; height: 48px; flex: none; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.ordh svg { width: 24px; height: 24px; }
+

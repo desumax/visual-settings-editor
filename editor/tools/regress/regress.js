@@ -10,6 +10,7 @@
 // Exits 1 when a check fails. Adding a check: write it so it fails on the code that had the bug and
 // passes on the fix (try both), give it the date and the words of the report.
 "use strict";
+const { python } = require("../python.js");
 const { chromium } = require("playwright");
 const { routeFonts } = require("../fonts.js");
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
@@ -25,7 +26,7 @@ function buildSite() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "regress-"));
   fs.cpSync(path.join(VE, "web"), dir, { recursive: true });
   const av = dir + ".av";
-  cp.execFileSync("python3", [path.join(VE, "app", "build_app_view.py"), av], { stdio: "ignore" });
+  cp.execFileSync(...python([path.join(VE, "app", "build_app_view.py"), av]), { stdio: "ignore" });
   fs.copyFileSync(path.join(av, "appview.html"), path.join(dir, "appview.html"));
   fs.cpSync(path.join(av, "app"), path.join(dir, "app"), { recursive: true });
   return dir;
@@ -43,7 +44,8 @@ function serve(dir) {
 let BASE = "", browser = null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function open(page = "index.html", opts = {}) {
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch });
+  // YouTube dark unless a check asks for light (Dec 1: the editor follows YouTube light or dark; "Device" follows the colour scheme)
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch, colorScheme: opts.light ? "light" : "dark" });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message));
   await routeFonts(p);
   await p.addInitScript(() => { try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ } });
@@ -316,8 +318,8 @@ const CHECKS = [
       const bad = [];
       for (const q of ["hide m", "help amp", "p", "a", "hide & m"]) {
         await p.evaluate(q => { setSearch(true); const e = $("q"); e.value = q; e.dispatchEvent(new Event("input", { bubbles: true })); }, q); await sleep(500);
-        bad.push(...await p.evaluate(q => [...document.querySelectorAll("#list .sres .ttl")].map(t => { const k = t.closest(".sres").dataset.res, want = title(k), got = t.textContent.trim();
-          return got === want ? null : `"${q}": "${got}" (title "${want}")`; }).filter(Boolean), q));
+        bad.push(...await p.evaluate(q => [...document.querySelectorAll("#list .sres .ttl")].map(t => { const k = t.closest(".sres").dataset.res, want = shownTitle(k), got = t.textContent.trim();
+          return got === want ? null : `"${q}": "${got}" (shown title "${want}")`; }).filter(Boolean), q));
       }
       ok(!bad.length, `${bad.length} result titles were not shown as written: ${bad.slice(0, 4).join("; ")}`);
       await ctx.close();
@@ -772,10 +774,19 @@ const CHECKS = [
       const { p, ctx } = await open("index.html", { viewport: { width: 290, height: 740 }, touch: true });
       const k = "morphe_hide_comments_carousel_filter_strings";
       // (packCols, Nov 30, now gives Community its room: columns kept equal here so the name is still too long)
+      // (and the names held to a width Community doesn't fit in any font: with Roboto it fit at every width the
+      // screen was narrowed to, as the list goes to one column)
+      await p.addStyleTag({ content: `#list [data-lst="${k}"] .lchn { max-width: 48px; }` });
       await p.evaluate(async k => { packCols = () => {}; setPicker(false); setPref("morphe_hide_comments_carousel", true); commit(); quickSection(sectionOf(k)); renderList(); await new Promise(r => setTimeout(r, 900)); document.querySelector(`#list [data-lst="${k}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300)); }, k);
       const name = `#list [data-lst="${k}"] .lchc:has([data-lch="Community"]) .lchn`;
-      const st = await p.evaluate(sel => { const e = document.querySelector(sel); return e && { ovf: e.classList.contains("ovf"), over: e.scrollWidth - e.clientWidth }; }, name);
-      ok(st && st.over > 1 && st.ovf, `Community at 290 px: ${JSON.stringify(st)}`);
+      // (a narrower screen until the name is too long: Community fit at 290 px in a narrower fallback font, on a PC without Roboto)
+      let st = null, w = 290;
+      for (; w >= 210; w -= 20) {
+        if (w < 290) { await p.setViewportSize({ width: w, height: 740 }); await p.evaluate(async k => { renderList(); await new Promise(r => setTimeout(r, 500)); document.querySelector(`#list [data-lst="${k}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300)); }, k); }
+        st = await p.evaluate(sel => { const e = document.querySelector(sel); return e && { ovf: e.classList.contains("ovf"), over: e.scrollWidth - e.clientWidth }; }, name);
+        if (st && st.over > 1) break;
+      }
+      ok(st && st.over > 1 && st.ovf, `Community at ${w} px: ${JSON.stringify(st)}`);
       await p.evaluate(sel => { window.__slid = []; const o = Element.prototype.animate; Element.prototype.animate = function (k, t) { if (Array.isArray(k) && k.some(f => "textIndent" in f)) window.__slid.push(this.textContent); return o.call(this, k, t); }; }, name);
       await p.locator(`#list [data-lst="${k}"] .lchc:has([data-lch="Community"]) [data-lch]`).tap(); await p.waitForTimeout(600); // a real touch, scrolled into view
       const slid = await p.evaluate(() => window.__slid);
@@ -904,23 +915,27 @@ const CHECKS = [
     report: "Nov 25: with the cursor in a text field, scrolling it up under the preview drew the blinking cursor over the preview",
     async run() {
       const { p, ctx } = await open();
-      await p.evaluate(async () => { setPicker(false); quickSection("nav"); await new Promise(r => setTimeout(r, 700)); });
+      // (a text setting opens a dialog since Dec 1: a list's Add field is the text field in the list, Channel speed whitelist)
+      await p.evaluate(async () => { setPicker(false); goToSetting("morphe_playback_speed_channel_whitelist"); await new Promise(r => setTimeout(r, 1200)); });
       // a text field in the list: focus it in view, then scroll it up under the pinned preview
       const r = await p.evaluate(async () => {
-        const f = [...document.querySelectorAll("#list input[type=text], #list input:not([type]), #list input[type=number], #list textarea")].find(x => x.offsetParent);
+        const f = [...document.querySelectorAll("#list input[type=text], #list input:not([type]), #list input[type=number], #list textarea")].find(x => x.offsetParent && !x.closest(".typing7"));
         if (!f) return { none: true };
-        const sc = $("scroller"); f.scrollIntoView({ block: "end" }); await new Promise(r => setTimeout(r, 200)); f.focus({ preventScroll: true });
+        // (pressed on: since Dec 1 only a press on the box gives it the keyboard, and its card then rides under the top bar)
+        const sc = $("scroller"); f.scrollIntoView({ block: "end" }); await new Promise(r => setTimeout(r, 200)); f.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); f.focus({ preventScroll: true });
         await new Promise(r => setTimeout(r, 100));
         const shown = getComputedStyle(f).caretColor;
         const st = $("stick").getBoundingClientRect(), fr = f.getBoundingClientRect();
         sc.scrollTop += fr.top - st.bottom + 30; // the field's top now under the preview
         sc.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 100));
         const under = f.getBoundingClientRect().top < $("stick").getBoundingClientRect().bottom;
-        return { shown, under, hidden: getComputedStyle(f).caretColor };
+        // (a card being typed in is lifted above the preview since Dec 1, so its caret is drawn on the card, over the preview)
+        const lifted = !!f.closest(".typing7") && +getComputedStyle(f.closest(".typing7")).zIndex > +getComputedStyle($("stick")).zIndex;
+        return { shown, under: under && !lifted, hidden: getComputedStyle(f).caretColor, lifted };
       });
-      ok(!r.none, "no text field on the Navigation screen");
-      ok(r.under, `the field didn't reach the preview: ${JSON.stringify(r)}`);
-      ok(r.shown !== "rgba(0, 0, 0, 0)" && r.hidden === "rgba(0, 0, 0, 0)", `the caret stays drawn under the preview: ${JSON.stringify(r)}`);
+      ok(!r.none, "no text field on the Channel speed whitelist screen");
+      // either the field stays clear of the preview (a text box's card is lifted over it while typing) or its caret hides
+      ok(r.shown !== "rgba(0, 0, 0, 0)" && (!r.under || r.hidden === "rgba(0, 0, 0, 0)"), `the caret stays drawn under the preview: ${JSON.stringify(r)}`);
       await ctx.close();
     },
   },
@@ -1071,7 +1086,7 @@ const CHECKS = [
           out.ptWant = document.documentElement.classList.contains("inapp") ? 17.4 : 16.8;
           return out;
         });
-        ok(r.offNext && r.offText === "Disable redesign" && r.offLines === 1 && !r.offInMenu, `${page}: Disable redesign isn't one line right of the back arrow (${JSON.stringify([r.offNext, r.offText, r.offLines, r.offInMenu])})`);
+        ok(r.offNext && r.offText === "Disable" && r.offLines === 1 && !r.offInMenu, `${page}: Disable isn't one line right of the back arrow (${JSON.stringify([r.offNext, r.offText, r.offLines, r.offInMenu])})`);
         ok(r.barFits, `${page}: the menu's top bar runs past the phone`);
         ok(JSON.stringify(r.rows) === JSON.stringify(["UI design", "Settings design", "Group screens into tabs"]), `${page}: rows ${r.rows}`);
         ok(!r.togDesc && r.togLt7, `${page}: Group screens into tabs has a description or not the Off/On toggle`);
@@ -1486,7 +1501,7 @@ const CHECKS = [
         for (const [k, v] of [["morphe_video_effects_filter", code], ["morphe_video_effects_script", js]]) {
           PREF[k] = { key: k, title: "Edit video effects", type: "string", widget: "TextPreference", default: v, parents: [] }; setPref(k, v);
           const html = controlFor(k, "");
-          out[k] = { chips: (html.match(/class="lchip"/g) || []).length, field: /type="text"/.test(html) };
+          out[k] = { chips: (html.match(/class="lchip"/g) || []).length, field: /type="text"|data-txtbtn=/.test(html) }; // (a text box, or since Dec 1 the box that opens its dialog)
           delete PREF[k];
         }
         // a real word list keeps its chips
@@ -1773,7 +1788,7 @@ const CHECKS = [
     name: "entering-is-leaving-reversed",
     report: "Nov 26: leaving the redesign is smooth, make it 15% faster; entering was clunky with a hitch: make it the same animation in reverse, equally smooth",
     async run() {
-      const ctx = await browser.newContext({ viewport: { width: 412, height: 896 }, hasTouch: true, isMobile: true });
+      const ctx = await browser.newContext({ viewport: { width: 412, height: 896 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
       const p = await ctx.newPage();
       await routeFonts(p);
       await p.addInitScript(() => {
@@ -2225,8 +2240,9 @@ const CHECKS = [
     async run() {
       const { p, ctx } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       await p.evaluate(() => { quickSection("sponsorblock"); setPicker(false); }); await sleep(1500);
-      const xy = await p.evaluate(() => { const r = document.querySelector('#list [data-row="morphe_sb_compact_skip_button"]'); r.scrollIntoView({ block: "center" }); const q = r.getBoundingClientRect(); return [q.x + q.width * .3, q.y + q.height / 2]; });
-      await sleep(300);
+      // (a scroll lets the preview above the list settle first: the row is read where it ends up)
+      await p.evaluate(() => document.querySelector('#list [data-row="morphe_sb_compact_skip_button"]').scrollIntoView({ block: "center" })); await sleep(600);
+      const xy = await p.evaluate(() => { const q = document.querySelector('#list [data-row="morphe_sb_compact_skip_button"]').getBoundingClientRect(); return [q.x + q.width * .3, q.y + q.height / 2]; });
       // how far the hold has run in the first frame it shows
       await p.evaluate(() => { const r = document.querySelector('#list [data-row="morphe_sb_compact_skip_button"]');
         new MutationObserver((ms, o) => { if (!r.classList.contains("pressing")) return; o.disconnect();
@@ -2306,12 +2322,58 @@ const CHECKS = [
         await p.evaluate(() => { uiPick("m3"); setPicker(false); quickSection("miniplayer"); }); await sleep(1200);
         const c = await p.evaluate(() => { const g = (sel, pr) => { const e = document.querySelector(sel); return e ? getComputedStyle(e)[pr] : "none"; };
           return { bar: g(".appbar", "backgroundColor"), card: g("#list .group > .row", "backgroundColor"), edge: g("#list .group > .row", "boxShadow"), title: g("#list .row .ttl", "color"), sum: g("#list .row .sum", "color"), primary: getComputedStyle($("phone")).getPropertyValue("--m-primary").trim() }; });
-        const want = { bar: "rgb(26, 28, 30)", card: "rgb(37, 42, 48)", title: "rgb(227, 226, 230)", sum: "rgb(195, 198, 207)" };
+        // (Dec 1: Max picked "All designs follow YouTube": the page takes the theme's colour, Pure black by default,
+        // and Manager's cards are drawn from it with a little of the accent, as Manager's cardFill is)
+        const want = { bar: "rgb(0, 0, 0)", card: "rgb(36, 38, 42)", title: "rgb(227, 226, 230)", sum: "rgb(195, 198, 207)" };
         for (const [k, v] of Object.entries(want)) ok(c[k] === v, `${page}: ${k} is ${c[k]}, Manager draws ${v}`);
-        ok(/rgb\(91, 94, 101\)/.test(c.edge), `${page}: cards have no Manager edge (${c.edge})`);
+        ok(/rgb\(89, 92, 96\)/.test(c.edge), `${page}: cards have no Manager edge (${c.edge})`);
         ok(/^#a4c9ff$/i.test(c.primary), `${page}: primary is ${c.primary}`);
         await ctx.close();
       }
+    },
+  },
+  {
+    name: "designs-follow-youtube-light-and-dark",
+    report: "Dec 1: the redesign does not follow my YouTube accent colours: my YouTube looks stock (light), but the redesign is dark/black (Max picked: all designs follow YouTube)",
+    async run() {
+      const lum = c => { const m = /(\d+), (\d+), (\d+)/.exec(c); return m ? (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 : -1; };
+      const look = f => f.evaluate(async () => {
+        const out = {}, wait = ms => new Promise(r => setTimeout(r, ms)), g = (sel, pr) => { const e = document.querySelector(sel); return e ? getComputedStyle(e)[pr] : "none"; };
+        setPicker(false); quickSection("miniplayer"); await wait(900);
+        for (const t of ["yt", "m3", "glass"]) {
+          uiPick(t); await wait(500);
+          const ph = $("phone"), cs = getComputedStyle(ph);
+          out[t] = { lite: ph.classList.contains("lite"), bg: cs.getPropertyValue("--m-bg").trim(), ytbg: cs.getPropertyValue("--yt-bg").trim(), title: g("#list .row .ttl", "color"), icon: g("#btnSearch .ico, #btnSearch svg", "fill"), primary: cs.getPropertyValue("--m-primary").trim() };
+        }
+        setPref("morphe_theme_color_light", "MATERIAL_YOU_PRIMARY"); setPref("morphe_theme_color_dark", "MATERIAL_YOU_PRIMARY"); commit(); await wait(300);
+        out.you = getComputedStyle($("phone")).getPropertyValue("--m-primary").trim();
+        return out;
+      });
+      // the web preview and the App view with YouTube light (Device, on a computer set to light; or chosen)
+      for (const [page, opts] of [["index.html", { light: true }], ["appview.html", { light: true }]]) {
+        const { p, f, ctx } = await open(page, opts); const r = await look(f);
+        for (const t of ["yt", "m3", "glass"]) {
+          const x = r[t];
+          ok(x.lite, `${page} ${t}: YouTube is light but the editor has no light look`);
+          if (t !== "glass") ok(x.bg === "#ffffff", `${page} ${t}: the page takes the Light theme colour (White), not ${x.bg}`);
+          ok(lum(x.title) < .3, `${page} ${t}: setting titles are not dark on the light page (${x.title})`);
+          ok(lum(x.icon) < .3, `${page} ${t}: the top bar's icons are not dark (${x.icon})`);
+          ok(x.ytbg === "#000000", `${page} ${t}: the YouTube pictures keep YouTube's dark colour (${x.ytbg})`);
+        }
+        ok(r.you && r.you !== r.yt.primary && r.you !== r.glass.primary, `${page}: a Material You theme does not colour the accent (${r.you})`);
+        await ctx.close();
+      }
+      // dark stays dark, and the app's own answer wins over the device's (WebEditorDialog state().ytDark)
+      { const { f, ctx } = await open("index.html"); const r = await look(f);
+        for (const t of ["yt", "m3", "glass"]) ok(!r[t].lite && lum(r[t].title) > .6, `index.html ${t}: YouTube dark, yet the editor is light (${r[t].title})`);
+        await ctx.close(); }
+      { const ctx = await browser.newContext({ viewport: { width: 412, height: 896 }, colorScheme: "dark" }); const p = await ctx.newPage();
+        await routeFonts(p);
+        await p.addInitScript(() => { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); window.__ytDark = false; });
+        await p.goto(BASE + "app/index.html"); await sleep(2000);
+        const lite = await p.evaluate(() => $("phone").classList.contains("lite"));
+        ok(lite, "app: YouTube said light (ytDark false) on a dark phone, but the editor stayed dark");
+        await ctx.close(); }
     },
   },
   {
@@ -2665,6 +2727,9 @@ const CHECKS = [
           else el = document.querySelector('.appbar .seg button[aria-pressed="false"]');
           if (!el) return "no " + k;
           el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerType: "mouse" })); el.click();
+          // (a glass switch moves its own thumb since Dec 1, swelling past the track: no glide copy, so its own motion is filmed)
+          const swn = k === "sw" && [el, ...document.querySelectorAll(".sw")].find(e => e._swAnim);
+          if (swn) { const r = swn.getBoundingClientRect(); window.__gl = { a: swn._swAnim, clip: [r.left - 14, r.top - 14, r.width + 28, r.height + 28] }; window.__gl.dur = swn._swAnim.effect.getTiming().duration; return ""; }
           const box = document.querySelector(".gliding > .glayer")?.parentElement; if (!box || !box._glide) return "no glide for " + k;
           const r = box.getBoundingClientRect(); window.__gl = { a: box._glide.anims[0], clip: [r.left - 4, r.top - 4, r.width + 8, r.height + 8] };
           window.__gl.dur = window.__gl.a.effect.getTiming().duration; return "";
@@ -3326,8 +3391,10 @@ const CHECKS = [
         for (let i = 0; i < 16; i++) {
           await wait(30); const c = document.querySelector(".lenscopy"); if (!c) continue; seen++;
           peak = Math.max(peak, scaleOf(c));
-          const o = c.previousElementSibling; // the toggle itself: its words are hidden while the copy shows them, never both
-          if (!o.classList.contains("lensing") || getComputedStyle(o.querySelector("span")).webkitTextFillColor !== "rgba(0, 0, 0, 0)") doubled++;
+          const o = c.previousElementSibling; // the toggle itself: each word is hidden while the copy shows it, never both
+          // (since Nov 30 only the words under the moving glass go to the copy: the others stay the toggle's own)
+          const ws = [...o.children].filter(e => e.tagName !== "GLIDE-LAYER" && !e.classList.contains("glayer")), cw = [...c.children];
+          if (!o.classList.contains("lensing") || ws.some((e, k) => cw[k] && getComputedStyle(cw[k]).visibility !== "hidden" && e.textContent.trim() && getComputedStyle(e).webkitTextFillColor !== "rgba(0, 0, 0, 0)")) doubled++;
           const a = o.querySelectorAll(":scope > span"), b = c.querySelectorAll(":scope > span");
           a.forEach((sp, k) => { if (b[k]) drift = Math.max(drift, Math.abs(gx(sp) - gx(b[k]))); });
         }
@@ -3512,6 +3579,7 @@ const CHECKS = [
   },
   {
     name: "every-story-keeps-its-parts-clear-of-the-fade",
+    limit: 900000, // (plays every story: minutes, not a hang)
     report: "Nov 29 (17:11), Nov 30: Push notifications sat in a half phone's faded end; Max asked for a check that covers every story made later, and Skip live Shorts was cropped though its swipe runs top to bottom",
     async run() {
       const { p, ctx } = await open();
@@ -3584,7 +3652,8 @@ const CHECKS = [
       const { p, ctx } = await open();
       const r = await p.evaluate(async () => {
         setPicker(false); goToSetting("morphe_hide_toolbar_create_button"); await new Promise(r => setTimeout(r, 1500));
-        const txt = k => { const row = document.querySelector(`[data-row="${k}"]`); return row ? (row.closest(".card, .unit") || row).textContent : ""; };
+        // (rows in a row with the same caption share one heading over them: shareCards, .shared)
+        const txt = k => { const row = document.querySelector(`[data-row="${k}"]`); return row ? (row.closest(".card, .unit, .shared") || row).textContent : ""; };
         return { bar: txt("morphe_hide_create_button"), tool: txt("morphe_hide_toolbar_create_button") };
       });
       ok(/Navigation bar/.test(r.bar), `the navigation bar's Create button row does not say so: ${r.bar.slice(0, 120)}`);
@@ -3748,9 +3817,9 @@ const CHECKS = [
       ok(r.bad === "rgb(15, 15, 15)", `a custom colour that isn't one falls back to #0F0F0F: ${r.bad}`);
       ok(r.named === "rgb(0, 0, 128)", `a colour name (Navy), as Android reads it: ${r.named}`);
       ok(r.dark === "rgb(41, 0, 0)", `Dark theme background Dark red: ${r.dark}`);
-      // (Nov 28: the Morphe design keeps Morphe Manager's own colours instead; the App look preview still follows)
+      // (Dec 1: every design follows the theme again, Morphe included: Max picked "All designs follow YouTube")
       ok(r.ed_glass === "#290000", `the Glass design follows the dark theme: ${r.ed_glass}`);
-      ok(/^#1a1c1e$/i.test(r.ed_m3), `the Morphe design keeps Morphe Manager's background: ${r.ed_m3}`);
+      ok(r.ed_m3 === "#290000", `the Morphe design follows the dark theme: ${r.ed_m3}`);
       await ctx.close();
     },
   },
@@ -4019,6 +4088,1090 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "switches-design-has-a-glass-look",
+    report: "Dec 1 (Max, 0.1.23): the Switches settings design doesn't have a glass version (Morphe's switch, with its cross and tick icons, sat on the clear glass track); round 3: the glass effect was too weak to see",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) {
+        const { p, ctx, errors } = await open(page);
+        await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: "toggles" })); });
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => { setPicker(false); goToSetting("morphe_mute_video_button"); }); await sleep(900);
+        // one switch on and one off, then each thumb's look
+        const r = await p.evaluate(async () => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          const sws = () => [...document.querySelectorAll("#list .sw")];
+          const off = sws().find(x => x.getAttribute("aria-checked") === "false");
+          // round 3 (Max, Dec 1: "effect insufficient, you can't see any effect happening"): the thumb travels as a lens
+          // that swells past the track and settles back
+          let swell = 1, moved = 0; const x0 = off && parseFloat(getComputedStyle(off, "::after").left);
+          const cur = () => document.querySelector(`#list .sw[data-sw="${off.dataset.sw}"]`) || off; // (the list may be drawn again)
+          if (off) { off.click(); const t0 = performance.now(); while (performance.now() - t0 < 700) { const a = getComputedStyle(cur(), "::after"), m = a.transform && a.transform !== "none" ? new DOMMatrixReadOnly(a.transform) : null; if (m) { swell = Math.max(swell, Math.hypot(m.a, m.b)); moved = Math.max(moved, Math.abs(m.e)); } await new Promise(r => requestAnimationFrame(r)); } }
+          window.__swGlide = { swell, moved, x0, x1: off && parseFloat(getComputedStyle(cur(), "::after").left) };
+          await wait(300);
+          return sws().map(x => { const a = getComputedStyle(x, "::after"); return { on: x.getAttribute("aria-checked"), img: a.backgroundImage, w: parseFloat(a.width), h: parseFloat(a.height), rim: a.boxShadow }; });
+        });
+        ok(r.length > 2, `${page}: setup: no switches drawn in the Switches design (${r.length})`);
+        ok(r.some(x => x.on === "true") && r.some(x => x.on === "false"), `${page}: setup: no switch on and off`);
+        const g = await p.evaluate(() => window.__swGlide);
+        ok(g.swell > 1.3, `${page}: the glass thumb did not swell into a lens as it moved: ${JSON.stringify(g)}`);
+        ok(g.moved > 8, `${page}: the glass thumb did not travel itself: ${JSON.stringify(g)}`);
+        for (const x of r) {
+          ok(!/svg/.test(x.img), `${page}: a glass switch (${x.on === "true" ? "on" : "off"}) still shows Morphe's icon`);
+          ok(/gradient/.test(x.img) && x.w > x.h && /inset/.test(x.rim), `${page}: a switch (${x.on === "true" ? "on" : "off"}) has no glass thumb: ${JSON.stringify(x)}`);
+        }
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "glass-unlock-is-glass-not-grey",
+    report: "Dec 1 (Max, 0.1.23): in Glass, the unlocking animation should have the glass effect instead of grey (Submitter name under Add report entry to video menu)",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) {
+        const { p, ctx, errors } = await open(page);
+        await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: "clean" })); });
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => { setPicker(false); goToSetting("morphe_aislist_submit_username"); }); await sleep(900);
+        const r = await p.evaluate(() => {
+          const lk = document.querySelector('[data-row="morphe_aislist_submit_username"] .lk7');
+          if (!lk) return null;
+          const s = getComputedStyle(lk.classList.contains("go") ? lk.querySelector(".lkh") : lk);
+          return { img: s.backgroundImage, rim: s.boxShadow, bg: s.backgroundColor };
+        });
+        ok(r, `${page}: setup: Submitter name has no lock while its parent is off`);
+        ok(/gradient/.test(r.img) && /inset/.test(r.rim), `${page}: the glass lock is still a flat grey cover: ${JSON.stringify(r)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "card-side-gaps-and-sub-setting-indent-halved",
+    report: "Dec 1 (Max, 0.1.23): for all list settings, reduce the left and right settings pill borders by half; sub-settings' shift to the right from the parent setting reduced by half",
+    async run() {
+      for (const theme of ["glass", "m3"]) {
+        const { p, ctx, errors } = await open("app/index.html");
+        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, design: "clean" })); }, theme);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => { setPicker(false); goToSetting("morphe_aislist_submit_username"); }); await sleep(900);
+        const r = await p.evaluate(() => {
+          const g = document.querySelector("#list .group"), kid = document.querySelector('.kids [data-row="morphe_aislist_submit_username"]') || document.querySelector(".kids .row");
+          const lr = document.getElementById("list").getBoundingClientRect(), gr = g.getBoundingClientRect();
+          return { left: gr.left - lr.left, right: lr.right - gr.right, pad: kid ? parseFloat(getComputedStyle(kid).paddingLeft) : null };
+        });
+        ok(r.left <= 7 && r.right <= 7, `${theme}: cards still sit ${r.left}/${r.right}px from the list's sides (want about half of 10-12)`);
+        ok(r.pad !== null && r.pad <= 26, `${theme}: a sub-setting is still indented ${r.pad}px (was 34, want half the shift)`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "a-setting-spawns-under-the-setting-that-unlocks-it",
+    report: "Dec 1 (Max, 0.1.23): DeepL API key should spawn under Translation provider, the setting it depends on (it sat under Translate live chat)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_live_chat_translate_provider"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        setPref("morphe_live_chat_translate", true); setPref("morphe_live_chat_translate_provider", "DEEPL"); renderList(); await wait(700);
+        const rows = [...document.querySelectorAll("#list [data-row]")].map(x => x.dataset.row);
+        return { up: DIRECT_PARENT.morphe_live_chat_translate_deepl_api_key, after: rows[rows.indexOf("morphe_live_chat_translate_deepl_api_key") - 1] };
+      });
+      ok(r.up === "morphe_live_chat_translate_provider", `DeepL API key hangs under ${r.up}, not Translation provider`);
+      ok(r.after === "morphe_live_chat_translate_provider", `DeepL API key is drawn after ${r.after}, not right under Translation provider`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "search-shows-the-designs-own-titles",
+    report: "Dec 1 (Max, 0.1.23): searching \"compact banners\" showed \"Hide compact banners\"; the Clean design should show its own titles and descriptions, Morphe's titles only in the Switches and Morphe designs",
+    async run() {
+      for (const [design, want] of [["clean", "Compact banners"], ["toggles", "Hide compact banners"], ["classic", "Hide compact banners"]]) {
+        const { p, ctx, errors } = await open("app/index.html");
+        await p.evaluate(d => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: d })); }, design);
+        await p.reload(); await sleep(1500);
+        const r = await p.evaluate(async () => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          setSearch(true); await wait(200); const q = document.getElementById("q"); q.value = "compact banners"; q.dispatchEvent(new Event("input")); await wait(300);
+          const hit = document.querySelector('#list [data-res="morphe_hide_compact_banner"]');
+          return hit ? { t: hit.querySelector(".ttl").textContent.trim(), s: hit.querySelector(".sum")?.textContent || "", row: summaryFor("morphe_hide_compact_banner") } : null;
+        });
+        ok(r, `${design}: setup: no result for Compact banners`);
+        ok(r.t === want, `${design}: the result reads "${r.t}", not "${want}"`);
+        ok(r.s === r.row, `${design}: the result's description differs from its row's: ${JSON.stringify(r)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "dropdown-popup-grows-from-its-pill",
+    report: "Dec 1 (Max, 0.1.23): the Post translation language popup spawns from the bottom of the screen instead of from the dropdown pill",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const k = "morphe_post_translate_language", sel = `#list [data-row="${k}"] [data-selbtn]`;
+      await p.evaluate(k => { setPicker(false); setPref("morphe_post_translate", true); goToSetting(k); }, k); await sleep(1200);
+      // the pill low on the screen, where the popup's first frame showed most
+      await p.evaluate(s => { const b = document.querySelector(s); b.scrollIntoView({ block: "center" }); const sc = document.getElementById("scroller"); sc.scrollTop -= 780 - b.getBoundingClientRect().top; }, sel); await sleep(500);
+      const bb = await p.locator(sel).boundingBox();
+      await p.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+      const r = await p.evaluate(() => {
+        const box = document.getElementById("dlgBox"), a = box.getAnimations()[0]; if (!a) return null;
+        a.pause(); a.currentTime = 0; const q = box.getBoundingClientRect(); return { cy: q.top + q.height / 2, h: q.height };
+      });
+      ok(r, "setup: the popup has no opening motion");
+      const pc = bb.y + bb.height / 2;
+      ok(Math.abs(r.cy - pc) < 20, `the popup starts ${Math.round(r.cy - pc)}px from the pill's middle`);
+      ok(r.h <= bb.height * 3.5, `the popup starts ${Math.round(r.h)}px tall around a ${Math.round(bb.height)}px pill (reads as rising from the bottom)`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "keyword-filter-works-and-is-animated",
+    report: "Dec 1 (Max, 0.1.23): the Keyword filter section in Home has no animations; Comments by keywords and its setting appear broken (Keywords to hide hung under Comments by keywords alone); Match whole words showed its description's HTML and had no toggle",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_hide_keyword_content_home"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const K = "morphe_hide_keyword_content_", ks = ["home", "subscriptions", "search", "comments", "phrases", "about_whole_words"].map(x => K + x);
+        const stories = ks.filter(k => !SCN[k]);
+        setPref(K + "home", true); setPref(K + "comments", false); renderList(); await wait(400);
+        const kw = document.querySelector(`[data-row="${K}phrases"]`);
+        const ww = () => document.querySelector(`[data-row="${K}about_whole_words"]`);
+        const sum = ww().querySelector(".sum").innerHTML;
+        setPref(K + "phrases", "cats\nai"); renderList(); await wait(300);
+        ww().querySelector("[data-sw]").click(); await wait(500);
+        const quoted = V(K + "phrases"), on = ww().querySelector("[data-sw]").getAttribute("aria-checked");
+        return { stories, nested: DIRECT_PARENT[K + "phrases"] || null, kwLocked: kw ? kw.classList.contains("dis") : "missing", sum, quoted, on };
+      });
+      ok(!r.stories.length, `no story for ${r.stories.join(", ")}`);
+      ok(!r.nested, `Keywords to hide still hangs under ${r.nested}`);
+      ok(r.kwLocked === false, `Keywords to hide stays locked with Home videos by keywords on (${r.kwLocked})`);
+      ok(!/&lt;|<br/.test(r.sum) && /<b>/.test(r.sum), `Match whole words' description is drawn wrong: ${r.sum.slice(0, 120)}`);
+      ok(r.quoted === '"cats"\n"ai"' && r.on === "true", `Match whole words' toggle did not put the keywords in quotes: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "flying-comment-and-chat-stories-as-asked-dec1",
+    report: "Dec 1 (Max, 0.1.23): Translation style had no animation, it only flashed the preview; Comments that would overlap was animated wrong (dropped comments flew as ghosts); Max comment length and the three portrait sliders restarted at every step instead of changing live; Max refresh rate stuttered the preview though nothing can be shown",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); setPref("morphe_niconico_comments", true); setPref("morphe_live_chat_translate", true); goToSetting("morphe_niconico_comments_hide_crowded"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        out.style = !!SCN.morphe_live_chat_translate_style;
+        // overlap: On draws only one comment a lane, Off draws more comments than lanes
+        let k = "morphe_niconico_comments_hide_crowded"; select(k); playScenario(k); await wait(1300);
+        const sides = [...document.querySelectorAll("#canvas .dl7")].map(c => ({ on: c.querySelector("span").textContent, n: c.querySelectorAll(".nc7").length, faint: [...c.querySelectorAll(".nc7")].filter(e => /opacity/.test(e.style.cssText)).length }));
+        out.crowd = sides;
+        // a slider step: the comments keep flying from where they are
+        for (k of ["morphe_niconico_comments_max_length", "morphe_niconico_comments_portrait_font_size", "morphe_niconico_comments_portrait_travel_duration", "morphe_niconico_comments_portrait_display_area"]) {
+          select(k); playScenario(k); await wait(1100);
+          const t = () => [...document.querySelectorAll("#canvas .nc7")].map(e => e.getAnimations()[0]?.currentTime || 0);
+          const a = Math.max(...t()); const was = V(k); setPref(k, was + (k.includes("area") ? -20 : 2)); liveScenario(k, was); await wait(60);
+          out[k] = { before: Math.round(a), after: Math.round(Math.max(...t())) };
+        }
+        // Max refresh rate: its wheel steps redraw no preview
+        k = "morphe_niconico_comments_max_refresh_rate"; stopScenario(); select(k); await wait(300);
+        const st = document.getElementById("stage"); let muts = 0; const mo = new MutationObserver(m => { muts += m.length; }); mo.observe(st, { childList: true, subtree: true });
+        const src = document.querySelector(`[data-row="${k}"] .wsrc`) || document.querySelector(`[data-set="${k}"]`);
+        if (src) { src.dataset.before = JSON.stringify(V(k)); src.value = 60; src.dispatchEvent(new Event("input", { bubbles: true })); src.value = 90; src.dispatchEvent(new Event("input", { bubbles: true })); }
+        await wait(200); mo.disconnect(); out.refresh = { src: !!src, muts };
+        return out;
+      });
+      ok(r.style, "Translation style has no story");
+      const on = r.crowd.find(s => s.on === "Hide"), off = r.crowd.find(s => s.on === "Show");
+      ok(on && off, `setup: overlap sides ${JSON.stringify(r.crowd)}`);
+      ok(off.n > on.n && on.faint === 0, `Comments that would overlap: dropped comments still drawn or none overlap: ${JSON.stringify(r.crowd)}`);
+      for (const k of Object.keys(r).filter(x => x.startsWith("morphe_"))) ok(r[k].after >= r[k].before, `${k}: the comments started over at a slider step (${r[k].before} -> ${r[k].after} ms into their flight)`);
+      ok(r.refresh.src && r.refresh.muts === 0, `Max refresh rate's wheel redrew the preview (${JSON.stringify(r.refresh)})`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "live-avatar-story-presses-the-avatar",
+    report: "Dec 1 (Max, 0.1.23): Open channel from live avatar: the animation is not pressing the avatar",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_open_channel_of_live_avatar"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), k = "morphe_open_channel_of_live_avatar";
+        select(k); playScenario(k); await wait(560);
+        return [...document.querySelectorAll("#canvas .dl7")].map(c => {
+          const f = c.querySelector(".finger, #scFinger"), av = c.querySelector(".th7")?.nextElementSibling?.firstElementChild;
+          if (!f || !av) return null; const a = f.getBoundingClientRect(), b = av.getBoundingClientRect();
+          return { dx: Math.round(a.left + a.width / 2 - (b.left + b.width / 2)), dy: Math.round(a.top + a.height / 2 - (b.top + b.height / 2)), w: b.width };
+        });
+      });
+      ok(r.length === 2 && r.every(Boolean), `setup: no finger or avatar in the story: ${JSON.stringify(r)}`);
+      for (const s of r) ok(Math.abs(s.dx) <= s.w && Math.abs(s.dy) <= s.w, `the finger presses ${s.dx}, ${s.dy} px off the avatar's middle`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "feed-playback-and-queue-swap-stories",
+    report: "Dec 1 (Max, 0.1.23): Playback in feeds sat in \"Tapping a video\" though tapping opens the video, and its animation was confusing; Swap thumbnail queue actions had no animation",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); setPref("morphe_native_queue_thumbnail_button", true); goToSetting("morphe_playback_in_feeds"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const head = [...document.querySelectorAll("#list .subhead")].find(h => { let n = h.nextElementSibling; while (n && !n.classList.contains("subhead")) { if (n.querySelector?.('[data-row="morphe_playback_in_feeds"]') || n.dataset?.row === "morphe_playback_in_feeds") return true; n = n.nextElementSibling; } return false; });
+        let k = "morphe_playback_in_feeds"; setPref(k, 1); select(k); playScenario(k, 2); await wait(1600);
+        const moved = [...document.querySelectorAll("#canvas .fd7")].map(e => e.style.transform);
+        k = "morphe_native_queue_thumbnail_swap_actions"; select(k); playScenario(k); await wait(1000);
+        const toasts = [...document.querySelectorAll("#canvas .dl7")].map(c => c.querySelector(".t7")?.textContent.trim() || "");
+        // (round 4, Max: "the animation is incomplete as it has 2 actions": the hold follows the tap)
+        await wait(3200 * scStretch - 1000);
+        const held = [...document.querySelectorAll("#canvas .dl7")].map(c => c.querySelector(".t7")?.textContent.trim() || "");
+        return { group: head?.textContent || null, moved, toasts, held };
+      });
+      ok(r.group && !/Tapping/.test(r.group), `Playback in feeds is under "${r.group}"`);
+      ok(r.moved.length === 2 && r.moved.every(t => /translateY\(-/.test(t)), `Playback in feeds: the feed is not scrolled in its story: ${JSON.stringify(r.moved)}`);
+      ok(r.toasts.length === 2 && r.toasts[0] && r.toasts[1] && r.toasts[0] !== r.toasts[1], `Swap thumbnail queue actions: a tap does the same on both sides: ${JSON.stringify(r.toasts)}`);
+      ok(r.held.length === 2 && r.held.every((t, i) => t && t !== r.toasts[i]) && /next/i.test(r.held[0]) && /queue/i.test(r.held[1]), `Swap thumbnail queue actions: the hold is not shown after the tap: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "home-screen-previews-share-one-home-screen",
+    report: "Dec 1 (Max, 0.1.23): Background play showed \"Home screen\" on a plain box; the home screen of Autoplay in background is to be used in every home screen preview",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_shorts_disable_background_playback"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        for (const k of ["morphe_shorts_autoplay_background", "morphe_shorts_disable_background_playback", "morphe_splash_screen_style"]) {
+          select(k); playScenario(k); await wait(1500);
+          const devs = [...document.querySelectorAll("#canvas .dev")];
+          out[k] = devs.map(d => ({ widget: /Mon, Nov 30/.test(d.textContent), plain: /Home screen/.test(d.textContent) }));
+        }
+        return out;
+      });
+      for (const [k, devs] of Object.entries(r)) {
+        ok(devs.length > 0, `${k}: setup: no phone drawn`);
+        for (const d of devs) ok(d.widget && !d.plain, `${k}: a phone without the shared home screen: ${JSON.stringify(d)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "channel-whitelist-takes-a-link-and-fullscreen-ad-outline",
+    report: "Dec 1 (Max, 0.1.23): Channel ad whitelist (Ads) had no way to add to the whitelist; Fullscreen ads' red outline needed improving (it ran round the text in the ad's middle)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_ads_channel_whitelist"); }); await sleep(900);
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), k = "morphe_ads_channel_whitelist";
+        const field = !!document.querySelector(`[data-row="${k}"] input.lin`);
+        const e1 = listAdd(k, "https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv?si=x"); await wait(400);
+        const e2 = listAdd(k, "hello"); await wait(200);
+        const v = V(k);
+        const f = "morphe_hide_fullscreen_ads"; select(f); playScenario(f); await wait(450);
+        const marked = [...document.querySelectorAll("#canvas .mark7")].map(e => { const d = e.closest(".dev").getBoundingClientRect(), r = e.getBoundingClientRect(), own = getComputedStyle(e).outlineStyle; return { cover: r.width / d.width, own }; });
+        return { field, e1, e2, v, marked };
+      });
+      ok(r.field, "Channel ad whitelist has no field to add a channel");
+      ok(r.e1 === null && r.v === '[{"id":"UCabcdefghijklmnopqrstuv","name":""}]', `a pasted channel link was not added as Morphe stores it: ${JSON.stringify(r)}`);
+      ok(typeof r.e2 === "string", "a text without a channel ID was added");
+      ok(r.marked.length > 0 && r.marked.every(m => m.cover > .85 && m.own === "dashed"), `Fullscreen ads: the red outline is not round the whole ad: ${JSON.stringify(r.marked)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "menu-bar-keeps-search-on-screen-with-large-text",
+    report: "Dec 1 (Max, phone): on the main menu the search button was pushed off the screen to the right (Reset order and Disable redesign too wide with the phone's text); Disable redesign is now just Disable",
+    async run() {
+      for (const page of ["app/index.html", "index.html"]) {
+        const { p, ctx, errors } = await open(page, { viewport: { width: 360, height: 780 } });
+        const r = await p.evaluate(async () => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          setPicker(true); await wait(800);
+          document.documentElement.style.setProperty("--tx", "1.5"); await wait(300); // the phone's larger text
+          const s = document.getElementById("btnSearch").getBoundingClientRect(), bar = document.querySelector(".appbar").getBoundingClientRect();
+          return { right: Math.round(s.right), w: Math.round(s.width), edge: Math.round(Math.min(innerWidth, bar.right)), off: document.querySelector("#barOff .ofl")?.textContent };
+        });
+        ok(r.off === "Disable", `${page}: the menu bar's button reads "${r.off}"`);
+        ok(r.right <= r.edge && r.w >= 36, `${page}: search is pushed off the bar with large text (right ${r.right} of ${r.edge}, ${r.w}px wide)`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "top-bar-parts-take-turns-on-back",
+    report: "Dec 1 (Max, 0.1.23): top bar animation is broken when leaving a card back to main menu (the emulator, recorded: Disable redesign faded in over the half-faded screen pill, Reset order over Original / Morphe, three labels stacked for 5 frames)",
+    async run() {
+      for (const mode of ["swipe", "key", "arrow"]) {
+        const { p, ctx, errors } = await open("app/index.html", { touch: true });
+        const gid = await p.evaluate(() => groupOf("player").id);
+        await p.locator(`#pickGrid [data-group="${gid}"]`).tap(); await sleep(1200);
+        const r = await p.evaluate(async mode => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          const op = s => { const e = document.querySelector(s); return e && e.offsetWidth && getComputedStyle(e).display !== "none" ? +getComputedStyle(e).opacity : 0; };
+          const olds = [".appbar .secpill", "#btnReset", ".appbar .seg"], fresh = ["#barOrd", "#barOff"];
+          const both = []; let frames = 0, run = true;
+          const loop = () => { if (!run) return; frames++; const o = Math.max(...olds.map(op)), n = Math.max(...fresh.map(op)); if (o > .04 && n > .04) both.push(`${o.toFixed(2)}/${n.toFixed(2)}`); requestAnimationFrame(loop); }; loop();
+          if (mode === "swipe") { morpheBackStart(0, 4); for (let x = 20; x < 260; x += 30) { morpheBackProgress(0, x); await wait(16); } morpheBack(); }
+          else if (mode === "key") { morpheBackStart(2, 0); await wait(30); morpheBack(); }
+          else document.querySelector("#btnBack").click();
+          await wait(900); run = false;
+          return { both, frames, menu: document.documentElement.classList.contains("menupage") };
+        }, mode);
+        ok(r.menu, `${mode}: setup: Back did not end on the menu`);
+        ok(r.frames > 20, `${mode}: setup: only ${r.frames} frames sampled`);
+        ok(!r.both.length, `${mode}: the screen's top bar parts and the menu's were drawn together in ${r.both.length} frames (old/new opacity: ${r.both.slice(0, 4).join(", ")})`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "card-growth-moves-only-transform-and-opacity",
+    report: "Dec 1 (Max, 0.1.23): opening most of the cards in the main menu appears sluggish, frame times not smooth or drops (the emulator, measured: the growth's rounded clip-path was drawn again at every frame, 33 to 50 ms frames; without it nearly 60 fps)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const bad = [];
+      for (const sec of ["player", "watch", "feed"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(800); }
+        const gid = await p.evaluate(s => groupOf(s).id, sec);
+        await p.locator(`#pickGrid [data-group="${gid}"]`).tap(); await sleep(120);
+        const r = await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), a = ed._grow; if (!a) return null;
+          // the growth's motions (on the screen and on its content, #scroller): only what the GPU moves by itself
+          // (transform, opacity) and the round corners on the moving screen; no clip that changes shape
+          const props = new Set(), sc = $("scroller");
+          for (const x of document.getAnimations()) { const t = x.effect?.target; if (t !== ed && t !== sc) continue; if (x.playState !== "running" && x.playState !== "paused") continue;
+            for (const k of x.effect.getKeyframes()) for (const q of Object.keys(k)) if (!["offset", "computedOffset", "easing", "composite"].includes(q)) props.add(q); }
+          return { props: [...props], clip: getComputedStyle($("scroller")).clipPath + " " + getComputedStyle(ed).clipPath };
+        });
+        if (!r) { bad.push(`${sec}: no growth`); continue; }
+        const extra = r.props.filter(x => !["transform", "opacity", "borderRadius"].includes(x));
+        if (extra.length) bad.push(`${sec}: the growth also animates ${extra.join(", ")}`);
+        if (/inset|path|polygon|circle|ellipse/.test(r.clip)) bad.push(`${sec}: a clip-path is drawn while the screen grows (${r.clip})`);
+        await sleep(900);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "typing-lifts-the-card-over-the-preview-and-enter-puts-the-keyboard-away",
+    report: "Dec 1 (Max): when typing in text boxes the keyboard covers the box; move the whole pill to the top, over the live preview, under the top bar, animated (e.g. Custom filter's Filter). After Enter the cursor returned and the keyboard opened again; typing must take a new press. Add report entry to video menu opened the keyboard on Submitter name",
+    async run() {
+      // (a text setting's box such as Submitter name opens a dialog since Dec 1 round 3: text-settings-open-a-dialog-...)
+      const cases = [["morphe_custom_filter_strings", "[data-lin=morphe_custom_filter_strings]", "morphe_custom_filter"]];
+      for (const [k, sel, par] of cases) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+        await p.evaluate(([k, par]) => { setPref(par, true); renderAll(); setPicker(false); goToSetting(k); }, [k, par]); await sleep(1500);
+        const xy = await p.evaluate(s => { const e = document.querySelector(s); e.scrollIntoView({ block: "end" }); $("scroller").scrollTop += 120; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); await sleep(400);
+        const xy2 = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+        await p.touchscreen.tap(xy2[0], xy2[1]); await sleep(700);
+        const up = await p.evaluate(s => { const e = document.querySelector(s), card = e.closest(".group > *") || e.closest(".row"), cr = card.getBoundingClientRect(), bar = document.querySelector(".appbar").getBoundingClientRect(), st = $("stick").getBoundingClientRect();
+          const hit = document.elementFromPoint(e.getBoundingClientRect().x + 10, e.getBoundingClientRect().y + 5);
+          return { focus: document.activeElement === e, top: cr.top - bar.bottom, overPreview: e.getBoundingClientRect().top < st.bottom, onTop: hit === e || e.contains(hit) }; }, sel);
+        ok(up.focus, `${k}: setup: the tap did not give the box the keyboard`);
+        ok(up.top > 0 && up.top < 24, `${k}: the card did not move up under the top bar while typing (${Math.round(up.top)} px below it)`);
+        ok(up.overPreview && up.onTop, `${k}: the box is not drawn over the preview while typing: ${JSON.stringify(up)}`);
+        await p.keyboard.type("abc"); await p.keyboard.press("Enter"); await sleep(1000);
+        const after = await p.evaluate(([s, k]) => ({ active: document.activeElement && document.activeElement.matches("#list input"), lifted: !!document.querySelector("#list .typing7"), val: String(state[k]) }), [sel, k]);
+        ok(!after.active, `${k}: after Enter the box still has the keyboard`);
+        ok(!after.lifted, `${k}: after Enter the card did not go back to its place`);
+        ok(/abc/.test(after.val), `${k}: the typed text was not kept (${after.val})`);
+        // a box given the keyboard without a press on it (a box that appeared under the finger, a hold) does not keep it
+        const stray = await p.evaluate(async s => { document.querySelector("#list .row .ttl")?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); const e = document.querySelector(s); e.focus(); await new Promise(r => setTimeout(r, 100)); return document.activeElement === e; }, sel);
+        ok(!stray, `${k}: a box took the keyboard without a press on it`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "dearrow-time-adjustment-step-story-moves-by-the-step",
+    report: "Dec 1 (Max): \"Time adjustment step\" in DeArrow, animation possible?",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); setPref("morphe_dearrow_vote_time_step", 250); renderAll(); goToSetting("morphe_dearrow_vote_time_step"); }); await sleep(3500);
+      // (Dec 1, round 4, Max: "is the animation introduced in accordance with morphe code?": Morphe's New thumbnail
+      // dialog, DeArrowVoteDialog: -1 s, -step, +step, +1 s, labelled in seconds, the time in its question)
+      const r = await p.evaluate(() => ({ kind: A.morphe_dearrow_vote_time_step && A.morphe_dearrow_vote_time_step.kind, times: [...document.querySelectorAll("#stage .tq7, #canvas .tq7")].map(e => e.textContent), btns: [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".ta7")].map(e => e.textContent)).find(b => b.includes("+0.25 s")) || [] }));
+      ok(r.kind === "scenario", `Time adjustment step has no story: ${JSON.stringify(r)}`);
+      ok(JSON.stringify(r.btns) === JSON.stringify(["-1 s", "-0.25 s", "+0.25 s", "+1 s"]), `the buttons are not Morphe's (-1 s, -step, +step, +1 s): ${JSON.stringify(r)}`);
+      ok(r.times.some(t => t.includes("1:30.25")), `two taps on + and one on - did not move the frame by one step of 250 ms: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "info-rows-are-plain-notes-not-setting-cards",
+    report: "Dec 1 (Max): \"Guidelines\" cards like this, that are informative rather than having a function, cannot be displayed inside a settings pill as that's reserved for functions (Still video captures, About this screen too)",
+    async run() {
+      for (const theme of ["m3", "glass", "yt"]) {
+        const { p, ctx, errors } = await open("app/index.html");
+        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t })); }, theme);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => { setPicker(false); goToSetting("morphe_dearrow_guidelines"); }); await sleep(1200);
+        const r = await p.evaluate(() => {
+          const look = k => { const e = document.querySelector(`#list [data-row="${k}"]`); if (!e) return null; const cs = getComputedStyle(e); return { note: e.classList.contains("note"), inGroup: !!e.closest(".group"), bg: cs.backgroundColor, shadow: cs.boxShadow, icon: !!e.querySelector(".noteico") }; };
+          return { notes: ["morphe_dearrow_guidelines", "morphe_dearrow_thumbnail_stills_about", "morphe_dearrow_about"].map(k => [k, look(k)]), setting: look("morphe_dearrow_api_url") };
+        });
+        for (const [k, x] of r.notes) {
+          ok(x && x.note && x.icon, `${theme}: ${k} is not drawn as a note: ${JSON.stringify(x)}`);
+          ok(x && !x.inGroup && /rgba\(0, 0, 0, 0\)|transparent/.test(x.bg) && x.shadow === "none", `${theme}: ${k} still sits in a card: ${JSON.stringify(x)}`);
+        }
+        ok(r.setting && !r.setting.note && r.setting.inGroup, `${theme}: API endpoint is no longer a setting card: ${JSON.stringify(r.setting)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "text-settings-open-a-dialog-that-rides-up-for-the-keyboard",
+    report: "Dec 1 (Max): API endpoint should open the animated pop up when the box is pressed, apply to any other such instances, and work with the snap to top when the keyboard is shown",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const k = "morphe_aislist_submit_username";
+      await p.evaluate(k => { setPref("morphe_aislist_submit_flyout_menu", true); renderAll(); setPicker(false); goToSetting(k); }, k); await sleep(1500);
+      const kinds = await p.evaluate(() => Object.keys(PREF).filter(k => PREF[k].type === "string" && document.querySelector(`#list [data-row="${k}"] input[type=text][data-set]`)));
+      ok(!kinds.length, `text settings still drawn as a bare box: ${kinds.join(", ")}`);
+      const sel = `[data-txtbtn="${k}"]`;
+      const xy = await p.evaluate(s => { const e = document.querySelector(s); e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); await sleep(400);
+      // the dialog grows out of the box (its first frame is small and sits on the box)
+      await p.evaluate(() => { window.__dlgFrames = []; const box = $("dlgBox"); let n = 0; const f = () => { const r = box.getBoundingClientRect(); if ($("dlg").classList.contains("open")) window.__dlgFrames.push([r.width, r.y + r.height / 2]); if (window.__dlgFrames.length < 30 && n++ < 400) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.touchscreen.tap(xy[0], xy[1]); await sleep(800);
+      const grow = await p.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(), fr = window.__dlgFrames.filter(x => x[0] > 0), full = $("dlgBox").getBoundingClientRect().width; return { open: $("dlg").classList.contains("open"), field: !!document.querySelector("#dlgBox .dtext"), first: fr[0], full, boxY: b.y + b.height / 2, focus: document.activeElement && document.activeElement.matches("#dlgBox .dtext") }; }, sel);
+      ok(grow.open && grow.field, `pressing the box did not open its dialog with a text field: ${JSON.stringify(grow)}`);
+      ok(grow.first && grow.first[0] < grow.full * .8, `the dialog did not grow from the box: ${JSON.stringify(grow)}`);
+      ok(!grow.focus, "the dialog's field took the keyboard without a press on it");
+      const rest = await p.evaluate(() => $("dlgBox").getBoundingClientRect().top);
+      const fxy = await p.evaluate(() => { const r = $("dText").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.touchscreen.tap(fxy[0], fxy[1]); await sleep(900);
+      const up = await p.evaluate(() => ({ focus: document.activeElement === $("dText"), top: $("dlgBox").getBoundingClientRect().top - document.querySelector(".appbar").getBoundingClientRect().bottom }));
+      ok(up.focus, "setup: a press on the dialog's field did not give it the keyboard");
+      ok(up.top > 0 && up.top < 24, `the dialog did not ride up under the top bar while typing (${Math.round(up.top)} px below it; it rested ${Math.round(rest)} px from the top)`);
+      await p.keyboard.type("abc"); await p.keyboard.press("Enter"); await sleep(900);
+      const after = await p.evaluate(k => ({ open: $("dlg").classList.contains("open"), val: String(state[k]), shown: document.querySelector(`[data-txtbtn="${k}"]`)?.textContent || "", lift: $("dlgBox").classList.contains("dtyping") }), k);
+      ok(!after.open, "Enter did not close the dialog");
+      ok(/abc/.test(after.val) && /abc/.test(after.shown), `the typed text was not kept: ${JSON.stringify(after)}`);
+      ok(!after.lift, "the dialog's lift was not cleared after it closed");
+      // the field gives the keyboard back without closing (a press on the dialog's text): the dialog glides back down
+      await p.touchscreen.tap(xy[0], xy[1]); await sleep(800);
+      const f2 = await p.evaluate(() => { const r = $("dText").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.touchscreen.tap(f2[0], f2[1]); await sleep(800);
+      const t2 = await p.evaluate(() => { const r = $("dlgTitle").getBoundingClientRect(); return [r.x + 4, r.y + r.height / 2]; });
+      await p.touchscreen.tap(t2[0], t2[1]); await sleep(900);
+      const back = await p.evaluate(() => $("dlgBox").getBoundingClientRect().top);
+      ok(Math.abs(back - rest) < 3, `the dialog did not glide back when its field lost the keyboard (${Math.round(back)} vs ${Math.round(rest)})`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "sub-setting-toggles-keep-their-right-gap",
+    report: "Dec 1 (Max, round 4): the toggles shown in sub settings lists, their right side gets cutoff slightly and has no spacing; this doesn't happen for standalone settings cards with a single toggle",
+    async run() {
+      for (const theme of ["glass", "m3", "yt"]) {
+        const { p, ctx, errors } = await open("app/index.html");
+        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t })); }, theme); await p.reload(); await sleep(1500);
+        await p.evaluate(() => { setPicker(false); setPref("morphe_live_chat_translate", true); renderAll(); goToSetting("morphe_live_chat_translate_bold"); }); await sleep(1200);
+        const r = await p.evaluate(() => {
+          const gap = row => { const t = row && row.querySelector(":scope > .side > :is(.lt7, .sw)"); if (!t) return null; return row.getBoundingClientRect().right - t.getBoundingClientRect().right; };
+          const kid = [...document.querySelectorAll("#list :is(.kids, .shared) > .kin.duo2 > .row")].find(r => r.querySelector(":scope > .side > :is(.lt7, .sw)"));
+          const lone = [...document.querySelectorAll("#list .group > .row, #list .group > .unit > .row")].find(r => r.querySelector(":scope > .side > :is(.lt7, .sw)"));
+          return { kid: gap(kid), lone: gap(lone) };
+        });
+        ok(r.kid != null && r.lone != null, `${theme}: setup: no sub-setting or lone toggle found: ${JSON.stringify(r)}`);
+        ok(r.kid >= r.lone - 1.5, `${theme}: a sub-setting's toggle sits ${r.kid.toFixed(1)} px from its card's right edge, a lone card's ${r.lone.toFixed(1)} px`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "unlock-doors-bend-like-glass",
+    report: "Dec 1 (Max, round 4): the glass effect on setting unlock doesn't have glass like refraction on the animation, just looks frosted; we want a similar glass effect as for toggles and tabs",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass" })); }); await p.reload(); await sleep(1500);
+      await p.evaluate(() => { setPicker(false); setPref("morphe_live_chat_translate", false); renderAll(); goToSetting("morphe_live_chat_translate"); }); await sleep(1200);
+      const r = await p.evaluate(async () => {
+        const seen = { copies: 0, lens: false }; const obs = new MutationObserver(() => { const c = document.querySelectorAll("#list .lk7.go .lkh .lkcopy"); seen.copies = Math.max(seen.copies, c.length); if ([...c].some(e => /url\(/.test(getComputedStyle(e).filter) || e.querySelector("[style*='url(']"))) seen.lens = true; });
+        obs.observe($("list"), { subtree: true, childList: true, attributes: true });
+        touchSel("morphe_live_chat_translate"); toggle("morphe_live_chat_translate");
+        await new Promise(r => setTimeout(r, 700)); obs.disconnect();
+        return { ...seen, ok: motionLensOK() };
+      });
+      ok(!r.ok || r.copies >= 2, `the unlock doors carry no glass copy to bend: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "selection-pill-fades-in-and-out",
+    report: "Dec 1 (Max, round 4): a settings pill changes colour on selection but it pops in and out; a very fast fade in on selection and fade out when selection is changed to another setting",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); setPref("morphe_live_chat_translate", true); renderAll(); goToSetting("morphe_live_chat_translate_bold"); }); await sleep(1200);
+      const r = await p.evaluate(async () => {
+        const A = "morphe_live_chat_translate_bold", B = "morphe_live_chat_translate_use_color";
+        select(A, "list"); await new Promise(r => setTimeout(r, 400));
+        const sel = k => parseFloat(getComputedStyle(document.querySelector(`#list [data-row="${k}"]`)).getPropertyValue("--sel"));
+        select(B, "list");
+        const mid = { in: [], out: [] }, t0 = performance.now();
+        while (performance.now() - t0 < 350) { mid.in.push(sel(B)); mid.out.push(sel(A)); await new Promise(r => requestAnimationFrame(r)); }
+        const between = v => v.some(x => x > .05 && x < .95);
+        return { mid: { in: between(mid.in), out: between(mid.out), seen: mid }, end: { in: sel(B), out: sel(A) } };
+      });
+      ok(r.mid.in && r.mid.out, `the selection did not fade: ${JSON.stringify(r.mid.seen)}`);
+      ok(r.end.in === 1 && r.end.out === 0, `the selection did not settle: ${JSON.stringify(r.end)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "option-pills-one-line-and-glide-lands-inside-the-pill",
+    report: "Dec 1 (Max, round 4): Translation provider: \"Google Translate\" should be a single line; at the end of the glide the bubble expands over the borders of the static pill, which breaks the motion (global glass effect)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass" })); }); await p.reload(); await sleep(1500);
+      const k = "morphe_live_chat_translate_provider";
+      await p.evaluate(k => { setPicker(false); setPref("morphe_live_chat_translate", true); renderAll(); goToSetting(k); }, k); await sleep(1200);
+      const r = await p.evaluate(async k => {
+        const opts = [...document.querySelectorAll(`#list [data-row="${k}"] .opt`)], h = opts.map(o => o.getBoundingClientRect().height), lines = opts.map(o => { const t = o.querySelector(".ol, span") || o; return Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight || 16)); });
+        const val = opts.find(o => o.getAttribute("aria-pressed") !== "true").dataset.val;
+        opts.find(o => o.dataset.val === val).click();
+        await new Promise(r => requestAnimationFrame(r));
+        const to = document.querySelector(`#list [data-row="${k}"] .opt[data-val="${val}"]`), box = to.closest(".ctl"), g = box._glide, t = to.getBoundingClientRect(), b = box.getBoundingClientRect();
+        const clip = g && g.anims.find(a => a.effect.getKeyframes().some(f => f.clipPath && f.clipPath !== "none"));
+        const last = clip && clip.effect.getKeyframes().slice(-1)[0].clipPath;
+        return { h, lines, settle: !!(g && g.settle), last, pill: [t.top - b.top - box.clientTop, t.left - b.left - box.clientLeft, t.width, t.height] };
+      }, k);
+      ok(Math.max(...r.h) - Math.min(...r.h) < 1, `the options are not one line each: heights ${JSON.stringify(r.h)}`);
+      const m = r.last && /inset\(([-\d.]+)px ([-\d.]+)px ([-\d.]+)px ([-\d.]+)px/.exec(r.last);
+      ok(m, `the moving colour is not held inside the pill it lands in: ${JSON.stringify(r)}`);
+      ok(Math.abs(+m[1] - r.pill[0]) < 1.5 && Math.abs(+m[4] - r.pill[1]) < 1.5, `the colour's last frame is not the pill's own shape: ${r.last} vs ${JSON.stringify(r.pill)}`);
+      ok(r.settle, `the landing copy (the pill's own look coming in under the colour) is missing: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "translation-styles-move-differently",
+    report: "Dec 1 (Max, round 4): \"Translation style\" first and last button, the animation looks the same",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); setPref("morphe_live_chat_translate", true); renderAll(); goToSetting("morphe_live_chat_translate_style"); }); await sleep(1000);
+      const r = await p.evaluate(async () => {
+        const out = {};
+        for (const v of ["ORIGINAL_AND_TRANSLATED", "TRANSLATED_AND_ORIGINAL", "TRANSLATED_ONLY"]) {
+          const box = document.createElement("div"); document.body.appendChild(box);
+          let list = []; const real = window.startCollected; window.startCollected = l => { list = l; };
+          setScCollect([]); setScKey("morphe_live_chat_translate_style"); SCN.morphe_live_chat_translate_style(box, v); const l = scCollect; setScCollect(null); setScKey(null); window.startCollected = real;
+          (l || []).sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
+          const tt = [...box.querySelectorAll(".lt8")].map(e => e.getAnimations().map(a => a.effect.getKeyframes()[0].left || a.effect.getKeyframes()[0].top || "")).flat();
+          out[v] = { ghosts: box.querySelectorAll(".lg8").length, from: [...new Set(tt)] };
+          box.remove();
+        }
+        return out;
+      });
+      ok(JSON.stringify(r.ORIGINAL_AND_TRANSLATED) !== JSON.stringify(r.TRANSLATED_AND_ORIGINAL), `"Original (translated)" and "(Translated) original" move the same: ${JSON.stringify(r)}`);
+      ok(r.TRANSLATED_ONLY.ghosts > 0 && r.ORIGINAL_AND_TRANSLATED.ghosts === 0, `the words don't leave as each style says: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "wheel-taken-again-does-not-restart-its-story",
+    report: "Dec 1 (Max, round 4): Max comment length and the three portrait sliders update live, but once I let go of the slider and click again to adjust, the animation resets",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const k = "morphe_niconico_comments_max_length";
+      await p.evaluate(k => { setPicker(false); PREF[k].parents.forEach(x => setPref(x.key, x.mode !== "not")); renderAll(); goToSetting(k); }, k); await sleep(1500);
+      await p.evaluate(k => { const e = document.querySelector(`#list [data-row="${k}"] .wheel`); $("scroller").scrollTop += e.getBoundingClientRect().top - 560; select(k, "list"); }, k); await sleep(800);
+      const xy = await p.evaluate(k => { const r = document.querySelector(`#list [data-row="${k}"] .wheel`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, k);
+      await p.evaluate(() => { document.querySelector("#canvas .scbox")._mark = 1; });
+      await p.touchscreen.tap(xy[0], xy[1]); await sleep(300);
+      const cdp = await ctx.newCDPSession(p);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: xy[0], y: xy[1] }] }); await sleep(120);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(400);
+      const kept = await p.evaluate(() => { const b = document.querySelector("#canvas .scbox"); return !!(b && b._mark); });
+      ok(kept, "a press on the wheel of the setting already playing started its comparison over");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "search-forgives-typos-and-knows-other-words",
+    report: "Dec 1 (Max, round 4): searching \"wap thumbnail queue actions\" (the first S forgotten) found nothing; it should bring in the correct setting. Also \"volume\" vs \"sound\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      const find = q => p.evaluate(async q => { setSearch(true); $("q").value = q; $("q").dispatchEvent(new Event("input", { bubbles: true })); await new Promise(r => setTimeout(r, 50)); return [...document.querySelectorAll("#list .sres")].map(e => e.dataset.res); }, q);
+      const swap = await find("wap thumbnail queue actions");
+      ok(swap[0] === "morphe_native_queue_thumbnail_swap_actions", `"wap thumbnail queue actions" did not bring Swap thumbnail queue actions first: ${swap.slice(0, 3)}`);
+      const typo = await find("swap thumbnial queue");
+      ok(typo.includes("morphe_native_queue_thumbnail_swap_actions"), `a typo ("thumbnial") found nothing: ${typo.slice(0, 3)}`);
+      const sound = await find("sound"), volume = await find("volume");
+      ok(volume.some(k => sound.includes(k) && /volume/.test(k)), `"sound" does not find the volume settings: ${sound.slice(0, 5)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "match-whole-words-plays-three-times-a-round",
+    report: "Dec 1 (Max, round 4): \"Match whole words\" make this loop 3 times, it loops none",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      const k = "morphe_hide_keyword_content_about_whole_words";
+      await p.evaluate(k => { setPicker(false); PREF[k].parents.forEach(x => setPref(x.key, x.mode !== "not")); renderAll(); goToSetting(k); }, k); await sleep(1000);
+      const n = await p.evaluate(async k => {
+        let draws = 0; const box = () => document.querySelector("#canvas .scbox"); let last = null;
+        select(k, "list"); const t0 = performance.now();
+        while (performance.now() - t0 < SC_TOTAL - 300) { const b = box(), d = b && b.firstElementChild; if (d && d !== last) { draws++; last = d; } await new Promise(r => setTimeout(r, 100)); }
+        return draws;
+      }, k);
+      ok(n >= 3, `Match whole words played ${n} time(s) in a round`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "background-play-short-leaves-slowly-and-plays-in-a-pill",
+    report: "Dec 1 (Max, round 4): Background play: the initial animation of the short going background is too fast, double it; for the On animation, show the short kind of playing in the notification as a pill",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      const k = "morphe_shorts_disable_background_playback";
+      await p.evaluate(k => { setPicker(false); goToSetting(k); select(k, "list"); }, k); await sleep(500);
+      const r = await p.evaluate(async () => {
+        await new Promise(r => setTimeout(r, 2600));
+        const devs = [...document.querySelectorAll("#canvas .dev")].slice(0, 2);
+        const leave = devs.map(d => { const sv = d.querySelector(".sv7"), a = sv && sv.getAnimations()[0]; return a ? a.effect.getTiming().duration : null; });
+        return { leave, pills: devs.map(d => !!d.querySelector(".np7")), bars: devs.map(d => d.querySelectorAll(".np7 .eq7 i").length) };
+      });
+      ok(r.leave.every(ms => ms >= 700), `the Short leaves the screen in ${JSON.stringify(r.leave)} ms (was 380, to be doubled)`);
+      ok(r.pills.filter(Boolean).length === 1 && r.bars.some(n => n === 3), `the side that keeps playing shows no playing pill: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "typing-card-keeps-its-own-colours",
+    report: "Dec 1 (Max, round 4): \"speed whitelist\" or other input animations: when the animation goes to the top bar, the settings card changes colour background and pill, why?",
+    async run() {
+      for (const theme of ["glass", "m3"]) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t })); }, theme); await p.reload(); await sleep(1500);
+        const k = "morphe_playback_speed_channel_whitelist", sel = `[data-lin="${k}"]`;
+        await p.evaluate(k => { setPicker(false); goToSetting(k); }, k); await sleep(1400);
+        await p.evaluate(s => { const e = document.querySelector(s); e.scrollIntoView({ block: "end" }); $("scroller").scrollTop += 120; }, sel); await sleep(500);
+        const before = await p.evaluate(s => { const c = getComputedStyle(document.querySelector(s).closest(".row")); return { img: c.backgroundImage, col: c.backgroundColor, rad: c.borderTopLeftRadius }; }, sel);
+        const xy = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+        await p.touchscreen.tap(xy[0], xy[1]); await sleep(900);
+        const up = await p.evaluate(s => { const row = document.querySelector(s).closest(".row"), c = getComputedStyle(row), ph = getComputedStyle(row.closest(".phone")); return { lifted: row.classList.contains("typing7"), img: c.backgroundImage, rad: c.borderTopLeftRadius, phone: ph.backgroundImage }; }, sel);
+        ok(up.lifted, `${theme}: setup: the card did not ride up`);
+        ok(before.img === "none" || up.img.startsWith(before.img), `${theme}: the lifted card lost its own fill: ${up.img.slice(0, 120)}`);
+        ok(up.img.includes(`linear-gradient(${before.col}, ${before.col})`), `${theme}: the lifted card is not drawn in its own colour (${before.col})`);
+        ok(up.phone === "none" || up.img.includes(up.phone.split("),")[0]), `${theme}: the lifted card does not carry the background it rests on`);
+        ok(up.rad === before.rad, `${theme}: the lifted card's corners changed (${before.rad} to ${up.rad})`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "text-dialog-field-wraps-long-values",
+    report: "Dec 1 (Max, round 4): API endpoint: the link gets cut off because only 1 line is allowed in the input box, allow more; boxes like these and Submitter name animate correctly with the keyboard as it opens",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const k = "morphe_dearrow_api_url";
+      await p.evaluate(k => { setPicker(false); goToSetting(k); }, k); await sleep(1400);
+      const r = await p.evaluate(async k => {
+        textDialog(k); await new Promise(r => setTimeout(r, 600));
+        const f = $("dText"), cs = getComputedStyle(f), line = parseFloat(cs.fontSize) * 1.2, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        const one = { tag: f.tagName, h: f.clientHeight - pad, sh: f.scrollHeight - pad, line, val: f.value };
+        return { one };
+      }, k);
+      // the keyboard resizes the page while the dialog rides up: it carries on from where it is seen
+      await p.evaluate(() => { dlgTypeLift($("dText")); window.__tops = []; const t0 = performance.now(); const f = () => { window.__tops.push($("dlgBox").getBoundingClientRect().top); if (performance.now() - t0 < 900) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await sleep(120); await p.setViewportSize({ width: 412, height: 560 }); await sleep(900);
+      const tops = await p.evaluate(() => window.__tops);
+      r.jump = Math.max(...tops.slice(1).map((y, i) => Math.abs(y - tops[i])));
+      ok(r.one.tag === "TEXTAREA", `the field is a one-line box: ${JSON.stringify(r.one)}`);
+      ok(r.one.h >= r.one.sh - 1 && r.one.h > r.one.line * 1.5, `the link does not show on more lines: ${JSON.stringify(r.one)}`);
+      ok(r.jump < 45, `the dialog jumped ${r.jump.toFixed(1)} px in one frame when the page was resized (the keyboard opening)`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dearrow-opens-with-about-and-api-endpoint",
+    report: "Dec 1 (Max, round 4): move \"About this screen\" of \"DeArrow\" to the top, along with its API endpoint",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_dearrow_casual_mode"); }); await sleep(1400);
+      const rows = await p.evaluate(() => [...document.querySelectorAll("#list [data-row]")].map(e => e.dataset.row).slice(0, 2));
+      ok(JSON.stringify(rows) === JSON.stringify(["morphe_dearrow_about", "morphe_dearrow_api_url"]), `DeArrow starts with ${rows.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "sponsorblock-opens-with-about-card",
+    report: "Dec 1 (Max, round 5): \"About this screen\" in SponsorBlock: convert to a non-pill card and move it to the very top, like DeArrow",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); quickSection("sponsorblock"); }); await sleep(1400);
+      const r = await p.evaluate(() => { const e = document.querySelector("#list [data-row]"); return { k: e && e.dataset.row, note: !!e && e.classList.contains("note") }; });
+      ok(r.k === "morphe_sb_about_api", `SponsorBlock starts with ${r.k}`);
+      ok(r.note, "About this screen is not drawn as an information card");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "spoofing-side-effects-has-text",
+    report: "Dec 1 (Max, round 5): \"Spoofing side effects\" information text is empty",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_spoof_video_streams_about"); }); await sleep(1400);
+      const t = await p.evaluate(() => (document.querySelector('[data-row="morphe_spoof_video_streams_about"] .sum') || {}).textContent || "");
+      ok(/•/.test(t) && t.length > 30, `the side effects text is "${t.slice(0, 60)}"`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "miscellaneous-headings-do-not-repeat-the-screen",
+    report: "Dec 1 (Max, round 5): Miscellaneous repeats its own name (\"Miscellaneous › PoToken provider\"); we are already in that screen",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_external_potoken_provider_about"); }); await sleep(1400);
+      const heads = await p.evaluate(() => [...document.querySelectorAll("#list .gtitle")].map(e => e.textContent.trim()));
+      ok(heads.length > 1, `setup: Miscellaneous has headings: ${heads.join(" | ")}`);
+      ok(!heads.some(h => /^Miscellaneous\b/.test(h)), `a heading repeats the screen's name: ${heads.join(" | ")}`);
+      // round 6: settings Morphe places on no screen have no "Unplaced" heading
+      ok(!heads.some(h => /^Unplaced\b/.test(h)), `an "Unplaced" heading is shown: ${heads.join(" | ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "pothelper-download-is-a-link",
+    report: "Dec 1 (Max, round 5): \"PotHelper\" info card has a \"tap here to download pothelper\" link that is not a link",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); goToSetting("morphe_external_potoken_provider_about"); }); await sleep(1400);
+      const hrefs = await p.evaluate(() => [...document.querySelectorAll('[data-row="morphe_external_potoken_provider_about"] a[href]')].map(a => a.href));
+      ok(hrefs.some(h => /github\.com\/MorpheApp\/PotHelper/.test(h)), `the card links to ${JSON.stringify(hrefs)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "story-finger-waits-for-the-new-part-flash",
+    report: "Dec 1 (Max, round 5): \"Download post images\" animation flashes the UI icon and the finger icon, making it seem like it's a double tap",
+    async run() {
+      const { p, ctx, errors } = await open();
+      // when the new button flashes and when the hand taps it: the two must be well apart (or no flash), or they read as two taps
+      await p.evaluate(() => {
+        window.__ev = []; const t0 = performance.now(), anim = Element.prototype.animate;
+        Element.prototype.animate = function (...a) { if (this.classList && this.classList.contains("pd7")) window.__ev.push(["flash", performance.now() - t0]); return anim.apply(this, a); };
+        new MutationObserver(ms => ms.forEach(m => { if (m.target.id === "scFinger" && m.target.classList.contains("tap") && !/\btap\b/.test(m.oldValue || "") && document.querySelector("#canvas .pd7")) window.__ev.push(["tap", performance.now() - t0]); }))
+          .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+      });
+      await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await sleep(1200);
+      await p.evaluate(() => { window.__ev.length = 0; select("morphe_post_image_download", "list"); });
+      await sleep(3000);
+      const ev = await p.evaluate(() => window.__ev);
+      const taps = ev.filter(e => e[0] === "tap").map(e => e[1]), flashes = ev.filter(e => e[0] === "flash").map(e => e[1]);
+      ok(taps.length, `setup: the hand never tapped the download button: ${JSON.stringify(ev)}`);
+      const gap = flashes.length ? Math.min(...taps.flatMap(t => flashes.map(f => Math.abs(t - f)))) : Infinity; // (no flash under the hand at all is fine)
+      ok(gap > 600, `the button flashed ${gap.toFixed(0)} ms from the tap: ${JSON.stringify(ev.map(e => [e[0], Math.round(e[1])]))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "story-finger-sizes-follow-finger-scale",
+    report: "Dec 1 (Max, round 5): \"Widen playlist drag handles\" and \"Search within channel\": reduce the finger icon by 20%",
+    async run() {
+      const { p, ctx, errors } = await open();
+      // the hand's size against the size every story's hand has on a phone that size (min(40, 30% of its short side))
+      const size = async (sec, k) => { await p.evaluate(sec => { setPicker(false); quickSection(sec); }, sec); await sleep(1200); await p.evaluate(k => select(k, "list"), k); await sleep(900);
+        return p.evaluate(() => { const d = document.querySelector("#canvas .dev"); if (!d) return 0; const w = parseFloat(d.style.width), h = parseFloat(d.style.height); return parseFloat(getComputedStyle(d).getPropertyValue("--fz7")) / Math.min(40, Math.min(w, h) * .3); }); };
+      for (const [sec, k] of [["feed", "morphe_playlist_wide_drag_handles"], ["channel", "morphe_channel_search"]]) {
+        const s = await size(sec, k);
+        ok(Math.abs(s - .8) < .03, `${k}: the hand is ${(s * 100).toFixed(0)}% of the usual size`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "shown-again-part-flashes-itself-not-its-neighbour",
+    report: "Dec 1 (Max, round 5): \"Explore button\": when changing items, the previously selected one flashes green instead of the new one",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("explore"); }); await sleep(1200);
+      await p.evaluate(() => { window.__fl = []; new MutationObserver(ms => ms.forEach(m => { const e = m.target; if (!e.classList.contains("flash") || /\bflash\b/.test(m.oldValue || "") || !e.dataset.k) return; const q = e.getBoundingClientRect(); window.__fl.push({ k: e.dataset.k, h: q.height, w: q.width }); })).observe($("stage"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+        // the glow itself: a full-width item against the frame edge glows on the ring layer, and it must glow there
+        window.__rg = []; new MutationObserver(ms => ms.forEach(m => { const e = m.target; if (!e.classList.contains("flash") || /\bflash\b/.test(m.oldValue || "")) return; const q = e.getBoundingClientRect(); window.__rg.push({ t: q.top, b: q.bottom }); })).observe($("ringLayer"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true }); });
+      const tap = async k => { const t = await p.$(`[data-row="${k}"] .lt7, [data-row="${k}"] .sw`); await t.scrollIntoViewIfNeeded(); await t.click(); await sleep(1300); };
+      const k = "morphe_hide_music_menu";
+      await tap(k); const hiding = await p.evaluate(() => window.__fl.splice(0));
+      await p.evaluate(() => window.__rg.splice(0));
+      await tap(k); const showing = await p.evaluate(() => window.__fl.splice(0)), glows = await p.evaluate(() => window.__rg.splice(0));
+      const at = await p.evaluate(k => { const q = document.querySelector(`#stage [data-k="${k}"]`).getBoundingClientRect(); return { t: q.top, b: q.bottom }; }, k);
+      ok(glows.some(g => g.t < at.b && g.b > at.t), `the item brought back lit up no glow of its own: item ${JSON.stringify(at)}, glows ${JSON.stringify(glows)}`);
+      ok(!glows.some(g => g.b <= at.t || g.t >= at.b), `a glow lit up away from the item brought back: item ${JSON.stringify(at)}, glows ${JSON.stringify(glows)}`);
+      ok(!hiding.some(f => f.h < 2 || f.w < 2), `a folded part flashed when it was hidden: ${JSON.stringify(hiding)}`);
+      ok(showing.some(f => f.k === k && f.h >= 2), `the part shown again did not flash: ${JSON.stringify(showing)}`);
+      ok(!showing.some(f => f.h < 2 || f.w < 2), `a folded part flashed: ${JSON.stringify(showing)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "ring-follows-a-part-while-it-unfolds",
+    report: "Dec 1 (Max, rounds 5 to 7): \"Search button\" hidden and selected: the red outline snaps to the shape at the end of the pop-in (also Settings button); Watch later button works well, copy its behaviour",
+    async run() {
+      for (const k of ["morphe_show_search_button", "morphe_show_settings_button"]) {
+        const { p, ctx, errors } = await open();
+        await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
+        await p.evaluate(k => document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }), k); await sleep(400);
+        // picked while hidden: the button pops in as a ghost; its ring keeps one shape through the motion
+        await p.evaluate(k => {
+          window.__w = []; const t0 = performance.now();
+          const f = () => { const e = document.querySelector(`#stage [data-k="${k}"]`), ring = $("ringLayer").firstElementChild; if (e && ring) window.__w.push([Math.round(performance.now() - t0), e.getBoundingClientRect().width, ring.getBoundingClientRect().width, e.classList.contains("fit")]); if (performance.now() - t0 < 900) requestAnimationFrame(f); };
+          requestAnimationFrame(f);
+          select(k, "list");
+        }, k);
+        await sleep(1100);
+        const w = await p.evaluate(() => window.__w.filter(x => x[1] > 2 && x[2] > 2));
+        ok(w.length > 10, `setup: no frames for ${k}: ${JSON.stringify(w)}`);
+        // the ring never jumps more than the button moves: at the end it snapped from the button's box to its fitted shape
+        const jumps = w.slice(1).map((x, i) => [x[0], Math.abs(x[2] - w[i][2]) - Math.abs(x[1] - w[i][1])]).filter(j => j[1] > 6);
+        ok(!jumps.length, `${k}: the ring jumped while the button popped in (ms, px): ${JSON.stringify(jumps)}; frames ${JSON.stringify(w)}`);
+        // round 7 (Max: "Watch later button works well, copy the behaviour"): the outline stays on the button's box
+        // the whole way, as Watch later button's does, never hugging the icon and label
+        ok(!w.some(x => x[3]), `${k}: the outline hugged the button's content on some frames: ${JSON.stringify(w.filter(x => x[3]).map(x => x[0]))}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "navigation-cards-do-not-repeat-their-parent-title",
+    report: "Dec 1 (Max, round 5): \"Notifications button\" has a small \"navigation bar\" line over its title, needed? If not, omit it; same for Settings button and others",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1400);
+      const over = await p.evaluate(() => Object.fromEntries(["morphe_hide_notifications_button", "morphe_show_settings_button", "morphe_hide_toolbar_notification_button"].map(k => [k, (document.querySelector(`[data-row="${k}"] .over`) || {}).textContent || ""])));
+      ok(!over.morphe_hide_notifications_button && !over.morphe_show_settings_button, `"Navigation bar" is repeated under the Navigation bar card: ${JSON.stringify(over)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "swapped-create-button-stays-centred-and-both-buttons-flash",
+    report: "Dec 1 (Max, round 5): \"Swap Create button with Notifications button\": Create is not centred in the nav bar; the setting should also flash the top item it changes",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_swap_create_with_notifications_button";
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
+      await p.evaluate(k => { document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }); select(k, "list"); }, k); await sleep(600);
+      await p.evaluate(() => { window.__fl = []; new MutationObserver(ms => ms.forEach(m => { const e = m.target; if (e.classList.contains("flash") && !/\bflash\b/.test(m.oldValue || "") && e.dataset.k) window.__fl.push(e.dataset.k); })).observe($("stage"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true }); });
+      const sw = async () => { const t = await p.$(`[data-row="${k}"] .lt7, [data-row="${k}"] .sw`); await t.click(); await sleep(1300); };
+      await sw(); // Off: the Create circle in the middle of the bar
+      const c = await p.evaluate(() => { const e = document.querySelector('#stage [data-k="morphe_hide_create_button"]'), b = e.parentElement.getBoundingClientRect(), r = e.firstElementChild.getBoundingClientRect(); return { circle: r.left + r.width / 2, bar: b.left + b.width / 2 }; });
+      const fl = await p.evaluate(() => window.__fl.splice(0));
+      ok(Math.abs(c.circle - c.bar) < 2, `the Create button is ${(c.circle - c.bar).toFixed(1)}px off the middle of the navigation bar`);
+      ok(fl.includes("morphe_hide_create_button") && fl.includes("morphe_hide_toolbar_notification_button"), `a swap flashed ${JSON.stringify(fl)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "buttons-order-has-drag-handles",
+    report: "Dec 1 (Max, round 5): \"Navigation buttons order\" and \"Toolbar buttons order\" descriptions mention dragging buttons, but there are none",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
+      const k = "morphe_navigation_buttons_order";
+      const b = await p.$(`[data-ordbtn="${k}"]`); ok(!!b, "the card has no button for the order");
+      await b.scrollIntoViewIfNeeded(); await b.click(); await sleep(700);
+      const h = await p.$$("#ordList .ordh"); ok(h.length >= 5, `the dialog has ${h.length} drag handles`);
+      const bb = await h[0].boundingBox(); await p.mouse.move(bb.x + 24, bb.y + 24); await p.mouse.down();
+      for (let i = 1; i <= 8; i++) { await p.mouse.move(bb.x + 24, bb.y + 24 + i * 9); await sleep(16); }
+      await p.mouse.up(); await sleep(300);
+      const ids = await p.evaluate(() => [...document.querySelectorAll("#ordList .ordrow")].map(r => r.dataset.id));
+      ok(ids[1] === "FEwhat_to_watch", `dragging Home down one row gave ${ids.join(",")}`);
+      await p.click("#odOk"); await sleep(900);
+      const bar = await p.evaluate(() => [...document.querySelectorAll("#stage .navbar > .ntab")].filter(e => e.offsetWidth).map(e => e.dataset.k || "you"));
+      ok(bar[0] === "morphe_hide_shorts_button" && bar[1] === "morphe_hide_home_button", `the navigation bar is drawn as ${bar.join(",")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "post-image-pills-sit-under-the-post",
+    report: "Dec 1 (Max, round 6): \"Download post images\": lower the black pills to the bottom, the black part of the preview",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await sleep(1200);
+      await p.evaluate(() => select("morphe_post_image_download", "list")); await sleep(2600);
+      // each phone's pill is under the post's buttons (the lowest icons), not over them
+      const devs = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => {
+        const t = d.querySelector(".t7"), icons = [...d.querySelectorAll("svg")].filter(s => !s.closest(".t7, #scFinger")).map(s => s.getBoundingClientRect().bottom);
+        return { pill: t && t.getBoundingClientRect().top, row: Math.max(...icons), text: t && t.textContent };
+      }));
+      ok(devs.length === 2 && devs.every(d => d.pill), `setup: two phones with a pill: ${JSON.stringify(devs)}`);
+      ok(devs.every(d => d.pill >= d.row + 2), `a pill sits over the post: ${JSON.stringify(devs)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "flying-frame-lands-with-the-thumbnail-corners",
+    report: "Dec 1 (Max, rounds 6 and 7): \"Extract video frame from\": at the end there's a stutter as the shape adjusts; the colour inside the square still shifts in the last frames",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("dearrow"); }); await sleep(1200);
+      // the copy's drawn corners on its last frame against the thumbnail's: they must match, or the shape snaps
+      await p.evaluate(() => {
+        window.__c = []; const t0 = performance.now();
+        const f = () => { document.querySelectorAll("#canvas .dev").forEach((d, n) => { const fl = [...d.children].find(c => c.style && c.style.transformOrigin === "0px 0px"), th = d.querySelector(".th8"); if (fl && th) { const cs = getComputedStyle(fl), m = new DOMMatrix(cs.transform), [rx, ry = rx] = cs.borderTopLeftRadius.split(" ").map(parseFloat); window.__c[n] = [rx * m.a, ry * m.d, parseFloat(getComputedStyle(th).borderTopLeftRadius), fl.offsetWidth - th.offsetWidth, fl.offsetHeight - th.offsetHeight]; } }); if (performance.now() - t0 < 2600) requestAnimationFrame(f); };
+        requestAnimationFrame(f); select("morphe_dearrow_thumbnail_stills_time", "list");
+      });
+      await sleep(2800);
+      const c = (await p.evaluate(() => window.__c)).filter(Boolean);
+      ok(c.length, "setup: no flying copy seen");
+      ok(c.every(([x, y, r]) => Math.abs(x - r) < 1 && Math.abs(y - r) < 1), `the copy's corners (x, y) end unlike the thumbnail's (r): ${JSON.stringify(c.map(a => a.map(v => +v.toFixed(1))))}`);
+      // round 7: the copy draws its picture at the thumbnail's own size, so the picture doesn't shift when the thumbnail takes over
+      ok(c.every(a => Math.abs(a[3]) < 1 && Math.abs(a[4]) < 1), `the copy is drawn at another size than the thumbnail (w, h px off): ${JSON.stringify(c.map(a => a.slice(3)))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "channel-search-hand-sits-low-and-little-fade",
+    report: "Dec 1 (Max, round 6): \"Search within channel\": finger icon lower, less fade on the bottom",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("channel"); }); await sleep(1200);
+      await p.evaluate(() => { window.__t = []; new MutationObserver(ms => ms.forEach(m => { const f = m.target; if (f.id === "scFinger" && f.classList.contains("tap") && !/\btap\b/.test(m.oldValue || "")) { const d = f.closest(".dev"), hit = d.querySelector(".chb7") || d.querySelector(".ysb7"), a = f.getBoundingClientRect(), b = hit.getBoundingClientRect(); window.__t.push({ y: (a.top - b.top) / b.height, cut: +d.dataset.cut || 44 }); } })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true }); select("morphe_channel_search", "list"); });
+      await sleep(1800);
+      const t = await p.evaluate(() => window.__t);
+      ok(t.length, "setup: the hand never tapped");
+      // the hand's point on the button's lower edge (it was on its middle, the hand over the button)
+      ok(t.every(x => x.y >= .8), `the hand points too high on the button (share of its height): ${JSON.stringify(t)}`);
+      ok(t.every(x => x.cut <= 20), `the phone's bottom is cut and faded by ${JSON.stringify(t.map(x => x.cut))} px`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "toolbar-cards-sit-outside-the-navigation-bar-group",
+    report: "Dec 1 (Max, round 6): \"Notifications button\" in Navigation says \"Toolbar\" (the top bar's card sat inside the Navigation bar group)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1400);
+      const rows = await p.evaluate(() => [...document.querySelectorAll("#list [data-row]")].map(r => ({ k: r.dataset.row, inNav: !!r.closest('.kids[data-kids-of="morphe_hide_navigation_bar"]') })));
+      const at = k => rows.findIndex(r => r.k === k);
+      for (const k of ["morphe_hide_toolbar_notification_button", "morphe_hide_toolbar_create_button"]) {
+        ok(at(k) >= 0, `setup: no card ${k}`);
+        ok(!rows[at(k)].inNav, `${k} sits inside the Navigation bar group`);
+      }
+      ok(Math.abs(at("morphe_hide_toolbar_notification_button") - at("morphe_hide_toolbar_create_button")) === 1, `the top bar's Notifications and Create cards are apart: ${rows.map(r => r.k.replace("morphe_", "")).join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "buttons-order-pill-fits-its-buttons",
+    report: "Dec 1 (Max, round 6): \"Navigation buttons order\": make the pill not as long, the empty space makes it look awkward",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1400);
+      const g = await p.evaluate(() => [...document.querySelectorAll("[data-ordbtn]")].map(b => { const ic = b.querySelector(".ordic").getBoundingClientRect(), h = b.querySelector(":scope > svg").getBoundingClientRect(); return { k: b.dataset.ordbtn, space: Math.round(h.left - ic.right) }; }));
+      ok(g.length >= 1, "setup: no order card");
+      // the handle comes right after the buttons, not at the far end of a full-width pill
+      ok(g.every(x => x.space <= 20), `empty space inside the pill (px): ${JSON.stringify(g)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "post-buttons-fit-inside-the-post",
+    report: "Dec 1 (Max, round 7): \"Download post images\": the preview's items are not centred (Share ran past the phone's edge)",
+    async run() {
+      const { p, ctx, errors } = await open();
+      await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await sleep(1200);
+      await p.evaluate(() => select("morphe_post_image_download", "list")); await sleep(2400);
+      // every button of the post's row sits within the post's width (the image above sets it)
+      const g = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => {
+        const img = [...d.querySelectorAll(".pg7 div")].find(e => e.style.height === "38px").getBoundingClientRect();
+        const row = [...d.querySelectorAll(".pg7 span")].filter(s => s.style.borderRadius === "5px").map(s => s.getBoundingClientRect());
+        return { l: Math.round(Math.min(...row.map(r => r.left)) - img.left), r: Math.round(img.right - Math.max(...row.map(r => r.right))), n: row.length };
+      }));
+      ok(g.length === 2 && g[1].n === 5, `setup: ${JSON.stringify(g)}`);
+      ok(g.every(x => x.l >= -1 && x.r >= -1 && Math.abs(x.l - x.r) <= 2), `the row is not lined up with the post (px left, right): ${JSON.stringify(g)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "menu-disable-button-asks-and-turns-the-editor-off",
+    report: "Dec 1 (Max, round 7): \"Disable redesign\" button on 0.1.23 is not working, I press and nothing happens",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { window.__off = 0; window.MorpheApp = Object.assign(window.MorpheApp || {}, { disableEditor() { window.__off++; } }); setPicker(true); }); await sleep(900);
+      await p.click("#barOff"); await sleep(500);
+      const asked = await p.evaluate(() => !!document.querySelector("#dlgBox [data-dlg-ok]") && /Disable/.test($("dlgBox").textContent));
+      ok(asked, "pressing Disable opened no dialog");
+      if (asked) { await p.click("#dlgBox [data-dlg-ok]"); await sleep(400); }
+      ok(await p.evaluate(() => window.__off === 1), "confirming did not turn the editor off");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "reset-buttons-do-nothing-when-nothing-to-reset",
+    report: "Dec 1 (Max, round 7): when any reset button is pressed with nothing to reset (already default), no popup and the button does nothing; Navigation buttons order and Toolbar buttons order Reset red as in other menus",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
+      // the top bar's Reset with every setting at its default: no popup, no message
+      const top = await p.evaluate(async () => { $("btnReset").disabled = false; $("btnReset").click(); await new Promise(r => setTimeout(r, 400)); return { dlg: $("dlg").classList.contains("open"), snack: ($("snack")?.classList.contains("show") || false) }; });
+      ok(!top.dlg && !top.snack, `Reset with nothing to reset still answered: ${JSON.stringify(top)}`);
+      // the order dialog: Reset greyed out (and red) at Morphe's order, live once a button is moved
+      const ord = await p.evaluate(async () => { orderDialog("morphe_navigation_buttons_order"); await new Promise(r => setTimeout(r, 500)); const b = $("odReset"), red = getComputedStyle(b).color;
+        const l = $("ordList"); l.insertBefore(l.children[1], l.children[0]); l.dispatchEvent(new Event("ordmoved")); const after = b.disabled; closeDialog(); return { dis: b.disabled, before: true, red, neg: b.classList.contains("neg"), after }; });
+      ok(ord.neg && /^rgb\((1[5-9]\d|2\d\d),/.test(ord.red), `the order dialog's Reset is not red: ${JSON.stringify(ord)}`);
+      ok(!ord.after, `Reset stayed greyed out after a button was moved: ${JSON.stringify(ord)}`);
+      const ord0 = await p.evaluate(async () => { orderDialog("morphe_toolbar_buttons_order"); await new Promise(r => setTimeout(r, 500)); const d = $("odReset").disabled; closeDialog(); return d; });
+      ok(ord0, "the order dialog's Reset can be pressed with the buttons in Morphe's order");
+      // a text dialog's Default: greyed out while the field holds the default
+      const k = "morphe_aislist_submit_username";
+      const txt = await p.evaluate(async k => { setPref(k, defaults[k]); textDialog(k); await new Promise(r => setTimeout(r, 400)); const b = $("dtDef"); if (!b) return null; const d0 = b.disabled; const f = $("dText"); f.value += "x"; f.dispatchEvent(new Event("input")); const d1 = b.disabled; closeDialog(); return { d0, d1 }; }, k);
+      ok(txt && txt.d0 && !txt.d1, `the text dialog's Default does not follow the field: ${JSON.stringify(txt)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {
@@ -4026,10 +5179,15 @@ const CHECKS = [
   BASE = `http://localhost:${srv.address().port}/`;
   browser = await chromium.launch();
   let fails = 0;
-  for (const c of CHECKS.filter((c, i) => (!ONLY || c.name.includes(ONLY)) && i % SHARDS === SHARD - 1)) {
+  for (const c of CHECKS.filter((c, i) => (!ONLY || ONLY.split(",").some(o => c.name.includes(o))) && i % SHARDS === SHARD - 1)) {
     const t0 = Date.now();
-    try { await c.run(); console.log(`ok   ${c.name} (${Date.now() - t0} ms)`); }
+    // a check that hangs fails by name after two minutes (or its own limit), and the run goes on (on GitHub a hang
+    // cancelled the whole job)
+    const ms = c.limit || 120000;
+    let lim; const limit = new Promise((_, no) => { lim = setTimeout(() => no(new Error(`still running after ${ms / 1000} s (hung)`)), ms); });
+    try { await Promise.race([c.run(), limit]); console.log(`ok   ${c.name} (${Date.now() - t0} ms)`); }
     catch (e) { fails++; console.log(`FAIL ${c.name}: ${e.message}\n     guards: ${c.report}`); }
+    finally { clearTimeout(lim); }
   }
   await browser.close(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(dir + ".av", { recursive: true, force: true });
   console.log(fails ? `${fails} check(s) failed` : "all checks passed");

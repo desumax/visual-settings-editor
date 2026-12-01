@@ -335,7 +335,7 @@ def("playback", "behaviour", "remember_playback_speed_last_selected_toast rememb
 const COVER_EASE = "cubic-bezier(.2,0,0,1)";
 function cover7(content, z) {
   const el = document.createElement("div"); el.className = "sm7 dyn";
-  if (typeof content === "string") el.innerHTML = content.replace(/background:#0f0f0f/g, "background:var(--app-bg,#0f0f0f)"); else el.appendChild(content);
+  if (typeof content === "string") el.innerHTML = content.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"); else el.appendChild(content);
   // scenery only: not a setting target, no message or finger of the story it was copied in
   el.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
   el.querySelectorAll("[data-k], [data-also]").forEach(e => { e.removeAttribute("data-k"); e.removeAttribute("data-also"); e.classList.remove("sel", "selx", "flash", "pressing"); });

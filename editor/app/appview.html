@@ -25,6 +25,8 @@ a.web:hover, button:hover { background: var(--btn-h); }
 .toast { position: absolute; left: 50%; bottom: 24px; transform: translate(-50%, 12px); max-width: 86%; background: #f1f1f1; color: #0f0f0f; font-size: 13px; padding: 10px 14px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: center; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 .bar a.web { display: none; }
+.bar label.yt { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.bar select { border: 0; border-radius: 999px; background: var(--btn); color: var(--ink); font: inherit; padding: 7px 10px; }
 /* On a phone (or any small window) a drawn phone inside the real one left the editor at 70% of its size,
    and nothing usable sideways. There the editor fills the screen, as it does in the app, and only a
    slim bar stays for Back, reopening and the way to the web preview. */
@@ -47,6 +49,7 @@ a.web:hover, button:hover { background: var(--btn-h); }
 <div class="bar">
   <button id="back" title="The phone's Back gesture">Back</button>
   <button id="again">Open the editor again</button>
+  <label class="yt" title="Whether YouTube is light or dark: the app tells the editor; here Device follows this computer, as YouTube's own Use device theme does">YouTube <select id="ytTheme"><option value="device">Device</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
   <a class="web" href="index.html">Web preview</a>
 </div>
 <script>
@@ -58,6 +61,12 @@ const small = matchMedia("(max-width: 520px), (max-height: 620px)"); // the edit
 function fit() { const k = small.matches ? 1 : Math.min(1, (innerHeight - 150) / 912, (innerWidth - 32) / 428); phone.style.transform = k < 1 ? `scale(${k})` : ""; phone.style.marginBottom = k < 1 ? `${-912 * (1 - k)}px` : ""; }
 addEventListener("resize", fit); fit();
 document.getElementById("again").onclick = () => { frame.src = "app/index.html"; };
+// YouTube light or dark, shared with the web preview's own "YouTube theme" choice (layout.js ytDark); the page
+// follows it at once (a storage event reaches the frame)
+{ const K = "morphe-visual-editor-v1-yttheme", sel = document.getElementById("ytTheme");
+  try { const v = localStorage.getItem(K); sel.value = v === "dark" || v === "light" ? v : "device"; } catch (e) { /* storage unavailable */ }
+  sel.onchange = () => { try { if (sel.value === "device") localStorage.removeItem(K); else localStorage.setItem(K, sel.value); } catch (e) { /* storage unavailable */ }
+    const w = frame.contentWindow; try { w && w.setYtTheme && w.setYtTheme(sel.value); } catch (e) { /* not loaded */ } }; }
 // Back does what the phone's Back does: the page handles it, or the editor is left
 document.getElementById("back").onclick = () => {
   const w = frame.contentWindow;

@@ -502,7 +502,7 @@ function renderStage() {
   const flyFrom = same && section === "flyout" ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
   // greying is a mark pass (see paint): set after a style read, .fixed7 played its opacity transition and
   // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style, Max, Nov 23
-  paint(st, scene().replace(/background:#0f0f0f/g, "background:var(--app-bg,#0f0f0f)"), markFixed, fillFingers);
+  paint(st, scene().replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers);
   const root = st.firstElementChild; if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
   if (section === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
   st.querySelectorAll(".inner-scroll").forEach((e, i) => { if (scrollers[i]) e.scrollTop = scrollers[i]; });

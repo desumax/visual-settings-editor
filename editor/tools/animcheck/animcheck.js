@@ -46,7 +46,7 @@ function serve(dir) {
 const FLAGS = ["--enable-begin-frame-control", "--run-all-compositor-stages-before-draw", "--disable-threaded-animation", "--disable-threaded-scrolling", "--disable-checker-imaging", "--disable-new-content-rendering-timeout", "--disable-image-animation-resync"];
 const hr = () => Number(process.hrtime.bigint() / 1000000n), sleep = ms => new Promise(r => setTimeout(r, ms));
 async function openPage(browser, url) {
-  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true });
+  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true, colorScheme: "dark" }); // YouTube dark, as the checks were written (Dec 1: the editor follows YouTube light or dark)
   const errors = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await routeFonts(page);
   await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); ["tabs", "clean", "grouped"].forEach(x => localStorage.setItem("morphe-visual-editor-v1-tut-" + x, "1")); } catch (e) { /* no storage */ } });

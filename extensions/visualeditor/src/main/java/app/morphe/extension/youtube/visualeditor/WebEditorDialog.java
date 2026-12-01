@@ -56,6 +56,8 @@ import app.morphe.extension.shared.settings.Setting;
  * bridge, window.MorpheApp:
  *   state()        the live values of every Morphe setting, the YouTube version, and per setting
  *                  its live type, default, availability, title, summaries and list entries (meta)
+ *                  and whether YouTube is dark (ytDark) and the phone's accent colour (accent)
+ *   backdrop(hex)  the page's background colour, for the window behind it
  *   available()    the current availability of every setting (also pushed after each set)
  *   set(key, json) save one value through the Setting API (with Morphe's own confirmations)
  *   close()        leave the editor (and Morphe settings while the new design is on)
@@ -99,15 +101,24 @@ final class WebEditorDialog extends Dialog {
     private final FrameLayout root;
     /** Morphe's own simple dialogs (a row's "reset?", a text to enter), shown by the page in its design. */
     private final NativeDialogMirror mirror;
+    /**
+     * YouTube is dark right now (its own Appearance setting, or the phone's when YouTube follows it).
+     * Every design of the page follows it (Max, Dec 1), so the page is told (state().ytDark).
+     */
+    private final boolean ytDark;
+    /** The page's background colour, which the window behind it takes (the page sends it, MorpheApp.backdrop). */
+    private volatile int backdrop;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     WebEditorDialog(Activity activity) {
         super(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         this.activity = activity;
+        ytDark = isYouTubeDark(activity);
+        backdrop = ytDark ? 0xFF0F0F0F : 0xFFFFFFFF;
         requestWindowFeature(Window.FEATURE_NO_TITLE);
 
         root = new FrameLayout(activity);
-        root.setBackgroundColor(0xFF0F0F0F);
+        root.setBackgroundColor(backdrop);
         // Until the page has drawn, the editor shows nothing at all: YouTube's settings stay on
         // screen (no black gap), then the editor comes in as one motion (reveal).
         root.setAlpha(0f);
@@ -133,7 +144,7 @@ final class WebEditorDialog extends Dialog {
         // The page then also records every frame (window.__trace, app-pre.js) and logs it (trace below).
         if (isEmulator() || debugRun()) WebView.setWebContentsDebuggingEnabled(true);
         web = new WebView(activity);
-        web.setBackgroundColor(0xFF0F0F0F);
+        web.setBackgroundColor(backdrop);
         // The page comes in once it has drawn its first screen (MorpheApp.ready), so the WebView's
         // loading frames never show (the whole root is invisible until then).
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -211,9 +222,10 @@ final class WebEditorDialog extends Dialog {
             if (Build.VERSION.SDK_INT >= 30) {
                 w.setDecorFitsSystemWindows(false);
                 if (w.getInsetsController() != null) {
-                    w.getInsetsController().setSystemBarsAppearance(0,
-                            android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                    | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                    // dark icons on a light YouTube, light icons on a dark one
+                    int lightBars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    w.getInsetsController().setSystemBarsAppearance(ytDark ? 0 : lightBars, lightBars);
                 }
             }
         }
@@ -278,9 +290,9 @@ final class WebEditorDialog extends Dialog {
             if (destroyed) return;
             Window w = getWindow();
             if (w != null) {
-                w.setBackgroundDrawable(new ColorDrawable(0xFF0F0F0F));
-                w.setStatusBarColor(0xFF0F0F0F);
-                w.setNavigationBarColor(0xFF0F0F0F);
+                w.setBackgroundDrawable(new ColorDrawable(backdrop));
+                w.setStatusBarColor(backdrop);
+                w.setNavigationBarColor(backdrop);
             }
             hideList();
         }, ENTER_MS + 30);
@@ -364,6 +376,9 @@ final class WebEditorDialog extends Dialog {
                 out.put("version", appVersion(activity));
                 out.put("meta", new JSONObject(meta));
                 out.put("confirmTitle", confirmTitle());
+                out.put("ytDark", ytDark);
+                String accent = systemAccent(activity);
+                if (accent != null) out.put("accent", accent);
                 return out.toString();
             } catch (Exception ex) {
                 Logger.printException(() -> "Visual editor: state failed", ex);
@@ -386,6 +401,29 @@ final class WebEditorDialog extends Dialog {
                     pushAvailability();
                 });
             });
+        }
+
+        /** The page's background colour (#rrggbb): the window behind the page takes it, so coming in and leaving show no other colour. */
+        @JavascriptInterface
+        public void backdrop(String hex) {
+            try {
+                int c = 0xFF000000 | (Integer.parseInt(hex.replace("#", "").substring(0, 6), 16) & 0xFFFFFF);
+                if (c == backdrop) return;
+                backdrop = c;
+                Utils.runOnMainThread(() -> {
+                    if (destroyed) return;
+                    root.setBackgroundColor(c);
+                    web.setBackgroundColor(c);
+                    Window w = getWindow();
+                    if (revealed && w != null) {
+                        w.setBackgroundDrawable(new ColorDrawable(c));
+                        w.setStatusBarColor(c);
+                        w.setNavigationBarColor(c);
+                    }
+                });
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "Visual editor: bad backdrop " + hex);
+            }
         }
 
         @JavascriptInterface
@@ -829,7 +867,7 @@ final class WebEditorDialog extends Dialog {
             View content = activity.findViewById(android.R.id.content);
             if (content != null) content.setVisibility(View.INVISIBLE);
             Window aw = activity.getWindow();
-            if (aw != null) aw.getDecorView().setBackgroundColor(0xFF0F0F0F);
+            if (aw != null) aw.getDecorView().setBackgroundColor(backdrop);
         } catch (Throwable ex) {
             Logger.printDebug(() -> "Visual editor: could not darken the settings screen");
         }
@@ -868,6 +906,36 @@ final class WebEditorDialog extends Dialog {
             return "1".equals(v);
         } catch (Throwable ex) {
             return false;
+        }
+    }
+
+    /**
+     * Whether YouTube shows its dark theme. Morphe's own answer first (Utils.isDarkModeEnabled, which
+     * follows YouTube's Appearance setting), read by reflection so a Morphe without it still works;
+     * otherwise the settings screen's own configuration, which YouTube's night mode sets.
+     */
+    private static boolean isYouTubeDark(Activity activity) {
+        try {
+            Object v = Utils.class.getMethod("isDarkModeEnabled").invoke(null);
+            if (v instanceof Boolean b) return b;
+        } catch (Throwable ignored) {
+        }
+        try {
+            int night = activity.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            return night != android.content.res.Configuration.UI_MODE_NIGHT_NO;
+        } catch (Throwable ex) {
+            return true;
+        }
+    }
+
+    /** The phone's Material You accent (system_accent1_500) as #rrggbb, or null before Android 12. */
+    @Nullable
+    private static String systemAccent(Context c) {
+        if (Build.VERSION.SDK_INT < 31) return null;
+        try {
+            return String.format("#%06x", c.getColor(android.R.color.system_accent1_500) & 0xFFFFFF);
+        } catch (Throwable ex) {
+            return null;
         }
     }
 

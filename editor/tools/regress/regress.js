@@ -43,7 +43,8 @@ function serve(dir) {
 let BASE = "", browser = null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function open(page = "index.html", opts = {}) {
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch });
+  // YouTube dark unless a check asks for light (Dec 1: the editor follows YouTube light or dark; "Device" follows the colour scheme)
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch, colorScheme: opts.light ? "light" : "dark" });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message));
   await routeFonts(p);
   await p.addInitScript(() => { try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ } });
@@ -1774,7 +1775,7 @@ const CHECKS = [
     name: "entering-is-leaving-reversed",
     report: "Nov 26: leaving the redesign is smooth, make it 15% faster; entering was clunky with a hitch: make it the same animation in reverse, equally smooth",
     async run() {
-      const ctx = await browser.newContext({ viewport: { width: 412, height: 896 }, hasTouch: true, isMobile: true });
+      const ctx = await browser.newContext({ viewport: { width: 412, height: 896 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
       const p = await ctx.newPage();
       await routeFonts(p);
       await p.addInitScript(() => {
@@ -2307,12 +2308,58 @@ const CHECKS = [
         await p.evaluate(() => { uiPick("m3"); setPicker(false); quickSection("miniplayer"); }); await sleep(1200);
         const c = await p.evaluate(() => { const g = (sel, pr) => { const e = document.querySelector(sel); return e ? getComputedStyle(e)[pr] : "none"; };
           return { bar: g(".appbar", "backgroundColor"), card: g("#list .group > .row", "backgroundColor"), edge: g("#list .group > .row", "boxShadow"), title: g("#list .row .ttl", "color"), sum: g("#list .row .sum", "color"), primary: getComputedStyle($("phone")).getPropertyValue("--m-primary").trim() }; });
-        const want = { bar: "rgb(26, 28, 30)", card: "rgb(37, 42, 48)", title: "rgb(227, 226, 230)", sum: "rgb(195, 198, 207)" };
+        // (Dec 1: Max picked "All designs follow YouTube": the page takes the theme's colour, Pure black by default,
+        // and Manager's cards are drawn from it with a little of the accent, as Manager's cardFill is)
+        const want = { bar: "rgb(0, 0, 0)", card: "rgb(36, 38, 42)", title: "rgb(227, 226, 230)", sum: "rgb(195, 198, 207)" };
         for (const [k, v] of Object.entries(want)) ok(c[k] === v, `${page}: ${k} is ${c[k]}, Manager draws ${v}`);
-        ok(/rgb\(91, 94, 101\)/.test(c.edge), `${page}: cards have no Manager edge (${c.edge})`);
+        ok(/rgb\(89, 92, 96\)/.test(c.edge), `${page}: cards have no Manager edge (${c.edge})`);
         ok(/^#a4c9ff$/i.test(c.primary), `${page}: primary is ${c.primary}`);
         await ctx.close();
       }
+    },
+  },
+  {
+    name: "designs-follow-youtube-light-and-dark",
+    report: "Dec 1: the redesign does not follow my YouTube accent colours: my YouTube looks stock (light), but the redesign is dark/black (Max picked: all designs follow YouTube)",
+    async run() {
+      const lum = c => { const m = /(\d+), (\d+), (\d+)/.exec(c); return m ? (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 : -1; };
+      const look = f => f.evaluate(async () => {
+        const out = {}, wait = ms => new Promise(r => setTimeout(r, ms)), g = (sel, pr) => { const e = document.querySelector(sel); return e ? getComputedStyle(e)[pr] : "none"; };
+        setPicker(false); quickSection("miniplayer"); await wait(900);
+        for (const t of ["yt", "m3", "glass"]) {
+          uiPick(t); await wait(500);
+          const ph = $("phone"), cs = getComputedStyle(ph);
+          out[t] = { lite: ph.classList.contains("lite"), bg: cs.getPropertyValue("--m-bg").trim(), ytbg: cs.getPropertyValue("--yt-bg").trim(), title: g("#list .row .ttl", "color"), icon: g("#btnSearch .ico, #btnSearch svg", "fill"), primary: cs.getPropertyValue("--m-primary").trim() };
+        }
+        setPref("morphe_theme_color_light", "MATERIAL_YOU_PRIMARY"); setPref("morphe_theme_color_dark", "MATERIAL_YOU_PRIMARY"); commit(); await wait(300);
+        out.you = getComputedStyle($("phone")).getPropertyValue("--m-primary").trim();
+        return out;
+      });
+      // the web preview and the App view with YouTube light (Device, on a computer set to light; or chosen)
+      for (const [page, opts] of [["index.html", { light: true }], ["appview.html", { light: true }]]) {
+        const { p, f, ctx } = await open(page, opts); const r = await look(f);
+        for (const t of ["yt", "m3", "glass"]) {
+          const x = r[t];
+          ok(x.lite, `${page} ${t}: YouTube is light but the editor has no light look`);
+          if (t !== "glass") ok(x.bg === "#ffffff", `${page} ${t}: the page takes the Light theme colour (White), not ${x.bg}`);
+          ok(lum(x.title) < .3, `${page} ${t}: setting titles are not dark on the light page (${x.title})`);
+          ok(lum(x.icon) < .3, `${page} ${t}: the top bar's icons are not dark (${x.icon})`);
+          ok(x.ytbg === "#000000", `${page} ${t}: the YouTube pictures keep YouTube's dark colour (${x.ytbg})`);
+        }
+        ok(r.you && r.you !== r.yt.primary && r.you !== r.glass.primary, `${page}: a Material You theme does not colour the accent (${r.you})`);
+        await ctx.close();
+      }
+      // dark stays dark, and the app's own answer wins over the device's (WebEditorDialog state().ytDark)
+      { const { f, ctx } = await open("index.html"); const r = await look(f);
+        for (const t of ["yt", "m3", "glass"]) ok(!r[t].lite && lum(r[t].title) > .6, `index.html ${t}: YouTube dark, yet the editor is light (${r[t].title})`);
+        await ctx.close(); }
+      { const ctx = await browser.newContext({ viewport: { width: 412, height: 896 }, colorScheme: "dark" }); const p = await ctx.newPage();
+        await routeFonts(p);
+        await p.addInitScript(() => { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); window.__ytDark = false; });
+        await p.goto(BASE + "app/index.html"); await sleep(2000);
+        const lite = await p.evaluate(() => $("phone").classList.contains("lite"));
+        ok(lite, "app: YouTube said light (ytDark false) on a dark phone, but the editor stayed dark");
+        await ctx.close(); }
     },
   },
   {
@@ -3749,9 +3796,9 @@ const CHECKS = [
       ok(r.bad === "rgb(15, 15, 15)", `a custom colour that isn't one falls back to #0F0F0F: ${r.bad}`);
       ok(r.named === "rgb(0, 0, 128)", `a colour name (Navy), as Android reads it: ${r.named}`);
       ok(r.dark === "rgb(41, 0, 0)", `Dark theme background Dark red: ${r.dark}`);
-      // (Nov 28: the Morphe design keeps Morphe Manager's own colours instead; the App look preview still follows)
+      // (Dec 1: every design follows the theme again, Morphe included: Max picked "All designs follow YouTube")
       ok(r.ed_glass === "#290000", `the Glass design follows the dark theme: ${r.ed_glass}`);
-      ok(/^#1a1c1e$/i.test(r.ed_m3), `the Morphe design keeps Morphe Manager's background: ${r.ed_m3}`);
+      ok(r.ed_m3 === "#290000", `the Morphe design follows the dark theme: ${r.ed_m3}`);
       await ctx.close();
     },
   },

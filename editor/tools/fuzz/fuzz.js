@@ -204,7 +204,7 @@ async function play(ctx, a) {
 }
 
 async function runSeed(browser, base, seed, actions) {
-  const ctx = await browser.newContext({ viewport: { width: VW + 80, height: VH + 160 }, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { width: VW + 80, height: VH + 160 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
   const p = await ctx.newPage(), errors = [];
   p.on("pageerror", e => errors.push(e.message));
   await routeFonts(p);

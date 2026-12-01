@@ -86,7 +86,7 @@ function pageSig() {
 }
 async function openPage(browser, url, seed) {
   // one time zone and language on every machine
-  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true, timezoneId: "Europe/Zurich", locale: "en-US" });
+  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1, hasTouch: true, timezoneId: "Europe/Zurich", locale: "en-US", colorScheme: "dark" }); // YouTube dark (the editor follows YouTube light or dark)
   const errors = []; page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text()); });
   await routeFonts(page);
   await page.addInitScript(([key, seed]) => {

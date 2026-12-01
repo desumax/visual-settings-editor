@@ -5,6 +5,7 @@ import "./app-pre.js"; import "./boot.js"; // run first: the files keep their ol
 import { INAPP } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
+import { motion } from "./motion.js";
 import { esc, PREF, section, changedPrefs, state, loadPrefs, store, classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { sectionOf } from "./stories/members.js";
@@ -210,7 +211,7 @@ if (INAPP) {
     __trace.mark("nav", on ? `the menu takes over${src ? " (grows out of " + (src.id || "a button") + ")" : src === null ? " (already in place)" : ""}` : nav.menu ? `the menu is left for ${section}${tap ? ", growing out of its card" : " WITHOUT a card to grow from"}` : "the menu is closed (it was not the page)");
     opened = null;
     // a bar morph still running (the arrow's, below) is in place at once
-    clearTimeout(barArrowT); if (bm && !peek) { barMorphEnd(); barParts().forEach(x => { x.style.opacity = x.style.transition = ""; }); }
+    barArrowN++; if (bm && !peek) { barMorphEnd(); barParts().forEach(x => { x.style.opacity = x.style.transition = ""; }); }
     // the Back arrow: the screen's bar parts fade and the menu's bar comes in while the menu grows out of the
     // arrow, as they do with the Back slide (the phone, Nov 30: they went in one frame, then search jumped)
     const arrow = on && !nav.menu && src && !GLIDE_REDUCED.matches;
@@ -233,15 +234,17 @@ if (INAPP) {
       const t = `${BAR_ARROW_MS}ms cubic-bezier(.2, .8, .3, 1)`, parts = barParts().filter(x => x.offsetWidth);
       barMorphDraw(0); parts.forEach(x => { x.style.transition = "none"; x.style.opacity = getComputedStyle(x).opacity; }); void document.querySelector(".appbar").offsetWidth;
       barMorphGo(t); barMorphDraw(1); parts.forEach(x => { x.style.transition = `opacity ${t}`; x.style.opacity = "0"; });
-      barArrowT = setTimeout(() => { if (!bm || peek) return; barMorphEnd(); parts.forEach(x => { x.style.opacity = x.style.transition = ""; }); quiet(); }, BAR_ARROW_MS + 20);
+      // over when its own move ends (motion.js), not on a clock guessed beside it
+      const n = ++barArrowN;
+      motion.transition(bm.sr, "transform", BAR_ARROW_MS).then(() => { if (n !== barArrowN || !bm || peek) return; barMorphEnd(); parts.forEach(x => { x.style.opacity = x.style.transition = ""; }); quiet(); });
     }
     // (after a Back slide or the arrow the menu's bar is already in place: src null, or the morph above)
     const bar = GLIDE_REDUCED.matches || same || (on && (src === null || arrow)) ? [] : [...document.querySelectorAll(on ? ".appbar .menutitle, .appbar > .barord, .appbar > .baroff" : ".appbar .secpill, .appbar #btnReset, .appbar .seg")].filter(x => x.offsetWidth)
-      .map(x => x.animate([{ opacity: 0, offset: 0 }], { duration: tap ? BAR_IN_MS + 40 : BAR_IN_MS, easing: "ease-out", fill: "backwards" }));
+      .map(x => motion.play(x, "fade", [{ opacity: 0, offset: 0 }], { duration: tap ? BAR_IN_MS + 40 : BAR_IN_MS, easing: "ease-out", fill: "backwards" }));
     if (tap) cardGrow(tap.rect, tap.radius, bar);
   }
   const BAR_IN_MS = 140, BAR_ARROW_MS = 260, GROWN_AT = .7;
-  let barArrowT = 0, growPop = null; // (share of the growth's time after which the screen covers the menu; the menu's growth out of the arrow)
+  let barArrowN = 0, growPop = null; // (share of the growth's time after which the screen covers the menu; the menu's growth out of the arrow)
   // A card opens its screen the way a popup opens from its button (Max, Nov 25: "cards on the main menu also
   // have a pop-in animation with the appropriate morph effect"): the screen starts as the card, in its
   // place and with its round corners, and grows to the whole page with the soft spring while the menu stays
@@ -267,11 +270,11 @@ if (INAPP) {
     // on the page's own thread, where the screen is drawn again at each new size, and on a busy frame parts
     // of it were not ready. The move alone runs by itself and the screen is drawn once.
     const sc = $("scroller"), timing = { duration: DLG_OPEN_MS + 30, easing: cssVar("--spring-soft") || "ease-out" };
-    const a = ed._grow = ed.animate([
+    const a = ed._grow = motion.play(ed, "grow", [
       { transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s0.toFixed(3)})`, opacity: 0 },
       { offset: .22, opacity: 1 },
       { transform: "translate(0px, 0px) scale(1)", opacity: 1 }], timing);
-    const clip = sc.animate([{ clipPath: `inset(${cut.toFixed(1)}px 0px ${cut.toFixed(1)}px 0px round ${round}px)` }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], timing);
+    const clip = motion.play(sc, "clip", [{ clipPath: `inset(${cut.toFixed(1)}px 0px ${cut.toFixed(1)}px 0px round ${round}px)` }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], timing);
     a._clip = clip;
     // Max, Nov 26 (every card: "animates open and then pops/flashes"). The new screen is drawn in the same
     // moment, so the first frame came late and the growth was already halfway (46% -> 82% in one frame):
@@ -316,7 +319,7 @@ if (INAPP) {
     if (GLIDE_REDUCED.matches) { nav.go("menu", "the app closes it"); return done(); }
     const cur = getComputedStyle(phone).transform, from = cur && cur !== "none" ? cur : "scale(1)";
     phone.style.transformOrigin = "50% 50%";
-    const a = phone.animate([{ transform: from, opacity: 1, borderRadius: getComputedStyle(phone).borderRadius }, AWAY], { duration: LEAVE_MS, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" });
+    const a = motion.play(phone, "inout", [{ transform: from, opacity: 1, borderRadius: getComputedStyle(phone).borderRadius }, AWAY], { duration: LEAVE_MS, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" });
     a.onfinish = () => { if (nav.is("exiting")) nav.go("menu", "the app closes it"); done(); };
   };
   // Entering: the page waits drawn but out of sight (AWAY) until the app shows its window
@@ -326,7 +329,7 @@ if (INAPP) {
   if (!entered) { phone.style.transformOrigin = "50% 50%"; Object.assign(phone.style, AWAY); }
   window.morpheEnter = () => {
     if (entered) return; entered = true;
-    const a = phone.animate([AWAY, { transform: "scale(1)", opacity: 1, borderRadius: "0px" }], { duration: LEAVE_MS, easing: "cubic-bezier(0, 0, .6, 1)" });
+    const a = motion.play(phone, "inout", [AWAY, { transform: "scale(1)", opacity: 1, borderRadius: "0px" }], { duration: LEAVE_MS, easing: "cubic-bezier(0, 0, .6, 1)" });
     phone.style.transform = phone.style.opacity = phone.style.borderRadius = "";
     a.onfinish = a.oncancel = () => { phone.style.transformOrigin = ""; };
   };
@@ -536,7 +539,7 @@ if (INAPP) {
     lp = null; if (was) nav.go("menu", "the editor is back in place"); phone.getAnimations().forEach(a => a.cancel());
     phone.style.transition = "transform 280ms cubic-bezier(.2, .8, .3, 1), border-radius 280ms";
     phone.style.transform = ""; phone.style.borderRadius = "";
-    setTimeout(() => { if (!nav.is("exitPeek")) phone.style.transition = phone.style.overflow = phone.style.transformOrigin = ""; }, 300);
+    motion.transition(phone, "transform", 280).then(() => { if (!nav.is("exitPeek")) phone.style.transition = phone.style.overflow = phone.style.transformOrigin = ""; });
   }
   const leaveAt = (p, x) => typeof x === "number" && isFinite(x) ? Math.min(1, Math.max(0, (lp.edge === 1 ? lp.x - x : x - lp.x) / peekW())) : Math.min(1, Math.max(0, p));
   const backStart = (edge, x) => {

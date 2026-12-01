@@ -3882,6 +3882,43 @@ const CHECKS = [
     },
   },
   {
+    name: "a-track-run-ends-everything-it-started",
+    report: "Dec 1 (phase 9): a story's or a demo's run is a lifetime: its timers, frames, listeners and cleanups all end when the track stops or starts again, so no late callback of the old run reaches the next one",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const fired = [], life = clock.life("regress");
+        clock.after("regress", 30, () => fired.push("after"));
+        clock.every("regress", 20, () => fired.push("every"));
+        life.frame(() => fired.push("frame"));
+        life.timeout(() => fired.push("timeout"), 30);
+        const tgt = new EventTarget(); life.listen(tgt, "x", () => fired.push("listener"));
+        let undone = 0; life.defer(() => { undone++; });
+        clock.stop("regress");
+        tgt.dispatchEvent(new Event("x"));
+        await wait(120);
+        const fresh = []; clock.after("regress", 10, () => fresh.push("new run")); await wait(60);
+        // a motion slot: a new motion replaces the old one and starts where it is
+        const el = document.createElement("div"); document.body.appendChild(el);
+        const a = motion.play(el, "fade", [{ opacity: 0 }, { opacity: 1 }], 400); a.currentTime = 200;
+        const b = motion.play(el, "fade", [{ opacity: 0 }, { opacity: 1 }], 400);
+        const start = +b.effect.getKeyframes()[0].opacity, aState = a.playState, running = el.getAnimations().length;
+        const done = await Promise.race([motion.done(el, "fade").then(x => x), wait(800).then(() => "timeout")]);
+        el.remove();
+        return { fired, undone, over: life.over, fresh, start, aState, running, done };
+      });
+      ok(!r.fired.length, `callbacks of a stopped run still ran: ${r.fired.join(", ")}`);
+      ok(r.undone === 1 && r.over, "the stopped run's cleanups did not run once");
+      ok(r.fresh.length === 1, "the track's next run did not run its timer");
+      ok(r.aState === "idle" && r.running === 1, `the replaced motion still runs (${r.aState}, ${r.running} on the element)`);
+      ok(Math.abs(r.start - .5) < .1, `the new motion starts at ${r.start}, not where the old one was (0.5)`);
+      ok(r.done === true, `motion.done gave ${r.done}`);
+      ok(!errors.length, `page errors: ${errors.join("; ")}`);
+      await ctx.close();
+    },
+  },
+  {
     name: "screen-bar-fades-in-once",
     report: "Dec 1 (tools/fuzz, phase 7): a card's screen opened and the menu was closed again right after (as a tab tap does): the top bar's parts faded in a second time, dropping back to nothing halfway",
     async run() {

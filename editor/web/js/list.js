@@ -1557,13 +1557,7 @@ function renderList() {
     if (live.length) parts.push(shareCards(live));
     if (rest.length) { if (ordered.length) parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`); parts.push(shareCards(rest.map(withKids))); }
   } else {
-    const groups = {};
-    for (const k of m.misc) {
-      if (PARENT_OF[k]) continue;
-      const p = PREF[k];
-      const g = (p.screenTitle || "Unplaced") + (p.subScreenTitle ? " › " + p.subScreenTitle : "");
-      (groups[g] = groups[g] || []).push(k);
-    }
+    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k]), k => (PREF[k].screenTitle || "Unplaced") + (PREF[k].subScreenTitle ? " › " + PREF[k].subScreenTitle : ""));
     for (const g of Object.keys(groups).sort()) parts.push(`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`, shareCards(groups[g].map(withKids)));
   }
   const list = $("list");

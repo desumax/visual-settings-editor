@@ -3919,6 +3919,45 @@ const CHECKS = [
     },
   },
   {
+    name: "modern-js-swaps-match-the-old-code",
+    report: "Dec 1 (phase 10): each ES2023-2025 helper that replaced hand-written code gives exactly what the old code gave, in the same order, on the whole catalogue",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => {
+        const bad = [], same = (what, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) bad.push(what); };
+        // tabsOf (core.js): toSorted for [...base].sort, with each group's own order and with it reversed
+        for (const g of GROUPS) {
+          const keep = tabOrder[g.id];
+          for (const o of [keep, g.tabs.map(([t]) => t).reverse(), g.tabs.map(([t]) => t).slice(1)]) {
+            if (o) tabOrder[g.id] = o; else delete tabOrder[g.id];
+            const base = g.tabs.filter(([t]) => SECTIONS.some(s => s.id === t)), pos = id => { const i = o ? o.indexOf(id) : -1; return i < 0 ? 1e3 + base.findIndex(([t]) => t === id) : i; };
+            same("tabsOf " + g.id, tabsOf(g), o ? [...base].sort((a, b) => pos(a[0]) - pos(b[0])) : base);
+          }
+          if (keep) tabOrder[g.id] = keep; else delete tabOrder[g.id];
+        }
+        // the unplaced settings' groups (list.js): Object.groupBy for the hand-written loop, on every setting
+        const keys = Object.keys(PREF), name = k => (PREF[k].screenTitle || "Unplaced") + (PREF[k].subScreenTitle ? " › " + PREF[k].subScreenTitle : "");
+        const old = {}; for (const k of keys) (old[name(k)] = old[name(k)] || []).push(k);
+        const now = Object.groupBy(keys, name);
+        same("groupBy keys", Object.keys(now), Object.keys(old)); same("groupBy groups", Object.values(now), Object.values(old));
+        // the installed version's layout (app-pre.js): toSorted for slice().sort
+        const cmpV = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+        const vs = (CAT && CAT.youtubeVersions) || [];
+        same("toSorted versions", vs.toSorted((a, b) => cmpV(b.version, a.version)), vs.slice().sort((a, b) => cmpV(b.version, a.version)));
+        // the glass lenses (layout.js): Set difference and an iterator's map, on the page's elements
+        const els = [...document.querySelectorAll("*")].slice(0, 400), a = new Set(els.filter((e, i) => i % 3)), b = new Set(els.filter((e, i) => i % 5));
+        const oldDiff = []; a.forEach(e => { if (!b.has(e)) oldDiff.push(e); });
+        same("Set difference", [...a.difference(b)].map(e => els.indexOf(e)), oldDiff.map(e => els.indexOf(e)));
+        same("iterator map", [...new Set(a.values().map(e => e.tagName))], [...new Set([...a].map(e => e.tagName))]);
+        return { bad, groups: GROUPS.length, keys: keys.length, versions: vs.length };
+      });
+      ok(r.keys > 100 && r.groups > 1, `setup: ${r.keys} settings, ${r.groups} groups`);
+      ok(!r.bad.length, `the new code differs from the old: ${r.bad.join(", ")}`);
+      ok(!errors.length, `page errors: ${errors.join("; ")}`);
+      await ctx.close();
+    },
+  },
+  {
     name: "screen-bar-fades-in-once",
     report: "Dec 1 (tools/fuzz, phase 7): a card's screen opened and the menu was closed again right after (as a tab tap does): the top bar's parts faded in a second time, dropping back to nothing halfway",
     async run() {

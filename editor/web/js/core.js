@@ -186,7 +186,7 @@ const groupOf = id => GROUPS.find(g => g.tabs.some(([t]) => t === id)) || GROUPS
 // tabs follow Morphe's order unless they were rearranged (hold a tab, then drag it)
 let tabOrder = {};
 function setTabOrder(v) { return (tabOrder = v); } // set from another file
-const tabsOf = g => { const base = g.tabs.filter(([t]) => SECTIONS.some(s => s.id === t)), o = tabOrder[g.id]; if (!o) return base; const pos = id => { const i = o.indexOf(id); return i < 0 ? 1e3 + base.findIndex(([t]) => t === id) : i; }; return [...base].sort((a, b) => pos(a[0]) - pos(b[0])); };
+const tabsOf = g => { const base = g.tabs.filter(([t]) => SECTIONS.some(s => s.id === t)), o = tabOrder[g.id]; if (!o) return base; const pos = id => { const i = o.indexOf(id); return i < 0 ? 1e3 + base.findIndex(([t]) => t === id) : i; }; return base.toSorted((a, b) => pos(a[0]) - pos(b[0])); };
 
 // ------------------------------------------------------------------ adapters
 // Kinds mirror the proposed native adapters:

@@ -99,8 +99,9 @@ scen("player", "copy_video_link_with_timestamp_button", (box, on) => {
   box.innerHTML = device("land", `${miniVideo(0)}<div class="cpb" style="${at_(fx, fy, 22)};display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.45);transition:transform .2s,background .2s">${I("link", "ico", 'style="width:14px;height:14px"')}</div>${miniSeek(17)}${miniTime("3:12 / 18:42")}`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), btn = dev.querySelector(".cpb"); const W = dev.clientWidth, H = dev.clientHeight;
   const plain = "youtu.be/cAb1n", timed = "youtu.be/cAb1n?t=192";
-  // two lines (Max, Nov 25: three reached down over the time and the seekbar), placed above them
-  const toast = link => { dev.querySelectorAll(".toastin").forEach(e => e.remove()); dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:34%">Link copied<br><b style="font-weight:500;color:#9cd1ff">${link}</b></div>`); keepPillIn(dev.lastElementChild); };
+  // two lines (Max, Nov 25: three reached down over the time and the seekbar), placed above them; the link stays
+  // whole on its line (the engine's text check: "?t=192" broke onto a line of its own)
+  const toast = link => { dev.querySelectorAll(".toastin").forEach(e => e.remove()); dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:34%">Link copied<br><b style="font-weight:500;color:#9cd1ff;white-space:nowrap">${link}</b></div>`); keepPillIn(dev.lastElementChild); };
   const press = on => { btn.style.transform = on ? "scale(.88)" : ""; btn.style.background = on ? "rgba(62,166,255,.55)" : "rgba(0,0,0,.45)"; };
   const fade = () => dev.querySelectorAll(".toastin").forEach(e => { e.style.transition = "opacity .3s"; e.style.opacity = 0; });
   at(150, () => fingerTo(f, W * fx, H * fy, 350));

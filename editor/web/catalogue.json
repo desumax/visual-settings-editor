@@ -1,16 +1,16 @@
 {
- "source": "MorpheApp/morphe-patches@ff240eb 2026-11-23",
+ "source": "MorpheApp/morphe-patches@b87fce1 2026-12-01",
  "youtubeVersions": [
   {
-   "version": "21.45.82",
+   "version": "21.47.483",
    "experimental": true
   },
   {
-   "version": "21.44.528",
+   "version": "21.46.524",
    "experimental": true
   },
   {
-   "version": "21.43.523",
+   "version": "21.45.90",
    "experimental": true
   },
   {
@@ -36,10 +36,10 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 761,
-  "settingsDeclared": 800,
-  "internalOnly": 108,
-  "unresolvedScreen": 6
+  "preferences": 873,
+  "settingsDeclared": 904,
+  "internalOnly": 114,
+  "unresolvedScreen": 7
  },
  "screens": {
   "ADS": "Ads",
@@ -447,6 +447,35 @@
    "availabilityParents": []
   },
   {
+   "key": "morphe_dearrow_clean_up_titles",
+   "title": "Clean up titles",
+   "summary": "Cleans up the titles of videos without a DeArrow title. Words in capitals are changed to normal case, and emojis, fancy text and repeated exclamation marks are removed",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "DeArrowTitleCleanupAvailability"
+   ],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_titles_category",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "((S(\"morphe_dearrow_titles_home\") || S(\"morphe_dearrow_titles_subscription\") || S(\"morphe_dearrow_titles_library\") || S(\"morphe_dearrow_titles_player\") || S(\"morphe_dearrow_titles_search\")) || S(\"morphe_restore_original_titles\"))",
+   "availabilityParents": [
+    "morphe_restore_original_titles"
+   ]
+  },
+  {
    "key": "morphe_dearrow_connection_toast",
    "title": "Show connection error alerts",
    "summary": "Shows a notification when the DeArrow server is unavailable",
@@ -765,7 +794,7 @@
    "type": "boolean",
    "default": false,
    "rebootApp": false,
-   "dialog": "This feature may require using PotHelper or changing \"Spoof video streams\" to TV or Android VR sign-in",
+   "dialog": "This feature may require using PotHelper or changing 'Spoof video streams' to 'TV' or 'Android VR' sign-in",
    "parents": [
     {
      "key": "morphe_hide_video_ads",
@@ -914,6 +943,14 @@
     {
      "label": "Cards with like, comment and save buttons",
      "value": "CARDS_WITH_ACTION_BUTTONS"
+    },
+    {
+     "label": "Cards with avatar glow",
+     "value": "CARDS_WITH_AVATAR_GLOW"
+    },
+    {
+     "label": "Cards with like, comment and save buttons and avatar glow",
+     "value": "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW"
     }
    ]
   },
@@ -926,7 +963,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -1010,6 +1047,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_hide_account_menu_badges",
+   "title": "Hide Badges",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_hide_account_menu_downloads",
    "title": "Hide Downloads",
    "summary": null,
@@ -1020,12 +1080,7 @@
    "default": false,
    "rebootApp": false,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_hide_account_menu",
-     "mode": "all"
-    }
-   ],
+   "parents": [],
    "customAvailability": [],
    "screen": "FEED",
    "screenTitle": "Feed",
@@ -1054,6 +1109,75 @@
      "mode": "all"
     }
    ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_account_menu_liked_videos",
+   "title": "Hide 'Liked videos'",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_account_menu_privacy_tos_footer",
+   "title": "Hide 'Privacy Policy' 'Terms of Service' footer",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_account_menu_watch_later",
+   "title": "Hide 'Watch later'",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
    "customAvailability": [],
    "screen": "FEED",
    "screenTitle": "Feed",
@@ -1437,7 +1561,7 @@
    "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
-   "default": true,
+   "default": false,
    "rebootApp": false,
    "dialog": null,
    "parents": [],
@@ -1851,7 +1975,7 @@
   {
    "key": "morphe_hide_upload_time",
    "title": "Hide upload time",
-   "summary": "Limitations:\n• Shorts shelves, channel pages, and search results may still show upload times\n• Does not work with automotive layout",
+   "summary": "Limitations:\n• Shorts shelves may still show upload times\n• Does not work with automotive layout",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -1874,7 +1998,7 @@
   {
    "key": "morphe_hide_video_labels",
    "title": "Hide video labels",
-   "summary": "Hides labels like 'Auto-dubbed' / 'Dubbed', 'Earns commission', 'Hyped', 'People also watched', 'product(s)' and 'You might also like'",
+   "summary": "Hides labels like 'Auto-dubbed' / 'Dubbed', 'Earns commission', 'Hyped', 'New', 'People also watched', 'product(s)' and 'You might also like'",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -1918,9 +2042,55 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_hide_videos_by_duration_screen",
+   "title": "Duration filter",
+   "summary": "Hide videos in feeds and search that are too short or too long",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_views_screen",
+   "title": "View count filter",
+   "summary": "Hide videos in feeds and search that have too few or too many views",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_hide_view_count",
    "title": "Hide view count",
-   "summary": "Limitations:\n• Shorts shelves, channel pages, and search results may still show view counts\n• Does not work with automotive layout",
+   "summary": "Limitations:\n• Shorts shelves may still show view counts\n• Does not work with automotive layout",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -2125,6 +2295,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_open_post_images_fullscreen",
+   "title": "Open post images in fullscreen",
+   "summary": "Tapping an image of a post opens it in fullscreen, instead of the posts feed",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Open post images in fullscreen",
+   "patchDescription": "Adds an option to open the images of posts in fullscreen with one tap, instead of the posts feed.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/postimages/OpenPostImagesFullscreenPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_playback_in_feeds",
    "title": "Playback in feeds",
    "summary": null,
@@ -2143,7 +2336,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Playback in feeds",
-   "patchDescription": "Adds the 'Playback in feeds' setting of YouTube to the Morphe settings, where it is always available even if YouTube hides it.",
+   "patchDescription": "Adds the 'Playback in feeds' setting of YouTube to the Morphe settings, where it is always available even if YouTube hides it, and an option to show the seek buttons of the videos that play in feeds.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/playbackinfeeds/PlaybackInFeedsPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -2160,6 +2353,30 @@
      "value": "0"
     }
    ]
+  },
+  {
+   "key": "morphe_playback_in_feeds_seek_buttons",
+   "title": "Show seek buttons in feeds",
+   "summary": "Shows the seek buttons on the videos that play in feeds, also when YouTube does not show them",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Playback in feeds",
+   "patchDescription": "Adds the 'Playback in feeds' setting of YouTube to the Morphe settings, where it is always available even if YouTube hides it, and an option to show the seek buttons of the videos that play in feeds.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/playbackinfeeds/PlaybackInFeedsPatch.kt",
+   "locationConfidence": "exact",
+   "when": "((V(21,06)))"
   },
   {
    "key": "morphe_playback_speed_channel_whitelist_flyout_menu",
@@ -2893,7 +3110,7 @@
   {
    "key": "morphe_hide_members_only_chip",
    "title": "Hide 'Members only' chip",
-   "summary": "Hides the 'Members only' chip in the channel filter bar",
+   "summary": "Hides the 'Members only' chip in the channel filter bar and selects the 'Public' chip",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -3842,7 +4059,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -3911,7 +4128,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -3974,7 +4191,7 @@
   {
    "key": "morphe_hide_keyword_content_about",
    "title": null,
-   "summary": "Home / Subscriptions / Search / Comments are filtered to hide content that matches keyword phrases\n\nLimitations:\n• Some Shorts cannot be hidden by channel name\n• Some UI components may not be hidden",
+   "summary": "Home / Subscriptions / Search / Comments / Posts are filtered to hide content that matches keyword phrases\n\nLimitations:\n• Some Shorts cannot be hidden by channel name\n• Some UI components may not be hidden",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "NonInteractivePreference",
@@ -4084,6 +4301,10 @@
      "mode": "any"
     },
     {
+     "key": "morphe_hide_keyword_content_posts",
+     "mode": "any"
+    },
+    {
      "key": "morphe_hide_keyword_content_search",
      "mode": "any"
     },
@@ -4092,6 +4313,29 @@
      "mode": "any"
     }
    ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_keyword_content_screen",
+   "subScreenTitle": "Keyword filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_keyword_content_posts",
+   "title": "Hide posts by keywords",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
    "customAvailability": [],
    "screen": "FEED",
    "screenTitle": "Feed",
@@ -4150,8 +4394,336 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_hide_videos_by_duration_about",
+   "title": null,
+   "summary": "Home / Subscriptions / Search are filtered to hide videos by their duration\n\nLimitations:\n• Live streams, Shorts, playlists and mixes are not hidden\n• Videos with an unknown duration are not hidden",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_duration_screen",
+   "subScreenTitle": "Duration filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_duration_home",
+   "title": "Hide Home videos by duration",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_duration_screen",
+   "subScreenTitle": "Duration filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_duration_maximum",
+   "title": "Maximum duration (minutes)",
+   "summary": "Videos longer than this are hidden. 0 = no maximum",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "long",
+   "default": 0,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_videos_by_duration_home",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_hide_videos_by_duration_search",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_hide_videos_by_duration_subscriptions",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_duration_screen",
+   "subScreenTitle": "Duration filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_duration_minimum",
+   "title": "Minimum duration (minutes)",
+   "summary": "Videos shorter than this are hidden. 0 = no minimum",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "long",
+   "default": 0,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_videos_by_duration_home",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_hide_videos_by_duration_search",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_hide_videos_by_duration_subscriptions",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_duration_screen",
+   "subScreenTitle": "Duration filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_duration_search",
+   "title": "Hide search results by duration",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_duration_screen",
+   "subScreenTitle": "Duration filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_duration_subscriptions",
+   "title": "Hide Subscriptions videos by duration",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_duration_screen",
+   "subScreenTitle": "Duration filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_views_about",
+   "title": null,
+   "summary": "Home / Subscriptions / Search are filtered to hide videos and Shorts by their view count\n\nLimitations:\n• YouTube rounds view counts, so 1.2K views is counted as 1200 views\n• Live streams are not hidden\n• A hidden Short can leave an empty space in a Shorts shelf",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_views_screen",
+   "subScreenTitle": "View count filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_views_home",
+   "title": "Hide Home videos by views",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_views_screen",
+   "subScreenTitle": "View count filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_views_maximum",
+   "title": "Maximum views",
+   "summary": "Videos with more views are hidden. 0 = no maximum",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "long",
+   "default": 0,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_videos_by_views_home",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_hide_videos_by_views_search",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_hide_videos_by_views_subscriptions",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_views_screen",
+   "subScreenTitle": "View count filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_views_minimum",
+   "title": "Minimum views",
+   "summary": "Videos with fewer views are hidden. 0 = no minimum",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "long",
+   "default": 1000,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_videos_by_views_home",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_hide_videos_by_views_search",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_hide_videos_by_views_subscriptions",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_views_screen",
+   "subScreenTitle": "View count filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_views_search",
+   "title": "Hide search results by views",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_views_screen",
+   "subScreenTitle": "View count filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_videos_by_views_subscriptions",
+   "title": "Hide Subscriptions videos by views",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_hide_videos_by_views_screen",
+   "subScreenTitle": "View count filter",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_hide_post_comment_button",
-   "title": "Hide comment button",
+   "title": "Hide Comment button",
    "summary": null,
    "summaryOn": null,
    "summaryOff": null,
@@ -4197,7 +4769,7 @@
   },
   {
    "key": "morphe_hide_post_dislike_button",
-   "title": "Hide dislike button",
+   "title": "Hide Dislike button",
    "summary": "With the Enforced layout, the space of the button is left",
    "summaryOn": null,
    "summaryOff": null,
@@ -4225,7 +4797,7 @@
   },
   {
    "key": "morphe_hide_post_like_dislike_buttons",
-   "title": "Hide like and dislike buttons",
+   "title": "Hide Like and Dislike buttons",
    "summary": null,
    "summaryOn": null,
    "summaryOff": null,
@@ -4248,8 +4820,8 @@
   },
   {
    "key": "morphe_hide_post_share_button",
-   "title": "Hide share button",
-   "summary": "The download button of the post images is drawn next to the share button, so it's hidden too",
+   "title": "Hide Share button",
+   "summary": "Download button of the post images is drawn next to the Share button, so it's hidden too",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -4321,7 +4893,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Change form factor",
-   "patchDescription": "Adds an option to change the UI appearance to a phone, tablet, or automotive device.",
+   "patchDescription": "Adds options to change the UI appearance to a phone, tablet, or automotive device, and to use the automotive layout and auto-hide the navigation bar on a car display.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/formfactor/ChangeFormFactorPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -4342,6 +4914,118 @@
      "value": "AUTOMOTIVE"
     }
    ]
+  },
+  {
+   "key": "morphe_change_form_factor_car_display",
+   "title": "Automotive layout on car displays",
+   "summary": null,
+   "summaryOn": "Automotive layout is used when YouTube is shown on a car display, such as by Android Auto or DriveDeck",
+   "summaryOff": "Automotive layout is not used on car displays",
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Change form factor",
+   "patchDescription": "Adds options to change the UI appearance to a phone, tablet, or automotive device, and to use the automotive layout and auto-hide the navigation bar on a car display.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/formfactor/ChangeFormFactorPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_change_form_factor_car_display_any",
+   "title": "Use on any external display",
+   "summary": null,
+   "summaryOn": "Every display other than the phone screen is a car display, including a TV or a monitor",
+   "summaryOff": "Car displays are found by Android Auto, display names and the car UI mode. On Android 15 and later, screen mirroring by DriveDeck, Gearslip, graphene-auto or MyCar is also a car display",
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_change_form_factor_car_display",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_change_form_factor_car_display_hide_navigation_bar",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Change form factor",
+   "patchDescription": "Adds options to change the UI appearance to a phone, tablet, or automotive device, and to use the automotive layout and auto-hide the navigation bar on a car display.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/formfactor/ChangeFormFactorPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_change_form_factor_car_display_hide_navigation_bar",
+   "title": "Auto-hide navigation bar on car displays",
+   "summary": null,
+   "summaryOn": "Navigation bar is hidden on a car display after it is not used for a while. Swipe up from the bottom edge to show it",
+   "summaryOff": "Navigation bar is always shown on car displays",
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Change form factor",
+   "patchDescription": "Adds options to change the UI appearance to a phone, tablet, or automotive device, and to use the automotive layout and auto-hide the navigation bar on a car display.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/formfactor/ChangeFormFactorPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_change_form_factor_car_display_hide_navigation_bar_delay",
+   "title": "Auto-hide delay",
+   "summary": "How long the navigation bar stays after it is shown or touched",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 5,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_change_form_factor_car_display_hide_navigation_bar",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Change form factor",
+   "patchDescription": "Adds options to change the UI appearance to a phone, tablet, or automotive device, and to use the automotive layout and auto-hide the navigation bar on a car display.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/formfactor/ChangeFormFactorPatch.kt",
+   "locationConfidence": "exact",
+   "range": {
+    "min": 1,
+    "max": 60,
+    "step": 1,
+    "unit": "s"
+   }
   },
   {
    "key": "morphe_change_start_page",
@@ -4484,6 +5168,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_comment_search",
+   "title": "Search comments",
+   "summary": "Tap the search button in the comments to show only the loaded comments that contain all the searched words. Put words in quotes to search for a phrase",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Comment search",
+   "patchDescription": "Adds a button to the comments to show only the loaded comments that contain the searched words.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/commentsearch/CommentSearchPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_copy_comments",
    "title": "Copy comments",
    "summary": "Tap and hold a comment to copy it",
@@ -4492,7 +5199,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": true,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -4515,7 +5222,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": true,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -4538,7 +5245,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": true,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -4662,7 +5369,7 @@
    "type": "enum",
    "default": "FOLLOW",
    "rebootApp": true,
-   "dialog": null,
+   "dialog": "This changes the icon shown in your app launcher.\n\nThis setting will not change the icon in any of these locations:\n• Device system settings app list\n• Certain push notifications\n• 'Open with' app picker\n• Android Auto icon\n\nTo change the icon everywhere, patch again and change the 'App icon' patch option",
    "parents": [],
    "customAvailability": [],
    "screen": "GENERAL",
@@ -4741,7 +5448,11 @@
    "patch": "Custom font",
    "patchDescription": "Adds an option to show the app with the device system font or a custom TTF or OTF font file instead of YouTube Sans.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/font/BaseCustomFontPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "factory",
+   "availability": "(S(\"morphe_custom_font_type\") === \"CUSTOM\")",
+   "availabilityParents": [
+    "morphe_custom_font_type"
+   ]
   },
   {
    "key": "morphe_custom_font_type",
@@ -4818,7 +5529,7 @@
    "type": "boolean",
    "default": false,
    "rebootApp": true,
-   "dialog": "App layout reverts to the layout used when first installed.\n\nSome server-side layouts may not revert.\n\nChanges include:\n• Components in player flyout menu (or related settings) may not work\n• Rolling numbers are not animated\n• Library tab is shown\n• Music section of video description may not work\n• Player flyout menu items cannot be hidden\n• Account switch button may not appear on the Library tab",
+   "dialog": "App layout reverts to the layout used when first installed.\n\nSome server-side layouts may not revert.\n\nChanges include:\n• Fullscreen video suggestions may be broken\n• Components in player flyout menu (or related settings) may not work\n• Music section of video description may not work\n• Player flyout menu items cannot be hidden\n• Rolling numbers are not animated\n• Account switch button may not appear on the Library tab",
    "parents": [],
    "customAvailability": [],
    "screen": "GENERAL",
@@ -4850,7 +5561,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Hide status bar",
-   "patchDescription": "Adds an option to hide the system status bar. Swipe down from the top edge to show it for a moment.",
+   "patchDescription": "Adds options to hide the system status bar, always or only in the tabletop mode of foldable devices. Swipe down from the top edge to show it for a moment.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/statusbar/HideStatusBarPatch.kt",
    "locationConfidence": "exact"
   },
@@ -4890,6 +5601,52 @@
      "value": "ALWAYS_OFF"
     }
    ]
+  },
+  {
+   "key": "morphe_ghost_play_screen",
+   "title": "Ghost mode",
+   "summary": "Watch videos without affecting watch history or recommendations",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_glass_menus_screen",
+   "title": "Glass menus",
+   "summary": "Menus as frosted glass over the blurred content behind them",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Glass menus",
+   "patchDescription": "Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/glassmenus/GlassMenusPatch.kt",
+   "locationConfidence": "factory"
   },
   {
    "key": "morphe_gradient_loading_screen",
@@ -5002,7 +5759,67 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Hide status bar",
-   "patchDescription": "Adds an option to hide the system status bar. Swipe down from the top edge to show it for a moment.",
+   "patchDescription": "Adds options to hide the system status bar, always or only in the tabletop mode of foldable devices. Swipe down from the top edge to show it for a moment.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/statusbar/HideStatusBarPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_status_bar_avoid_cutout",
+   "title": "Keep player below display cutout",
+   "summary": "Moves the portrait video player below the display cutout when the status bar is hidden, leaving an empty bar at the top. Turn this off to let the video fill the screen behind the cutout",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_status_bar",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_hide_status_bar_tabletop",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide status bar",
+   "patchDescription": "Adds options to hide the system status bar, always or only in the tabletop mode of foldable devices. Swipe down from the top edge to show it for a moment.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/statusbar/HideStatusBarPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_status_bar_tabletop",
+   "title": "Hide status bar in tabletop mode",
+   "summary": "Hides the system status bar while watching a video in tabletop mode of a half folded device, with the video on the upper half and the playback controls on the lower half",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_status_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide status bar",
+   "patchDescription": "Adds options to hide the system status bar, always or only in the tabletop mode of foldable devices. Swipe down from the top edge to show it for a moment.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/statusbar/HideStatusBarPatch.kt",
    "locationConfidence": "exact"
   },
@@ -5038,7 +5855,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [
     {
@@ -5069,6 +5886,84 @@
    "rebootApp": true,
    "dialog": null,
    "parents": [
+    {
+     "key": "morphe_hide_navigation_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassAvailability"
+   ],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "file-screen",
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\")",
+   "availabilityParents": []
+  },
+  {
+   "key": "morphe_navigation_bar_glass_bottom_margin",
+   "title": "Glass navigation bar bottom margin",
+   "summary": "Adjust the space between the glass navigation bar and the bottom of the screen or the system navigation",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 0,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_navigation_bar_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_navigation_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassAvailability"
+   ],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "file-screen",
+   "range": {
+    "min": 0,
+    "max": 48,
+    "step": 2,
+    "unit": "dp"
+   },
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\")",
+   "availabilityParents": []
+  },
+  {
+   "key": "morphe_navigation_bar_glass_edge",
+   "title": "Glass navigation bar edge",
+   "summary": "Draws the light edge around the glass navigation bar",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_navigation_bar_glass",
+     "mode": "all"
+    },
     {
      "key": "morphe_hide_navigation_bar",
      "mode": "not"
@@ -5325,6 +6220,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_playlist_search",
+   "title": "Search within playlist",
+   "summary": "Adds a second search button on playlist pages to search only that playlist",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Playlist search",
+   "patchDescription": "Adds a button to playlist pages to search the videos of that playlist.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlistsearch/PlaylistSearchPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_remove_viewer_discretion_dialog",
    "title": "Remove viewer discretion dialog",
    "summary": "This does not bypass the age restriction. It just accepts it automatically",
@@ -5372,14 +6290,14 @@
    "when": "((!V(21,30)))"
   },
   {
-   "key": "morphe_search_comments",
-   "title": "Search comments",
-   "summary": "Tap the search button in the comments to show only the loaded comments that contain all the searched words. Put words in quotes to search for a phrase",
+   "key": "morphe_return_youtube_username_screen",
+   "title": "Return YouTube Username",
+   "summary": "Show channel names instead of handles",
    "summaryOn": null,
    "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
    "rebootApp": false,
    "dialog": null,
    "parents": [],
@@ -5389,9 +6307,9 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": null,
-   "patch": "Search comments",
-   "patchDescription": "Adds a button to the comments to show only the loaded comments that contain the searched words.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/searchcomments/SearchCommentsPatch.kt",
+   "patch": "Return YouTube Username",
+   "patchDescription": "Adds an option to show channel names instead of handles in comments, below the video title and in Shorts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/returnyoutubeusername/ReturnYouTubeUsernamePatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -5413,7 +6331,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Wide search bar",
-   "patchDescription": "Adds a wide search bar to the top of the home and subscription feed.",
+   "patchDescription": "Adds a wide search bar to the top of the home, subscription, notifications and You tabs.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/widesearchbar/WideSearchBarPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -6058,6 +6976,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_ungroup_notifications",
+   "title": "Ungroup notifications",
+   "summary": "Shows every video of a channel's grouped uploads as its own notification",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Ungroup notifications",
+   "patchDescription": "Adds an option to show every video of the notifications that YouTube groups by channel as its own notification.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/notifications/UngroupNotificationsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_custom_filter",
    "title": "Enable custom filter",
    "summary": null,
@@ -6107,6 +7048,538 @@
    "patchDescription": "Adds options to hide general layout components.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_anonymize_requests",
+   "title": "Anonymize playback requests",
+   "summary": "Strips account headers from ghost playback and event requests for stronger isolation. Age-restricted, members-only, and Premium features are unavailable while enabled",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_advanced",
+   "categoryTitle": "Advanced privacy",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_auto_search",
+   "title": "Auto-ghost videos from Search",
+   "summary": "Automatically watches videos opened from search results in Ghost mode",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_rules",
+   "categoryTitle": "Auto-ghost rules",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_auto_shorts",
+   "title": "Auto-ghost Shorts",
+   "summary": "Automatically watches Shorts in Ghost mode so they do not affect your home feed",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_rules",
+   "categoryTitle": "Auto-ghost rules",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_enabled",
+   "title": "Enable Ghost mode",
+   "summary": "Allows watching selected videos, Shorts, searches, channels, or whole sessions without affecting watch history or recommendations",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_general",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_external_links",
+   "title": "Videos opened from other apps",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "NORMAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_rules",
+   "categoryTitle": "Auto-ghost rules",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Open normally",
+     "value": "NORMAL"
+    },
+    {
+     "label": "Ask every time",
+     "value": "ASK"
+    },
+    {
+     "label": "Always open in Ghost mode",
+     "value": "GHOST"
+    }
+   ]
+  },
+  {
+   "key": "morphe_ghost_play_flyout_button",
+   "title": "Show in video menu",
+   "summary": "Adds \"Play in Ghost mode\" to the three-dot menu of videos",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_buttons",
+   "categoryTitle": "Buttons",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_history_limit",
+   "title": "Local Ghost history limit",
+   "summary": "Maximum videos kept on device (oldest entries removed automatically)",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "integer",
+   "default": 500,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_local_history",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_history",
+   "categoryTitle": "Local history",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "100 videos",
+     "value": "100"
+    },
+    {
+     "label": "500 videos",
+     "value": "500"
+    },
+    {
+     "label": "2,000 videos",
+     "value": "2000"
+    },
+    {
+     "label": "Unlimited",
+     "value": "0"
+    }
+   ]
+  },
+  {
+   "key": "morphe_ghost_play_local_history",
+   "title": "Keep local Ghost history",
+   "summary": "Remembers Ghost mode videos and playback positions on this device only (never sent to YouTube)",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_history",
+   "categoryTitle": "Local history",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_manage_channels",
+   "title": "Auto-ghost channels",
+   "summary": "Search, add, inspect, and manage channels that always play in Ghost mode",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_rules",
+   "categoryTitle": "Auto-ghost rules",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_mode_active",
+   "title": "Ghost mode active",
+   "summary": "When ON, every video you open normally from feeds, related videos, or search plays in Ghost mode without using the three-dot menu, and searches are not saved to the search history",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_general",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_persist_mode",
+   "title": "Remember Ghost mode across restarts",
+   "summary": "Keeps Ghost mode ON even after closing and reopening YouTube",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_general",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_toolbar_button",
+   "title": "Show Ghost mode toggle in top bar",
+   "summary": "Places a compact Ghost mode toggle beside the top-bar icons (tap to switch, long press for quick controls)",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_buttons",
+   "categoryTitle": "Buttons",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_view_history",
+   "title": "Open local Ghost history",
+   "summary": "View, search, resume in Ghost mode, or clear your on-device history",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_ghost_play_screen",
+   "subScreenTitle": "Ghost mode",
+   "category": "morphe_ghost_play_cat_history",
+   "categoryTitle": "Local history",
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_glass_menus",
+   "title": "Enable glass menus",
+   "summary": "Shows menus and bottom sheets as frosted glass, with the content behind them blurred",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_glass_menus_screen",
+   "subScreenTitle": "Glass menus",
+   "category": null,
+   "patch": "Glass menus",
+   "patchDescription": "Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/glassmenus/GlassMenusPatch.kt",
+   "locationConfidence": "factory",
+   "availability": "(\"SDK_INT\" >= \"VERSION_CODES\".S)",
+   "availabilityParents": []
+  },
+  {
+   "key": "morphe_glass_menus_blur",
+   "title": "Blur",
+   "summary": "How much the content behind the menu is blurred",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 24,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_menus",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_glass_menus_screen",
+   "subScreenTitle": "Glass menus",
+   "category": null,
+   "patch": "Glass menus",
+   "patchDescription": "Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/glassmenus/GlassMenusPatch.kt",
+   "locationConfidence": "factory",
+   "range": {
+    "min": 4,
+    "max": 60,
+    "step": 2,
+    "unit": "dp"
+   },
+   "availability": "(\"SDK_INT\" >= \"VERSION_CODES\".S)",
+   "availabilityParents": []
+  },
+  {
+   "key": "morphe_glass_menus_dim",
+   "title": "Dim",
+   "summary": "How much the screen around a bottom sheet is darkened",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 20,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_menus",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_glass_menus_screen",
+   "subScreenTitle": "Glass menus",
+   "category": null,
+   "patch": "Glass menus",
+   "patchDescription": "Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/glassmenus/GlassMenusPatch.kt",
+   "locationConfidence": "factory",
+   "range": {
+    "min": 0,
+    "max": 80,
+    "step": 5,
+    "unit": "%"
+   },
+   "availability": "(\"SDK_INT\" >= \"VERSION_CODES\".S)",
+   "availabilityParents": []
+  },
+  {
+   "key": "morphe_glass_menus_opacity",
+   "title": "Glass opacity",
+   "summary": "How much the menu covers the blurred content (0 is clear, 100 is opaque)",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 30,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_menus",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_glass_menus_screen",
+   "subScreenTitle": "Glass menus",
+   "category": null,
+   "patch": "Glass menus",
+   "patchDescription": "Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/glassmenus/GlassMenusPatch.kt",
+   "locationConfidence": "factory",
+   "range": {
+    "min": 0,
+    "max": 100,
+    "step": 5,
+    "unit": "%"
+   },
+   "availability": "(\"SDK_INT\" >= \"VERSION_CODES\".S)",
+   "availabilityParents": []
   },
   {
    "key": "morphe_disable_auto_hide_navigation_bar",
@@ -6200,13 +7673,10 @@
    "default": false,
    "rebootApp": true,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_hide_navigation_bar",
-     "mode": "not"
-    }
+   "parents": [],
+   "customAvailability": [
+    "HideCreateButtonAvailability"
    ],
-   "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
    "subScreen": "morphe_navigation_bar_screen",
@@ -6215,7 +7685,12 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable"
+   "locationConfidence": "variable",
+   "availability": "(!S(\"morphe_hide_navigation_bar\") && !S(\"morphe_swap_create_with_notifications_button\"))",
+   "availabilityParents": [
+    "morphe_hide_navigation_bar",
+    "morphe_swap_create_with_notifications_button"
+   ]
   },
   {
    "key": "morphe_hide_home_button",
@@ -6307,13 +7782,10 @@
    "default": false,
    "rebootApp": true,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_hide_navigation_bar",
-     "mode": "not"
-    }
+   "parents": [],
+   "customAvailability": [
+    "HideNotificationsButtonAvailability"
    ],
-   "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
    "subScreen": "morphe_navigation_bar_screen",
@@ -6322,7 +7794,12 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable"
+   "locationConfidence": "variable",
+   "availability": "(!S(\"morphe_hide_navigation_bar\") && S(\"morphe_swap_create_with_notifications_button\"))",
+   "availabilityParents": [
+    "morphe_hide_navigation_bar",
+    "morphe_swap_create_with_notifications_button"
+   ]
   },
   {
    "key": "morphe_hide_shorts_button",
@@ -6499,7 +7976,7 @@
   {
    "key": "morphe_show_settings_button_type",
    "title": "Settings button action",
-   "summary": "Opens Morphe settings when enabled, or YouTube settings when disabled",
+   "summary": "When enabled, tap opens Morphe settings and long press opens YouTube settings, disable to swap",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -6555,12 +8032,12 @@
   {
    "key": "morphe_swap_create_with_notifications_button",
    "title": "Swap Create button with Notifications button",
-   "summary": "If changing this setting does not take effect, try switching to Incognito mode",
+   "summary": "Moves the Notifications button to the navigation bar and the Create button to the toolbar. If changes do not take effect, try switching to Incognito mode",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
-   "default": true,
+   "default": false,
    "rebootApp": true,
    "dialog": null,
    "parents": [
@@ -6579,6 +8056,99 @@
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
    "locationConfidence": "variable"
+  },
+  {
+   "key": "morphe_you_button_account_switcher",
+   "title": "Account switcher shortcut",
+   "summary": "Long press the 'You' button to open the account switcher",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_navigation_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "variable"
+  },
+  {
+   "key": "morphe_return_youtube_username",
+   "title": "Show channel names",
+   "summary": "Channel names are shown instead of handles in comments, below the video title and in Shorts",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_return_youtube_username_screen",
+   "subScreenTitle": "Return YouTube Username",
+   "category": null,
+   "patch": "Return YouTube Username",
+   "patchDescription": "Adds an option to show channel names instead of handles in comments, below the video title and in Shorts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/returnyoutubeusername/ReturnYouTubeUsernamePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_return_youtube_username_display_format",
+   "title": "Channel name format",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "CHANNEL_NAME",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_return_youtube_username",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_return_youtube_username_screen",
+   "subScreenTitle": "Return YouTube Username",
+   "category": null,
+   "patch": "Return YouTube Username",
+   "patchDescription": "Adds an option to show channel names instead of handles in comments, below the video title and in Shorts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/returnyoutubeusername/ReturnYouTubeUsernamePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Channel name",
+     "value": "CHANNEL_NAME"
+    },
+    {
+     "label": "Channel name (@handle)",
+     "value": "CHANNEL_NAME_AND_HANDLE"
+    },
+    {
+     "label": "\\@handle (Channel name)",
+     "value": "HANDLE_AND_CHANNEL_NAME"
+    }
+   ]
   },
   {
    "key": "morphe_series_tracker",
@@ -6945,8 +8515,54 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_hide_toolbar_cast_button",
+   "title": "Hide Cast button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_toolbar_screen",
+   "subScreenTitle": "Toolbar",
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "variable"
+  },
+  {
    "key": "morphe_hide_toolbar_chat_button",
    "title": "Hide Chat button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_toolbar_screen",
+   "subScreenTitle": "Toolbar",
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "variable"
+  },
+  {
+   "key": "morphe_hide_toolbar_companion_button",
+   "title": "Hide Companion button",
    "summary": null,
    "summaryOn": null,
    "summaryOff": null,
@@ -7029,7 +8645,12 @@
    "default": false,
    "rebootApp": true,
    "dialog": null,
-   "parents": [],
+   "parents": [
+    {
+     "key": "morphe_swap_create_with_notifications_button",
+     "mode": "not"
+    }
+   ],
    "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
@@ -7318,7 +8939,7 @@
    "type": "enum",
    "default": "DISABLED",
    "rebootApp": false,
-   "dialog": "Litho logging logs the layout components of the app, including on-screen text for some UI components.\n\nThis can help identify components when creating custom filters.\n\nHowever, this will also log some user data such as your IP address",
+   "dialog": "Logs the layout components of the app, including on-screen text for some UI components.\n\nThis can help identify components when creating custom filters.\n\nHowever, this will also log some user data such as your IP address",
    "parents": [],
    "customAvailability": [],
    "screen": "MISC",
@@ -7998,7 +9619,7 @@
   {
    "key": "morphe_replace_links_with_shortener",
    "title": "Change share links to youtu.be",
-   "summary": "Forces videos to use the shortened youtu.be URL format",
+   "summary": "Forces videos to use the shortened 'youtu.be' URL format",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -8588,8 +10209,8 @@
   },
   {
    "key": "morphe_spoof_video_streams_av1",
-   "title": "Allow 'Android VR' / visionOS AV1",
-   "summary": "Permits software AV1 decoding when using the 'Android VR' / visionOS client",
+   "title": "Allow 'Android VR' / 'visionOS' AV1",
+   "summary": "Permits software AV1 decoding when using the 'Android VR' / 'visionOS' client",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -8681,7 +10302,43 @@
     {
      "label": "visionOS Experimental",
      "value": "VISIONOS_1_06"
+    },
+    {
+     "label": "Web",
+     "value": "WEB"
     }
+   ]
+  },
+  {
+   "key": "morphe_spoof_video_streams_player_js_quack",
+   "title": "Use QuackJS",
+   "summary": "Use QuackJS instead of yt-dlp-ejs (WebView) for deobfuscation",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "JavaScriptClientAvailability"
+   ],
+   "screen": "MISC",
+   "screenTitle": "Miscellaneous",
+   "subScreen": "morphe_spoof_video_streams_screen",
+   "subScreenTitle": "Spoof video streams",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/spoof/SpoofVideoStreamsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(true)",
+   "availabilityParents": [
+    "morphe_spoof_video_streams"
+   ],
+   "availabilityUnknown": [
+    "S(\"morphe_spoof_video_streams\") && preferredClient.requireJS"
    ]
   },
   {
@@ -8697,7 +10354,7 @@
    "dialog": null,
    "parents": [],
    "customAvailability": [
-    "JavaScriptClientAvailability"
+    "JavaScriptVariantAvailability"
    ],
    "screen": "MISC",
    "screenTitle": "Miscellaneous",
@@ -8736,16 +10393,17 @@
    ],
    "availability": "(true)",
    "availabilityParents": [
-    "morphe_spoof_video_streams"
+    "morphe_spoof_video_streams",
+    "morphe_spoof_video_streams_player_js_quack"
    ],
    "availabilityUnknown": [
-    "S(\"morphe_spoof_video_streams\") && preferredClient.requireJS"
+    "S(\"morphe_spoof_video_streams\") && preferredClient.requireJS && !S(\"morphe_spoof_video_streams_player_js_quack\")"
    ]
   },
   {
    "key": "morphe_spoof_video_streams_sign_in_android_vr_about",
-   "title": "Android VR sign in",
-   "summary": "Android VR requires a separate sign-in. Tap here to continue",
+   "title": "'Android VR' sign in",
+   "summary": "'Android VR' requires a separate sign-in. Tap here to continue",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "NonInteractivePreference",
@@ -8767,7 +10425,7 @@
   },
   {
    "key": "morphe_spoof_video_streams_sign_in_mweb_about",
-   "title": "Mobile Web sign in",
+   "title": "Web sign in",
    "summary": "Optional: sign in to the YouTube website to play videos with your account. Tap here to continue",
    "summaryOn": null,
    "summaryOff": null,
@@ -8974,8 +10632,31 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Captions",
-   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, and show captions in stable blocks and in picture-in-picture. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
+   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_cast_screen",
+   "title": "Casting",
+   "summary": "Keep the Cast session connected and cast without ads",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Casting",
+   "patchDescription": "Adds options to keep the Cast session connected when selecting a different video or closing the player, and to cast without ads. Casting without ads requires YouTube 21.23 or newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/cast/CastingPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -9347,6 +11028,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_hide_auto_generated_chapters",
+   "title": "Hide auto-generated chapters",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_hide_autoplay_preview",
    "title": "Hide autoplay preview",
    "summary": "Hides the upcoming video preview in fullscreen before autoplay begins",
@@ -9416,8 +11120,8 @@
    "locationConfidence": "exact"
   },
   {
-   "key": "morphe_hide_chapters_timeline_button",
-   "title": "Hide Chapters and 'In this video' button",
+   "key": "morphe_hide_chapters_button",
+   "title": "Hide Chapters button",
    "summary": null,
    "summaryOn": null,
    "summaryOff": null,
@@ -9551,6 +11255,29 @@
    "patch": "Hide end screen suggested video",
    "patchDescription": "Adds an option to hide the suggested video at the end of videos.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/endscreensuggestedvideo/HideEndScreenSuggestedVideoPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_in_this_video_button",
+   "title": "Hide 'In this video' button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -9835,14 +11562,14 @@
    "locationConfidence": "exact"
   },
   {
-   "key": "morphe_hide_timed_reactions",
-   "title": "Hide timed reactions",
-   "summary": "Hides the feature that allows users to react with emojis in the comments section and live chat",
+   "key": "morphe_hide_video_title",
+   "title": "Hide video title",
+   "summary": "Hides the video title in the fullscreen mode",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
-   "default": true,
+   "default": false,
    "rebootApp": false,
    "dialog": null,
    "parents": [],
@@ -9858,14 +11585,37 @@
    "locationConfidence": "exact"
   },
   {
-   "key": "morphe_hide_video_title",
-   "title": "Hide video title",
-   "summary": "Hides the video title in the fullscreen mode",
+   "key": "morphe_hold_gesture_screen",
+   "title": "Hold gesture",
+   "summary": "Change and lock the playback speed, and run actions, by dragging after tapping and holding",
    "summaryOn": null,
    "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_live_chat_screen",
+   "title": "Live chat",
+   "summary": "Choose which components appear in the live chat",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
    "rebootApp": false,
    "dialog": null,
    "parents": [],
@@ -10221,6 +11971,29 @@
    ]
   },
   {
+   "key": "morphe_reverse_playlist_autoplay",
+   "title": "Reverse playlist autoplay",
+   "summary": "Playlists autoplay from the last video to the first. Mixes are not reversed",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Reverse playlist autoplay",
+   "patchDescription": "Adds an option to autoplay playlists in reverse order, from the last video to the first.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/playlistautoplay/ReversePlaylistAutoplayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_sanitize_video_subtitle",
    "title": "Sanitize video subtitle",
    "summary": "Sanitizes phrases like '#', 'Fundraiser', 'product(s)', and 'Shop' from video subtitle",
@@ -10298,7 +12071,7 @@
    "widget": "TextPreference",
    "type": "integer",
    "default": 10,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [
     {
@@ -10354,7 +12127,7 @@
    "widget": "TextPreference",
    "type": "integer",
    "default": 10,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [
     {
@@ -10428,7 +12201,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -10451,7 +12224,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -10530,7 +12303,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [
     {
@@ -11656,7 +13429,7 @@
    "summaryOff": null,
    "widget": "ListPreference",
    "type": "enum",
-   "default": "BOTH_ENABLED",
+   "default": "DEFAULT",
    "rebootApp": false,
    "dialog": null,
    "parents": [],
@@ -11671,6 +13444,10 @@
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/AutoCaptionsPatch.kt",
    "locationConfidence": "variable",
    "entries": [
+    {
+     "label": "Default",
+     "value": "DEFAULT"
+    },
     {
      "label": "Always show",
      "value": "BOTH_ENABLED"
@@ -11697,7 +13474,7 @@
    "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
-   "default": true,
+   "default": false,
    "rebootApp": false,
    "dialog": null,
    "parents": [],
@@ -11788,7 +13565,7 @@
    "subScreenTitle": "Captions",
    "category": null,
    "patch": "Captions",
-   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, and show captions in stable blocks and in picture-in-picture. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
+   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -11796,6 +13573,29 @@
    "key": "morphe_captions_in_pip",
    "title": "Show captions in picture-in-picture",
    "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsInPipPatch.kt",
+   "locationConfidence": "variable"
+  },
+  {
+   "key": "morphe_copy_transcript",
+   "title": "Copy transcript",
+   "summary": "Adds a button to the transcript panel that copies the transcript in the language of the captions",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -11812,7 +13612,63 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsInPipPatch.kt",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CopyTranscriptPatch.kt",
+   "locationConfidence": "variable"
+  },
+  {
+   "key": "morphe_copy_transcript_shorts_flyout",
+   "title": "Show in Shorts menus",
+   "summary": "Adds a Copy transcript item to the menus of Shorts",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_copy_transcript",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CopyTranscriptPatch.kt",
+   "locationConfidence": "variable"
+  },
+  {
+   "key": "morphe_copy_transcript_timestamps",
+   "title": "Include timestamps",
+   "summary": "Each line of a copied transcript starts with its time",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_copy_transcript",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CopyTranscriptPatch.kt",
    "locationConfidence": "variable"
   },
   {
@@ -11954,26 +13810,141 @@
    "locationConfidence": "variable"
   },
   {
-   "key": "morphe_hide_comments_ai_chat_summary",
-   "title": "Hide AI chat summary",
-   "summary": null,
+   "key": "morphe_cast_ad_free_cast_menu",
+   "title": "Show Cast devices without ads in the Cast menu",
+   "summary": "Lists the Cast devices of this network a second time in the Cast menu, as \"(no ads)\". Choosing one plays the video without ads, through this phone",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
-   "default": false,
-   "rebootApp": false,
+   "default": true,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
    "screen": "PLAYER",
    "screenTitle": "Player",
-   "subScreen": "morphe_comments_screen",
-   "subScreenTitle": "Comments",
+   "subScreen": "morphe_cast_screen",
+   "subScreenTitle": "Casting",
    "category": null,
-   "patch": "Hide layout components",
-   "patchDescription": "Adds options to hide general layout components.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "patch": "Casting",
+   "patchDescription": "Adds options to keep the Cast session connected when selecting a different video or closing the player, and to cast without ads. Casting without ads requires YouTube 21.23 or newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/cast/CastingPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_cast_ad_free_codecs",
+   "title": "Video codecs",
+   "summary": "Newer codecs give better quality and higher resolutions, but older Cast devices may not play them",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "VP9",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_cast_ad_free_cast_menu",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_cast_screen",
+   "subScreenTitle": "Casting",
+   "category": null,
+   "patch": "Casting",
+   "patchDescription": "Adds options to keep the Cast session connected when selecting a different video or closing the player, and to cast without ads. Casting without ads requires YouTube 21.23 or newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/cast/CastingPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "H.264 (all devices, up to 1080p)",
+     "value": "H264"
+    },
+    {
+     "label": "H.264 and VP9",
+     "value": "VP9"
+    },
+    {
+     "label": "H.264, VP9 and AV1",
+     "value": "AV1"
+    }
+   ]
+  },
+  {
+   "key": "morphe_cast_ad_free_quality",
+   "title": "Video quality",
+   "summary": "Highest quality sent to the Cast device. It plays lower qualities when the network is slow",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "P1080",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_cast_ad_free_cast_menu",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_cast_screen",
+   "subScreenTitle": "Casting",
+   "category": null,
+   "patch": "Casting",
+   "patchDescription": "Adds options to keep the Cast session connected when selecting a different video or closing the player, and to cast without ads. Casting without ads requires YouTube 21.23 or newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/cast/CastingPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "2160p (4K)",
+     "value": "P2160"
+    },
+    {
+     "label": "1440p",
+     "value": "P1440"
+    },
+    {
+     "label": "1080p",
+     "value": "P1080"
+    },
+    {
+     "label": "720p",
+     "value": "P720"
+    },
+    {
+     "label": "480p",
+     "value": "P480"
+    }
+   ]
+  },
+  {
+   "key": "morphe_restore_old_cast_behavior",
+   "title": "Restore old Cast behavior",
+   "summary": "The Cast session stays connected when selecting a different video or closing the player, so videos keep playing on the TV",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_cast_screen",
+   "subScreenTitle": "Casting",
+   "category": null,
+   "patch": "Casting",
+   "patchDescription": "Adds options to keep the Cast session connected when selecting a different video or closing the player, and to cast without ads. Casting without ads requires YouTube 21.23 or newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/cast/CastingPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -12174,7 +14145,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": true,
+   "rebootApp": false,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -12258,124 +14229,9 @@
    "locationConfidence": "exact"
   },
   {
-   "key": "morphe_hide_comments_gift_animation_and_cards",
-   "title": "Hide gift animation and cards",
-   "summary": null,
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_comments_screen",
-   "subScreenTitle": "Comments",
-   "category": null,
-   "patch": "Hide layout components",
-   "patchDescription": "Adds options to hide general layout components.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
-   "key": "morphe_hide_comments_gift_button",
-   "title": "Hide Gift button",
-   "summary": null,
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": true,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_comments_screen",
-   "subScreenTitle": "Comments",
-   "category": null,
-   "patch": "Hide layout components",
-   "patchDescription": "Adds options to hide general layout components.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
    "key": "morphe_hide_comments_info_button",
    "title": "Hide Info button",
    "summary": null,
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": true,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_comments_screen",
-   "subScreenTitle": "Comments",
-   "category": null,
-   "patch": "Hide layout components",
-   "patchDescription": "Adds options to hide general layout components.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
-   "key": "morphe_hide_comments_live_chat_donators_bar",
-   "title": "Hide live chat donators bar",
-   "summary": null,
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": true,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_comments_screen",
-   "subScreenTitle": "Comments",
-   "category": null,
-   "patch": "Hide layout components",
-   "patchDescription": "Adds options to hide general layout components.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
-   "key": "morphe_hide_comments_live_chat_scroll_to_bottom_button",
-   "title": "Hide live chat scroll to bottom button",
-   "summary": null,
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": true,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_comments_screen",
-   "subScreenTitle": "Comments",
-   "category": null,
-   "patch": "Hide layout components",
-   "patchDescription": "Adds options to hide general layout components.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
-   "key": "morphe_hide_comments_live_chat_tooltips",
-   "title": "Hide live chat tooltips",
-   "summary": "Hides tooltip popups shown near the chat input bar, such as the subscriber-only chat notice",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -12419,9 +14275,55 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_hide_comments_none_yet",
+   "title": "Hide 'No comments yet' preview",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_comments_screen",
+   "subScreenTitle": "Comments",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_hide_comments_preview_comment",
    "title": "Hide preview comment",
-   "summary": "Hides the comment preview under video before opening the full comments section",
+   "summary": "Hides the comment preview under the video before opening the comments section",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_comments_screen",
+   "subScreenTitle": "Comments",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_comments_preview_comment_cards",
+   "title": "Hide preview comment cards",
+   "summary": "Hides the sliding cards and page indicator displayed on the comments button",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -12501,7 +14403,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": true,
-   "rebootApp": true,
+   "rebootApp": false,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -12539,9 +14441,9 @@
    "locationConfidence": "exact"
   },
   {
-   "key": "morphe_hide_comments_top_fans_button",
-   "title": "Hide 'Top fans' button",
-   "summary": null,
+   "key": "morphe_hide_comments_topics",
+   "title": "Hide 'Topics'",
+   "summary": "Hides the 'Topics' filter bar option and the 'Topic' comment previews below the video",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -12585,32 +14487,9 @@
    "locationConfidence": "exact"
   },
   {
-   "key": "morphe_hide_comments_zero_state",
-   "title": "Hide 'No comments yet' message",
+   "key": "morphe_hide_comments_visit_the_community_section",
+   "title": "Hide 'Visit the Community' section",
    "summary": null,
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_comments_screen",
-   "subScreenTitle": "Comments",
-   "category": null,
-   "patch": "Hide layout components",
-   "patchDescription": "Adds options to hide general layout components.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
-   "key": "morphe_minimal_comments_button",
-   "title": "Enable minimal comments button",
-   "summary": "Hides the sliding cards and its page selector, displayed on the comments button",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -12887,7 +14766,7 @@
   {
    "key": "morphe_download_force_4k",
    "title": "Force 4K download availability",
-   "summary": "Offers 1440p and 4K downloads even if YouTube decides this device cannot play them. Such videos may play without video inside YouTube, but can be exported to your device",
+   "summary": "Offers 1440p and 4K downloads even if YouTube decides this device cannot play them",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -12905,7 +14784,11 @@
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_download_mode\") === \"IN_APP\")",
+   "availabilityParents": [
+    "morphe_download_mode"
+   ]
   },
   {
    "key": "morphe_download_mode",
@@ -12943,6 +14826,29 @@
      "value": "EXTERNAL"
     }
    ]
+  },
+  {
+   "key": "morphe_download_quality_about",
+   "title": "1080p not available",
+   "summary": "If in-app downloads do not offer 1080p, turn on 'Spoof device dimensions' in Miscellaneous settings",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_external_downloader_screen",
+   "subScreenTitle": "Downloads",
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_external_downloader_mark_watched",
@@ -13062,8 +14968,8 @@
   },
   {
    "key": "morphe_feed_download_flyout_button",
-   "title": "Show download in video menus",
-   "summary": "Adds a download item to the menus of videos in the feed that have none, such as videos that YouTube only lets Premium members download",
+   "title": "Force flyout download menu item",
+   "summary": "Adds a download item to the menus of feed videos that have none",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -13081,7 +14987,11 @@
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\")",
+   "availabilityParents": [
+    "morphe_download_mode"
+   ]
   },
   {
    "key": "morphe_shorts_download_flyout_button",
@@ -13104,7 +15014,11 @@
    "patch": "Downloads",
    "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\")",
+   "availabilityParents": [
+    "morphe_download_mode"
+   ]
   },
   {
    "key": "morphe_hide_ai_generated_video_summary_section",
@@ -14302,6 +16216,704 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_video_effect_button_flyout",
+   "title": "Show Video effect menu",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hide_player_flyout",
+   "subScreenTitle": "Flyout menu",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/effects/VideoEffectsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hold_gesture",
+   "title": "Enable hold gesture",
+   "summary": "Tapping and holding the video can be followed by a drag. The speed while holding is the tap and hold playback speed",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hold_gesture_haptic_feedback",
+   "title": "Enable haptic feedback",
+   "summary": "Vibrates when the speed changes and when the speed is locked",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hold_gesture_launcher",
+   "title": "Drag up to open the launcher",
+   "summary": "After tapping and holding, drag up to show actions around the finger. Lift the finger on an action to run it",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hold_gesture_launcher_slot_$slot",
+   "title": null,
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Lock screen",
+     "value": "SCREEN_LOCK"
+    },
+    {
+     "label": "Loop video",
+     "value": "LOOP"
+    },
+    {
+     "label": "Save frame",
+     "value": "SCREENSHOT"
+    },
+    {
+     "label": "Save to Watch later",
+     "value": "WATCH_LATER"
+    },
+    {
+     "label": "Copy link at current time",
+     "value": "TIMESTAMP_URL"
+    }
+   ]
+  },
+  {
+   "key": "morphe_hold_gesture_launcher_slot_count",
+   "title": "Number of actions",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "integer",
+   "default": 4,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture_launcher",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "3",
+     "value": "3"
+    },
+    {
+     "label": "4",
+     "value": "4"
+    },
+    {
+     "label": "5",
+     "value": "5"
+    }
+   ]
+  },
+  {
+   "key": "morphe_hold_gesture_lock",
+   "title": "Drag down to lock the speed",
+   "summary": "After tapping and holding, drag down to keep the speed when the finger is lifted. Tap the badge or tap and hold again to unlock",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hold_gesture_lock_badge_always",
+   "title": "Always show the lock badge",
+   "summary": "Shows the badge of a locked speed also when the player controls are not shown. If off, the badge shows together with the player controls",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture_lock",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hold_gesture_speed_max",
+   "title": "Fastest speed",
+   "summary": "The fastest speed a drag can reach (up to 8)",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "float",
+   "default": 4.0,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture_speed_swipe",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hold_gesture_speed_min",
+   "title": "Slowest speed",
+   "summary": "The slowest speed a drag can reach",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "float",
+   "default": 0.25,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture_speed_swipe",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hold_gesture_speed_sensitivity",
+   "title": "Drag sensitivity",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "NORMAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture_speed_swipe",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Low",
+     "value": "LOW"
+    },
+    {
+     "label": "Normal",
+     "value": "NORMAL"
+    },
+    {
+     "label": "High",
+     "value": "HIGH"
+    }
+   ]
+  },
+  {
+   "key": "morphe_hold_gesture_speed_step",
+   "title": "Speed step",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "STEP_025",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture_speed_swipe",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "0.05x",
+     "value": "STEP_005"
+    },
+    {
+     "label": "0.10x",
+     "value": "STEP_010"
+    },
+    {
+     "label": "0.25x",
+     "value": "STEP_025"
+    },
+    {
+     "label": "0.50x",
+     "value": "STEP_050"
+    }
+   ]
+  },
+  {
+   "key": "morphe_hold_gesture_speed_swipe",
+   "title": "Drag sideways to change the speed",
+   "summary": "After tapping and holding, drag left to play slower and right to play faster. Farther out, the speed keeps changing until the finger comes back",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hold_gesture_unlock_on_video_change",
+   "title": "Unlock when the video changes",
+   "summary": "A locked speed ends when another video starts",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hold_gesture_lock",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_ai_chat_summary",
+   "title": "Hide AI chat summary",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_donators_bar",
+   "title": "Hide donators bar",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_emoji_button",
+   "title": "Hide Emoji button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_gift_animation_and_cards",
+   "title": "Hide gift animation and cards",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_gift_button",
+   "title": "Hide Gift button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_scroll_to_bottom_button",
+   "title": "Hide scroll to bottom button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_shop_button",
+   "title": "Hide Shop button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_thanks_button",
+   "title": "Hide Thanks button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_timed_reactions",
+   "title": "Hide timed reactions",
+   "summary": "Hides the button that allows users to react with emojis in the live chat",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_tooltips",
+   "title": "Hide tooltips",
+   "summary": "Hides tooltip popups shown near the chat input bar, such as the subscriber-only chat notice",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_live_chat_top_fans_button",
+   "title": "Hide 'Top fans' button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_live_chat_screen",
+   "subScreenTitle": "Live chat",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_live_chat_translate",
    "title": "Translate live chat",
    "summary": "Translates live chat and live chat replay messages once they are on screen",
@@ -15381,6 +17993,30 @@
    ]
   },
   {
+   "key": "morphe_miniplayer_restore_session",
+   "title": "Continue watching on startup",
+   "summary": "Saves your playback and queue on this device and opens it paused when YouTube starts",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_miniplayer_screen",
+   "subScreenTitle": "Miniplayer",
+   "category": null,
+   "patch": "Miniplayer",
+   "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
+   "locationConfidence": "variable",
+   "when": "((V(21,30)))"
+  },
+  {
    "key": "morphe_miniplayer_swipe_up_expand",
    "title": "Expand with swipe up",
    "summary": "Swiping the miniplayer up expands the player, instead of moving the miniplayer to the top of the screen",
@@ -15389,7 +18025,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [
@@ -15959,7 +18595,6 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_portrait_category",
-   "categoryTitle": "Portrait",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -15996,7 +18631,6 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_portrait_category",
-   "categoryTitle": "Portrait",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -16039,7 +18673,6 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_portrait_category",
-   "categoryTitle": "Portrait",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -16082,7 +18715,6 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_portrait_category",
-   "categoryTitle": "Portrait",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -16121,7 +18753,6 @@
    "subScreen": "morphe_niconico_comments_screen",
    "subScreenTitle": "Niconico comments",
    "category": "morphe_niconico_comments_portrait_category",
-   "categoryTitle": "Portrait",
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
@@ -16319,6 +18950,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_fullscreen_video_alignment_button",
+   "title": "Show video alignment button",
+   "summary": "Tap to cycle Top, Center, and Bottom in fullscreen",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Fullscreen video scale",
+   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_fullscreen_video_scale_button",
    "title": "Show video scale button",
    "summary": "Tap to cycle Default, Stretch, and Zoom",
@@ -16337,7 +18991,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Fullscreen video scale",
-   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode.",
+   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
    "locationConfidence": "exact"
   },
@@ -16365,8 +19019,36 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Fullscreen video scale",
-   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode.",
+   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_ghost_play_player_button",
+   "title": "Show Ghost mode button",
+   "summary": "Shows a Ghost mode toggle button in the video player (long press for quick controls)",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_ghost_play_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Ghost mode",
+   "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -16377,7 +19059,7 @@
    "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
-   "default": true,
+   "default": false,
    "rebootApp": true,
    "dialog": null,
    "parents": [],
@@ -16388,7 +19070,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Hide player overlay buttons",
-   "patchDescription": "Adds options to hide the Cast button, the player Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
+   "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -16411,14 +19093,14 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Hide player overlay buttons",
-   "patchDescription": "Adds options to hide the Cast button, the player Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
+   "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
    "locationConfidence": "exact"
   },
   {
    "key": "morphe_hide_cast_button",
    "title": "Hide Cast button",
-   "summary": "Hides the Cast button in the video player and toolbar",
+   "summary": null,
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -16434,7 +19116,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Hide player overlay buttons",
-   "patchDescription": "Adds options to hide the Cast button, the player Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
+   "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -16457,7 +19139,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Hide player overlay buttons",
-   "patchDescription": "Adds options to hide the Cast button, the player Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
+   "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -16480,7 +19162,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Hide player overlay buttons",
-   "patchDescription": "Adds options to hide the Cast button, the player Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
+   "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -16503,7 +19185,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Hide player overlay buttons",
-   "patchDescription": "Adds options to hide the Cast button, the player Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
+   "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -16526,7 +19208,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Hide player overlay buttons",
-   "patchDescription": "Adds options to hide the Cast button, the player Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
+   "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -16549,7 +19231,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Hide player overlay buttons",
-   "patchDescription": "Adds options to hide the Cast button, the player Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
+   "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -16608,7 +19290,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [
@@ -16635,9 +19317,41 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Play all",
+   "patchDescription": "Adds an option to play all the videos from a channel and to display play all button in the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playall/PlayAllButtonPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_play_all_button_reverse",
+   "title": "Reverse order",
+   "summary": "The generated playlist autoplays from the last video to the first",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_play_all_button",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_reverse_playlist_autoplay",
+     "mode": "not"
+    }
+   ],
    "customAvailability": [],
    "screen": "PLAYER",
    "screenTitle": "Player",
@@ -16834,7 +19548,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Hide player overlay buttons",
-   "patchDescription": "Adds options to hide the Cast button, the player Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
+   "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
    "locationConfidence": "exact",
    "range": {
@@ -16939,7 +19653,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -16954,6 +19668,153 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_replay_video_button",
+   "title": "Show Replay slower button",
+   "summary": "Rewinds and temporarily slows down the video. Tap again to cancel",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Replay slower button",
+   "patchDescription": "Adds options to rewind and play part of the video at a slower speed, with a player button or by swiping left on the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/replay/ReplaySlowerPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_replay_video_seconds",
+   "title": "Rewind duration",
+   "summary": "How many seconds the button rewinds the video",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 4,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_replay_video_button",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Replay slower button",
+   "patchDescription": "Adds options to rewind and play part of the video at a slower speed, with a player button or by swiping left on the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/replay/ReplaySlowerPatch.kt",
+   "locationConfidence": "exact",
+   "range": {
+    "min": 1,
+    "max": 60,
+    "step": 1,
+    "unit": "s"
+   }
+  },
+  {
+   "key": "morphe_replay_video_slow_seconds",
+   "title": "Slow playback duration",
+   "summary": "How many seconds of the video play at the replay speed after rewinding",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 3,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_replay_video_button",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Replay slower button",
+   "patchDescription": "Adds options to rewind and play part of the video at a slower speed, with a player button or by swiping left on the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/replay/ReplaySlowerPatch.kt",
+   "locationConfidence": "exact",
+   "range": {
+    "min": 1,
+    "max": 60,
+    "step": 1,
+    "unit": "s"
+   }
+  },
+  {
+   "key": "morphe_replay_video_speed",
+   "title": "Replay speed",
+   "summary": "Playback speed of the replay, such as 0.5. The replay is never faster than the current speed",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "float",
+   "default": 0.5,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_replay_video_button",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Replay slower button",
+   "patchDescription": "Adds options to rewind and play part of the video at a slower speed, with a player button or by swiping left on the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/replay/ReplaySlowerPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_replay_video_swipe",
+   "title": "Swipe left to replay slower",
+   "summary": "Swipe left on the video to rewind 1-10 seconds, depending on the swipe length. Swipe controls seek and top zone swipes take priority",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_replay_video_button",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Replay slower button",
+   "patchDescription": "Adds options to rewind and play part of the video at a slower speed, with a player button or by swiping left on the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/replay/ReplaySlowerPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_save_to_watch_later_button",
    "title": "Show Save to Watch later button",
    "summary": "Tap to save to Watch later, tap and hold for queue options",
@@ -16962,7 +19823,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -17110,7 +19971,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [
     {
@@ -17683,6 +20544,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_smooth_seekbar",
+   "title": "Enable smooth seekbar",
+   "summary": "The seekbar progress moves continuously while the video plays, instead of jumping once per second",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SEEKBAR",
+   "screenTitle": "Seekbar",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/seekbar/SmoothSeekbarPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_tap_to_seek",
    "title": "Enable tap to seek",
    "summary": "Tap anywhere on the seekbar to jump to that position instead of dragging",
@@ -17706,6 +20590,30 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_disable_shorts_horizontal_swiping",
+   "title": "Disable horizontal swiping",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide Shorts components",
+   "patchDescription": "Adds options to hide components related to Shorts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/shorts/HideShortsComponentsPatch.kt",
+   "locationConfidence": "exact",
+   "when": "((V(20,51)))"
+  },
+  {
    "key": "morphe_disable_shorts_resuming_on_startup",
    "title": "Disable resuming on startup",
    "summary": null,
@@ -17726,6 +20634,29 @@
    "patch": "Disable Shorts resuming on startup",
    "patchDescription": "Adds an option to disable Shorts from resuming on app startup when Shorts were last being watched.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsnoresume/DisableShortsResumingOnStartupPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_enable_shorts_incognito_scrolling",
+   "title": "Enable scrolling in incognito",
+   "summary": "Shows recommended Shorts while incognito, without using your watch history",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Enable Shorts scrolling in incognito",
+   "patchDescription": "Adds an option to scroll through Shorts while in incognito mode.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsincognito/EnableShortsIncognitoScrollingPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -17854,6 +20785,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_hide_shorts_live_streams",
+   "title": "Hide live streams",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide Shorts components",
+   "patchDescription": "Adds options to hide components related to Shorts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/shorts/HideShortsComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_hide_shorts_notifications",
    "title": "Hide in push notifications",
    "summary": null,
@@ -17875,6 +20829,30 @@
    "patchDescription": "Adds options to hide components related to Shorts.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/shorts/HideShortsComponentsPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_shorts_posts",
+   "title": "Hide posts",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide Shorts components",
+   "patchDescription": "Adds options to hide components related to Shorts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/shorts/HideShortsComponentsPatch.kt",
+   "locationConfidence": "exact",
+   "when": "((V(20,51)))"
   },
   {
    "key": "morphe_hide_shorts_search",
@@ -17964,7 +20942,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Shorts autoplay",
-   "patchDescription": "Adds options to automatically play the next Short.",
+   "patchDescription": "Adds options to automatically play the next Short, and a Shorts player menu item to turn it on or off.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsautoplay/ShortsAutoplayPatch.kt",
    "locationConfidence": "exact"
   },
@@ -17987,7 +20965,30 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Shorts autoplay",
-   "patchDescription": "Adds options to automatically play the next Short.",
+   "patchDescription": "Adds options to automatically play the next Short, and a Shorts player menu item to turn it on or off.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsautoplay/ShortsAutoplayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_shorts_autoplay_flyout_button",
+   "title": "Autoplay in the Shorts menu",
+   "summary": "Shows an item in the Shorts player menu that turns Autoplay Shorts on or off",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Shorts autoplay",
+   "patchDescription": "Adds options to automatically play the next Short, and a Shorts player menu item to turn it on or off.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsautoplay/ShortsAutoplayPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18197,9 +21198,9 @@
    "locationConfidence": "variable"
   },
   {
-   "key": "morphe_skip_live_shorts",
-   "title": "Skip live Shorts",
-   "summary": "Skips live streams that appear in the Shorts feed",
+   "key": "morphe_disable_shorts_double_tap_to_like",
+   "title": "Disable double-tap to like",
+   "summary": null,
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -18211,24 +21212,24 @@
    "customAvailability": [],
    "screen": "SHORTS",
    "screenTitle": "Shorts",
-   "subScreen": null,
-   "subScreenTitle": null,
+   "subScreen": "morphe_shorts_player_screen",
+   "subScreenTitle": "Shorts player",
    "category": null,
-   "patch": "Skip live Shorts",
-   "patchDescription": "Automatically skips live streams that appear in the Shorts feed.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/shorts/SkipLiveShortsPatch.kt",
+   "patch": "Hide Shorts components",
+   "patchDescription": "Adds options to hide components related to Shorts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/shorts/HideShortsComponentsPatch.kt",
    "locationConfidence": "exact"
   },
   {
-   "key": "morphe_disable_shorts_double_tap_to_like",
-   "title": "Disable double-tap to like",
+   "key": "morphe_hide_shorts_action_button_labels",
+   "title": "Hide action button labels",
    "summary": null,
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -18498,29 +21499,6 @@
   {
    "key": "morphe_hide_shorts_like_button",
    "title": "Hide Like button",
-   "summary": null,
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "SHORTS",
-   "screenTitle": "Shorts",
-   "subScreen": "morphe_shorts_player_screen",
-   "subScreenTitle": "Shorts player",
-   "category": null,
-   "patch": "Hide Shorts components",
-   "patchDescription": "Adds options to hide components related to Shorts.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/shorts/HideShortsComponentsPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
-   "key": "morphe_hide_shorts_live_preview",
-   "title": "Hide live preview",
    "summary": null,
    "summaryOn": null,
    "summaryOff": null,
@@ -19007,6 +21985,53 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_shorts_clear_screen_button",
+   "title": "Show 'Clear Screen' button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_player_screen",
+   "subScreenTitle": "Shorts player",
+   "category": null,
+   "patch": "Shorts action buttons",
+   "patchDescription": "Adds Clear Screen and Download buttons to the Shorts player. The Clear Screen button works with YouTube 21.20 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsactionbuttons/ShortsActionButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "when": "((V(21,20)))"
+  },
+  {
+   "key": "morphe_shorts_download_action_button",
+   "title": "Show Download button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_player_screen",
+   "subScreenTitle": "Shorts player",
+   "category": null,
+   "patch": "Shorts action buttons",
+   "patchDescription": "Adds Clear Screen and Download buttons to the Shorts player. The Clear Screen button works with YouTube 21.20 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsactionbuttons/ShortsActionButtonsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_sb_about_api",
    "title": null,
    "summary": "SponsorBlock is a crowdsourced database of video segments such as sponsors, intros, outros and reminders to subscribe. Segments are submitted and voted on by the community, and the database is open and free to download\n\nThe ID of the video you watch is sent to the SponsorBlock API to get its segments",
@@ -19052,7 +22077,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19081,7 +22105,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
-   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19110,7 +22133,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
-   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19181,11 +22203,56 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_sb_chapters",
+   "title": "Show SponsorBlock chapters",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "PREFER_ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_sb_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "SPONSORBLOCK",
+   "screenTitle": "SponsorBlock",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_sb_appearance_category",
+   "patch": "SponsorBlock",
+   "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Never",
+     "value": "NEVER"
+    },
+    {
+     "label": "Prefer original chapters",
+     "value": "PREFER_ORIGINAL"
+    },
+    {
+     "label": "Prefer SponsorBlock chapters",
+     "value": "PREFER_SPONSORBLOCK"
+    },
+    {
+     "label": "Combine with original chapters",
+     "value": "COMBINE"
+    }
+   ]
   },
   {
    "key": "morphe_sb_compact_skip_button",
@@ -19210,7 +22277,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
-   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19225,7 +22291,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [
     {
@@ -19344,7 +22410,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19373,7 +22438,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19406,7 +22470,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19430,7 +22493,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19459,7 +22521,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
-   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19488,7 +22549,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19517,7 +22577,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
-   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19550,7 +22609,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
-   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19621,7 +22679,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19650,7 +22707,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19679,7 +22735,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
-   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19694,7 +22749,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [
     {
@@ -19708,7 +22763,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_appearance_category",
-   "categoryTitle": "Appearance",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
@@ -19778,7 +22832,7 @@
   {
    "key": "morphe_swipe_haptic_feedback",
    "title": "Enable haptic feedback",
-   "summary": null,
+   "summary": "Vibrates when pressing and holding starts a swipe gesture",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -19786,7 +22840,12 @@
    "default": true,
    "rebootApp": true,
    "dialog": null,
-   "parents": [],
+   "parents": [
+    {
+     "key": "morphe_swipe_press_to_engage",
+     "mode": "all"
+    }
+   ],
    "customAvailability": [
     "AnySwipeZoneAvailability"
    ],
@@ -19815,7 +22874,7 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [],
    "customAvailability": [
@@ -20266,7 +23325,7 @@
    "widget": "NonInteractivePreference",
    "type": "integer",
    "default": 100,
-   "rebootApp": false,
+   "rebootApp": true,
    "dialog": null,
    "parents": [
     {
@@ -20775,9 +23834,9 @@
    "locationConfidence": "variable"
   },
   {
-   "key": "morphe_disable_drc_audio",
+   "key": "morphe_disable_drc_audio_stream",
    "title": "Disable DRC audio",
-   "summary": null,
+   "summary": "Plays the original audio instead of the version with compressed dynamic range",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -20793,7 +23852,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Disable DRC audio",
-   "patchDescription": "Adds an option to disable DRC (Dynamic Range Compression) audio.",
+   "patchDescription": "Adds options to disable DRC (Dynamic Range Compression) audio and loudness normalization.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/audio/drc/DisableDRCAudioPatch.kt",
    "locationConfidence": "factory"
   },
@@ -20819,6 +23878,29 @@
    "patchDescription": "Adds options to disable or force HDR, and to disable VP9 or AV1 codecs.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/codecs/DisableVideoCodecsPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_disable_loudness_normalization",
+   "title": "Disable loudness normalization",
+   "summary": "Plays loud audio at its original volume instead of lowering it to a standard level",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Disable DRC audio",
+   "patchDescription": "Adds options to disable DRC (Dynamic Range Compression) audio and loudness normalization.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/audio/drc/DisableDRCAudioPatch.kt",
+   "locationConfidence": "factory"
   },
   {
    "key": "morphe_disable_playback_speed_music",
@@ -20923,6 +24005,49 @@
    "locationConfidence": "factory"
   },
   {
+   "key": "morphe_fullscreen_video_alignment",
+   "title": "Fullscreen video alignment",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "CENTER",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "VideoAlignmentAvailability"
+   ],
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Fullscreen video scale",
+   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Top",
+     "value": "TOP"
+    },
+    {
+     "label": "Center",
+     "value": "CENTER"
+    },
+    {
+     "label": "Bottom",
+     "value": "BOTTOM"
+    }
+   ],
+   "availability": "(S(\"morphe_fullscreen_video_scale\") === \"DEFAULT\")",
+   "availabilityParents": [
+    "morphe_fullscreen_video_scale"
+   ]
+  },
+  {
    "key": "morphe_fullscreen_video_scale",
    "title": "Fullscreen video scale",
    "summary": null,
@@ -20941,7 +24066,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Fullscreen video scale",
-   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode.",
+   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -21583,7 +24708,7 @@
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/delay/VideoDelayPatch.kt",
    "locationConfidence": "exact",
    "range": {
-    "min": 0,
+    "min": -5000,
     "max": 5000,
     "step": 25,
     "unit": "ms"
@@ -21611,6 +24736,53 @@
    "patchDescription": "Adds an option to delay the video, to keep it in sync with laggy Bluetooth audio.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/delay/VideoDelayPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_video_effect",
+   "title": "Video effect",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "string",
+   "default": "",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Video effects",
+   "patchDescription": "",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/videoeffects/VideoEffectsPatch.kt",
+   "locationConfidence": "factory"
+  },
+  {
+   "key": "morphe_video_effects_custom",
+   "title": "Edit video effects",
+   "summary": "Change, rename, delete or add video effects. Effects are shader code, so an AI chatbot can write new ones",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "string",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "computedDefault": "VideoEffectPresets.DEFAULT_CUSTOM_EFFECTS",
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Video effects",
+   "patchDescription": "",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/videoeffects/VideoEffectsPatch.kt",
+   "locationConfidence": "factory"
   },
   {
    "key": "morphe_video_quality_default_mobile",
@@ -21733,29 +24905,6 @@
      "value": "144"
     }
    ]
-  },
-  {
-   "key": "morphe_video_quality_prioritize",
-   "title": "Prioritize video quality",
-   "summary": "Prioritizes the highest available video quality over codec efficiency",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": true,
-   "dialog": "If this setting is turned off, then older videos can show no video quality options",
-   "parents": [],
-   "customAvailability": [],
-   "screen": "VIDEO",
-   "screenTitle": "Video",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": null,
-   "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/quality/PrioritizeVideoQualityPatch.kt",
-   "locationConfidence": "variable"
   },
   {
    "key": "morphe_vot_screen",
@@ -22377,7 +25526,7 @@
   {
    "key": "morphe_export_download_folder",
    "title": "Export saved videos",
-   "summary": "Export in-app saved videos to your device storage using the in-app downloads flyout menu. Tap to change the export folder\n\nExport folder: %s",
+   "summary": "Export in-app saved videos to your device storage using the in-app downloads flyout menu. Tap here to change the export folder\n\nExport folder: %s",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "NonInteractivePreference",
@@ -22395,7 +25544,11 @@
    "patch": null,
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/downloads/ExportDownloads.kt",
-   "locationConfidence": "unresolved"
+   "locationConfidence": "unresolved",
+   "availability": "(S(\"morphe_download_mode\") === \"DEFAULT\" || S(\"morphe_download_mode\") === \"IN_APP\")",
+   "availabilityParents": [
+    "morphe_download_mode"
+   ]
   },
   {
    "key": "morphe_gms_core_battery_optimization_dialog",
@@ -22441,6 +25594,29 @@
    "patch": null,
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/gms/LinkHandlingPatch.kt",
+   "locationConfidence": "unresolved"
+  },
+  {
+   "key": "morphe_prioritize_video_quality",
+   "title": "Prioritize video quality",
+   "summary": "Prioritizes the highest available video quality over codec efficiency",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": "If this setting is turned off, then older videos can show no video quality options",
+   "parents": [],
+   "customAvailability": [],
+   "screen": null,
+   "screenTitle": null,
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/videoquality/PrioritizeVideoQualityPatch.kt",
    "locationConfidence": "unresolved"
   },
   {
@@ -22547,6 +25723,11 @@
   "morphe_gms_core_conflict_dialog_ignored",
   "morphe_gms_core_update_dialog_ignored_version",
   "morphe_hide_shorts_like_fountain",
+  "morphe_hold_gesture_launcher_slot_1",
+  "morphe_hold_gesture_launcher_slot_2",
+  "morphe_hold_gesture_launcher_slot_3",
+  "morphe_hold_gesture_launcher_slot_4",
+  "morphe_hold_gesture_launcher_slot_5",
   "morphe_innertube_cold_config_data",
   "morphe_innertube_cold_hash_data",
   "morphe_keyword_hide_count_comments",
@@ -22616,6 +25797,7 @@
   "morphe_theme_last_splash_screen_index",
   "morphe_theme_last_used_dark_mode",
   "morphe_toolbar_buttons_discovered",
+  "morphe_video_action_bar_channel_bar_template",
   "morphe_vot_hide_export_warning",
   "morphe_vot_original_audio_volume",
   "morphe_vot_session_enabled",
@@ -22644,8 +25826,17 @@
   "morphe_disable_signin_to_tv_popup": "morphe_disable_sign_in_to_tv_popup",
   "morphe_expand_livestream_dvr_duration": "morphe_expand_live_stream_dvr_duration",
   "morphe_external_downloader": "morphe_external_downloader_overlay_button",
+  "morphe_hide_comments_ai_chat_summary": "morphe_hide_live_chat_ai_chat_summary",
   "morphe_hide_comments_emoji_and_timestamp_buttons": "morphe_hide_comments_emoji_button",
+  "morphe_hide_comments_gift_animation_and_cards": "morphe_hide_live_chat_gift_animation_and_cards",
+  "morphe_hide_comments_gift_button": "morphe_hide_live_chat_gift_button",
+  "morphe_hide_comments_live_chat_donators_bar": "morphe_hide_live_chat_donators_bar",
+  "morphe_hide_comments_live_chat_scroll_to_bottom_button": "morphe_hide_live_chat_scroll_to_bottom_button",
+  "morphe_hide_comments_live_chat_tooltips": "morphe_hide_live_chat_tooltips",
   "morphe_hide_comments_prompts": "morphe_hide_comments_contexts",
+  "morphe_hide_comments_timed_reactions": "morphe_hide_live_chat_timed_reactions",
+  "morphe_hide_comments_top_fans_button": "morphe_hide_live_chat_top_fans_button",
+  "morphe_hide_comments_zero_state": "morphe_hide_comments_none_yet",
   "morphe_hide_doodles": "morphe_hide_youtube_doodles",
   "morphe_hide_endscreen_cards": "morphe_hide_end_screen_cards",
   "morphe_hide_filter_bar_feed_in_feed": "morphe_hide_filter_bar_in_feed",
@@ -22653,7 +25844,10 @@
   "morphe_hide_filter_bar_feed_in_related_videos": "morphe_hide_filter_bar_in_related_videos",
   "morphe_hide_filter_bar_feed_in_search": "morphe_hide_filter_bar_in_search",
   "morphe_hide_paid_promotion_label": "morphe_hide_paid_promotion_labels",
+  "morphe_hide_shorts_live_preview": "morphe_hide_shorts_live_streams",
+  "morphe_hide_timed_reactions": "morphe_hide_live_chat_timed_reactions",
   "morphe_livestream_dvr": "morphe_live_stream_dvr",
+  "morphe_minimal_comments_button": "morphe_hide_comments_preview_comment_cards",
   "morphe_music_package_name": "morphe_custom_music_package_name",
   "morphe_override_youtube_music_button": "morphe_override_youtube_music_buttons",
   "morphe_reload_video": "morphe_reload_video_button",
@@ -22661,8 +25855,12 @@
   "morphe_remember_livestream_position_times": "morphe_remember_live_stream_position_times",
   "morphe_sanitize_comments_category_bar": "morphe_hide_comments_filter_bar_options",
   "morphe_sanitize_url_query": "morphe_sanitize_sharing_links",
+  "morphe_search_comments": "morphe_comment_search",
   "morphe_seekbar_tapping": "morphe_tap_to_seek",
+  "morphe_shorts_hide_action_button_labels": "morphe_hide_shorts_action_button_labels",
+  "morphe_skip_live_shorts": "morphe_hide_shorts_live_streams",
   "morphe_splash_screen_animation_style": "morphe_splash_screen_style",
+  "morphe_video_quality_prioritize": "morphe_prioritize_video_quality",
   "morphe_watch_later_hide_removal_snackbar": "morphe_playlist_hide_removal_snackbar",
   "morphe_watch_later_wide_drag_handles": "morphe_playlist_wide_drag_handles",
   "sb_api_url": "morphe_sb_api_url",
@@ -22708,5 +25906,137 @@
   "sb_user_is_vip": "morphe_sb_user_is_vip",
   "sb_video_length_without_segments": "morphe_sb_video_length_without_segments",
   "sb_voting_button": "morphe_sb_voting_button"
+ },
+ "newSince": {
+  "source": "MorpheApp/morphe-patches@ff240eb 2026-11-23",
+  "keys": [
+   "morphe_cast_ad_free_cast_menu",
+   "morphe_cast_ad_free_codecs",
+   "morphe_cast_ad_free_quality",
+   "morphe_cast_screen",
+   "morphe_change_form_factor_car_display",
+   "morphe_change_form_factor_car_display_any",
+   "morphe_change_form_factor_car_display_hide_navigation_bar",
+   "morphe_change_form_factor_car_display_hide_navigation_bar_delay",
+   "morphe_copy_transcript",
+   "morphe_copy_transcript_shorts_flyout",
+   "morphe_copy_transcript_timestamps",
+   "morphe_dearrow_clean_up_titles",
+   "morphe_disable_drc_audio_stream",
+   "morphe_disable_loudness_normalization",
+   "morphe_disable_shorts_horizontal_swiping",
+   "morphe_download_quality_about",
+   "morphe_enable_shorts_incognito_scrolling",
+   "morphe_fullscreen_video_alignment",
+   "morphe_fullscreen_video_alignment_button",
+   "morphe_ghost_play_anonymize_requests",
+   "morphe_ghost_play_auto_search",
+   "morphe_ghost_play_auto_shorts",
+   "morphe_ghost_play_enabled",
+   "morphe_ghost_play_external_links",
+   "morphe_ghost_play_flyout_button",
+   "morphe_ghost_play_history_limit",
+   "morphe_ghost_play_local_history",
+   "morphe_ghost_play_manage_channels",
+   "morphe_ghost_play_mode_active",
+   "morphe_ghost_play_persist_mode",
+   "morphe_ghost_play_player_button",
+   "morphe_ghost_play_screen",
+   "morphe_ghost_play_toolbar_button",
+   "morphe_ghost_play_view_history",
+   "morphe_glass_menus",
+   "morphe_glass_menus_blur",
+   "morphe_glass_menus_dim",
+   "morphe_glass_menus_opacity",
+   "morphe_glass_menus_screen",
+   "morphe_hide_account_menu_badges",
+   "morphe_hide_account_menu_liked_videos",
+   "morphe_hide_account_menu_privacy_tos_footer",
+   "morphe_hide_account_menu_watch_later",
+   "morphe_hide_auto_generated_chapters",
+   "morphe_hide_chapters_button",
+   "morphe_hide_comments_topics",
+   "morphe_hide_comments_visit_the_community_section",
+   "morphe_hide_in_this_video_button",
+   "morphe_hide_keyword_content_posts",
+   "morphe_hide_live_chat_emoji_button",
+   "morphe_hide_live_chat_shop_button",
+   "morphe_hide_live_chat_thanks_button",
+   "morphe_hide_shorts_action_button_labels",
+   "morphe_hide_shorts_posts",
+   "morphe_hide_status_bar_avoid_cutout",
+   "morphe_hide_status_bar_tabletop",
+   "morphe_hide_toolbar_cast_button",
+   "morphe_hide_toolbar_companion_button",
+   "morphe_hide_videos_by_duration_about",
+   "morphe_hide_videos_by_duration_home",
+   "morphe_hide_videos_by_duration_maximum",
+   "morphe_hide_videos_by_duration_minimum",
+   "morphe_hide_videos_by_duration_screen",
+   "morphe_hide_videos_by_duration_search",
+   "morphe_hide_videos_by_duration_subscriptions",
+   "morphe_hide_videos_by_views_about",
+   "morphe_hide_videos_by_views_home",
+   "morphe_hide_videos_by_views_maximum",
+   "morphe_hide_videos_by_views_minimum",
+   "morphe_hide_videos_by_views_screen",
+   "morphe_hide_videos_by_views_search",
+   "morphe_hide_videos_by_views_subscriptions",
+   "morphe_hold_gesture",
+   "morphe_hold_gesture_haptic_feedback",
+   "morphe_hold_gesture_launcher",
+   "morphe_hold_gesture_launcher_slot_$slot",
+   "morphe_hold_gesture_launcher_slot_count",
+   "morphe_hold_gesture_lock",
+   "morphe_hold_gesture_lock_badge_always",
+   "morphe_hold_gesture_screen",
+   "morphe_hold_gesture_speed_max",
+   "morphe_hold_gesture_speed_min",
+   "morphe_hold_gesture_speed_sensitivity",
+   "morphe_hold_gesture_speed_step",
+   "morphe_hold_gesture_speed_swipe",
+   "morphe_hold_gesture_unlock_on_video_change",
+   "morphe_live_chat_screen",
+   "morphe_miniplayer_restore_session",
+   "morphe_navigation_bar_glass_bottom_margin",
+   "morphe_navigation_bar_glass_edge",
+   "morphe_open_post_images_fullscreen",
+   "morphe_play_all_button_reverse",
+   "morphe_playback_in_feeds_seek_buttons",
+   "morphe_playlist_search",
+   "morphe_replay_video_button",
+   "morphe_replay_video_seconds",
+   "morphe_replay_video_slow_seconds",
+   "morphe_replay_video_speed",
+   "morphe_replay_video_swipe",
+   "morphe_restore_old_cast_behavior",
+   "morphe_return_youtube_username",
+   "morphe_return_youtube_username_display_format",
+   "morphe_return_youtube_username_screen",
+   "morphe_reverse_playlist_autoplay",
+   "morphe_sb_chapters",
+   "morphe_shorts_autoplay_flyout_button",
+   "morphe_shorts_clear_screen_button",
+   "morphe_shorts_download_action_button",
+   "morphe_smooth_seekbar",
+   "morphe_spoof_video_streams_player_js_quack",
+   "morphe_ungroup_notifications",
+   "morphe_video_effect",
+   "morphe_video_effect_button_flyout",
+   "morphe_video_effects_custom",
+   "morphe_you_button_account_switcher"
+  ],
+  "values": {
+   "morphe_auto_captions_style": [
+    "DEFAULT"
+   ],
+   "morphe_feed_card_layout": [
+    "CARDS_WITH_AVATAR_GLOW",
+    "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW"
+   ],
+   "morphe_spoof_video_streams_client_type": [
+    "WEB"
+   ]
+  }
  }
 }

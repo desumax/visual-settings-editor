@@ -426,7 +426,7 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 
 /* The colour picker (colorPop, list.js). .low: it sits under the preview, which stays in view and undimmed; beside the
    preview (wide layouts) it sits over the list's column. */
-.dlgscrim.low { place-items: end center; padding-top: calc(var(--dlg-top, 0px) + 8px); padding-left: calc(var(--dlg-left, 0px) + 12px); padding-right: 12px; padding-bottom: 12px; }
+.dlgscrim.low { place-items: end center; padding-top: calc(var(--dlg-top, 0px) + 8px); padding-left: calc(var(--dlg-left, 0px) + 12px); padding-right: 12px; padding-bottom: calc(12px + var(--dlg-kb, 0px)); }
 .dlgscrim.low::before { top: var(--dlg-top, 0px); left: var(--dlg-left, 0px); }
 .dlgscrim.low > .dlg { padding: 16px 18px; display: flex; flex-direction: column; }
 .dlgscrim.low > .dlg > h2 { flex: none; margin-bottom: 4px; }
@@ -489,3 +489,13 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 .ordh { width: 48px; height: 48px; flex: none; display: grid; place-items: center; touch-action: none; cursor: grab; }
 .ordh svg { width: 24px; height: 24px; }
 
+/* Settings menu filter (list.js menuFilterDialog): YouTube's settings items with a Hide / Show switch each */
+.mfrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.mfrow .mfl { flex: 1; min-width: 0; }
+.mfrow.cat .mfl { font-weight: 500; }
+.mfrow.kid { padding-left: 16px; }
+.mfrow.dim { opacity: .45; }
+.mfrow .lt7 { flex: none; }
+/* "New": a setting or list value Morphe added since the previews were reviewed (isNewKey, core.js; Max, Dec 2),
+   green in every design and theme (:not(#_) outranks the designs' own .tag colours) */
+.tag.new:not(#_) { background: color-mix(in srgb, var(--m-success) 18%, transparent); color: var(--m-success); padding: 1px 6px; }

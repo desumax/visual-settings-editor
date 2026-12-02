@@ -163,7 +163,7 @@ const SECTIONS = [
   { id: "feed", icon: "home", title: "Home feed", scopes: [["FEED", null], ["FEED", "morphe_hide_filter_bar_screen"]] },
   { id: "shorts", icon: "shorts", title: "Shorts", scopes: [["SHORTS", null], ["SHORTS", "morphe_shorts_player_screen"]] },
   { id: "nav", icon: "layout", title: "Navigation", scopes: [["GENERAL", "morphe_navigation_bar_screen"], ["GENERAL", "morphe_toolbar_screen"]] },
-  { id: "comments", icon: "comment", title: "Comments", scopes: [["PLAYER", "morphe_comments_screen"], ["PLAYER", "morphe_live_chat_translate_screen"]] },
+  { id: "comments", icon: "comment", title: "Comments", scopes: [["PLAYER", "morphe_comments_screen"], ["PLAYER", "morphe_live_chat_screen"], ["PLAYER", "morphe_live_chat_translate_screen"]] },
   { id: "flyout", icon: "tune", title: "Player menu", scopes: [["PLAYER", "morphe_hide_player_flyout"]] },
   { id: "captions", icon: "cc", title: "Captions", scopes: [["PLAYER", "morphe_captions_screen"], ["PLAYER", "morphe_captions_advanced"]] },
   { id: "miniplayer", icon: "pip", title: "Miniplayer", scopes: [["PLAYER", "morphe_miniplayer_screen"], ["PLAYER", "morphe_notification_media_screen"]] },
@@ -203,6 +203,15 @@ const A = {};
 // no story for (Morphe adds and renames values often), or a story that failed on live data. Such a
 // value is shown plainly: no comparison, no animation, never a guess drawn as if it were known.
 const STALE_VALUES = {}; // key -> Set of values (as strings) the hints don't know
+// Settings and list values Morphe added since the previews were last reviewed (catalogue "newSince", written by
+// tools/extract_catalogue.py): each carries a green "New" tag, and until it gets a preview a press says "Preview
+// unsupported yet" over the preview (Max, Dec 2: "so I know what's new when checking")
+let newOf = null;
+const newSince = () => newOf && newOf.cat === CAT ? newOf
+  : (newOf = { cat: CAT, keys: new Set(CAT?.newSince?.keys || []), vals: Object.fromEntries(Object.entries(CAT?.newSince?.values || {}).map(([k, v]) => [k, new Set(v)])) });
+const isNewKey = k => newSince().keys.has(k);
+const isNewVal = (k, v) => !!newSince().vals[k]?.has(String(v));
+const NEW_TAG = '<span class="tag new">New</span>';
 const BROKEN = new Set(); // keys whose story threw
 const hintOk = (k, ...vals) => !BROKEN.has(k) && !(STALE_VALUES[k] && vals.some(v => STALE_VALUES[k].has(String(v))));
 // A story failed: it is not played again in this visit, and the error still reaches the console and the checks.
@@ -220,7 +229,7 @@ def("endscreen", "overlay", "hide_end_screen_cards hide_autoplay_preview hide_en
 def("endscreen", "vis", "hide_info_cards hide_channel_watermark hide_end_screen_store_banner");
 def("endscreen", "behaviour", "autoplay_mode");
 
-def("seekbar", "vis", "hide_seekbar hide_timestamp seekbar_thumbnail_preview hide_player_gesture_hints hide_chapters_timeline_button");
+def("seekbar", "vis", "hide_seekbar hide_timestamp seekbar_thumbnail_preview hide_player_gesture_hints hide_chapters_button");
 def("seekbar", "gesture", "tap_to_seek slide_to_seek disable_precise_seeking_gesture");
 def("seekbar", "style", "seekbar_custom_color seekbar_custom_color_primary seekbar_custom_color_accent");
 
@@ -245,7 +254,7 @@ def("nav", "vis", "hide_toolbar_create_button hide_toolbar_notification_button h
 def("nav", "layout", "swap_create_with_notifications_button header_logo navigation_buttons_order toolbar_buttons_order");
 def("nav", "style", "narrow_navigation_buttons navigation_bar_style disable_icon_only_navigation_buttons");
 
-def("comments", "vis", "hide_comments_filter_bar_options hide_comments_ai_chat_summary hide_comments_community_guidelines hide_comments_channel_guidelines hide_comments_emoji_button hide_comments_timestamp_button hide_comments_gif_button hide_comments_thanks_button hide_comments_create_a_short_button hide_comments_dislike_button hide_comments_translate_button hide_comments_menu_button hide_comments_gift_button hide_comments_info_button");
+def("comments", "vis", "hide_comments_filter_bar_options hide_live_chat_ai_chat_summary hide_comments_community_guidelines hide_comments_channel_guidelines hide_comments_emoji_button hide_comments_timestamp_button hide_comments_gif_button hide_comments_thanks_button hide_comments_create_a_short_button hide_comments_dislike_button hide_comments_translate_button hide_comments_menu_button hide_live_chat_gift_button hide_comments_info_button");
 
 def("flyout", "vis", "hide_player_flyout_quality hide_player_flyout_captions hide_player_flyout_speed hide_player_flyout_sleep_timer hide_player_flyout_loop_video hide_player_flyout_ambient_mode hide_player_flyout_lock_screen hide_player_flyout_stable_volume hide_player_flyout_audio_track hide_player_flyout_listen_with_youtube_music hide_player_flyout_watch_in_vr hide_player_flyout_on_the_go hide_player_flyout_additional_settings hide_player_flyout_help pip_button_flyout video_delay_button_flyout save_to_watch_later_flyout_button");
 
@@ -391,11 +400,12 @@ function classicParentsOk(k) {
 }
 hook("classicParentsOk", f => { classicParentsOk = f; }); // set from another file
 // Morphe leaves a few titles blank because the row is a drawing of its own
-const TITLE_FALLBACK = { morphe_swipe_zone_preview: "Press for Swipe zone preview", morphe_hide_aislist_attribution: "About AiSList" };
+const TITLE_FALLBACK = { morphe_swipe_zone_preview: "Press for Swipe zone preview", morphe_hide_aislist_attribution: "About AiSList",
+  morphe_settings_menu_filter_strings: "Settings menu filter" }; // (a value with no row of its own: list.js menuFilterDialog)
 // Morphe draws a few notes without a title (the AI channel and keyword filters' "about" texts); the row takes
 // "About" and its sub-screen's name, not its raw key ("hide aislist about": Max, Nov 29)
 const title = k => {
-  const p = PREF[k]; if (!p) return k;
+  const p = PREF[k]; if (!p) return TITLE_FALLBACK[k] || k;
   const t = (p.title && p.title.trim()) || TITLE_FALLBACK[k] || (p.widget === "NonInteractivePreference" && !p.type ? "About " + (p.subScreenTitle || "this screen") : k.replace(/^morphe_/, "").replace(/_/g, " "));
   return unitOf(k) && !/\(seconds\)$/i.test(t) ? `${t} (seconds)` : t;
 };
@@ -524,17 +534,19 @@ function tapFeel(kind) {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { P, I, esc, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder,
-  setTabOrder, tabsOf, A, STALE_VALUES, hintOk, hintFailed, dropHints, def, STOCK, KIND_NAME, mode, selected, PREF,
-  section, CAT, setSelected, setModeValue, setSection, setCAT, changedPrefs, state, slid, setPref, setPrefs, loadPrefs,
-  ghosts, NEEDS, lentTo, LS, store, initialValue, defaults, changedOnly, isHideKey, stockOf, V, shown,
-  addCoveredParents, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord,
-  cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
+  setTabOrder, tabsOf, A, STALE_VALUES, isNewKey, isNewVal, NEW_TAG, hintOk, hintFailed, dropHints, def, STOCK,
+  KIND_NAME, mode, selected, PREF, section, CAT, setSelected, setModeValue, setSection, setCAT, changedPrefs, state,
+  slid, setPref, setPrefs, loadPrefs, ghosts, NEEDS, lentTo, LS, store, initialValue, defaults, changedOnly, isHideKey,
+  stockOf, V, shown, addCoveredParents, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf,
+  shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb,
+  clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,
   lastTab: () => lastTab, groupOf: () => groupOf, tabOrder: () => tabOrder, setTabOrder: () => setTabOrder,
-  tabsOf: () => tabsOf, A: () => A, STALE_VALUES: () => STALE_VALUES, BROKEN: () => BROKEN, hintOk: () => hintOk,
-  hintFailed: () => hintFailed, dropHints: () => dropHints, def: () => def, STOCK: () => STOCK,
+  tabsOf: () => tabsOf, A: () => A, STALE_VALUES: () => STALE_VALUES, newOf: () => newOf, newSince: () => newSince,
+  isNewKey: () => isNewKey, isNewVal: () => isNewVal, NEW_TAG: () => NEW_TAG, BROKEN: () => BROKEN,
+  hintOk: () => hintOk, hintFailed: () => hintFailed, dropHints: () => dropHints, def: () => def, STOCK: () => STOCK,
   KIND_NAME: () => KIND_NAME, CAT: () => CAT, PREF: () => PREF, mode: () => mode, section: () => section,
   selected: () => selected, setSelected: () => setSelected, setModeValue: () => setModeValue,
   setSection: () => setSection, setCAT: () => setCAT, prefValues: () => prefValues, changedPrefs: () => changedPrefs,
@@ -552,13 +564,13 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   pb: () => pb, clock: () => clock, feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS,
   tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
-  setTabOrder: v => (setTabOrder = v), hintFailed: v => (hintFailed = v), dropHints: v => (dropHints = v),
-  CAT: v => (CAT = v), PREF: v => (PREF = v), mode: v => (mode = v), section: v => (section = v),
-  selected: v => (selected = v), setSelected: v => (setSelected = v), setModeValue: v => (setModeValue = v),
-  setSection: v => (setSection = v), setCAT: v => (setCAT = v), slid: v => (slid = v), setPref: v => (setPref = v),
-  setPrefs: v => (setPrefs = v), loadPrefs: v => (loadPrefs = v), initialValue: v => (initialValue = v),
-  changedOnly: v => (changedOnly = v), stockOf: v => (stockOf = v), shown: v => (shown = v),
-  addCoveredParents: v => (addCoveredParents = v), parentsOk: v => (parentsOk = v),
+  setTabOrder: v => (setTabOrder = v), newOf: v => (newOf = v), hintFailed: v => (hintFailed = v),
+  dropHints: v => (dropHints = v), CAT: v => (CAT = v), PREF: v => (PREF = v), mode: v => (mode = v),
+  section: v => (section = v), selected: v => (selected = v), setSelected: v => (setSelected = v),
+  setModeValue: v => (setModeValue = v), setSection: v => (setSection = v), setCAT: v => (setCAT = v),
+  slid: v => (slid = v), setPref: v => (setPref = v), setPrefs: v => (setPrefs = v), loadPrefs: v => (loadPrefs = v),
+  initialValue: v => (initialValue = v), changedOnly: v => (changedOnly = v), stockOf: v => (stockOf = v),
+  shown: v => (shown = v), addCoveredParents: v => (addCoveredParents = v), parentsOk: v => (parentsOk = v),
   classicParentsOk: v => (classicParentsOk = v), design: v => (design = v), setDesign: v => (setDesign = v),
   cleanOf: v => (cleanOf = v), toggleHTML: v => (toggleHTML = v), entryLabel: v => (entryLabel = v), C: v => (C = v),
   feelAct: v => (feelAct = v), feelLast: v => (feelLast = v), tapFeel: v => (tapFeel = v) });

@@ -8,7 +8,12 @@ Morphe patches expose, by statically reading a checkout of morphe-patches:
                                          settings screen / sub-screen
   * addresources/values/**/strings.xml -> titles, summaries, list entries
 
-Usage: extract_catalogue.py <morphe-patches checkout> <out.json>
+Usage: extract_catalogue.py <morphe-patches checkout> <out.json> [<last reviewed catalogue.json>]
+
+With a third argument, the settings and list values that catalogue did not have are written as
+"newSince": the editor tags them "New" and answers a press with "Preview unsupported yet" until
+they get previews (Max, Dec 2). Pass the catalogue the previews were last reviewed against, every
+time: a run without it drops the list.
 
 Nothing here modifies Morphe. The output is the single source of truth the
 visual editor reads; anything the editor has no adapter for falls back to
@@ -19,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve()
 OUT = Path(sys.argv[2])
+SINCE = Path(sys.argv[3]) if len(sys.argv) > 3 else None
 
 # --------------------------------------------------------------- strings
 def load_strings():
@@ -148,7 +154,7 @@ def load_settings():
             elif isinstance(default, Computed): computed, default = str(default), None
             flags = [a for a in args[1:] if a in ("true", "false", "TRUE", "FALSE")]
             dialog = next((a.strip('"') for a in args[1:] if a.startswith('"')), None)
-            avail = next((a for a in args[1:] if "parent" in a or "Availability" in a), None)
+            avail = next((a for a in args[1:] if "parent" in a or "Availability" in a or ".availability(" in a), None)
             sec = None
             for pos, name in sections:
                 if pos < m.start(): sec = name
@@ -186,6 +192,10 @@ def load_settings():
                 if tok in field_to_key:
                     deps.append({"key": field_to_key[tok], "mode": "not" if kind == "parentNot" else ("any" if kind == "parentsAny" else "all")})
         s["parents"] = deps
+        # SETTING.availability(Enum.A, Enum.B): available while that list setting holds one of those values
+        # (Custom font file needs Font set to "Custom font file"; the download menus need a download mode)
+        s["valueRules"] = [{"key": field_to_key[f], "values": [v.split(".")[-1] for v in re.findall(r'[\w.]+', vals)]}
+                           for f, vals in re.findall(r'\b([A-Z][A-Z0-9_]+)\.availability\(([^()]*)\)', a) if f in field_to_key]
         s["customAvailability"] = re.findall(r'new (?:\w+\.)*(\w+Availability)', a)
         s["availabilityArgs"] = {m.group(1): m.group(2).split(".")[-1] for m in re.finditer(r'new (?:\w+\.)*(\w+Availability)\(\s*([\w.]+)\s*\)', a)}
     return settings, field_to_key, renames
@@ -569,6 +579,9 @@ def best_occ(occs):
     order = {"exact": 0, "root": 0, "variable": 1, "factory": 1, "file-helper": 2, "file-screen": 3, "unresolved": 4}
     return sorted(occs, key=lambda o: order[o["confidence"]])[0]
 
+# a sub-screen's title: the titleKey its screen row names (Morphe 2.5 moved "Flyout menu" to morphe_flyout_menu_screen_title),
+# else its key + "_title"
+SUB_TITLE = {k: STRINGS.get(best_occ(v["occurrences"])["titleKey"] or "") for k, v in PREFS.items() if v["widget"] == "PreferenceScreenPreference"}
 catalogue = []
 for key, p in PREFS.items():
     if p["widget"] in ("PreferenceCategory",):
@@ -599,7 +612,7 @@ for key, p in PREFS.items():
         "screen": o["screen"],
         "screenTitle": SCREEN_TITLES.get(o["screen"]),
         "subScreen": o["subScreen"],
-        "subScreenTitle": STRINGS.get((o["subScreen"] or "") + "_title"),
+        "subScreenTitle": SUB_TITLE.get(o["subScreen"] or "") or STRINGS.get((o["subScreen"] or "") + "_title"),
         "category": o["category"],
         # the heading Morphe draws over a category ("Blocklist: High confidence"): rows of two categories with
         # the same title ("Hide videos in Home") are told apart by it
@@ -624,6 +637,8 @@ for key, p in PREFS.items():
             if el: variants.append({"when": x["when"], "entries": [{"label": l, "value": v} for l, v in zip(el, vl or el)]})
         if variants: item["entryVariants"] = variants
     rules = [(a, AVAILABILITY[a]) for a in s.get("customAvailability", []) if a in AVAILABILITY]
+    for vr in s.get("valueRules", []):
+        rules.append((None, {"js": " || ".join('S("%s") === "%s"' % (vr["key"], v) for v in vr["values"]), "parents": [vr["key"]], "unknown": [], "param": None}))
     def bind(a, r):
         js, arg = r["js"], s.get("availabilityArgs", {}).get(a)
         if r.get("param") and arg: js = re.sub(r'\b%s\b' % r["param"], '"%s"' % arg, js)
@@ -659,5 +674,22 @@ out = {
     "internalSettings": internal,
     "renames": dict(sorted(RENAMES.items())),
 }
+if SINCE:
+    # what is new since the reviewed catalogue: a setting it did not have (a renamed one is not new: the
+    # rename pairs say what it was called), and a list value its setting did not offer
+    old = json.loads(SINCE.read_text(encoding="utf-8"))
+    was = {p["key"]: p for p in old["preferences"]}
+    renamed_from = {}
+    for a, b in out["renames"].items():
+        if a in was: renamed_from.setdefault(b, a)
+    vals = lambda p: {str(e["value"]) for e in (p.get("entries") or []) + [e for v in (p.get("entryVariants") or []) for e in v["entries"]]}
+    new_keys, new_vals = [], {}
+    for p in catalogue:
+        before = was.get(p["key"]) or was.get(renamed_from.get(p["key"], ""))
+        if not before: new_keys.append(p["key"]); continue
+        if vals(before):
+            added = [str(e["value"]) for e in p.get("entries") or [] if str(e["value"]) not in vals(before)]
+            if added: new_vals[p["key"]] = added
+    out["newSince"] = {"source": old["source"], "keys": sorted(new_keys), "values": dict(sorted(new_vals.items()))}
 OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False))
 print(json.dumps(out["counts"]))

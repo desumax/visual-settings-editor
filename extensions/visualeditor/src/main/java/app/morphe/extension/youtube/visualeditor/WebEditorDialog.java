@@ -155,6 +155,11 @@ final class WebEditorDialog extends Dialog {
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setTextZoom(100);
+        // Android's WebView draws no text smaller than 8 px by default; the editor's small story phones use 6 to 7.5 px
+        // text, which then came out wider on the phone than in the preview and wrapped ("Search settings" in Show
+        // settings search history: Max, Dec 2). With no minimum the phone draws exactly what the preview draws.
+        s.setMinimumFontSize(1);
+        s.setMinimumLogicalFontSize(1);
         web.addJavascriptInterface(new Bridge(), "MorpheApp");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -242,6 +247,17 @@ final class WebEditorDialog extends Dialog {
                 for (Setting<?> setting : Setting.allLoadedSettings()) {
                     if (setting.key.startsWith("morphe_sb_") && !setting.key.contains("private_user_id")) editable.add(setting.key);
                 }
+            }
+            // Settings menu filter: the editor draws its picker itself (list.js menuFilterDialog), from the items
+            // Morphe found on YouTube's settings screen, and saves the hidden ones the way Morphe's picker does.
+            if (m.has("morphe_settings_menu_filter")) {
+                editable.add("morphe_settings_menu_filter_strings");
+                editable.add("morphe_settings_menu_filter_discovered");
+            }
+            // Navigation and Toolbar buttons order: the editor draws its own dialog (list.js orderDialog) from the
+            // buttons Morphe saw in the bar, with the ids and labels the phone has.
+            for (String order : new String[]{"morphe_navigation_buttons_order", "morphe_toolbar_buttons_order"}) {
+                if (m.has(order)) editable.add(order.replace("_order", "_discovered"));
             }
             meta = m.toString();
         } catch (Throwable ex) {

@@ -43,10 +43,10 @@ const FOOT_OFF = new Set([
   "morphe_disable_auto_hide_navigation_bar", // the bar staying or sliding away is drawn (Max, Nov 20)
   "morphe_disable_player_popup_panels", // the panels jumping open or waiting, and the phones' messages, say it (Max, Nov 23)
   "morphe_download_force_4k", "morphe_sb_auto_hide_skip_button", "morphe_disable_fullscreen_ambient_mode", // the phones say it (Max, Nov 23 PM)
-  "morphe_minimal_comments_button", "morphe_sanitize_comments_highlighted_search_links", // the button and the link are drawn: no white lines, the phones get the room (Max, Nov 24)
+  "morphe_hide_comments_preview_comment_cards", "morphe_sanitize_comments_highlighted_search_links", // the button and the link are drawn: no white lines, the phones get the room (Max, Nov 24)
 ]);
 let askOnly = false; // drawing only the default side while the other waits for a choice
-const SCN_NO_FLASH = new Set(["morphe_disable_drc_audio", "morphe_post_buttons_layout", "morphe_enhanced_ambient_mode_smoothing", "morphe_enhanced_ambient_mode_dim_duration"]); // its differences are the whole text card: no blue flash (Max, Nov 23)
+const SCN_NO_FLASH = new Set(["morphe_disable_drc_audio_stream", "morphe_post_buttons_layout", "morphe_enhanced_ambient_mode_smoothing", "morphe_enhanced_ambient_mode_dim_duration"]); // its differences are the whole text card: no blue flash (Max, Nov 23)
 const SCN_SELF_DUO = new Set(["morphe_disable_player_popup_panels", "morphe_playback_buffer_size", "morphe_skip_silence_minimum_pause", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings", "morphe_hide_keyword_content_phrases", "morphe_hide_keyword_content_about_whole_words"]); // one phone that tells all values itself (a text: what it holds now)
 // a picture drawn for both sides at once that still plays its story more than once a round (Max, Dec 1: Match whole
 // words played once and then stood still; it loops 3 times)

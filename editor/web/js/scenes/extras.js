@@ -19,7 +19,7 @@ def("channel", "vis", "hide_links_preview hide_subscribe_button_in_channel_page 
 def("explore", "vis", ["hide_explore_button", "hide_privacy_tos_footer", ...EXPLORE.map(e => e[0]), ...MORE_YT.map(e => e[0])].join(" "));
 def("watch", "vis", "hide_crowdfunding_box hide_emergency_box hide_medical_panels");
 def("flyout", "vis", "hide_player_flyout_quality_header hide_player_flyout_quality_footer hide_player_flyout_captions_header hide_player_flyout_captions_footer hide_player_flyout_audio_track_footer");
-def("comments", "vis", "hide_comments_top_fans_button hide_comments_gifs_and_images hide_comments_by_members_header hide_timed_reactions"); // timed reactions: the emoji bar of the comments and live chat (emoji_control_panel)
+def("comments", "vis", "hide_live_chat_top_fans_button hide_comments_gifs_and_images hide_comments_by_members_header hide_live_chat_timed_reactions"); // timed reactions: the emoji bar of the comments and live chat (emoji_control_panel)
 def("feed", "vis", "hide_post_like_dislike_buttons hide_post_dislike_button hide_post_comment_button hide_post_share_button hide_post_comments_preview hide_horizontal_shelves hide_playables hide_surveys hide_ticket_shelf");
 def("seekbar", "style", "fullscreen_large_seekbar");
 
@@ -27,7 +27,7 @@ def("seekbar", "style", "fullscreen_large_seekbar");
 {
   const wrap = (id, fn) => { const base = SCENES[id]; SCENES[id] = () => fn(base()); };
   wrap("comments", html => html
-    .replace('<b style="font-size:16px">Comments</b>', `<b style="font-size:16px">Comments</b>${C("hide_comments_top_fans_button", `<span class="chip" style="height:24px;font-size:11px;padding:0 8px;background:#3a3a3a">Top fans</span>`, { tag: "span" })}`)
+    .replace('<b style="font-size:16px">Comments</b>', `<b style="font-size:16px">Comments</b>${C("hide_live_chat_top_fans_button", `<span class="chip" style="height:24px;font-size:11px;padding:0 8px;background:#3a3a3a">Top fans</span>`, { tag: "span" })}`)
     .replace(/(Kom igjen! Taket trenger en egen video\.)/, `$1${C("hide_comments_gifs_and_images", `<div style="width:120px;height:68px;border-radius:8px;margin-top:6px;background:${ART[4]}"></div>`)}`)
     .replace(/(<div style="display:flex;align-items:center;gap:8px;padding:6px 12px 8px">)/, `${C("hide_comments_by_members_header", `<div style="margin:0 12px 6px;padding:6px 10px;border-radius:8px;background:#1f3324;font-size:12px">Comments by members</div>`, { blk: 1 })}$1`));
   wrap("feed", html => html

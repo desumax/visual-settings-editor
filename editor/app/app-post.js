@@ -6,7 +6,7 @@ import { INAPP } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { motion } from "./motion.js";
-import { esc, PREF, section, changedPrefs, state, loadPrefs, store, classicParentsOk } from "./core.js";
+import { esc, PREF, section, changedPrefs, state, loadPrefs, store, parentsOk, classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { sectionOf } from "./stories/members.js";
 import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, searching, openResult, commit, pendingRestart,
@@ -279,11 +279,14 @@ if (INAPP) {
     const kfEd = [], kfSc = [];
     for (let i = 0; i <= GROW_STEPS; i++) {
       const p = i / GROW_STEPS, q = Math.min(1, p / CUT_END), sx = s0 + (1 - s0) * p, c = 1 / (1 - 2 * cut * (1 - q)), sy = sx / c;
-      const disp = rad * (1 - q) * sx / s0; // the corners as the card's, opening out to none
       kfEd.push({ offset: p, transform: `translate(${(dx * (1 - p)).toFixed(1)}px, ${(dy * (1 - p)).toFixed(1)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
-        borderRadius: `${(disp / sx).toFixed(1)}px / ${(disp / sy).toFixed(1)}px`, opacity: Math.min(1, p / .22) });
+        opacity: Math.min(1, p / .22) });
       kfSc.push({ offset: p, transform: `scaleY(${c.toFixed(4)})` });
     }
+    // The corners stay the card's own size for the whole growth, so they are drawn once (Max, Dec 2: still not smooth;
+    // the emulator, measured: the corners opening out frame by frame made the WebView paint and raster the screen
+    // again at every frame, about 200 ms of GPU work per open, 33 to 117 ms frames). They go when it ends.
+    ed.style.borderRadius = rad + "px";
     const a = ed._grow = motion.play(ed, "grow", kfEd, timing);
     sc.style.transformOrigin = "50% 50%";
     const clip = motion.play(sc, "clip", kfSc, timing);
@@ -303,7 +306,7 @@ if (INAPP) {
     // And at the end the menu under it (closed, but held in place while the screen grew) faded out over
     // the screen for 200 ms. It goes at once instead, the way the Back swipe puts it away (peekreset).
     const end = () => {
-      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = sc.style.transformOrigin = ""; clip.cancel();
+      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = sc.style.transformOrigin = ed.style.borderRadius = ""; clip.cancel();
       __trace.mark("grow", a.playState === "finished" ? "ended" : "stopped early at " + Math.round(a.currentTime || 0) + " ms");
       quiet(); if (nav.is("growing", "grown")) nav.go("screen", "in place");
     };
@@ -366,7 +369,7 @@ if (INAPP) {
   // Import / Export opens as one of the editor's dialogs, in the editor's design and motion (Max, Nov 25:
   // Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
   // applies through the same Setting API as every change here; the file buttons open Morphe's own row.
-  const OWN_DIALOG = new Set(["morphe_pref_import_export"]);
+  const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter"]); // (list.js ACTION_ROWS run)
   // Morphe's own rows can change settings behind the editor: Import / Export applies the pasted or
   // imported text on Save (AbstractPreferenceFragment.importSettingsText, Setting.importFromJSON),
   // and Morphe may add more such rows. When the editor gets the screen back after one (its dialog or a
@@ -423,6 +426,9 @@ if (INAPP) {
   document.addEventListener("click", e => {
     const row = e.target.closest("#list [data-row]");
     if (!row || !__liveActions.has(row.dataset.row) || OWN_DIALOG.has(row.dataset.row)) return;
+    // a locked row is not run (Morphe's row is greyed out too and only answered "Not available right now": Max,
+    // Dec 2, Custom font file): the tap goes on as on any locked card, which says what unlocks it
+    if (!parentsOk(row.dataset.row)) return;
     e.stopPropagation(); select(row.dataset.row, "list"); runAction(row.dataset.row);
   }, true);
   // Back swipe, iOS-like (Max, Nov 24, every design): while the Back gesture is held on a screen, the

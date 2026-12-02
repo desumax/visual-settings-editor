@@ -5,10 +5,10 @@ import { INAPP, expose } from "./env.js";
 import { hook } from "./hooks.js";
 import { $, textSwap, rowTexts, swapRowTexts, paint } from "./dom.js";
 import { motion } from "./motion.js";
-import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, A, KIND_NAME, section, mode, PREF, selected, CAT,
-  changedPrefs, state, setPref, setPrefs, ghosts, NEEDS, LS, store, defaults, changedOnly, stockOf, V, shown, parentsOk,
-  classicParentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES,
-  toggleHTML, tapFeel } from "./core.js";
+import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, A, isNewKey, isNewVal, NEW_TAG, KIND_NAME, section,
+  mode, PREF, selected, CAT, changedPrefs, state, setPref, setPrefs, ghosts, NEEDS, LS, store, defaults, changedOnly,
+  stockOf, V, shown, parentsOk, classicParentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD,
+  OFF_CHOICE, ROW_TOGGLES, toggleHTML, tapFeel } from "./core.js";
 import { ORDER_KEYS, defaultOrderList, orderList } from "./btnorder.js";
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, fading, baseline, setPickerOpen, setReturnTo, setBaseline } from "./scenes/sections.js";
@@ -119,9 +119,12 @@ function renderBar() {
   // (and not while it is being left for a screen, select.js quickSection: on Max's phone, Nov 28, the menu
   // was built again on the very tap that left it, so the first frame of the screen's growth showed its pill
   // rows without their words, drawn a frame late, and the tap's frame took that much longer)
-  if ((pickerOpen && !pickLeaving) || !$("pickGrid").firstChild) paintPicker(); else { pickDirty = true; clearTimeout(pickLater); pickLater = setTimeout(() => { if (pickDirty) paintPicker(); }, pickLeaving ? 900 : 400); }
+  if ((pickerOpen && !pickLeaving) || !$("pickGrid").firstChild) paintPicker(); else { pickDirty = true; clearTimeout(pickLater); pickLater = setTimeout(paintPickerLater, pickLeaving ? 900 : 400); }
 }
 let pickDirty = false, pickLater = 0, pickLeaving = false;
+// (never while a screen still grows out of its card: building the unseen menu then took frames from the growth; the
+// emulator, Dec 2)
+function paintPickerLater() { if (!pickDirty) return; if (document.querySelector(".editor")?._grow) { pickLater = setTimeout(paintPickerLater, 300); return; } paintPicker(); }
 function setPickLeaving(v) { return (pickLeaving = v); } // set from another file
 // No card shows as the current one until a screen has been opened from the menu (or search): Max, Nov 24,
 // the first open already had a card marked (app and web view alike)
@@ -624,8 +627,12 @@ function typedLinesOut(k, t) {
 // A description that says what the switch prevents by doing something ("Prevents dragging ...") reads as what
 // On allows instead, with no state in front (Max, Nov 28: remove the "Off" tag from Drag and drop and Horizontal
 // drag gesture). Others ("Prevents feeds from refreshing ...") would not read right turned round, and keep it.
+// A title whose Hide or Show went to its toggle ("Live streams: Hide | Show") drops the same word from the start of
+// its description too: "Hides videos that are live now ..." reads "Videos that are live now ..." (Max, Dec 2: "a pass
+// on the descriptions to reduce redundancies like hide on the clean design which moves it to the toggle").
 function cleanSum(k, t) {
   const p = PREF[k], c = design === "clean" && cleanOf(k);
+  if (t && c && c.labels.includes("Hide") && c.title !== title(k)) { const m = /^(?:hides|shows)\s+(\S)/i.exec(t); return m ? m[1].toUpperCase() + t.slice(m[0].length) : t; }
   if (!t || !c || c.labels[0] !== "On" || p.summaryOn || p.summaryOff) return t;
   if (/^prevents [a-z]+ing\b/i.test(t)) return "Allows " + t.replace(/^prevents\s+/i, "");
   return `${c.labels[1]}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`;
@@ -657,7 +664,7 @@ function controlFor(k) {
   if (OFF_LIST.has(k) && String(v) === "off") return "";
   // up to 8 choices: a row of pills; 9 to 16 (icon styles, theme colours, qualities): a 3-column grid
   // of pills built from the same entries, so it follows whatever list Morphe ships; more: a dropdown
-  if (ents.length && ents.length <= 16) return `<div class="ctl optgrid">${ents.map(e => `<button class="opt${NEG_WORD.has(String(e.label)) ? " neg" : ""}${sameVal(e.value, defaults[k]) ? " def" : ""}${OFF_CHOICE.test(String(e.label)) ? " offw" : ""}" data-set="${k}" data-val="${esc(e.value)}" aria-pressed="${sameVal(e.value, v)}" ${dis}><span class="ol">${esc(e.label)}</span></button>`).join("")}</div>`; // .ol: the label sits over the gliding colour, the colour over the pill borders
+  if (ents.length && ents.length <= 16) return `<div class="ctl optgrid">${ents.map(e => `<button class="opt${NEG_WORD.has(String(e.label)) ? " neg" : ""}${sameVal(e.value, defaults[k]) ? " def" : ""}${OFF_CHOICE.test(String(e.label)) ? " offw" : ""}" data-set="${k}" data-val="${esc(e.value)}" aria-pressed="${sameVal(e.value, v)}" ${dis}><span class="ol">${esc(e.label)}${isNewVal(k, e.value) ? NEW_TAG : ""}</span></button>`).join("")}</div>`; // .ol: the label sits over the gliding colour, the colour over the pill borders
   // more than 16: a button that opens the choices as one of the editor's own dialogs (Max, Nov 25: the system's
   // dropdown was plain white in every design and had no pop-in), growing out of the button (openDialog)
   if (ents.length) { SEL_ENTS[k] = ents; const cur = ents.find(e => sameVal(e.value, v)); return `<div class="ctl"><button class="selbtn" data-selbtn="${k}" ${dis} aria-haspopup="listbox" aria-label="${esc(shownTitle(k))}"><span>${esc(cur ? cur.label : String(v ?? ""))}</span>${I("expand")}</button></div>`; }
@@ -749,8 +756,11 @@ const LIST_NAMES = {
 // (Max, Nov 30: Downloads sat apart under the Library / You bottom menu filter's toggles; Morphe keeps it a
 // separate switch because the name filter can't reach that item). [name, switch, index in the names]
 const LIST_SWITCHES = { morphe_hide_account_menu_filter_strings: [["Downloads", "morphe_hide_account_menu_downloads", 1]] };
-// the list a switch is drawn in, while that list is drawn as toggles (else the switch keeps its own row)
-const inlineSwOf = x => { for (const [k, l] of Object.entries(LIST_SWITCHES)) if (PREF[k] && PREF[x] && l.some(e => e[1] === x) && isListBox(k) && listNames(k)) return k; return null; };
+// the list a switch is drawn in, while that list is drawn as toggles and the switch hangs under the same parents
+// (Morphe 2.5.0-dev.8 made Downloads a switch of its own outside "Hide Library / You bottom menu": drawn in the
+// list it would vanish while that menu switch is off, so it keeps its own row); else the switch keeps its own row
+const sameParents = (k, x) => (PREF[k].parents || []).every(p => (PREF[x].parents || []).some(q => q.key === p.key));
+const inlineSwOf = x => { for (const [k, l] of Object.entries(LIST_SWITCHES)) if (PREF[k] && PREF[x] && l.some(e => e[1] === x) && sameParents(k, x) && isListBox(k) && listNames(k)) return k; return null; };
 function listNames(k) {
   if (LIST_NAMES[k]) return LIST_NAMES[k];
   const src = [PREF[k].summary, ...(PREF[k].parents || []).map(x => PREF[x.key]?.summary)].map(t => /\(e\.g\.,?\s*([^)]+)\)/i.exec(String(t || ""))).find(Boolean);
@@ -766,7 +776,7 @@ function listChoices(k, dis) {
   const one = all.reduce((n, t) => n + t.length, 0) / Math.max(1, all.length) > 12;
   const cells = all.map(t => `<span class="lchc"><span class="lchn">${esc(t)}</span>${tog(t, items.includes(t))}</span>`);
   // a menu item with a switch of its own (LIST_SWITCHES): the same toggle, bound to that switch (data-sw)
-  (LIST_SWITCHES[k] || []).filter(([, x]) => PREF[x]).forEach(([t, x, i]) => { const on = !!V(x);
+  (LIST_SWITCHES[k] || []).filter(([, x]) => inlineSwOf(x) === k).forEach(([t, x, i]) => { const on = !!V(x);
     const b = design === "clean"
       ? `<button class="lt7" role="switch" data-sw="${x}" aria-checked="${on}" data-at="${on ? "l" : "r"}" data-tone="${on ? "neg" : "pos"}" ${dis} aria-label="${esc(t)}: ${on ? "Hide" : "Show"}"><i></i><span>Hide</span><span>Show</span></button>`
       : `<button class="sw" role="switch" data-sw="${x}" aria-checked="${on}" ${dis} aria-label="Hide ${esc(t)}"></button>`;
@@ -958,6 +968,8 @@ const borrowedParent = k => [...PREF[k].parents.map(x => x.key), ...availKeys(k)
 const ACTION_ROWS = {
   morphe_loop_count_clear: { btn: "Clear", icon: "reset", ask: "Clear saved loop counts?", msg: "The videos of your playlists forget their loop count, and Loop video no longer turns on when a playlist plays them", ok: "Clear", done: "Saved loop counts cleared" },
   morphe_pref_import_export: { btn: "Open", icon: "copy", run: () => importExportDialog() },
+  // Settings menu filter (SettingsMenuFilterPickerPreference): the editor's own dialog, in the app too (own)
+  morphe_settings_menu_filter: { btn: "Open", icon: "tune", own: true, run: () => menuFilterDialog() },
 };
 // Info rows (Max, Dec 1: "cards like this, that are informative, rather than having a function cannot be displayed
 // inside a settings pill as that's reserved for functions"): Morphe's rows that only explain (a screen's About text,
@@ -994,7 +1006,7 @@ function importText(text) {
 const SEL_ENTS = {}; // a long list's choices, as its button was drawn with them
 function choiceDialog(k) {
   const ents = SEL_ENTS[k] || PREF[k].entries || [], v = V(k);
-  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="chlist" role="listbox" aria-labelledby="dlgTitle">${ents.map(e => `<button class="chopt" role="option" data-chv="${esc(e.value)}" aria-selected="${sameVal(e.value, v)}"><i class="rad"></i><span>${esc(e.label)}</span></button>`).join("")}</div>
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="chlist" role="listbox" aria-labelledby="dlgTitle">${ents.map(e => `<button class="chopt" role="option" data-chv="${esc(e.value)}" aria-selected="${sameVal(e.value, v)}"><i class="rad"></i><span>${esc(e.label)}${isNewVal(k, e.value) ? NEW_TAG : ""}</span></button>`).join("")}</div>
     <div class="acts"><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
   const box = $("dlgBox"), on = box.querySelector('.chopt[aria-selected="true"]'), list = box.querySelector(".chlist");
   if (on && list) list.scrollTop = on.offsetTop - list.clientHeight / 2 + on.offsetHeight / 2;
@@ -1027,6 +1039,55 @@ function textDialog(k) {
   f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); keep(); } };
   $("dBack").onclick = closeDialog;
   if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); tapFeel("tick"); };
+}
+// Settings menu filter (Morphe's SettingsMenuFilterPickerPreference, Max, Dec 2: it didn't open in the preview, and
+// on the phone Morphe's own list opened, out of the editor's design): the items of YouTube's own settings screen,
+// as Morphe found them the last time that screen was open (morphe_settings_menu_filter_discovered, a JSON list of
+// {parent, title}), each with a Hide / Show switch. A hidden item is a line of morphe_settings_menu_filter_strings;
+// hiding a group hides what is in it, so its items are locked meanwhile. OK saves (YouTube restarts to apply),
+// Cancel keeps the old filter, Reset shows everything again.
+const MF_FOUND = "morphe_settings_menu_filter_discovered", MF_LIST = "morphe_settings_menu_filter_strings";
+// (the preview has no YouTube settings screen behind it: the items it shows on a phone in English)
+const MF_SAMPLE = [["General", ["Remind me to take a break", "Remind me when it's bedtime", "Playback in feeds", "Appearance", "App language"]],
+  ["Account"], ["Family Center"], ["Data saving"], ["Autoplay"], ["Video quality preferences"], ["Downloads"], ["Watch on TV"],
+  ["Manage all history"], ["Your data in YouTube"], ["Privacy"], ["Try experimental new features"], ["Purchases and memberships"],
+  ["Billing and payments"], ["Notifications"], ["Connected apps"], ["Live chat"], ["Captions"], ["Accessibility"], ["About"]]
+  .flatMap(([t, kids]) => [{ title: t }, ...(kids || []).map(c => ({ parent: t, title: c }))]);
+function menuFilterRows() {
+  let found = null;
+  try { const raw = state[MF_FOUND]; if (typeof raw === "string" && raw.trim()) found = JSON.parse(raw); } catch { found = null; }
+  if (!found && !(INAPP && !(window.MorpheApp && MorpheApp.preview))) found = MF_SAMPLE;
+  const roots = [], kids = {};
+  for (const n of found || []) { if (!n || !n.title) continue; if (n.parent) (kids[n.parent] = kids[n.parent] || new Set()).add(n.title); else if (!roots.includes(n.title)) roots.push(n.title); }
+  return roots.flatMap(r => kids[r] && kids[r].size ? [{ title: r, cat: true }, ...[...kids[r]].map(c => ({ title: c, parent: r }))] : [{ title: r }]);
+}
+function menuFilterDialog() {
+  const k = MF_LIST, rows = menuFilterRows(), was = String(state[k] ?? "");
+  const hidden = new Set(was.split("\n").map(x => x.trim().toLowerCase()).filter(Boolean));
+  const on = t => hidden.has(t.toLowerCase());
+  const locked = r => !!r.parent && on(r.parent);
+  const sw = r => { const h = on(r.title) || locked(r); return `<button class="lt7" role="switch" data-mf="${esc(r.title)}" aria-checked="${!h}" data-at="${h ? "l" : "r"}" data-tone="${h ? "neg" : "pos"}" aria-label="${esc(r.title)}: ${h ? "Hide" : "Show"}"><i></i><span>Hide</span><span>Show</span></button>`; };
+  const row = r => `<div class="mfrow${r.parent ? " kid" : ""}${r.cat ? " cat" : ""}${locked(r) ? " dim" : ""}" data-mfrow="${esc(r.title)}"><span class="mfl">${esc(r.title)}</span>${sw(r)}</div>`;
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle("morphe_settings_menu_filter") || "Settings menu filter")}</h2>
+    ${rows.length ? `<div class="ordlist mflist" id="mfList">${rows.map(row).join("")}</div>` : `<p>Open the standard app settings screen once to populate the list</p>`}
+    <div class="acts"><button class="dbtn primary" id="mfOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="mfReset">Reset</button></div>`);
+  const list = $("mfList"), resetChk = resetGuard($("mfReset"), () => !hidden.size);
+  const draw = () => { if (!list) return; rows.forEach(r => { const el = list.querySelector(`[data-mfrow="${CSS.escape(r.title)}"]`); if (!el) return; el.classList.toggle("dim", locked(r));
+    const b = el.querySelector(".lt7"), h = on(r.title) || locked(r), now = h ? "l" : "r";
+    if (b.dataset.at !== now) toggleGlide(b, b.dataset.at, now, v => { b.dataset.at = v; b.dataset.tone = v === "l" ? "neg" : "pos"; b.setAttribute("aria-checked", String(v !== "l")); }); }); resetChk(); };
+  if (list) list.addEventListener("click", e => {
+    const b = e.target.closest("[data-mf]"); if (!b) return;
+    const r = rows.find(x => x.title === b.dataset.mf); if (!r || locked(r)) return;
+    const t = r.title.toLowerCase(); if (hidden.has(t)) hidden.delete(t); else hidden.add(t);
+    tapFeel("toggle"); draw();
+  });
+  // the lines as Morphe writes them: the item's own spelling, in the order they were hidden
+  const save = () => { const keep = was.split("\n").filter(l => l.trim() && hidden.has(l.trim().toLowerCase())), have = new Set(keep.map(l => l.trim().toLowerCase()));
+    const v = [...keep, ...rows.filter(r => hidden.has(r.title.toLowerCase()) && !have.has(r.title.toLowerCase())).map(r => r.title)].join("\n");
+    closeDialog(); if (v === was) return; ensureMod(); setPref(k, v); commit(); renderBar(); };
+  $("mfOk").onclick = save;
+  $("dBack").onclick = closeDialog;
+  $("mfReset").onclick = () => { if ($("mfReset").disabled) return; hidden.clear(); draw(); tapFeel("tick"); };
 }
 // Navigation buttons order and Toolbar buttons order (NavigationButtonsOrderPreference.onClick): the dialog lists the
 // buttons, each with a drag handle; the buttons not shown now are dimmed. Dragging a handle moves its row, and a row it
@@ -1167,7 +1228,7 @@ function runActionRow(k) {
   // The App view's stand-in has no Morphe behind it (MorpheApp.preview): it gets the web's copy of Morphe's
   // dialog, as the preview does (Max, Nov 24: Import / Export only said "Update the visual editor patch").
   const realApp = INAPP && !(window.MorpheApp && MorpheApp.preview);
-  if (a.run && !realApp) return a.run();
+  if (a.run && (!realApp || a.own)) return a.run();
   if (realApp) { snack("Update the visual editor patch to use this"); return; }
   openDialog(`<div class="di">${I(a.icon)}</div><h2 id="dlgTitle">${esc(a.ask)}</h2><p>${esc(a.msg)}</p>
     <div class="acts"><button class="dbtn primary neg" id="dAct">${esc(a.ok)}</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
@@ -1245,15 +1306,15 @@ const AREAS = {
     // in the order the sheet in the preview lists them (Morphe's items first, then YouTube's), read left to
     // right, top to bottom (Max, 14:35)
     ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
-    ["Shorts in other places", ["hide_shorts_search", "hide_shorts_search_suggestions", "hide_shorts_subscriptions", "hide_shorts_channel", "hide_shorts_history", "hide_shorts_notifications", "hide_shorts_video_description", "hide_shorts_live_preview"]],
+    ["Shorts in other places", ["hide_shorts_search", "hide_shorts_search_suggestions", "hide_shorts_subscriptions", "hide_shorts_channel", "hide_shorts_history", "hide_shorts_notifications", "hide_shorts_video_description"]],
   ],
   // the comments sheet scrolls, so its areas are its parts, top to bottom
   comments: [
-    ["Top of the sheet", ["hide_comments_top_fans_button", "hide_comments_info_button", "hide_comments_filter_bar_options", "hide_timed_reactions", "hide_comments_ai_chat_summary",
+    ["Top of the sheet", ["hide_live_chat_top_fans_button", "hide_comments_info_button", "hide_comments_filter_bar_options", "hide_live_chat_timed_reactions", "hide_live_chat_ai_chat_summary",
       "hide_comments_community_guidelines", "hide_comments_channel_guidelines", "hide_subscribers_community_guidelines", "hide_comments_by_members_header"]],
     ["Comment box", ["hide_comments_emoji_button", "hide_comments_timestamp_button", "hide_comments_gif_button", "hide_comments_thanks_button", "hide_comments_create_a_short_button"]],
-    ["On each comment", ["hide_comments_contexts", "hide_comments_menu_button", "hide_comments_translate_button", "hide_comments_dislike_button", "hide_comments_gift_button", "hide_comments_gifs_and_images", "hide_comments_gift_animation_and_cards"]],
-    ["Live chat", ["hide_comments_live_chat_donators_bar", "hide_comments_live_chat_scroll_to_bottom_button", "hide_comments_live_chat_tooltips"]],
+    ["On each comment", ["hide_comments_contexts", "hide_comments_menu_button", "hide_comments_translate_button", "hide_comments_dislike_button", "hide_live_chat_gift_button", "hide_comments_gifs_and_images", "hide_live_chat_gift_animation_and_cards"]],
+    ["Live chat", ["hide_live_chat_donators_bar", "hide_live_chat_scroll_to_bottom_button", "hide_live_chat_tooltips"]],
   ],
   // the player menu is one list: the top and bottom of it mean nothing there (Max, Nov 25), so it is split by
   // who adds the entry, Morphe's first (they sit at the top of the menu), then YouTube's in the menu's order,
@@ -1276,7 +1337,7 @@ const AREAS = {
   ],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [
-    ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_timeline_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
+    ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
     ["Seeking gestures", ["tap_to_seek", "slide_to_seek", "disable_precise_seeking_gesture", "disable_chapter_skip_double_tap"]],
     ["Haptics", ["disable_haptic_feedback_chapters", "disable_haptic_feedback_precise_seeking", "disable_haptic_feedback_seek_undo", "disable_haptic_feedback_tap_and_hold", "disable_haptic_feedback_zoom"]],
   ],
@@ -1343,9 +1404,12 @@ const overflows = e => e.scrollWidth > e.clientWidth + 1;
 // on the left ("Hype", "Shorts") let their toggles move in, so a long name on the right ("Community") keeps
 // its letters (Max, Nov 30, Comments carousel filter). Equal halves stay whenever both columns fit in them.
 const PACK_COLS = ".ctl.lch2:not(.one), :is(.kids, .shared) > .kin.duo2:not(.one)";
+// (every grid is reset first and measured after, then all are set: one layout for the lot, not one per grid; the
+// emulator, Dec 2: a card's first frame laid the page out again for each grid and each title)
 function packCols(root) {
-  root.querySelectorAll(PACK_COLS).forEach(g => {
-    g.style.gridTemplateColumns = ""; g.style.columnGap = "";
+  const gs = [...root.querySelectorAll(PACK_COLS)], set = [];
+  gs.forEach(g => { g.style.gridTemplateColumns = ""; g.style.columnGap = ""; });
+  gs.forEach(g => {
     if (!g.offsetWidth) return;
     const cells = [...g.children].filter(c => c.offsetWidth && c.querySelector(".lchn, .ttl"));
     if (cells.length < 2) return;
@@ -1361,22 +1425,23 @@ function packCols(root) {
     const [a, b] = need, half = total / 2;
     if (a <= half && b <= half) return;
     let c1, c2;
+    let colGap = "";
     if (a + b <= total) { const slack = (total - a - b) / 2; c1 = a + slack; c2 = b + slack; } // both fit: the room left over shared evenly
-    else if (a + b <= total + gap * .6) { c1 = a; c2 = b; g.style.columnGap = (gap - (a + b - total)).toFixed(1) + "px"; } // a few px short: the gap between the columns gives them
+    else if (a + b <= total + gap * .6) { c1 = a; c2 = b; colGap = (gap - (a + b - total)).toFixed(1) + "px"; } // a few px short: the gap between the columns gives them
     else if (a < half) { c1 = a; c2 = total - a; } // the left words are short: the right column takes the rest
     else if (b < half) { c1 = total - b; c2 = b; }
     else return;
-    g.style.gridTemplateColumns = `minmax(0, ${c1.toFixed(1)}fr) minmax(0, ${c2.toFixed(1)}fr)`;
+    set.push([g, `minmax(0, ${c1.toFixed(1)}fr) minmax(0, ${c2.toFixed(1)}fr)`, colGap]);
   });
+  set.forEach(([g, cols, colGap]) => { g.style.gridTemplateColumns = cols; if (colGap) g.style.columnGap = colGap; });
 }
 function fitLines(root) {
   root.querySelectorAll(".shared[data-area] > .kin.duo2").forEach(b => { b.classList.remove("one"); b.style.gridTemplateColumns = ""; });
   packCols(root);
-  root.querySelectorAll(".shared[data-area] > .kin.duo2").forEach(b => {
-    const t = [...b.querySelectorAll(":scope > .row .ttl")];
-    if (t.filter(overflows).length * 3 > t.length) { b.classList.add("one"); b.style.gridTemplateColumns = ""; }
-  });
-  root.querySelectorAll(FIT_LINE).forEach(e => e.classList.toggle("ovf", overflows(e)));
+  const one = [...root.querySelectorAll(".shared[data-area] > .kin.duo2")].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl")]; return t.filter(overflows).length * 3 > t.length; });
+  one.forEach(b => { b.classList.add("one"); b.style.gridTemplateColumns = ""; });
+  const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
+  lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));
   resumeSlide();
 }
 // The slide goes far enough for the last letter to clear the fade at the right edge (it stopped 6 px
@@ -1460,7 +1525,7 @@ function rowHTML(k, live) {
   // locked: a short line beside "Take me there" (the full reason is its tooltip), so the card keeps
   // the height of an unlocked one
   const need = dis ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
-  const tags = "";
+  const tags = isNewKey(k) ? NEW_TAG : "";
   const kids = KIDS[k] ? KIDS[k].filter(x => kidVisible(x) || (x === peekKid && peekPar !== k)).length : 0;
   const kidbtn = kids ? `<button class="kidbtn" data-kidtoggle="${k}" aria-expanded="${!collapsed.has(k)}" aria-label="${kids} sub-options">${kids}${I("expand")}</button>`
     : KIDS[k] ? kidLock(k, KIDS[k].length)
@@ -1590,7 +1655,7 @@ const RELATED = [
   ["hide_shorts_flyout_audio_track", "hide_shorts_flyout_captions", "shorts_download_flyout_button"],
   // Video & audio
   ["playback_speed_default", "custom_speed_menu", "remember_playback_speed_last_selected", "disable_playback_speed_music", "playback_speed_channel_whitelist"],
-  ["video_quality_default_wifi", "video_quality_default_mobile", "remember_video_quality_last_selected", "video_quality_prioritize", "advanced_video_quality_menu", "hide_premium_video_quality"],
+  ["video_quality_default_wifi", "video_quality_default_mobile", "remember_video_quality_last_selected", "prioritize_video_quality", "advanced_video_quality_menu", "hide_premium_video_quality"],
   ["shorts_quality_default_wifi", "shorts_quality_default_mobile", "remember_shorts_quality_last_selected"],
   ["video_delay", "video_delay_bluetooth_only"],
   // Watch page: Ambient mode first, its fullscreen switch next to it, then Enhanced (which replaces it) with its options
@@ -2377,12 +2442,16 @@ function optSnap(btn) {
   const box = btn.closest(".ctl.optgrid"); if (!box || GLIDE_REDUCED.matches) return;
   const old = box.querySelector('.opt[aria-pressed="true"]'), now = glideNow(box);
   const r = now || (old ? gRect(old, box) : gRect(btn, box));
-  optFrom = { k: btn.dataset.set, pop: !!box.closest(".dlglist"), ...r, bg: box._glide ? box._glide.layer.firstChild.style.backgroundColor : old ? getComputedStyle(old).backgroundColor : null, t: performance.now() };
+  const f = optFrom = { k: btn.dataset.set, pop: !!box.closest(".dlglist"), ...r, bg: box._glide ? box._glide.layer.firstChild.style.backgroundColor : old ? getComputedStyle(old).backgroundColor : null };
+  // good for the press that took it however long the change takes (on a slow phone a change that redraws a
+  // comparison took over 0.4 s, and the glide was dropped: Max, Dec 2, Left swipe gesture and Fullscreen video
+  // scale had no animation); a press that never calls optGlide doesn't leave it to a later one
+  setTimeout(() => { if (optFrom === f) optFrom = null; });
   glideStop(box);
 }
 function optGlide() {
   const f = optFrom; optFrom = null;
-  if (!f || performance.now() - f.t > 400) return;
+  if (!f) return;
   const scope = f.pop ? document.querySelector("#dlgBox .dlglist") : $("list");
   const on = scope && [...scope.querySelectorAll(`.opt[data-set="${f.k}"][aria-pressed="true"]`)].find(o => o.offsetParent);
   const box = on && on.parentElement; if (!box || !box.classList.contains("optgrid")) return;
@@ -2785,7 +2854,9 @@ function renderAll() { renderBar(); renderStage(); renderList(); renderInspector
 function commit() { window.__drawBehind = null; applyAppColors(); renderBar(); renderStage(); renderList(); renderInspector(); store.save(); }
 
 // ------------------------------------------------------------------ restart handling
-const pendingRestart = () => Object.keys(PREF).filter(k => PREF[k].rebootApp && JSON.stringify(state[k]) !== JSON.stringify(baseline[k]));
+// (with the values that have no row of their own but need a restart too: the Settings menu filter's list)
+const RESTART_EXTRA = ["morphe_settings_menu_filter_strings"];
+const pendingRestart = () => [...Object.keys(PREF).filter(k => PREF[k].rebootApp), ...RESTART_EXTRA.filter(k => !PREF[k] && k in state)].filter(k => JSON.stringify(state[k]) !== JSON.stringify(baseline[k]));
 // iOS-like cards (Max, Nov 24, every design): a popup grows out of the row, button or preview part that
 // was just tapped and shrinks back into it when it closes. It starts clipped to that part's size and
 // place and opens on the shared spring (--spring), so its text never squashes. Without a tap just before
@@ -2854,7 +2925,7 @@ function openDialog(html, o = {}) {
   if (o.low) {
     // the preview above the list: the dialog under it; the preview beside the list (wide layouts): over the list's column
     const D = dlg.getBoundingClientRect(), S = $("stick").getBoundingClientRect(), L = $("list").getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1, side = L.left >= S.right - 1;
-    dlg.style.setProperty("--dlg-top", side ? "0px" : Math.max(0, Math.round((S.bottom - D.top) / k)) + "px");
+    dlg._lowTop = side ? 0 : Math.max(0, Math.round((S.bottom - D.top) / k)); dlg.style.setProperty("--dlg-top", dlg._lowTop + "px");
     dlg.style.setProperty("--dlg-left", side ? Math.max(0, Math.round((L.left - D.left) / k)) + "px" : "0px");
   }
   let r = null;
@@ -2864,9 +2935,21 @@ function openDialog(html, o = {}) {
     r = !GLIDE_REDUCED.matches && cardRect(cardOrigin);
     if (r) box.style.transition = "none"; // measured at its open size, not mid-transition
   }
-  paint(box, html); dlg.classList.add("open"); glassSample();
+  paint(box, html); dlg.classList.add("open"); if (o.low) lowFit(); glassSample();
   if (r) { const [from, to] = cardFrames(box, r); cardPlay([{ ...from, opacity: 0 }, { offset: .25, opacity: 1 }, { ...to, opacity: 1 }], { duration: DLG_OPEN_MS, easing: cssVar("--spring") || "ease-out" }); }
   setTimeout(() => box.querySelector("button")?.focus(), 50);
+}
+// A low dialog with too little room under the preview (a tall preview, a short screen): its colour square gives
+// up height first (list.css), then it rises over the preview's lower part until all of it fits, instead of
+// opening with its buttons cut off (Max, Dec 2: "make the boxes/pop up adjust correctly based on space")
+// It also ends on the keyboard's top edge while the keyboard is up (the colour's hex box; a browser's keyboard
+// covers the page instead of shrinking it) and goes back down when it goes.
+function lowFit() {
+  const dlg = $("dlg"), box = $("dlgBox"), top = dlg._lowTop || 0, D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
+  const vv = window.visualViewport, kb = vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0;
+  dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px");
+  const over = box.scrollHeight - box.clientHeight;
+  if (over > 0 && top > 0) dlg.style.setProperty("--dlg-top", Math.max(0, Math.round(top - over)) + "px");
 }
 function closeDialog() {
   const dlg = $("dlg"), box = $("dlgBox");
@@ -3170,37 +3253,38 @@ export { renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut, paint
   setPeekKid, setPeekPar, collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle,
   GLIDE_REDUCED, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching,
   setQuery, setSearch, openResult, renderInspector, renderAll, commit, pendingRestart, setCardTap, DLG_CLOSE_MS,
-  DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog,
+  DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog,
   designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, confirmChange, borrowed, borrowPopup,
   progScrollUntil, setProgScrollUntil, barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
   listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
   paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty,
-  pickLater: () => pickLater, pickLeaving: () => pickLeaving, setPickLeaving: () => setPickLeaving,
-  menuChosen: () => menuChosen, chooseCard: () => chooseCard, markCurrent: () => markCurrent,
-  groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker,
-  ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
-  NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
-  tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
-  tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder,
-  morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder,
-  applyOrder: () => applyOrder, pickDrag: () => pickDrag, pickSuppress: () => pickSuppress,
-  endPickDrag: () => endPickDrag, pickFrom: () => pickFrom, setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM,
-  GTS_MAX: () => GTS_MAX, GTS_MIN: () => GTS_MIN, fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS,
-  fitCtx: () => fitCtx, fitWords: () => fitWords, fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon,
-  stageHold: () => stageHold, setStageHold: () => setStageHold, renderCount: () => renderCount,
-  stageStale: () => stageStale, setStageStale: () => setStageStale, SCENE_H: () => SCENE_H, ownHeight: () => ownHeight,
-  renderStage: () => renderStage, FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition,
-  FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
-  hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
-  stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
-  summaryFor: () => summaryFor, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum,
-  FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
-  controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
-  listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
-  lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
-  LIST_SWITCHES: () => LIST_SWITCHES, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
+  pickLater: () => pickLater, pickLeaving: () => pickLeaving, paintPickerLater: () => paintPickerLater,
+  setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen, chooseCard: () => chooseCard,
+  markCurrent: () => markCurrent, groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut,
+  paintPicker: () => paintPicker, ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons,
+  screenMark: () => screenMark, NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast,
+  DEV_WEB: () => DEV_WEB, tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo,
+  tourLabel: () => tourLabel, tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab,
+  customOrder: () => customOrder, morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder,
+  computeMorpheOrder: () => computeMorpheOrder, applyOrder: () => applyOrder, pickDrag: () => pickDrag,
+  pickSuppress: () => pickSuppress, endPickDrag: () => endPickDrag, pickFrom: () => pickFrom,
+  setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM, GTS_MAX: () => GTS_MAX, GTS_MIN: () => GTS_MIN,
+  fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS, fitCtx: () => fitCtx, fitWords: () => fitWords,
+  fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon, stageHold: () => stageHold, setStageHold: () => setStageHold,
+  renderCount: () => renderCount, stageStale: () => stageStale, setStageStale: () => setStageStale,
+  SCENE_H: () => SCENE_H, ownHeight: () => ownHeight, renderStage: () => renderStage, FLY_ROW: () => FLY_ROW,
+  FLY_MS: () => FLY_MS, flyTransition: () => flyTransition, FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers,
+  markFixed: () => markFixed, MARGINS: () => MARGINS, hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow,
+  hugWidth: () => hugWidth, stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX,
+  DYN_SUMMARY: () => DYN_SUMMARY, summaryFor: () => summaryFor, namedKid: () => namedKid,
+  typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum,
+  RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX,
+  wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON,
+  jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek,
+  lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
+  sameParents: () => sameParents, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
   listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip,
   listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted,
   wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords,
@@ -3211,9 +3295,10 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote,
   NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText,
   importText: () => importText, SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog,
-  resetGuard: () => resetGuard, textDialog: () => textDialog, orderDialog: () => orderDialog,
-  slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
-  hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  resetGuard: () => resetGuard, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
+  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
+  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
   importExportDialog: () => importExportDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
   LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor, deepKidPill: () => deepKidPill,
   peeking: () => peeking, kidLock: () => kidLock, COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord,
@@ -3258,11 +3343,12 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   searchTerms: () => searchTerms, searchEdits: () => searchEdits, searchMeet: () => searchMeet,
   searchBest: () => searchBest, renderSearch: () => renderSearch, openResult: () => openResult,
   resSection: () => resSection, renderInspector: () => renderInspector, selectPre: () => selectPre,
-  renderAll: () => renderAll, commit: () => commit, pendingRestart: () => pendingRestart, cardTap: () => cardTap,
-  cardOrigin: () => cardOrigin, cardAnim: () => cardAnim, setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS,
-  DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar, cardRect: () => cardRect, cardFrames: () => cardFrames,
-  cardStop: () => cardStop, cardPlay: () => cardPlay, dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose,
-  dlgLeft: () => dlgLeft, openDialog: () => openDialog, closeDialog: () => closeDialog, popFrom: () => popFrom,
+  renderAll: () => renderAll, commit: () => commit, RESTART_EXTRA: () => RESTART_EXTRA,
+  pendingRestart: () => pendingRestart, cardTap: () => cardTap, cardOrigin: () => cardOrigin, cardAnim: () => cardAnim,
+  setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS, DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar,
+  cardRect: () => cardRect, cardFrames: () => cardFrames, cardStop: () => cardStop, cardPlay: () => cardPlay,
+  dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose, dlgLeft: () => dlgLeft,
+  openDialog: () => openDialog, lowFit: () => lowFit, closeDialog: () => closeDialog, popFrom: () => popFrom,
   pendingList: () => pendingList, nSettings: () => nSettings, leaveHost: () => leaveHost, webLeave: () => webLeave,
   savedPending: () => savedPending, resetConfirm: () => resetConfirm, restartDialog: () => restartDialog,
   pendingDialog: () => pendingDialog, DESIGN_SAMPLE: () => DESIGN_SAMPLE, LIST_DESIGNS: () => LIST_DESIGNS,
@@ -3274,12 +3360,12 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil, barStays: () => barStays },
   { fitLinesRaf: v => (fitLinesRaf = v), selOut: v => (selOut = v), listQuiet: v => (listQuiet = v),
   paintList: v => (paintList = v), renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v),
-  pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v), setPickLeaving: v => (setPickLeaving = v),
-  menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v), inkOffset: v => (inkOffset = v),
-  centreIcons: v => (centreIcons = v), screenMark: v => (screenMark = v), tourKeys: v => (tourKeys = v),
-  tourAt: v => (tourAt = v), tourGo: v => (tourGo = v), tourLabel: v => (tourLabel = v), tourOpen: v => (tourOpen = v),
-  renderTabs: v => (renderTabs = v), markTab: v => (markTab = v), customOrder: v => (customOrder = v),
-  morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
+  pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v), paintPickerLater: v => (paintPickerLater = v),
+  setPickLeaving: v => (setPickLeaving = v), menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v),
+  inkOffset: v => (inkOffset = v), centreIcons: v => (centreIcons = v), screenMark: v => (screenMark = v),
+  tourKeys: v => (tourKeys = v), tourAt: v => (tourAt = v), tourGo: v => (tourGo = v), tourLabel: v => (tourLabel = v),
+  tourOpen: v => (tourOpen = v), renderTabs: v => (renderTabs = v), markTab: v => (markTab = v),
+  customOrder: v => (customOrder = v), morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
   computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v), pickDrag: v => (pickDrag = v),
   pickSuppress: v => (pickSuppress = v), endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v),
   setPicker: v => (setPicker = v), fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v),
@@ -3299,7 +3385,8 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   needText: v => (needText = v), splitAnd: v => (splitAnd = v), unmetClauses: v => (unmetClauses = v),
   clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v), exportText: v => (exportText = v),
   importText: v => (importText = v), choiceDialog: v => (choiceDialog = v), resetGuard: v => (resetGuard = v),
-  textDialog: v => (textDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
+  textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
+  menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
   dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
   importExportDialog: v => (importExportDialog = v), actionFor: v => (actionFor = v),
   runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v), deepKidPill: v => (deepKidPill = v),
@@ -3337,9 +3424,9 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v),
   cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v),
   cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v),
-  dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v), closeDialog: v => (closeDialog = v),
-  popFrom: v => (popFrom = v), webLeave: v => (webLeave = v), savedPending: v => (savedPending = v),
-  resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
+  dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v), lowFit: v => (lowFit = v),
+  closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v), webLeave: v => (webLeave = v),
+  savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
   pendingDialog: v => (pendingDialog = v), designPreview: v => (designPreview = v), designPopup: v => (designPopup = v),
   seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v),
   storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v),

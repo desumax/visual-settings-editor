@@ -4,6 +4,7 @@ import "../scenes/extras.js"; // runs first: the files keep their old order (too
 import { expose } from "../env.js";
 import { $ } from "../dom.js";
 import { I, esc, ART, A, selected, V, NEG_WORD, clock } from "../core.js";
+import { PLAN_FRAMING } from "./plan-framing.js";
 
 // ------------------------------------------------------------------ scenario animations (standard canvas)
 // Every scenario uses the same frame: fade the preview to black (220 ms), caption top-left with the
@@ -46,6 +47,13 @@ const CROP_CUT = 44, CROP_FADE = 12; // the same lengths as --cut7 and --fade7 i
 // (Search within channel: less of its bottom faded, Max, Dec 1)
 const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
 const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
+// The animation engine's decisions (an experimental engine, not in this repo: docs/ARCHITECTURE.md), each
+// switched on only after Max has approved it side by side with today. framing: an upright pair's fade comes
+// from PLAN_FRAMING (generated from what each story draws) instead of CROP7 and CROP_CUT_OF; its depth is
+// picked at the preview's own size (planCut, in fitDev).
+const ENGINE = { framing: false };
+const MIN_CUT = 16; // a cut under this is not made (the engine uses the same)
+const planOf = orient => ENGINE.framing && orient === "port" && scKey && PLAN_FRAMING[scKey] || null;
 const CROP7 = {};
 ("hide_artist_cards hide_channel_buttons hide_get_premium_button hide_handle hide_help_feedback_menu "
   + "hide_history_shelf hide_image_shelf hide_invite_to_message_card hide_notifications_menu_header hide_latest_videos_button "
@@ -111,9 +119,12 @@ function devBand(dev) {
 // number animations 20% smaller, Open system share sheet 10% smaller); every phone of that story uses it.
 const FINGER_K = .3, FINGER_SCALE = { morphe_disable_rolling_number_animations: .8, morphe_open_system_share_sheet: .9, morphe_playlist_wide_drag_handles: .8, morphe_channel_search: .8 }; // (Max, Dec 1: Widen playlist drag handles and Search within channel 20% smaller)
 const fingerSize = (w, h, k = FINGER_SCALE[scKey] || 1) => (Math.min(40, Math.min(w, h) * FINGER_K) * k).toFixed(1) + "px";
-function device(orient, inner, extra = "", crop = scKey && CROP7[scKey]) {
-  const [w, h] = DEV_SIZE[orient], c = crop === true ? "top" : crop || "", cut = c && CROP_CUT_OF[scKey];
-  return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scKey] || 1}"${cut ? ` data-cut="${cut}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
+function device(orient, inner, extra = "", crop) {
+  // a story that names its phone's crop keeps it; otherwise the engine's plan (when on) or the lists above
+  const pf = crop === undefined ? planOf(orient) : null;
+  if (crop === undefined) crop = pf ? (pf.max >= MIN_CUT ? pf.end : "") : scKey && CROP7[scKey];
+  const [w, h] = DEV_SIZE[orient], c = crop === true ? "top" : crop || "", cut = c && (pf ? pf.max : CROP_CUT_OF[scKey]);
+  return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scKey] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf && c ? ` data-plan="${scKey}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
 }
 const playerArea = (i, overlay = "") => `<div class="dv-video" style="background:${ART[i]}">${overlay}</div><div class="dv-below"><i></i><i></i><i></i></div>`;
 function setOrient(dev, orient) { const [w, h] = DEV_SIZE[orient]; dev.classList.remove("port", "land"); dev.classList.add(orient); dev.style.width = w + "px"; dev.style.height = h + "px"; dev.style.setProperty("--fz7", fingerSize(w, h, +dev.dataset.fk || 1)); }
@@ -157,7 +168,8 @@ function measurePair(gen) {
   const devs = [...gen.querySelectorAll(".dev")], cap = c => c.textContent.replace(/\d/g, "0");
   // (a phone's classes too: a cropped phone, crop7, is shorter; a story after one with the same labels took
   // its size and cut its phones, found by the animation check in CI, Nov 30)
-  const key = [devs.map(d => d.style.width + "x" + d.style.height + " " + d.className).join(), [...gen.querySelectorAll(":scope > .dl7 > span")].map(cap).join("|"),
+  // and its cut: the same classes with a deeper cut are shorter again (engine sheet, Dec 2)
+  const key = [devs.map(d => d.style.width + "x" + d.style.height + " " + d.className + " " + (d.dataset.cut || "")).join(), [...gen.querySelectorAll(":scope > .dl7 > span")].map(cap).join("|"),
     [...gen.querySelectorAll(":scope > .dl7 > .sf7")].map(cap).join("|"), gen.style.getPropertyValue("--dsc"), gen.querySelectorAll(".ask7").length, gen.parentElement.clientWidth].join("#");
   if (gen._measured && gen._measured.key === key) return gen._measured.m;
   const memo = PAIR_MEMO.get(key); if (memo) { gen._measured = { key, m: memo }; return memo; }
@@ -269,6 +281,42 @@ function pairGlide(gen, was) {
     el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], { id: "pairglide", duration: pairMs, easing: "cubic-bezier(.4,0,.2,1)" });
   });
 }
+// Engine framing (step 2): how deep an upright pair's fade goes is picked at this preview's size. A deeper
+// cut draws the pair larger only while the preview's height limits it; past that it only takes away what
+// the phone shows. So the cut is the shallowest at which the pair is drawn as large as it gets (with any of
+// its layouts), at a place where the fade starts between parts, never deeper than the story's point allows.
+// A pair the width limits stays whole.
+function planCut(gen) {
+  // (the story's key is on its phones: the pair is laid out after the story has been drawn)
+  const devs = [...gen.querySelectorAll(":scope > .dl7 > .side > .dev.port[data-plan]")], pf = ENGINE.framing && devs[0] && PLAN_FRAMING[devs[0].dataset.plan];
+  if (!devs.length || !pf || !(pf.max >= MIN_CUT)) return; // (one phone beside a choice still to pick: it alone is cut)
+  const c0 = cropOf(devs[0]) ? cropCut(devs[0]) : 0, m = measurePair(gen);
+  // each layout's height at cut c: one phone tall, or two when stacked
+  const f = (wh, k, c) => wh ? fitScale(wh[0], wh[1] + k * (c0 - c)) : 0;
+  // (stacking the phones counts only when it draws them clearly larger: a stacked pair with a deep cut
+  // shows much less of each phone for a few per cent)
+  const beside = c => Math.max(f(m.rowWH, 1, c), f(m.sideWH, 1, c), f(m.topWH, 1, c)), stacked = c => f(m.colWH, devs.length, c);
+  const stack = stacked(pf.max) > beside(pf.max) * 1.15, best = c => stack ? Math.max(beside(c), stacked(c)) : beside(c);
+  const most = best(pf.max) * .99, ok = c => c === 0 || pf.stops.some(([a, b]) => c >= a && c <= b);
+  let need = pf.max; // the shallowest cut that gives the pair its largest size
+  for (let c = 0; c <= pf.max; c = c ? c + 1 : MIN_CUT) if (best(c) >= most) { need = c; break; }
+  // then a cut where the fade starts between parts: a little deeper, or a little shallower when the pair
+  // stays nearly as large; else the fade goes through a part rather than take away much more of the phone
+  let cut = need;
+  if (!ok(need)) {
+    let up = need; while (up <= pf.max && !ok(up)) up++;
+    let down = need; while (down > 0 && !ok(down)) down = down - 1 < MIN_CUT ? 0 : down - 1;
+    cut = up <= pf.max && up - need <= 12 ? up : best(down) >= most * .96 ? down : need;
+  }
+  if (cut === c0) return;
+  devs.forEach(d => {
+    d.style.transition = "none";
+    if (cut) { d.classList.add("crop7", "c" + pf.end + "7"); d.style.setProperty("--cut7", cut + "px"); d.dataset.cut = cut; }
+    else { d.classList.remove("crop7", "ctop7", "cbot7"); d.style.removeProperty("--cut7"); delete d.dataset.cut; }
+  });
+  getComputedStyle(devs[0]).getPropertyValue("--cut7"); // one style pass, with the transition off (see autoCrop)
+  devs.forEach(d => { d.style.transition = ""; });
+}
 function fitDev(orient) {
   const canvas = $("canvas"), box = canvas.querySelector(".scbox"), gen = box && box.querySelector(".duo7.gen");
   if (gen) { // the two phones sit side by side or stacked, whichever lets them be drawn larger
@@ -290,6 +338,7 @@ function fitDev(orient) {
     const memoLay = first && !resized && pairMemo && pairMemo.gen !== gen && pairMemo.k === scPlaying && pairMemo.size === canvas.clientWidth + "x" + canvas.clientHeight ? pairMemo.lay : null;
     const LAY_WH = { side: "sideWH", row: "rowWH", column: "colWH", top: "topWH" };
     if (first || resized) {
+      planCut(gen);
       const f = (wh) => wh ? fitScale(wh[0], wh[1]) : 0;
       for (let n = 0, m = measurePair(gen); n < 4; n++) {
         const best = memoLay && m[LAY_WH[memoLay]] ? f(m[LAY_WH[memoLay]]) : scTurns ? Math.max(f(m.rowWH), f(m.sideWH), f(m.topWH)) : Math.max(f(m.rowWH), f(m.colWH), f(m.sideWH), f(m.topWH)), was = parseFloat(gen.style.getPropertyValue("--dsc")) || 0;
@@ -506,7 +555,7 @@ export { SC_HOLD, SC_FADE, SCN_HOLD, AWAY, SCN, SCN_KNOWS, scen, DEV_SIZE, duo7,
   startCollected, fingerShow, fingerTo, tapF, miniSeek, miniTime, miniVideo, haptic };
 expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOLD, AWAY: () => AWAY, SCN: () => SCN,
   SCN_KNOWS: () => SCN_KNOWS, scen: () => scen, DEV_SIZE: () => DEV_SIZE, duo7: () => duo7, CROP_CUT: () => CROP_CUT,
-  CROP_FADE: () => CROP_FADE, CROP_CUT_OF: () => CROP_CUT_OF, cropCut: () => cropCut, CROP7: () => CROP7,
+  CROP_FADE: () => CROP_FADE, CROP_CUT_OF: () => CROP_CUT_OF, cropCut: () => cropCut, CROP7: () => CROP7, ENGINE: () => ENGINE, PLAN_FRAMING: () => PLAN_FRAMING,
   PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP, autoCrop: () => autoCrop, scKey: () => scKey, setScKey: () => setScKey,
   cropOf: () => cropOf, devBand: () => devBand, FINGER_K: () => FINGER_K, FINGER_SCALE: () => FINGER_SCALE,
   fingerSize: () => fingerSize, device: () => device, playerArea: () => playerArea, setOrient: () => setOrient,

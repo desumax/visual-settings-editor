@@ -5795,6 +5795,21 @@ const CHECKS = [
     },
   },
   {
+    name: "web-preview-taps-are-not-held-for-double-tap-zoom",
+    report: "Dec 2 (Max, round 11): in this testing environment in web preview but not on my phone or app preview, navigating the tabs has a delay. fix. (PC emulator: the web page had no viewport tag, so Chrome held taps about 300 ms for double-tap zoom)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => [...document.querySelectorAll('meta[name="viewport"]')].map(m => m.content));
+      ok(r.length === 1 && /width=device-width/.test(r[0]), `the web page's viewport tag: ${JSON.stringify(r)}`);
+      await ctx.close();
+      const a = await open("app/index.html");
+      const q = await a.p.evaluate(() => [...document.querySelectorAll('meta[name="viewport"]')].map(m => m.content));
+      ok(q.length === 1 && /viewport-fit=cover/.test(q[0]), `the App view page's viewport tags: ${JSON.stringify(q)}`);
+      ok(!errors.length && !a.errors.length, [...errors, ...a.errors].join("; "));
+      await a.ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

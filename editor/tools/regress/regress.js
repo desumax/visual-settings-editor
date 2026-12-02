@@ -5728,6 +5728,25 @@ const CHECKS = [
     },
   },
   {
+    name: "take-me-there-goes-to-the-setting-the-description-names",
+    report: "Dec 2 (Max, round 11): \"Glass miniplayer\", \"take me there\" moves me to \"Miniplayer type\" even though the description says \"needs glass navigation bar on\" which should pop up that toggle.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 } });
+      await sleep(800);
+      const r = await p.evaluate(async () => {
+        setPicker(false); quickSection("miniplayer"); await new Promise(r => setTimeout(r, 900));
+        const row = document.querySelector('[data-row="morphe_miniplayer_glass"]'); row.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300));
+        const g = row.querySelector("[data-goto]"); if (!g) return { goto: false };
+        g.click(); await new Promise(r => setTimeout(r, 900));
+        return { goto: true, blocker: blockerOf("morphe_miniplayer_glass"), pop: !!document.querySelector('#dlg .inpop[data-row="morphe_navigation_bar_glass"]'), section };
+      });
+      ok(r.goto, "setup: Glass miniplayer has no Take me there");
+      ok(r.blocker === "morphe_navigation_bar_glass" && r.pop, `Glass miniplayer does not pop up Glass navigation bar: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

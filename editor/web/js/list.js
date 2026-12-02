@@ -965,9 +965,16 @@ function blockerOf(k) {
   if (!classicParentsOk(k)) return (p.parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || p.parents[0]).key;
   const un = unmetClauses(k), first = un.length ? [...un[0].matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]) : [];
   const cands = [...new Set([...first, ...availKeys(k)])].filter(x => PREF[x] && inVersion(x));
-  // prefer a setting on this screen (e.g. a DeArrow title place) over one on another screen
-  return cands.find(x => sectionOf(x) === section) || cands[0] || null;
+  // the setting Morphe's own description names first ("Requires the glass navigation bar": Max, Dec 2, Glass
+  // miniplayer took him to Miniplayer type), then one on this screen (e.g. a DeArrow title place) over one on
+  // another screen
+  return cands.find(x => namedIn(k, x)) || cands.find(x => sectionOf(x) === section) || cands[0] || null;
 }
+// a setting named where k's description says what it needs ("Requires the glass navigation bar"), by its title
+// without a leading "Enable"
+const NEEDS_SAID = /\b(?:requires?|needs?|only (?:works|available) (?:with|when)|depends on)\b[^.\n]*/gi;
+const plainT = t => String(t || "").toLowerCase().replace(/['"‘’“”]/g, "").replace(/^enable\s+/, "").trim();
+const namedIn = (k, x) => { const t = plainT(PREF[x]?.title), said = plainT((String(PREF[k].summary || "").match(NEEDS_SAID) || []).join(" ")); return t.length > 3 && said.includes(t); };
 const availKeys = k => [...new Set([...(PREF[k].availabilityParents || []), ...[...String(PREF[k].availability || "").matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1])])].filter(x => x !== k);
 const dependsOn = (k, parent) => PREF[k].parents.some(x => x.key === parent) || availKeys(k).includes(parent);
 // The setting on another screen that k was unlocked through (via the popup): k then offers "More" to reach it again.
@@ -3383,31 +3390,32 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0,
   listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf,
   shortNeed: () => shortNeed, needText: () => needText, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
-  clauseText: () => clauseText, blockerOf: () => blockerOf, availKeys: () => availKeys, dependsOn: () => dependsOn,
-  borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote,
-  NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText,
-  importText: () => importText, SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog,
-  resetGuard: () => resetGuard, drawsPicture: () => drawsPicture, textDialog: () => textDialog,
-  MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows,
-  menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog, slideFrom: () => slideFrom,
-  dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss, hsv2rgb: () => hsv2rgb,
-  rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop, importExportDialog: () => importExportDialog,
-  actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
-  linkFor: () => linkFor, deepKidPill: () => deepKidPill, peeking: () => peeking, kidLock: () => kidLock,
-  COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord, dropWord: () => dropWord,
-  withWord: () => withWord, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle,
-  FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, boxable: () => boxable,
-  gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK,
-  FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS, packCols: () => packCols,
-  TWO_COLS: () => TWO_COLS, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast,
-  slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList,
-  lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY,
-  subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, overRaw: () => overRaw,
-  overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache,
-  SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT,
-  byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO,
-  keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents,
-  swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
+  namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
+  ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
+  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
+  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
+  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
+  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
+  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  importExportDialog: () => importExportDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
+  LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor, deepKidPill: () => deepKidPill,
+  peeking: () => peeking, kidLock: () => kidLock, COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord,
+  compactWord: () => compactWord, dropWord: () => dropWord, withWord: () => withWord, AREAS: () => AREAS,
+  AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX,
+  AREA_OVER: () => AREA_OVER, boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast,
+  areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows,
+  PACK_COLS: () => PACK_COLS, packCols: () => packCols, TWO_COLS: () => TWO_COLS, fitLines: () => fitLines,
+  MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide,
+  rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
+  twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf,
+  subTwin: () => subTwin, overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards,
+  ttlHTML: () => ttlHTML, posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT,
+  stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition,
+  RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether,
+  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
+  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
   foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
   lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
   byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,

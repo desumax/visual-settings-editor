@@ -6549,7 +6549,7 @@ const CHECKS = [
       const texts = [...new Set(r.map(x => x[0]))], widths = [...new Set(r.map(x => x[1]))];
       ok(texts.length > 3 && texts.every(t => /^\d\.\d\d$/.test(t)), `the speed is not written as Morphe writes it (two decimals, no x) or does not climb: ${texts.join(" ")}`);
       ok(widths.length === 1, `the speed pill changes width while the number climbs: ${widths.join(", ")}`);
-      ok(texts.includes("2.00"), `a default swipe (about 205 dp, 10 dp a step) does not reach 2.00: ${texts.join(" ")}`);
+      ok(texts.includes("8.00"), `a zone's speed swipe should climb to 8x (Max, round 16: like the volume and brightness bars): ${texts.join(" ")}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -7014,7 +7014,7 @@ const CHECKS = [
   },
   {
     name: "hidden-parts-leave-soon-after-the-tap",
-    report: "Dec 2 (Max, round 15): \"Channel tab filter\" choosing to hide has a delay in terms of the UI icon disappearing. (Decision: the outline phase is shorter in every outline-then-remove story.)",
+    report: "Dec 2 (Max, rounds 15-16): \"Channel tab filter\" choosing to hide has a delay in terms of the UI icon disappearing. Then: why is there a delay at all? remove it, this is not how other UI element toggles work in other screens. copy the behaviour. (Every outline-then-remove story.)",
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
@@ -7024,7 +7024,7 @@ const CHECKS = [
         const st = scStretch; stopScenario(); setPref("morphe_hide_channel_tab", defaults.morphe_hide_channel_tab); return { gone, st };
       });
       ok(r.gone > 0, `the filtered tabs should be removed in the story: ${JSON.stringify(r)}`);
-      ok(r.gone < 470 * r.st, `the tabs should go about 0.3 s sooner (was about 900 ms at this stretch, outline 300 ms): gone at ${Math.round(r.gone)} ms, stretch ${r.st}`);
+      ok(r.gone < 200, `the tabs should start going at once, as a toggle hides a part in the main preview (was about 600 ms, before that 900): gone at ${Math.round(r.gone)} ms, stretch ${r.st}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -7069,6 +7069,81 @@ const CHECKS = [
       ok(r.ok0, "setup: Docked miniplayer should be available with the Minimal miniplayer");
       ok(r.opened !== r.settled, `selecting the card should still show the glide once: ${JSON.stringify(r)}`);
       ok(r.seen.every(s => s === r.settled), `a toggle (or the next round) should not put the bars back and glide again: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "zone-speed-swipe-fills-the-bar-to-8x",
+    report: "Dec 2 (Max, round 16): \"Left/Right/Top swipe gesture\" then the animation must reach 8x...to reach the bar, like on the others.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_swipe_right_zone"; setPref(k, "SPEED"); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+        let p = 0, txt = ""; const t0 = performance.now();
+        while (performance.now() - t0 < 1400) { const h = $("hud"), v = h && parseFloat(h.style.getPropertyValue("--p")); if (v > p) { p = v; txt = (h.querySelector(".hv") || {}).textContent; } await new Promise(r => setTimeout(r, 25)); }
+        setPref(k, defaults[k]); renderAll(); return { p, txt };
+      });
+      ok(r.p >= 99 && r.txt === "8.00", `the speed swipe should run up to 8x and fill the bar, as volume and brightness fill theirs: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "keep-player-below-display-cutout-is-animated",
+    report: "Dec 2 (Max, round 16): \"Keep player below display cutout\" make animation.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_hide_status_bar_avoid_cutout"; setPref("morphe_hide_status_bar", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+        await new Promise(r => setTimeout(r, 1600 * scStretch));
+        const sides = [...document.querySelectorAll("#canvas .dl7")].map(c => { const d = c.querySelector(".dev"), v = c.querySelector(".wv7"), cam = c.querySelector(".cam7"); return { label: c.querySelector("span").textContent.trim(), top: v ? Math.round(v.getBoundingClientRect().top - d.getBoundingClientRect().top - d.clientTop) : null, cam: !!cam, bar: c.querySelector(".sb7") ? +getComputedStyle(c.querySelector(".sb7")).opacity : null }; });
+        stopScenario(); setPref("morphe_hide_status_bar", defaults.morphe_hide_status_bar); return { story: !!SCN[k], sides };
+      });
+      ok(r.story, "the setting should have a story");
+      const off = r.sides.find(s => /off/i.test(s.label)), on = r.sides.find(s => s !== off);
+      ok(off && on && off.cam && on.cam, `both phones should have the camera cutout: ${JSON.stringify(r)}`);
+      ok(off.bar < .1 && on.bar < .1, `the status bar should be hidden on both: ${JSON.stringify(r)}`);
+      ok(on.top - off.top >= 5 && off.top < on.top / 3, `Off: the video under the cutout at the top; On: below it, an empty bar left: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-name-names-fit-their-column",
+    report: "Dec 2 (Max, round 16): \"App name\" improve spacing usage of the three columns, as on the preview \"youtube\" appears cut off on the second column.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", out = []; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300));
+        for (const e of entriesFor(k)) { setPref(k, e.value); select(k, "list"); playScenario(k); await new Promise(r => setTimeout(r, 1800 * scStretch));
+          document.querySelectorAll("#canvas .anm7").forEach(n => out.push({ v: e.label, t: n.textContent, w: [n.scrollWidth, n.clientWidth], h: [n.scrollHeight, n.clientHeight] })); }
+        stopScenario(); setPref(k, defaults[k]); return out;
+      });
+      const cut = r.filter(x => x.w[0] > x.w[1] || x.h[0] > x.h[1]);
+      ok(r.length >= 4 && !cut.length, `every app name should show whole under its icon: ${JSON.stringify(cut.length ? cut : r.slice(0, 2))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "take-me-lands-high-and-brings-you-back-centred",
+    report: "Dec 2 (Max, round 16): \"Docked miniplayer\" locked: the \"take me there\" button. a) change text to \"Take me\"; b) when the target of \"take me\" is present on screen, center it to the upper center area, instead of the center. c) when the target is on the same page, after taking the user there, if the user enables that dependency setting, the user is brought back to centering the setting that got unlocked from it.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_miniplayer_docked", par = "morphe_miniplayer_type", w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const mid = key => { const row = document.querySelector(`[data-row="${key}"]`), s = $("scroller").getBoundingClientRect(), st = $("stick").getBoundingClientRect(), b = row.getBoundingClientRect(); return Math.round(((b.top + b.bottom) / 2 - st.bottom) / (s.bottom - st.bottom) * 100); };
+        setPref(par, defaults[par]); renderAll(); setPicker(false); goToSetting(k); await w(1500);
+        const g = document.querySelector(`[data-row="${k}"] .goto`); out.text = g && g.textContent.trim(); g.click(); await w(1500);
+        out.sel1 = selected; out.mid1 = mid(par);
+        const mo = [...document.querySelectorAll(`[data-row="${par}"] .opt`)].find(o => o.textContent.trim() === "Minimal"); mo.click(); await w(2500);
+        out.sel2 = selected; out.mid2 = mid(k); out.ok = parentsOk(k);
+        setPref(par, defaults[par]); renderAll(); return out;
+      });
+      ok(r.text === "Take me", `the button should read "Take me": ${JSON.stringify(r)}`);
+      ok(r.sel1 === "morphe_miniplayer_type" && r.mid1 >= 20 && r.mid1 <= 40, `Take me should land its target in the upper middle of the list (about 30%), not the middle: ${JSON.stringify(r)}`);
+      ok(r.ok && r.sel2 === "morphe_miniplayer_docked" && r.mid2 >= 42 && r.mid2 <= 58, `unlocking should bring you back to the unlocked card, centred: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

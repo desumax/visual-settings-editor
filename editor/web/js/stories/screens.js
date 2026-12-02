@@ -72,6 +72,22 @@ scen("look", "fix_status_bar_layout", (box, on) => {
   at(1420, () => { f.classList.remove("show"); wp.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
   return "";
 });
+// Keep player below display cutout (HideStatusBarPatch, morphe_hide_status_bar_avoid_cutout; Max, Dec 2, round 16:
+// "make animation"): a video plays in portrait on a phone with a camera punch hole, and the status bar is hidden
+// (Hide status bar, which this one needs). The status bar slides away; Off, the video moves up into its room and the
+// camera hole sits over the picture; On, the video stays below the cutout and an empty black bar is left at the top.
+scen("look", "hide_status_bar_avoid_cutout", (box, on) => {
+  const cut = 8; // the cutout's band: the status bar's height
+  box.innerHTML = device("port", sbar7()
+    + `<div class="wv7" style="position:absolute;left:0;right:0;top:${cut}px;bottom:0;background:#0f0f0f;font-size:7px;color:#ddd"><div class="vd7" style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${row7(2, "Up next")}${row7(4, "Night train to Bodø")}</div></div>`
+    + `<i class="cam7" style="position:absolute;left:50%;top:1.5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#000;box-shadow:0 0 0 .6px #2a2a2a;z-index:4"></i>`);
+  const dev = box.querySelector(".dev"), q = s => dev.querySelector(s), o = ms => ({ duration: ms * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+  // the status bar goes away (Hide status bar)
+  at(450, () => q(".sb7").animate([{ opacity: 1 }, { opacity: 0 }], o(260)));
+  // Off: the video takes the room, under the camera hole; On: it stays where it was, below the cutout
+  at(800, () => { if (!on) q(".wv7").animate([{ top: cut + "px" }, { top: "0px" }], o(380)); });
+  return "";
+});
 // Hide status bar in tabletop mode (HideStatusBarPatch.TabletopStatusBar; Max, Dec 2: no animation): a foldable is
 // half folded while a video plays. YouTube's tabletop layout puts the video on the upper half and its controls on the
 // lower half; On, the status bar goes away while that layout shows and the video takes its room (Hide status bar,
@@ -994,13 +1010,17 @@ function appNameOf(v) {
 }
 // (cols: App name has three columns, so the names under the icons have more room and read larger: Max, Dec 2)
 function homeAppScreen(box, icon, name, cols = 4) {
-  const app = (ic, label, cls = "") => `<span style="display:grid;justify-items:center;gap:3px;width:100%;min-width:0"><span style="position:relative;width:${APP_TILE}px;height:${APP_TILE}px">${ic}</span><span class="${cls}" style="position:relative;font-size:var(--anm-fs, 5.4px);line-height:1.3;color:#fff;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.5)">${label}</span></span>`;
+  const app = (ic, label, cls = "") => `<span style="display:grid;justify-items:center;gap:3px;width:100%;min-width:0"><span style="position:relative;width:${APP_TILE}px;height:${APP_TILE}px">${ic}</span><span class="${cls}" style="position:relative;font-size:var(--anm-fs, 5.4px);line-height:1.3;color:#fff;white-space:var(--anm-ws, nowrap);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:var(--anm-d, block);-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;min-height:var(--anm-mh, 0);text-shadow:0 1px 1px rgba(0,0,0,.5)">${label}</span></span>`;
   const other7 = (n, c, label) => app(`<i style="position:absolute;inset:0;border-radius:6px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 12)}</i>`, label);
   const mine = `<span class="aic7" style="position:absolute;inset:0">${appIconTile(icon, APP_TILE, "old7")}</span>`;
   const others = [["image", "#ea4335", "Photos"], ["music", "#f29900", "Music"], ["clock", "#5f6368", "Clock"], ["search", "#9334e6", "Search"], ["gear", "#80868b", "Settings"], ["bookmark", "#00897b", "Notes"], ["chat", "#1a73e8", "Chat"]].map(o => other7(...o));
   const cells = cols === 3 ? [others[0], app(mine, esc(name), "anm7"), ...others.slice(1, 6)] : [others[0], others[1], app(mine, esc(name), "anm7"), ...others.slice(2)];
-  const big = cols === 3 ? "--anm-fs:6.6px;" : "";
-  const grid = `<div style="position:absolute;left:3px;right:3px;top:46px;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));justify-items:center;row-gap:8px;${big}">${cells.join("")}</div>`;
+  // three columns: the names may take two lines, centred, as a launcher wraps a long app name, and the grid uses the
+  // whole width (Max, Dec 2, round 16: "YouTube" read cut off in the second column, YouTube Morphe more so)
+  // (every name keeps room for two lines and sits at the top of it, so a name that changes length moves no icon)
+  const big = cols === 3 ? "--anm-fs:6.2px;--anm-ws:normal;--anm-d:-webkit-box;--anm-mh:2.6em;align-items:start;" : "";
+  const side = cols === 3 ? 1 : 3;
+  const grid = `<div style="position:absolute;left:${side}px;right:${side}px;top:46px;display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));justify-items:center;row-gap:8px;${big}">${cells.join("")}</div>`;
   box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7({ grid, app: hsTile("phone7", "#34a853") })}</div>`);
   return box.querySelector(".dev");
 }

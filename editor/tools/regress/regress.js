@@ -5601,7 +5601,7 @@ const CHECKS = [
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const r = await p.evaluate(async () => {
         const out = {};
-        for (const sec of ["feed", "look", "misc"]) {
+        for (const sec of ["feed", "look", "behaviour"]) {
           setPicker(false); quickSection(sec); await new Promise(r => setTimeout(r, 1100));
           const seq = [...document.querySelectorAll("#list .sechead, #list .gtitle, #list .subhead, #list [data-row]")].filter(e => !e.closest(".kin")).map(e => e.dataset.row || "#" + (e.dataset.h || ""));
           const want = [...MEMBERS[sec].live, ...MEMBERS[sec].misc].filter(k => isNewKey(k) && !PARENT_OF[k] && document.querySelector(`#list [data-row="${k}"]`));
@@ -5769,6 +5769,27 @@ const CHECKS = [
       ok(d.bars[0] >= d.bars[1] + 5, `Docked miniplayer: Off should float off the sides, On sit against them: ${JSON.stringify(d.bars)}`);
       ok(c.scn && !c.toast && c.devs === 2, `Continue watching on startup has no animation: ${JSON.stringify(c)}`);
       ok(!c.mini[0] && c.mini[1], `Continue watching on startup: only On opens the saved video in the miniplayer: ${JSON.stringify(c.mini)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "settings-of-new-morphe-sub-screens-sit-with-their-morphe-screen",
+    report: "Dec 2 (Max, round 11): since the morphe patches update added so many new settings, please check the code and verify that they have been distributed/positioned correctly across all the menus and tabs in accordance to original morphe code... if there are issues found, you must patch it so it doesn't happen again",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => {
+        const bad = [];
+        // every setting not on Morphe's Miscellaneous screen is on an editor screen, never in Miscellaneous by default
+        for (const q of CAT.preferences) if (inVersion(q.key) && q.type !== "screen" && q.screen && q.screen !== "MISC" && q.locationConfidence !== "root" && sectionOf(q.key) === "misc") bad.push(`${q.key} (${q.screen} › ${q.subScreenTitle || "-"})`);
+        // and a sub-screen no editor screen names follows its Morphe screen's root settings
+        const rootOf = scr => SECTIONS.find(s => s.scopes && s.scopes.some(([a, b]) => a === scr && b === null))?.id;
+        const named = new Set(SECTIONS.flatMap(s => (s.scopes || []).map(([a, b]) => a + "/" + b)));
+        const off = CAT.preferences.filter(q => inVersion(q.key) && q.type !== "screen" && q.subScreen && !named.has(q.screen + "/" + q.subScreen) && rootOf(q.screen) && !A[q.key] && sectionOf(q.key) !== rootOf(q.screen)).map(q => q.key);
+        return { bad, off };
+      });
+      ok(!r.bad.length, `settings Morphe keeps on another screen sit in Miscellaneous: ${r.bad.slice(0, 12).join(", ")}${r.bad.length > 12 ? ` (+${r.bad.length - 12})` : ""}`);
+      ok(!r.off.length, `settings of a new Morphe sub-screen are not with their Morphe screen: ${r.off.join(", ")}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

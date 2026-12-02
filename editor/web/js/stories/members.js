@@ -25,7 +25,11 @@ function buildMembers() {
     // the settings' own top row (Morphe's "About": version and links, above every screen) is no setting of
     // any tab; the catalogue had filed it under Shorts, where it did nothing (Max, Nov 25)
     if (p.locationConfidence === "root") continue;
-    const s = SECTIONS.find(s => s.id === MISC_HOME[p.key]) || SECTIONS.find(s => s.scopes && inScope(p, s.scopes));
+    // a Morphe sub-screen no screen here names yet (Morphe 2.5.0-dev.8 added Hold gesture, Casting, Ghost mode, Duration
+    // filter...) goes where its Morphe screen's own settings are (Player: Behaviour, Feed: Home, General: App look), as
+    // in Morphe, not to Miscellaneous (Max, Dec 2: check the new settings sit where Morphe puts them)
+    const s = SECTIONS.find(s => s.id === MISC_HOME[p.key]) || SECTIONS.find(s => s.scopes && inScope(p, s.scopes))
+      || (p.subScreen ? SECTIONS.find(s => s.scopes && inScope({ screen: p.screen, subScreen: null }, s.scopes)) : null);
     (s ? MEMBERS[s.id].misc : MEMBERS.misc.misc).push(p.key);
   }
   // a screen that lists settings of other screens again (a SECTIONS entry with keys(): they keep their own screen)

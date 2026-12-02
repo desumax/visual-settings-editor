@@ -5889,6 +5889,20 @@ const CHECKS = [
     },
   },
   {
+    name: "a-setting-beside-its-parent-in-morphe-sits-in-the-parents-tab",
+    report: "Dec 2 (Max, round 13): I have a setting on my phone in \"App look\" called \"Glass navigation bar edge\" that appears missing on preview. (It is new in Morphe 2.5.0-dev.8 and sits beside Enable glass navigation bar on Morphe's General screen; the editor had filed it under App look while the glass bar is on the Navigation bar tab, and with the glass bar off it was hidden there.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const bad = await p.evaluate(() => CAT.preferences.filter(q => inVersion(q.key) && !A[q.key] && q.type !== "screen").flatMap(q => {
+        const par = (q.parents || []).find(x => !x.covered && x.mode !== "not" && A[x.key] && PREF[x.key] && PREF[x.key].screen === q.screen && PREF[x.key].subScreen === q.subScreen);
+        return par && sectionOf(q.key) !== sectionOf(par.key) ? [`${q.key} in ${sectionOf(q.key)}, its parent ${par.key} in ${sectionOf(par.key)}`] : [];
+      }));
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

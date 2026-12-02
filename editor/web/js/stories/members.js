@@ -28,7 +28,11 @@ function buildMembers() {
     // a Morphe sub-screen no screen here names yet (Morphe 2.5.0-dev.8 added Hold gesture, Casting, Ghost mode, Duration
     // filter...) goes where its Morphe screen's own settings are (Player: Behaviour, Feed: Home, General: App look), as
     // in Morphe, not to Miscellaneous (Max, Dec 2: check the new settings sit where Morphe puts them)
-    const s = SECTIONS.find(s => s.id === MISC_HOME[p.key]) || SECTIONS.find(s => s.scopes && inScope(p, s.scopes))
+    // a setting that sits beside its parent on the parent's Morphe screen goes where that parent went (Glass navigation
+    // bar edge, new in Morphe 2.5.0-dev.8, follows Enable glass navigation bar to the Navigation bar tab; it had
+    // landed in App look, where the parent is not: Max, Dec 2, it looked missing)
+    const par = (p.parents || []).find(x => !x.covered && x.mode !== "not" && A[x.key] && assigned.has(x.key) && PREF[x.key].screen === p.screen && PREF[x.key].subScreen === p.subScreen);
+    const s = (par && SECTIONS.find(s => s.id === A[par.key].section)) || SECTIONS.find(s => s.id === MISC_HOME[p.key]) || SECTIONS.find(s => s.scopes && inScope(p, s.scopes))
       || (p.subScreen ? SECTIONS.find(s => s.scopes && inScope({ screen: p.screen, subScreen: null }, s.scopes)) : null);
     (s ? MEMBERS[s.id].misc : MEMBERS.misc.misc).push(p.key);
   }

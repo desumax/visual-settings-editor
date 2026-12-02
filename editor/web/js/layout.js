@@ -227,7 +227,11 @@ function lensMap(w, h, r, L) {
   cx.putImageData(im, 0, 0);
   const out = document.createElement("canvas"); out.width = W; out.height = H; const ox = out.getContext("2d");
   ox.fillStyle = "rgb(128,128,128)"; ox.fillRect(0, 0, W, H); ox.filter = `blur(${(D * .6).toFixed(1)}px)`; ox.drawImage(cv, 0, 0);
-  const m = { href: out.toDataURL(), S, w, h, W }; lensMapCache.set(key, m); if (lensMapCache.size > 32) lensMapCache.delete(lensMapCache.keys().next().value);
+  const m = { href: out.toDataURL(), S, w, h, W, ready: false }; lensMapCache.set(key, m); if (lensMapCache.size > 32) lensMapCache.delete(lensMapCache.keys().next().value);
+  // the map is a picture the browser decodes in the background: a filter drawn with it before that draws nothing,
+  // so the words under the glass swap to the bent copy only once it is ready (lensReady; Max, Dec 2: changing tabs
+  // sometimes flashed the tabs' icons and words away on the phone)
+  const img = new Image(); img.src = m.href; (img.decode ? img.decode() : Promise.resolve()).then(() => { m.ready = true; }, () => { m.ready = true; });
   return m;
 }
 // one filter for one bending element: neutral everywhere (feFlood), the lens map where the glass is (feImage, moved

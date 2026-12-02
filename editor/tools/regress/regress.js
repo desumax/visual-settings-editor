@@ -5578,6 +5578,23 @@ const CHECKS = [
     },
   },
   {
+    name: "glass-lens-swaps-words-only-once-its-picture-is-ready",
+    report: "Dec 2 (Max, round 10): b) changing cards sometimes flashes the icons/text of the tabs",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { setTheme("glass"); applyTheme(); ensureMod(); setPicker(false); quickSection("look"); await new Promise(r => setTimeout(r, 1500)); });
+      const xy = await p.evaluate(() => { lensMapCache.clear(); const r = document.querySelector('#tabs [data-tab="misc"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      // every frame: are words under the glass handed to the copy while a lens picture is still being decoded?
+      await p.evaluate(() => { window.__lw = { frames: 0, early: 0, swapped: 0 }; const f = () => { const w = window.__lw; w.frames++; const sw = !!document.querySelector(".lensing > .lensin"); if (sw) { w.swapped++; if ([...lensMapCache.values()].some(m => m.ready === false || m.ready === undefined)) w.early++; } if (w.frames < 60) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.touchscreen.tap(xy[0], xy[1]); await sleep(1300);
+      const r = await p.evaluate(() => window.__lw);
+      ok(r.swapped > 0, `setup: the glass lens never took over the tab words: ${JSON.stringify(r)}`);
+      ok(r.early === 0, `the tab words were handed to the glass copy before its lens picture was ready (they vanish for a frame on a phone): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

@@ -613,7 +613,9 @@ function wheelLens(el, pos) {
     if (performance.now() - L.t > 40) L.v *= .6; // no turn this frame: the speed falls away
     L.k += (L.v - L.k) * .3;
     if (L.k < .02 && L.v < .02) { L.raf = 0; L.k = 0; el.classList.remove("wbend"); if (L.inst) { L.inst.remove(); L.inst = null; } return; }
-    if (!L.inst) { el.classList.add("wbend"); L.inst = lensInstance(mag, lensMap(band.offsetWidth, band.offsetHeight, parseFloat(getComputedStyle(band).borderTopLeftRadius) || 0, LENS_WHEEL)); const rb = band.getBoundingClientRect(), rm = mag.getBoundingClientRect(), k = rm.width / (mag.offsetWidth || 1) || 1; L.inst.place((rb.left - rm.left) / k, (rb.top - rm.top) / k); }
+    if (!L.inst) { L.map = lensMap(band.offsetWidth, band.offsetHeight, parseFloat(getComputedStyle(band).borderTopLeftRadius) || 0, LENS_WHEEL); L.shown = 0; L.inst = lensInstance(mag, L.map); const rb = band.getBoundingClientRect(), rm = mag.getBoundingClientRect(), k = rm.width / (mag.offsetWidth || 1) || 1; L.inst.place((rb.left - rm.left) / k, (rb.top - rm.top) / k); }
+    // the numbers swap to the bent copy only once its lens picture is decoded (lensMap ready), as in a glide
+    if (!el.classList.contains("wbend") && L.map.ready && ++L.shown >= 2) el.classList.add("wbend");
     L.inst.set(L.k); L.raf = requestAnimationFrame(tick);
   };
   L.raf = requestAnimationFrame(tick);

@@ -2334,15 +2334,19 @@ function glideRun(box, f, t, o) {
     let c = [f.x + f.w / 2, f.y + f.h / 2]; const cs = frames.map(fr => (c = ctr(fr) || c));
     const sp = cs.map((q, j) => j ? Math.hypot(q[0] - cs[j - 1][0], q[1] - cs[j - 1][1]) : 0), top = Math.max(1, ...sp);
     const LS7 = lensFor(box); // tabs and option pills: the deeper lens (LENS_PILL)
-    const copy = lensCopy = lensCopyOf(box), inst = lensInstance(copy, lensMap(t.w, t.h, Math.min(o.radius ?? 999, t.w / 2, t.h / 2), LS7));
+    const map = lensMap(t.w, t.h, Math.min(o.radius ?? 999, t.w / 2, t.h / 2), LS7), copy = lensCopy = lensCopyOf(box), inst = lensInstance(copy, map);
     let lx = null, ly = null;
     box.classList.add("lensing");
     // only the items the glass passes over go through the lens (their words hidden in the control, shown in the
     // copy); the others stay the control's own (Max, Nov 30: the next and previous tabs were touched too)
     const items = lensItems(box, copy);
-    let k = 0, raf = 0, peaked = false;
+    let k = 0, raf = 0, peaked = false, shown = 0;
     const step = () => {
       const a = anims[0], ct = a && a.currentTime; if (ct == null || !copy.isConnected) return;
+      // nothing swaps to the copy until its lens picture is decoded and the copy has been drawn once with it: the
+      // words stay the control's own meanwhile (a copy whose filter was not ready drew nothing, and the words under
+      // the glass vanished for a frame or two)
+      if (shown < 2) { if (map.ready) shown++; raf = requestAnimationFrame(step); return; }
       // (clamped: on the phone a glide's time read below 0 for a frame, the step threw, and the copy stood
       // frozen with the row's own words hidden, so every tab label was missing until the glide ended)
       const jf = Math.max(0, Math.min(last, ct / STEP)) || 0, j = Math.floor(jf), u = jf - j, q0 = cs[j], q1 = cs[Math.min(last, j + 1)];

@@ -19,14 +19,14 @@ import { previewIsTablet, needsTablet, offDevice, evalRule, inYtVersion, inVersi
 import { sbColor, inkOn } from "./stories/sponsorblock.js";
 import { stopScenario } from "./stories/section-order.js";
 import { stopDemo } from "./demos/engine.js";
-import { DEMOS, isAnimated } from "./demos/gestures.js";
+import { DEMOS, LIVE_HUD, isAnimated } from "./demos/gestures.js";
 import { MEMBERS } from "./demos/more.js";
 import { buildMembers, DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionKeys, sectionOf,
   placeLabel } from "./stories/members.js";
 import { snack, PROXY_K, touchSel, afterBusy, fitSums, fitRing, watchRing, wakeRings,
   scrollRowIntoView } from "./interactions.js";
 import { select, sizeAnim, afterChange, ensureMod, coerce, goToSetting } from "./select.js";
-import { press, LONG, colorLive, askEditorOff, askOrderReset, wheelHTML } from "./press.js";
+import { press, LONG, liveDrop, colorLive, askEditorOff, askOrderReset, wheelHTML } from "./press.js";
 import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, lensMap, lensInstance, LENS_MOTION,
   motionLensOK, lensFor, lensCopyOf, lensTint, lensItems, lensOver, glassSample, applyAppColors,
   applyLayout } from "./layout.js";
@@ -1021,6 +1021,11 @@ function choiceDialog(k) {
 // no popup (Max, Dec 1: "when there's nothing to reset (targets are already default) the pop up is not triggered and
 // the button does nothing on press"). Returns the check, to run again when what it resets changes.
 function resetGuard(btn, atDefault) { if (!btn) return () => {}; const f = () => { btn.disabled = !!atDefault(); }; f(); return f; }
+// A dialog whose value the preview follows while it is edited (text, buttons order) sits under the preview like the
+// colour picker (openDialog o.low), so what it changes stays in view; one for a setting with no picture stays centred.
+// (a part of the preview of its own: a setting that only points at another one's part has nothing there to change)
+// (the buttons order: the bar it orders, ORDER_KEYS, btnorder.js)
+const drawsPicture = k => !!(SCN[k] || LIVE_HUD[k] || ORDER_KEYS.has(k) || document.querySelector(`#stage [data-k="${CSS.escape(k)}"], #stage [data-also~="${CSS.escape(k)}"]`));
 // A text setting's dialog (Max, Dec 1: "API endpoint should open the animated pop up when the box is pressed. apply
 // to any other such instances"): Morphe's own text dialog in the editor's design, grown from the box. The field
 // takes the keyboard only from a press on it; then the dialog glides up under the top bar (dlgTyping, press.js).
@@ -1030,15 +1035,23 @@ function textDialog(k) {
   // the field wraps a long value onto more lines and grows with it (Max, Dec 1: API endpoint's link was cut to one
   // line); Enter still keeps the value, as a setting's text has no line breaks
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(V(k) ?? "")}</textarea>
-    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`);
+    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k) });
   const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; };
   const defChk = resetGuard($("dtDef"), () => f.value === String(d));
-  fit(); f.addEventListener("input", () => { if (/\n/.test(f.value)) f.value = f.value.replace(/\n+/g, ""); fit(); defChk(); });
-  const keep = () => { const v = f.value; closeDialog(); if (sameVal(coerce(k, v), V(k))) return; ensureMod(); const before = state[k]; setPref(k, coerce(k, v)); afterChange(k, before); };
+  // the preview follows the text as it is typed (colorLive, press.js); Cancel, Back or a tap beside put it back
+  const before = state[k], was = V(k); let moved = false;
+  const live = () => { const v = coerce(k, f.value); if (!moved && sameVal(v, was)) return; moved = true; colorLive(k, v, before); };
+  fit(); f.addEventListener("input", () => { if (/\n/.test(f.value)) f.value = f.value.replace(/\n+/g, ""); fit(); defChk(); live(); });
+  dlgOnClose = () => { if (moved) colorLive(k, before, before, true); };
+  const keep = () => {
+    const v = coerce(k, f.value); dlgOnClose = null; closeDialog(); liveDrop();
+    if (sameVal(v, was)) { if (moved) colorLive(k, before, before, true); return; }
+    ensureMod(); setPref(k, v); afterChange(k, before);
+  };
   $("dtOk").onclick = keep;
   f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); keep(); } };
   $("dBack").onclick = closeDialog;
-  if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); tapFeel("tick"); };
+  if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); live(); tapFeel("tick"); };
 }
 // Settings menu filter (Morphe's SettingsMenuFilterPickerPreference, Max, Dec 2: it didn't open in the preview, and
 // on the phone Morphe's own list opened, out of the editor's design): the items of YouTube's own settings screen,
@@ -1097,11 +1110,15 @@ function menuFilterDialog() {
 function orderDialog(k) {
   const row = b => `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${b.icon ? I(b.icon) : ""}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
-    <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`); // (Reset in red, as in the other dialogs: Max, Dec 1)
-  const list = $("ordList"), save = v => { closeDialog(); if (v === String(V(k) ?? "")) return; ensureMod(); const before = state[k]; setPref(k, v); afterChange(k, before); };
-  const resetChk = resetGuard($("odReset"), () => String(V(k) ?? "") === String(defaults[k] ?? "") && [...list.children].map(r => r.dataset.id).join(",") === defaultOrderList(k).map(b => b.id).join(","));
-  dragSort(list); list.addEventListener("ordmoved", resetChk);
-  $("odOk").onclick = () => save([...list.children].map(r => r.dataset.id).join(","));
+    <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`, { low: drawsPicture(k) }); // (Reset in red, as in the other dialogs: Max, Dec 1)
+  // the bar in the preview takes each move at once (colorLive, press.js); Cancel, Back or a tap beside put it back
+  const before = state[k], was = String(V(k) ?? ""), now = () => [...list.children].map(r => r.dataset.id).join(",");
+  let moved = false;
+  const list = $("ordList"), save = v => { dlgOnClose = null; closeDialog(); liveDrop(); if (v === was) { if (moved) colorLive(k, before, before, true); return; } ensureMod(); setPref(k, v); afterChange(k, before); };
+  const resetChk = resetGuard($("odReset"), () => was === String(defaults[k] ?? "") && now() === defaultOrderList(k).map(b => b.id).join(","));
+  dlgOnClose = () => { if (moved) colorLive(k, before, before, true); };
+  dragSort(list); list.addEventListener("ordmoved", () => { resetChk(); moved = true; colorLive(k, now(), before); });
+  $("odOk").onclick = () => save(now());
   $("dBack").onclick = closeDialog;
   $("odReset").onclick = () => save(String(defaults[k] ?? ""));
 }
@@ -1116,8 +1133,8 @@ function dragSort(list) {
     const move = ev => {
       let off = ev.clientY / z - y0;
       const next = row.nextElementSibling, prev = row.previousElementSibling;
-      if (off > 0 && next && off > next.offsetHeight / 2) { const t = next.offsetTop; list.insertBefore(next, row); slideFrom(next, t); y0 += next.offsetHeight; off -= next.offsetHeight; tapFeel("tick"); }
-      else if (off < 0 && prev && -off > prev.offsetHeight / 2) { const t = prev.offsetTop; list.insertBefore(prev, row.nextSibling); slideFrom(prev, t); y0 -= prev.offsetHeight; off += prev.offsetHeight; tapFeel("tick"); }
+      if (off > 0 && next && off > next.offsetHeight / 2) { const t = next.offsetTop; list.insertBefore(next, row); slideFrom(next, t); y0 += next.offsetHeight; off -= next.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved")); }
+      else if (off < 0 && prev && -off > prev.offsetHeight / 2) { const t = prev.offsetTop; list.insertBefore(prev, row.nextSibling); slideFrom(prev, t); y0 -= prev.offsetHeight; off += prev.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved")); }
       row.style.transform = `translateY(${off}px)`;
     };
     const up = () => {
@@ -3325,47 +3342,47 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote,
   NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText,
   importText: () => importText, SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog,
-  resetGuard: () => resetGuard, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
-  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
-  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
-  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
-  importExportDialog: () => importExportDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
-  LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor, deepKidPill: () => deepKidPill,
-  peeking: () => peeking, kidLock: () => kidLock, COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord,
-  compactWord: () => compactWord, dropWord: () => dropWord, withWord: () => withWord, AREAS: () => AREAS,
-  AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX,
-  AREA_OVER: () => AREA_OVER, boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast,
-  areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows,
-  PACK_COLS: () => PACK_COLS, packCols: () => packCols, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE,
-  mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle,
-  soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled,
-  OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
-  overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
-  posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions,
-  SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate,
-  NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike,
-  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
-  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
-  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
-  collapsed: () => collapsed, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
-  syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills,
-  fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
-  setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
-  GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
-  glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,
-  GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint, settledPaint: () => settledPaint,
-  GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy, afterGlides: () => afterGlides,
-  glideStop: () => glideStop, settled: () => settled, settledBg: () => settledBg, settledRim: () => settledRim,
-  INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear,
-  GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade, glideRun: () => glideRun,
-  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
-  SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
-  pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
-  optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked,
-  HEADS: () => HEADS, isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
-  syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
-  mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
-  unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
+  resetGuard: () => resetGuard, drawsPicture: () => drawsPicture, textDialog: () => textDialog,
+  MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows,
+  menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog, slideFrom: () => slideFrom,
+  dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss, hsv2rgb: () => hsv2rgb,
+  rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop, importExportDialog: () => importExportDialog,
+  actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
+  linkFor: () => linkFor, deepKidPill: () => deepKidPill, peeking: () => peeking, kidLock: () => kidLock,
+  COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord, dropWord: () => dropWord,
+  withWord: () => withWord, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle,
+  FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, boxable: () => boxable,
+  gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK,
+  FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS, packCols: () => packCols,
+  fitLines: () => fitLines, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
+  resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML,
+  rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins,
+  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, overRaw: () => overRaw, overOf: () => overOf,
+  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP,
+  LAYOUT: () => LAYOUT, stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition,
+  RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether,
+  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
+  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
+  renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked,
+  optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
+  GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
+  GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp, GLIDE_MOTION: () => GLIDE_MOTION,
+  rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow,
+  GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG,
+  fillPaint: () => fillPaint, settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX,
+  glidesBusy: () => glidesBusy, afterGlides: () => afterGlides, glideStop: () => glideStop, settled: () => settled,
+  settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep,
+  inkRun: () => inkRun, inkClear: () => inkClear, GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade,
+  glideRun: () => glideRun, thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle,
+  SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide,
+  modeButtons: () => modeButtons, pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom,
+  optSnap: () => optSnap, optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME,
+  hideLocked: () => hideLocked, HEADS: () => HEADS, isOut: () => isOut, headId: () => headId,
+  shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads, syncGroups: () => syncGroups,
+  foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking,
+  ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
   carryUnlocks: () => carryUnlocks, LOCK_SVG: () => LOCK_SVG, LOCK_COVER: () => LOCK_COVER, withLock: () => withLock,
   lockHost: () => lockHost, lockOpening: () => lockOpening, lockClosed: () => lockClosed, ulkLens: () => ulkLens,
   ULK_LENS: () => ULK_LENS, ulkLensRaf: () => ulkLensRaf, lockLens: () => lockLens, ulkLensFrame: () => ulkLensFrame,

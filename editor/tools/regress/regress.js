@@ -5500,6 +5500,38 @@ const CHECKS = [
     },
   },
   {
+    name: "dialog-values-show-in-the-preview-while-edited",
+    report: "Dec 2 (Max, round 10): \"Tap and hold playback speed\" ... does not update live on value change, user must accept first. not intended. this applies to any such global instances, perform a pass",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const o = {}, k = "morphe_navigation_buttons_order", wait = ms => new Promise(r => setTimeout(r, ms));
+        const navOrder = () => [...document.querySelectorAll('#stage [data-k$="_button"]')].filter(e => /home|shorts|create|subscriptions|library|you/.test(e.dataset.k) && !/toolbar/.test(e.dataset.k)).map(e => e.dataset.k).join(",");
+        ensureMod(); setPicker(false); goToSetting(k); await wait(1400);
+        const b = document.querySelector(`#list [data-ordbtn="${k}"]`); b.scrollIntoView({ block: "center" }); b.click(); await wait(700);
+        o.low = $("dlg").classList.contains("low"); o.was = String(state[k] ?? ""); o.stage0 = navOrder();
+        // a row dragged one place up: the bar in the preview takes the order before OK
+        const l = $("ordList"); l.insertBefore(l.children[1], l.children[0]); l.dispatchEvent(new Event("ordmoved")); await wait(300);
+        o.live = String(state[k] ?? ""); o.stage1 = navOrder();
+        $("dBack").click(); await wait(400); o.back = String(state[k] ?? ""); o.stage2 = navOrder();
+        // a text setting's dialog: the value follows the typing, Cancel puts it back, OK keeps it
+        const t = "morphe_dearrow_api_url"; goToSetting(t); await wait(1400);
+        const tb = document.querySelector(`#list [data-txtbtn="${t}"]`); tb.scrollIntoView({ block: "center" }); tb.click(); await wait(600);
+        o.tLow = $("dlg").classList.contains("low"); const t0 = state[t], f = $("dText");
+        f.value += "x"; f.dispatchEvent(new Event("input", { bubbles: true })); await wait(100); o.tLive = state[t] === t0 + "x";
+        $("dBack").click(); await wait(400); o.tBack = state[t] === t0;
+        tb.click(); await wait(600); $("dText").value = t0 + "y"; $("dText").dispatchEvent(new Event("input", { bubbles: true })); $("dtOk").click(); await wait(400); o.tOk = state[t] === t0 + "y";
+        return o;
+      });
+      ok(r.low, `the buttons order dialog covers the preview instead of sitting under it: ${JSON.stringify(r)}`);
+      ok(r.live && r.live !== r.was && r.stage1 !== r.stage0, `the preview did not follow the buttons order before OK: ${JSON.stringify(r)}`);
+      ok(r.back === r.was && r.stage2 === r.stage0, `Cancel did not put the buttons order back: ${JSON.stringify(r)}`);
+      ok(!r.tLow && r.tLive && r.tBack && r.tOk, `a text setting's dialog did not follow its typing, put it back on Cancel or keep it on OK: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

@@ -150,15 +150,15 @@ scen("channel", "channel_search", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth;
   const top = dev.querySelector(".top7"), body = dev.querySelector(".body7"), hit = dev.querySelector(on ? ".chb7" : ".ysb7");
   // the button's middle across, its lower edge down: the hand sits lower, under the button (pageRows pads 6px;
-  // Max, Dec 1: finger lower)
-  const tx = hit.offsetLeft + 7 + 6, ty = 6 + 13;
+  // Max, Dec 1: finger lower; Dec 2: a little lower again, and a little to the left)
+  const tx = hit.offsetLeft + 7 + 6 - 2, ty = 6 + 13 + 3;
   at(150, () => fingerTo(f, tx, ty));
   at(500, () => { tapF(f); hit.style.background = "rgba(255,255,255,.2)"; });
   // the field opens out of the tapped button, its hint fades in
   at(720, () => {
     f.classList.remove("show");
     top.style.justifyContent = "flex-start";
-    top.innerHTML = `${I("back", "ico", 'style="width:9px;height:9px;flex:none;opacity:0;transition:opacity .2s"')}<div class="fld7" style="flex:1;min-width:0;height:13px;border-radius:7px;background:#2c2c2c;font-size:7px;line-height:13px;padding:0 6px;color:#ddd;overflow:hidden;white-space:nowrap;transform-origin:${tx - 6}px 50%;transform:scaleX(.12);opacity:.4;transition:transform .32s var(--spring-soft, var(--ease)),opacity .2s"><span class="q7" style="color:#fff"></span><span class="ph7" style="color:#888">${on ? "Search channel" : "Search YouTube"}</span></div>`;
+    top.innerHTML = `${I("back", "ico", 'style="width:9px;height:9px;flex:none;opacity:0;transition:opacity .2s"')}<div class="fld7" style="flex:1;min-width:0;height:13px;border-radius:7px;background:#2c2c2c;font-size:7px;line-height:13px;padding:0 6px;color:#ddd;overflow:hidden;white-space:nowrap;transform-origin:${tx + 2 - 6}px 50%;transform:scaleX(.12);opacity:.4;transition:transform .32s var(--spring-soft, var(--ease)),opacity .2s"><span class="q7" style="color:#fff"></span><span class="ph7" style="color:#888">${on ? "Search channel" : "Search YouTube"}</span></div>`;
     void top.offsetWidth; top.querySelector(".fld7").style.transform = "none"; top.querySelector(".fld7").style.opacity = "1"; top.querySelector(".ico").style.opacity = "1";
   });
   "stove".split("").forEach((ch, i) => at(1000 + i * 85, () => { dev.querySelector(".ph7")?.remove(); const q = dev.querySelector(".q7"); if (q) q.textContent += ch; }));

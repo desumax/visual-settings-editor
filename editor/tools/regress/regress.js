@@ -5933,6 +5933,25 @@ const CHECKS = [
     },
   },
   {
+    name: "a-list-coming-in-does-not-pulse-row-by-row",
+    report: "Dec 2 (Max, round 13): \"Search within channel\" the right column shows a small video list that stutters at the end of the animation, fix. (Each row faded up got the blue double pulse of a part that changes.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        setPicker(false); goToSetting("morphe_channel_search"); await new Promise(r => setTimeout(r, 900)); select("morphe_channel_search", "list");
+        const pulsed = new Set(), t0 = performance.now();
+        while (performance.now() - t0 < 3300) {
+          document.querySelectorAll("#canvas .rw7").forEach((e, i) => { if (e.getAnimations().some(a => a.effect && a.effect.getKeyframes().some(f => f.boxShadow))) pulsed.add(i); });
+          await new Promise(r => requestAnimationFrame(r));
+        }
+        return [...pulsed];
+      });
+      ok(!r.length, `rows of the list coming in pulsed one by one: ${r.length}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

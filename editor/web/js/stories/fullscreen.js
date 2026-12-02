@@ -232,12 +232,26 @@ function revealFlash(e) {
   if (!smallPart(e, d, dr.width * dr.height)) return;
   flash7(e); if (window.__rvLog) window.__rvLog(e);
 }
+// Parts faded up together (the rows of a list coming in, one after the other) are the list arriving, not one part
+// changing: none of them flashes. Each flashing on its own made the list pulse and jump as it settled (Max, Dec 2:
+// Search within channel's video list stuttered at the end of the animation).
+const revealing = new Set(); let revealRaf = 0;
+function revealSoon(e) {
+  revealing.add(e);
+  if (!revealRaf) revealRaf = requestAnimationFrame(() => {
+    revealRaf = 0; const batch = [...revealing]; revealing.clear();
+    const by = new Map(); batch.forEach(x => { const p = x.parentElement; by.set(p, (by.get(p) || 0) + 1); });
+    batch.forEach(x => { if (by.get(x.parentElement) > 1 || listEntering(x)) return; revealFlash(x); });
+  });
+}
+// a part whose siblings are still faded out and fading in on a delay (a staggered list): part of a list arriving
+const listEntering = x => x.parentElement && x.parentElement.children.length > 1 && [...x.parentElement.children].filter(c => c !== x).every(c => c.style.opacity !== "" && /opacity/.test(c.style.transition || "")) && /opacity/.test(x.style.transition || "");
 new MutationObserver(ms => {
   const hit = new Set(), devs = new Set(), PILLS = ".toastin, .badge7";
   ms.forEach(m => {
     if (m.type === "attributes") { // style: faded up from opacity 0 (see revealFlash)
       const was = /(^|;)\s*opacity\s*:\s*0(\s*[;!]|\s*$)/.test(m.oldValue || ""), now = m.target.style.opacity;
-      if (was && now !== "" && +now > 0) requestAnimationFrame(() => revealFlash(m.target));
+      if (was && now !== "" && +now > 0) revealSoon(m.target);
       return;
     }
     const t = m.target.nodeType === 1 ? m.target : m.target.parentElement, own = t && t.closest && t.closest(CHG_SEL);

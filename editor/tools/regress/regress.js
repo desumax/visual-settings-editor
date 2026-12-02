@@ -4248,7 +4248,8 @@ const CHECKS = [
         const wait = ms => new Promise(r => setTimeout(r, ms));
         const K = "morphe_hide_keyword_content_", ks = ["home", "subscriptions", "search", "comments", "phrases", "about_whole_words"].map(x => K + x);
         const stories = ks.filter(k => !SCN[k]);
-        setPref(K + "home", true); setPref(K + "comments", false); renderList(); await wait(400);
+        // (the App view unlocks when Morphe answers, after the switch's glide, as on the phone)
+        setPref(K + "home", true); setPref(K + "comments", false); renderList(); await wait(1000);
         const kw = document.querySelector(`[data-row="${K}phrases"]`);
         const ww = () => document.querySelector(`[data-row="${K}about_whole_words"]`);
         const sum = ww().querySelector(".sum").innerHTML;
@@ -4831,7 +4832,8 @@ const CHECKS = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html");
       await p.evaluate(() => { setPicker(false); goToSetting("morphe_dearrow_casual_mode"); }); await sleep(1400);
-      const rows = await p.evaluate(() => [...document.querySelectorAll("#list [data-row]")].map(e => e.dataset.row).slice(0, 2));
+      // (settings Morphe added that are not reviewed yet are pinned above, under New settings: Max, Dec 2)
+      const rows = await p.evaluate(() => [...document.querySelectorAll("#list [data-row]")].map(e => e.dataset.row).filter(k => !isNewKey(k)).slice(0, 2));
       ok(JSON.stringify(rows) === JSON.stringify(["morphe_dearrow_about", "morphe_dearrow_api_url"]), `DeArrow starts with ${rows.join(", ")}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
@@ -5409,7 +5411,8 @@ const CHECKS = [
         let fl = 0; const mo = new MutationObserver(ms => { for (const m of ms) if (m.target.classList && m.target.classList.contains("flash")) fl++; }); mo.observe($("app"), { attributes: true, attributeFilter: ["class"], subtree: true });
         o.click(); await new Promise(r => setTimeout(r, 300)); out.valueToast = toast(); out.valueFlash = fl;
         mo.disconnect(); await new Promise(r => setTimeout(r, 2600)); // (the toast has gone)
-        const rk = out.rowTags.find(k => parentsOk(k) && document.querySelector(`#list [data-row="${k}"]`)?.offsetParent); out.rowKey = rk;
+        // (a new setting that has an animation of its own shows it instead: 23b9aa9)
+        const rk = out.rowTags.find(k => parentsOk(k) && !SCN[k] && !A[k] && document.querySelector(`#list [data-row="${k}"]`)?.offsetParent); out.rowKey = rk;
         document.querySelector(`#list [data-row="${rk}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 500));
         return out;
       });
@@ -5418,7 +5421,7 @@ const CHECKS = [
       await p.touchscreen.tap(xy[0], xy[1]); await sleep(300);
       Object.assign(r, await p.evaluate(() => { const t = document.querySelector(".pvtoast"); return { rowToast: !!t && t.classList.contains("show") && t.textContent, rowFlash: window.__fl, rowSel: selected }; }));
 
-      ok(/b87fce1|2\.5\.0/.test(r.src) && r.since > 50, `the settings list is not Morphe 2.5.0-dev.8 with its new settings listed: ${JSON.stringify(r).slice(0, 200)}`);
+      ok(/morphe-patches@/.test(r.src) && !/ff240eb/.test(r.src) && r.since > 50, `the settings list is not Morphe 2.5.0-dev.8 or newer with its new settings listed: ${JSON.stringify(r).slice(0, 200)}`);
       ok(["CARDS_WITH_AVATAR_GLOW", "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW"].every(v => r.valTags.includes(v)), `Feed card layout's new choices carry no New tag: ${r.valTags}`);
       ok(r.rowTags.length > 0 && r.green, `new Home feed settings carry no green New tag: ${JSON.stringify(r.rowTags)} green=${r.green}`);
       ok(r.valueToast === "Preview unsupported yet" && r.rowToast === "Preview unsupported yet", `pressing a new choice or setting did not say "Preview unsupported yet": ${r.valueToast} / ${r.rowToast} (${r.rowKey}, ${r.rowSel})`);

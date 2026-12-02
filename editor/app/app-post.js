@@ -86,6 +86,15 @@ if (INAPP) {
     const simMap = () => { const m = {}; for (const k in window.__simRules || {}) m[k] = !!(evalRule(__simRules[k], x => (x in PREF ? V(x) : null)) && catalogueParentsOk(k)); return m; };
     window.__simAnswer = () => window.morpheAvailability(simMap());
     window.__simSeed = () => { for (const [k, v] of Object.entries(simMap())) __liveAvail[k] = v; };
+    // a value set without a save (the checks set values straight) gets its answer too, once per change: on the phone
+    // every change is saved, and Morphe answers each
+    let simSeen = "", simDue = 0;
+    (function simWatch() {
+      const sig = changedPrefs.size ? [...changedPrefs].map(k => k + "=" + JSON.stringify(V(k))).join("|") : "";
+      if (sig && sig !== simSeen && !simDue) { simSeen = sig; simDue = setTimeout(() => { simDue = 0; window.__simAnswer(); }, SIM_ANSWER_MS); }
+      if (!sig) simSeen = "";
+      requestAnimationFrame(simWatch);
+    })();
   }
   // The leave and reopen prompts (restartDialog, pendingDialog in list.js) run Morphe's own actions here.
   leaveHost.restart = () => { try { MorpheApp.restart(); } catch (e) { /* ignore */ } };

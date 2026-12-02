@@ -458,13 +458,13 @@ const CHECKS = [
   },
   {
     name: "story-lines-as-asked",
-    report: "Nov 24: Search comments: no On sentence, Off says Not searchable; Minimal comments button and Sanitize highlighted search links: no white sentences",
+    report: "Nov 24: Search comments: no On sentence (Dec 2: Off has no sentence either, a red X instead); Minimal comments button and Sanitize highlighted search links: no white sentences",
     async run() {
       const { p, ctx } = await open();
       const lines = k => p.evaluate(async k => { setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 500)); select(k, "list"); await new Promise(r => setTimeout(r, 1500));
         return [...document.querySelectorAll("#canvas .dl7")].map(c => [...c.querySelectorAll(".sf7")].map(e => e.offsetHeight ? e.textContent.trim() : "").join("")); }, k);
       const sc = await lines("morphe_comment_search");
-      ok(sc[0] === "Not searchable" && !sc[1], `Search comments lines: ${JSON.stringify(sc)}`);
+      ok(sc.length === 2 && sc.every(x => !x), `Search comments lines: ${JSON.stringify(sc)}`);
       for (const k of ["morphe_hide_comments_preview_comment_cards", "morphe_sanitize_comments_highlighted_search_links"]) { const l = await lines(k); ok(l.length === 2 && l.every(x => !x), `${k} still has white lines: ${JSON.stringify(l)}`); }
       await ctx.close();
     },

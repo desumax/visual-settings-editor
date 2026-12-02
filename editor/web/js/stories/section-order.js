@@ -76,7 +76,9 @@ function duoValues(k, prev) {
   const d = defaults[k], cur = V(k);
   // a clearer contrast than the next step up for a few settings (2x vs 4x speed)
   if (DUO_OTHER[k] !== undefined && sameVal(cur, d) && (prev === undefined || sameVal(prev, d))) return [[d, lab(d)], [DUO_OTHER[k], lab(DUO_OTHER[k])]];
-  const other = ents.length ? ents.find(e => !sameVal(e.value, d))?.value : typeof d === "number" ? Math.round(d * 150) / 100 : undefined;
+  // (a whole-number setting gets a whole number: Auto-hide delay, 5 s, was compared with 7.5 s, Dec 2)
+  const whole = /^(integer|long)$/.test(p.type), up = n => whole ? Math.max(Math.round(n * 1.5), n + 1) : Math.round(n * 150) / 100;
+  const other = ents.length ? ents.find(e => !sameVal(e.value, d))?.value : typeof d === "number" ? up(d) : undefined;
   const r = !sameVal(cur, d) ? cur : prev !== undefined && !sameVal(prev, d) ? prev : (other ?? cur);
   return [[d, lab(d)], [r, lab(r)]];
 }

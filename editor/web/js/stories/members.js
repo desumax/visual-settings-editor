@@ -70,6 +70,7 @@ let DIRECT_PARENT = {};
 let PARENT_OF = {}, KIDS = {};
 function buildKids() {
   PARENT_OF = {}; KIDS = {};
+  const peersOf = {};
   for (const s of SECTIONS) {
     const keys = [...MEMBERS[s.id].live, ...MEMBERS[s.id].misc], set = new Set(keys);
     const avOf = k => { const av = String(PREF[k].availability || ""); return [av, [...new Set([...(PREF[k].availabilityParents || []), ...[...av.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1])])].filter(x => x !== k && set.has(x))]; };
@@ -99,6 +100,7 @@ function buildKids() {
       // locked with Home videos by keywords on, Max, Dec 1)
       const anyPs = (PREF[k].parents || []).filter(x => x.mode === "any").map(x => x.key).filter(ok);
       const peers = anyPs.length > 1;
+      if (peers) peersOf[k] = anyPs;
       const ps = (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x));
       // and of a chain, the deepest: the one that needs the most of the others (Display area in portrait needs
       // Niconico comments, Show in portrait and Separate settings for portrait: it belongs under the last, which
@@ -111,6 +113,17 @@ function buildKids() {
       const near = ps.length ? deepest(ps) : null;
       const par = MANUAL_PARENT[k] && set.has(MANUAL_PARENT[k].key) ? MANUAL_PARENT[k].key : near || (shared || peers ? null : deepest(avKeys));
       if (par && !NO_NEST.has(k)) PARENT_OF[k] = par;
+    }
+  }
+  // A setting unlocked by any of several peers comes after the last of them, as a sub-option comes after its parent
+  // (Max, Dec 2: Use on any external display, used with Automotive layout or Auto-hide navigation bar on car
+  // displays, sat between the two, above the second; every such setting, new ones included, follows its peers)
+  for (const s of SECTIONS) for (const part of ["live", "misc"]) {
+    const arr = MEMBERS[s.id][part];
+    for (const k of [...arr]) {
+      const ps = peersOf[k]; if (!ps) continue;
+      const last = Math.max(...ps.map(x => arr.indexOf(x))), i = arr.indexOf(k);
+      if (last > i) { arr.splice(i, 1); arr.splice(last, 0, k); }
     }
   }
   DIRECT_PARENT = { ...PARENT_OF };

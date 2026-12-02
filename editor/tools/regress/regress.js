@@ -6114,6 +6114,33 @@ const CHECKS = [
     },
   },
   {
+    name: "car-display-settings-are-animated-and-any-display-follows-its-peers",
+    report: "Dec 2 (Max, round 13): \"Automotive layout on car displays\", \"Use on any external display\", \"Auto-hide navigation bar on car displays\", \"Auto-hide delay\" needs animation. \"Use on any external display\" appears to be dependant on \"Auto-hide navigation bar on car displays\" being on and yet it spawns above it instead of below for child settings rule.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const out = {};
+        goToSetting("morphe_change_form_factor_car_display"); await new Promise(r => setTimeout(r, 900));
+        const rows = [...document.querySelectorAll("#list .row[data-row]")].map(e => e.dataset.row);
+        out.order = ["morphe_change_form_factor_car_display_hide_navigation_bar", "morphe_change_form_factor_car_display_any"].map(k => rows.indexOf(k));
+        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_any", "morphe_change_form_factor_car_display_hide_navigation_bar", "morphe_change_form_factor_car_display_hide_navigation_bar_delay"]) {
+          if (!SCN[k]) { out[k] = "no story"; continue; }
+          setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); select(k, "list");
+          let moved = 0; const t0 = performance.now();
+          while (performance.now() - t0 < 3000) { document.querySelectorAll("#canvas .dev").forEach(d => { if ([...d.querySelectorAll("*")].some(e => !e.closest(".finger") && e.getAnimations().length)) moved++; }); await new Promise(r => requestAnimationFrame(r)); }
+          out[k] = moved ? "moves" : "still"; stopScenario();
+        }
+        out.delayPair = duoValues("morphe_change_form_factor_car_display_hide_navigation_bar_delay").map(x => x[0]);
+        return out;
+      });
+      ok(r.order[0] >= 0 && r.order[1] > r.order[0], `Use on any external display is not below Auto-hide navigation bar on car displays: ${JSON.stringify(r.order)}`);
+      for (const [k, v] of Object.entries(r)) if (/^morphe_/.test(k)) ok(v === "moves", `${k}: ${v}`);
+      ok(r.delayPair.every(Number.isInteger), `Auto-hide delay is compared with a value it cannot take: ${JSON.stringify(r.delayPair)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

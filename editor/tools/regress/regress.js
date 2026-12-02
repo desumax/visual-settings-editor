@@ -5884,6 +5884,29 @@ const CHECKS = [
     },
   },
   {
+    name: "glass-wheel-bend-fades-into-the-resting-number",
+    report: "Dec 2 (Max, liquid glass round 5): the wheel's bend ended abruptly, snapping onto the static number at the end of a turn",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("nav"); setPref("morphe_navigation_bar_glass", true); renderAll(); await new Promise(r => setTimeout(r, 1200));
+        const K = "morphe_navigation_bar_glass_height", el0 = document.querySelector(`#list .wheel[data-wheel="${K}"]`); if (!el0) return null;
+        el0.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 700));
+        const ks = [], t0 = performance.now(); let ended = false;
+        wheelGlide(el0, (+el0.dataset.pos || 0) + 4, () => { ended = true; });
+        while (performance.now() - t0 < 2500) { await new Promise(r => requestAnimationFrame(r)); const el = document.querySelector(`#list .wheel[data-wheel="${K}"]`); 
+          const L = el0._lens, cur = el || el0; ks.push([ended, L && L.inst && cur.classList.contains("wbend") ? L.k : 0]); }
+        const after = ks.filter(x => x[0]).map(x => x[1]); let drop = 0; for (let i = 1; i < after.length; i++) drop = Math.max(drop, after[i - 1] - after[i]);
+        const peak = Math.max(...ks.map(x => x[1])), fadeFrames = after.filter(k => k > 0).length;
+        return { peak, drop, fadeFrames, last: after[after.length - 1] }; });
+      ok(r, "setup: no wheel for Glass navigation bar size");
+      ok(r.peak > .3, `setup: the wheel did not bend while turning: ${JSON.stringify(r)}`);
+      ok(r.drop < .08 && r.fadeFrames >= 10, `the bend snaps off at the end of the turn instead of fading into the resting number: ${JSON.stringify(r)}`);
+      ok(r.last === 0, `the wheel stayed bent at rest: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "new-settings-are-pinned-on-top-of-their-screen",
     report: "Dec 2 (Max, round 11): the \"new\" tag is now permanent part of the code ... Instead of going at the end as \"more settings\" (this is more reserved for settings reviewed without animations), new settings get pinned to the top of the page under a \"New settings\"",
     async run() {

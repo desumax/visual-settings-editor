@@ -5701,6 +5701,33 @@ const CHECKS = [
     },
   },
   {
+    name: "top-bar-shows-when-a-swipe-hits-the-top-or-the-list-fits",
+    report: "Dec 2 (Max, round 11): regarding the top bar scrolling, allow also: a) it is revealed if the user swipes and \"hits\" the top of the list and b) if the settings fit in the view",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { setPicker(false); quickSection("player"); }); await sleep(900);
+      const cdp = await ctx.newCDPSession(p);
+      const tp = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 200, y }] });
+      const drag = async (a, b) => { await tp("touchStart", a); for (let i = 1; i <= 20; i++) { await tp("touchMove", a + (b - a) * i / 20); await sleep(16); } await sleep(120); await tp("touchEnd", b); await sleep(500); };
+      const hidden = () => p.evaluate(() => $("app").classList.contains("barhidden"));
+      await drag(850, 600); await drag(850, 600);
+      ok(await hidden(), "setup: the bar did not hide while the list was swiped down");
+      ok(await p.evaluate(() => $("scroller").scrollTop > 40), "setup: the list did not move");
+      // a) swipes up in the list until it hits its top
+      for (let i = 0; i < 6 && await p.evaluate(() => $("scroller").scrollTop > 0); i++) await drag(600, 880);
+      ok(await p.evaluate(() => $("scroller").scrollTop < 8), "setup: the list did not reach its top");
+      ok(!await hidden(), "a swipe that hits the top of the list left the top bar hidden");
+      // b) a tab whose settings fit in the view
+      await drag(850, 600); await drag(850, 600);
+      ok(await hidden(), "setup: the bar did not hide the second time");
+      const fits = await p.evaluate(async () => { const s = SECTIONS.filter(s => !s.keys).find(s => { quickSection(s.id); return $("scroller").scrollHeight - $("scroller").clientHeight <= 80; }); await new Promise(r => setTimeout(r, 800)); return s && s.id; });
+      ok(fits, "setup: no tab whose settings fit in the view");
+      ok(!await hidden(), `the top bar stays hidden on ${fits}, whose settings fit in the view`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

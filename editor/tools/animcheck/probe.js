@@ -219,7 +219,9 @@
   // a card on the same tab that plays nothing: tapping it is how a user leaves the animation
   function neutralKey(k) {
     const sec = sectionOf(k);
-    return memberKeys(sec).find(x => x !== k && !SCN[x] && !DEMOS[x] && PREF[x] && PREF[x].type !== "screen" && document.querySelector(`#list [data-k="${x}"]`)) || null;
+    // (unlocked only: a locked card shows its parent on the preview for a moment, which the baseline caught; Dec 2,
+    // the first neutral card of General became one once Keep player below display cutout got a story)
+    return memberKeys(sec).find(x => x !== k && !SCN[x] && !DEMOS[x] && PREF[x] && PREF[x].type !== "screen" && parentsOk(x) && document.querySelector(`#list [data-k="${x}"]`)) || null;
   }
   const memberKeys = sec => { const m = MEMBERS[sec]; return m ? [...m.live, ...m.misc] : []; };
   const stageSig = () => { const st = document.getElementById("stage").cloneNode(true); st.querySelectorAll(".finger, #hud, .ring, .ringlayer").forEach(e => e.remove()); st.querySelectorAll(".sel, .selx, .flash, .pressing, .flat, .twice").forEach(e => e.classList.remove("sel", "selx", "flash", "pressing", "flat", "twice")); st.querySelectorAll('[style*="--pop"]').forEach(e => e.style.removeProperty("--pop")); /* --pop is the flash's origin (popOrigin), worked out anew at each flash, like the flash classes above */ st.querySelectorAll('[style*="--ring-r"]').forEach(e => e.style.removeProperty("--ring-r")); st.querySelectorAll(".rown").forEach(e => e.classList.remove("rown")); st.querySelectorAll("[style]").forEach(e => e.setAttribute("style", e.style.cssText)); /* one way of writing each inline style: setting a property rewrites the whole attribute in the browser's own format */ /* the ring's corners (ringRadius), measured when a part is first outlined: they only shape a ring, a flash or a hold line */ /* a looping animation that keeps its place across redraws (the flying comments' clock) gets a new start

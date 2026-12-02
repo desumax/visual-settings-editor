@@ -23,9 +23,12 @@ menu's Settings design selector and the top bar buttons. It works the same for a
 2. The words under it grow toward its middle, and bend toward its rim with red and blue drawn apart.
 3. Its rim lights up from the top left, its fill clears a little, and the rim's colours split as strongly as the
    press.
-4. When you let go, the part under the glass is picked.
-5. The glass shrinks back on a wobbling spring into that part's own place and look, then hands over in a single
-   frame. At rest it is drawn exactly like the part, so the swap can't be seen.
+4. When you let go, the part under your finger is picked at once: the preview, a story or the setting answers
+   while the glass is still on its way.
+5. The glass travels there, shrinks back on a wobbling spring into that part's own place and look, then hands over
+   in a single frame. At rest it is drawn exactly like the part, so the swap can't be seen.
+6. If the control is hidden, switched off or covered meanwhile (the search bar opening over the search button), the
+   glass is gone in that frame.
 
 While you hold it, you can slide the glass along the control.
 
@@ -36,13 +39,16 @@ While you hold it, you can slide the glass along the control.
     `from · e^(-4t) · cos(2.5πt)`.
   - `GlassEdgeLight.java`: the 2 dp lit rim.
   
-  The editor keeps its swell (1.3×), the items growing (1.15×), the fill clearing 40% and the spring. It runs the
-  press and release a little slower so the bend can be seen (230 ms and 730 ms).
+  The editor keeps its swell (1.3×), the items growing (1.15×), the fill clearing 40% and the spring, with a 150 ms
+  press, a slide of about 120 ms and a 480 ms release.
 - How it is drawn on the web:
   - A text-only copy of the control lies exactly over it.
   - The copy is bent by one displacement map through three `feDisplacementMap` passes, one each for red,
     green and blue, recombined with `screen` blends.
   - The control's own words are hidden only where the glass is.
+  - A displacement map moves whole pixels, which makes word edges step. Where a CSS pixel has fewer than three
+    screen pixels (a computer screen), the copy is laid out up to twice as large with `zoom` and scaled back, so the
+    bend works on finer pixels. A phone already has them.
   - The bend is measured in pixels from where the words end, so short and long labels bend alike. Tabs and pills
     draw the two ends of the map at their real size over a neutral middle.
   - The lit rim is drawn with CSS: a gradient border masked to 2 px.

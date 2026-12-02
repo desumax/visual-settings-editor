@@ -131,8 +131,11 @@ function flash7(el) {
   // Grow around the part's own middle. A pill centred with transform: translateX(-50%) (every message
   // pill) would otherwise grow around the box it was moved out of and slide sideways: so the scale is
   // added after its own transform, not as the separate scale property (which applies before it).
-  const base = cs.transform && cs.transform !== "none" ? cs.transform + " " : "";
-  const k = s => base ? { transform: `${base}scale(${s})` } : { scale: s };
+  // The scale is added onto whatever moves the part at that moment (composite "add"): copying its computed
+  // transform froze a part caught in its own move at that frame for the whole flash, and it jumped to its place at
+  // the end (Max, Dec 2, round 16: App name, the label rising in had a hitch at the end of the animation).
+  const moved = cs.transform && cs.transform !== "none";
+  const k = s => moved ? { transform: `scale(${s})` } : { scale: s };
   // It grows by 30%, or by less when that would take it past the edge of its phone or of the preview
   // box: a readout in a corner (3px from the edge) was cut on that side every time it pulsed.
   // The room is measured to whatever clips the part (the phone's screen, a scrolling sheet), not only to
@@ -164,9 +167,12 @@ function flash7(el) {
     }
   }
   const off = ring.startsWith("inset") ? "inset 0 0 0 0" : "0 0 0 0";
-  el._flash7 = el.animate([{ ...k(1), boxShadow: `${off} rgba(62,166,255,0)` }, { ...k(big), boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .25 },
-    { ...k(1), boxShadow: `${half} rgba(62,166,255,.5)`, offset: .5 }, { ...k(big), boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .75 },
-    { ...k(1), boxShadow: `${off} rgba(62,166,255,0)` }], { duration: 900, easing: "ease-in-out" });
+  const T = { duration: 900, easing: "ease-in-out" };
+  el._flash7 = el.animate([{ boxShadow: `${off} rgba(62,166,255,0)` }, { boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .25 },
+    { boxShadow: `${half} rgba(62,166,255,.5)`, offset: .5 }, { boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .75 },
+    { boxShadow: `${off} rgba(62,166,255,0)` }], T);
+  el._flash7k = { big, moved };
+  el._flash7s = el.animate([k(1), { ...k(big), offset: .25 }, { ...k(1), offset: .5 }, { ...k(big), offset: .75 }, k(1)], { ...T, composite: moved ? "add" : "replace" });
 }
 // Parts that differ between the two phones from the first frame flash once the phones are up, on both
 // sides (Max, Nov 23: the audio track badge of Force original audio language never flashed, after the

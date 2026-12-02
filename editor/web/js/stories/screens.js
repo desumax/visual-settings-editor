@@ -85,7 +85,7 @@ scen("look", "hide_status_bar_avoid_cutout", (box, on) => {
   // the status bar goes away (Hide status bar)
   at(450, () => q(".sb7").animate([{ opacity: 1 }, { opacity: 0 }], o(260)));
   // Off: the video takes the room, under the camera hole; On: it stays where it was, below the cutout
-  at(800, () => { if (!on) q(".wv7").animate([{ top: cut + "px" }, { top: "0px" }], o(380)); });
+  at(800, () => { if (!on) { const v = q(".wv7"); v.style.transition = `top ${380 * scStretch}ms cubic-bezier(.2,.8,.2,1)`; v.style.top = "0px"; } });
   return "";
 });
 // Hide status bar in tabletop mode (HideStatusBarPatch.TabletopStatusBar; Max, Dec 2: no animation): a foldable is

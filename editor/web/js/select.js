@@ -24,7 +24,7 @@ import { setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, re
   setProgScrollUntil } from "./list.js";
 import { snack, unsupported, previewToast, previewToastOff, proxyEls, highlight, setSkipReveal, lastFlash,
   parentFlashFor, setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget, flashParents, revealInStage,
-  fitRing, wakeRings, scrollRowIntoView } from "./interactions.js";
+  fitRing, wakeRings, guideLock, scrollRowIntoView } from "./interactions.js";
 import { setMode } from "./press.js";
 
 // ------------------------------------------------------------------ focus: select, scroll, flash
@@ -288,10 +288,12 @@ function afterChange(k, before, sure) {
   // teleport back to the setting that was waiting on this one
   if (returnTo && parentsOk(returnTo.key) && dependsOn(returnTo.key, k)) {
     const back = returnTo; setReturnTo(null);
+    guideLock(true); // nothing the user does can stop the way back (interactions.js), until the card is in place
     setTimeout(() => goToSetting(back.key, () => {
       const row = document.querySelector(`[data-row="${back.key}"]`);
       if (row) unlockFx(row);
       snack(`<b>${esc(shownTitle(back.key))}</b> is unlocked`);
+      setTimeout(() => guideLock(false), 700); // the centring glide's end (glideScrollTo: 620 ms, then settling)
     }), 650);
   }
 }

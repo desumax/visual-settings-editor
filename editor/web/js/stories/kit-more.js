@@ -63,8 +63,15 @@ function calmFlash(el) {
   const dev = el.closest(".dev"); if (!dev) return;
   dev.querySelectorAll("*").forEach(x => {
     const a = x._flash7; if (!a || a.playState !== "running" || !(x.contains(el) || el.contains(x))) return;
-    const cs = getComputedStyle(x), from = { boxShadow: cs.boxShadow, transform: cs.transform, scale: cs.scale };
+    const cs = getComputedStyle(x), from = { boxShadow: cs.boxShadow };
     a.cancel(); x._flash7 = x.animate([from, { boxShadow: from.boxShadow.replace(/rgba?\([^)]*\)/, "rgba(62,166,255,0)") }], { duration: 160, easing: "ease-out" });
+    // the pulse's growth (its own animation, added onto the part's moves: flash7) eases back from where it is
+    const g = x._flash7s, o = x._flash7k;
+    if (g && o && g.playState === "running") {
+      const p = g.effect.getComputedTiming().progress || 0, q = (p * 4) % 2, now = 1 + (o.big - 1) * (q <= 1 ? q : 2 - q);
+      g.cancel(); const k = v => o.moved ? { transform: `scale(${v})` } : { scale: v };
+      x._flash7s = x.animate([k(now), k(1)], { duration: 160, easing: "ease-out", composite: o.moved ? "add" : "replace" });
+    }
   });
 }
 function fingerOn(dev, f, el, fx = .5, fy = .5, ms = 0) {

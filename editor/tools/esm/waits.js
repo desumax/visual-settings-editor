@@ -51,6 +51,8 @@ const LISTED = [
   ["web/js/boot.js", "setInterval(tick, 30000)", "pause", "the preview's clock, every 30 s"],
   ["web/js/demos/engine.js", "n.style.opacity = \"0\"; setTimeout(", "motion", "a demo's note fades out, then goes"],
   ["web/js/demos/engine.js", "d.style.opacity = \"0\"; setTimeout(", "motion", "a demo's note fades out, then goes"],
+  ["web/js/interactions.js", "if (on) guideT = setTimeout(() => guideLock(false), GUIDE_MAX)", "pause", "the uninterruptible way back after Take me ends at the latest after GUIDE_MAX"],
+  ["web/js/select.js", "setTimeout(() => guideLock(false), 700)", "motion", "the way back's centring glide (620 ms, then settling), then input is let through again"],
   ["web/js/select.js", "const t2 = setTimeout(", "motion", "a ghost's fade, then its classes go"],
   ["web/js/select.js", "ctl.focus({ preventScroll: true }), 250)", "pause", "focus after the row has scrolled in"],
   ["web/js/select.js", "setTimeout(done, SIZE_MS + 20)", "motion", "the size change, then done"],

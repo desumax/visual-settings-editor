@@ -12,7 +12,7 @@ import { speedList } from "../stories/version.js";
 import { keepPillIn } from "../stories/fullscreen.js";
 import { demoStep, dT, onDemoStop, label, finger, place, hideF, tapAt, showPill } from "./engine.js";
 import { DEMOS, swipeZones, zonePulse } from "./gestures.js";
-import { ico7, fingerOn } from "../stories/kit-more.js";
+import { ico7, x7, flashX7, fingerOn } from "../stories/kit-more.js";
 import { popOrigin } from "../interactions.js";
 
 // ------------------------------------------------------------------ section membership
@@ -117,7 +117,8 @@ scen("comments", "comment_search", (box, on) => {
   const icon = fill => `<span class="srch7" style="width:11px;height:11px;display:grid;place-items:center;border-radius:50%;transition:background .2s;${fill ? "background:#f1f1f1" : ""}">${I("search", "ico", `style="width:8px;height:8px;${fill ? "fill:#0f0f0f" : ""}"`)}</span>`;
   box.innerHTML = device("port", pageRows(`<div style="display:flex;align-items:center;gap:5px"><b style="font-size:8px;flex:1">Comments</b>${on ? icon(false) : ""}${I("close", "ico", 'style="width:9px;height:9px"')}</div><div class="cl7" style="display:grid;gap:5px;transition:opacity .2s">${list.map((t, i) => cmt7([2, 5, 3, 1][i], t)).join("")}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
-  if (!on) return "Not searchable";
+  // Off: the search button's place gets the blinking red X, no words (Max's review, Dec 2)
+  if (!on) { const slot = document.createElement("span"); slot.style.cssText = "width:11px;height:11px;flex:none"; dev.querySelector(".ico").before(slot); at(500, () => flashX7(x7(dev, slot))); return ""; }
   const T = ms => Math.round(ms * .9); // Max, Nov 25: 10% faster
   const spot = q => { const e = dev.querySelector(q), r = e.getBoundingClientRect(), d = dev.getBoundingClientRect(), z = d.width / W; return [(r.left - d.left + r.width / 2) / z, (r.top - d.top + r.height / 2) / z]; };
   at(T(150), () => fingerTo(f, ...spot(".srch7"))); at(T(450), () => tapF(f));
@@ -239,11 +240,11 @@ SCN_HOLD.morphe_playlist_search = 3300;
 // dragged over a part, Android's own Copy bar copies just that part.
 scen("description", "copy_select_text", (box, on) => {
   situation("Holding the description text");
-  const txt = `Two weeks, one 12 m² cabin and a lot of <span class="w7" style="border-radius:2px;transition:background .25s">reclaimed</span><span class="w8" style="border-radius:2px;transition:background .25s"> pine</span>.`;
+  const txt = `Two weeks, one 12 m² cabin and a lot of <span class="w7" style="border-radius:2px;transition:background .25s">reclaimed</span><span class="w8" style="border-radius:2px;background:linear-gradient(rgba(62,166,255,.45),rgba(62,166,255,.45)) no-repeat 0 0 / 0% 100%"> pine.</span>`;
   box.innerHTML = device("port", pageRows(`<b style="font-size:8px">Description</b><span class="d7" style="line-height:1.35">${txt.replace(/class="w[78]"/g, "")}</span>${bar7(90)}${bar7(70)}`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   at(200, () => holdAt(f, W * .45, H * .13));
-  if (!on) { at(900, () => { f.classList.remove("hold", "show"); toast7(dev, "Nothing to select", "60%"); }); return "Hold the description: nothing to select (stock)"; }
+  if (!on) { at(900, () => { f.classList.remove("hold", "show"); toast7(dev, "Nothing to select"); }); return "Hold the description: nothing to select (stock)"; }
   at(800, () => {
     f.classList.remove("hold", "show");
     dev.insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div><div class="dlg7" style="position:absolute;left:8%;right:8%;top:22%;background:#282828;border-radius:7px;padding:7px;display:grid;gap:5px;font-size:6.5px;color:#ddd;z-index:6;animation:dlgin7 .25s var(--ease)"><b style="font-size:8px;color:#fff">Select text</b><span style="line-height:1.4">${txt}</span><div style="display:flex;justify-content:flex-end;gap:8px;font-weight:600;color:#3ea6ff"><span>Cancel</span><span class="all7">Copy all</span></div></div>`);
@@ -253,24 +254,34 @@ scen("description", "copy_select_text", (box, on) => {
   const spot = q => { const e = dev.querySelector(q), r = e.getBoundingClientRect(), d = dev.getBoundingClientRect(), z = d.width / W; return [(r.left - d.left) / z, (r.top - d.top) / z, r.width / z, r.height / z]; };
   at(1300, () => { const [x, y, w, h] = spot(".dlg7 .w7"); holdAt(f, x + w * .5, y + h * .5); });
   at(1750, () => { sel(dev.querySelector(".dlg7 .w7"), true); f.classList.remove("hold"); });
-  at(1950, () => { const [x, y, w, h] = spot(".dlg7 .w8"); fingerTo(f, x + w, y + h * .5, 450); });
+  // the end handle is dragged over " pine.": the selection grows with the finger, in its own time (Max's review,
+  // Dec 2: the hand went over the word and nothing was selected)
+  at(1950, () => { const [x, y, w, h] = spot(".dlg7 .w8"), e = dev.querySelector(".dlg7 .w8"); fingerTo(f, x + w, y + h * .5, 450);
+    e.animate([{ backgroundSize: "0% 100%" }, { backgroundSize: "100% 100%" }], { duration: 450 * scStretch, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }); });
   at(2400, () => {
-    sel(dev.querySelector(".dlg7 .w8"), true); f.classList.remove("show");
+    f.classList.remove("show");
     const y = spot(".dlg7 .w7")[1]; // Android's bar sits over the selection, kept inside the screen
     dev.insertAdjacentHTML("beforeend", `<div class="bar7" style="position:absolute;left:50%;translate:-50% 0;top:${y - 15}px;display:flex;gap:6px;padding:2px 6px;border-radius:4px;background:#3c3c3c;font-size:6px;white-space:nowrap;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.5);z-index:7;animation:dlgin7 .2s var(--ease)"><span class="cp7">Copy</span><span>Select all</span><span>Share</span></div>`);
   });
   at(2900, () => { const [x, y, w, h] = spot(".bar7 .cp7"); fingerTo(f, x + w / 2, y + h / 2); });
   at(3150, () => { tapF(f); });
-  at(3400, () => { f.classList.remove("show"); dev.querySelector(".bar7")?.remove(); toast7(dev, "\u201Creclaimed pine\u201D copied", "92%"); });
+  at(3400, () => { f.classList.remove("show"); dev.querySelector(".bar7")?.remove(); toast7(dev, "\u201Creclaimed pine\u201D copied"); });
   return "Hold the description: select any part of it and copy it";
 });
 SCN_HOLD.morphe_copy_select_text = 4400;
+// The title is a row under the player (it used to lie over the placeholder lines there, which read as an
+// underline from the first frame; Max's review, Dec 2). On: the hold selects it (after the story starts) and it is
+// copied. Off: a hold is a tap, and the description panel slides up over the page.
 scen("watch", "copy_video_title", (box, on) => {
   situation("Holding the video title");
-  box.innerHTML = device("port", playerArea(0) + `<div style="position:absolute;left:6px;right:6px;top:38%;font-size:8px;font-weight:600;line-height:1.3" class="tt7">Building a tiny cabin in the Norwegian forest</div>`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
-  at(200, () => holdAt(f, W * .5, H * .41));
-  at(900, () => { f.classList.remove("hold", "show"); if (on) { dev.querySelector(".tt7").style.background = "rgba(255,255,255,.12)"; toast7(dev, "Title copied"); } else toast7(dev, "Description opens", "80%"); });
+  box.innerHTML = device("port", `<div class="dv-video" style="background:${ART[0]}"></div><div class="dv-below"><div class="tt7" style="font-size:8px;font-weight:600;line-height:1.3;border-radius:2px;transition:background .25s">Building a tiny cabin in the Norwegian forest</div><i></i><i></i></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), tt = dev.querySelector(".tt7");
+  at(200, () => fingerOn(dev, f, tt, .5, .5, 300)); at(500, () => f.classList.add("hold"));
+  at(1000, () => {
+    f.classList.remove("hold", "show");
+    if (on) { tt.style.background = "rgba(62,166,255,.35)"; toast7(dev, "Title copied"); return; }
+    sheet7(dev, `<b style="font-size:8px;color:#fff">Description</b><div style="display:flex;justify-content:space-around;text-align:center;font-size:5.5px;color:#aaa"><span><b style="display:block;font-size:7px;color:#fff">48K</b>Likes</span><span><b style="display:block;font-size:7px;color:#fff">1.2M</b>Views</span><span><b style="display:block;font-size:7px;color:#fff">14 Nov</b>2026</span></div>`); // (no sentence: the faded bottom of the phone would cut it)
+  });
   return on ? "Hold the title: it is copied" : "Hold the title: same as a tap, the description opens (stock)";
 });
 // Off: YouTube's own share panel (its title, a row of round targets with Copy link first).

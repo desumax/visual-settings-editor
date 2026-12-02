@@ -5867,6 +5867,18 @@ const CHECKS = [
     },
   },
   {
+    name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
+    report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => { const at = s => { setPref("morphe_swipe_speed_sensitivity", s); return [speedFill(1), speedAt(1)]; }; const o = { s5: at(5), s10: at(10), s40: at(40) }; setPref("morphe_swipe_speed_sensitivity", 10); return o; });
+      ok(r.s5[0] > r.s10[0] && r.s10[0] > r.s40[0] && r.s5[1] !== r.s40[1], `the speed bar does not follow the sensitivity: ${JSON.stringify(r)}`);
+      ok(Math.abs(r.s10[0] - (1.5 - .25) / 7.75) < .01, `the speed bar is not filled as Morphe fills it (speed between 0.25x and 8x): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

@@ -217,7 +217,7 @@ function swipeDemo(side, action, prefix = "", still = false, hold = 100) {
     const show = fr0 => {
       // the threshold: the first stretch of the swipe changes nothing
       const dead = swipeDead(), fr = Math.max(0, (fr0 - dead) / (1 - dead));
-      const [frac, txt] = action === "VOLUME" ? volAt(fr) : action === "BRIGHTNESS" ? brightAt(fr) : [.2 + .7 * fr, speedAt(fr)];
+      const [frac, txt] = action === "VOLUME" ? volAt(fr) : action === "BRIGHTNESS" ? brightAt(fr) : [speedFill(fr), speedAt(fr)];
       hud.style.setProperty("--p", (frac * 100).toFixed(2) + "%");
       if (hv) hv.textContent = txt;
     };
@@ -239,11 +239,16 @@ function swipeDemo(side, action, prefix = "", still = false, hold = 100) {
 // the speed a swipe reaches: it moves in "Speed step" steps, and a higher "Speed swipe sensitivity"
 // needs more swiping per step, so the same swipe covers fewer steps (as in Morphe)
 const SPEED_STEPS = { STEP_005: .05, STEP_010: .1, STEP_025: .25 };
-function speedAt(fr) {
+function speedNum(fr) {
   const step = SPEED_STEPS[V("morphe_swipe_speed_step")] || .05, sens = slid("morphe_swipe_speed_sensitivity");
   const n = Math.floor(fr * 10 * (10 / sens) + 1e-6); // ticks this swipe covers
-  return Math.min(8, 1 + n * step).toFixed(2).replace(/0$/, "") + "x";
+  return Math.min(8, 1 + n * step);
 }
+const speedAt = fr => speedNum(fr).toFixed(2).replace(/0$/, "") + "x";
+// the speed bar as Morphe fills it (SwipeControlsOverlayLayout.showSpeedFeedbackView): where the speed sits between
+// 0.25x and 8x, so a less sensitive swipe fills less of it (Max, Dec 2: Speed swipe sensitivity changed nothing in
+// the animation; the bar went from a fifth to nine tenths whatever the speed)
+const speedFill = fr => Math.max(0, Math.min(1, (speedNum(fr) - .25) / (8 - .25)));
 // Volume and brightness follow their settings the same way: "Volume steps" splits the bar into that
 // many steps, a higher volume or brightness sensitivity needs more swiping per step, and "Swipe magnitude
 // threshold" is a dead stretch at the start of every swipe. Each returns [bar fill 0-1, shown value].
@@ -297,10 +302,10 @@ const isAnimated = k => { const a = A[k]; return !!a && (a.kind === "gesture" ||
 export { DEMOS, swipeZones, zonePulse, LIVE_HUD, startDemo, isAnimated };
 expose({ DEMOS: () => DEMOS, argb: () => argb, swipeZones: () => swipeZones, ZONE_FADE_MS: () => ZONE_FADE_MS,
   zoneOut: () => zoneOut, ZONE_PULSE: () => ZONE_PULSE, zonePulse: () => zonePulse, swipeDemo: () => swipeDemo,
-  SPEED_STEPS: () => SPEED_STEPS, speedAt: () => speedAt, VOL_STEPS: () => VOL_STEPS, volSteps: () => volSteps,
-  volAt: () => volAt, brightAt: () => brightAt, swipeDead: () => swipeDead, seekJump: () => seekJump,
-  speedSide: () => speedSide, stillHud: () => stillHud, LIVE_HUD: () => LIVE_HUD, startDemo: () => startDemo,
-  isAnimated: () => isAnimated },
+  SPEED_STEPS: () => SPEED_STEPS, speedNum: () => speedNum, speedAt: () => speedAt, speedFill: () => speedFill,
+  VOL_STEPS: () => VOL_STEPS, volSteps: () => volSteps, volAt: () => volAt, brightAt: () => brightAt,
+  swipeDead: () => swipeDead, seekJump: () => seekJump, speedSide: () => speedSide, stillHud: () => stillHud,
+  LIVE_HUD: () => LIVE_HUD, startDemo: () => startDemo, isAnimated: () => isAnimated },
   { swipeZones: v => (swipeZones = v), zoneOut: v => (zoneOut = v), zonePulse: v => (zonePulse = v),
-  swipeDemo: v => (swipeDemo = v), speedAt: v => (speedAt = v), volAt: v => (volAt = v), brightAt: v => (brightAt = v),
-  stillHud: v => (stillHud = v), startDemo: v => (startDemo = v) });
+  swipeDemo: v => (swipeDemo = v), speedNum: v => (speedNum = v), volAt: v => (volAt = v),
+  brightAt: v => (brightAt = v), stillHud: v => (stillHud = v), startDemo: v => (startDemo = v) });

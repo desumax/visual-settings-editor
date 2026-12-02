@@ -153,7 +153,8 @@ const LENS_ROLES = [
   { sel: ".tab7:not([aria-selected=\"true\"])", L: "ctl", tier: 1 },
   { sel: ".tab7[aria-selected=\"true\"]", L: "thumb", tier: 1 },
   { sel: ".seg3.th > .seg3-th, .ctl .opt[aria-pressed=\"true\"]", L: "thumb", tier: 2, cap: true },
-  // (toggles, wheels and every gliding choice bend only while they move: the motion lens, lensCopyOf/lensInstance)
+  // (toggles, tabs, option pills and the segmented choices bend while pressed: the liquid glass, liquid.js; the wheel
+  // and the unlock doors bend only while they move: the motion lens, lensMap/lensInstance)
 ];
 const LENS_CAP = 12; // (per screen in reading order, wherever they are scrolled: a screen has 12 at most)
 const lensOK = (() => { try { return CSS.supports("backdrop-filter", "url(#x)") || CSS.supports("-webkit-backdrop-filter", "url(#x)"); } catch { return false; } })();
@@ -237,27 +238,34 @@ function lensMap(w, h, r, L) {
 // one filter for one bending element: neutral everywhere (feFlood), the lens map where the glass is (feImage, moved
 // by place()), the bend scaled by set(); remove() takes it away
 let lensInstN = 0;
-function lensInstance(el, map) {
+function lensInstance(el, map, w = el.offsetWidth, h = el.offsetHeight, o = {}) { // (w, h: its size when the caller knows it, so no layout is read)
   let defs = $("lensDefs"); if (!defs) { document.body.insertAdjacentHTML("beforeend", '<svg id="lensDefs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs></defs></svg>'); defs = $("lensDefs"); }
   // (the filter's region is the element's size: one taken from an element with no size yet, hidden, falls back on its
   // parent's, so the bent copy is never cut to nothing)
-  const id = "lensm" + (lensInstN++), W = (el.offsetWidth || el.parentElement?.offsetWidth || 0) + 40, H = (el.offsetHeight || el.parentElement?.offsetHeight || 0) + 40;
-  defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="-20" y="-20" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128,128,128)" result="n"/><feImage href="${map.href}" x="0" y="0" width="${map.w}" height="${map.h}" preserveAspectRatio="none" result="i"/><feComposite in="i" in2="n" operator="over" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>`);
-  const f = document.getElementById(id), img = f.querySelector("feImage"), disp = f.querySelector("feDisplacementMap");
-  el.style.filter = `url(#${id})`;
-  return { id, S: map.S, place(x, y) { img.setAttribute("x", x.toFixed(2)); img.setAttribute("y", y.toFixed(2)); }, set(k) { disp.setAttribute("scale", (map.S * Math.max(0, k)).toFixed(2)); }, remove() { el.style.filter = ""; f.remove(); } };
+  const id = "lensm" + (lensInstN++), W = (w || el.parentElement?.offsetWidth || 0) + 40, H = (h || el.parentElement?.offsetHeight || 0) + 40;
+  // o.split: red and blue bent that much less and more than green (three passes, as the liquid glass), for the unlock
+  // doors on Full glass (Max, Dec 2: they looked only frosted); o.idle: no filter at all while there is no bend, so a
+  // screen of doors waiting to part costs nothing
+  const disp = out => `<feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"${out ? ` result="${out}"` : ""}/>`;
+  const only = (inp, row, out) => `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${out}"/>`;
+  const body = o.split ? `${disp("dr")}${disp("dg")}${disp("db")}${only("dr", "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0", "cr")}${only("dg", "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0", "cg")}${only("db", "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0", "cb")}<feBlend in="cr" in2="cg" mode="screen" result="rg"/><feBlend in="rg" in2="cb" mode="screen"/>` : disp("");
+  defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="-20" y="-20" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128,128,128)" result="n"/><feImage href="${map.href}" x="0" y="0" width="${map.w}" height="${map.h}" preserveAspectRatio="none" result="i"/><feComposite in="i" in2="n" operator="over" result="m"/>${body}</filter>`);
+  const f = document.getElementById(id), img = f.querySelector("feImage"), ds = [...f.querySelectorAll("feDisplacementMap")], url = `url(#${id})`, sp = o.split || 0;
+  let on = !o.idle; el.style.filter = on ? url : "";
+  return { id, S: map.S, place(x, y) { img.setAttribute("x", x.toFixed(2)); img.setAttribute("y", y.toFixed(2)); },
+    set(k) { const v = map.S * Math.max(0, k);
+      if (o.idle && (v > .05) !== on) { on = v > .05; el.style.filter = on ? url : ""; }
+      if (ds.length === 3) { ds[0].setAttribute("scale", (v * (1 - sp)).toFixed(2)); ds[1].setAttribute("scale", v.toFixed(2)); ds[2].setAttribute("scale", (v * (1 + sp)).toFixed(2)); }
+      else ds[0].setAttribute("scale", v.toFixed(2)); },
+    remove() { el.style.filter = ""; f.remove(); } };
 }
 // lenses that bend only in motion run from Light glass up (a phone that quietly dropped a level keeps them)
 const LENS_MOTION = { band: 9, amount: 4.5 }; // the motion lens: a band of 9 px at the glass edge, words moved by at most 4.5 px (1.5 times the first, Max, Nov 30: "more intense"; twice melted the words)
-const LENS_WHEEL = { band: 8, amount: 3 }; // the wheel keeps the first strength: its band is small and a stronger bend made the numbers unreadable
+const LENS_WHEEL = { band: 9, amount: 8.5 }; // the wheel: the numbers pulled well into the pill's top and bottom edges (Max, Dec 2: "increase text warping": 3, then 4.5, 7, 10% more, 7.7, and 10% more, 8.5); it bends only while turning, so a resting number stays readable
 const motionLensOK = () => theme === "glass" && +($("phone").dataset.gt || 0) >= 1;
-// Tabs and option pills: a deeper lens than toggles (Max, Nov 30, picked version 1 "Deeper" of five: a band of
-// 12 px, words moved by at most 6 px); toggles and the wheel keep theirs.
-const LENS_PILL = { band: 12, amount: 6 };
-const lensFor = box => box.matches(".tabs7, .ctl.optgrid") ? LENS_PILL : LENS_MOTION;
 // A text-only copy of a control laid exactly over it (its sibling, same classes, so every rule still matches), with
 // every fill, border and shadow cleared: only words and icons. The control's own words are hidden (.lensing) while
-// the copy bends them.
+// the copy bends them (the liquid glass press, liquid.js).
 function lensCopyOf(box) {
   const c = box.cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
   c.querySelectorAll("glide-layer, .glayer").forEach(e => e.remove());
@@ -268,36 +276,13 @@ function lensCopyOf(box) {
   c.style.width = box.offsetWidth + "px"; c.style.height = box.offsetHeight + "px";
   c.scrollLeft = box.scrollLeft; c.scrollTop = box.scrollTop; // a scrolled tab row: the copy shows the same part
   // the words' colours keep easing in the control (a tab's label turning dark as the white arrives); the copy takes
-  // them from there every frame (lensTint), so it never shows a colour the control doesn't
+  // them from there every frame (liquid.js lqDraw), so it never shows a colour the control doesn't
   const own = el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
   const src = [...box.querySelectorAll("*")].filter(e => !e.closest("glide-layer")), dst = [...c.querySelectorAll("*")];
   // (a tab's dark ink copies keep one colour, var(--tab-ink), in both: not read again every frame)
   c._tint = src.length === dst.length ? src.map((e, i) => [e, dst[i]]).filter(([e]) => own(e) && !e.classList.contains("inkc")) : [];
   if (own(box)) c._tint.push([box, c]);
   return c;
-}
-function lensTint(c) {
-  for (const [e, d] of c._tint || []) { const col = getComputedStyle(e).color; if (d.style.color !== col) d.style.color = col; }
-  // a tapped tab scrolls its row into view while the fill glides: the copy follows the row every frame
-  const box = c.previousElementSibling; if (box && (c.scrollLeft !== box.scrollLeft || c.scrollTop !== box.scrollTop)) { c.scrollLeft = box.scrollLeft; c.scrollTop = box.scrollTop; }
-  // and the row itself: the tabs sit under the preview, which grows or shrinks to the new screen's height while
-  // the fill glides (Max, Nov 30: Fullscreen to Player menu left the copy of the row standing over the preview)
-  if (box) { const b = box.getBoundingClientRect(), r = c.getBoundingClientRect(), k = b.width / (box.offsetWidth || 1) || 1;
-    if (Math.abs(b.left - r.left) > .25 || Math.abs(b.top - r.top) > .25) { c.style.left = (parseFloat(c.style.left) + (b.left - r.left) / k) + "px"; c.style.top = (parseFloat(c.style.top) + (b.top - r.top) / k) + "px"; } }
-}
-// the control's items (tabs, pills, a toggle's two words) and their twins in the copy, with their places in the
-// control's own coordinates (those of the glide), for lensOver to mark the ones under the glass each frame
-function lensItems(box, copy) {
-  const own = e => e.tagName !== "GLIDE-LAYER" && !e.classList.contains("glayer"), a = [...box.children].filter(own), b = [...copy.children];
-  if (a.length !== b.length) return [];
-  const br = box.getBoundingClientRect(), k = br.width / (box.offsetWidth || 1) || 1;
-  return a.map((el, i) => { const r = el.getBoundingClientRect(); return { el, twin: b[i], x: (r.left - br.left) / k + box.scrollLeft, y: (r.top - br.top) / k + box.scrollTop, w: r.width / k, h: r.height / k, on: false }; });
-}
-function lensOver(items, x, y, w, h) {
-  for (const q of items) {
-    const on = q.x < x + w && q.x + q.w > x && q.y < y + h && q.y + q.h > y;
-    if (on !== q.on) { q.on = on; q.el.classList.toggle("lensin", on); q.twin.classList.toggle("lensin", on); }
-  }
 }
 let lensOn = new Set(), lensRaf = 0;
 function lensClear(e) { e.style.backdropFilter = ""; e.style.webkitBackdropFilter = ""; e.style.removeProperty("--lens7"); }
@@ -529,8 +514,8 @@ window.addEventListener("resize", () => { if (window.innerWidth > 860) applyDevi
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { theme, setTheme, UI_DESIGNS, applyTheme, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, uiNo, uiPick,
-  lensMap, lensInstance, LENS_MOTION, LENS_WHEEL, motionLensOK, lensFor, lensCopyOf, lensTint, lensItems, lensOver,
-  liquidSync, glassSample, applyAppColors, applyLayout, DEVICES, device_, setDevice_, applyDevice };
+  lensMap, lensInstance, LENS_MOTION, LENS_WHEEL, motionLensOK, lensCopyOf, liquidSync, glassSample, applyAppColors,
+  applyLayout, DEVICES, device_, setDevice_, applyDevice };
 expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESIGNS, applyTheme: () => applyTheme,
   glassTier: () => glassTier, glassCap: () => glassCap, glassForced: () => glassForced,
   GLASS_CAP_KEY: () => GLASS_CAP_KEY, GLASS_WIN_KEY: () => GLASS_WIN_KEY, webViewMajor: () => webViewMajor,
@@ -543,17 +528,16 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   LENS_KEEP: () => LENS_KEEP, lensN: () => lensN, lensR: () => lensR, lensCv: () => lensCv, lensSd: () => lensSd,
   lensFilter: () => lensFilter, LENS_DPR: () => LENS_DPR, lensMapCache: () => lensMapCache, lensMap: () => lensMap,
   lensInstN: () => lensInstN, lensInstance: () => lensInstance, LENS_MOTION: () => LENS_MOTION,
-  LENS_WHEEL: () => LENS_WHEEL, motionLensOK: () => motionLensOK, LENS_PILL: () => LENS_PILL, lensFor: () => lensFor,
-  lensCopyOf: () => lensCopyOf, lensTint: () => lensTint, lensItems: () => lensItems, lensOver: () => lensOver,
-  lensOn: () => lensOn, lensRaf: () => lensRaf, lensClear: () => lensClear, liquidSync: () => liquidSync,
-  liquidSoon: () => liquidSoon, GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF,
-  glassWatch: () => glassWatch, glassSample: () => glassSample, glassJudge: () => glassJudge,
-  setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY, ytThemePick: () => ytThemePick,
-  ytDark: () => ytDark, setYtTheme: () => setYtTheme, ytThemeChanged: () => ytThemeChanged,
-  renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift, sink: () => sink, mixHex: () => mixHex,
-  GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS, youAccent: () => youAccent,
-  applyAppColors: () => applyAppColors, applyLayout: () => applyLayout, DEVICES: () => DEVICES, device_: () => device_,
-  uiScale: () => uiScale, setDevice_: () => setDevice_, applyDevice: () => applyDevice },
+  LENS_WHEEL: () => LENS_WHEEL, motionLensOK: () => motionLensOK, lensCopyOf: () => lensCopyOf, lensOn: () => lensOn,
+  lensRaf: () => lensRaf, lensClear: () => lensClear, liquidSync: () => liquidSync, liquidSoon: () => liquidSoon,
+  GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF, glassWatch: () => glassWatch,
+  glassSample: () => glassSample, glassJudge: () => glassJudge, setGlassForce: () => setGlassForce,
+  YT_THEME_KEY: () => YT_THEME_KEY, ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
+  ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
+  sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
+  youAccent: () => youAccent, applyAppColors: () => applyAppColors, applyLayout: () => applyLayout,
+  DEVICES: () => DEVICES, device_: () => device_, uiScale: () => uiScale, setDevice_: () => setDevice_,
+  applyDevice: () => applyDevice },
   { theme: v => (theme = v), setTheme: v => (setTheme = v), applyTheme: v => (applyTheme = v),
   glassTier: v => (glassTier = v), glassCap: v => (glassCap = v), glassForced: v => (glassForced = v),
   glassHighEnd: v => (glassHighEnd = v), glassTierDetect: v => (glassTierDetect = v),
@@ -562,7 +546,6 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   layoutPos: v => (layoutPos = v), glassArtPlace: v => (glassArtPlace = v), lensN: v => (lensN = v),
   lensR: v => (lensR = v), lensSd: v => (lensSd = v), lensFilter: v => (lensFilter = v), lensMap: v => (lensMap = v),
   lensInstN: v => (lensInstN = v), lensInstance: v => (lensInstance = v), lensCopyOf: v => (lensCopyOf = v),
-  lensTint: v => (lensTint = v), lensItems: v => (lensItems = v), lensOver: v => (lensOver = v),
   lensOn: v => (lensOn = v), lensRaf: v => (lensRaf = v), lensClear: v => (lensClear = v),
   liquidSync: v => (liquidSync = v), liquidSoon: v => (liquidSoon = v), glassWatch: v => (glassWatch = v),
   glassSample: v => (glassSample = v), glassJudge: v => (glassJudge = v), setGlassForce: v => (setGlassForce = v),

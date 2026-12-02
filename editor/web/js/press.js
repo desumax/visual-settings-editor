@@ -24,6 +24,7 @@ import { snack, touchSel, highlight, flashRow, takeMeHigh, scrollRowIntoView } f
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, afterChange, fromColor, ensureMod, coerce,
   quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
 import { theme, uiNo, uiPick, lensMap, lensInstance, LENS_WHEEL, motionLensOK } from "./layout.js";
+import { ABERR, liquidTier, liquidCancel } from "./liquid.js";
 import { tutOnce } from "./tutorial.js";
 
 // press handling (tap vs hold), shared by stage and list
@@ -510,19 +511,24 @@ $("secPill").onclick = () => setPicker(!pickerOpen);
 $("tabs").addEventListener("click", e => { if (tabDrag.justDragged) { tabDrag.justDragged = false; return; } const t = e.target.closest("[data-tab]"); if (!t || t.dataset.tab === ($("tabs").dataset.sel || section)) return; /* (the tab already marked: a switch to it may still be on its way) */ setReturnTo(null); markTab(t.dataset.tab); switchSection(t.dataset.tab); });
 // Tabs scroll sideways (touch, mouse wheel, mouse drag). Holding a tab lifts it; drag it to reorder.
 const tabDrag = { justDragged: false };
+const TAB_GLASS_HOLD = 200; // ms the finger stays still before a hold drives the glass instead of scrolling the row
 (() => {
   const box = $("tabs"); let st = null;
   box.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   box.addEventListener("pointerdown", e => {
     if (e.button > 0) return;
     const t = e.target.closest("[data-tab]");
-    st = { x: e.clientX, sl: box.scrollLeft, t, mode: null, id: e.pointerId };
-    if (t) st.hold = setTimeout(() => { if (!st || st.mode) return; st.mode = "lift"; t.classList.add("lift"); box.setPointerCapture(st.id); tapFeel("lift"); }, 450);
+    // In the Glass design a hold drives the liquid glass along the row (liquid.js; at the row's ends it scrolls it), so
+    // it does not pick the tab up to move it: both at once moved the tabs under the glass, the words jumped and the
+    // picked-up tab's outline stayed (Max, Dec 2)
+    const glass = liquidTier() >= 0;
+    st = { x: e.clientX, sl: box.scrollLeft, t, mode: null, id: e.pointerId, glass };
+    if (t) st.hold = setTimeout(() => { if (!st || st.mode) return; if (st.glass) { st.mode = "glass"; return; } st.mode = "lift"; t.classList.add("lift"); box.setPointerCapture(st.id); tapFeel("lift"); }, glass ? TAB_GLASS_HOLD : 450);
   });
   box.addEventListener("pointermove", e => {
     if (!st) return;
     const dx = e.clientX - st.x;
-    if (!st.mode && Math.abs(dx) > 8) { clearTimeout(st.hold); st.mode = e.pointerType === "mouse" ? "scroll" : "native"; if (st.mode === "scroll") box.setPointerCapture(st.id); }
+    if (!st.mode && Math.abs(dx) > 8) { clearTimeout(st.hold); st.mode = e.pointerType === "mouse" ? "scroll" : "native"; if (st.mode === "scroll") { box.setPointerCapture(st.id); if (st.glass) liquidCancel(); } } // (a quick drag scrolls the row: the glass lets go, as a finger's pan does)
     if (st.mode === "scroll") box.scrollLeft = st.sl - dx;
     if (st.mode === "lift") {
       const tabs = [...box.querySelectorAll(".tab7")], me = st.t;
@@ -543,7 +549,7 @@ const tabDrag = { justDragged: false };
   };
   box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
   box.addEventListener("contextmenu", e => e.preventDefault());
-  box.addEventListener("touchmove", e => { if (st && st.mode === "lift") e.preventDefault(); }, { passive: false }); // a lifted tab moves, the strip doesn't
+  box.addEventListener("touchmove", e => { if (st && (st.mode === "lift" || st.mode === "glass")) e.preventDefault(); }, { passive: false }); // a lifted tab or the held glass moves, the strip doesn't
 })();
 $("pickScrim").onclick = () => setPicker(false);
 $("pickGrid").addEventListener("click", e => {
@@ -635,22 +641,46 @@ const wheelOf = el => { const d = el.dataset; return { k: d.wheel, min: Number(d
 // The wheel's glass motion lens: while the numbers turn, its copy of the drum (.wmag) is bent at the band's
 // edges, more the faster it turns, and the bend dies away within a moment of it stopping, so a resting
 // number is never bent (Max, Nov 29 PM: "it's not supposed to refract when static"). layout.js lensMap/lensInstance.
+// On Full glass the turning numbers also split red and blue, and the band's edge with them, as the liquid glass press
+// does (Max, Dec 2: "the same global chromatic aberration effect as values are scrolled"): WHEEL_SPLIT of the bend
+// (red bent less, blue more than green, three passes) and the rim split at ABERR's strength. Both die with the bend.
+// (the split and the rim colours at 24.5%: halved, then 30% less twice, as the bend grew, Max, Dec 2)
+const WHEEL_SPLIT = .245, WHEEL_AB = .245, WHEEL_SETTLE = 380; // (ms: the bend's ease-out into the resting number)
+function wheelRim(L, band, k) {
+  if (!L.rim) return; const o = (1.6 * ABERR * WHEEL_AB * k).toFixed(2);
+  band.style.boxShadow = k > .004 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.75 * ABERR * WHEEL_AB * k).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.8 * ABERR * WHEEL_AB * k).toFixed(2)})${L.edge}` : "";
+}
 function wheelLens(el, pos) {
   const now = performance.now(), L = el._lens || (el._lens = { pos, t: now, k: 0, raf: 0, inst: null });
   const dt = Math.max(1, now - L.t), v = Math.abs(pos - L.pos) / dt; L.pos = pos; L.t = now;
   if (!motionLensOK() || el.classList.contains("off")) return;
-  L.v = Math.min(1, v / .012); // a value every ~80 ms bends fully
+  L.v = Math.min(1, v / .006); // a value every ~170 ms bends fully (an unhurried turn shows the bend too, Max, Dec 2)
   if (L.raf) return;
-  const band = el.querySelector(":scope > .wlens"), mag = el.querySelector(":scope > .wmag"); if (!band || !mag) return;
+  let band = el.querySelector(":scope > .wlens"), mag = el.querySelector(":scope > .wmag"); if (!band || !mag) return;
   const tick = () => {
-    if (!el.isConnected) { L.raf = 0; if (L.inst) { L.inst.remove(); L.inst = null; } return; }
-    if (performance.now() - L.t > 40) L.v *= .6; // no turn this frame: the speed falls away
-    L.k += (L.v - L.k) * .3;
-    if (L.k < .02 && L.v < .02) { L.raf = 0; L.k = 0; el.classList.remove("wbend"); if (L.inst) { L.inst.remove(); L.inst = null; } return; }
-    if (!L.inst) { L.map = lensMap(band.offsetWidth, band.offsetHeight, parseFloat(getComputedStyle(band).borderTopLeftRadius) || 0, LENS_WHEEL); L.shown = 0; L.inst = lensInstance(mag, L.map); const rb = band.getBoundingClientRect(), rm = mag.getBoundingClientRect(), k = rm.width / (mag.offsetWidth || 1) || 1; L.inst.place((rb.left - rm.left) / k, (rb.top - rm.top) / k); }
+    // the card drawn anew as the value is saved (the end of a turn): the bend carries on in the new wheel, so it
+    // still fades out there instead of vanishing with the old one
+    if (!el.isConnected) {
+      const nw = document.querySelector(`#list .wheel[data-wheel="${CSS.escape(el.dataset.wheel)}"]`), nb = nw && nw.querySelector(":scope > .wlens"), nm = nw && nw.querySelector(":scope > .wmag");
+      if (L.inst) { L.inst.remove(); L.inst = null; }
+      if (!nw || !nb || !nm || nw._lens?.raf) { L.raf = 0; return; }
+      nw._lens = L; el = nw; band = nb; mag = nm; L.carried = true;
+    }
+    const t = performance.now();
+    // no turn this frame: the speed falls away. The bend follows a turn quickly and, once the wheel stops, eases out
+    // into the resting number along a half cosine over WHEEL_SETTLE ms (it dropped off in ~150 ms and snapped onto
+    // it, Max, Dec 2)
+    if (t - L.t > 40) L.v = 0;
+    if (L.v > 0) { L.k += (L.v - L.k) * .3; L.fade = null; }
+    else { if (!L.fade) L.fade = { k: L.k, t }; const x = Math.min(1, (t - L.fade.t) / WHEEL_SETTLE); L.k = L.fade.k * (1 + Math.cos(Math.PI * x)) / 2; if (x >= 1) L.k = 0; }
+    if (L.k < .004 && L.v < .004) { L.fade = null; L.raf = 0; L.k = 0; el.classList.remove("wbend"); wheelRim(L, band, 0); if (L.inst) { L.inst.remove(); L.inst = null; } return; }
+    if (!L.inst) { const full = +($("phone").dataset.gt || 0) >= 2, bs = getComputedStyle(band);
+      L.map = lensMap(band.offsetWidth, band.offsetHeight, parseFloat(bs.borderTopLeftRadius) || 0, LENS_WHEEL); L.shown = 0;
+      L.rim = full; L.edge = full && bs.boxShadow && bs.boxShadow !== "none" ? ", " + bs.boxShadow : "";
+      L.inst = lensInstance(mag, L.map, undefined, undefined, { split: full ? WHEEL_SPLIT : 0 }); const rb = band.getBoundingClientRect(), rm = mag.getBoundingClientRect(), k = rm.width / (mag.offsetWidth || 1) || 1; L.inst.place((rb.left - rm.left) / k, (rb.top - rm.top) / k); }
     // the numbers swap to the bent copy only once its lens picture is decoded (lensMap ready), as in a glide
-    if (!el.classList.contains("wbend") && L.map.ready && ++L.shown >= 2) el.classList.add("wbend");
-    L.inst.set(L.k); L.raf = requestAnimationFrame(tick);
+    if (!el.classList.contains("wbend") && L.map.ready && (++L.shown >= 2 || L.carried)) el.classList.add("wbend");
+    L.inst.set(L.k); if (el.classList.contains("wbend")) wheelRim(L, band, L.k); L.raf = requestAnimationFrame(tick);
   };
   L.raf = requestAnimationFrame(tick);
 }
@@ -772,7 +802,7 @@ function valueEdit(el) {
   pill.innerHTML = `<div class="vpt"><b>${esc(shownTitle(w.k))}</b><span>${esc(range)}</span></div><input class="vpin" type="text" inputmode="${w.step < 1 ? "decimal" : "numeric"}" enterkeyhint="done" value="${esc(src.value)}" aria-label="${esc(shownTitle(w.k))}"><button class="vpok" aria-label="Done">${I("check")}</button>`;
   app.appendChild(pill);
   vEdit = { el, src, pill, k: w.k, hadBar, before: src.value };
-  window.vEditing = true; app.classList.add("barhidden", "vediting"); // the preview stays in view above the keyboard
+  window.vEditing = true; app.classList.add("barhidden", "vediting"); document.body.classList.add("vediting"); // the preview stays in view above the keyboard
   const inp = pill.querySelector(".vpin");
   const place = () => { const vv = window.visualViewport; const kb = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0; pill.style.bottom = kb + 10 + "px"; };
   place(); vEdit.place = place;
@@ -798,7 +828,7 @@ function vEditClose(keep) {
   if (!keep || inp.value.trim() === "" || !isFinite(val)) val = Number(v.before);
   val = Math.max(w.min, Math.min(w.max, Math.round((val - w.min) / w.step) * w.step + w.min));
   inp.blur();
-  const app = $("app"); app.classList.remove("vediting"); if (!v.hadBar) app.classList.remove("barhidden");
+  const app = $("app"); app.classList.remove("vediting"); document.body.classList.remove("vediting"); if (!v.hadBar) app.classList.remove("barhidden");
   const src = v.el.isConnected ? v.src : document.querySelector(`#list .wsrc[data-set="${CSS.escape(v.k)}"]`);
   if (src) {
     if (src.value !== wheelFmt(val, w.step)) { src.value = wheelFmt(val, w.step); src.dispatchEvent(new Event("input", { bubbles: true })); }
@@ -823,13 +853,14 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   typingDrop: () => typingDrop, afterTyping: () => afterTyping, DLG_FIELDS: () => DLG_FIELDS,
   dlgTyping: () => dlgTyping, dlgTypePlace: () => dlgTypePlace, dlgTypeLift: () => dlgTypeLift,
   dlgTypeDrop: () => dlgTypeDrop, typeNow: () => typeNow, colRaf: () => colRaf, colNext: () => colNext,
-  liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag, askEditorOff: () => askEditorOff,
-  askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H, WHEEL_DEG: () => WHEEL_DEG,
-  WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt, wheelPx: () => wheelPx,
-  wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems, wheelOf: () => wheelOf,
-  wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp,
-  backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide, vEdit: () => vEdit,
-  valueEdit: () => valueEdit, vEditClose: () => vEditClose },
+  liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag, TAB_GLASS_HOLD: () => TAB_GLASS_HOLD,
+  askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H,
+  WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
+  wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
+  wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE,
+  wheelRim: () => wheelRim, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet,
+  wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide,
+  vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
   typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),
@@ -842,6 +873,6 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   colNext: v => (colNext = v), liveDrop: v => (liveDrop = v), colorLive: v => (colorLive = v),
   askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v), setMode: v => (setMode = v),
   wheelHTML: v => (wheelHTML = v), wheelItem: v => (wheelItem = v), wheelItems: v => (wheelItems = v),
-  wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v),
-  backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v),
-  valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });
+  wheelRim: v => (wheelRim = v), wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v),
+  wheelSet: v => (wheelSet = v), backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v),
+  vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });

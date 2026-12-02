@@ -421,7 +421,9 @@ html:not(.touchwait) .actpill:active { filter: brightness(1.25); }
 .theme-glass .vpill { background: var(--gx-dlg, var(--g-dlg)); -webkit-backdrop-filter: var(--gx-dlg-fx, blur(24px)); backdrop-filter: var(--gx-dlg-fx, blur(24px)); box-shadow: var(--g-dlg-edge), 0 8px 28px rgba(0,0,0,.4); }
 .theme-glass .vpill .vpin { border-color: var(--g-fill); }
 .theme-glass .vpill .vpok { background: var(--g-fill); }
-body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
+/* (a class on body, not body:has(#app.vediting): that rule made every change anywhere in the page work out the styles of
+   the whole page again, about 40 % of what each tap on a toggle cost: tapping one quickly froze the page, Max, Dec 2) */
+body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* a dialog never runs past the screen (Max, Nov 25: popups were cut off at the top and bottom in landscape):
    it is at most as tall as the space inside the scrim, and its contents scroll */
 .dlgscrim > .dlg { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }

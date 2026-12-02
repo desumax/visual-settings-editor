@@ -151,7 +151,7 @@ const CHECKS = [
   },
   {
     name: "glide-end-no-pop",
-    report: "Nov 24: at the end of a tab glide the tab's own fill popped in (grey, then white) and labels flashed",
+    report: "Nov 24: at the end of a tab glide the tab's own fill popped in (grey, then white) and labels flashed (Dec 2: the glide in Glass is the liquid glass, .lqhold)",
     async run() {
       const { p, ctx } = await open();
       await p.evaluate(() => { theme = "glass"; applyTheme(); setPicker(false); renderAll(); }); await sleep(800);
@@ -162,7 +162,7 @@ const CHECKS = [
       const r = await p.evaluate(async () => {
         const tabs = document.querySelectorAll("#tabs .tab7"); tabs[1].click();
         const box = $("tabs"), out = [];
-        await new Promise(res => { const t0 = performance.now(); const step = () => { const s = box.querySelector('[aria-selected="true"]'); out.push([box.classList.contains("gliding"), getComputedStyle(s).backgroundColor, getComputedStyle(s.querySelector(".tx") || s).color]); if (performance.now() - t0 < 1400) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+        await new Promise(res => { const t0 = performance.now(); const step = () => { const s = box.querySelector('[aria-selected="true"]'); out.push([box.classList.contains("gliding") || box.classList.contains("lqhold"), getComputedStyle(s).backgroundColor, getComputedStyle(s.querySelector(".tx") || s).color]); if (performance.now() - t0 < 4000) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
         return out;
       });
       const after = r.slice(r.findIndex((x, i) => i && !x[0] && r[i - 1][0]));
@@ -175,12 +175,15 @@ const CHECKS = [
   },
   {
     name: "glass-rim-travels",
-    report: "Nov 24: a glass toggle's travelling pill lost its reflective edge until the glide ended",
+    report: "Nov 24: a glass toggle's travelling pill lost its reflective edge until the glide ended (Dec 2: the travelling glass is the liquid glass, its lit rim .lqrim)",
     async run() {
       const { p, ctx } = await open();
       await p.evaluate(() => { theme = "glass"; applyTheme(); setPicker(false); renderAll(); }); await sleep(800);
-      const r = await p.evaluate(() => { document.querySelectorAll("#tabs .tab7")[1].click(); const l = document.querySelector("#tabs .glayer"); if (!l) return "no layer"; const id = (/url\("?#([^")]+)/.exec(l.style.filter) || [])[1]; if (!id) return "not goo"; const fl = document.getElementById(id); return fl && fl.querySelector("feMorphology, feOffset") ? "" : "the moving colour has no rim"; });
-      ok(r === "" || r === "not goo", r);
+      const r = await p.evaluate(async () => { document.querySelectorAll("#tabs .tab7")[1].click(); let lit = 0, seen = 0;
+        for (let i = 0; i < 10; i++) { await new Promise(res => setTimeout(res, 40)); const rim = document.querySelector("#tabs > .lqbub > .lqrim"); if (!rim) continue; seen++; if (+getComputedStyle(rim).opacity > .3) lit++; }
+        return { seen, lit }; });
+      ok(r.seen >= 5, `no travelling glass on the tabs (${r.seen} samples)`);
+      ok(r.lit >= 3, `the travelling glass had no lit rim (${r.lit} of ${r.seen} samples)`);
       await ctx.close();
     },
   },
@@ -1167,7 +1170,7 @@ const CHECKS = [
           const W = ms => new Promise(r => setTimeout(r, ms)), out = {}; setPicker(false); await W(300);
           setPref("morphe_swipe_left_zone", "VOLUME"); renderList(); goToSetting("morphe_swipe_volume_steps"); await W(1500);
           out.vol = [...document.querySelectorAll('#list [data-row="morphe_swipe_volume_steps"] .opt')].filter(e => e.offsetWidth).map(e => e.textContent.trim());
-          out.lens = [lensFor(document.querySelector("#tabs") || document.createElement("div")), !!document.getElementById("pillLens")];
+          out.lens = [!!(liquidKind(document.querySelector("#tabs")) || {}).inset, !!document.getElementById("pillLens")];
           // Comments carousel filter: Reset centred under the toggle
           setPref("morphe_hide_comments_carousel", true); renderList(); goToSetting("morphe_hide_comments_carousel"); await W(1500);
           const sr = [...document.querySelectorAll(".sreset")].find(t => t.offsetWidth);
@@ -1186,7 +1189,7 @@ const CHECKS = [
           return out;
         });
         ok(r.vol[0] === "Default (160)", `${page}: Volume steps first option reads ${JSON.stringify(r.vol[0])}, not "Default (160)"`);
-        ok(r.lens[0] && r.lens[0].band === 12 && r.lens[0].amount === 6 && !r.lens[1], `${page}: tabs don't use the Deeper lens only (${JSON.stringify(r.lens)})`);
+        ok(r.lens[0] && !r.lens[1], `${page}: tabs don't bend from their words' ends, the liquid glass only (${JSON.stringify(r.lens)})`);
         ok(r.rc !== undefined && r.rc < 1.5, `${page}: Reset is ${r.rc}px off its toggle's centre`);
         ok(Math.abs(r.field[0] - r.field[1]) < 1.5 && r.field[2], `${page}: Custom filter's add field moved sideways ${JSON.stringify(r.field)}`);
         ok(!r.over.length, `${page}: menu cards overrun: ${r.over}`);
@@ -1953,7 +1956,8 @@ const CHECKS = [
     report: "Nov 30 (Max, phone): switching tabs quickly, the tapped tab's text stayed white and popped to black at the end of the transition; the phone recording: labels white on the white fill at 60 to 350 ms between taps",
     async run() {
       const { p, ctx } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
-      for (const ui of ["glass", "m3"]) {
+      // (Glass moves its tabs by the liquid glass since Dec 2, which takes every label's colour from the tab itself each frame)
+      for (const ui of ["m3"]) {
         await p.evaluate(u => { uiPick(u); quickSection("fullscreen"); setPicker(false); }, ui); await sleep(1500);
         // every frame: each label's darkness against how much of it the moving fill covers
         await p.evaluate(() => { const box = $("tabs"), out = window.__ink = [];
@@ -2715,7 +2719,8 @@ const CHECKS = [
       // Each kind of toggle in each UI design: near its end the glide plays at a tenth of its speed (DevTools'
       // animation speed) and is filmed; from 60 ms before the end to 200 ms after it no frame may change much
       // from the one before. The old end swapped the merged, rounder colour for the resting pill in one go.
-      const CASES = [["lt7", "yt"], ["lt7", "glass"], ["sw", "m3"], ["sw", "glass"], ["opt", "m3"], ["opt", "glass"], ["seg", "yt"], ["seg", "glass"]];
+      // (Glass's toggles, pills and Original / Morphe move by the liquid glass since Dec 2: liquid-glass-lands-on-the-part)
+      const CASES = [["lt7", "yt"], ["sw", "m3"], ["sw", "glass"], ["opt", "m3"], ["seg", "yt"]];
       const LIMIT = 8, bad = [];
       for (const [k, th] of CASES) {
         const { p, ctx } = await open();
@@ -3387,45 +3392,48 @@ const CHECKS = [
   },
   {
     name: "glass-lens-bends-only-while-moving",
-    report: "Nov 29 (14:01, 15:14, 17:11), Nov 30: Glass words never warped; then jagged edges, doubled words, unchanged tabs and a wheel bent at rest; then the lens also touched tabs the glide never reached",
+    report: "Nov 29 (14:01, 15:14, 17:11), Nov 30: Glass words never warped; then jagged edges, doubled words, unchanged tabs and a wheel bent at rest; then the lens also touched tabs the glide never reached. Dec 2: the liquid glass press (HushFeed) replaces the motion lens: three passes in Full glass, one in Light, none in Flat",
     async run() {
       const { p, ctx } = await open();
-      // Light glass: the level a phone may quietly drop to still has these lenses
-      await p.evaluate(() => { theme = "glass"; applyTheme(); glassForced = 1; glassTierApply(); design = "clean"; setPicker(false); renderAll(); }); await sleep(800);
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms));
-        const scaleOf = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? +f.querySelector("feDisplacementMap").getAttribute("scale") : -1; };
-        const gx = sp => { const g = document.createRange(); g.selectNodeContents(sp); return g.getBoundingClientRect().left; };
-        const out = {};
-        // the map is drawn at the screen's own pixels (Skia samples it nearest-neighbour: a CSS-pixel map stretched to the phone showed stair steps)
-        const m = lensMap(60, 30, 15, LENS_MOTION); out.mapPx = (m.W || 0) / 60; out.dpr = LENS_DPR();
-        goToSetting("morphe_mute_video_button"); await wait(1500);
-        let t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7'); t.scrollIntoView({ block: "center" }); await wait(700);
-        t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7');
-        out.restCopy = !!document.querySelector(".lenscopy"); out.restLensing = !!document.querySelector(".lensing");
-        t.click(); let peak = 0, seen = 0, doubled = 0, drift = 0;
-        for (let i = 0; i < 16; i++) {
-          await wait(30); const c = document.querySelector(".lenscopy"); if (!c) continue; seen++;
-          peak = Math.max(peak, scaleOf(c));
-          const o = c.previousElementSibling; // the toggle itself: each word is hidden while the copy shows it, never both
-          // (since Nov 30 only the words under the moving glass go to the copy: the others stay the toggle's own)
-          const ws = [...o.children].filter(e => e.tagName !== "GLIDE-LAYER" && !e.classList.contains("glayer")), cw = [...c.children];
-          if (!o.classList.contains("lensing") || ws.some((e, k) => cw[k] && getComputedStyle(cw[k]).visibility !== "hidden" && e.textContent.trim() && getComputedStyle(e).webkitTextFillColor !== "rgba(0, 0, 0, 0)")) doubled++;
-          const a = o.querySelectorAll(":scope > span"), b = c.querySelectorAll(":scope > span");
-          a.forEach((sp, k) => { if (b[k]) drift = Math.max(drift, Math.abs(gx(sp) - gx(b[k]))); });
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const passes = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? f.querySelectorAll("feDisplacementMap").length : 0; };
+        const scaleOf = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? Math.max(...[...f.querySelectorAll("feDisplacementMap")].map(d => +d.getAttribute("scale"))) : -1; };
+        const gx = sp => { const g = document.createRange(); g.selectNodeContents(sp); const q = g.getBoundingClientRect(); return q.left + q.width / 2; }; // (the middle: the words under the glass grow toward it)
+        // the map is drawn at the screen's own pixels at least (Skia samples it nearest-neighbour: a CSS-pixel map stretched to the phone showed stair steps)
+        out.mapPx = lqBendMap(60, 30, 15).cv.width / 60; out.dpr = window.devicePixelRatio || 1;
+        for (const tier of [1, 2, 0]) {
+          theme = "glass"; applyTheme(); glassForced = tier; glassTierApply(); design = "clean"; setPicker(false); renderAll(); await wait(800);
+          goToSetting("morphe_mute_video_button"); await wait(1500);
+          let t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7'); t.scrollIntoView({ block: "center" }); await wait(700);
+          t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7');
+          const o = out[tier] = { restCopy: !!document.querySelector(".lenscopy"), restLensing: !!document.querySelector(".lensing") };
+          t.click(); let peak = 0, seen = 0, doubled = 0, drift = 0, glass = 0, np = 0;
+          for (let i = 0; i < 16; i++) {
+            await wait(30); if (document.querySelector(".lqbub")) glass++;
+            const c = document.querySelector(".lenscopy"); if (!c) continue; seen++;
+            peak = Math.max(peak, scaleOf(c)); np = Math.max(np, passes(c));
+            const tg = c.previousElementSibling; // the toggle itself: each word is hidden while the copy shows it, never both
+            const ws = [...tg.children].filter(e => e.tagName === "SPAN"), cw = [...c.children].filter(e => e.tagName === "SPAN");
+            if (!tg.classList.contains("lensing") || ws.some((e, k) => cw[k] && getComputedStyle(cw[k]).visibility !== "hidden" && e.textContent.trim() && getComputedStyle(e).webkitTextFillColor !== "rgba(0, 0, 0, 0)")) doubled++;
+            ws.forEach((sp, k) => { if (cw[k]) drift = Math.max(drift, Math.abs(gx(sp) - gx(cw[k]))); });
+          }
+          Object.assign(o, { seen, peak, doubled, drift, glass, np });
+          await wait(1500); o.afterCopy = !!document.querySelector(".lenscopy"); o.afterLensing = !!document.querySelector(".lensing"); o.afterGlass = !!document.querySelector(".lqbub");
         }
-        Object.assign(out, { seen, peak, doubled, drift });
-        await wait(1200); out.afterCopy = !!document.querySelector(".lenscopy"); out.afterLensing = !!document.querySelector(".lensing");
-        // a tab row scrolled to the side: the copy shows the same tabs in the same places
+        // a tab row scrolled to the side (Full glass): the copy shows the same tabs in the same places, and the tabs the
+        // glass never reaches keep their own words
+        glassForced = 2; glassTierApply(); await wait(300);
         const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth && !e.classList.contains("lenscopy"));
         if (row) {
           row.scrollIntoView({ block: "center" }); await wait(500); const ts = [...row.querySelectorAll(".tab7")], cur = ts.findIndex(e => e.getAttribute("aria-selected") === "true");
           const nx = (cur + 1) % ts.length, far = ts.map((e, i) => i).filter(i => i !== cur && i !== nx && Math.abs(i - cur) > 1 && Math.abs(i - nx) > 1).map(i => ts[i].dataset.tab || ts[i].textContent);
           ts[nx].click(); let tabOff = 0, tabSeen = 0, tabPeak = 0, farHit = 0;
-          for (let i = 0; i < 14; i++) { await wait(35); const c = document.querySelector(".tabs7.lenscopy"); if (!c) continue; tabSeen++; tabPeak = Math.max(tabPeak, scaleOf(c)); const o = c.previousElementSibling; o.querySelectorAll(":scope > .tab7").forEach(e => { const tx = e.querySelector(".tx") || e; if (far.includes(e.dataset.tab || e.textContent) && getComputedStyle(tx).webkitTextFillColor === "rgba(0, 0, 0, 0)") farHit++; }); /* its own words hidden: drawn by the copy, through the filter */ const A = o.querySelectorAll(".tab7"), B = c.querySelectorAll(".tab7"); A.forEach((e, k) => { if (B[k]) tabOff = Math.max(tabOff, Math.abs(e.getBoundingClientRect().left - B[k].getBoundingClientRect().left)); }); }
+          for (let i = 0; i < 14; i++) { await wait(35); const c = document.querySelector(".tabs7.lenscopy"); if (!c) continue; tabSeen++; tabPeak = Math.max(tabPeak, scaleOf(c)); const o = c.previousElementSibling; o.querySelectorAll(":scope > .tab7").forEach(e => { const tx = e.querySelector(".tx") || e; if (far.includes(e.dataset.tab || e.textContent) && getComputedStyle(tx).webkitTextFillColor === "rgba(0, 0, 0, 0)") farHit++; }); const A = o.querySelectorAll(".tab7"), B = c.querySelectorAll(".tab7"); const mx = e => { const q = e.getBoundingClientRect(); return q.left + q.width / 2; }; A.forEach((e, k) => { if (B[k]) tabOff = Math.max(tabOff, Math.abs(mx(e) - mx(B[k]))); }); }
           Object.assign(out, { tabSeen, tabOff, tabPeak, farHit, farN: far.length });
         }
-        // the wheel: crisp at rest, bent only while it turns
+        // the wheel keeps the motion lens: crisp at rest, bent only while it turns
+        glassForced = 1; glassTierApply(); await wait(300);
         const w = [...document.querySelectorAll("#list .wheel")].find(e => e.offsetWidth && !e.classList.contains("off"));
         if (w) {
           w.scrollIntoView({ block: "center" }); await wait(700); out.wRest = w.classList.contains("wbend") || getComputedStyle(w.querySelector(".wmag")).visibility !== "hidden"; // (the bent copy rests laid out but unseen, so its lens has its size: round 14)
@@ -3435,13 +3443,19 @@ const CHECKS = [
         }
         return out;
       });
-      ok(r.mapPx >= r.dpr - .01, `the lens map is drawn at ${r.mapPx} px per CSS px on a ${r.dpr}x screen`);
-      ok(!r.restCopy && !r.restLensing, "a lens copy is on screen at rest");
-      ok(r.seen >= 4 && r.peak > 1, `the toggle did not bend while its colour moved (${r.seen} samples, peak ${r.peak})`);
-      ok(r.doubled === 0, `the toggle's own words showed under the bent copy (${r.doubled} samples)`);
-      ok(r.drift < 1, `the copy's words sat ${r.drift.toFixed(1)} px off the toggle's words`);
-      ok(!r.afterCopy && !r.afterLensing, "the lens stayed after the toggle settled");
-      if (r.tabSeen !== undefined) { ok(r.tabSeen >= 3 && r.tabPeak > 1, `the tabs did not bend while the fill moved (${r.tabSeen} samples, peak ${r.tabPeak})`); ok(r.tabOff < 1, `the tab copy sat ${r.tabOff.toFixed(1)} px off the tabs`); ok(r.farN > 0, "setup: no tab away from the glide"); ok(!r.farHit, `tabs away from the glide went through the lens (${r.farHit} samples)`); }
+      ok(r.mapPx >= r.dpr - .01, `the bend map is drawn at ${r.mapPx} px per CSS px on a ${r.dpr}x screen`);
+      for (const [tier, want] of [[2, 3], [1, 1]]) {
+        const o = r[tier];
+        ok(!o.restCopy && !o.restLensing, `level ${tier}: a lens copy is on screen at rest`);
+        ok(o.seen >= 4 && o.peak > 1, `level ${tier}: the toggle's words did not bend under the glass (${o.seen} samples, peak ${o.peak})`);
+        ok(o.np === want, `level ${tier}: the words bend in ${o.np} passes (want ${want}: Full splits red, green and blue, Light bends once)`);
+        ok(o.doubled === 0, `level ${tier}: the toggle's own words showed under the bent copy (${o.doubled} samples)`);
+        ok(o.drift < 1, `level ${tier}: the copy's words sat ${o.drift.toFixed(1)} px off the toggle's words`);
+        ok(!o.afterCopy && !o.afterLensing && !o.afterGlass, `level ${tier}: the glass stayed after the toggle settled`);
+      }
+      ok(r[0].glass > 3 && r[0].seen === 0, `Flat glass: the glass should swell with no copy of the words (${r[0].glass} glass samples, ${r[0].seen} copies)`);
+      ok(!r[0].afterGlass, "Flat glass: the glass stayed after the toggle settled");
+      if (r.tabSeen !== undefined) { ok(r.tabSeen >= 3 && r.tabPeak > 1, `the tabs did not bend under the glass (${r.tabSeen} samples, peak ${r.tabPeak})`); ok(r.tabOff < 1, `the tab copy sat ${r.tabOff.toFixed(1)} px off the tabs`); ok(r.farN > 0, "setup: no tab away from the glass"); ok(!r.farHit, `tabs the glass never reached went through the copy (${r.farHit} samples)`); }
       if (r.wRest !== undefined) { ok(!r.wRest, "the wheel is bent at rest"); ok(r.wBent >= 4, `the wheel did not bend while turning (${r.wBent} frames)`); ok(!r.wAfter, "the wheel stayed bent after it stopped"); }
       await ctx.close();
     },
@@ -4675,18 +4689,16 @@ const CHECKS = [
       const r = await p.evaluate(async k => {
         const opts = [...document.querySelectorAll(`#list [data-row="${k}"] .opt`)], h = opts.map(o => o.getBoundingClientRect().height), lines = opts.map(o => { const t = o.querySelector(".ol, span") || o; return Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight || 16)); });
         const val = opts.find(o => o.getAttribute("aria-pressed") !== "true").dataset.val;
+        // the Glass design answers with the liquid glass: its last frame must be the pill's own shape
+        const land = new Promise(res => { const orig = liquidLand; window.liquidLand = s => { const b = s.bub.getBoundingClientRect(); orig(s); window.liquidLand = orig; res({ b: [b.top, b.left, b.width, b.height], p: s.p }); }; setTimeout(() => res(null), 4000); });
         opts.find(o => o.dataset.val === val).click();
-        await new Promise(r => requestAnimationFrame(r));
-        const to = document.querySelector(`#list [data-row="${k}"] .opt[data-val="${val}"]`), box = to.closest(".ctl"), g = box._glide, t = to.getBoundingClientRect(), b = box.getBoundingClientRect();
-        const clip = g && g.anims.find(a => a.effect.getKeyframes().some(f => f.clipPath && f.clipPath !== "none"));
-        const last = clip && clip.effect.getKeyframes().slice(-1)[0].clipPath;
-        return { h, lines, settle: !!(g && g.settle), last, pill: [t.top - b.top - box.clientTop, t.left - b.left - box.clientLeft, t.width, t.height] };
+        const l = await land;
+        const t = document.querySelector(`#list [data-row="${k}"] .opt[data-val="${val}"]`).getBoundingClientRect();
+        return { h, lines, l, pill: [t.top, t.left, t.width, t.height] };
       }, k);
       ok(Math.max(...r.h) - Math.min(...r.h) < 1, `the options are not one line each: heights ${JSON.stringify(r.h)}`);
-      const m = r.last && /inset\(([-\d.]+)px ([-\d.]+)px ([-\d.]+)px ([-\d.]+)px/.exec(r.last);
-      ok(m, `the moving colour is not held inside the pill it lands in: ${JSON.stringify(r)}`);
-      ok(Math.abs(+m[1] - r.pill[0]) < 1.5 && Math.abs(+m[4] - r.pill[1]) < 1.5, `the colour's last frame is not the pill's own shape: ${r.last} vs ${JSON.stringify(r.pill)}`);
-      ok(r.settle, `the landing copy (the pill's own look coming in under the colour) is missing: ${JSON.stringify(r)}`);
+      ok(r.l, `the moving glass never landed on the pill: ${JSON.stringify(r)}`);
+      ok(r.l.b.every((v, i) => Math.abs(v - r.pill[i]) < 1.5) && r.l.p === 0, `the glass's last frame is not the pill's own shape: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -5140,7 +5152,7 @@ const CHECKS = [
         await p.evaluate(async ([d, K]) => { theme = "glass"; applyTheme(); glassForced = 1; glassTierApply(); design = d; setPicker(false); renderAll(); goToSetting(K); await new Promise(r => setTimeout(r, 1400)); }, [d, K]);
         // Morphe's availability for the setting it unlocks, as the app keeps it; its answer to a change comes a moment later
         await p.evaluate(KID => { __liveAvail[KID] = true; window.__mv = 0; const t0 = performance.now(); const f = () => { if (performance.now() - t0 > 1500) return;
-          if (document.querySelector("#list .glayer, #list glide-layer") || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")) window.__mv++; requestAnimationFrame(f); }; requestAnimationFrame(f); }, KID);
+          if (document.querySelector("#list .glayer, #list glide-layer, #list .lqhold") || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")) window.__mv++; requestAnimationFrame(f); }; requestAnimationFrame(f); }, KID);
         const t = await p.$(`#list [data-row="${K}"] .lt7, #list [data-row="${K}"] .sw`); ok(!!t, `${d}: setup: no toggle on Custom playback speed menu`);
         await t.tap(); await sleep(90);
         await p.evaluate(KID => morpheAvailability({ [KID]: false }), KID); await sleep(1600);
@@ -5213,7 +5225,7 @@ const CHECKS = [
         }
         // the picked tab's shading moves with the glide: under way while the colour travels
         const t = await p.$('.tabs7 .tab7[aria-selected="false"]'); await t.tap(); await sleep(120);
-        const sh = await p.evaluate(() => { const n = document.querySelector('.tabs7 .tab7[aria-selected="true"]'); return { moving: n.getAnimations().some(a => a.playState === "running" && (a.transitionProperty === "box-shadow" || (a.effect?.getKeyframes() || []).some(k => "boxShadow" in k))), gliding: n.parentElement.classList.contains("gliding") }; });
+        const sh = await p.evaluate(() => { const n = document.querySelector('.tabs7 .tab7[aria-selected="true"]'); const bub = n.parentElement.querySelector(":scope > .lqbub > b"); return { moving: n.getAnimations().some(a => a.playState === "running" && (a.transitionProperty === "box-shadow" || (a.effect?.getKeyframes() || []).some(k => "boxShadow" in k))) || !!(bub && n.parentElement.classList.contains("lqhold") && getComputedStyle(bub).boxShadow !== "none"), gliding: n.parentElement.classList.contains("gliding") || n.parentElement.classList.contains("lqhold") }; });
         ok(sh.moving, `${tag}: the picked tab's shading does not fade in with the glide (${JSON.stringify(sh)})`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();
@@ -5604,13 +5616,292 @@ const CHECKS = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       await p.evaluate(async () => { setTheme("glass"); applyTheme(); ensureMod(); setPicker(false); quickSection("look"); await new Promise(r => setTimeout(r, 1500)); });
-      const xy = await p.evaluate(() => { lensMapCache.clear(); const r = document.querySelector('#tabs [data-tab="misc"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      const xy = await p.evaluate(() => { liquidMaps.clear(); const r = document.querySelector('#tabs [data-tab="misc"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
       // every frame: are words under the glass handed to the copy while a lens picture is still being decoded?
-      await p.evaluate(() => { window.__lw = { frames: 0, early: 0, swapped: 0 }; const f = () => { const w = window.__lw; w.frames++; const sw = !!document.querySelector(".lensing > .lensin"); if (sw) { w.swapped++; if ([...lensMapCache.values()].some(m => m.ready === false || m.ready === undefined)) w.early++; } if (w.frames < 60) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.evaluate(() => { window.__lw = { frames: 0, early: 0, swapped: 0 }; const f = () => { const w = window.__lw; w.frames++; const sw = !!document.querySelector(".lensing > .lensin"); if (sw) { w.swapped++; const s = [...liquidSessions][0]; if (s && s.maps && !s.maps.ready) w.early++; } if (w.frames < 60) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       await p.touchscreen.tap(xy[0], xy[1]); await sleep(1300);
       const r = await p.evaluate(() => window.__lw);
       ok(r.swapped > 0, `setup: the glass lens never took over the tab words: ${JSON.stringify(r)}`);
       ok(r.early === 0, `the tab words were handed to the glass copy before its lens picture was ready (they vanish for a frame on a phone): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-lands-on-the-part",
+    report: "Dec 2 (Max, HushFeed glass demo rounds 3-5): the last frames of the glass conflicted with the static part under it (text shifts, a lighter colour, borders popping), and the glass ended a lighter shade than the part",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); document.getElementById("devTourBtn")?.remove(); await new Promise(r => setTimeout(r, 1500)); });
+      // (the development tour button floats over the list's bottom corner: a glass under it gives way, by design)
+      // the glass's last frame against the part it hands over to: same place and size, same fill, same rim, words in place
+      await p.evaluate(() => { window.__land = []; const orig = liquidLand; window.liquidLand = s => {
+        const b = s.bub.getBoundingClientRect(), f = s.kind.pseudo ? null : s.fillEl.getBoundingClientRect(), look = s.bub.firstChild.style;
+        orig(s); // the part is back now
+        const real = s.kind.pseudo ? getComputedStyle(s.box, s.kind.pseudo) : getComputedStyle(s.fillEl);
+        window.__land.push({ kind: s.kind.name, dx: f ? Math.max(Math.abs(b.left - f.left), Math.abs(b.top - f.top), Math.abs(b.width - f.width), Math.abs(b.height - f.height)) : 0, bg: [look.backgroundColor, real.backgroundColor], p: s.p });
+      }; });
+      const tap = async sel => { let xy = null; for (let i = 0; i < 4 && !xy; i++) { if (i) await sleep(400); xy = await p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return e.contains(document.elementFromPoint(x, y)) ? [x, y] : null; }, sel) || await p.evaluate(async sel => { const e = document.querySelector(sel); if (!e) return null; e.scrollIntoView({ block: "end" }); $("scroller").scrollTop += 60; await new Promise(r => setTimeout(r, 500)); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return e.contains(document.elementFromPoint(x, y)) ? [x, y] : null; }, sel); } if (!xy) return false; await p.touchscreen.tap(xy[0], xy[1]); await sleep(1600); return true; }; // (only where it is in view, not under the preview)
+      await tap('#tabs .tab7:not([aria-selected="true"])');
+      await p.evaluate(async () => { goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); const t = document.querySelector('[data-row="morphe_hide_share_button"] .lt7'); if (t) t.id = "zT"; });
+      await tap("#zT > span");
+      await p.evaluate(async () => { goToSetting("morphe_shorts_player_type"); await new Promise(r => setTimeout(r, 1500)); const g = [...document.querySelectorAll("#list .ctl.optgrid")].find(e => e.offsetWidth); const o = g && g.querySelector('.opt:not([aria-pressed="true"])'); if (o) o.id = "zP"; });
+      await tap("#zP"); await tap('.appbar .seg button[aria-pressed="false"]');
+      const r = await p.evaluate(async () => { for (let i = 0; i < 40 && liquidSessions.size; i++) await new Promise(r => setTimeout(r, 100)); return window.__land; });
+      const kinds = new Set(r.map(x => x.kind));
+      for (const k of ["tabs", "switch", "pills", "seg"]) ok(kinds.has(k), `setup: no glass landed on the ${k} (${JSON.stringify(r)})`);
+      const near = (a, b) => { const x = (a.match(/[\d.]+/g) || []).map(Number), y = (b.match(/[\d.]+/g) || []).map(Number); return x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) <= (i === 3 ? .02 : 6)); };
+      const bad = r.filter(x => x.dx > .6 || x.p !== 0 || !near(x.bg[0], x.bg[1]));
+      ok(!bad.length, `the glass did not end exactly as the part it hands over to: ${JSON.stringify(bad)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-answers-at-once-and-gives-way",
+    report: "Dec 2 (Max, liquid glass round 1): the glass was unreasonably slow; the live preview, stories and toggles only changed after the glass ended; the search icon's glass went on over the opening search bar; a toggle's glass went to its middle instead of its sides; the bent words looked a lower resolution",
+    async run() {
+      // the web preview at a desktop size: the phone is scaled to the window, and a mouse presses (its :active looks)
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 800 } });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const K = "morphe_hide_share_button";
+      await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`), sc = $("scroller"), st = $("stick").getBoundingClientRect(), sr = sc.getBoundingClientRect(), r = t.getBoundingClientRect(), k = sr.height / sc.clientHeight; sc.scrollTop += (r.top + r.height / 2 - (st.bottom + sr.bottom) / 2) / k; }, K); await sleep(700);
+      const xy = await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`), r = t.getBoundingClientRect(); return [r.x + r.width * (t.dataset.at === "r" ? .25 : .75), r.y + r.height / 2]; }, K);
+      await p.evaluate(() => { window.__lq = { land: null, t0: 0 }; const orig = liquidLand; window.liquidLand = s => { if (s.kind.name === "switch" && !__lq.land) { const b = s.bub.getBoundingClientRect(), f = s.box.querySelector(":scope > i").getBoundingClientRect(); __lq.land = { at: performance.now() - __lq.t0, d: Math.max(Math.abs(b.left - f.left), Math.abs(b.width - f.width)), min: s.minX, max: s.maxX, cw: s.box.clientWidth, ss: s.ss }; } orig(s); }; });
+      const before = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
+      const aim = await p.evaluate(([K, xy]) => { const h = document.elementFromPoint(xy[0], xy[1]); return h ? h.tagName + " " + h.className + " " + h.id + " " + (h.closest(".lt7") ? h.closest("[data-row]")?.dataset.row : "-") + " " + h.outerHTML.slice(0, 80) : null; }, [K, xy]);
+      ok(aim && aim.includes(` ${K} `), `setup: the press would miss the toggle: ${aim}`);
+      await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await p.evaluate(() => { __lq.t0 = performance.now(); }); await sleep(80); await p.mouse.up();
+      const atLift = await p.evaluate(K => ({ val: document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, glass: liquidSessions.size }), K);
+      await sleep(1200);
+      const r = await p.evaluate(() => __lq.land), end = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
+      ok(end !== before, `the toggle went back once the press's own click came: ${JSON.stringify({ before, atLift, end })}`);
+      ok(atLift.glass === 1, `setup: no glass on the toggle: ${JSON.stringify(atLift)}`);
+      ok(atLift.val !== before, `the toggle changed only after its glass ended, not as the finger lifted (${JSON.stringify({ before, atLift })})`);
+      ok(r && r.at < 900, `the glass took too long to land: ${JSON.stringify(r)}`);
+      ok(r && r.d < .8, `the glass did not land on the toggle's thumb: ${JSON.stringify(r)}`);
+      ok(r && r.min < r.cw * .3 && r.max > r.cw * .7, `the toggle's glass does not reach its sides: ${JSON.stringify(r)}`);
+      ok(r && r.ss >= 1.5, `the bent words are not drawn above the screen's resolution on a 1x screen: ${JSON.stringify(r)}`);
+      // the search icon: its glass gives way to the search bar opening over it
+      await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900); // (the top bar hid while the list scrolled)
+      const sb = await p.evaluate(() => { const r = $("btnSearch").getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return $("btnSearch").contains(document.elementFromPoint(x, y)) ? [x, y] : null; });
+      ok(sb, "setup: the search button is not in view");
+      await p.mouse.move(sb[0], sb[1]); await p.mouse.down(); await sleep(60); await p.mouse.up(); await sleep(150);
+      const g = await p.evaluate(() => ({ searching: $("app").classList.contains("searching"), glass: document.querySelectorAll(".appbar .lqbub, .appbar .lqcopy, .appbar .lenscopy").length }));
+      ok(g.searching, `setup: the search bar did not open: ${JSON.stringify(g)}`);
+      ok(g.glass === 0, `the search icon's glass goes on over the open search bar: ${JSON.stringify(g)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "spam-tapping-niconico-comments-stays-responsive",
+    report: "Dec 2 (Max, liquid glass round 2): \"'Niconico comments' I was randomly spam testing this toggle in web/app view. it locks up the UI and has frequent freezes as the animation activates continuously\", then \"likely a general global problem, not specific to it\". Each tap unlocks or locks its dozen sub-settings, and the glass doors of every unlock were measured right after the last one was written: the page was laid out about 25 more times per tap",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const K = "morphe_niconico_comments";
+      await p.evaluate(async K => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1800)); }, K);
+      const xy = await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`); if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, K);
+      ok(xy, "setup: no Niconico comments toggle");
+      const cdp = await ctx.newCDPSession(p); await cdp.send("Performance.enable");
+      const met = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
+      const before = await p.evaluate(K => state[K], K), m0 = await met(), N = 12;
+      for (let i = 0; i < N; i++) { await p.touchscreen.tap(xy[0], xy[1]); await sleep(110); }
+      await sleep(2000);
+      const m1 = await met(), after = await p.evaluate(K => state[K], K), perTap = (m1.LayoutCount - m0.LayoutCount) / N;
+      ok(after === before, `setup: ${N} taps did not bring the toggle back (taps lost): ${JSON.stringify({ before, after })}`);
+      // (before the fix about 62 to 69 layouts per tap, after it about 40; counted, not timed, so a slow machine passes too)
+      ok(perTap < 52, `each tap lays the page out too often (${perTap.toFixed(1)} times): the sub-settings' unlock doors are measured one by one again`);
+      // (Max: "likely a general global problem": a :has() rule on the page's root, body:has(#app.vediting), made every
+      // change anywhere in the page restyle the whole page, about 40 % of each tap on any toggle)
+      const rootHas = await p.evaluate(() => { const out = [], walk = rules => { for (const r of rules) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && r.selectorText.split(",").some(x => /^\s*(html|body|:root)[^\s>+~]*:has\(/.test(x))) out.push(r.selectorText); } };
+        for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) { /* (another origin) */ } } return out; });
+      ok(!rootHas.length, `a :has() rule on the page's root restyles the whole page on every change: ${rootHas.join(" | ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-press-sets-off-from-where-it-was",
+    report: "Dec 2 (Max, liquid glass round 2): \"it feels like it starts on the press instead of start to whatever position it was and then migrating. which makes it look hitchy and stuttery\". The glass slid at its fastest in its first frame (an exponential ease), and a long frame (the editor drawing the pick) made it jump ahead",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1800)); });
+      const xy = await p.evaluate(() => { const t = [...document.querySelectorAll("#tabs .tab7")][2]; if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      ok(xy, "setup: no third tab");
+      await p.evaluate(() => { window.__tr = []; const f = () => { const s = [...liquidSessions][0]; if (s) __tr.push([s.cx, s.tx]); if (__tr.length < 90) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await sleep(50); await p.touchscreen.tap(xy[0], xy[1]); await sleep(1500);
+      const tr = await p.evaluate(() => __tr);
+      ok(tr.length > 10, `setup: no glass on the tab row: ${tr.length} frames`);
+      const x0 = tr[0][0], to = tr[tr.length - 1][1], dist = Math.abs(to - x0), steps = tr.slice(1).map((q, i) => Math.abs(q[0] - tr[i][0]) / dist);
+      ok(dist > 100, `setup: the glass did not travel along the row: ${JSON.stringify({ x0, to })}`);
+      const first = steps.find(v => v > .002) || 0, max = Math.max(...steps);
+      // (before the fix the first frame went about 70 % of the way; a spring from rest goes about 11 to 25 %, the most
+      // in one frame about 30 % at the longest frame it counts, 25 ms)
+      ok(first < .4, `the glass sets off at full speed from the press (${Math.round(first * 100)} % of the way in its first frame), not from where it was`);
+      ok(max < .4, `the glass jumps ahead in one frame (${Math.round(max * 100)} % of the way)`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-round-2-tabs-dropdowns-reset-and-split",
+    report: "Dec 2 (Max, liquid glass round 2): the moving tab pill must be more transparent and less white; the dropdown pills must get the glass too; the Reset button on the top bar animated too quickly on press (its glass was cut off as its popup opened over it); the colour split must be 10 % weaker",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const cdp = await ctx.newCDPSession(p);
+      const at = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+      const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; if (!s) return null; const bb = s.bub.getBoundingClientRect(), xb = s.box.getBoundingClientRect(), d = s.filter ? s.filter.d.map(e => +e.getAttribute("scale")) : [];
+        return { kind: s.kind.name, p: s.p, fill: +getComputedStyle(s.bub.firstChild).opacity, grow: bb.width - xb.width, hgrow: bb.height - xb.height, d }; });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1800)); });
+      // the tab pill, held
+      const t = await at("#tabs .tab7[aria-selected=true]"); ok(t, "setup: no picked tab");
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: t[0], y: t[1] }] }); await sleep(320);
+      const tab = await glass();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1200);
+      ok(tab && tab.kind === "tabs" && tab.p > .9, `setup: no pressed glass on the tabs: ${JSON.stringify(tab)}`);
+      ok(tab.fill <= .3, `the moving tab pill is still mostly white (${tab.fill.toFixed(2)} of its fill)`);
+      ok(tab.d.length === 3 && (tab.d[2] - tab.d[1]) / tab.d[1] < .38, `the colour split is not 10 % weaker: ${JSON.stringify(tab.d)}`);
+      // a dropdown pill, held: the glass, swelling a little (it spans the row)
+      await p.evaluate(async () => { goToSetting("morphe_post_translate_language"); await new Promise(r => setTimeout(r, 1500)); });
+      const d = await at('#list .selbtn[data-selbtn="morphe_post_translate_language"]'); ok(d, "setup: no dropdown pill");
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: d[0], y: d[1] }] }); await sleep(260);
+      const sel = await glass();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(700);
+      ok(sel && sel.kind === "button" && sel.p > .9, `the dropdown pill has no glass on press: ${JSON.stringify(sel)}`);
+      ok(sel.grow <= 10, `the dropdown pill's glass swells out of the row: ${JSON.stringify(sel)}`);
+      // (Max, round 3, picked "Whole pill, gentle swell": as many px in height as in width, a few)
+      // (Max, round 4: 7.5 px instead of 5)
+      ok(sel.hgrow >= 6.5 && sel.hgrow <= 8.5 && Math.abs(sel.hgrow - sel.grow) < 1.5, `the dropdown pill's glass does not swell evenly by 7.5 px: ${JSON.stringify(sel)}`);
+      ok(await p.evaluate(() => $("dlg").classList.contains("open")), "the dropdown did not open its list after the glass");
+      await p.evaluate(async () => { closeDialog(); $("scroller").scrollTop = 0; await new Promise(r => setTimeout(r, 900)); });
+      // Reset: its glass plays whole, under the popup that opens from it
+      await p.evaluate(async () => { toggle("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 600)); $("scroller").scrollTop = 0; await new Promise(r => setTimeout(r, 900)); });
+      const r = await at("#btnReset"); ok(r && !(await p.evaluate(() => $("btnReset").disabled)), "setup: Reset is not there or has nothing to reset");
+      await p.touchscreen.tap(r[0], r[1]); await sleep(250);
+      const rs = await p.evaluate(() => ({ glass: [...liquidSessions].some(s => s.box.id === "btnReset"), dlg: $("dlg").classList.contains("open") }));
+      ok(rs.dlg, `setup: Reset did not open its popup: ${JSON.stringify(rs)}`);
+      ok(rs.glass, "the Reset button's glass was cut off as its popup opened (its press looked too quick)");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-tab-hold-slides-the-glass-and-scrolls-at-the-ends",
+    report: "Dec 2 (Max, liquid glass round 3): stress testing the tabs left a ghost outline on the old tab, and pressing and holding toward the row's ends should scroll the row (PC and finger) but bugged out, the words shifting and disappearing. A hold also picked the tab up to move it (its outline), and the tabs moved under the glass",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("comments"); await new Promise(r => setTimeout(r, 1500)); });
+      const st = () => p.evaluate(() => ({ sl: Math.round($("tabs").scrollLeft), sel: document.querySelector("#tabs [aria-selected=true]")?.dataset.tab, order: [...document.querySelectorAll("#tabs .tab7")].map(t => t.dataset.tab).join(","), lift: document.querySelectorAll("#tabs .lift").length, stuck: [...document.querySelectorAll("#tabs .tab7")].filter(t => /transition/.test(t.getAttribute("style") || "")).length }));
+      const a = await p.evaluate(() => { const t = document.querySelector("#tabs [aria-selected=true]"), r = t.getBoundingClientRect(), br = $("tabs").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, br.left]; });
+      const s0 = await st();
+      ok(s0.sl > 40, `setup: the tab row is not scrolled to its picked tab: ${JSON.stringify(s0)}`);
+      const cdp = await ctx.newCDPSession(p);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: a[0], y: a[1] }] }); await sleep(600);
+      const held = await st();
+      for (let i = 1; i <= 10; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: a[0] + (a[2] + 6 - a[0]) * i / 10, y: a[1] }] }); await sleep(30); }
+      await sleep(1200); const edge = await st();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1300); const after = await st();
+      ok(!held.lift && !edge.lift && !after.lift, `a hold picked the tab up to move it (its outline) while the glass held it: ${JSON.stringify({ held, edge, after })}`);
+      ok(edge.order === s0.order && after.order === s0.order, `the tabs moved under the held glass: ${JSON.stringify({ s0, edge })}`);
+      ok(edge.sl < 5, `holding at the row's start did not scroll the row there: ${JSON.stringify({ s0, edge })}`);
+      ok(after.sel === s0.order.split(",")[0], `letting go at the row's start did not pick its first tab: ${JSON.stringify(after)}`);
+      // quick taps here and there: no tab keeps the landing's "no transition" for good
+      const tabs = await p.evaluate(() => [...document.querySelectorAll("#tabs .tab7")].map(t => { const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }).filter(q => q[0] > 0 && q[0] < innerWidth));
+      for (let i = 0; i < 10; i++) { const t = tabs[i % tabs.length]; await p.touchscreen.tap(t[0], t[1]); await sleep(60 + (i % 3) * 90); }
+      await sleep(1500); const end = await st();
+      ok(!end.stuck, `a tab kept "transition: none" after its glass landed: ${JSON.stringify(end)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-unlock-doors-split-colours-and-wait-unfiltered",
+    report: "Dec 2 (Max, liquid glass round 3): the unlock animation's doors had no colour split like the liquid glass, only frosted; it must stay cheap with many settings unlocking at once",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const K = "morphe_niconico_comments";
+      await p.evaluate(async K => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1500));
+        window.__u = { n: 0, split: 0, rim: 0, idle: 0, peak: 0 };
+        const f = () => { for (const L of ulkLens) { __u.n = Math.max(__u.n, ulkLens.size); const ds = document.querySelectorAll(`#${L.inst.id} feDisplacementMap`).length; if (ds === 3) __u.split++; const bend = +(L.ab || 0); __u.peak = Math.max(__u.peak, bend); if (L.rim && L.rim.style.boxShadow.includes("255, 40, 40")) __u.rim++; if (!L.c.style.filter && bend === 0) __u.idle++; } if (performance.now() - __u.t0 < 2500) requestAnimationFrame(f); };
+        __u.t0 = performance.now(); requestAnimationFrame(f); toggle(K); }, K);
+      await sleep(2700);
+      const u = await p.evaluate(() => __u);
+      ok(u.n > 0, `setup: no unlock doors were drawn: ${JSON.stringify(u)}`);
+      ok(u.split > 0, `the doors bend the control in one pass: no red and blue split: ${JSON.stringify(u)}`);
+      ok(u.rim > 0, `the doors' rim does not split red and blue: ${JSON.stringify(u)}`);
+      ok(u.idle > 0, `the doors waiting to part are filtered already (each costs a filter for nothing): ${JSON.stringify(u)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-sub-settings-pill-presses-and-wheel-splits-colours",
+    report: "Dec 2 (Max, liquid glass rounds 4 and 5): the small numbered sub-settings pill (with a lock when the setting is off) did not press like the other buttons; the value wheel should get the same colour split as the liquid glass while its values turn, and warp its numbers more",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const cdp = await ctx.newCDPSession(p);
+      const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; return s ? { kind: s.kind.name, kid: s.box.matches(".kidbtn"), lock: s.box.matches(".kidoff"), p: s.p } : null; });
+      const hold = async sel => {
+        const c = await p.evaluate(async sel => { const e = document.querySelector(sel); if (!e) return null; const sc = $("scroller"); sc.scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+        if (!c) return null;
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c[0], y: c[1] }] }); await sleep(260);
+        const g = (await glass()) || { none: true };
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1400);
+        return g;
+      };
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1500)); });
+      // the open pill (a setting that is on) and the lock pill (a setting that is off)
+      const open1 = await hold("#list .kidbtn[data-kidtoggle]");
+      ok(open1, "setup: no sub-settings pill of a setting that is on");
+      ok(open1 && open1.kid && open1.kind === "button" && open1.p > .9, `the sub-settings pill has no glass on press: ${JSON.stringify(open1)}`);
+      let lock = await hold("#list .kidbtn.kidoff[data-kidpeek]");
+      if (!lock) { await p.evaluate(async () => { quickSection("feed"); await new Promise(r => setTimeout(r, 1500)); }); lock = await hold("#list .kidbtn.kidoff[data-kidpeek]"); }
+      ok(lock, "setup: no locked sub-settings pill");
+      ok(lock && lock.kid && lock.lock && lock.p > .9, `the locked sub-settings pill has no glass on press: ${JSON.stringify(lock)}`);
+      const left = await p.evaluate(() => document.querySelectorAll("#list .kidbtn .lqbub, #list .kidbtn.lqhold").length);
+      ok(!left, `a sub-settings pill kept its glass after the press (${left})`);
+      // the wheel: three passes and a split rim while turning, none at rest
+      const w = await p.evaluate(async () => { setPicker(false); quickSection("nav"); setPref("morphe_navigation_bar_glass", true); renderAll(); await new Promise(r => setTimeout(r, 900));
+        const el = document.querySelector('#list .wheel[data-wheel="morphe_navigation_bar_glass_height"]'); if (!el) return null;
+        el.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 700));
+        const band = el.querySelector(".wlens"), out = { passes: 0, rim: 0, bent: 0 };
+        let pos = +el.dataset.pos || 0;
+        for (let i = 0; i < 14; i++) { pos += .25; wheelPaint(el, pos); await new Promise(r => requestAnimationFrame(r)); await new Promise(r => setTimeout(r, 16));
+          if (el.classList.contains("wbend")) out.bent++; const L = el._lens; if (L && L.inst) out.passes = Math.max(out.passes, document.querySelectorAll(`#${L.inst.id} feDisplacementMap`).length); if (band.style.boxShadow.includes("255, 40, 40")) out.rim++; if (L && L.inst) { out.S = L.inst.S; const d = [...document.querySelectorAll(`#${L.inst.id} feDisplacementMap`)].map(e => +e.getAttribute("scale")); if (d.length === 3 && d[1] > 0) out.split = Math.max(out.split || 0, (d[2] - d[1]) / d[1]); } }
+        await new Promise(r => setTimeout(r, 1000)); out.restRim = band.style.boxShadow; out.restBend = el.classList.contains("wbend");
+        return out; });
+      ok(w, "setup: no wheel for Glass navigation bar size");
+      ok(w && w.bent >= 4, `setup: the wheel did not bend while turning: ${JSON.stringify(w)}`);
+      ok(w && w.passes === 3, `the turning wheel bends in one pass: no red and blue split: ${JSON.stringify(w)}`);
+      ok(w && w.rim > 0, `the turning wheel's band does not split red and blue at its edge: ${JSON.stringify(w)}`);
+      // (Max, round 5: more warping, the numbers pulled well into the pill's edges: map strength 2 * (8.5 + 1); then softer colours: the split at 24.5%)
+      ok(w && w.S >= 18.5, `the wheel's numbers warp as little as before: ${JSON.stringify(w)}`);
+      ok(w && w.split > 0 && w.split <= .27, `the wheel's colour split is as strong as before: ${JSON.stringify(w)}`);
+      ok(w && !w.restRim && !w.restBend, `the wheel kept its colour split at rest: ${JSON.stringify(w)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-wheel-bend-fades-into-the-resting-number",
+    report: "Dec 2 (Max, liquid glass round 5): the wheel's bend ended abruptly, snapping onto the static number at the end of a turn",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("nav"); setPref("morphe_navigation_bar_glass", true); renderAll(); await new Promise(r => setTimeout(r, 1200));
+        const K = "morphe_navigation_bar_glass_height", el0 = document.querySelector(`#list .wheel[data-wheel="${K}"]`); if (!el0) return null;
+        el0.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 700));
+        const ks = [], t0 = performance.now(); let ended = false;
+        wheelGlide(el0, (+el0.dataset.pos || 0) + 4, () => { ended = true; });
+        while (performance.now() - t0 < 2500) { await new Promise(r => requestAnimationFrame(r)); const el = document.querySelector(`#list .wheel[data-wheel="${K}"]`); 
+          const L = el0._lens, cur = el || el0; ks.push([ended, L && L.inst && cur.classList.contains("wbend") ? L.k : 0]); }
+        const after = ks.filter(x => x[0]).map(x => x[1]); let drop = 0; for (let i = 1; i < after.length; i++) drop = Math.max(drop, after[i - 1] - after[i]);
+        const peak = Math.max(...ks.map(x => x[1])), fadeFrames = after.filter(k => k > 0).length;
+        return { peak, drop, fadeFrames, last: after[after.length - 1] }; });
+      ok(r, "setup: no wheel for Glass navigation bar size");
+      ok(r.peak > .3, `setup: the wheel did not bend while turning: ${JSON.stringify(r)}`);
+      ok(r.drop < .08 && r.fadeFrames >= 10, `the bend snaps off at the end of the turn instead of fading into the resting number: ${JSON.stringify(r)}`);
+      ok(r.last === 0, `the wheel stayed bent at rest: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

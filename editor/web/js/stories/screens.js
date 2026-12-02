@@ -4,7 +4,7 @@ import "./feed.js"; // runs first: the files keep their old order (tools/esm/con
 import { expose } from "../env.js";
 import { I, ART, AV, state, slid, V } from "../core.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
-import { SCN_HOLD, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, fingerTo,
+import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, fingerTo,
   tapF } from "./kit.js";
 import { ytVersion, VE, entriesFor } from "./version.js";
 import { flash7 } from "./fullscreen.js";
@@ -657,6 +657,7 @@ scen("ambient", "disable_fullscreen_ambient_mode", (box, on) => {
 // readout in the standard pill size (volume up / volume at zero) and its caption line drawn large or not at
 // all; the second one lights up after the first, and both stay, so every option ends on its own picture.
 SCN_HOLD.morphe_auto_captions_style = 2560; // 20% faster (Max, round 139)
+SCN_KNOWS.morphe_auto_captions_style = new Set(["DEFAULT"]); // drawn below: YouTube decides at both moments
 scen("captions", "auto_captions_style", (box, v) => {
   situation("A video starts with sound, and with the phone's volume at zero");
   const show = muted => v === "BOTH_ENABLED" || (muted ? v === "WITHOUT_VOLUME_ONLY" : v === "WITH_VOLUME_ONLY");

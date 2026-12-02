@@ -5470,7 +5470,7 @@ const CHECKS = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const k = "morphe_auto_captions_style";
-      await p.evaluate(async k => { ensureMod(); setPref(k, "BOTH_ENABLED"); commit(); setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 1200));
+      await p.evaluate(async k => { SCN_KNOWS[k]?.delete("DEFAULT"); ensureMod(); setPref(k, "BOTH_ENABLED"); commit(); setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 1200));
         document.querySelector(`#list .opt[data-set="${k}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400)); }, k);
       const tap = async v => { const xy = await p.evaluate(([k, v]) => { const b = document.querySelector(`#list .opt[data-set="${k}"][data-val="${v}"]`).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, [k, v]); await p.touchscreen.tap(xy[0], xy[1]); };
       const shown = () => p.evaluate(() => { const t = document.querySelector(".pvtoast"); return !!t && t.classList.contains("show"); });
@@ -5478,7 +5478,12 @@ const CHECKS = [
       await tap("BOTH_DISABLED"); await sleep(150); const afterOther = await shown();
       await tap("DEFAULT"); await sleep(400); const again = await shown();
       await tap("WITH_VOLUME_ONLY"); await sleep(150); const afterThird = await shown();
-      ok(onDefault && again, `picking the new Default did not say "Preview unsupported yet": ${onDefault} ${again}`);
+      // Dec 2 (Max, round 13): "if it's centered aka known, why does it show the unsupported then...support it": its
+      // story draws Default, so it says nothing (above, the story was told it does not know it, as before)
+      await p.evaluate(k => SCN_KNOWS[k].add("DEFAULT"), k);
+      await tap("DEFAULT"); await sleep(400); const known = await shown();
+      ok(onDefault && again, `picking a new choice no story draws did not say "Preview unsupported yet": ${onDefault} ${again}`);
+      ok(!known, `Auto captions visibility's Default is drawn, yet says "Preview unsupported yet"`);
       ok(!afterOther && !afterThird, `the "Preview unsupported yet" toast stayed over the preview after picking a choice that has a picture: ${afterOther} ${afterThird}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
@@ -6204,6 +6209,29 @@ const CHECKS = [
       ok(r.rim >= .15, `glass cards' rim is too faint to tell them apart: ${r.rim}`);
       ok(r.sum >= .8, `glass descriptions are too faint: ${r.sum}`);
       ok(r.onA === null || r.onA >= .85, `a chosen glass thumb lets the glows through: ${r.onA}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-miniplayer-is-drawn-as-morphes-glass",
+    report: "Dec 2 (Max, round 13): \"Glass miniplayer\" but then enabling this doesn't do anything in the preview, regardless of what is enabled, read morphe code.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const look = async (navGlass, glass, type = "MINIMAL_BAR") => {
+          setPref("morphe_miniplayer_type", type); setPref("morphe_navigation_bar_glass", navGlass); setPref("morphe_miniplayer_glass", glass); renderAll();
+          setPicker(false); goToSetting("morphe_miniplayer_glass"); await new Promise(r => setTimeout(r, 600)); select("morphe_miniplayer_glass", "list"); await new Promise(r => setTimeout(r, 600));
+          const m = document.querySelector("#stage .mini"); if (!m) return null; const cs = getComputedStyle(m);
+          return { bg: cs.backgroundColor, fx: cs.backdropFilter || cs.webkitBackdropFilter || "none", rad: cs.borderTopLeftRadius };
+        };
+        return { off: await look(true, false), on: await look(true, true), noNav: await look(false, true), modern: await look(true, true, "MODERN_1") };
+      });
+      const alpha = c => { const m = (c || "").match(/[\d.]+/g) || []; return m.length > 3 ? Number(m[3]) : 1; };
+      ok(r.on && r.off && r.on.fx !== "none" && r.off.fx === "none", `Glass miniplayer does not turn the bar to glass: ${JSON.stringify(r)}`);
+      ok(r.on && alpha(r.on.bg) <= .5, `the glass bar is near opaque, so it looks like the plain bar (Morphe: the navigation bar's Glass opacity, 0.2 by default): ${r.on && r.on.bg}`);
+      ok(r.on && r.on.rad === "16px", `the glass bar's corners are not Morphe's 16 dp: ${r.on && r.on.rad}`);
+      ok(r.noNav && r.noNav.fx === "none", `Glass miniplayer draws glass without the glass navigation bar, which Morphe needs: ${JSON.stringify(r.noNav)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

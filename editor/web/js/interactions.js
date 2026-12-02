@@ -4,7 +4,7 @@ import "./list.js"; // runs first: the files keep their old order (tools/esm/con
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { esc, A, STALE_VALUES, isNewKey, isNewVal, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
-import { AWAY, SCN, moveEase } from "./stories/kit.js";
+import { AWAY, SCN, SCN_KNOWS, moveEase } from "./stories/kit.js";
 import { availOk } from "./stories/version.js";
 import { stopScenario } from "./stories/section-order.js";
 import { PARENT_OF } from "./stories/members.js";
@@ -27,7 +27,7 @@ const UNSUPPORTED_TEXT = "Preview unsupported yet";
 // no preview for it yet: a row the catalogue does not know (the app's own), a list value no story knows, or a
 // setting or value Morphe added since the previews were reviewed (isNewKey, core.js)
 // (a new setting that has been given its own animation or demo is drawn: no toast for it, Max, Dec 2)
-function unsupported(k, v = state[k]) { return !!PREF[k] && (!!PREF[k].live || !!(STALE_VALUES[k] && STALE_VALUES[k].has(String(v))) || (isNewKey(k) && !SCN[k] && !A[k]) || isNewVal(k, v)); }
+function unsupported(k, v = state[k]) { return !!PREF[k] && (!!PREF[k].live || !!(STALE_VALUES[k] && STALE_VALUES[k].has(String(v))) || (isNewKey(k) && !SCN[k] && !A[k]) || (isNewVal(k, v) && !SCN_KNOWS[k]?.has(String(v)))); }
 let toastTimer = null;
 function previewToast(msg = UNSUPPORTED_TEXT) {
   const box = document.querySelector(".stagebox"); if (!box || !box.offsetHeight) return snack(esc(msg));

@@ -4,7 +4,8 @@ import "./watch.js"; // runs first: the files keep their old order (tools/esm/co
 import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, C } from "../core.js";
 import { SCENES } from "../scenes/shared.js";
-import { navBarStatic } from "../scenes/miniplayer.js";
+import { glassPaint, glassAlpha } from "../scenes/nav.js";
+import { navBarStatic, navBarGlassStatic } from "../scenes/miniplayer.js";
 import { VE } from "./version.js";
 
 // ------------------------------------------------------------------ miniplayer, one design per type
@@ -13,14 +14,21 @@ const MINI_LOOKS = "miniplayer_disable_rounded_corners miniplayer_glass miniplay
 SCENES.miniplayer = () => {
   const type = V("morphe_miniplayer_type");
   const round = !VE("morphe_miniplayer_disable_rounded_corners");
-  const glass = !!VE("morphe_miniplayer_glass");
+  // Glass miniplayer (MinimalMiniplayerPatch GLASS): only the two minimal bars, and only with the glass navigation bar
+  // on (YouTubeGlassNavigationBar.isEnabled: glass on, a style other than Opaque, the bar not hidden). Max, Dec 2: it
+  // changed nothing, as its tint was near opaque over a dark part of the page
+  // (with the glass bars, the video behind them is a light one, so the glass shows: a glass over a dark picture looks
+  // like a plain dark bar)
+  const navGlass = !!V("morphe_navigation_bar_glass") && V("morphe_navigation_bar_style") !== "OPAQUE" && !V("morphe_hide_navigation_bar");
+  const glass = !!VE("morphe_miniplayer_glass") && navGlass && /^MINIMAL_BAR/.test(type);
   const docked = !!VE("morphe_miniplayer_docked");
   const op = slid("morphe_miniplayer_opacity", VE("morphe_miniplayer_opacity")) / 100;
   const w = Math.max(130, Math.min(260, Number(VE("morphe_miniplayer_width_dip")) || 192));
   const ttl = (extra = "") => C("miniplayer_hide_title", `<div style="min-width:0;${extra}"><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[0].t)}</div><div class="t2" style="font-size:11px">${VIDEOS[0].c}</div></div>`, { style: "flex:1;min-width:0" });
   const ic = (n, s = 20) => I(n, "ico", `style="width:${s}px;height:${s}px"`);
-  const surface = glass ? "background:rgba(40,40,40,.55);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.12)" : "background:#212121";
-  const radius = round || glass ? 14 : 0;
+  // the glass of the glass navigation bar (its Glass opacity too), with 16 dp corners (none docked)
+  const surface = glass ? glassPaint(glassAlpha()) + ";box-sizing:border-box" : "background:#212121";
+  const radius = glass ? 16 : round ? 14 : 0;
   const prog = `<div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.25)"><div style="width:30%;height:2px;background:#ff0033"></div></div>`;
   const pos = docked ? "right:0;bottom:52px" : "right:10px;bottom:62px";
   let mini = "";
@@ -31,14 +39,16 @@ SCENES.miniplayer = () => {
     // against both, square (Max, Dec 2: Docked miniplayer)
     const minimal = type !== "DEFAULT";
     const bar2 = type === "MINIMAL_BAR_2";
+    const side = glass ? 12 : 8; // the glass bar lines up with the glass navigation bar (YouTubeGlassNavigationBar.MARGIN_HORIZONTAL)
     mini = `<div class="mini" style="position:absolute;inset:0;${surface};border-radius:${docked ? 0 : radius}px;overflow:hidden;display:flex;align-items:center;gap:10px;padding-right:6px;opacity:${op};">
-      <div style="width:${minimal ? (bar2 ? 0 : 64) : 96}px;flex:none;display:${bar2 ? "none" : "block"}">${thumb(0, "border-radius:0")}</div>
+      ${glass && bar2 ? `<div style="position:absolute;inset:0;z-index:-1">${thumb(0, "border-radius:0;height:100%;aspect-ratio:auto")}</div>` : ""}
+      <div style="width:${minimal ? (bar2 ? 0 : 64) : 96}px;flex:none;display:${bar2 ? "none" : "block"};${glass && !docked ? "margin-left:6px;border-radius:10px;overflow:hidden" : ""}">${thumb(0, "border-radius:0")}</div>
       ${bar2 ? `<div style="width:8px"></div>` : ""}${ttl()}
       ${C("miniplayer_hide_overlay_buttons", `<div style="display:flex">${minimal ? "" : `<span style="margin:6px">${ic("prev")}</span>`}<span style="margin:6px">${ic("pause", 24)}</span>${minimal ? "" : `<span style="margin:6px">${ic("next")}</span>`}<span style="margin:6px">${ic("close")}</span></div>`)}
       ${prog}</div>`;
     // the miniplayer is the element of Miniplayer type and of every look setting (MINI_LOOKS): selecting
     // any of them rings and flashes it
-    mini = C("miniplayer_type", mini, { also: MINI_LOOKS, style: `position:absolute;left:${docked ? 0 : 8}px;right:${docked ? 0 : 8}px;bottom:${docked ? 52 : 60}px;height:${bar2 ? 44 : 54}px;z-index:1;border-radius:${docked ? 0 : radius}px` });
+    mini = C("miniplayer_type", mini, { also: MINI_LOOKS, style: `position:absolute;left:${docked ? 0 : side}px;right:${docked ? 0 : side}px;bottom:${(docked ? 52 : 60) + (navGlass ? 10 : 0)}px;height:${bar2 ? 44 : 54}px;z-index:1;border-radius:${docked ? 0 : radius}px` });
   } else {
     // Floating miniplayers (Modern 1 to 4). Each type draws its controls differently.
     const ov = {
@@ -64,9 +74,9 @@ SCENES.miniplayer = () => {
         ${C("disable_notification_media_seekbar", `<div style="height:3px;background:#555;border-radius:2px;margin-top:6px"><div style="width:30%;height:3px;background:#fff;border-radius:2px"></div></div>`)}</div>
       <div style="display:flex;align-items:center">${C("hide_notification_media_prev_next", I("prev", "ico", 'style="width:20px;height:20px;margin:4px"'))}${I("pause", "ico", 'style="margin:4px"')}${C("hide_notification_media_prev_next", I("next", "ico", 'style="width:20px;height:20px;margin:4px"'))}</div>
     </div>
-    <div style="padding:0 12px">${thumb(3)}<div style="display:flex;gap:10px;padding:10px 0">${av(3, 34)}<div><div class="t1">${esc(VIDEOS[3].t)}</div><div class="t2">${VIDEOS[3].c} · ${VIDEOS[3].v}</div></div></div></div>
+    <div style="padding:0 12px">${thumb(navGlass ? 6 : 3)}<div style="display:flex;gap:10px;padding:10px 0">${av(3, 34)}<div><div class="t1">${esc(VIDEOS[3].t)}</div><div class="t2">${VIDEOS[3].c} · ${VIDEOS[3].v}</div></div></div></div>
     ${resume}${mini}${notAvail}
-    <div style="position:absolute;left:0;right:0;bottom:0">${navBarStatic()}</div>
+    <div style="position:absolute;left:0;right:0;bottom:0">${navGlass ? navBarGlassStatic() : navBarStatic()}</div>
     <div class="finger" id="finger"></div>
   </div>`;
 };

@@ -3,7 +3,7 @@
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { $ } from "../dom.js";
 import { ART, def, PREF, slid, V } from "../core.js";
-import { navBar, setNavBar } from "../scenes/nav.js";
+import { navBar, setNavBar, glassPaint } from "../scenes/nav.js";
 import { SCN_HOLD, scen, device, devScale, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
 import { ico7, top7, row7, item7, nav7 } from "./kit-more.js";
@@ -48,7 +48,7 @@ import { ico7, top7, row7, item7, nav7 } from "./kit-more.js";
     // a faint shadow; the app's own blurred background shows through (translucent bar, Android 14+)
     const alpha = Math.min(1, .5 * num("opacity", 20) / 50);
     bar.classList.add("glassnav");
-    bar.setAttribute("style", `--gr:${r}px;--gbw:${bw}px;width:${shown * bw}px;height:${h}px;border-radius:${r}px;background:linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,0) 55%) rgba(49,49,49,${alpha.toFixed(3)});backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1.5px solid rgba(255,255,255,.12);border-top-color:rgba(255,255,255,.3);border-bottom-color:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 1px 0 0 rgba(255,255,255,.2),inset -1px 0 0 rgba(255,255,255,.2),0 2px 10px rgba(0,0,0,.1)`);
+    bar.setAttribute("style", `--gr:${r}px;--gbw:${bw}px;width:${shown * bw}px;height:${h}px;border-radius:${r}px;${glassPaint(alpha)}`);
     return bar.outerHTML;
   });
 }

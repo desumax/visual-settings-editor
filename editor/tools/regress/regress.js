@@ -6658,6 +6658,131 @@ const CHECKS = [
     },
   },
   {
+    name: "series-hide-side-cross-flashes",
+    report: "Dec 2 (Max, round 15): \"Series in navigation bar\" make the cross on the \"hide\" side flash. (Show Series in navigation bar, Off side: the red X blinks.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_series_tracker_show_navigation_button"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+        await new Promise(r => setTimeout(r, 1100 * scStretch));
+        const xs = [...document.querySelectorAll("#canvas .x7")];
+        const out = { xs: xs.length, blinks: xs.map(x => x.getAnimations().filter(a => (a.effect.getTiming().iterations || 1) >= 2 && a.effect.getKeyframes().some(f => +f.opacity < .5)).length) };
+        stopScenario(); return out;
+      });
+      ok(r.xs >= 1, `the Off side should mark the missing Series button with an X: ${JSON.stringify(r)}`);
+      ok(r.blinks.every(n => n > 0), `the X should blink a few times once it is in: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "any-external-display-on-shows-the-monitor-as-a-car-display",
+    report: "Dec 2 (Max, round 15): \"Use on any external display\" it shows a Tv...not a car and it's not made clear what the ON option does in the animation. (Morphe CAR_DISPLAY_ANY: every other display, a TV or monitor too, counts as a car display: a car badge on the On side only.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_change_form_factor_car_display_any"; if (PREF.morphe_change_form_factor_car_display) setPref("morphe_change_form_factor_car_display", true); renderAll();
+        setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+        await new Promise(r => setTimeout(r, 1400 * scStretch));
+        const sides = [...document.querySelectorAll("#canvas .dl7")].map(c => ({ label: c.querySelector("span").textContent.trim(), badge: [...c.querySelectorAll(".mcar7")].map(b => +getComputedStyle(b).opacity) }));
+        stopScenario(); return sides;
+      });
+      const off = r.find(s => /off/i.test(s.label)), on = r.find(s => /on/i.test(s.label) && s !== off);
+      ok(off && on, `both sides should be drawn: ${JSON.stringify(r)}`);
+      ok(!off.badge.length, `Off: the monitor is not a car display, no car badge: ${JSON.stringify(r)}`);
+      ok(on.badge.length === 1 && on.badge[0] > .9, `On: the monitor gets a car badge, Morphe counts it as a car display: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-name-home-screen-has-three-columns-and-custom-says-what-it-needs",
+    report: "Dec 2 (Max, round 15): \"App name\" reduce the homescreen to 3 columns instead of 4 to fit more text and better visibility. Custom: \"this must be made clear when pressing but patching was not done, otherwise it silently does nothing and users get confused.\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", e = entriesFor(k), custom = e[e.length - 1];
+        setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+        await new Promise(r => setTimeout(r, 900 * scStretch));
+        const grids = [...document.querySelectorAll("#canvas .anm7")].map(n => { const g = n.closest("[style*='grid-template-columns']"); return g ? getComputedStyle(g).gridTemplateColumns.split(" ").length : 0; });
+        const fs = [...document.querySelectorAll("#canvas .anm7")].map(n => parseFloat(getComputedStyle(n).fontSize));
+        stopScenario();
+        const sumOf = () => (document.querySelector(`[data-row="${k}"] .sum`) || {}).textContent || "";
+        setPref(k, defaults[k]); renderAll(); const plain = sumOf();
+        setPref(k, custom.value); renderAll(); const onCustom = sumOf();
+        setPref(k, defaults[k]); renderAll();
+        return { grids, fs, custom: custom.label, plain, onCustom };
+      });
+      ok(r.grids.length && r.grids.every(n => n === 3), `the home screen should have 3 columns: ${JSON.stringify(r.grids)}`);
+      ok(r.fs.every(f => f > 5.4), `the names under the icons should read larger than before (5.4 px): ${JSON.stringify(r.fs)}`);
+      ok(/^custom$/i.test(r.custom), `the last App name choice should be Custom: ${r.custom}`);
+      ok(/patch option/i.test(r.onCustom) && !/patch option/i.test(r.plain), `Custom without a name given while patching should say what it needs: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "hidden-parts-leave-soon-after-the-tap",
+    report: "Dec 2 (Max, round 15): \"Channel tab filter\" choosing to hide has a delay in terms of the UI icon disappearing. (Decision: the outline phase is shorter in every outline-then-remove story.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_hide_channel_tab_filter_strings"; setPref("morphe_hide_channel_tab", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300));
+        let gone = 0; const t0 = performance.now(); select(k, "list");
+        await new Promise(res => { const loop = () => { if (document.querySelector("#canvas .gone7")) { gone = performance.now() - t0; return res(); } if (performance.now() - t0 > 4000) return res(); requestAnimationFrame(loop); }; loop(); });
+        const st = scStretch; stopScenario(); setPref("morphe_hide_channel_tab", defaults.morphe_hide_channel_tab); return { gone, st };
+      });
+      ok(r.gone > 0, `the filtered tabs should be removed in the story: ${JSON.stringify(r)}`);
+      ok(r.gone < 470 * r.st, `the tabs should go about 0.3 s sooner (was about 900 ms at this stretch, outline 300 ms): gone at ${Math.round(r.gone)} ms, stretch ${r.st}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-light-cards-stand-out-from-the-list",
+    report: "Dec 2 (Max, round 15): in light mode I need better contrast specifically between setting pills, aka background of the settings list. only in the glass design",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { light: true });
+      const r = await p.evaluate(async () => {
+        theme = "glass"; applyTheme(); setYtTheme("light"); await new Promise(r => setTimeout(r, 300));
+        const cs = getComputedStyle($("phone")), card = cs.getPropertyValue("--g-card").trim(), bg = cs.getPropertyValue("--g-bg").trim();
+        const probe = document.createElement("i"); document.body.appendChild(probe); const rgb = c => { probe.style.color = ""; probe.style.color = c; return getComputedStyle(probe).color.match(/[\d.]+/g).map(Number); };
+        const b = rgb(bg), c = rgb(card); probe.remove(); const a = c[3] === undefined ? 1 : c[3];
+        const mix = c.slice(0, 3).map((v, i) => v * a + b[i] * (1 - a));
+        const lum = x => { const l = x.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; };
+        return { card, bg, ratio: (lum(mix) + .05) / (lum(b.slice(0, 3)) + .05), lite: $("phone").classList.contains("lite") };
+      });
+      ok(r.lite, "setup: the phone should be in light mode");
+      ok(r.ratio >= 1.3, `a card should stand out from the list ground in Glass light (contrast ${r.ratio.toFixed(2)}, was 1.00): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "docked-miniplayer-does-not-start-over-on-a-toggle",
+    report: "Dec 2 (Max, round 15): \"Docked miniplayer\" why does the animation restart/reset every toggle...there's no use for it.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_miniplayer_docked", wait = ms => new Promise(r => setTimeout(r, ms));
+        setPref("morphe_miniplayer_type", "MINIMAL_BAR"); renderAll(); setPicker(false); goToSetting(k); await wait(300);
+        const ok0 = parentsOk(k);
+        const pos = () => [...document.querySelectorAll("#canvas .mb7")].map(m => { const b = m.getBoundingClientRect(); return Math.round(b.width) + "/" + Math.round(b.bottom); }).join(" ");
+        select(k, "list"); await wait(120); const opened = pos(); await wait(1600 * scStretch); const settled = pos();
+        const seen = [];
+        for (const round of [0, 1]) { const b = V(k); setPref(k, !b); afterChange(k, b, true); for (const gap of [40, 260, 400]) { await wait(gap); seen.push(pos()); } } // 40, 300 and 700 ms after each toggle
+        await wait(6000); seen.push(pos());
+        stopScenario(); setPref(k, false); setPref("morphe_miniplayer_type", defaults.morphe_miniplayer_type); renderAll();
+        return { ok0, opened, settled, seen };
+      });
+      ok(r.ok0, "setup: Docked miniplayer should be available with the Minimal miniplayer");
+      ok(r.opened !== r.settled, `selecting the card should still show the glide once: ${JSON.stringify(r)}`);
+      ok(r.seen.every(s => s === r.settled), `a toggle (or the next round) should not put the bars back and glide again: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

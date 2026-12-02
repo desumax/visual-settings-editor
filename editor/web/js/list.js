@@ -2608,6 +2608,9 @@ function glassSwitchGlide(x, f, t) {
     { transform: `translateX(${from.toFixed(1)}px) scale(1)`, backgroundColor: bg, boxShadow: rim },
     { offset: .18, transform: `translateX(${(from * .8).toFixed(1)}px) scale(${SW_SWELL[0]}, ${SW_SWELL[1]})`, backgroundColor: lens, boxShadow: ring },
     { offset: .62, transform: `translateX(${(from * .06).toFixed(1)}px) scale(${SW_SWELL[0]}, ${SW_SWELL[1]})`, backgroundColor: lens, boxShadow: ring },
+    // at rest a moment before the end: the last sub-pixel of the shrink left one row of the lit track showing at the
+    // thumb's top edge until the very end, a 1 px flick once the track's green got deeper (Max, Dec 2: glass contrast)
+    { offset: .985, transform: "translateX(0px) scale(1)", backgroundColor: bg, boxShadow: rim },
     { transform: "translateX(0px) scale(1)", backgroundColor: bg, boxShadow: rim },
   ], { pseudoElement: "::after", duration: SW_GLIDE_MS, easing: "cubic-bezier(.3, .7, .25, 1)" });
   a.onfinish = a.oncancel = () => { if (x._swAnim === a) x._swAnim = null; };

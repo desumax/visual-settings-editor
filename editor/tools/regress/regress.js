@@ -5558,6 +5558,26 @@ const CHECKS = [
     },
   },
   {
+    name: "tab-tap-lays-out-the-row-a-few-times",
+    report: "Dec 2 (Max, round 10): regarding card opening, it's much better now but a) continue optimizing ... c) opening \"app\" when \"snackbar\" is selected specifically has still some kind of lag, especially when switching cards (emulator trace: about 100 forced style passes in the tab ink on every tab tap)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { setTheme("glass"); applyTheme(); ensureMod(); setPicker(false); quickSection("look"); await new Promise(r => setTimeout(r, 1500)); });
+      const cdp = await ctx.newCDPSession(p); await cdp.send("Performance.enable");
+      const m = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x => [x.name, x.value]));
+      const out = [];
+      for (const id of ["snackbar", "misc", "look"]) {
+        const xy = await p.evaluate(id => { const r = document.querySelector(`#tabs [data-tab="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
+        const a = await m(); await p.touchscreen.tap(xy[0], xy[1]); const b = await m();
+        out.push({ id, recalc: b.RecalcStyleCount - a.RecalcStyleCount, layout: b.LayoutCount - a.LayoutCount });
+        await sleep(900);
+      }
+      ok(out.every(x => x.recalc <= 50 && x.layout <= 25), `a tab tap made the browser work out the styles and layout over and over: ${JSON.stringify(out)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

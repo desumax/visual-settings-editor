@@ -281,6 +281,17 @@ function renderTabs() {
   box.dataset.key = key; box.dataset.sel = section;
   const cur = box.querySelector('[aria-selected="true"]');
   if (cur) box.scrollTo({ left: cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2, behavior: "smooth" });
+  lensWarm(box);
+}
+// Glass: each tab's lens picture is made while the screen is idle, so a tap only plays its glide (making one, a canvas
+// turned into a picture, took 10 to 30 ms of the tap on the phone: Max, Dec 2, "continue optimizing")
+function lensWarm(box) {
+  if (!motionLensOK() || !window.requestIdleCallback) return;
+  requestIdleCallback(() => {
+    if (!box.isConnected || !motionLensOK()) return;
+    const L = lensFor(box);
+    for (const b of box.querySelectorAll(":scope > .tab7")) { const r = gRect(b, box), rad = parseFloat(getComputedStyle(b).borderTopLeftRadius) || 0; if (r.w > 2) lensMap(r.w, r.h, Math.min(rad, r.w / 2, r.h / 2), L); }
+  }, { timeout: 2000 });
 }
 // The selected tab moves at the tap (the screen follows a moment later): its fill glides from the old
 // tab to the new one (glideRun), the labels stay above it (.ol)
@@ -2203,19 +2214,29 @@ function inkPrep(box, frames, f) {
   // in narrow strips (INK_STRIP px), each cut out of a whole copy and faded by its own share: the fill's edge
   // crosses a label strip by strip, so the letters under it are dark and the ones beside it light (one copy
   // per label faded by the share of the whole label left a quarter of a label light under the fill's edge)
-  const items = [];
+  // all the places are read first and every copy is written after (reads between writes made the browser lay the
+  // row out again for each strip: about 100 style and layout passes on every tab tap on the phone, Max, Dec 2: "card
+  // opening ... continue optimizing"), and only the labels the fill passes over get strips (the others stay light)
+  const B = box.getBoundingClientRect(), at = el => { const r = el.getBoundingClientRect(); return { x: r.left - B.left - box.clientLeft + box.scrollLeft, w: r.width }; };
+  const plan = [];
   for (const b of tabs) {
     const tx = b.querySelector(".ol > .tx"); if (!tx) continue;
-    const r = gRect(tx, box), W = tx.offsetWidth, n = Math.max(1, Math.ceil(W / INK_STRIP));
-    tx.style.transition = "none"; tx.style.color = off;
-    for (let i = 0; i < n; i++) {
+    const r = at(tx), W = tx.offsetWidth, n = Math.max(1, Math.ceil(W / INK_STRIP)), strips = [];
+    if (frames.some(fr => cover(fr, r) > 0)) for (let i = 0; i < n; i++) {
       const a = W * i / n, z = W * (i + 1) / n, rs = { x: r.x + a * (r.w / (W || 1)), w: (z - a) * (r.w / (W || 1)) };
-      const kf = frames.map((fr, j) => ({ opacity: +cover(fr, rs).toFixed(3), offset: j / last }));
+      strips.push({ a, z, kf: frames.map((fr, j) => ({ opacity: +cover(fr, rs).toFixed(3), offset: j / last })) });
+    }
+    plan.push({ tx, W, left: tx.offsetLeft, top: tx.offsetTop, strips });
+  }
+  const items = [];
+  for (const { tx, W, left, top, strips } of plan) {
+    tx.style.transition = "none"; tx.style.color = off;
+    for (const { a, z, kf } of strips) {
       const c = tx.cloneNode(true); c.classList.add("inkc"); c.removeAttribute("id"); c.setAttribute("aria-hidden", "true");
       // (the strips overlap by half a pixel, so no hairline shows between two dark ones; each copy keeps the
       // label's own width on one line: given the label's width rounded to whole pixels, a two-word label a
       // fraction of a pixel wider wrapped to two lines inside its pill for the whole glide, Max Nov 30)
-      c.style.cssText = `position:absolute;left:${tx.offsetLeft}px;top:${tx.offsetTop}px;width:max-content;white-space:nowrap;margin:0;color:var(--tab-ink);opacity:${kf[0].opacity};transition:none;pointer-events:none;clip-path:inset(-4px ${Math.max(0, W - z - .5).toFixed(2)}px -4px ${Math.max(0, a - .5).toFixed(2)}px)`;
+      c.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:max-content;white-space:nowrap;margin:0;color:var(--tab-ink);opacity:${kf[0].opacity};transition:none;pointer-events:none;clip-path:inset(-4px ${Math.max(0, W - z - .5).toFixed(2)}px -4px ${Math.max(0, a - .5).toFixed(2)}px)`;
       tx.parentNode.appendChild(c); items.push({ c, kf });
     }
   }
@@ -3313,10 +3334,10 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   paintPicker: () => paintPicker, ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons,
   screenMark: () => screenMark, NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast,
   DEV_WEB: () => DEV_WEB, tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo,
-  tourLabel: () => tourLabel, tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab,
-  customOrder: () => customOrder, morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder,
-  computeMorpheOrder: () => computeMorpheOrder, applyOrder: () => applyOrder, pickDrag: () => pickDrag,
-  pickSuppress: () => pickSuppress, endPickDrag: () => endPickDrag, pickFrom: () => pickFrom,
+  tourLabel: () => tourLabel, tourOpen: () => tourOpen, renderTabs: () => renderTabs, lensWarm: () => lensWarm,
+  markTab: () => markTab, customOrder: () => customOrder, morpheOrder: () => morpheOrder,
+  setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder, applyOrder: () => applyOrder,
+  pickDrag: () => pickDrag, pickSuppress: () => pickSuppress, endPickDrag: () => endPickDrag, pickFrom: () => pickFrom,
   setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM, GTS_MAX: () => GTS_MAX, GTS_MIN: () => GTS_MIN,
   fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS, fitCtx: () => fitCtx, fitWords: () => fitWords,
   fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon, stageHold: () => stageHold, setStageHold: () => setStageHold,
@@ -3413,28 +3434,28 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   setPickLeaving: v => (setPickLeaving = v), menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v),
   inkOffset: v => (inkOffset = v), centreIcons: v => (centreIcons = v), screenMark: v => (screenMark = v),
   tourKeys: v => (tourKeys = v), tourAt: v => (tourAt = v), tourGo: v => (tourGo = v), tourLabel: v => (tourLabel = v),
-  tourOpen: v => (tourOpen = v), renderTabs: v => (renderTabs = v), markTab: v => (markTab = v),
-  customOrder: v => (customOrder = v), morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
-  computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v), pickDrag: v => (pickDrag = v),
-  pickSuppress: v => (pickSuppress = v), endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v),
-  setPicker: v => (setPicker = v), fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v),
-  fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v), stageHold: v => (stageHold = v),
-  setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v), stageStale: v => (stageStale = v),
-  setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v), flyTransition: v => (flyTransition = v),
-  markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v), hugsNarrow: v => (hugsNarrow = v),
-  hugWidth: v => (hugWidth = v), stateChip: v => (stateChip = v), summaryFor: v => (summaryFor = v),
-  typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v), fmtSum: v => (fmtSum = v),
-  controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
-  lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),
-  listChoices: v => (listChoices = v), listChoose: v => (listChoose = v), listBox: v => (listBox = v),
-  listFlip: v => (listFlip = v), listNope: v => (listNope = v), wwWanted: v => (wwWanted = v),
-  wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v),
-  listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v),
-  listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v), shortNeed: v => (shortNeed = v),
-  needText: v => (needText = v), splitAnd: v => (splitAnd = v), unmetClauses: v => (unmetClauses = v),
-  clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v), exportText: v => (exportText = v),
-  importText: v => (importText = v), choiceDialog: v => (choiceDialog = v), resetGuard: v => (resetGuard = v),
-  textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
+  tourOpen: v => (tourOpen = v), renderTabs: v => (renderTabs = v), lensWarm: v => (lensWarm = v),
+  markTab: v => (markTab = v), customOrder: v => (customOrder = v), morpheOrder: v => (morpheOrder = v),
+  setCustomOrder: v => (setCustomOrder = v), computeMorpheOrder: v => (computeMorpheOrder = v),
+  applyOrder: v => (applyOrder = v), pickDrag: v => (pickDrag = v), pickSuppress: v => (pickSuppress = v),
+  endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v), setPicker: v => (setPicker = v),
+  fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v), fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v),
+  stageHold: v => (stageHold = v), setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v),
+  stageStale: v => (stageStale = v), setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v),
+  flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v),
+  hugsNarrow: v => (hugsNarrow = v), hugWidth: v => (hugWidth = v), stateChip: v => (stateChip = v),
+  summaryFor: v => (summaryFor = v), typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v),
+  fmtSum: v => (fmtSum = v), controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v),
+  listItems: v => (listItems = v), lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v),
+  listNames: v => (listNames = v), listChoices: v => (listChoices = v), listChoose: v => (listChoose = v),
+  listBox: v => (listBox = v), listFlip: v => (listFlip = v), listNope: v => (listNope = v),
+  wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v),
+  wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v),
+  listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v),
+  shortNeed: v => (shortNeed = v), needText: v => (needText = v), splitAnd: v => (splitAnd = v),
+  unmetClauses: v => (unmetClauses = v), clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v),
+  exportText: v => (exportText = v), importText: v => (importText = v), choiceDialog: v => (choiceDialog = v),
+  resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
   menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
   dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
   importExportDialog: v => (importExportDialog = v), actionFor: v => (actionFor = v),

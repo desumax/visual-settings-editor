@@ -227,7 +227,7 @@ function lensMap(w, h, r, L) {
   cx.putImageData(im, 0, 0);
   const out = document.createElement("canvas"); out.width = W; out.height = H; const ox = out.getContext("2d");
   ox.fillStyle = "rgb(128,128,128)"; ox.fillRect(0, 0, W, H); ox.filter = `blur(${(D * .6).toFixed(1)}px)`; ox.drawImage(cv, 0, 0);
-  const m = { href: out.toDataURL(), S, w, h, W }; lensMapCache.set(key, m); if (lensMapCache.size > 16) lensMapCache.delete(lensMapCache.keys().next().value);
+  const m = { href: out.toDataURL(), S, w, h, W }; lensMapCache.set(key, m); if (lensMapCache.size > 32) lensMapCache.delete(lensMapCache.keys().next().value);
   return m;
 }
 // one filter for one bending element: neutral everywhere (feFlood), the lens map where the glass is (feImage, moved
@@ -265,7 +265,8 @@ function lensCopyOf(box) {
   // them from there every frame (lensTint), so it never shows a colour the control doesn't
   const own = el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
   const src = [...box.querySelectorAll("*")].filter(e => !e.closest("glide-layer")), dst = [...c.querySelectorAll("*")];
-  c._tint = src.length === dst.length ? src.map((e, i) => [e, dst[i]]).filter(([e]) => own(e)) : [];
+  // (a tab's dark ink copies keep one colour, var(--tab-ink), in both: not read again every frame)
+  c._tint = src.length === dst.length ? src.map((e, i) => [e, dst[i]]).filter(([e]) => own(e) && !e.classList.contains("inkc")) : [];
   if (own(box)) c._tint.push([box, c]);
   return c;
 }

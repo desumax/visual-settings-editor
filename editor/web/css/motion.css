@@ -72,11 +72,14 @@
 .duo7.gen .side:has(> .dev.pu7:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 1.9 + 6px / var(--dsc, 1.7)); } /* engine pills: room under the phone (kit.js pillUnder) */
 .duo7.gen .side:has(> .dev.pu7.pu72:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 3.15 + 6px / var(--dsc, 1.7)); }
 .side > .t7u.pu7m { top: auto; bottom: 0; animation: none; white-space: normal; width: max-content; max-width: 100%; box-sizing: border-box; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); } /* black like the pills inside, with an edge to show on the black stage (Max, Dec 2: never grey) */
+.dev .pl7 { display: inline-block; line-height: 1; text-box: trim-both cap alphabetic; white-space: nowrap; } /* a story's chip or pill: its words in the middle (kit-more.js chip7) */
 .side > .t7u svg { display: inline-block; width: 1.15em !important; height: 1.15em !important; margin: 0 .3em 0 0; vertical-align: -.12em; }
 .dev .toastin { white-space: normal; width: max-content; max-width: 88%; text-align: center; padding: .28em .8em; }
 .dev .toastin svg, .dev .badge7 svg { width: 1.15em !important; height: 1.15em !important; vertical-align: -.2em; }
-/* an icon in a pill sits on its own line (icons are display:block): centred over the text, not at its left */
-.dev .toastin svg, .dev .badge7 svg { margin: 0 auto .12em; }
+/* an icon in a pill sits on its own line (icons are display:block): centred over the text, not at its left.
+   The .1em above it evens the pill out: the text line is trimmed to its capitals below the icon, so without it
+   the space over the icon was a pixel short of the space under the text (Battery saver, Muted badges). */
+.dev .toastin svg, .dev .badge7 svg, .dev .pl7 > svg { margin: .1em auto .12em; }
 .dev .badge7 { text-align: center; }
 /* in a landscape phone (short) a message keeps its icon on its line, before the text, so it takes one line */
 .dev.land .toastin svg { display: inline-block; margin: 0 .3em 0 0; }

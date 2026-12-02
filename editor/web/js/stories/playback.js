@@ -15,7 +15,7 @@ import { ico7, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fing
 const watch7 = (inner = "") => pageRows(player7(3, inner) + `<b style="font-size:7px">Building a tiny cabin</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
 scen("playback", "autoplay_control", (box, on) => {
   situation("A video ends");
-  box.innerHTML = device("port", watch7(`<div class="ap7" style="position:absolute;right:3px;top:3px;display:flex;gap:2px;align-items:center;font-size:5.5px">${on ? `<span class="new7" style="padding:0 3px;border-radius:5px;background:rgba(0,0,0,.6)">${ico7("play", 6)} Auto</span>` : ""}</div>`));
+  box.innerHTML = device("port", watch7(`<div class="ap7" style="position:absolute;right:3px;top:3px;display:flex;gap:2px;align-items:center;font-size:5.5px">${on ? `<span class="new7 pl7" style="padding:2px 3px;border-radius:5px;background:rgba(0,0,0,.6)">${ico7("play", 6)} Auto</span>` : ""}</div>`));
   const dev = box.querySelector(".dev");
   toast7(dev, on ? "Autoplay follows your rule: next in playlist only" : "Next video starts automatically", "86%");
   return on ? "A player button and a rule decide what plays next" : "YouTube decides (stock)";
@@ -168,14 +168,15 @@ hidePage("seekbar", "hide_tap_and_hold_gradient", "Holding the video for 2× spe
 // a handle, "On-the-go" and ✕, the thumbnail, title and channel, a time bar, big previous / −10 /
 // play-pause / +10 / next buttons, then audio mode (headset) and speed. Audio mode slides the panel up
 // over the video. Stock: On-the-go is a Premium feature, so the item opens YouTube's Premium offer.
+// The story: gear, the menu, On-the-go; Off opens the Premium offer, On opens the panel and stays on it. The
+// panel fits the phone under the video, its big play button whole (the title on one line, a shorter thumbnail).
 P.seekb = "M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z";
 P.seekf = "M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z";
 P.headset = "M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h3v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h3a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z";
 P.copy = "M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z";
 const seek7 = (dir, sz) => `<span style="position:relative;display:grid;place-items:center;width:${sz}px;height:${sz}px">${ico7(dir, sz)}<b style="position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);font-size:${(sz * .3).toFixed(1)}px">10</b></span>`;
-SCN_HOLD.morphe_on_the_go = 5600;
+SCN_HOLD.morphe_on_the_go = 3200;
 scen("playback", "on_the_go", (box, on) => {
-  situation("Player menu › On-the-go");
   box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px">${ico7("gear", 9)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
   const menu = `<div class="fm7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:6px 7px;display:grid;gap:6px;font-size:7.5px;z-index:4;animation:sheetup .25s var(--ease)">${item7("tune", "Quality")}${item7("speed", "Playback speed")}${item7("gesture", "On-the-go", "og7")}${item7("cc", "Captions")}</div>`;
@@ -187,26 +188,22 @@ scen("playback", "on_the_go", (box, on) => {
       f.classList.remove("show"); dev.querySelector(".fm7")?.remove();
       dev.insertAdjacentHTML("beforeend", `<div style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:8px 7px;display:grid;gap:5px;justify-items:center;text-align:center;z-index:4;animation:sheetup .3s var(--ease)"><b style="font-size:8.5px"><span style="color:#ff0033">▶</span> Premium</b><div style="font-size:7px;color:#ccc">On-the-go is part of YouTube Premium</div><span style="font-size:7px;font-weight:600;background:#3ea6ff;color:#000;border-radius:8px;padding:2px 9px">Try it free</span></div>`);
     });
-    return "A Premium offer opens instead (stock)";
+    return "";
   }
   const pnl = `<div class="og8" style="position:absolute;left:0;right:0;top:46px;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 7px 6px;display:flex;flex-direction:column;gap:3px;z-index:4;transition:top .4s var(--ease);animation:sheetup .3s var(--ease)">
     <i style="width:14px;height:2px;border-radius:1px;background:#666;align-self:center"></i>
     <div style="display:flex;align-items:center"><b style="flex:1;font-size:8.5px">On-the-go</b>${ico7("close", 8)}</div>
     <i style="height:1px;background:#3a3a3a;margin:0 -7px"></i>
-    <div class="th8" style="height:22px;border-radius:3px;background:${ART[3]};flex:none;transition:height .4s var(--ease)"></div>
-    <div><b style="font-size:7.5px">Building a tiny cabin</b><div style="font-size:6px;color:#aaa">Fjord &amp; Timber</div></div>
+    <div class="th8" style="height:18px;border-radius:3px;background:${ART[3]};flex:none;transition:height .4s var(--ease)"></div>
+    <div style="flex:none;min-width:0"><b style="display:block;font-size:7.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Building a tiny cabin</b><div style="font-size:6px;color:#aaa">Fjord &amp; Timber</div></div>
     <div style="margin-top:auto;font-size:6px">3:12 / 18:42</div>
     <div style="position:relative;height:2px;border-radius:1px;background:#555"><i style="position:absolute;left:0;top:0;bottom:0;width:17%;background:#ff0033"></i><i style="position:absolute;left:17%;top:50%;width:5px;height:5px;border-radius:50%;background:#ff0033;transform:translate(-50%,-50%)"></i></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:3px">${ico7("prev", 9)}${seek7("seekb", 11)}<span class="pp8" style="width:21px;height:21px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center">${ico7("pause", 11)}</span>${seek7("seekf", 11)}${ico7("next", 9)}</div>
     <div style="display:flex;align-items:center;justify-content:center;gap:12px">${ico7("dl", 8)}<span class="am8 chg7">${ico7("headset", 8)}</span><b style="font-size:7px">1×</b>${ico7("queue", 8)}</div>
   </div>`;
-  at(1700, () => { f.classList.remove("show"); dev.querySelector(".fm7")?.remove(); dev.insertAdjacentHTML("beforeend", pnl); toast7(dev, "Big controls under the video", "6%"); });
-  // the big play button
-  at(2700, () => { dev.querySelectorAll(".t7").forEach(e => e.remove()); fingerTo(f, W / 2, H - 31); }); at(3000, () => { tapF(f); const b = dev.querySelector(".pp8"); if (b) b.innerHTML = ico7("play", 11); });
-  // audio mode: the panel covers the video and the thumbnail takes its place
-  at(3500, () => fingerTo(f, W / 2 - 8, H - 12)); at(3800, () => { tapF(f); const pn = dev.querySelector(".og8"); if (!pn) return; pn.style.top = "0px"; pn.querySelector(".th8").style.height = "46px"; pn.querySelector(".am8").innerHTML = ico7("tv", 8); });
-  at(4100, () => { f.classList.remove("show"); toast7(dev, `${ico7("headset", 7)} Audio mode`, "40%"); });
-  return "Morphe's panel";
+  // the story ends on the panel (Max, Dec 2: "not sure what's being shown": no taps on its buttons, no toasts)
+  at(1700, () => { f.classList.remove("show"); dev.querySelector(".fm7")?.remove(); dev.insertAdjacentHTML("beforeend", pnl); });
+  return "";
 });
 // Sanitize video subtitle: no animation (Max, 2026-11-19)
 // Morphe's download item in the ⋮ menu of a video in the feed

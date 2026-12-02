@@ -155,14 +155,21 @@ for (const [k, other, unit] of [["portrait_font_size", 12, " sp"], ["portrait_tr
     return "";
   });
 }
-// YouTubeChatSource: on a video without a chat, top comments with a time in them (1:23) fly at that time
+// YouTubeChatSource: on a video without a chat, top comments with a time in them (1:23) fly at that time. Several
+// timed comments, each flying as the clock reaches its time (Max's review, Dec 2: one comment flying was hardly
+// different from the Off side)
+const TIMED7 = [[21, "the roof goes on"], [22, "so cosy"], [23, "the stove is lit!"]];
 scen("danmaku", "niconico_comments_timed_comments", (box, on) => {
   box.innerHTML = device("port", playerArea(3, naLayer(nicoCfg(true)) + `<b class="tc7" style="position:absolute;left:4px;bottom:3px;font-size:5.5px;text-shadow:0 0 2px #000">1:20</b>`));
   const dev = box.querySelector(".dev"), below = dev.querySelector(".dv-below");
-  below.style.cssText = "font-size:6px;gap:4px;padding:5px"; below.innerHTML = `<b style="font-size:6.5px">Comments</b>${cmt7(2, `<span style="color:#3ea6ff">1:23</span> the stove is lit!`)}${cmt7(5, "Lovely build")}`;
-  [21, 22, 23].forEach((s, i) => at(450 + i * 450, () => { const t = dev.querySelector(".tc7"); if (t) t.textContent = "1:" + s; }));
-  at(1350, () => { if (on) nico7(dev.querySelector(".na7"), "the stove is lit!", 1, { k: .85 }); else toast7(dev, "Nothing flies", "22%"); });
-  return on ? "At 1:23 that comment flies across" : "Only chat flies; this video has none";
+  below.style.cssText = "font-size:6px;gap:3px;padding:5px"; below.innerHTML = `<b style="font-size:6.5px">Comments</b>${TIMED7.map(([s, t], i) => cmt7([2, 5, 3][i], `<span style="color:#3ea6ff">1:${s}</span> ${t}`)).join("")}`;
+  TIMED7.forEach(([s, t], i) => at(450 + i * 450, () => {
+    const c = dev.querySelector(".tc7"); if (c) c.textContent = "1:" + s;
+    if (on) nico7(dev.querySelector(".na7"), t, i % 3, { k: .85 });
+  }));
+  at(1800, () => { const c = dev.querySelector(".tc7"); if (c) c.textContent = "1:24"; });
+  if (!on) at(1350, () => toast7(dev, "Nothing flies", "22%"));
+  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
 });
 // YouTubeChatSource: on replays of live streams and Premieres, the timed comments are added to the chat replay
 scen("danmaku", "niconico_comments_timed_comments_with_replay", (box, on) => {
@@ -184,6 +191,6 @@ const likePill7 = (like, dislike) => `<div class="lkp7" style="display:flex;widt
 export { likePill7 };
 expose({ NICO7: () => NICO7, nicoCfg: () => nicoCfg, naLayer: () => naLayer, naApply: () => naApply,
   naLanes: () => naLanes, nico7: () => nico7, nicoFlows: () => nicoFlows, nicoFlow: () => nicoFlow,
-  nicoRun: () => nicoRun, badge7n: () => badge7n, likePill7: () => likePill7 },
+  nicoRun: () => nicoRun, badge7n: () => badge7n, TIMED7: () => TIMED7, likePill7: () => likePill7 },
   { nicoCfg: v => (nicoCfg = v), naApply: v => (naApply = v), nico7: v => (nico7 = v), nicoFlow: v => (nicoFlow = v),
   nicoRun: v => (nicoRun = v) });

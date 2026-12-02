@@ -6,7 +6,7 @@ import { esc, ART, AV, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, holdAt } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chips7, tgt7, sheetRows, x7, clock7, check7, fingerOn, MARK_T, markGone,
+import { ico7, top7, row7, big7, item7, chips7, tgt7, nav7, sheetRows, x7, clock7, check7, fingerOn, MARK_T, markGone,
   hidePage, feed7, search7, you7, player7, chat7 } from "./kit-more.js";
 import { lchPeek } from "../list.js";
 
@@ -175,14 +175,31 @@ function menuMarks(dev, focus, hit) {
   if (!f.length) { markGone(t, true); return; }
   markGone(out, true); markGone(back, false, { reveal: true });
 }
-function youMenuScen(key, plan) {
+// where a part sits in its phone, in the phone's own px (a finger goes there)
+const ptOf = (dev, el) => { const r = el.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = d.width / dev.clientWidth; return [(r.left - d.left + r.width / 2) / k, (r.top - d.top + r.height / 2) / k]; };
+// A menu filter's own switch (opens): the menu is first opened by a finger, as a person opens it, and the items the
+// filter takes out are marked and leave as it appears (Max, Dec 2: a menu that was simply there, two rows folding at
+// once, didn't say what it showed). The filter's name toggles keep the menu open, their one name marked.
+function opener(box, page, open, then) {
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), btn = dev.querySelector(".op7");
+  at(0, () => fingerTo(f, ...ptOf(dev, btn))); at(250, () => tapF(f));
+  at(420, () => { f.classList.remove("show"); open(dev); then(dev); });
+}
+function youMenuScen(key, plan, opens = false) {
   scen("feed", key, (box, v, prev) => {
     const { gone, focus, was } = plan(v, prev);
     const prem = focus && /premium benefits/i.test(focus);
     const row = ([i, t]) => { if (prem && t === "Get YouTube Premium") { i = "spark"; t = "Your Premium benefits"; } const h = item7(i, t), g = gone(t), w = was ? was(t) : g; return g || w ? `<div class="tgt7" data-it="${esc(t)}"${g ? ' data-out="1"' : ""}>${h}</div>` : h; };
     const secs = YOU_MENU.map(sec => `<div style="display:grid;gap:0">${sec.map(row).join("")}</div>`).join(`<div style="height:1px;background:#2a2a2a;margin:1px 0"></div>`);
-    box.innerHTML = device("port", pageRows(you7(`<div style="display:grid;gap:2px">${secs}</div>`)));
-    menuMarks(box.querySelector(".dev"), focus, nameHit);
+    const you = pageRows(you7(`<div style="display:grid;gap:2px">${secs}</div>`));
+    if (!opens) { box.innerHTML = device("port", you); menuMarks(box.querySelector(".dev"), focus, nameHit); return ""; }
+    // Home first; the You tab is tapped in the bar at the bottom
+    box.innerHTML = device("port", `<div class="yh7" style="position:absolute;left:0;right:0;top:0;bottom:16px">${pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")))}</div>` + nav7(["home", "shorts", "plus", "subs", `<span class="op7" style="display:grid">${ico7("you", 8)}</span>`]));
+    // the tab opens scrolled so its last row clears the bar, the same on both phones (the rows are the same until the
+    // filter's leave), so Time watched is in view on the phone that keeps it too
+    opener(box, you, dev => { const h = dev.querySelector(".yh7"); h.innerHTML = you; h.style.animation = "ghostin .2s var(--ease)";
+      const pg = h.querySelector(".pg7"), last = pg.lastElementChild, low = last.offsetTop + last.offsetHeight + 4;
+      if (low > h.clientHeight) pg.style.transform = `translateY(${-Math.ceil(low - h.clientHeight)}px)`; }, dev => menuMarks(dev, focus, nameHit));
     return "";
   });
 }
@@ -192,7 +209,7 @@ const youNames = () => { const n = youFilter(V("morphe_hide_account_menu_filter_
 youMenuScen("hide_account_menu", on => {
   const names = youNames(), dl = !!V("morphe_hide_account_menu_downloads");
   return { gone: t => !!on && (nameHit(names)(t) || (dl && t === "Downloads")) };
-});
+}, true);
 youMenuScen("hide_account_menu_filter_strings", (v, prev) => {
   const focus = menuFocus("morphe_hide_account_menu_filter_strings", v, prev);
   const names = youFilter(v).length || focus ? youFilter(v) : ["Premium", "Time watched"]; // empty: what two lines would do
@@ -209,13 +226,14 @@ youMenuScen("hide_account_menu_downloads", on => ({ gone: t => !!on && t === "Do
 // A name toggle pressed or switched under the filter (menuFocus): that page alone is marked where it sits, the
 // row already turned to it, and it leaves (Hide) or comes back (Show); the pages the filter already takes out are
 // gone from the start (Max, Dec 2: pressing the sub-settings didn't show the item to be hidden). Listen is one of
-// the names Morphe's summary gives.
+// the names Morphe's summary gives. Two pages fit whole side by side, their titles whole (Max, Dec 2: "make them
+// smaller so more than 1 can fit"); the icon moved to the line under the title to give the title the room.
 const CAROUSEL = [["comment", "Comments", "1.2K · Lovely build!"], ["spark", "Ask", "Ask about this video"], ["fire", "Hype", "Hype this video"], ["plist", "Community", "Fjord & Timber posted"], ["music", "Listen", "Songs in this video"]];
 const pageHit = names => t => names.some(n => String(t).includes(n)); // title.contains, case as typed
 function carouselScen(key, plan) {
   scen("comments", key, (box, v, prev) => {
     const { gone, focus } = plan(v, prev);
-    const pages = CAROUSEL.map(([i, t, sub]) => `<div class="cpg7${gone(t) || (focus && pageHit([focus])(t)) ? " tgt7 w7" : ""}" data-it="${esc(t)}"${gone(t) ? ' data-out="1"' : ""} style="flex:none;width:72%"><div style="flex:1;min-width:0;margin-right:4px;padding:4px 5px;border-radius:5px;background:#272727;display:grid;gap:2px"><b style="display:flex;gap:2px;align-items:center;font-size:6.5px;white-space:nowrap">${ico7(i, 7)}${t}</b><span style="font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</span></div></div>`).join("");
+    const pages = CAROUSEL.map(([i, t, sub]) => `<div class="cpg7${gone(t) || (focus && pageHit([focus])(t)) ? " tgt7 w7" : ""}" data-it="${esc(t)}"${gone(t) ? ' data-out="1"' : ""} style="flex:none;width:50%"><div style="flex:1;min-width:0;margin-right:3px;padding:3px 2px;border-radius:5px;background:#272727;display:grid;gap:2px"><b style="display:block;font-size:5px;white-space:nowrap;min-width:0">${t}</b><span style="display:flex;gap:1.5px;align-items:center;font-size:4.5px;color:#aaa;white-space:nowrap;min-width:0">${ico7(i, 5)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${sub}</span></span></div></div>`).join("");
     const left = CAROUSEL.filter(c => !gone(c[1])).length;
     box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div class="crs7" style="overflow:hidden;padding:2px 0;margin:-2px 0"><div class="crt7" style="display:flex;transition:transform .45s var(--ease)">${pages}</div></div><div class="cdt7" style="display:flex;gap:2px;justify-content:center">${CAROUSEL.map((_, i) => `<i style="width:3px;height:3px;border-radius:50%;background:${i ? "#555" : "#f1f1f1"};transition:background .2s,width .3s,opacity .3s"></i>`).join("")}</div>` + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats")));
     const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth;
@@ -268,24 +286,32 @@ hidePage("feed", "hide_compact_banner", "Home feed: a small banner and the empty
 const FLYOUT_MENU = [["queue", "Play next in queue"], ["queue", "Add to queue"], ["clock", "Save to Watch later"], ["plist", "Save to playlist"], ["dl", "Download video"], ["share", "Share"], ["close", "Not interested"], ["close", "Don't recommend channel"], ["flag", "Report"]];
 const FLYOUT_EX = ["Not interested", "Report"]; // an empty filter: what two lines would do
 const wholeHit = names => t => names.some(n => n.toLowerCase() === String(t).toLowerCase());
-function flyoutScen(key, plan) {
+function flyoutScen(key, plan, opens = false) {
   scen("feed", key, (box, v, prev) => {
     const { gone, focus } = plan(v, prev);
     const rows = FLYOUT_MENU.map(([i, t]) => { const h = item7(i, t), g = gone(t); return g || (focus && wholeHit([focus])(t)) ? `<div class="tgt7" data-it="${esc(t)}"${g ? ' data-out="1"' : ""}>${h}</div>` : h; }).join("");
-    box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", "", "height:18px")) + `<div style="background:#212121;border-radius:6px 6px 0 0;padding:3px 4px;display:grid;gap:0;margin:0 -6px -6px">${rows}</div>`));
-    menuMarks(box.querySelector(".dev"), focus, wholeHit);
+    if (!opens) {
+      box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", "", "height:18px")) + `<div style="background:#212121;border-radius:6px 6px 0 0;padding:3px 4px;display:grid;gap:0;margin:0 -6px -6px">${rows}</div>`));
+      menuMarks(box.querySelector(".dev"), focus, wholeHit);
+      return "";
+    }
+    // the video's ⋮ is tapped and its menu slides up from the bottom
+    const card = big7(3, "Building a tiny cabin").replace(/<\/span><\/div><\/div>$/, `</span><span class="op7" style="margin-left:auto;display:grid">${ico7("more", 7)}</span></div></div>`);
+    box.innerHTML = device("port", pageRows(feed7(card + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery"))));
+    opener(box, rows, dev => dev.insertAdjacentHTML("beforeend", `<div class="fm7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 6px;display:grid;gap:0;font-size:7px;color:#ddd;z-index:4;animation:sheetup .25s var(--ease)">${rows}</div>`), dev => at(250, () => markGone(dev.querySelectorAll(".fm7 .tgt7"), true)));
     return "";
   });
 }
 const flyNames = () => { const n = youFilter(V("morphe_hide_feed_flyout_menu_filter_strings")); return n.length ? n : FLYOUT_EX; };
-flyoutScen("hide_feed_flyout_menu", on => ({ gone: on ? wholeHit(flyNames()) : () => false }));
+flyoutScen("hide_feed_flyout_menu", on => ({ gone: on ? wholeHit(flyNames()) : () => false }), true);
 flyoutScen("hide_feed_flyout_menu_filter_strings", (v, prev) => { const focus = menuFocus("morphe_hide_feed_flyout_menu_filter_strings", v, prev); return { gone: wholeHit(youFilter(v).length || focus ? youFilter(v) : FLYOUT_EX), focus }; });
 hidePage("feed", "hide_floating_microphone_button", "The search screen", search7("", `<div style="display:grid;gap:3px">${item7("clock", "cabin build")}${item7("clock", "lo-fi beats")}${item7("clock", "night train")}</div><div style="height:12px"></div>` + `<div style="display:flex;justify-content:flex-end;padding-right:4px">${tgt7(`<span style="width:20px;height:20px;border-radius:50%;background:#ff0033;display:grid;place-items:center">${ico7("mic", 10)}</span>`, true)}</div>`)); // lower right, as Morphe says; the outline hugs the round button
 hidePage("feed", "hide_get_premium_button", "The You tab", you7(tgt7(`<div style="padding:3px 5px;border-radius:4px;background:#ff0033;font-size:6.5px;text-align:center">Get YouTube Premium</div>`) + `<div style="display:grid;gap:1px">${item7("clock", "History")}${item7("plist", "Playlists")}</div>`));
 hidePage("feed", "hide_handle", "The account menu", you7("").replace("@kari · View channel", `<span class="tgt7 w7" style="display:inline-flex">@kari ·&nbsp;</span>View channel`), { raw: false, hidden: "Your @handle is not shown" });
 // LayoutComponentsFilter.hideHelpFeedbackMenuRow: the row of an app bar's ⋮ menu (search results, for one)
 // whose title is YouTube's "Help & feedback" is measured at no height (it used to be drawn in the You tab)
-hidePage("feed", "hide_help_feedback_menu", "The ⋮ menu of the search results", search7("cabin build", `<div style="position:relative">${row7(2, "Cabin build, part 2")}${row7(4, "Building a tiny cabin")}${row7(5, "Cabin tour")}<div style="position:absolute;right:0;top:-4px;padding:3px 6px 3px 5px;border-radius:4px;background:#282828;box-shadow:0 3px 8px rgba(0,0,0,.6);display:grid;gap:1px;white-space:nowrap">${item7("gear", "Settings")}${item7("tv", "Watch on TV")}${tgt7(item7("help", "Help & feedback"))}</div></div>`));
+// (the menu is as wide as its longest item, so "Help & feedback" is never cut; Max, Dec 2)
+hidePage("feed", "hide_help_feedback_menu", "The ⋮ menu of the search results", search7("cabin build", `<div style="position:relative">${row7(2, "Cabin build, part 2")}${row7(4, "Building a tiny cabin")}${row7(5, "Cabin tour")}<div style="position:absolute;right:-3px;top:-4px;width:max-content;padding:3px 6px 3px 5px;border-radius:4px;background:#282828;box-shadow:0 3px 8px rgba(0,0,0,.6);display:grid;gap:1px;white-space:nowrap">${item7("gear", "Settings")}${item7("tv", "Watch on TV")}${tgt7(item7("help", "Help & feedback"))}</div></div>`));
 hidePage("feed", "hide_history_shelf", "The You tab", you7(tgt7(`<div><b style="font-size:7px">History</b><div style="display:flex;gap:3px;margin-top:2px">${[2, 4, 6].map(i => `<div style="width:26px;height:15px;border-radius:2px;background:${ART[i]};flex:none"></div>`).join("")}</div></div>`) + `<div style="display:grid;gap:1px">${item7("plist", "Playlists")}${item7("dl", "Downloads")}</div>`));
 hidePage("feed", "hide_image_shelf", "Search results", search7("aurora", tgt7(`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px">${[0, 5, 7].map(i => `<div style="height:18px;border-radius:2px;background:${ART[i]}"></div>`).join("")}</div>`) + row7(2, "Aurora timelapse 4K")));
 // Morphe: "the invite card shown in the Notifications tab Messages section" (it was drawn on the Home feed)
@@ -475,11 +501,11 @@ scen("watch", "hide_expandable_card", (box, v) => {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { youFilter, menuFocus, menuMarks, wholeHit };
 expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => menuFocus, menuMarks: () => menuMarks,
-  youMenuScen: () => youMenuScen, nameHit: () => nameHit, youNames: () => youNames, CAROUSEL: () => CAROUSEL,
-  pageHit: () => pageHit, carouselScen: () => carouselScen, carouselNames: () => carouselNames,
-  FLYOUT_MENU: () => FLYOUT_MENU, FLYOUT_EX: () => FLYOUT_EX, wholeHit: () => wholeHit, flyoutScen: () => flyoutScen,
-  flyNames: () => flyNames, rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES,
-  kwWords: () => kwWords, kwBare: () => kwBare, kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn,
-  kwPost: () => kwPost, KW_PAGES: () => KW_PAGES },
-  { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), youMenuScen: v => (youMenuScen = v),
-  carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });
+  ptOf: () => ptOf, opener: () => opener, youMenuScen: () => youMenuScen, nameHit: () => nameHit,
+  youNames: () => youNames, CAROUSEL: () => CAROUSEL, pageHit: () => pageHit, carouselScen: () => carouselScen,
+  carouselNames: () => carouselNames, FLYOUT_MENU: () => FLYOUT_MENU, FLYOUT_EX: () => FLYOUT_EX,
+  wholeHit: () => wholeHit, flyoutScen: () => flyoutScen, flyNames: () => flyNames, rowMid: () => rowMid,
+  vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare, kwCap: () => kwCap,
+  kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES },
+  { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
+  youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });

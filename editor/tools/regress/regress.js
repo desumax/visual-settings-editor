@@ -7434,6 +7434,158 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "comment-search-cross-blinks-until-the-round-ends",
+    report: "Dec 2 (Max, engine review round 3): Search comments: good but the red X should keep flashing until the loop ends.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_comment_search", 1100);
+        const x = side(0).querySelector(".x7"), out = { x: !!x, its: x ? x.getAnimations().map(a => String(a.effect.getTiming().iterations)) : [] };
+        // late in the round (the X of this round, still there)
+        await new Promise(r => setTimeout(r, 1800 * scStretch)); out.later = x && x.isConnected ? x.getAnimations().filter(a => a.playState === "running").length : -1;
+        stopScenario(); return out;
+      });
+      ok(r.x && r.its.includes("Infinity"), `the red X should blink with no end: ${JSON.stringify(r)}`);
+      ok(r.later > 0, `it should still be blinking late in the round: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "timed-comments-several-fly-at-their-times",
+    report: "Dec 2 (Max, engine review round 3): Show timed comments: show more comments flying, not just one; a single comment flying is almost no different from the left column.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_niconico_comments_timed_comments", 0);
+        const seen = new Set(); let off = 0;
+        for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 100 * scStretch)); side(1)?.querySelectorAll(".nc7").forEach(e => seen.add(e.textContent.trim())); off += side(0)?.querySelectorAll(".nc7").length || 0; }
+        const out = { on: [...seen], off, labels: [...document.querySelectorAll("#canvas .duo7.gen > .dl7")].map(e => e.textContent.slice(0, 40)), caption: (document.querySelector("#canvas .sf7")?.textContent || "").trim() };
+        stopScenario(); return out;
+      });
+      ok(r.on.length >= 3, `On: at least three comments should fly: ${JSON.stringify(r)}`);
+      ok(r.off === 0, `Off: none fly: ${JSON.stringify(r)}`);
+      ok(!r.caption, `no sentence under it: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "comments-carousel-shows-more-than-one-page",
+    report: "Dec 2 (Max, cut-off words review): Hide comments carousel: maybe make them smaller so more than 1 can fit.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_hide_comments_carousel", 300);
+        const row = side(0).querySelector(".crs7").getBoundingClientRect(), pages = [...side(0).querySelectorAll(".cpg7")].map(e => e.getBoundingClientRect());
+        const out = { whole: pages.filter(b => b.left >= row.left - 1 && b.right <= row.right + 1).length, cut: [...side(0).querySelectorAll(".cpg7 b")].filter(e => e.scrollWidth > e.clientWidth + .5).map(e => e.textContent) };
+        stopScenario(); return out;
+      });
+      ok(r.whole >= 2, `two pages whole side by side: ${JSON.stringify(r)}`);
+      ok(!r.cut.length, `page titles whole: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "story-pills-centre-their-words",
+    report: "Dec 2 (Max, cut-off words review): the text needs better centering to the pills (filter bar chips; the same for the icon badges Auto, Battery saver, Muted).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        // the space over a pill's first line (icon or capitals) against the space under its baseline
+        const gaps = el => { const q = el.getBoundingClientRect(), svg = el.querySelector(":scope > svg"), t = [...el.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim());
+          const C = document.createElement("canvas").getContext("2d"); C.font = getComputedStyle(el).font; const rg = document.createRange(); rg.selectNodeContents(t); const tr = rg.getBoundingClientRect(), m = C.measureText(t.nodeValue);
+          const base = tr.top + (tr.height - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent, top = svg ? svg.getBoundingClientRect().top : base - C.measureText("H").actualBoundingBoxAscent;
+          return Math.abs((top - q.top) - (q.bottom - base)) / (q.height || 1); };
+        const out = {};
+        await play("morphe_bypass_ambient_mode_restrictions", 900); out.battery = side(1).querySelector(".badge7") && gaps(side(1).querySelector(".badge7"));
+        await play("morphe_autoplay_control", 900); out.auto = side(1).querySelector(".ap7 .new7") && gaps(side(1).querySelector(".ap7 .new7"));
+        await play("morphe_hide_filter_bar_in_search", 300); const c = [...document.querySelectorAll("#canvas .dev .pl7")].filter(e => !e.querySelector("svg") && e.textContent.trim()); out.chips = c.length; out.chip = c.length ? Math.max(...c.map(gaps)) : 1;
+        stopScenario(); return out;
+      });
+      ok(r.battery < .06 && r.auto < .06, `icon badges: as much room over the icon as under the words: ${JSON.stringify(r)}`);
+      ok(r.chips > 0 && r.chip < .08, `filter chips: their words in the middle: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "stories-words-fit-their-boxes",
+    report: "Dec 2 (Max, cut-off words review): Search within channel: \"yes that entire bar has pills and text cut off\"; Hide Help & feedback: \"It would be nice to fit it into view\"; car display: the video title was cut.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const cutWords = root => { const out = []; const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          for (let n; (n = tw.nextNode());) { const t = n.nodeValue.trim(); if (t.length < 2) continue; const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (r.width < 1) continue;
+            for (let e = n.parentElement; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.textOverflow === "ellipsis" || +c.opacity === 0) break;
+              if (c.overflowX !== "visible" || c.overflowY !== "visible") { const b = e.getBoundingClientRect(); if (r.left < b.left - 1 || r.right > b.right + 1) out.push(t); break; }
+              if (e.classList.contains("dev")) break; } }
+          return out; };
+        const out = {};
+        for (const [k, ms] of [["morphe_channel_search", 600], ["morphe_hide_help_feedback_menu", 200], ["morphe_change_form_factor_car_display", 2600]]) { await play(k, ms); out[k] = [0, 1].flatMap(i => side(i) ? cutWords(side(i).querySelector(".dev")) : []); }
+        stopScenario(); return out;
+      });
+      for (const [k, cut] of Object.entries(r)) ok(!cut.length, `${k}: words cut by their box: ${JSON.stringify(cut)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "menu-filter-stories-open-the-menu-first",
+    report: "Dec 2 (Max, cut-off words review): Enable Library / You bottom menu filter: \"I do not understand what this is supposed to show\"; Enable feed flyout menu filter: \"I don't know what it's supposed to show.\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const has = (i, t) => [...side(i).querySelectorAll(".dev .item7, .dev [data-it], .dev div")].some(e => e.textContent.trim() === t && !e.closest(".gone7") && e.getBoundingClientRect().height > 2 && e.getBoundingClientRect().bottom <= side(i).querySelector(".dev").getBoundingClientRect().bottom - 14);
+        const out = {};
+        await play("morphe_hide_account_menu", 80); out.youFirst = !side(1).querySelector(".dev").textContent.includes("Time watched") && !!side(1).querySelector(".op7");
+        await new Promise(r => setTimeout(r, 1400 * scStretch)); out.youOff = has(0, "Time watched"); out.youOn = has(1, "Time watched");
+        await play("morphe_hide_feed_flyout_menu", 80); out.flyFirst = !side(1).querySelector(".fm7") && !!side(1).querySelector(".op7");
+        await new Promise(r => setTimeout(r, 1400 * scStretch)); out.flyOff = has(0, "Not interested"); out.flyOn = has(1, "Not interested"); out.sheet = !!side(1).querySelector(".fm7");
+        stopScenario(); return out;
+      });
+      ok(r.youFirst && r.flyFirst, `each starts before its menu is open, with the button a finger taps: ${JSON.stringify(r)}`);
+      ok(r.youOff && !r.youOn, `You tab: Time watched in view on Off, gone on On: ${JSON.stringify(r)}`);
+      ok(r.sheet && r.flyOff && !r.flyOn, `the ⋮ menu slides up; Not interested stays on Off, leaves on On: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "on-the-go-ends-on-morphes-panel",
+    report: "Dec 2 (Max, cut-off words review): Enable Morphe on-the-go: \"I'm not sure what's being shown.\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        let toasts = 0; const seen = new MutationObserver(() => { toasts = Math.max(toasts, document.querySelectorAll("#canvas .dev .t7, #canvas .t7u").length); }); seen.observe(document.getElementById("canvas"), { childList: true, subtree: true });
+        await play("morphe_on_the_go", 3000);
+        const dev = side(1).querySelector(".dev").getBoundingClientRect(), pp = side(1).querySelector(".og8 .pp8"), b = pp && pp.getBoundingClientRect();
+        const out = { toasts, panel: !!pp, playWhole: !!b && b.bottom <= dev.bottom + .5 && b.top >= dev.top - .5, caption: (document.querySelector("#canvas .sf7")?.textContent || "").trim(), offer: /Premium/.test(side(0).textContent) };
+        seen.disconnect(); stopScenario(); return out;
+      });
+      ok(r.toasts === 0 && !r.caption, `no toasts and no caption: ${JSON.stringify(r)}`);
+      ok(r.panel && r.playWhole, `On ends on the panel with its big play button whole: ${JSON.stringify(r)}`);
+      ok(r.offer, `Off: the Premium offer: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

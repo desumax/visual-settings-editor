@@ -28,8 +28,8 @@ import { snack, PROXY_K, touchSel, afterBusy, fitSums, fitRing, watchRing, wakeR
 import { select, sizeAnim, afterChange, ensureMod, coerce, goToSetting } from "./select.js";
 import { press, LONG, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset, wheelHTML } from "./press.js";
 import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, lensMap, lensInstance, LENS_MOTION,
-  motionLensOK, lensFor, lensCopyOf, lensTint, lensItems, lensOver, glassSample, applyAppColors,
-  applyLayout } from "./layout.js";
+  motionLensOK, glassSample, applyAppColors, applyLayout } from "./layout.js";
+import { liquidGlide } from "./liquid.js";
 
 // ------------------------------------------------------------------ rendering
 // The settings list's own paint (Nov 23 evening): the same steps as paint(), but a card whose markup is the
@@ -292,17 +292,6 @@ function renderTabs() {
   box.dataset.key = key; box.dataset.sel = section;
   const cur = box.querySelector('[aria-selected="true"]');
   if (cur) box.scrollTo({ left: cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2, behavior: "smooth" });
-  lensWarm(box);
-}
-// Glass: each tab's lens picture is made while the screen is idle, so a tap only plays its glide (making one, a canvas
-// turned into a picture, took 10 to 30 ms of the tap on the phone: Max, Dec 2, "continue optimizing")
-function lensWarm(box) {
-  if (!motionLensOK() || !window.requestIdleCallback) return;
-  requestIdleCallback(() => {
-    if (!box.isConnected || !motionLensOK()) return;
-    const L = lensFor(box);
-    for (const b of box.querySelectorAll(":scope > .tab7")) { const r = gRect(b, box), rad = parseFloat(getComputedStyle(b).borderTopLeftRadius) || 0; if (r.w > 2) lensMap(r.w, r.h, Math.min(rad, r.w / 2, r.h / 2), L); }
-  }, { timeout: 2000 });
 }
 // The selected tab moves at the tap (the screen follows a moment later): its fill glides from the old
 // tab to the new one (glideRun), the labels stay above it (.ol)
@@ -2275,13 +2264,13 @@ function settledPaint(el) { const keep = el.style.transition; el.style.transitio
 // the glass lens off half way (Max, Dec 2: Custom playback speed menu and App refresh rate had neither on the phone,
 // Speed change notifications, which unlocks nothing, had both). At most GLIDE_WAIT_MAX ms.
 const GLIDE_WAIT_MAX = 1200;
-const glidesBusy = () => !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer")
+const glidesBusy = () => !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer, #list .lqhold, #dlgBox .lqhold")
   || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running");
 function afterGlides(fn, t0 = performance.now()) {
   if (!glidesBusy() || performance.now() - t0 > GLIDE_WAIT_MAX) { fn(); return; }
   setTimeout(() => afterGlides(fn, t0), 80);
 }
-function glideStop(box) { if (box._handoff) { box._handoff.remove(); box._handoff = null; } const g = box._glide; if (g) { box._glide = null; inkClear(box); if (g.lensEnd) g.lensEnd(); g.anims.forEach(a => a.cancel()); g.layer.remove(); if (g.settle) g.settle.remove(); box.classList.remove("gliding", "glanding"); if (g.to) g.to.classList.remove("glto"); (g.path || []).forEach(c => c.classList.remove("gpath")); } }
+function glideStop(box) { if (box._handoff) { box._handoff.remove(); box._handoff = null; } const g = box._glide; if (g) { box._glide = null; inkClear(box); g.anims.forEach(a => a.cancel()); g.layer.remove(); if (g.settle) g.settle.remove(); box.classList.remove("gliding", "glanding"); if (g.to) g.to.classList.remove("glto"); (g.path || []).forEach(c => c.classList.remove("gpath")); } }
 // o: bg (the new colour), fromBg (the old one, if it differs), rim (the part's box-shadow), paint (fillPaint:
 // its background image), radius (the thumb's corner), z (layer stacking), to (the element landed on, when it
 // has a look of its own while the colour moves), done (called once the colour has landed or the glide was
@@ -2397,6 +2386,8 @@ function glideWords(to, from, a, z, ms) {
 function glideRun(box, f, t, o) {
   const prev = box._glide; glideStop(box); if (prev && prev.done) prev.done(true);
   if (o.to) glideShade(o.to, o.from);
+  // the Glass design's controls move by the liquid glass instead (liquid.js: HushFeed's press, Max, Dec 2)
+  if (liquidGlide(box, f, t, o)) return;
   if (GLIDE_REDUCED.matches || Math.hypot(t.x - f.x, t.y - f.y) < 1 && Math.abs(t.w - f.w) < 1) { if (o.done) o.done(false); return; }
   const M = GLIDE_MOTION[glideStyle] || GLIDE_MOTION.pour, goo = M.goo && gooFilter(M.goo, o.rim);
   const STEP = 1000 / 60, frames = [];
@@ -2444,46 +2435,8 @@ function glideRun(box, f, t, o) {
     }
   }
   if (!anims.length) { if (o.done) o.done(false); return; }
-  // The glass motion lens (layout.js lensCopyOf, lensInstance): a text-only copy of the control over it bends its
-  // words at the edges of the moving colour, more the faster it moves and not at all once it settles; the
-  // control's own words hide under the copy meanwhile, so no word is drawn twice. Every glide gets it: toggles,
-  // option pills, tabs, the segmented controls (Max, Nov 29 PM: tabs never bent, toggles looked doubled).
+  // (the Glass design's motion lens that bent the words of a moving colour is replaced by the liquid glass, liquid.js)
   const ink = box.matches(".tabs7") ? inkPrep(box, frames, f) : null;
-  let lensEnd = null, lensCopy = null;
-  if (motionLensOK() && !box.closest(".lenscopy") && box.offsetWidth) {
-    const ctr = fr => { let m = 0, sx = 0, sy = 0; fr.forEach(q => { const a = Math.max(0, q.w) * Math.max(0, q.h) * (q.o ?? 1); m += a; sx += a * (q.x + q.w / 2); sy += a * (q.y + q.h / 2); }); return m > 1 ? [sx / m, sy / m] : null; };
-    let c = [f.x + f.w / 2, f.y + f.h / 2]; const cs = frames.map(fr => (c = ctr(fr) || c));
-    const sp = cs.map((q, j) => j ? Math.hypot(q[0] - cs[j - 1][0], q[1] - cs[j - 1][1]) : 0), top = Math.max(1, ...sp);
-    const LS7 = lensFor(box); // tabs and option pills: the deeper lens (LENS_PILL)
-    const map = lensMap(t.w, t.h, Math.min(o.radius ?? 999, t.w / 2, t.h / 2), LS7), copy = lensCopy = lensCopyOf(box), inst = lensInstance(copy, map);
-    let lx = null, ly = null;
-    box.classList.add("lensing");
-    // only the items the glass passes over go through the lens (their words hidden in the control, shown in the
-    // copy); the others stay the control's own (Max, Nov 30: the next and previous tabs were touched too)
-    const items = lensItems(box, copy);
-    let k = 0, raf = 0, peaked = false, shown = 0;
-    const step = () => {
-      const a = anims[0], ct = a && a.currentTime; if (ct == null || !copy.isConnected) return;
-      // nothing swaps to the copy until its lens picture is decoded and the copy has been drawn once with it: the
-      // words stay the control's own meanwhile (a copy whose filter was not ready drew nothing, and the words under
-      // the glass vanished for a frame or two)
-      if (shown < 2) { if (map.ready) shown++; raf = requestAnimationFrame(step); return; }
-      // (clamped: on the phone a glide's time read below 0 for a frame, the step threw, and the copy stood
-      // frozen with the row's own words hidden, so every tab label was missing until the glide ended)
-      const jf = Math.max(0, Math.min(last, ct / STEP)) || 0, j = Math.floor(jf), u = jf - j, q0 = cs[j], q1 = cs[Math.min(last, j + 1)];
-      const x = q0[0] + (q1[0] - q0[0]) * u, y = q0[1] + (q1[1] - q0[1]) * u, v = sp[Math.min(last, j + 1)] / top;
-      k += (Math.min(1, v * 1.6) - k) * .35; // eased toward the speed: rises with the motion, falls as it settles
-      if (k > .3) peaked = true;
-      // the bend has faded out while the colour still moves: the control's own words come back now, not on the
-      // last frame (filtered words are drawn a shade differently, and swapping them as the colour landed showed
-      // as a jump in the resting toggle)
-      if (peaked && k < .05) { lensEnd(); return; }
-      lx = x; ly = y;
-      inst.place(lx - t.w / 2, ly - t.h / 2); inst.set(k); lensTint(copy); lensOver(items, Math.min(x, lx) - t.w / 2, Math.min(y, ly) - t.h / 2, t.w + Math.abs(x - lx), t.h + Math.abs(y - ly)); raf = requestAnimationFrame(step);
-    };
-    step();
-    lensEnd = () => { cancelAnimationFrame(raf); inst.remove(); copy.remove(); box.classList.remove("lensing"); items.forEach(q => q.el.classList.remove("lensin")); lensEnd = null; };
-  }
   // the landing (GLIDE_LAND): it starts once the colour covers its resting place for good, and no earlier
   // than GLIDE_LAND ms before the end. Its first third brings the copy in under the still opaque colour (only
   // an outer shadow of the part shows), the rest fades the moving colour out. A see-through colour keeps the
@@ -2538,14 +2491,13 @@ function glideRun(box, f, t, o) {
   // turn to their picked colour as it lands (Max, Dec 2, Dark theme background: the picked pill's words turned green
   // at the tap, while the colour was still on its way); tabs have their own strip-by-strip ink (inkPrep)
   if (o.to && !ink) { let L = last; while (L > 0 && covers(frames[L - 1])) L--; const a = glideWords(o.to, o.from, L / last, Math.min(last, L + GLIDE_WORDS_FRAMES) / last, last * STEP); if (a) anims.push(a); }
-  const g = box._glide = { layer, settle, anims, done: o.done, path, to: settle && o.to, lensEnd: () => lensEnd && lensEnd() };
-  if (ink) anims.push(...inkRun(box, ink, lensCopy && lensCopy.isConnected ? lensCopy : null, last * STEP));
+  const g = box._glide = { layer, settle, anims, done: o.done, path, to: settle && o.to };
+  if (ink) anims.push(...inkRun(box, ink, null, last * STEP));
   // the control's own fill comes back without its transitions (done turns them off for a frame)
   // Nov 24 (Max: the static part popped in at the end, and a glass thumb got its rim back at once): the
   // control's own fill, rim and label colour come back under the landed colour, which then fades out over
   // GLIDE_HANDOFF ms instead of vanishing in one frame
   anims[0].onfinish = () => {
-    if (lensEnd) lensEnd(); // the bend has reached 0 by now: the control's own words (identical) take over
     if (box._glide !== g) return; box._glide = null;
     // Nov 24 round 3: the part's own fill must be in place in this very frame. A finished animation's
     // event runs just before the frame's rAF callbacks, so a "transitions off until the next rAF" in done
@@ -3503,10 +3455,10 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   paintPicker: () => paintPicker, ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons,
   screenMark: () => screenMark, NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast,
   DEV_WEB: () => DEV_WEB, tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo,
-  tourLabel: () => tourLabel, tourOpen: () => tourOpen, renderTabs: () => renderTabs, lensWarm: () => lensWarm,
-  markTab: () => markTab, customOrder: () => customOrder, morpheOrder: () => morpheOrder,
-  setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder, applyOrder: () => applyOrder,
-  pickDrag: () => pickDrag, pickSuppress: () => pickSuppress, endPickDrag: () => endPickDrag, pickFrom: () => pickFrom,
+  tourLabel: () => tourLabel, tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab,
+  customOrder: () => customOrder, morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder,
+  computeMorpheOrder: () => computeMorpheOrder, applyOrder: () => applyOrder, pickDrag: () => pickDrag,
+  pickSuppress: () => pickSuppress, endPickDrag: () => endPickDrag, pickFrom: () => pickFrom,
   setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM, GTS_MAX: () => GTS_MAX, GTS_MIN: () => GTS_MIN,
   fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS, fitCtx: () => fitCtx, fitWords: () => fitWords,
   fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon, stageHold: () => stageHold, setStageHold: () => setStageHold,
@@ -3611,28 +3563,28 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   setPickLeaving: v => (setPickLeaving = v), menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v),
   inkOffset: v => (inkOffset = v), centreIcons: v => (centreIcons = v), screenMark: v => (screenMark = v),
   tourKeys: v => (tourKeys = v), tourAt: v => (tourAt = v), tourGo: v => (tourGo = v), tourLabel: v => (tourLabel = v),
-  tourOpen: v => (tourOpen = v), renderTabs: v => (renderTabs = v), lensWarm: v => (lensWarm = v),
-  markTab: v => (markTab = v), customOrder: v => (customOrder = v), morpheOrder: v => (morpheOrder = v),
-  setCustomOrder: v => (setCustomOrder = v), computeMorpheOrder: v => (computeMorpheOrder = v),
-  applyOrder: v => (applyOrder = v), pickDrag: v => (pickDrag = v), pickSuppress: v => (pickSuppress = v),
-  endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v), setPicker: v => (setPicker = v),
-  fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v), fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v),
-  stageHold: v => (stageHold = v), setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v),
-  stageStale: v => (stageStale = v), setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v),
-  flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v),
-  hugsNarrow: v => (hugsNarrow = v), hugWidth: v => (hugWidth = v), stateChip: v => (stateChip = v),
-  summaryFor: v => (summaryFor = v), typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v),
-  fmtSum: v => (fmtSum = v), controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v),
-  listItems: v => (listItems = v), lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v),
-  listNames: v => (listNames = v), listChoices: v => (listChoices = v), listChoose: v => (listChoose = v),
-  listBox: v => (listBox = v), listFlip: v => (listFlip = v), listNope: v => (listNope = v),
-  wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v),
-  wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v),
-  listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v),
-  shortNeed: v => (shortNeed = v), needText: v => (needText = v), splitAnd: v => (splitAnd = v),
-  unmetClauses: v => (unmetClauses = v), clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v),
-  exportText: v => (exportText = v), importText: v => (importText = v), choiceDialog: v => (choiceDialog = v),
-  resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
+  tourOpen: v => (tourOpen = v), renderTabs: v => (renderTabs = v), markTab: v => (markTab = v),
+  customOrder: v => (customOrder = v), morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
+  computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v), pickDrag: v => (pickDrag = v),
+  pickSuppress: v => (pickSuppress = v), endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v),
+  setPicker: v => (setPicker = v), fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v),
+  fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v), stageHold: v => (stageHold = v),
+  setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v), stageStale: v => (stageStale = v),
+  setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v), flyTransition: v => (flyTransition = v),
+  markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v), hugsNarrow: v => (hugsNarrow = v),
+  hugWidth: v => (hugWidth = v), stateChip: v => (stateChip = v), summaryFor: v => (summaryFor = v),
+  typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v), fmtSum: v => (fmtSum = v),
+  controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
+  lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),
+  listChoices: v => (listChoices = v), listChoose: v => (listChoose = v), listBox: v => (listBox = v),
+  listFlip: v => (listFlip = v), listNope: v => (listNope = v), wwWanted: v => (wwWanted = v),
+  wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v),
+  listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v),
+  listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v), shortNeed: v => (shortNeed = v),
+  needText: v => (needText = v), splitAnd: v => (splitAnd = v), unmetClauses: v => (unmetClauses = v),
+  clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v), exportText: v => (exportText = v),
+  importText: v => (importText = v), choiceDialog: v => (choiceDialog = v), resetGuard: v => (resetGuard = v),
+  textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
   menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
   dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
   importExportDialog: v => (importExportDialog = v), seriesBackupDialog: v => (seriesBackupDialog = v),

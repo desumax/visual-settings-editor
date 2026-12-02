@@ -215,6 +215,23 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 .lenscopy { -webkit-text-fill-color: currentColor !important; position: absolute !important; margin: 0 !important; z-index: 3; pointer-events: none; transition: none !important; animation: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .lenscopy *, .lenscopy *::before, .lenscopy *::after { -webkit-text-fill-color: currentColor !important; transition: none !important; animation: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .lenscopy::before, .lenscopy::after { visibility: hidden !important; }
+/* The liquid glass press (liquid.js, from HushFeed's "Liquid glass when held"): the glass (.lqbub) in the control,
+   its fill (first b), the red and blue rim split (.lqab) and the lit rim (.lqrim, GlassEdgeLight: 2 px lit from the
+   top left, drawn by CSS at the glass's real size so its corners never stretch). The part it stands in for is drawn
+   unpicked meanwhile (.lqhide: a thumb; .seg's ::before), its words go to the bent copy (.lqcopy) where the glass is.
+   Flat glass (.lqflat) has no copy: the glass sits under the words. */
+.lqbub { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.lqbub > b { position: absolute; inset: 0; border-radius: inherit; }
+.lqbub > b:first-child { transition: background-color .22s ease-out; }
+.lqbub > .lqrim { box-sizing: border-box; border: 2px solid transparent; mix-blend-mode: plus-lighter; opacity: 0; background: linear-gradient(135deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.2) 42%, rgba(255,255,255,.13) 60%, rgba(255,255,255,.36) 100%) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.lqbub > .lqab { mix-blend-mode: screen; }
+.lqflat > .lqbub { z-index: -1; }
+.lqhold .lqhide { visibility: hidden !important; }
+.lenscopy.lqcopy { z-index: 4; }
+.seg.lqhold::before { opacity: 0 !important; }
+.lqbtn { position: relative; isolation: isolate; }
+.lqbtn.lqhold > .lensin { opacity: 0 !important; }
+.lqhold :active, .lqhold:active { transform: none !important; }
 /* only the items under the moving glass (lensOver marks them .lensin, layout.js) swap to the copy: the others,
    in the control and in the copy, stay as they are (Max, Nov 30: the next and previous tabs changed too) */
 .lensing > .lensin, .lensing > .lensin * { -webkit-text-fill-color: transparent !important; } /* hidden, while its colour still eases for the copy to follow */

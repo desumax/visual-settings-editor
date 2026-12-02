@@ -579,6 +579,9 @@ def best_occ(occs):
     order = {"exact": 0, "root": 0, "variable": 1, "factory": 1, "file-helper": 2, "file-screen": 3, "unresolved": 4}
     return sorted(occs, key=lambda o: order[o["confidence"]])[0]
 
+# a sub-screen's title: the titleKey its screen row names (Morphe 2.5 moved "Flyout menu" to morphe_flyout_menu_screen_title),
+# else its key + "_title"
+SUB_TITLE = {k: STRINGS.get(best_occ(v["occurrences"])["titleKey"] or "") for k, v in PREFS.items() if v["widget"] == "PreferenceScreenPreference"}
 catalogue = []
 for key, p in PREFS.items():
     if p["widget"] in ("PreferenceCategory",):
@@ -609,7 +612,7 @@ for key, p in PREFS.items():
         "screen": o["screen"],
         "screenTitle": SCREEN_TITLES.get(o["screen"]),
         "subScreen": o["subScreen"],
-        "subScreenTitle": STRINGS.get((o["subScreen"] or "") + "_title"),
+        "subScreenTitle": SUB_TITLE.get(o["subScreen"] or "") or STRINGS.get((o["subScreen"] or "") + "_title"),
         "category": o["category"],
         # the heading Morphe draws over a category ("Blocklist: High confidence"): rows of two categories with
         # the same title ("Hide videos in Home") are told apart by it

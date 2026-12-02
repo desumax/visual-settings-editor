@@ -223,7 +223,8 @@ let kbBase = kbEdge(), kbUp = false;
 const TEXT_FIELD = "input[type=text], input:not([type]), textarea";
 function kbCheck() {
   const e = kbEdge(), f = document.activeElement, inText = !!f && !!f.matches && f.matches(TEXT_FIELD);
-  if (!kbUp && !inText) { kbBase = e; return; } // the page's own height without a keyboard (a turn, a new window size)
+  // (a box riding up counts as typing even before its field holds the focus, so the resize carries its glide on)
+  if (!kbUp && !inText && !typing && !dlgTyping) { kbBase = e; return; } // the page's own height without a keyboard (a turn, a new window size)
   if (e < kbBase - KB_MIN) { kbUp = true; kbMoved(); }
   else if (kbUp) { kbUp = false; kbGone(f, inText); }
 }

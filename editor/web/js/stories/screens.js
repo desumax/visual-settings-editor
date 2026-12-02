@@ -416,7 +416,10 @@ scen("captions", "auto_captions_style", (box, v) => {
   // the two videos share the phone's height, whatever size the phone is drawn at
   box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;padding:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr;gap:5px;font-size:7px;color:#ddd">${vid("up", 3, false, "Hello again!") + vid("zero", 4, true, "Hello again!")}</div>`);
   const dev = box.querySelector(".dev");
-  const play = (id, on) => { const e = dev.querySelector(`.ac7[data-s="${id}"]`); if (!e) return; e.style.opacity = 1; const c = e.querySelector(on ? ".cap7" : ".cc7"); c.style.opacity = 1; flash7(c); };
+  // Default (Morphe 2.5.0-dev.8's new first choice, AutoCaptionsPatch returns YouTube's own answer): YouTube decides by
+  // itself at both moments, so the grey readout says Auto instead of Off
+  const own = v === "DEFAULT";
+  const play = (id, on) => { const e = dev.querySelector(`.ac7[data-s="${id}"]`); if (!e) return; e.style.opacity = 1; const c = e.querySelector(on ? ".cap7" : ".cc7"); if (own) c.lastElementChild.textContent = "Auto"; c.style.opacity = 1; flash7(c); };
   at(60, () => play("up", show(false)));
   at(1120, () => play("zero", show(true)));
   return "";

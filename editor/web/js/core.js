@@ -229,7 +229,7 @@ def("endscreen", "overlay", "hide_end_screen_cards hide_autoplay_preview hide_en
 def("endscreen", "vis", "hide_info_cards hide_channel_watermark hide_end_screen_store_banner");
 def("endscreen", "behaviour", "autoplay_mode");
 
-def("seekbar", "vis", "hide_seekbar hide_timestamp seekbar_thumbnail_preview hide_player_gesture_hints hide_chapters_timeline_button");
+def("seekbar", "vis", "hide_seekbar hide_timestamp seekbar_thumbnail_preview hide_player_gesture_hints hide_chapters_button");
 def("seekbar", "gesture", "tap_to_seek slide_to_seek disable_precise_seeking_gesture");
 def("seekbar", "style", "seekbar_custom_color seekbar_custom_color_primary seekbar_custom_color_accent");
 

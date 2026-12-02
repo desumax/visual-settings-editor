@@ -254,6 +254,11 @@ final class WebEditorDialog extends Dialog {
                 editable.add("morphe_settings_menu_filter_strings");
                 editable.add("morphe_settings_menu_filter_discovered");
             }
+            // Navigation and Toolbar buttons order: the editor draws its own dialog (list.js orderDialog) from the
+            // buttons Morphe saw in the bar, with the ids and labels the phone has.
+            for (String order : new String[]{"morphe_navigation_buttons_order", "morphe_toolbar_buttons_order"}) {
+                if (m.has(order)) editable.add(order.replace("_order", "_discovered"));
+            }
             meta = m.toString();
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: live settings unavailable", ex);

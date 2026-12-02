@@ -1214,6 +1214,8 @@ const CHECKS = [
         const box = document.querySelector('[data-lst="morphe_hide_account_menu_filter_strings"]');
         out.cells = box ? [...box.querySelectorAll(".lchc .lchn")].map(e => e.textContent) : [];
         out.dlRow = !!document.querySelector('#list [data-row="morphe_hide_account_menu_downloads"]');
+        // Morphe 2.5.0-dev.8 took Downloads out from under the menu switch: drawn among the list's toggles only while it shares its parents
+        out.shared = (PREF.morphe_hide_account_menu_filter_strings.parents || []).every(p => (PREF.morphe_hide_account_menu_downloads.parents || []).some(q => q.key === p.key));
         const b = box && box.querySelector('[data-sw="morphe_hide_account_menu_downloads"]'); const was = V("morphe_hide_account_menu_downloads");
         if (b) { b.click(); await W(600); } out.dlFlip = V("morphe_hide_account_menu_downloads") !== was; out.sel = selected;
         PREF.morphe_swipe_volume_steps.entries[0].label = "Device default (160)";
@@ -1223,8 +1225,10 @@ const CHECKS = [
         return out;
       });
       ok(!/Enter a keyword/.test(r.sum) && /Hiding all items/.test(r.sum) && !/^\s*\u2022/.test(r.sum), `Comments carousel filter description: ${JSON.stringify(r.sum)}`);
-      ok(r.cells[1] === "Downloads" && !r.dlRow, `Downloads is not among the menu filter's toggles in its place: ${r.cells.slice(0, 3)} (own row: ${r.dlRow})`);
-      ok(r.dlFlip && r.sel === "morphe_hide_account_menu_filter_strings", `the Downloads toggle didn't switch Hide Downloads from the filter's card (${r.dlFlip}, ${r.sel})`);
+      if (r.shared) {
+        ok(r.cells[1] === "Downloads" && !r.dlRow, `Downloads is not among the menu filter's toggles in its place: ${r.cells.slice(0, 3)} (own row: ${r.dlRow})`);
+        ok(r.dlFlip && r.sel === "morphe_hide_account_menu_filter_strings", `the Downloads toggle didn't switch Hide Downloads from the filter's card (${r.dlFlip}, ${r.sel})`);
+      } else ok(!r.cells.includes("Downloads") && r.dlRow, `Downloads no longer hangs under the menu switch, so it needs its own row and no toggle in the filter: ${r.cells.slice(0, 3)} (own row: ${r.dlRow})`);
       const nums = r.vol.slice(1).map(x => x[1]);
       ok(r.vol[0] && r.vol[0][0] === "Default (160)", `Volume steps' first pill reads ${r.vol[0] && r.vol[0][0]}`);
       ok(nums.length === 6 && Math.max(...nums) - Math.min(...nums) <= 1 && r.vol[0][1] < nums[0] * 3, `Volume steps' number pills aren't given the room: ${JSON.stringify(r.vol)}`);
@@ -1480,8 +1484,8 @@ const CHECKS = [
       await p.waitForTimeout(500);
       const gid = await p.evaluate(() => groupOf("nav").id);
       const card = await p.$(`#pickGrid [data-group="${gid}"]`); await card.tap(); await p.waitForTimeout(40);
-      const r = await p.evaluate(() => { const e = document.querySelector(".editor"), a = e.getAnimations().find(x => !x.animationName && !x.transitionProperty); return a ? { kf: JSON.stringify(a.effect.getKeyframes()[0]) + (a._clip ? JSON.stringify(a._clip.effect.getKeyframes()[0]) : ""), dur: a.effect.getTiming().duration } : null; });
-      ok(r && /scale/.test(r.kf) && /border-?[Rr]adius|inset\(.*round/.test(r.kf), `the screen did not grow from its card: ${JSON.stringify(r)}`);
+      const r = await p.evaluate(() => { const e = document.querySelector(".editor"), a = e.getAnimations().find(x => !x.animationName && !x.transitionProperty); return a ? { kf: JSON.stringify(a.effect.getKeyframes()[0]) + (a._clip ? JSON.stringify(a._clip.effect.getKeyframes()[0]) : ""), corners: getComputedStyle(e).borderTopLeftRadius, dur: a.effect.getTiming().duration } : null; });
+      ok(r && /scale/.test(r.kf) && (/border-?[Rr]adius|inset\(.*round/.test(r.kf) || parseFloat(r.corners) > 0), `the screen did not grow from its card (with the card's round corners: held still since Dec 2, so they are drawn once): ${JSON.stringify(r)}`);
       await p.waitForTimeout(800);
       const easing = await p.evaluate(async () => { let e = null; const orig = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (this.id === "picker") e = o && o.easing; return orig.call(this, k, o); }; $("btnBack").click(); await new Promise(r => setTimeout(r, 50)); Element.prototype.animate = orig; return e; });
       const peak = easing && Math.max(...(easing.match(/[\d.]+/g) || []).map(Number));
@@ -3540,7 +3544,8 @@ const CHECKS = [
         // Hide live streams (2.5.0-dev.8 took live streams out of the Shorts sequence): the swipe brings the live Short
         // Off and a regular one On
         await play("morphe_hide_shorts_live_streams"); await wait(1800);
-        out.liveShorts = [...document.querySelectorAll("#canvas .dev")].map(d => /LIVE/.test([...d.querySelectorAll(".sv7")].pop()?.textContent || ""));
+        // read by each phone's label (a Hide setting puts Hide first in the clean design)
+        out.liveShorts = [...document.querySelectorAll("#canvas .dev")].map(d => [d.closest(".dl7")?.querySelector(":scope > span")?.textContent.trim(), /LIVE/.test([...d.querySelectorAll(".sv7")].pop()?.textContent || "")]);
         // Autoplay in background: On shows the next Shorts' names, Off keeps the same one and shows the loop mark
         await play("morphe_shorts_autoplay_background"); let names = new Set(), loop = false;
         for (let i = 0; i < 45; i++) { await wait(130); const ps = document.querySelectorAll("#canvas .pip7"); if (ps.length === 2) { ps[1].querySelectorAll(".pv8 b").forEach(b => names.add(b.parentElement.textContent)); if (ps[0].querySelector(".lp7")) loop = true; if (ps[0].querySelectorAll(".pv8").length !== 1) loop = "two"; } }
@@ -3555,7 +3560,7 @@ const CHECKS = [
       ok(r.skipShown != null && r.skipShown > 800 && r.skipShown < 1700, `the On phone's Skip button hid after ${r.skipShown == null ? "never" : Math.round(r.skipShown) + " ms"} (Max, Nov 30: it stays 1 s, then the loop begins)`);
       ok(r.skipBack != null && r.skipBack - r.skipShown < 2000, `the Skip button's next round came ${r.skipBack == null ? "never" : Math.round(r.skipBack - r.skipShown) + " ms"} after it hid`);
       ok(!r.offGone, "the Off phone's Skip button hid");
-      ok(JSON.stringify(r.liveShorts) === "[true,false]", `Hide live streams: the live Short should come in Off only: ${JSON.stringify(r.liveShorts)}`);
+      ok(r.liveShorts.length === 2 && r.liveShorts.every(([l, live]) => live === /^(Off|Show)$/.test(l)), `Hide live streams: the live Short should come in Off only: ${JSON.stringify(r.liveShorts)}`);
       ok(r.apNames >= 3, `Autoplay in background On did not move through the next Shorts (${r.apNames} names)`);
       ok(r.apLoop === true, `Autoplay in background Off did not loop the same Short under a loop mark (${r.apLoop})`);
       ok(r.notifOver <= 1, `the push notification cards run ${r.notifOver.toFixed(0)} px past the phone`);
@@ -4056,6 +4061,9 @@ const CHECKS = [
       await p.evaluate(() => setPicker(false)); await sleep(900);
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms));
+        // a part hidden on the first screen; one is hidden for the check when Morphe's defaults hide none
+        // (2.5.0-dev.8 made Hide Autoplay button Off by default)
+        if (!document.querySelector("#stage .c.off[data-k]")) { const c = [...document.querySelectorAll("#stage .c[data-k]")].find(e => A[e.dataset.k]?.kind === "vis" && PREF[e.dataset.k]?.type === "boolean" && e.offsetWidth); if (c) { setPref(c.dataset.k, true); renderAll(); await wait(900); } }
         const el = document.querySelector("#stage .c.off[data-k]"); if (!el) return null;
         const k = el.dataset.k, op = a => { try { return a.effect.getKeyframes().some(f => "opacity" in f); } catch (e) { return false; } };
         ghost(k); await wait(40);
@@ -4992,7 +5000,8 @@ const CHECKS = [
       const { p, ctx, errors } = await open();
       const k = "morphe_swap_create_with_notifications_button";
       await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
-      await p.evaluate(k => { document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }); select(k, "list"); }, k); await sleep(600);
+      // starts On, whatever Morphe's default (2.5.0-dev.8 made it Off), so the switch turns it Off
+      await p.evaluate(k => { setPref(k, true); renderAll(); document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }); select(k, "list"); }, k); await sleep(600);
       await p.evaluate(() => { window.__fl = []; new MutationObserver(ms => ms.forEach(m => { const e = m.target; if (e.classList.contains("flash") && !/\bflash\b/.test(m.oldValue || "") && e.dataset.k) window.__fl.push(e.dataset.k); })).observe($("stage"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true }); });
       const sw = async () => { const t = await p.$(`[data-row="${k}"] .lt7, [data-row="${k}"] .sw`); await t.click(); await sleep(1300); };
       await sw(); // Off: the Create circle in the middle of the bar
@@ -5023,6 +5032,86 @@ const CHECKS = [
       const bar = await p.evaluate(() => [...document.querySelectorAll("#stage .navbar > .ntab")].filter(e => e.offsetWidth).map(e => e.dataset.k || "you"));
       ok(bar[0] === "morphe_hide_shorts_button" && bar[1] === "morphe_hide_home_button", `the navigation bar is drawn as ${bar.join(",")}`);
       ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "buttons-order-opens-the-editors-dialog-in-the-app",
+    report: "Dec 2 (Max, round 8): \"Navigation buttons order\" and \"Toolbar buttons order\" opened Morphe's own white dialog on the phone, not the redesign's",
+    async run() {
+      // the app hands over its rows; Morphe flags the order rows "custom" (a format of its own), like any row that opens Morphe's editor
+      const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
+      const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
+      await p.addInitScript(() => {
+        try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
+        const meta = { morphe_navigation_buttons_order: { type: "string", custom: true, default: "" }, morphe_toolbar_buttons_order: { type: "string", custom: true, default: "" }, morphe_test_custom_row: { type: "string", custom: true, default: "" } };
+        let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values: { morphe_navigation_buttons_order: "", morphe_toolbar_buttons_order: "", morphe_test_custom_row: "" }, version: "", meta }); } });
+      });
+      await p.goto(BASE + "app/index.html"); await sleep(1500);
+      const r = await p.evaluate(() => ({ acts: [...__liveActions], order: PREF.morphe_navigation_buttons_order?.type, tool: PREF.morphe_toolbar_buttons_order?.type }));
+      ok(r.acts.includes("morphe_test_custom_row"), `setup: a custom row of Morphe's did not become a row that opens Morphe's editor: ${JSON.stringify(r)}`);
+      ok(!r.acts.some(k => /_buttons_order$/.test(k)) && r.order === "string" && r.tool === "string", `a buttons order row opens Morphe's own dialog in the app: ${JSON.stringify(r)}`);
+      await p.evaluate(async () => { setPicker(false); goToSetting("morphe_navigation_buttons_order"); await new Promise(r => setTimeout(r, 1400)); });
+      const b = await p.$('[data-ordbtn="morphe_navigation_buttons_order"]'); ok(!!b, "the Navigation buttons order card has no button for the editor's dialog in the app");
+      await b.scrollIntoViewIfNeeded(); await b.tap(); await sleep(800);
+      ok(await p.evaluate(() => document.querySelectorAll("#ordList .ordrow").length >= 4), "the editor's buttons order dialog did not open in the app");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "hide-descriptions-leave-hide-to-the-toggle",
+    report: "Dec 2 (Max, round 8): \"Live streams: Hides videos that are live now in the home feed and search results\": in the clean design the toggle already says Hide, so descriptions should not repeat it",
+    async run() {
+      const { p, ctx } = await open();
+      const r = await p.evaluate(() => { design = "clean"; const bad = [], seen = [];
+        for (const k of Object.keys(PREF)) { const raw = PREF[k].summary || ""; if (PREF[k].type !== "boolean" || PREF[k].summaryOn || PREF[k].summaryOff || !/^hides\s/i.test(raw) || !cleanOf(k)?.labels.includes("Hide")) continue; // (a toggle that reads On / Off keeps "Hides")
+          const s = String(summaryFor(k) || ""); seen.push(k); if (/^(hides|shows)\s/i.test(s)) bad.push(`${shownTitle(k)}: ${s.slice(0, 60)}`); }
+        return { bad, seen: seen.length, live: summaryFor("morphe_hide_live_streams"), title: shownTitle("morphe_hide_live_streams") }; });
+      ok(r.seen > 10, `setup: only ${r.seen} descriptions start with Hides`);
+      ok(/^Videos that are live now/.test(r.live), `Live streams reads ${JSON.stringify(r.live)}`);
+      ok(!r.bad.length, `descriptions still say what the toggle says: ${r.bad.slice(0, 6).join("; ")}`);
+      await ctx.close();
+    },
+  },
+  {
+    name: "channel-buttons-story-keeps-name-and-pill-apart",
+    report: "Dec 2 (Max, round 8): \"Channel buttons\": the channel's name ran over the Subscribe pill in the animation on the phone (Android drew the small text at 8 px)",
+    async run() {
+      const { p, ctx } = await open();
+      const k = "morphe_hide_channel_buttons";
+      await p.evaluate(async k => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1200)); select(k, "list"); await new Promise(r => setTimeout(r, 2200)); }, k);
+      const r = await p.evaluate(async () => {
+        // Android WebView's 8 px minimum font size, as the phone drew it before 0.1.25
+        document.querySelectorAll("#canvas *").forEach(e => { if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 8) e.style.fontSize = "8px"; });
+        await new Promise(r => setTimeout(r, 200));
+        return [...document.querySelectorAll("#canvas .dev")].map(d => { const pill = [...d.querySelectorAll("span")].find(e => e.textContent.trim() === "Subscribe"); if (!pill) return null;
+          const name = pill.closest(".tgt7, span").parentElement.closest("div[style*='display:flex']")?.querySelector("div[style*='flex:1']") || pill.parentElement.previousElementSibling;
+          const P = pill.getBoundingClientRect(), N = name.getBoundingClientRect(), clips = getComputedStyle(name).overflow === "hidden";
+          return { pillFits: pill.scrollWidth <= pill.clientWidth + 1, nameRight: (clips ? N.right : N.left + name.scrollWidth * (N.width / (name.offsetWidth || 1))) - P.left, shown: P.width > 1 }; }).filter(Boolean);
+      });
+      ok(r.length && r.some(x => x.shown), `setup: no Subscribe pill drawn: ${JSON.stringify(r)}`);
+      for (const x of r.filter(x => x.shown)) ok(x.pillFits && x.nameRight <= 1, `the channel's name runs ${x.nameRight.toFixed(1)} px over the Subscribe pill (pill holds its word: ${x.pillFits})`);
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-growth-holds-its-corners-still",
+    report: "Dec 2 (Max, round 8): opening a card from the main menu stutters; the round corners were animated, which redrew the whole screen every frame, and the menu was repainted during the growth",
+    async run() {
+      const { p, ctx } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { window.__kf = []; const real = Element.prototype.animate; Element.prototype.animate = function (kf, o) { if (this.classList && this.classList.contains("editor")) window.__kf.push(JSON.stringify(kf)); return real.call(this, kf, o); }; });
+      await sleep(1500); // (past the menu's own fits after the page loads)
+      const gid = await p.evaluate(() => groupOf("feed").id);
+      await p.evaluate(() => { window.__mut = 0; window.__growing = false; new MutationObserver(ms => { ms = ms.filter(m => !(m.type === "attributes" && m.target.classList.contains("gcard"))); /* (the tapped card's own press state) */ if (document.querySelector(".editor")?._grow) ms.forEach(m => (window.__mutl ||= []).push(m.type + ":" + (m.attributeName || "") + ":" + (m.target.className || m.target.id || m.target.tagName) + ":" + String(m.oldValue ?? "").slice(0, 40))), window.__mut += ms.length; }).observe($("pickGrid"), { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] }); });
+      const card = await p.$(`#pickGrid [data-group="${gid}"]`); await card.tap();
+      const corners = await p.evaluate(async () => { await new Promise(r => setTimeout(r, 60)); return getComputedStyle(document.querySelector(".editor")).borderTopLeftRadius; });
+      await sleep(1400);
+      const r = await p.evaluate(() => ({ kf: window.__kf, mut: window.__mut, l: window.__mutl }));
+      ok(r.kf.length, "setup: the card did not grow into its screen");
+      ok(!r.kf.some(k => /border-?[Rr]adius/.test(k)), `the growth animates the round corners (redrawn every frame): ${String(r.kf.find(k => /border-?[Rr]adius/.test(k))).slice(0, 160)}`);
+      ok(parseFloat(corners) > 0, `the growing screen has no round corners (${corners})`);
+      ok(r.mut === 0, `the main menu was repainted ${r.mut} times while the card grew ${JSON.stringify(r.l)}`);
       await ctx.close();
     },
   },

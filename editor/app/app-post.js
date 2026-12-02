@@ -279,11 +279,14 @@ if (INAPP) {
     const kfEd = [], kfSc = [];
     for (let i = 0; i <= GROW_STEPS; i++) {
       const p = i / GROW_STEPS, q = Math.min(1, p / CUT_END), sx = s0 + (1 - s0) * p, c = 1 / (1 - 2 * cut * (1 - q)), sy = sx / c;
-      const disp = rad * (1 - q) * sx / s0; // the corners as the card's, opening out to none
       kfEd.push({ offset: p, transform: `translate(${(dx * (1 - p)).toFixed(1)}px, ${(dy * (1 - p)).toFixed(1)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
-        borderRadius: `${(disp / sx).toFixed(1)}px / ${(disp / sy).toFixed(1)}px`, opacity: Math.min(1, p / .22) });
+        opacity: Math.min(1, p / .22) });
       kfSc.push({ offset: p, transform: `scaleY(${c.toFixed(4)})` });
     }
+    // The corners stay the card's own size for the whole growth, so they are drawn once (Max, Dec 2: still not smooth;
+    // the emulator, measured: the corners opening out frame by frame made the WebView paint and raster the screen
+    // again at every frame, about 200 ms of GPU work per open, 33 to 117 ms frames). They go when it ends.
+    ed.style.borderRadius = rad + "px";
     const a = ed._grow = motion.play(ed, "grow", kfEd, timing);
     sc.style.transformOrigin = "50% 50%";
     const clip = motion.play(sc, "clip", kfSc, timing);
@@ -303,7 +306,7 @@ if (INAPP) {
     // And at the end the menu under it (closed, but held in place while the screen grew) faded out over
     // the screen for 200 ms. It goes at once instead, the way the Back swipe puts it away (peekreset).
     const end = () => {
-      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = sc.style.transformOrigin = ""; clip.cancel();
+      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = sc.style.transformOrigin = ed.style.borderRadius = ""; clip.cancel();
       __trace.mark("grow", a.playState === "finished" ? "ended" : "stopped early at " + Math.round(a.currentTime || 0) + " ms");
       quiet(); if (nav.is("growing", "grown")) nav.go("screen", "in place");
     };

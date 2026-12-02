@@ -119,9 +119,12 @@ function renderBar() {
   // (and not while it is being left for a screen, select.js quickSection: on Max's phone, Nov 28, the menu
   // was built again on the very tap that left it, so the first frame of the screen's growth showed its pill
   // rows without their words, drawn a frame late, and the tap's frame took that much longer)
-  if ((pickerOpen && !pickLeaving) || !$("pickGrid").firstChild) paintPicker(); else { pickDirty = true; clearTimeout(pickLater); pickLater = setTimeout(() => { if (pickDirty) paintPicker(); }, pickLeaving ? 900 : 400); }
+  if ((pickerOpen && !pickLeaving) || !$("pickGrid").firstChild) paintPicker(); else { pickDirty = true; clearTimeout(pickLater); pickLater = setTimeout(paintPickerLater, pickLeaving ? 900 : 400); }
 }
 let pickDirty = false, pickLater = 0, pickLeaving = false;
+// (never while a screen still grows out of its card: building the unseen menu then took frames from the growth; the
+// emulator, Dec 2)
+function paintPickerLater() { if (!pickDirty) return; if (document.querySelector(".editor")?._grow) { pickLater = setTimeout(paintPickerLater, 300); return; } paintPicker(); }
 function setPickLeaving(v) { return (pickLeaving = v); } // set from another file
 // No card shows as the current one until a screen has been opened from the menu (or search): Max, Nov 24,
 // the first open already had a card marked (app and web view alike)
@@ -624,8 +627,12 @@ function typedLinesOut(k, t) {
 // A description that says what the switch prevents by doing something ("Prevents dragging ...") reads as what
 // On allows instead, with no state in front (Max, Nov 28: remove the "Off" tag from Drag and drop and Horizontal
 // drag gesture). Others ("Prevents feeds from refreshing ...") would not read right turned round, and keep it.
+// A title whose Hide or Show went to its toggle ("Live streams: Hide | Show") drops the same word from the start of
+// its description too: "Hides videos that are live now ..." reads "Videos that are live now ..." (Max, Dec 2: "a pass
+// on the descriptions to reduce redundancies like hide on the clean design which moves it to the toggle").
 function cleanSum(k, t) {
   const p = PREF[k], c = design === "clean" && cleanOf(k);
+  if (t && c && c.labels.includes("Hide") && c.title !== title(k)) { const m = /^(?:hides|shows)\s+(\S)/i.exec(t); return m ? m[1].toUpperCase() + t.slice(m[0].length) : t; }
   if (!t || !c || c.labels[0] !== "On" || p.summaryOn || p.summaryOff) return t;
   if (/^prevents [a-z]+ing\b/i.test(t)) return "Allows " + t.replace(/^prevents\s+/i, "");
   return `${c.labels[1]}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`;
@@ -749,8 +756,11 @@ const LIST_NAMES = {
 // (Max, Nov 30: Downloads sat apart under the Library / You bottom menu filter's toggles; Morphe keeps it a
 // separate switch because the name filter can't reach that item). [name, switch, index in the names]
 const LIST_SWITCHES = { morphe_hide_account_menu_filter_strings: [["Downloads", "morphe_hide_account_menu_downloads", 1]] };
-// the list a switch is drawn in, while that list is drawn as toggles (else the switch keeps its own row)
-const inlineSwOf = x => { for (const [k, l] of Object.entries(LIST_SWITCHES)) if (PREF[k] && PREF[x] && l.some(e => e[1] === x) && isListBox(k) && listNames(k)) return k; return null; };
+// the list a switch is drawn in, while that list is drawn as toggles and the switch hangs under the same parents
+// (Morphe 2.5.0-dev.8 made Downloads a switch of its own outside "Hide Library / You bottom menu": drawn in the
+// list it would vanish while that menu switch is off, so it keeps its own row); else the switch keeps its own row
+const sameParents = (k, x) => (PREF[k].parents || []).every(p => (PREF[x].parents || []).some(q => q.key === p.key));
+const inlineSwOf = x => { for (const [k, l] of Object.entries(LIST_SWITCHES)) if (PREF[k] && PREF[x] && l.some(e => e[1] === x) && sameParents(k, x) && isListBox(k) && listNames(k)) return k; return null; };
 function listNames(k) {
   if (LIST_NAMES[k]) return LIST_NAMES[k];
   const src = [PREF[k].summary, ...(PREF[k].parents || []).map(x => PREF[x.key]?.summary)].map(t => /\(e\.g\.,?\s*([^)]+)\)/i.exec(String(t || ""))).find(Boolean);
@@ -766,7 +776,7 @@ function listChoices(k, dis) {
   const one = all.reduce((n, t) => n + t.length, 0) / Math.max(1, all.length) > 12;
   const cells = all.map(t => `<span class="lchc"><span class="lchn">${esc(t)}</span>${tog(t, items.includes(t))}</span>`);
   // a menu item with a switch of its own (LIST_SWITCHES): the same toggle, bound to that switch (data-sw)
-  (LIST_SWITCHES[k] || []).filter(([, x]) => PREF[x]).forEach(([t, x, i]) => { const on = !!V(x);
+  (LIST_SWITCHES[k] || []).filter(([, x]) => inlineSwOf(x) === k).forEach(([t, x, i]) => { const on = !!V(x);
     const b = design === "clean"
       ? `<button class="lt7" role="switch" data-sw="${x}" aria-checked="${on}" data-at="${on ? "l" : "r"}" data-tone="${on ? "neg" : "pos"}" ${dis} aria-label="${esc(t)}: ${on ? "Hide" : "Show"}"><i></i><span>Hide</span><span>Show</span></button>`
       : `<button class="sw" role="switch" data-sw="${x}" aria-checked="${on}" ${dis} aria-label="Hide ${esc(t)}"></button>`;
@@ -1327,7 +1337,7 @@ const AREAS = {
   ],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [
-    ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_timeline_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
+    ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
     ["Seeking gestures", ["tap_to_seek", "slide_to_seek", "disable_precise_seeking_gesture", "disable_chapter_skip_double_tap"]],
     ["Haptics", ["disable_haptic_feedback_chapters", "disable_haptic_feedback_precise_seeking", "disable_haptic_feedback_seek_undo", "disable_haptic_feedback_tap_and_hold", "disable_haptic_feedback_zoom"]],
   ],
@@ -1394,9 +1404,12 @@ const overflows = e => e.scrollWidth > e.clientWidth + 1;
 // on the left ("Hype", "Shorts") let their toggles move in, so a long name on the right ("Community") keeps
 // its letters (Max, Nov 30, Comments carousel filter). Equal halves stay whenever both columns fit in them.
 const PACK_COLS = ".ctl.lch2:not(.one), :is(.kids, .shared) > .kin.duo2:not(.one)";
+// (every grid is reset first and measured after, then all are set: one layout for the lot, not one per grid; the
+// emulator, Dec 2: a card's first frame laid the page out again for each grid and each title)
 function packCols(root) {
-  root.querySelectorAll(PACK_COLS).forEach(g => {
-    g.style.gridTemplateColumns = ""; g.style.columnGap = "";
+  const gs = [...root.querySelectorAll(PACK_COLS)], set = [];
+  gs.forEach(g => { g.style.gridTemplateColumns = ""; g.style.columnGap = ""; });
+  gs.forEach(g => {
     if (!g.offsetWidth) return;
     const cells = [...g.children].filter(c => c.offsetWidth && c.querySelector(".lchn, .ttl"));
     if (cells.length < 2) return;
@@ -1412,22 +1425,23 @@ function packCols(root) {
     const [a, b] = need, half = total / 2;
     if (a <= half && b <= half) return;
     let c1, c2;
+    let colGap = "";
     if (a + b <= total) { const slack = (total - a - b) / 2; c1 = a + slack; c2 = b + slack; } // both fit: the room left over shared evenly
-    else if (a + b <= total + gap * .6) { c1 = a; c2 = b; g.style.columnGap = (gap - (a + b - total)).toFixed(1) + "px"; } // a few px short: the gap between the columns gives them
+    else if (a + b <= total + gap * .6) { c1 = a; c2 = b; colGap = (gap - (a + b - total)).toFixed(1) + "px"; } // a few px short: the gap between the columns gives them
     else if (a < half) { c1 = a; c2 = total - a; } // the left words are short: the right column takes the rest
     else if (b < half) { c1 = total - b; c2 = b; }
     else return;
-    g.style.gridTemplateColumns = `minmax(0, ${c1.toFixed(1)}fr) minmax(0, ${c2.toFixed(1)}fr)`;
+    set.push([g, `minmax(0, ${c1.toFixed(1)}fr) minmax(0, ${c2.toFixed(1)}fr)`, colGap]);
   });
+  set.forEach(([g, cols, colGap]) => { g.style.gridTemplateColumns = cols; if (colGap) g.style.columnGap = colGap; });
 }
 function fitLines(root) {
   root.querySelectorAll(".shared[data-area] > .kin.duo2").forEach(b => { b.classList.remove("one"); b.style.gridTemplateColumns = ""; });
   packCols(root);
-  root.querySelectorAll(".shared[data-area] > .kin.duo2").forEach(b => {
-    const t = [...b.querySelectorAll(":scope > .row .ttl")];
-    if (t.filter(overflows).length * 3 > t.length) { b.classList.add("one"); b.style.gridTemplateColumns = ""; }
-  });
-  root.querySelectorAll(FIT_LINE).forEach(e => e.classList.toggle("ovf", overflows(e)));
+  const one = [...root.querySelectorAll(".shared[data-area] > .kin.duo2")].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl")]; return t.filter(overflows).length * 3 > t.length; });
+  one.forEach(b => { b.classList.add("one"); b.style.gridTemplateColumns = ""; });
+  const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
+  lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));
   resumeSlide();
 }
 // The slide goes far enough for the last letter to clear the fade at the right edge (it stopped 6 px
@@ -3246,30 +3260,31 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
   listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
   paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty,
-  pickLater: () => pickLater, pickLeaving: () => pickLeaving, setPickLeaving: () => setPickLeaving,
-  menuChosen: () => menuChosen, chooseCard: () => chooseCard, markCurrent: () => markCurrent,
-  groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker,
-  ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
-  NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
-  tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
-  tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder,
-  morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder,
-  applyOrder: () => applyOrder, pickDrag: () => pickDrag, pickSuppress: () => pickSuppress,
-  endPickDrag: () => endPickDrag, pickFrom: () => pickFrom, setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM,
-  GTS_MAX: () => GTS_MAX, GTS_MIN: () => GTS_MIN, fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS,
-  fitCtx: () => fitCtx, fitWords: () => fitWords, fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon,
-  stageHold: () => stageHold, setStageHold: () => setStageHold, renderCount: () => renderCount,
-  stageStale: () => stageStale, setStageStale: () => setStageStale, SCENE_H: () => SCENE_H, ownHeight: () => ownHeight,
-  renderStage: () => renderStage, FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition,
-  FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
-  hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
-  stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
-  summaryFor: () => summaryFor, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum,
-  FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
-  controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
-  listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
-  lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
-  LIST_SWITCHES: () => LIST_SWITCHES, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
+  pickLater: () => pickLater, pickLeaving: () => pickLeaving, paintPickerLater: () => paintPickerLater,
+  setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen, chooseCard: () => chooseCard,
+  markCurrent: () => markCurrent, groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut,
+  paintPicker: () => paintPicker, ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons,
+  screenMark: () => screenMark, NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast,
+  DEV_WEB: () => DEV_WEB, tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo,
+  tourLabel: () => tourLabel, tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab,
+  customOrder: () => customOrder, morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder,
+  computeMorpheOrder: () => computeMorpheOrder, applyOrder: () => applyOrder, pickDrag: () => pickDrag,
+  pickSuppress: () => pickSuppress, endPickDrag: () => endPickDrag, pickFrom: () => pickFrom,
+  setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM, GTS_MAX: () => GTS_MAX, GTS_MIN: () => GTS_MIN,
+  fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS, fitCtx: () => fitCtx, fitWords: () => fitWords,
+  fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon, stageHold: () => stageHold, setStageHold: () => setStageHold,
+  renderCount: () => renderCount, stageStale: () => stageStale, setStageStale: () => setStageStale,
+  SCENE_H: () => SCENE_H, ownHeight: () => ownHeight, renderStage: () => renderStage, FLY_ROW: () => FLY_ROW,
+  FLY_MS: () => FLY_MS, flyTransition: () => flyTransition, FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers,
+  markFixed: () => markFixed, MARGINS: () => MARGINS, hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow,
+  hugWidth: () => hugWidth, stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX,
+  DYN_SUMMARY: () => DYN_SUMMARY, summaryFor: () => summaryFor, namedKid: () => namedKid,
+  typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum,
+  RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX,
+  wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON,
+  jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek,
+  lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
+  sameParents: () => sameParents, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
   listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip,
   listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted,
   wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords,
@@ -3345,12 +3360,12 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil, barStays: () => barStays },
   { fitLinesRaf: v => (fitLinesRaf = v), selOut: v => (selOut = v), listQuiet: v => (listQuiet = v),
   paintList: v => (paintList = v), renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v),
-  pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v), setPickLeaving: v => (setPickLeaving = v),
-  menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v), inkOffset: v => (inkOffset = v),
-  centreIcons: v => (centreIcons = v), screenMark: v => (screenMark = v), tourKeys: v => (tourKeys = v),
-  tourAt: v => (tourAt = v), tourGo: v => (tourGo = v), tourLabel: v => (tourLabel = v), tourOpen: v => (tourOpen = v),
-  renderTabs: v => (renderTabs = v), markTab: v => (markTab = v), customOrder: v => (customOrder = v),
-  morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
+  pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v), paintPickerLater: v => (paintPickerLater = v),
+  setPickLeaving: v => (setPickLeaving = v), menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v),
+  inkOffset: v => (inkOffset = v), centreIcons: v => (centreIcons = v), screenMark: v => (screenMark = v),
+  tourKeys: v => (tourKeys = v), tourAt: v => (tourAt = v), tourGo: v => (tourGo = v), tourLabel: v => (tourLabel = v),
+  tourOpen: v => (tourOpen = v), renderTabs: v => (renderTabs = v), markTab: v => (markTab = v),
+  customOrder: v => (customOrder = v), morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
   computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v), pickDrag: v => (pickDrag = v),
   pickSuppress: v => (pickSuppress = v), endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v),
   setPicker: v => (setPicker = v), fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v),

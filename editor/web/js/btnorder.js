@@ -6,7 +6,7 @@
 // it saw (…_discovered, JSON of id and label) is used when it can be read, so the ids are the phone's own.
 import "./core.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { V } from "./core.js";
+import { state, V } from "./core.js";
 
 const SWAP_KEY = "morphe_swap_create_with_notifications_button";
 // [id, label, icon, setting]: in the order the preview draws them (setting null: always there)
@@ -37,7 +37,8 @@ const savedOrder = k => String(V(k) || "").split(",").filter(Boolean);
 function buttonsOf(k) {
   const own = BTNS[k]();
   let seen = null;
-  try { const raw = V(k.replace(/_order$/, "_discovered")); if (raw) seen = JSON.parse(raw); } catch (e) { seen = null; }
+  // (…_discovered has no row of its own: the app hands its value over beside the order's, WebEditorDialog)
+  try { const d = k.replace(/_order$/, "_discovered"), raw = state[d] ?? V(d); if (raw) seen = JSON.parse(raw); } catch (e) { seen = null; }
   if (!Array.isArray(seen) || !seen.length) return own.map(([id, label, icon, s]) => ({ id, label, icon, shown: isShown(s) }));
   return seen.filter(b => b && b.id).map(b => { const o = own.find(x => x[0] === b.id); return { id: b.id, label: b.label || b.id, icon: o ? o[2] : null, shown: o ? isShown(o[3]) : true }; });
 }

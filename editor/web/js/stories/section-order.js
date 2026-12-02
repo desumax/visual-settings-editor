@@ -7,8 +7,8 @@ import { esc, SECTIONS, grouped, hintOk, hintFailed, PREF, selected, section, de
   NEG_WORD, clock } from "../core.js";
 import { SCENES } from "../scenes/shared.js";
 import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, cropCut, autoCrop, setScKey, cropOf, setScDrawing, fitDev, scSide,
-  setScStretch, setScSide, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS, toldInside,
-  scCollect, setScCollect, startCollected } from "./kit.js";
+  setScStretch, setScSide, setScAgain, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS,
+  toldInside, scCollect, setScCollect, startCollected } from "./kit.js";
 import { entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
 import { stageStale, renderStage, sameVal } from "../list.js";
@@ -130,7 +130,9 @@ function playScenario(k, prevValue) {
   // is picked. Picking a choice in the list itself compares straight away.
   const d = defaults[k], choices = entriesFor(k).filter(e => !sameVal(e.value, d));
   const ask = !self && PREF[k].type !== "boolean" && choices.length > 1 && sameVal(V(k), d) && (prevValue === undefined || sameVal(prevValue, d));
+  let drawn = 0; // draws since this call: only the first one, opened by selecting the card, is not scAgain
   const draw = () => {
+    setScAgain(drawn++ > 0 || prevValue !== undefined || scLive);
     clock.start("steps"); setScKey(k); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(fn) || FOOT_OFF.has(k)); setScTurns(turnsPhone(fn) || SCN_TURNS.has(k)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
     setScDrawing(true);
     let failed = null;

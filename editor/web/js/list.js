@@ -26,7 +26,8 @@ import { buildMembers, DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionKeys, 
 import { snack, PROXY_K, touchSel, afterBusy, fitSums, fitRing, watchRing, wakeRings,
   scrollRowIntoView } from "./interactions.js";
 import { select, sizeAnim, afterChange, ensureMod, coerce, goToSetting } from "./select.js";
-import { press, LONG, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset, wheelHTML } from "./press.js";
+import { press, LONG, kbPredict, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset,
+  wheelHTML } from "./press.js";
 import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, lensMap, lensInstance, LENS_MOTION,
   motionLensOK, glassSample, applyAppColors, applyLayout } from "./layout.js";
 import { liquidGlide } from "./liquid.js";
@@ -908,26 +909,36 @@ function listRemove0(k, i) {
 function listSet(k, items) { if (listJSON(k)) { ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.length ? JSON.stringify(items.map(n => ({ id: n, name: n }))) : ""); afterChange(k, before); return; }
   ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.join("\n")); afterChange(k, before); } // (the keyboard stays away: typing again takes a new press on the box, Max, Dec 1)
 const whereOf = x => { const s = sectionOf(x); return s !== section ? ` (${esc(SECTIONS.find(z => z.id === s)?.title || "Miscellaneous")})` : ""; };
+// a choice's name in the list the setting shows (the version's own choices first, then the catalogue's), so a rule naming
+// two choices names both (Max, Dec 2: Glass miniplayer said only "Minimal 2" was needed, though Minimal works too)
+const entryLabelOf = (x, v) => (entriesFor(x) || []).find(e => String(e.value) === v)?.label || (PREF[x].entries || []).find(e => String(e.value) === v)?.label;
 function shortNeed(k) {
-  if (!classicParentsOk(k)) { const b = PREF[k].parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || PREF[k].parents[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; } // the setting named, not "Parent setting" (Max, Nov 29)
+  if (!classicParentsOk(k)) {
+    // Morphe's "any of these" parents are all named (Max, Dec 2: Use on any external display named only Automotive
+    // layout, though Auto-hide navigation bar on car displays unlocks it too), when none of them is on
+    const anyPs = PREF[k].parents.filter(x => x.mode === "any" && PREF[x.key]), offAll = PREF[k].parents.filter(x => x.mode !== "any").every(x => x.mode === "not" ? !state[x.key] : !!state[x.key]);
+    if (anyPs.length > 1 && offAll) return `Needs ${anyPs.map(x => `“${shownTitle(x.key)}”`).join(" or ")} ${stateWord(anyPs[0].key, true)}`;
+    const b = PREF[k].parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || PREF[k].parents[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; // the setting named, not "Parent setting" (Max, Nov 29)
+  }
   if (needsTablet(k)) return "Only on tablets and large screens";
   // what unlocks it, named (Max, Nov 29: "Parent setting must be enabled" under a theme whose custom colour
   // needs the choice Custom read as a switch somewhere else)
   const c = unmetClauses(k)[0], keys = c ? [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x)) : [];
   if (keys.length === 1) {
     const x = keys[0], vals = [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
-    const ls = vals.map(v => (PREF[x].entries || entriesFor(x) || []).find(e => String(e.value) === v)?.label).filter(Boolean);
+    const ls = vals.map(v => entryLabelOf(x, v)).filter(Boolean);
     if (ls.length) return `Needs ${ls.map(l => `“${l}”`).join(" or ")} in ${shownTitle(x)}`;
     if (PREF[x].type === "boolean") return `Needs ${shownTitle(x)} ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}`;
   } else if (keys.length > 1 && c.includes("||")) {
     // one value in any of several settings (a Speed swipe zone on the left, right or top): they are marked
-    const ls = [...new Set(keys.flatMap(x => [...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => (PREF[x].entries || entriesFor(x) || []).find(e => String(e.value) === m[1])?.label)))];
+    const ls = [...new Set(keys.flatMap(x => [...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => entryLabelOf(x, m[1]))))];
     if (ls.length === 1 && ls[0]) return `Needs “${ls[0]}” in one of the marked settings`;
   }
   return /S\("/.test(String(PREF[k].availability || "")) ? "Parent setting must be enabled" : "Not available with the current settings";
 }
 function needText(k) {
-  if (!classicParentsOk(k)) return "Needs " + PREF[k].parents.map(x => `“${esc(shownTitle(x.key))}” set to ${stateWord(x.key, x.mode !== "not")}${whereOf(x.key)}`).join(", ");
+  if (!classicParentsOk(k)) { const any = PREF[k].parents.filter(x => x.mode === "any"), all = PREF[k].parents.filter(x => x.mode !== "any"), say = x => `“${esc(shownTitle(x.key))}” set to ${stateWord(x.key, x.mode !== "not")}${whereOf(x.key)}`;
+    return "Needs " + [...all.map(say), ...(any.length ? [any.map(say).join(" or ")] : [])].join(", "); } // Morphe's "any of these": one of them is enough
   if (needsTablet(k)) return deviceWhy(k); // one wording for every device lock
   const er = editorRuleUnmet(k); if (er) return er.need;
   const un = unmetClauses(k).map(clauseText).filter(Boolean);
@@ -958,7 +969,7 @@ function unmetClauses(k) {
 function clauseText(c) {
   const keys = [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x));
   if (!keys.length) return "";
-  const label = (x, v) => (PREF[x].entries || []).find(e => String(e.value) === v)?.label;
+  const label = (x, v) => entryLabelOf(x, v);
   const one = x => {
     const vals = [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
     if (vals.length) { const ls = vals.map(v => label(x, v)).filter(Boolean); return `“${esc(shownTitle(x))}” set to ${ls.length ? ls.join(" or ") : vals.join(" or ")}${whereOf(x)}`; }
@@ -1066,7 +1077,7 @@ function textDialog(k) {
   // the field wraps a long value onto more lines and grows with it (Max, Dec 1: API endpoint's link was cut to one
   // line); Enter still keeps the value, as a setting's text has no line breaks
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(V(k) ?? "")}</textarea>
-    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k) });
+    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k), typing: true });
   const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; };
   const defChk = resetGuard($("dtDef"), () => f.value === String(d));
   // the preview follows the text as it is typed (colorLive, press.js); Cancel, Back or a tap beside put it back
@@ -1508,7 +1519,10 @@ function packCols(root) {
   gs.forEach(g => { g.style.gridTemplateColumns = ""; g.style.columnGap = ""; });
   gs.forEach(g => {
     if (!g.offsetWidth) return;
-    const cells = [...g.children].filter(c => c.offsetWidth && c.querySelector(".lchn, .ttl"));
+    // (only the grid's own cells: something laid over it, out of the flow, is no cell. The lock's cover holds copies
+    // of the names while it opens, and read as one cell across both columns: the names fell back to equal columns
+    // under the opening doors, then jumped back once it had gone. Max, Dec 2: Comments carousel filter.)
+    const cells = [...g.children].filter(c => c.offsetWidth && c.querySelector(".lchn, .ttl") && !/^(absolute|fixed)$/.test(getComputedStyle(c).position));
     if (cells.length < 2) return;
     const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 0;
     const total = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - gap, mid = parseFloat(cs.paddingLeft) + total / 2;
@@ -3112,7 +3126,7 @@ function openDialog(html, o = {}) {
     r = !GLIDE_REDUCED.matches && cardRect(cardOrigin);
     if (r) box.style.transition = "none"; // measured at its open size, not mid-transition
   }
-  paint(box, html); dlg.classList.add("open"); if (o.low) lowFit(); glassSample();
+  paint(box, html); dlg.classList.add("open"); box._openT = performance.now(); dlg._kbp = o.low && o.typing ? kbPredict() : 0; if (o.low) lowFit(); glassSample();
   if (r) { const [from, to] = cardFrames(box, r); cardPlay([{ ...from, opacity: 0 }, { offset: .25, opacity: 1 }, { ...to, opacity: 1 }], { duration: DLG_OPEN_MS, easing: cssVar("--spring") || "ease-out" }); }
   setTimeout(() => { if (!box.contains(document.activeElement)) box.querySelector("button")?.focus(); }, 50); // (a field that took the keyboard keeps it: typeNow)
 }
@@ -3123,7 +3137,7 @@ function openDialog(html, o = {}) {
 // covers the page instead of shrinking it) and goes back down when it goes.
 function lowFit() {
   const dlg = $("dlg"), box = $("dlgBox"), top = dlg._lowTop || 0, D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
-  const vv = window.visualViewport, kb = vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0;
+  const vv = window.visualViewport, kb = Math.max(vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0, Math.round((dlg._kbp || 0) / k));
   dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px");
   const over = box.scrollHeight - box.clientHeight;
   if (over > 0 && top > 0) dlg.style.setProperty("--dlg-top", Math.max(0, Math.round(top - over)) + "px");
@@ -3318,29 +3332,35 @@ function flushWarning(then) {
 const warnCard = () => warnHeld && warnHeld.card, heldWarnKey = () => warnHeld && warnHeld.k;
 // Settings from other screens changed through the popup count as part of this screen for Reset.
 const borrowed = {};
+// Every setting it still needs is in the popup, in the order Morphe's rule names them (Max, Dec 2, round 14: Glass
+// miniplayer's popup offered only the glass navigation bar; Minimal or Minimal 2 in Miniplayer type comes first).
 function borrowPopup(k, target) {
+  const un = parentsOk(k) || !classicParentsOk(k) ? [] : unmetClauses(k);
+  const keys = [...new Set([...un.flatMap(c => [...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1])), target])].filter(x => PREF[x] && inVersion(x) && x !== k);
+  if (!keys.includes(target)) keys.push(target);
+  const rows = () => keys.map(x => rowHTML(x, false).replace('class="row', 'class="row inpop')).join("");
   const sec = SECTIONS.find(z => z.id === sectionOf(target)), p = PREF[target];
   const where = [p.screenTitle, p.subScreenTitle].filter(Boolean).join(" › ");
-  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(target))}</h2>
-    <p class="dlgwhere">Lives on the <b>${esc(sec ? sec.title : "Miscellaneous")}</b> screen${where ? ` · in Morphe: ${esc(where)}` : ""}. “${esc(shownTitle(k))}” needs it.</p>
-    <div class="dlglist">${rowHTML(target, false).replace('class="row', 'class="row inpop')}</div>
+  openDialog(`<h2 id="dlgTitle">${esc(keys.length > 1 ? shownTitle(k) : shownTitle(target))}</h2>
+    <p class="dlgwhere">${keys.length > 1 ? `Needs ${keys.map(x => `<b>${esc(shownTitle(x))}</b>`).join(" and ")}.` : `Lives on the <b>${esc(sec ? sec.title : "Miscellaneous")}</b> screen${where ? ` · in Morphe: ${esc(where)}` : ""}. “${esc(shownTitle(k))}” needs it.`}</p>
+    <div class="dlglist">${rows()}</div>
     <div class="acts"><button class="dbtn tonal" id="dDone">Done</button></div>`);
   const box = $("dlgBox");
-  let was = state[target];
-  const after = sure => {
-    if (sure !== true && confirmChange(target, was, () => after(true))) return; // asks first (the question takes the popup's place)
-    (borrowed[section] = borrowed[section] || new Set()).add(target);
-    const r = box.querySelector(".dlglist"); if (r) r.innerHTML = rowHTML(target, false).replace('class="row', 'class="row inpop');
+  const was = {}; keys.forEach(x => { was[x] = state[x]; });
+  const after = (x, sure) => {
+    if (sure !== true && confirmChange(x, was[x], () => after(x, true))) return; // asks first (the question takes the popup's place)
+    if (sectionOf(x) !== section) (borrowed[section] = borrowed[section] || new Set()).add(x);
+    const r = box.querySelector(".dlglist"); if (r) r.innerHTML = rows();
     commit();
     if (parentsOk(k)) setTimeout(() => { closeDialog(); const row = document.querySelector(`[data-row="${k}"]`); if (row) { scrollRowIntoView(k); unlockFx(row); } select(k); }, 350);
   };
   box.onclick = e => {
     if (e.target.id === "dDone") return closeDialog();
     const sw = e.target.closest("[data-sw]"), opt = e.target.closest("button.opt[data-set]");
-    if (sw) { ensureMod(); was = state[target]; setPref(target, !state[target]); after(); }
-    else if (opt) { ensureMod(); was = state[target]; optSnap(opt); setPref(target, coerce(target, opt.dataset.val)); after(); optGlide(); }
+    if (sw && keys.includes(sw.dataset.sw)) { const x = sw.dataset.sw; ensureMod(); was[x] = state[x]; setPref(x, !state[x]); after(x); }
+    else if (opt && keys.includes(opt.dataset.set)) { const x = opt.dataset.set; ensureMod(); was[x] = state[x]; optSnap(opt); setPref(x, coerce(x, opt.dataset.val)); after(x); optGlide(); }
   };
-  box.onchange = e => { const t = e.target; if (!t.dataset || t.dataset.set !== target) return; ensureMod(); was = state[target]; setPref(target, t.type === "range" || t.type === "number" ? Number(t.value) : coerce(target, t.value)); after(); };
+  box.onchange = e => { const t = e.target, x = t.dataset && t.dataset.set; if (!x || !keys.includes(x)) return; ensureMod(); was[x] = state[x]; setPref(x, t.type === "range" || t.type === "number" ? Number(t.value) : coerce(x, t.value)); after(x); };
 }
 // Reset sits next to search and asks whether to reset this preview's screen or every setting.
 const changedKeys = keys => keys.filter(k => JSON.stringify(state[k]) !== JSON.stringify(defaults[k]));
@@ -3503,17 +3523,17 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   wwWanted: () => wwWanted, wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn,
   setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
   listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
-  whereOf: () => whereOf, shortNeed: () => shortNeed, needText: () => needText, editorRuleUnmet: () => editorRuleUnmet,
-  splitAnd: () => splitAnd, unmetClauses: () => unmetClauses, clauseText: () => clauseText, blockerOf: () => blockerOf,
-  NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys,
-  dependsOn: () => dependsOn, borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS,
-  NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS,
-  ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
-  choiceDialog: () => choiceDialog, resetGuard: () => resetGuard, drawsPicture: () => drawsPicture,
-  textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE,
-  menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog,
-  slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
-  hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, needText: () => needText,
+  editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
+  clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
+  namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
+  ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
+  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
+  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
+  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
+  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
+  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
   importExportDialog: () => importExportDialog, SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting,
   seriesBackupDialog: () => seriesBackupDialog, seriesCompletionDialog: () => seriesCompletionDialog,
   actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,

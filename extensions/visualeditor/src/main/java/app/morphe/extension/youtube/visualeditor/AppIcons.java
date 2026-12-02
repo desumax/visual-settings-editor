@@ -8,6 +8,9 @@
 package app.morphe.extension.youtube.visualeditor;
 
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
@@ -21,6 +24,7 @@ import androidx.annotation.Nullable;
 import java.io.ByteArrayOutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -128,5 +132,23 @@ final class AppIcons {
         glyph.setBounds(0, 0, SIZE, SIZE);
         glyph.draw(canvas);
         return bmp;
+    }
+
+    /**
+     * The launcher name of App name choice {@code index}: the label of Morphe's launcher alias for that
+     * index (CustomBrandingPatch: ".morphe_<style>_<index>"). For Custom (the last index) that is the
+     * name typed into the "App name" patch option while patching; Morphe has no in-app field for it.
+     */
+    static String label(Context context, String index) {
+        PackageManager pm = context.getPackageManager();
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(context.getPackageName());
+        List<ResolveInfo> all = pm.queryIntentActivities(launcher, PackageManager.MATCH_DISABLED_COMPONENTS);
+        String suffix = "_" + index;
+        for (ResolveInfo info : all) {
+            if (info.activityInfo == null || !info.activityInfo.name.contains(".morphe_") || !info.activityInfo.name.endsWith(suffix)) continue;
+            CharSequence name = info.activityInfo.loadLabel(pm);
+            if (name != null && name.length() > 0) return name.toString();
+        }
+        return "";
     }
 }

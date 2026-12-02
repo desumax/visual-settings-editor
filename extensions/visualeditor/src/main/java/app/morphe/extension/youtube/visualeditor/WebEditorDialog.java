@@ -498,7 +498,9 @@ final class WebEditorDialog extends Dialog {
          * (IconListPreference, NotificationIconListPreference), so the page's App icon and Notification
          * icon stories show the real icons: kind "app" is the launcher icon of an App icon choice (Morphe's
          * adaptive layers, or YouTube's own launcher icons for Original and its variants), kind "notif"
-         * the white notification glyph of a Notification icon choice. "" when the app has no such icon.
+         * the white notification glyph of a Notification icon choice, kind "label" the launcher name of an
+         * App name choice (value = its index; for Custom the name given in the "App name" patch option).
+         * "" when the app has no such icon or name.
          */
         @JavascriptInterface
         public String icon(String kind, String value) {
@@ -507,6 +509,11 @@ final class WebEditorDialog extends Dialog {
                 String key = kind + "/" + value;
                 String hit = ICON_CACHE.get(key);
                 if (hit != null) return hit;
+                if ("label".equals(kind)) {
+                    String name = AppIcons.label(activity, value);
+                    ICON_CACHE.put(key, name);
+                    return name;
+                }
                 String url = AppIcons.dataUrl(activity, "notif".equals(kind), value.toLowerCase(java.util.Locale.US));
                 ICON_CACHE.put(key, url);
                 return url;

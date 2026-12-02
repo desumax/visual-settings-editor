@@ -36,6 +36,11 @@ i.anim { background: var(--m-brand-2); } i.shown { background: var(--m-brand-1);
 .btn[aria-pressed="true"] { background: var(--m-primary); color: var(--m-on-primary); }
 .btn.danger { color: var(--m-error); }
 .devices .btnrow { margin-top: 0; }
+/* the device pills (Max, Dec 2: they wrapped unevenly and App view sat on Desktop with no gap): one grid of equal
+   pills, the same gap across and down, App view in it as the last one */
+.devgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; margin-bottom: 4px; }
+.devgrid .btn { padding: 0 12px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
+.devgrid .btn[aria-pressed="true"] { color: var(--m-on-primary); }
 .scale { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: calc(13px * var(--tx, 1)); color: var(--ink-2); }
 .scale input { flex: 1; accent-color: var(--m-primary); }
 .vsel { width: 100%; height: 40px; border-radius: var(--r-m); background: var(--m-c-highest); color: var(--m-on); border: 1px solid var(--m-outline-var); padding: 0 10px; font: inherit; font-size: calc(14px * var(--tx, 1)); margin-top: 4px; }

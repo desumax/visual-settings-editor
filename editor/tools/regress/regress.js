@@ -6318,7 +6318,8 @@ const CHECKS = [
         out.delayPair = duoValues("morphe_change_form_factor_car_display_hide_navigation_bar_delay").map(x => x[0]);
         return out;
       });
-      ok(r.order[0] >= 0 && r.order[1] > r.order[0], `Use on any external display is not below Auto-hide navigation bar on car displays: ${JSON.stringify(r.order)}`);
+      // (round 14, Max: it is Automotive layout on car displays' sub-setting, so it sits under that one, above Auto-hide)
+      ok(r.order[1] >= 0 && r.order[0] > r.order[1], `Use on any external display is not under Automotive layout on car displays, above Auto-hide navigation bar: ${JSON.stringify(r.order)}`);
       for (const [k, v] of Object.entries(r)) if (/^morphe_/.test(k)) ok(v === "moves", `${k}: ${v}`);
       ok(r.delayPair.every(Number.isInteger), `Auto-hide delay is compared with a value it cannot take: ${JSON.stringify(r.delayPair)}`);
       ok(!errors.length, errors.join("; "));
@@ -6408,13 +6409,427 @@ const CHECKS = [
     },
   },
   {
+    name: "speed-swipe-shows-the-speed-as-morphe-writes-it-and-the-pill-holds-still",
+    report: "Dec 2 (Max, round 14): \"Left/Right/Top swipe gesture\" the animation is broken for \"speed\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        setPref("morphe_swipe_left_zone", "SPEED"); renderAll(); setPicker(false); goToSetting("morphe_swipe_left_zone");
+        await new Promise(r => setTimeout(r, 900)); stopScenario && stopScenario(); select("morphe_swipe_left_zone", "list");
+        const seen = [];
+        for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 25)); const h = $("hud"), t = h && h.querySelector(".hv"); if (t && h.style.display !== "none") seen.push([t.textContent, Math.round(h.firstElementChild.getBoundingClientRect().width)]); }
+        return seen;
+      });
+      const texts = [...new Set(r.map(x => x[0]))], widths = [...new Set(r.map(x => x[1]))];
+      ok(texts.length > 3 && texts.every(t => /^\d\.\d\d$/.test(t)), `the speed is not written as Morphe writes it (two decimals, no x) or does not climb: ${texts.join(" ")}`);
+      ok(widths.length === 1, `the speed pill changes width while the number climbs: ${widths.join(", ")}`);
+      ok(texts.includes("2.00"), `a default swipe (about 205 dp, 10 dp a step) does not reach 2.00: ${texts.join(" ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "fix-status-bar-story-follows-morphes-code",
+    report: "Dec 2 (Max, round 14): \"Fix status bar covering the top bars\" verify morphe code for this one..",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_fix_status_bar_layout"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 900));
+        const sides = [...document.querySelectorAll("#canvas .dev")];
+        const covered = sides.map(d => { const sb = d.querySelector(".sb7").getBoundingClientRect(), pg = d.querySelector(".pg7").getBoundingClientRect(); return Math.round((sb.bottom - pg.top) / (sb.height / 8)); });
+        await new Promise(r => setTimeout(r, 1400));
+        const gaps = sides.map(d => { const w = d.querySelector(".wp7 > div"); return Math.round(parseFloat(w.style.top)); });
+        stopScenario(); return { covered, gaps };
+      });
+      ok(r.covered[0] >= 7 && r.covered[1] <= 0, `Off should draw the window behind the status bar (top bar under it), On right below it: ${JSON.stringify(r)}`);
+      ok(r.gaps[0] === 16 && r.gaps[1] === 8, `the Off player should open below the status bar's inset given twice (16), On right under the status bar (8): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "tabletop-story-folds-the-phone-onto-the-table",
+    report: "Dec 2 (Max, round 14): \"Status bar in tabletop mode\" animation is not very good for this one...",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_hide_status_bar_tabletop"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 3000));
+        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const up = d.querySelector(".hu7"), lo = d.querySelector(".lo7"); if (!up || !lo) return null;
+          const a = up.getBoundingClientRect(), b = lo.getBoundingClientRect(), sb = d.querySelector(".sb7").getBoundingClientRect();
+          return { framed: getComputedStyle(up).borderTopWidth !== "0px" && getComputedStyle(lo).borderBottomWidth !== "0px", wider: Math.round(b.width - a.width), flat: +(b.height / lo.offsetHeight / (a.height / up.offsetHeight)).toFixed(2), bar: sb.bottom - a.top > sb.height }; });
+        stopScenario(); return out;
+      });
+      ok(r.every(x => x && x.framed), `the two halves of the foldable should each have their frame: ${JSON.stringify(r)}`);
+      ok(r.every(x => x.wider > 0 && x.flat < .7), `the lower half should lie towards you (wider near edge, foreshortened): ${JSON.stringify(r)}`);
+      ok(r[0].bar === false && r[1].bar === true, `Hide should take the status bar away in the tabletop layout, Show keep it: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "text-dialog-opens-where-the-keyboard-leaves-it-in-one-motion",
+    report: "Dec 2 (Max, round 14): \"Music app package name and every other text box: the keyboard opens as soon as the box pops up.\" that's nice, but I noticed there are two animation, the pop up follow by the keyboard adjustment. is it not possible to open it with the same keyboard timing dynamically?",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { touch: true, viewport: { width: 412, height: 915 } });
+      const k = "morphe_custom_music_package_name", KB = 470;
+      await p.evaluate(() => { try { localStorage.setItem("morphe-visual-editor-kb-h", "470"); } catch (e) { /* none */ } });
+      await p.reload(); await sleep(1500);
+      const pos = await p.evaluate(async k => { setPref("morphe_override_youtube_music_buttons", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 900));
+        const b = document.querySelector(`[data-txtbtn="${k}"]`).getBoundingClientRect(); window.__d = []; const t0 = performance.now();
+        const loop = () => { window.__d.push([performance.now() - t0, document.getElementById("dlgBox").getBoundingClientRect().top]); if (performance.now() - t0 < 1500) requestAnimationFrame(loop); }; loop();
+        return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, k);
+      await p.touchscreen.tap(pos.x, pos.y);
+      await sleep(330); await p.setViewportSize({ width: 412, height: 915 - KB }); await sleep(1300); // the keyboard comes (the app shrinks the page)
+      const r = await p.evaluate(() => { const d = window.__d.filter(x => x[0] > 300), first = d[0][1], low = Math.min(...d.map(x => x[1])); return { first: Math.round(first), highest: Math.round(low), up: Math.round(first - low), open: document.getElementById("dlg").classList.contains("open") }; });
+      ok(r.open, "the text dialog did not open");
+      ok(r.up < 30, `the dialog rode up a second time when the keyboard came (${r.up} px after its pop): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "colour-picker-never-squashes-and-may-rise-over-the-preview",
+    report: "Dec 2 (Max, round 14): Here I have an example of the colour adjustment pop up box being cut off at the bottom. I think this is because it tries to fit itself inside the settings screen. But these popup boxes are allowed to overlap the live preview area",
+    async run() {
+      const bad = [];
+      for (const h of [560, 640, 896]) {
+        const { p, ctx, errors } = await open("index.html", { touch: true, viewport: { width: 412, height: h } });
+        const k = "morphe_live_chat_translate_color";
+        const pos = await p.evaluate(async k => { (PREF[k].parents || []).forEach(x => setPref(x.key, x.mode !== "not")); const m = /S\("(\w+)"\) === "(\w+)"/.exec(PREF[k].availability || ""); if (!parentsOk(k) && m) setPref(m[1], m[2]); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1000));
+          const b = document.querySelector(`[data-row="${k}"] [data-color]`); if (!b) return null; const sc = $("scroller"), S = $("stick").getBoundingClientRect(); sc.scrollTop += b.getBoundingClientRect().top - (S.bottom + 60); await new Promise(r => setTimeout(r, 400));
+          const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, k);
+        if (!pos) { bad.push(`${h}: no colour pill`); await ctx.close(); continue; }
+        await p.touchscreen.tap(pos.x, pos.y); await sleep(700);
+        const d = await p.evaluate(() => { const b = $("dlgBox"), B = b.getBoundingClientRect(), parts = [...b.querySelectorAll(".cpk > *"), b.querySelector(".acts")].filter(Boolean).map(e => e.getBoundingClientRect());
+          let overlap = 0; for (let i = 1; i < parts.length; i++) overlap = Math.max(overlap, parts[i - 1].bottom - parts[i].top);
+          if (!b.querySelector(".cpsv")) return { open: false, html: b.innerHTML.slice(0, 160) }; return { open: $("dlg").classList.contains("open"), overlap: Math.round(overlap), top: Math.round(B.top), bottom: Math.round(B.bottom), vh: innerHeight, scroll: b.scrollHeight - b.clientHeight, sv: Math.round(b.querySelector(".cpsv").getBoundingClientRect().height) }; });
+        if (!d.open) bad.push(`${h}: the picker did not open ${JSON.stringify(d)} at ${JSON.stringify(pos)}: ${await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.outerHTML.slice(0, 140) : "nothing"; }, [pos.x, pos.y])}`);
+        else if (d.overlap > 1 || d.scroll > 1 || d.top < 0 || d.bottom > d.vh || d.sv < 90) bad.push(`${h}: squashed or cut off ${JSON.stringify(d)}`);
+        if (errors.length) bad.push(errors.join("; "));
+        await ctx.close();
+      }
+      ok(!bad.length, bad.join("\n"));
+    },
+  },
+  {
+    name: "unrecorded-series-progress-shows-no-seekbar",
+    report: "Dec 2 (Max, round 14): \"Record followed-series progress\" the off should all have no seekbar, otherwise it's just showing that the progress was recorded anyway just with a delay when off. or read morphe's code.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_series_tracker_record_followed_progress"; setPref("morphe_series_tracker", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        const read = () => [...document.querySelectorAll("#canvas .dev")].map(d => ({ bars: [...d.querySelectorAll(".sr7 .sp7")].map(e => Math.round(e.getBoundingClientRect().width)), subs: [...d.querySelectorAll(".sr7 .se7")].map(e => e.textContent) }));
+        await new Promise(r => setTimeout(r, 300)); const a = read();
+        await new Promise(r => setTimeout(r, 4200)); const b = read();
+        stopScenario(); return { a, b, vals: duoValues(k).map(x => x[0]) };
+      });
+      const off = r.vals.findIndex(v => v === false), onI = 1 - off;
+      ok(off >= 0, `no Off side: ${JSON.stringify(r.vals)}`);
+      ok([r.a[off], r.b[off]].every(s => s.bars.every(w => w === 0) && s.subs.every(t => /Episode 1 · 0:00/.test(t))), `Off should record nothing: no bar and Episode 1 at 0:00 everywhere, before and after: ${JSON.stringify([r.a[off], r.b[off]])}`);
+      ok(r.b[onI].bars[0] > 0 && /7:55/.test(r.b[onI].subs[0]), `On should keep the place the episode reached: ${JSON.stringify(r.b[onI])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "series-nav-button-off-shows-a-red-x-in-its-place",
+    report: "Dec 2 (Max, round 14): \"Series in navigation bar\" hide should just show a red X mark where it would be, not opening something else.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_series_tracker_show_navigation_button"; setPref("morphe_series_tracker", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 2200));
+        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const x = d.querySelector(".x7"), slot = d.querySelector(".sn7"); let at = false;
+          if (x && slot) { const a = x.getBoundingClientRect(), b = slot.getBoundingClientRect(); at = Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 3; }
+          const pg = d.querySelector(".pg2"); return { x: !!x, at, opened: !!pg && +getComputedStyle(pg).opacity > .5 }; });
+        stopScenario(); return { out, vals: duoValues(k).map(v => v[0]) };
+      });
+      const off = r.vals.findIndex(v => v === false), on = 1 - off;
+      ok(r.out[off].x && r.out[off].at && !r.out[off].opened, `Off should mark the Series button's place with a red X and open nothing: ${JSON.stringify(r)}`);
+      ok(!r.out[on].x && r.out[on].opened, `On should open the Series page: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-setting-morphe-names-after-one-of-its-any-parents-sits-under-it",
+    report: "Dec 2 (Max, round 14): \"Use on any external display\" depends on \"Automotive layout on car displays\", so why is it not under it as a child setting. ... patch it so something similar doesn't happen in the future with new settings.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => {
+        // every setting with several "any" parents whose key extends one of theirs hangs under that one
+        const named = Object.keys(PREF).filter(k => { const a = (PREF[k].parents || []).filter(x => x.mode === "any").map(x => x.key); return a.length > 1 && a.some(x => k.startsWith(x + "_")); });
+        const wrong = named.filter(k => !k.startsWith(DIRECT_PARENT[k] + "_")).map(k => k + " under " + DIRECT_PARENT[k]);
+        const car = "morphe_change_form_factor_car_display_any";
+        setPref("morphe_change_form_factor_car_display", false); setPref("morphe_change_form_factor_car_display_hide_navigation_bar", false);
+        const need = shortNeed(car);
+        setPref("morphe_change_form_factor_car_display_hide_navigation_bar", true); const ok2 = parentsOk(car) && kidVisible(car);
+        setPref("morphe_change_form_factor_car_display_hide_navigation_bar", false);
+        return { named, wrong, parent: DIRECT_PARENT[car], need, ok2, keywords: DIRECT_PARENT.morphe_hide_keyword_content_phrases || null };
+      });
+      ok(r.named.length >= 2 && !r.wrong.length, `settings Morphe names after a parent are not under it: ${JSON.stringify(r)}`);
+      ok(r.parent === "morphe_change_form_factor_car_display", `Use on any external display is not under Automotive layout on car displays: ${JSON.stringify(r)}`);
+      ok(/Automotive layout/.test(r.need) && /Auto-hide navigation bar/.test(r.need) && / or /.test(r.need), `its lock should name both settings that unlock it: ${r.need}`);
+      ok(r.ok2, `the other parent alone should still unlock it, and it should show: ${JSON.stringify(r)}`);
+      ok(r.keywords === null, `Keywords to hide (several equal parents) should still hang under none of them: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-miniplayer-lock-names-both-minimal-bars-and-its-popup-offers-them",
+    report: "Dec 2 (Max, round 14): \"Glass miniplayer\" clearly depends also on \"minimal 2\" or \"minimal\" being selected. a) the yellow text says only \"minimal 2\" is needed. b) the pop up window should show the \"minimal\" or \"minimal 2\" options, on top of the \"glass navigation bar\". c) ... in the pop up window, there's no spacing between \"glass navigation bar\" pill and \"done\" pill.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_miniplayer_glass"; setPref("morphe_miniplayer_type", "MODERN_4"); setPref("morphe_navigation_bar_glass", false); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1200)); stopScenario();
+        const need = shortNeed(k), g = document.querySelector(`[data-row="${k}"] [data-goto]`); if (!g) return { need, none: true };
+        g.click(); await new Promise(r => setTimeout(r, 900));
+        const box = $("dlgBox"), rows = [...box.querySelectorAll(".dlglist [data-row]")].map(e => e.dataset.row), list = box.querySelector(".dlglist"), acts = box.querySelector(".acts"), done = box.querySelector("#dDone");
+        const gap = Math.round(done.getBoundingClientRect().top - list.getBoundingClientRect().bottom), minis = [...box.querySelectorAll('[data-set="morphe_miniplayer_type"]')].map(e => e.textContent.trim());
+        closeDialog(); return { need, rows, gap, minis };
+      });
+      ok(/“Minimal”/.test(r.need) && /“Minimal 2”/.test(r.need), `the lock should name Minimal and Minimal 2: ${r.need}`);
+      ok(r.rows && r.rows[0] === "morphe_miniplayer_type" && r.rows.includes("morphe_navigation_bar_glass"), `the popup should offer Miniplayer type first, then the glass navigation bar: ${JSON.stringify(r)}`);
+      ok(r.minis.includes("Minimal") && r.minis.includes("Minimal 2"), `the popup should show Minimal and Minimal 2: ${JSON.stringify(r)}`);
+      ok(r.gap >= 10, `Done should not touch the settings above it: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "any-external-display-story-is-a-monitor-plugged-into-the-phone",
+    report: "Dec 2 (Max, round 14): \"Use on any external display\" this animation is not right.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_change_form_factor_car_display_any"; setPref("morphe_change_form_factor_car_display", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 1400));
+        const out = [...document.querySelectorAll("#canvas .dev")].map(d => ({ monitor: !!d.querySelector(".scr7"), phone: !!d.querySelector(".mph7"), lit: +getComputedStyle(d.querySelector(".cs7")).opacity, auto: !!d.querySelector(".scr7 .cpg7 b") && /Home/.test(d.querySelector(".scr7 .cpg7").textContent.slice(0, 8)) }));
+        stopScenario(); return { out, vals: duoValues(k).map(v => v[0]) };
+      });
+      const off = r.vals.findIndex(v => v === false), on = 1 - off;
+      ok(r.out.every(x => x.monitor && x.phone && x.lit > .9), `both sides should be a monitor on a cable from the phone, lit: ${JSON.stringify(r)}`);
+      ok(r.out[on].auto && !r.out[off].auto, `On should give the monitor the automotive layout, Off the phone layout: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-player-only-phone-keeps-its-cut-when-a-wheel-redraws-it",
+    report: "Dec 2 (Max, round 14): Comment font size in portrait, Travel duration, Display area: in portrait they still shift their fade a bit when scrolling the wheel. (PC emulator: each redraw showed the phones whole, then the cut slid back over 0.5 s.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const out = {};
+        for (const k of ["morphe_niconico_comments_portrait_font_size", "morphe_niconico_comments_portrait_display_area"]) {
+          ["morphe_niconico_comments", "morphe_niconico_comments_portrait", "morphe_niconico_comments_separate_portrait"].forEach(x => setPref(x, true)); renderAll();
+          setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list"); await new Promise(r => setTimeout(r, 1200));
+          const cuts = () => [...document.querySelectorAll("#canvas .dev.crop7")].map(d => parseFloat(getComputedStyle(d).getPropertyValue("--cut7")) || 0);
+          const before = cuts(), seen = [];
+          for (const step of [1, 2, 3]) {
+            const was = V(k), e = PREF[k]; setPref(k, (+was || 0) + step * (k.endsWith("font_size") ? 1 : -5)); liveScenario(k, was);
+            for (let f = 0; f < 12; f++) { await new Promise(r => requestAnimationFrame(r)); seen.push(...cuts()); }
+          }
+          out[k] = { before, seen, phones: document.querySelectorAll("#canvas .dev.crop7").length };
+          stopScenario(); setPref(k, defaults[k]);
+        }
+        return out;
+      });
+      for (const [k, v] of Object.entries(r)) {
+        ok(v.phones > 0 && v.before.every(c => c > 40), `${k}: its phones should be cut under the player: ${JSON.stringify(v)}`);
+        const low = Math.min(...v.seen);
+        ok(low >= Math.min(...v.before) - 1, `${k}: a wheel step redraws the phones and their cut should stay put, not grow back from nothing (lowest cut seen ${low} px, settled ${Math.min(...v.before)} px)`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-list-keeps-its-columns-while-its-lock-opens",
+    report: "Dec 2 (Max, round 14): Comments carousel filter: there is a glitch when toggling it on, the toggle animation restarts or there's a weird effect mid animation. Channel tab filter doesn't have it. (PC emulator: under the opening doors the names fell back to equal columns, \"Community\" cut short, and jumped back once the lock had gone.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { touch: true });
+      const k = "morphe_hide_comments_carousel_filter_strings", par = "morphe_hide_comments_carousel";
+      const pos = await p.evaluate(async ([k, par]) => {
+        theme = "glass"; applyTheme(); setPref(par, false); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1200));
+        const row = document.querySelector(`[data-row="${par}"]`), s = row.querySelector(".lt7, .sw"); s.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300));
+        const b = s.getBoundingClientRect(); return { x: b.x + b.width * .7, y: b.y + b.height / 2 };
+      }, [k, par]);
+      // (Glass: its doors hold copies of the names; and the list is laid out again mid-opening, as the app's answer does)
+      await p.evaluate(k => { window.__cols = []; const t0 = performance.now(); let fitted = false; const loop = () => { const g = document.querySelector(`[data-row="${k}"] .ctl.lch2`); if (g) { window.__cols.push([Math.round(performance.now() - t0), g.style.gridTemplateColumns, !!g.querySelector(".lk7")]); if (!fitted && g.querySelector(".lkcopy")) { fitted = true; fitLines(document.getElementById("list")); } } if (performance.now() - t0 < 2600) requestAnimationFrame(loop); }; loop(); }, k);
+      await p.touchscreen.tap(pos.x, pos.y);
+      await new Promise(r => setTimeout(r, 2900));
+      const cols = await p.evaluate(() => window.__cols);
+      const end = cols[cols.length - 1], locked = cols.filter(c => c[2]);
+      ok(end && end[1], `the carousel filter's names should end in their own (unequal) columns: ${JSON.stringify(end)}`);
+      ok(locked.length > 3, `the lock should have been seen opening: ${locked.length} frames`);
+      const changed = [...new Set(cols.filter(c => cols.indexOf(c) > 0 && c[1] !== end[1] && cols.slice(0, cols.indexOf(c)).some(x => x[1] === end[1])).map(c => c[0] + ":" + (c[1] || "equal")))];
+      ok(!changed.length, `once the names had their columns they should keep them through the unlock: ${changed.slice(0, 6).join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-view-unlocks-a-child-with-the-tap-not-after-morphes-answer",
+    report: "Dec 2 (Max, round 14): Channel tab filter: for some reason only in the app view, it doesn't do the animation as fast as in the web preview. It seems to wait for the toggle to finish before showing the list. (PC: the redraw waited for Morphe's answer, then for the toggle's glide to land, about 0.6 s.)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const k = "morphe_hide_channel_tab_filter_strings", par = "morphe_hide_channel_tab";
+      const pos = await p.evaluate(async ([k, par]) => {
+        setPref(par, false); renderAll(); store.save(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1500));
+        const s = document.querySelector(`[data-row="${par}"]`).querySelector(".lt7, .sw"); s.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400));
+        const sc = document.getElementById("scroller"); for (let i = 0; i < 20; i++) { const b = s.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width * .7, b.y + b.height / 2); if (e && s.contains(e)) break; sc.scrollTop -= 40; await new Promise(r => setTimeout(r, 120)); }
+        const b = s.getBoundingClientRect(); return { x: b.x + b.width * .7, y: b.y + b.height / 2 };
+      }, [k, par]);
+      await p.evaluate(k => { window.__h = []; window.__draws = 0; const t0 = performance.now(); const loop = () => { const r = document.querySelector(`[data-row="${k}"]`); window.__h.push([Math.round(performance.now() - t0), r ? Math.round(r.getBoundingClientRect().height) : -1, !!(r && r.matches(".dis"))]); if (performance.now() - t0 < 1800) requestAnimationFrame(loop); }; loop(); }, k);
+      await p.touchscreen.tap(pos.x, pos.y);
+      await new Promise(r => setTimeout(r, 2000));
+      const r = await p.evaluate(par => ({ on: V(par), h: window.__h }), par);
+      ok(r.on === true, "the tap should turn Hide Channel tab on");
+      const h0 = r.h[0][1], moved = r.h.find(x => Math.abs(x[1] - h0) > 2), unl = r.h.find(x => !x[2]);
+      ok(unl && unl[0] < 300, `Channel tab filter should unlock with the tap, as in the web preview (unlocked at ${unl && unl[0]} ms)`);
+      ok(moved && moved[0] < 300, `its row should start changing with the tap, not after the toggle has landed (first movement at ${moved && moved[0]} ms)`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-name-story-shows-the-name-and-custom-types-one-in",
+    report: "Dec 2 (Max, round 14): \"App name\" choosing Custom doesn't seem to do anything. shouldn't it open a custom input box or something? read morphe code. (Morphe: Custom is the name given in the App name patch option while patching; the launcher shows it. The story had nothing for App name at all.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", out = {};
+        for (const v of [3, 5]) {
+          setPref(k, v); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+          await new Promise(r => setTimeout(r, 3200));
+          out[v] = { vals: duoValues(k).map(x => String(x[0])), names: [...document.querySelectorAll("#canvas .dev .anm7")].map(e => e.textContent), crop: [...document.querySelectorAll("#canvas .dev")].map(d => d.classList.contains("crop7")) };
+        }
+        stopScenario(); setPref(k, defaults[k]); return out;
+      });
+      const three = r[3], five = r[5], i3 = three.vals.indexOf("3"), i5 = five.vals.indexOf("5");
+      ok(three.names[i3] === "YT Morphe" && three.names[1 - i3] === "YouTube", `the name under the icon should be each side's App name: ${JSON.stringify(three)}`);
+      ok(five.names[i5] && !/^custom$/i.test(five.names[i5]) && five.names[i5] !== five.names[1 - i5], `Custom should show a name of the user's own typed in, not the word Custom or nothing: ${JSON.stringify(five)}`);
+      ok([...three.crop, ...five.crop].every(Boolean), `the home screen shows only its top part (faded half phone): ${JSON.stringify([three.crop, five.crop])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-icon-story-shows-the-app-once-bigger-on-a-faded-half-phone",
+    report: "Dec 2 (Max, round 14): App icon: use the faded crop to only show the top or bottom, and make the icon bigger; it doesn't need to show both the dock and the app grid.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_icon"; setPref(k, "DARK"); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 2000));
+        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const k7 = d.getBoundingClientRect().width / d.offsetWidth; return { crop: d.classList.contains("crop7"), apps: d.querySelectorAll(".aic7, .dic7").length, tile: Math.round(d.querySelector(".aic7").getBoundingClientRect().width / k7) }; });
+        stopScenario(); setPref(k, defaults[k]); return out;
+      });
+      ok(r.length === 2 && r.every(d => d.crop), `both phones should be faded half phones: ${JSON.stringify(r)}`);
+      ok(r.every(d => d.apps === 1), `the app should be on the home screen once, not in the grid and the dock: ${JSON.stringify(r)}`);
+      ok(r.every(d => d.tile >= 20), `the icon should be bigger (was 16 px of the phone's 92): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "notification-icon-shade-opens-in-half-the-time",
+    report: "Dec 2 (Max, round 14): Notification icon: reduce the animation time to show the notification shade by half.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_notification_icon", e = entriesFor(k); setPref(k, e[e.length - 1].value); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        const st = scStretch; await new Promise(r => setTimeout(r, 1250 * st));
+        const a = [...document.querySelectorAll("#canvas .sh7n")].flatMap(s => s.getAnimations()).map(x => x.effect.getTiming().duration / st);
+        stopScenario(); setPref(k, defaults[k]); return a;
+      });
+      ok(r.length && r.every(d => d <= 215), `the shade should slide down in about 210 ms (was 420): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-wheels-keep-their-numbers-while-they-turn",
+    report: "Dec 2 (Max, round 14): \"Glass navigation bar bottom margin\" when scrolling this in web preview, the numbers on the wheel disappear. this is what I reported a while ago seeing on my phone. (Every wheel in the glass design: the bent copy's filter was 40 px across.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const out = [];
+      for (const k of ["morphe_navigation_bar_glass_bottom_margin", "morphe_niconico_comments_portrait_font_size"]) {
+        const r = await p.evaluate(async k => {
+          theme = "glass"; applyTheme(); ["morphe_navigation_bar_glass", "morphe_niconico_comments", "morphe_niconico_comments_portrait", "morphe_niconico_comments_separate_portrait"].forEach(x => setPref(x, true)); setPref("morphe_hide_navigation_bar", false); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1000));
+          const w = document.querySelector(`[data-wheel="${k}"]`); w.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400));
+          const sc = document.getElementById("scroller"); for (let i = 0; i < 20; i++) { const b = w.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); if (e && w.contains(e)) break; sc.scrollTop += 40; await new Promise(r => setTimeout(r, 120)); }
+          const b = w.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, gt: $("phone").dataset.gt };
+        }, k);
+        await p.mouse.move(r.x, r.y); await p.mouse.down();
+        const seen = [];
+        for (let i = 1; i <= 16; i++) {
+          await p.mouse.move(r.x, r.y - 12 * i); await sleep(30);
+          seen.push(await p.evaluate(k => { const w = document.querySelector(`[data-wheel="${k}"]`); if (!w.classList.contains("wbend")) return null; const m = w.querySelector(".wmag"), id = (m.style.filter.match(/#(\w+)/) || [])[1], f = id && document.getElementById(id); return { fw: f ? +f.getAttribute("width") : 0, fh: f ? +f.getAttribute("height") : 0, w: m.offsetWidth, h: m.offsetHeight, shown: getComputedStyle(m).visibility }; }, k));
+        }
+        await p.mouse.up(); await sleep(600);
+        out.push([k, r.gt, seen.filter(Boolean)]);
+      }
+      for (const [k, gt, bent] of out) {
+        ok(bent.length > 0, `${k}: the wheel should bend while it turns in the glass design (gt ${gt})`);
+        ok(bent.every(b => b.shown === "visible" && b.fw >= b.w && b.fh >= b.h && b.w > 0), `${k}: the bent copy of the numbers should be shown whole, its filter at least the drum's size: ${JSON.stringify(bent.slice(0, 2))}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-nav-bar-edge-and-bottom-margin-change-the-preview-live",
+    report: "Dec 2 (Max, round 14): \"Glass navigation bar edge\" you said this has a preview but nothing happens except the \"preview unsupported yet\". \"glass navigation bar bottom margin\" changing this setting does not update live.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        setPref("morphe_navigation_bar_glass", true); setPref("morphe_hide_navigation_bar", false); renderAll(); setPicker(false);
+        const bar = () => document.querySelector("#stage .navbar.glassnav"), out = {};
+        const k = "morphe_navigation_bar_glass_bottom_margin"; goToSetting(k); await new Promise(r => setTimeout(r, 900)); select(k, "list"); await new Promise(r => setTimeout(r, 600));
+        const y0 = bar().getBoundingClientRect().bottom; const src = document.querySelector(`[data-row="${k}"] .wsrc`); src.dataset.before = src.value; src.value = "40"; src.dispatchEvent(new Event("input", { bubbles: true })); await new Promise(r => setTimeout(r, 900)); const y1 = bar().getBoundingClientRect().bottom;
+        out.margin = { y0, y1, k: bar().getBoundingClientRect().width / bar().offsetWidth }; setPref(k, 0);
+        const e = "morphe_navigation_bar_glass_edge";
+        setPref(e, true); renderAll(); await new Promise(r => setTimeout(r, 300)); const on = getComputedStyle(bar()).borderTopColor;
+        setPref(e, false); renderAll(); await new Promise(r => setTimeout(r, 300)); const off = getComputedStyle(bar()).borderTopColor;
+        out.edge = { on, off }; setPref(e, true);
+        out.known = ["morphe_navigation_bar_glass_edge", k].map(x => !unsupported(x));
+        return out;
+      });
+      ok(r.margin.y0 - r.margin.y1 >= 30 * r.margin.k, `bottom margin 40 should lift the glass bar by 40 dp in the live preview: ${JSON.stringify(r.margin)}`);
+      ok(r.edge.on !== r.edge.off && /, 0\)$|transparent/.test(r.edge.off), `Glass navigation bar edge Off should draw no light edge: ${JSON.stringify(r.edge)}`);
+      ok(r.known.every(Boolean), `both settings should have a preview, not \"Preview unsupported yet\": ${JSON.stringify(r.known)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "device-pills-sit-in-one-even-grid",
+    report: "Dec 2 (Max, round 14): screenshot 1 shows issues with the preview pills being a) poorly organized and b) poorly spaced/overlapped. (Phone, Phone landscape, Tablet on a row, Desktop alone, App view touching it.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1400, height: 900 } });
+      const r = await p.evaluate(() => [...document.querySelectorAll("#inspector .devices .btn")].filter(b => b.offsetWidth).map(b => { const x = b.getBoundingClientRect(); return { t: b.textContent.trim(), l: Math.round(x.left), r: Math.round(x.right), top: Math.round(x.top), b: Math.round(x.bottom), w: Math.round(x.width) }; }));
+      ok(r.length === 5 && r.some(x => x.t === "App view"), `the four devices and App view: ${JSON.stringify(r.map(x => x.t))}`);
+      const rows = [...new Set(r.map(x => x.top))].sort((a, b) => a - b), gaps = rows.slice(1).map((t, i) => t - r.find(x => x.top === rows[i]).b);
+      ok(gaps.every(g => g >= 6), `rows should have a gap between them, not touch: ${JSON.stringify(gaps)}`);
+      ok(new Set(r.map(x => x.w)).size === 1, `the pills should be one width, in columns: ${JSON.stringify(r.map(x => x.t + " " + x.w))}`);
+      ok(r.every(a => r.every(b => a === b || a.r <= b.l || b.r <= a.l || a.b <= b.top || b.b <= a.top)), "no pill overlaps another");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(() => { const at = s => { setPref("morphe_swipe_speed_sensitivity", s); return [speedFill(1), speedAt(1)]; }; const o = { s5: at(5), s10: at(10), s40: at(40) }; setPref("morphe_swipe_speed_sensitivity", 10); return o; });
       ok(r.s5[0] > r.s10[0] && r.s10[0] > r.s40[0] && r.s5[1] !== r.s40[1], `the speed bar does not follow the sensitivity: ${JSON.stringify(r)}`);
-      ok(Math.abs(r.s10[0] - (1.5 - .25) / 7.75) < .01, `the speed bar is not filled as Morphe fills it (speed between 0.25x and 8x): ${JSON.stringify(r)}`);
+      ok(Math.abs(r.s10[0] - (2 - .25) / 7.75) < .01, `the speed bar is not filled as Morphe fills it (speed between 0.25x and 8x): ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

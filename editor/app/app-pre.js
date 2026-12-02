@@ -218,14 +218,16 @@ if (INAPP) {
   // map changes only when Morphe answers a change, a moment later (app-post.js simAnswer, from the catalogue's own
   // rules and parents, as Setting.isAvailable() has them).
   window.__simRules = null;
+  // The catalogue's own rule of every row, kept for the guess made at each change (app-post.js __availLive)
+  window.__catRules = {};
   function simulateAvailability(cat) {
     window.__simRules = {};
     for (const p of cat.preferences) {
       if (!p.type) continue;
-      __simRules[p.key] = p.availability || "";
+      __simRules[p.key] = __catRules[p.key] = p.availability || "";
       // (until the first answer, the opening state: the catalogue's rule, as the app's first state has it)
       const a = `__liveAvail[${JSON.stringify(p.key)}]`;
-      p.availability = `(${a} === undefined ? (${p.availability || "true"}) : ${a} !== false)`;
+      p.availability = `(${a} === undefined ? (${p.availability || "true"}) : __availLive(${JSON.stringify(p.key)}))`;
     }
     setTimeout(() => window.__simSeed && window.__simSeed(), 0); // (once the values are loaded: app-post.js)
   }
@@ -267,10 +269,11 @@ if (INAPP) {
       // sends them (confirmTitle) is the one to follow, so a question Morphe dropped is dropped here too
       if (typeof LIVE.confirmTitle === "string") { if (m.confirm) p.dialog = m.confirm; else delete p.dialog; }
       if (typeof m.available === "boolean") {
-        __liveAvail[p.key] = m.available;
+        __liveAvail[p.key] = m.available; __catRules[p.key] = p.availability || "";
         // The value comes from the native map; the catalogue rule stays in the text (never
-        // evaluated) so "Needs ..." and "Take me there" can still name the settings involved.
-        const live = `__liveAvail[${JSON.stringify(p.key)}] !== false`;
+        // evaluated here) so "Needs ..." and "Take me there" can still name the settings involved.
+        // (__availLive: the native value, or the catalogue's guess while Morphe's answer to a change is on its way)
+        const live = `__availLive(${JSON.stringify(p.key)})`;
         p.availability = p.availability ? `!(false && (${p.availability})) && ${live}` : live;
       }
       if (opensInMorphe(p.key, m, p.default)) { p.type = null; p.widget = "Preference"; delete p.entries; __liveActions.add(p.key); }

@@ -30,7 +30,7 @@ if (INAPP) {
     changedPrefs.clear();
     fileSave();
     if (!Object.keys(PREF).length) return;
-    if (!started) { started = true; carryPending(); return; }
+    if (!started) { started = true; window.__snapCat && window.__snapCat(); carryPending(); return; }
     if (MorpheApp.preview && keys.length && window.__simAnswer) setTimeout(window.__simAnswer, window.__simDelay ?? SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
     for (const k of keys) {
       if (!(k in LIVE.values)) continue;
@@ -74,10 +74,25 @@ if (INAPP) {
   // parents say. Not available: the catalogue's parents explain it if they can, otherwise the
   // availability rule (which reads the native value, see applyLive) locks it.
   const catalogueParentsOk = classicParentsOk;
-  override("classicParentsOk", k => (__liveAvail[k] === true ? true : catalogueParentsOk(k)));
+  // The guess (Max, Dec 2: Channel tab filter opened only once its parent's toggle had landed, about 0.6 s after the
+  // tap, in the App view and on the phone; Morphe's answer is waited for, and the redraw then waits for the glide):
+  // a change that turns the catalogue's verdict on a row (its rule and parents) around unlocks or locks that row at
+  // once, in the same redraw as the tap, as the web preview does. Morphe's answer still has the last word: where it
+  // agrees nothing is drawn again, where it differs the row follows it. A row the catalogue reads wrongly on this build
+  // keeps Morphe's value until a change turns the catalogue's verdict on it.
+  const catNow = k => { const r = (window.__catRules || {})[k]; let ok = true; try { ok = !r || !!evalRule(r, x => (x in PREF ? V(x) : null)); } catch (e) { /* a rule of another build */ } return ok && catalogueParentsOk(k); };
+  const ansCat = {}; // the catalogue's verdict on each row when Morphe last answered
+  const guessing = k => k in ansCat && catNow(k) !== ansCat[k];
+  const snapCat = () => { for (const k in __liveAvail) ansCat[k] = catNow(k); };
+  window.__snapCat = snapCat;
+  window.__availLive = k => (__liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : __liveAvail[k] !== false);
+  override("classicParentsOk", k => (__liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
   window.morpheAvailability = map => {
-    let changed = false;
-    for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail && __liveAvail[k] !== map[mk]) { __liveAvail[k] = map[mk]; changed = true; } }
+    const shown = k => [__availLive(k), classicParentsOk(k)].join();
+    const before = {}; for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail) before[k] = shown(k); }
+    for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail) __liveAvail[k] = map[mk]; }
+    snapCat();
+    const changed = Object.keys(before).some(k => before[k] !== shown(k));
     if (changed) afterGlides(commitAnswer); // (arrives a moment after the change: the control's glide lands first, and a running animation of the preview carries on, list.js)
   };
   // The App view's stand-in answers like Morphe (app-pre.js simulateAvailability): the whole map, SIM_ANSWER_MS after
@@ -86,7 +101,7 @@ if (INAPP) {
   if (MorpheApp.preview) {
     const simMap = () => { const m = {}; for (const k in window.__simRules || {}) m[k] = !!(evalRule(__simRules[k], x => (x in PREF ? V(x) : null)) && catalogueParentsOk(k)); return m; };
     window.__simAnswer = () => window.morpheAvailability(simMap());
-    window.__simSeed = () => { for (const [k, v] of Object.entries(simMap())) __liveAvail[k] = v; };
+    window.__simSeed = () => { for (const [k, v] of Object.entries(simMap())) __liveAvail[k] = v; snapCat(); };
     // a value set without a save (the checks set values straight) gets its answer too, once per change: on the phone
     // every change is saved, and Morphe answers each
     let simSeen = "", simDue = 0;

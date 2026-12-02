@@ -212,6 +212,9 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlg .dbody .ndin { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: inherit; font-size: calc(15px * var(--tx, 1)); }
 .dlg .dbody textarea.ndin { min-height: 120px; resize: vertical; }
 .dlg .acts { display: grid; gap: 8px; }
+/* the buttons never touch what is above them (Max, Dec 2: a setting's pill in a popup sat right on Done); a text's own
+   margin below (12 to 16 px) collapses with this one, so dialogs that had their room keep it */
+.dlgscrim:not(.low) > .dlg > .acts { margin-top: 12px; }
 .dbtn { height: 52px; border-radius: 999px; border: 0; font-size: calc(14px * var(--tx, 1)); font-weight: 600; cursor: pointer; }
 .dbtn:disabled { opacity: .38; cursor: default; } /* a Reset or Default with nothing to reset (list.js resetGuard) */
 .dbtn.primary { background: var(--m-primary); color: var(--m-on-primary); }
@@ -433,8 +436,10 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .dlgscrim.low > .dlg { padding: 16px 18px; display: flex; flex-direction: column; }
 .dlgscrim.low > .dlg > h2 { flex: none; margin-bottom: 4px; }
 .dlgscrim.low > .dlg > .acts { flex: none; }
-/* short room under the preview: the colour square gives up height first, down to 64px */
-.dlgscrim.low .cpk { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(64px, 150px); grid-auto-rows: auto; }
+/* short room under the preview: the colour square gives up height first, down to 96px; past that nothing is squashed
+   (the bars, the hex box and the buttons laid over each other on a narrow phone, Max, Dec 2): the dialog rises over
+   the preview's lower part instead (lowFit), as a popup only shows for a moment */
+.dlgscrim.low .cpk { flex: 0 1 auto; min-height: min-content; grid-template-rows: minmax(96px, 150px); grid-auto-rows: auto; }
 .dlgscrim.low .cpsv { height: auto; }
 .dlg .cpk { --chk: conic-gradient(#bbb 25%, #eee 0 50%, #bbb 0 75%, #eee 0) 0 0 / 12px 12px; display: grid; gap: 12px; margin: 4px 0 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .dlg .cpsv { position: relative; height: clamp(96px, 22vh, 150px); border-radius: var(--r-m, 12px); background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue)); cursor: crosshair; }

@@ -74,7 +74,7 @@ const DEMOS = {
     dT(() => label(`Finger lifted: the overlay stays ${ms} ms`, false, ms + 200), 1050);
   },
   morphe_swipe_speed_step() { swipeDemo(speedSide(), "SPEED"); dT(() => label(`Speed changes in ${(SPEED_STEPS[V("morphe_swipe_speed_step")] || .05).toFixed(2)}x steps`), 1000); },
-  morphe_swipe_speed_sensitivity() { swipeDemo(speedSide(), "SPEED"); dT(() => label(`Sensitivity ${V("morphe_swipe_speed_sensitivity")}: this swipe reaches ${speedAt(1)}`), 1000); },
+  morphe_swipe_speed_sensitivity() { swipeDemo(speedSide(), "SPEED"); dT(() => label(`Sensitivity ${V("morphe_swipe_speed_sensitivity")}: this swipe reaches ${speedAt(1)}x`), 1000); },
   morphe_swipe_overlay_background_opacity() { stillHud(); },
   morphe_swipe_text_overlay_size() { stillHud(); },
   morphe_swipe_overlay_progress_volume_color() { swipeDemo("right", "VOLUME"); },
@@ -197,7 +197,7 @@ function swipeDemo(side, action, prefix = "", still = false, hold = 100) {
     const bgA = slid("morphe_swipe_overlay_background_opacity") / 100;
     const col = argb(V(action === "VOLUME" ? "morphe_swipe_overlay_progress_volume_color" : action === "BRIGHTNESS" ? "morphe_swipe_overlay_progress_brightness_color" : "morphe_swipe_overlay_progress_speed_color"), "#fff");
     const ts = slid("morphe_swipe_text_overlay_size") * .8;
-    const txt = `<span class="hv" style="font-size:${ts}px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap">${action === "SPEED" ? "1.0x" : "20"}</span>`;
+    const txt = `<span class="hv" style="font-size:${ts}px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap">${action === "SPEED" ? "1.00" : "20"}</span>`;
     let inner;
     // The minimal styles are Morphe's own reductions: the ring keeps a larger icon and loses its number,
     // the horizontal and vertical ones keep icon and number and lose the bar.
@@ -239,12 +239,17 @@ function swipeDemo(side, action, prefix = "", still = false, hold = 100) {
 // the speed a swipe reaches: it moves in "Speed step" steps, and a higher "Speed swipe sensitivity"
 // needs more swiping per step, so the same swipe covers fewer steps (as in Morphe)
 const SPEED_STEPS = { STEP_005: .05, STEP_010: .1, STEP_025: .25 };
+// Morphe moves one step per "Speed swipe sensitivity" dp of finger travel (ScrollDistanceHelper); the demo's
+// swipe covers half the fullscreen player's height, about 205 dp on the phone (411 dp wide)
+const SPEED_SWIPE_DP = 205;
 function speedNum(fr) {
   const step = SPEED_STEPS[V("morphe_swipe_speed_step")] || .05, sens = slid("morphe_swipe_speed_sensitivity");
-  const n = Math.floor(fr * 10 * (10 / sens) + 1e-6); // ticks this swipe covers
+  const n = Math.floor(fr * SPEED_SWIPE_DP / sens + 1e-6); // ticks this swipe covers
   return Math.min(8, 1 + n * step);
 }
-const speedAt = fr => speedNum(fr).toFixed(2).replace(/0$/, "") + "x";
+// written as Morphe writes it on the bar (formatSpeedStringX(speed, 2, false)): two decimals and no "x", so the
+// number keeps its width and the pill does not jump sideways on every step (Max, Dec 2: the Speed animation was broken)
+const speedAt = fr => speedNum(fr).toFixed(2);
 // the speed bar as Morphe fills it (SwipeControlsOverlayLayout.showSpeedFeedbackView): where the speed sits between
 // 0.25x and 8x, so a less sensitive swipe fills less of it (Max, Dec 2: Speed swipe sensitivity changed nothing in
 // the animation; the bar went from a fifth to nine tenths whatever the speed)
@@ -302,10 +307,11 @@ const isAnimated = k => { const a = A[k]; return !!a && (a.kind === "gesture" ||
 export { DEMOS, swipeZones, zonePulse, LIVE_HUD, startDemo, isAnimated };
 expose({ DEMOS: () => DEMOS, argb: () => argb, swipeZones: () => swipeZones, ZONE_FADE_MS: () => ZONE_FADE_MS,
   zoneOut: () => zoneOut, ZONE_PULSE: () => ZONE_PULSE, zonePulse: () => zonePulse, swipeDemo: () => swipeDemo,
-  SPEED_STEPS: () => SPEED_STEPS, speedNum: () => speedNum, speedAt: () => speedAt, speedFill: () => speedFill,
-  VOL_STEPS: () => VOL_STEPS, volSteps: () => volSteps, volAt: () => volAt, brightAt: () => brightAt,
-  swipeDead: () => swipeDead, seekJump: () => seekJump, speedSide: () => speedSide, stillHud: () => stillHud,
-  LIVE_HUD: () => LIVE_HUD, startDemo: () => startDemo, isAnimated: () => isAnimated },
+  SPEED_STEPS: () => SPEED_STEPS, SPEED_SWIPE_DP: () => SPEED_SWIPE_DP, speedNum: () => speedNum,
+  speedAt: () => speedAt, speedFill: () => speedFill, VOL_STEPS: () => VOL_STEPS, volSteps: () => volSteps,
+  volAt: () => volAt, brightAt: () => brightAt, swipeDead: () => swipeDead, seekJump: () => seekJump,
+  speedSide: () => speedSide, stillHud: () => stillHud, LIVE_HUD: () => LIVE_HUD, startDemo: () => startDemo,
+  isAnimated: () => isAnimated },
   { swipeZones: v => (swipeZones = v), zoneOut: v => (zoneOut = v), zonePulse: v => (zonePulse = v),
   swipeDemo: v => (swipeDemo = v), speedNum: v => (speedNum = v), volAt: v => (volAt = v),
   brightAt: v => (brightAt = v), stillHud: v => (stillHud = v), startDemo: v => (startDemo = v) });

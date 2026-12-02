@@ -240,7 +240,9 @@ function lensMap(w, h, r, L) {
 let lensInstN = 0;
 function lensInstance(el, map, w = el.offsetWidth, h = el.offsetHeight) { // (w, h: its size when the caller knows it, so no layout is read)
   let defs = $("lensDefs"); if (!defs) { document.body.insertAdjacentHTML("beforeend", '<svg id="lensDefs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs></defs></svg>'); defs = $("lensDefs"); }
-  const id = "lensm" + (lensInstN++), W = w + 40, H = h + 40;
+  // (the filter's region is the element's size: one taken from an element with no size yet, hidden, falls back on its
+  // parent's, so the bent copy is never cut to nothing)
+  const id = "lensm" + (lensInstN++), W = (w || el.parentElement?.offsetWidth || 0) + 40, H = (h || el.parentElement?.offsetHeight || 0) + 40;
   defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="-20" y="-20" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128,128,128)" result="n"/><feImage href="${map.href}" x="0" y="0" width="${map.w}" height="${map.h}" preserveAspectRatio="none" result="i"/><feComposite in="i" in2="n" operator="over" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>`);
   const f = document.getElementById(id), img = f.querySelector("feImage"), disp = f.querySelector("feDisplacementMap");
   el.style.filter = `url(#${id})`;

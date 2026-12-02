@@ -26,6 +26,7 @@ const LISTED = [
   ["web/js/list.js", "r._selOut = setTimeout(() => r.classList.remove(\"selout\"), SEL_FADE_MS + 40)", "motion", "a card that lost the selection drops its fading look once the fade is over"],
   ["web/js/press.js", "setTimeout(show, lead)", "pause", "the press look waits a moment, so a scroll is not a press"],
   ["web/js/press.js", "if (!kbUp) setTimeout(() => { if (typing === t && !kbUp) { t.waited = true; typingPlace(false); } }, KB_WAIT)", "pause", "a box being typed in waits for the keyboard to take its space before it goes under the top bar"],
+  ["web/js/press.js", "setTimeout(() => { const dlg = $(\"dlg\"); if (!kbUp && dlg._kbp) { dlg._kbp = 0; if (dlg.classList.contains(\"low\")) lowFit(); } }, KB_WAIT)", "pause", "a low dialog keeps the keyboard's room under it while the keyboard is on its way, and gives it back if none came"],
   ["web/js/press.js", "if (!kbUp) setTimeout(() => { if (dlgTyping === f && !kbUp) { box._typeWaited = true; dlgTypePlace(); } }, KB_WAIT)", "pause", "a dialog being typed in waits for the keyboard to take its space before it goes under the top bar"],
   ["web/js/press.js", "go = () => setTimeout(() => { if (typing === t) typingDrop(); }, 0)", "task", "a lifted text box drops after the click of its own + button has run"],
   ["web/js/press.js", "const go = () => setTimeout(() => { // (after the click)", "task", "a dialog's lifted text field decides after the click of the press that took its keyboard"],

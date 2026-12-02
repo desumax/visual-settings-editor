@@ -6612,7 +6612,7 @@
    "summaryOff": null,
    "widget": "ListPreference",
    "type": "string",
-   "default": null,
+   "default": "20.13.41",
    "rebootApp": true,
    "dialog": null,
    "parents": [
@@ -6622,7 +6622,6 @@
     }
    ],
    "customAvailability": [],
-   "computedDefault": "getDefaultSpoofAppVersionTarget()",
    "screen": "GENERAL",
    "screenTitle": "General",
    "subScreen": null,

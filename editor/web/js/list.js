@@ -26,7 +26,7 @@ import { buildMembers, DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionKeys, 
 import { snack, PROXY_K, touchSel, afterBusy, fitSums, fitRing, watchRing, wakeRings,
   scrollRowIntoView } from "./interactions.js";
 import { select, sizeAnim, afterChange, ensureMod, coerce, goToSetting } from "./select.js";
-import { press, LONG, liveDrop, colorLive, askEditorOff, askOrderReset, wheelHTML } from "./press.js";
+import { press, LONG, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset, wheelHTML } from "./press.js";
 import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, lensMap, lensInstance, LENS_MOTION,
   motionLensOK, lensFor, lensCopyOf, lensTint, lensItems, lensOver, glassSample, applyAppColors,
   applyLayout } from "./layout.js";
@@ -1062,7 +1062,7 @@ function resetGuard(btn, atDefault) { if (!btn) return () => {}; const f = () =>
 const drawsPicture = k => !!(SCN[k] || LIVE_HUD[k] || ORDER_KEYS.has(k) || document.querySelector(`#stage [data-k="${CSS.escape(k)}"], #stage [data-also~="${CSS.escape(k)}"]`));
 // A text setting's dialog (Max, Dec 1: "API endpoint should open the animated pop up when the box is pressed. apply
 // to any other such instances"): Morphe's own text dialog in the editor's design, grown from the box. The field
-// takes the keyboard only from a press on it; then the dialog glides up under the top bar (dlgTyping, press.js).
+// takes the keyboard as it opens (typeNow), and the dialog glides up under the top bar (dlgTyping, press.js).
 // OK (or Enter) keeps the text, Cancel, Back or a tap beside it leave the value as it was, Default puts Morphe's back.
 function textDialog(k) {
   const d = defaults[k];
@@ -1086,6 +1086,7 @@ function textDialog(k) {
   f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); keep(); } };
   $("dBack").onclick = closeDialog;
   if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); live(); tapFeel("tick"); };
+  typeNow(f); // the keyboard comes up with the dialog (press.js)
 }
 // Settings menu filter (Morphe's SettingsMenuFilterPickerPreference, Max, Dec 2: it didn't open in the preview, and
 // on the phone Morphe's own list opened, out of the editor's design): the items of YouTube's own settings screen,
@@ -3081,7 +3082,7 @@ function openDialog(html, o = {}) {
   }
   paint(box, html); dlg.classList.add("open"); if (o.low) lowFit(); glassSample();
   if (r) { const [from, to] = cardFrames(box, r); cardPlay([{ ...from, opacity: 0 }, { offset: .25, opacity: 1 }, { ...to, opacity: 1 }], { duration: DLG_OPEN_MS, easing: cssVar("--spring") || "ease-out" }); }
-  setTimeout(() => box.querySelector("button")?.focus(), 50);
+  setTimeout(() => { if (!box.contains(document.activeElement)) box.querySelector("button")?.focus(); }, 50); // (a field that took the keyboard keeps it: typeNow)
 }
 // A low dialog with too little room under the preview (a tall preview, a short screen): its colour square gives
 // up height first (list.css), then it rises over the preview's lower part until all of it fits, instead of
@@ -3478,12 +3479,13 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy, afterGlides: () => afterGlides,
   glideStop: () => glideStop, settled: () => settled, settledBg: () => settledBg, settledRim: () => settledRim,
   INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear,
-  GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade, glideRun: () => glideRun,
-  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
-  SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
-  pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
-  optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked,
-  HEADS: () => HEADS, isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
+  GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade, GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES,
+  glideWords: () => glideWords, glideRun: () => glideRun, thumbBox: () => thumbBox, toggleGlide: () => toggleGlide,
+  thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS,
+  glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons, pickSnap: () => pickSnap,
+  pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap, optGlide: () => optGlide,
+  OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked, HEADS: () => HEADS,
+  isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
   syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
   mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
   unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
@@ -3562,29 +3564,30 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v), afterGlides: v => (afterGlides = v),
   glideStop: v => (glideStop = v), settled: v => (settled = v), settledBg: v => (settledBg = v),
   settledRim: v => (settledRim = v), inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v),
-  inkClear: v => (inkClear = v), glideShade: v => (glideShade = v), glideRun: v => (glideRun = v),
-  thumbBox: v => (thumbBox = v), toggleGlide: v => (toggleGlide = v), thumbSettle: v => (thumbSettle = v),
-  glassSwitchGlide: v => (glassSwitchGlide = v), modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v),
-  pickGlide: v => (pickGlide = v), optFrom: v => (optFrom = v), optSnap: v => (optSnap = v),
-  optGlide: v => (optGlide = v), hideLocked: v => (hideLocked = v), headBody: v => (headBody = v),
-  syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v),
-  ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v),
-  unlockPlan: v => (unlockPlan = v), carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v),
-  ulkLensRaf: v => (ulkLensRaf = v), lockLens: v => (lockLens = v), ulkLensFrame: v => (ulkLensFrame = v),
-  searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
-  searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v),
-  searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v),
-  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
-  renderAll: v => (renderAll = v), commit: v => (commit = v), stageDiffers: v => (stageDiffers = v),
-  commitAnswer: v => (commitAnswer = v), cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v),
-  cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v),
-  cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v),
-  dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v),
-  openDialog: v => (openDialog = v), lowFit: v => (lowFit = v), closeDialog: v => (closeDialog = v),
-  popFrom: v => (popFrom = v), webLeave: v => (webLeave = v), savedPending: v => (savedPending = v),
-  resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
-  pendingDialog: v => (pendingDialog = v), designPreview: v => (designPreview = v), designPopup: v => (designPopup = v),
-  seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v),
-  storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v),
-  borrowPopup: v => (borrowPopup = v), doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
+  inkClear: v => (inkClear = v), glideShade: v => (glideShade = v), glideWords: v => (glideWords = v),
+  glideRun: v => (glideRun = v), thumbBox: v => (thumbBox = v), toggleGlide: v => (toggleGlide = v),
+  thumbSettle: v => (thumbSettle = v), glassSwitchGlide: v => (glassSwitchGlide = v),
+  modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v),
+  optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
+  hideLocked: v => (hideLocked = v), headBody: v => (headBody = v), syncHeads: v => (syncHeads = v),
+  foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v),
+  unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v),
+  carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v), ulkLensRaf: v => (ulkLensRaf = v),
+  lockLens: v => (lockLens = v), ulkLensFrame: v => (ulkLensFrame = v), searching: v => (searching = v),
+  query: v => (query = v), setQuery: v => (setQuery = v), searchFromMenu: v => (searchFromMenu = v),
+  setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v), searchEdits: v => (searchEdits = v),
+  searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v), openResult: v => (openResult = v),
+  renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v), renderAll: v => (renderAll = v),
+  commit: v => (commit = v), stageDiffers: v => (stageDiffers = v), commitAnswer: v => (commitAnswer = v),
+  cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v),
+  setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v),
+  cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v),
+  setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v),
+  lowFit: v => (lowFit = v), closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v),
+  webLeave: v => (webLeave = v), savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v),
+  restartDialog: v => (restartDialog = v), pendingDialog: v => (pendingDialog = v),
+  designPreview: v => (designPreview = v), designPopup: v => (designPopup = v), seg3From: v => (seg3From = v),
+  seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v), storeBaseline: v => (storeBaseline = v),
+  dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v), borrowPopup: v => (borrowPopup = v),
+  doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
   setProgScrollUntil: v => (setProgScrollUntil = v) });

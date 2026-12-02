@@ -85,7 +85,7 @@ const LISTED = [
   ["web/js/list.js", "setTimeout(() => { lockClosed(host, u)", "motion", "the unlock animation's rest, then the lock closes"],
   ["web/js/list.js", "setTimeout(once, 700)", "net", "the moving rows' finished promises are the signal"],
   ["web/js/list.js", "setTimeout(() => { $(\"q\").focus()", "pause", "focus once search shows"],
-  ["web/js/list.js", "box.querySelector(\"button\")?.focus(), 50)", "pause", "focus once the dialog shows"],
+  ["web/js/list.js", "box.querySelector(\"button\")?.focus(); }, 50)", "pause", "focus once the dialog shows"],
   ["web/js/list.js", "setTimeout(() => { setBaseline({ ...state })", "pause", "the web demo's restart takes a moment"],
   ["web/js/list.js", "(demo: the editor reopens)`), 350)", "pause", "the web demo's message after the dialog"],
   ["web/js/list.js", "if (parentsOk(k)) setTimeout(() => { closeDialog()", "pause", "the unlocked setting shows before the dialog closes"],

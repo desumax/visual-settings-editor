@@ -177,17 +177,18 @@ scen("look", "show_menu_icons", (box, on) => {
   at(550, () => { dev.querySelector(".ms7").style.transform = "none"; f.classList.remove("show"); }); // the finger leaves, so the list reads clearly
   return on ? "Each Morphe settings section has its icon" : "Morphe settings sections are text only";
 });
-scen("look", "spoof_app_version", (box, on) => {
-  // the version YouTube really is (the preview's version), and the older one it is told; what comes back
-  // is said in Morphe's own words for that choice ("21.11.48 - Restore old captions behavior")
-  const ents = entriesFor("morphe_spoof_app_version_target"), cur = V("morphe_spoof_app_version_target");
-  const ent = ents.find(e => sameVal(e.value, cur)) || ents[0] || { value: "19.01.34", label: "" };
+// The version YouTube is told (Spoof app version, and its target: Max, Dec 2, the target had no story; its default is
+// the one Morphe's patch sets, 20.13.41): the About line turns from the version YouTube really is (the preview's
+// version) to the older one.
+function spoofStory(box, ver) {
   box.innerHTML = device("port", pageRows(top7("Settings", ["search"]) + `<div style="display:grid;gap:3px;font-size:6.5px"><div>About</div><div style="color:#aaa">App version YouTube sees</div><b class="v7 chg7" style="font-size:8px;transition:opacity .25s">${ytVersion}</b></div>` + feed7(big7(3, ""))));
-  const dev = box.querySelector(".dev"), v = dev.querySelector(".v7");
-  at(300, () => { if (!on) return; v.style.opacity = 0; later(() => { v.textContent = ent.value; v.style.opacity = 1; }, 260); });
+  const v = box.querySelector(".dev .v7");
+  at(300, () => { if (!ver) return; v.style.opacity = 0; later(() => { v.textContent = ver; v.style.opacity = 1; }, 260); });
   // (no message pill naming what the version brings back, Max, Nov 25: the version shown is the story)
-  return "";
-});
+}
+const spoofLabel = val => { const e = entriesFor("morphe_spoof_app_version_target").find(x => sameVal(x.value, val)); return String(e ? e.label : val).split(" - ")[0]; };
+scen("look", "spoof_app_version", (box, on) => { spoofStory(box, on && spoofLabel(V("morphe_spoof_app_version_target"))); return ""; });
+scen("look", "spoof_app_version_target", (box, v) => { spoofStory(box, spoofLabel(v)); return ""; });
 // Morphe: "Use the theme color for text and icons" (ThemeColorPatch.getForegroundColor): the text and icons
 // YouTube draws in its own white (#F1F1F1, dark theme) or black (#0F0F0F, light theme) take the colour of the
 // other theme instead, so the dark theme writes in your light theme's colour. Drawn with your colours: the
@@ -195,16 +196,23 @@ scen("look", "spoof_app_version", (box, on) => {
 // other theme's colour is too close to the stock white / black to see, Light pink / Material You (Primary)
 // stand in so the change can be seen.
 // (Max, Nov 25: the look must follow the theme settings as Morphe's code does; it used to show a made-up teal.)
+// (Max, Dec 2: Off and On did nothing: the words only changed colour where they stood. The You page is opened from
+// the feed, so both phones move, and the feed, its navigation bar and the You page are written in the stock colour or
+// the other theme's.)
 scen("look", "theme_color_change_foreground", (box, on) => {
   const dark = V("morphe_theme_color_dark") !== "APP_DEFAULT", bg = themeColor(dark), stock = dark ? "#f1f1f1" : "#0f0f0f";
   const near = (x, y) => [1, 3, 5].every(i => Math.abs(parseInt(x.substr(i, 2), 16) - parseInt(y.substr(i, 2), 16)) < 24);
   let ink = themeColor(!dark); if (near(ink, stock)) ink = dark ? "#fccff3" : youColor("MATERIAL_YOU_PRIMARY", true);
+  const fg = on ? ink : stock;
   const items = [["clock", "History"], ["plist", "Playlists"], ["dl", "Downloads"], ["gear", "Settings"]];
-  box.innerHTML = device("port", pageRows(top7("You", ["cast", "search", "gear"]) + `<div style="display:grid;gap:3px">${items.map(([i, t]) => `<div class="fg7" style="display:flex;gap:5px;align-items:center;font-size:7px;color:${stock};fill:${stock};transition:color .4s,fill .4s">${I(i, "ico", 'style="width:9px;height:9px;fill:inherit;transition:fill .4s"')}<span>${t}</span></div>`).join("")}</div>`));
-  const dev = box.querySelector(".dev"), pg = dev.querySelector(".pg7") || dev;
-  dev.style.background = bg; pg.style.background = bg; pg.style.color = stock;
-  dev.querySelectorAll(".pg7 > div:first-child svg").forEach(e => { e.style.transition = "fill .4s"; e.style.fill = stock; });
-  at(300, () => { if (!on) return; dev.querySelectorAll(".fg7").forEach(e => { e.style.color = ink; e.style.fill = ink; }); pg.style.color = ink; dev.querySelectorAll(".pg7 > div:first-child svg").forEach(e => { e.style.fill = ink; }); });
+  const you = `<div class="yu7" style="position:absolute;left:0;right:0;top:0;bottom:16px;background:${bg};padding:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:5px;font-size:7px;color:${fg};opacity:0">${top7("You", ["cast", "search", "gear"])}<div style="display:grid;gap:3px">${items.map(([i, t]) => `<div style="display:flex;gap:5px;align-items:center">${I(i, "ico", 'style="width:9px;height:9px"')}<span>${t}</span></div>`).join("")}</div></div>`;
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))) + nav7() + you);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), pg = dev.querySelector(".pg7"), nav = pg.nextElementSibling, yu = dev.querySelector(".yu7");
+  dev.style.background = bg; pg.style.background = bg; pg.style.color = fg; nav.style.background = bg;
+  dev.querySelectorAll("svg.ico").forEach(e => { if (!e.closest(".finger")) e.style.fill = fg; });
+  at(500, () => fingerOn(dev, f, nav.lastElementChild));
+  at(800, () => tapF(f));
+  at(920, () => { f.classList.remove("show"); yu.animate([{ opacity: 0, transform: "translateX(16px)" }, { opacity: 1, transform: "none" }], { duration: 300 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
   return "";
 });
 // The phone's home screen, one drawing for every story that leaves YouTube or opens it (Max, Dec 1: Background play
@@ -751,11 +759,12 @@ scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-expose({ CH_TABS: () => CH_TABS, SNACK_LOOP: () => SNACK_LOOP, SNACK_N: () => SNACK_N, hsTile: () => hsTile,
-  homeScreen7: () => homeScreen7, MORPHE_MARK: () => MORPHE_MARK, markN: () => markN, morpheMark: () => morpheMark,
-  ytLogo: () => ytLogo, LOTTIE_EASE: () => LOTTIE_EASE, F60: () => F60, playMorpheMark: () => playMorpheMark,
-  SPLASH_RIVE: () => SPLASH_RIVE, splashStory: () => splashStory, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM,
-  AMB_CUT: () => AMB_CUT, AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad,
-  ambFilm: () => ambFilm, ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
+expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOOP, SNACK_N: () => SNACK_N,
+  hsTile: () => hsTile, homeScreen7: () => homeScreen7, MORPHE_MARK: () => MORPHE_MARK, markN: () => markN,
+  morpheMark: () => morpheMark, ytLogo: () => ytLogo, LOTTIE_EASE: () => LOTTIE_EASE, F60: () => F60,
+  playMorpheMark: () => playMorpheMark, SPLASH_RIVE: () => SPLASH_RIVE, splashLen: () => splashLen,
+  splashStory: () => splashStory, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
+  AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
+  ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
   { homeScreen7: v => (homeScreen7 = v), markN: v => (markN = v), morpheMark: v => (morpheMark = v),
   playMorpheMark: v => (playMorpheMark = v), splashStory: v => (splashStory = v), ambFilm: v => (ambFilm = v) });

@@ -383,11 +383,12 @@ export { keepPillIn, flash7, diffFlash, devContent, turnTo, turn };
 expose({ gestureScen: () => gestureScen, keepPillIn: () => keepPillIn, pillOffText: () => pillOffText,
   pillsApart: () => pillsApart, CHG_SEL: () => CHG_SEL, NEW_SEL: () => NEW_SEL, NEW_FLASH_MS: () => NEW_FLASH_MS,
   handOn: () => handOn, flash7: () => flash7, DIFF_MAX: () => DIFF_MAX, smallPart: () => smallPart,
-  diffFlash: () => diffFlash, revealFlash: () => revealFlash, devContent: () => devContent, turnTo: () => turnTo,
+  diffFlash: () => diffFlash, revealFlash: () => revealFlash, revealing: () => revealing, revealRaf: () => revealRaf,
+  revealSoon: () => revealSoon, listEntering: () => listEntering, devContent: () => devContent, turnTo: () => turnTo,
   turn: () => turn, turnInPair: () => turnInPair, r1: () => r1, r2: () => r2, r3: () => r3,
   pinchStory: () => pinchStory },
   { keepPillIn: v => (keepPillIn = v), pillOffText: v => (pillOffText = v), pillsApart: v => (pillsApart = v),
   handOn: v => (handOn = v), flash7: v => (flash7 = v), smallPart: v => (smallPart = v),
-  diffFlash: v => (diffFlash = v), revealFlash: v => (revealFlash = v), devContent: v => (devContent = v),
-  turnTo: v => (turnTo = v), turn: v => (turn = v), turnInPair: v => (turnInPair = v),
-  pinchStory: v => (pinchStory = v) });
+  diffFlash: v => (diffFlash = v), revealFlash: v => (revealFlash = v), revealRaf: v => (revealRaf = v),
+  revealSoon: v => (revealSoon = v), devContent: v => (devContent = v), turnTo: v => (turnTo = v),
+  turn: v => (turn = v), turnInPair: v => (turnInPair = v), pinchStory: v => (pinchStory = v) });

@@ -582,6 +582,23 @@ def best_occ(occs):
 # a sub-screen's title: the titleKey its screen row names (Morphe 2.5 moved "Flyout menu" to morphe_flyout_menu_screen_title),
 # else its key + "_title"
 SUB_TITLE = {k: STRINGS.get(best_occ(v["occurrences"])["titleKey"] or "") for k, v in PREFS.items() if v["widget"] == "PreferenceScreenPreference"}
+# A default the extension leaves blank ("return ...; // Modified during patching.") is set by the patch that adds the
+# setting, from a lambda its call passes (Spoof app version target: baseSpoofAppVersionPatch(defaultTargetString =
+# { "20.13.41" }) returns that string early from getDefaultSpoofAppVersionTarget()). The YouTube patch file that names
+# the key and passes a `default...= { "value" }` lambda gives it (Max, Dec 2: the target opened on its newest choice).
+YT_KT = list((ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube").rglob("*.kt"))
+def patched_default(key):
+    for f in YT_KT:
+        t = f.read_text(errors="ignore")
+        if '"%s"' % key not in t: continue
+        m = re.search(r'\bdefault\w*\s*=\s*\{\s*"([^"]*)"\s*\}', t)
+        if m: return m.group(1)
+    return None
+for _k, _s in SETTINGS.items():
+    if _s.get("computedDefault") and _s.get("default") is None and re.fullmatch(r"get\w+\(\)", _s["computedDefault"]):
+        _d = patched_default(_k)
+        if _d is not None: _s["default"], _s["computedDefault"] = _d, None
+
 catalogue = []
 for key, p in PREFS.items():
     if p["widget"] in ("PreferenceCategory",):

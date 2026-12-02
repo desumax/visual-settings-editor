@@ -170,7 +170,9 @@
 .dev.cbot7 { margin-top: calc(-1 * var(--cut7)); -webkit-mask-image: linear-gradient(transparent var(--cut7), #000 calc(var(--cut7) + var(--fade7))); mask-image: linear-gradient(transparent var(--cut7), #000 calc(var(--cut7) + var(--fade7))); }
 .canvas .prog { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--m-primary); width: 100%; transform: scaleX(0); transform-origin: 0 50%; }
 .dev .finger { --fz: var(--fz7, 40px); }
-.dev { position: relative; background: #111; border: 3px solid #555; border-radius: 14px; overflow: hidden; transition: width .5s var(--ease), height .5s var(--ease), transform .5s var(--ease), scale .5s var(--ease); flex: none; contain: size layout paint; }
+.dev { position: relative; background: #111; color: #f1f1f1; border: 3px solid #555; border-radius: 14px; overflow: hidden; transition: width .5s var(--ease), height .5s var(--ease), transform .5s var(--ease), scale .5s var(--ease); flex: none; contain: size layout paint; }
+/* (its words are light whatever the editor's theme: the phones are drawn in YouTube's dark theme, and in a light YouTube
+   they inherited the editor's dark ink, black words on the black pills; Max, Dec 2, Layout updates) */
 /* every phone has its own width and height and clips its drawing, so what moves inside it (a finger, a
    progress bar, a panel sliding in) is laid out within the phone alone, not the whole page (performance) */
 .scbox { transition: width .5s var(--ease), height .5s var(--ease); position: relative; flex: none; }

@@ -4549,7 +4549,7 @@ const CHECKS = [
   },
   {
     name: "text-settings-open-a-dialog-that-rides-up-for-the-keyboard",
-    report: "Dec 1 (Max): API endpoint should open the animated pop up when the box is pressed, apply to any other such instances, and work with the snap to top when the keyboard is shown",
+    report: "Dec 1 (Max): API endpoint should open the animated pop up when the box is pressed, apply to any other such instances, and work with the snap to top when the keyboard is shown. Dec 2 (Max, round 13): boxes like \"Music app package name\" should open the keyboard automatically when pressed ... we can save a click. this applies to other such instances, make a global pass.",
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const k = "morphe_aislist_submit_username";
@@ -4565,26 +4565,26 @@ const CHECKS = [
       const grow = await p.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(), fr = window.__dlgFrames.filter(x => x[0] > 0), full = $("dlgBox").getBoundingClientRect().width; return { open: $("dlg").classList.contains("open"), field: !!document.querySelector("#dlgBox .dtext"), first: fr[0], full, boxY: b.y + b.height / 2, focus: document.activeElement && document.activeElement.matches("#dlgBox .dtext") }; }, sel);
       ok(grow.open && grow.field, `pressing the box did not open its dialog with a text field: ${JSON.stringify(grow)}`);
       ok(grow.first && grow.first[0] < grow.full * .8, `the dialog did not grow from the box: ${JSON.stringify(grow)}`);
-      ok(!grow.focus, "the dialog's field took the keyboard without a press on it");
-      const rest = await p.evaluate(() => $("dlgBox").getBoundingClientRect().top);
-      const fxy = await p.evaluate(() => { const r = $("dText").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-      await p.touchscreen.tap(fxy[0], fxy[1]); await sleep(1600); // (no keyboard here: the dialog waits for one, then goes under the top bar)
+      // (Max, Dec 2: the field takes the keyboard as the dialog opens, "we can save a click"; it used to wait for a press)
+      ok(grow.focus, "the dialog's field did not take the keyboard as the dialog opened");
+      await sleep(1000); // (no keyboard here: the dialog waits for one, then goes under the top bar)
       const up = await p.evaluate(() => ({ focus: document.activeElement === $("dText"), top: $("dlgBox").getBoundingClientRect().top - document.querySelector(".appbar").getBoundingClientRect().bottom }));
-      ok(up.focus, "setup: a press on the dialog's field did not give it the keyboard");
-      ok(up.top > 0 && up.top < 24, `the dialog did not ride up under the top bar while typing (${Math.round(up.top)} px below it; it rested ${Math.round(rest)} px from the top)`);
+      ok(up.top > 0 && up.top < 24, `the dialog did not ride up under the top bar while typing (${Math.round(up.top)} px below it)`);
       await p.keyboard.type("abc"); await p.keyboard.press("Enter"); await sleep(900);
       const after = await p.evaluate(k => ({ open: $("dlg").classList.contains("open"), val: String(state[k]), shown: document.querySelector(`[data-txtbtn="${k}"]`)?.textContent || "", lift: $("dlgBox").classList.contains("dtyping") }), k);
       ok(!after.open, "Enter did not close the dialog");
       ok(/abc/.test(after.val) && /abc/.test(after.shown), `the typed text was not kept: ${JSON.stringify(after)}`);
       ok(!after.lift, "the dialog's lift was not cleared after it closed");
       // the field gives the keyboard back without closing (a press on the dialog's text): the dialog glides back down
-      await p.touchscreen.tap(xy[0], xy[1]); await sleep(800);
-      const f2 = await p.evaluate(() => { const r = $("dText").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-      await p.touchscreen.tap(f2[0], f2[1]); await sleep(800);
+      // to where it rests, and a press on the field takes it up again
+      await p.touchscreen.tap(xy[0], xy[1]); await sleep(1600);
       const t2 = await p.evaluate(() => { const r = $("dlgTitle").getBoundingClientRect(); return [r.x + 4, r.y + r.height / 2]; });
       await p.touchscreen.tap(t2[0], t2[1]); await sleep(900);
-      const back = await p.evaluate(() => $("dlgBox").getBoundingClientRect().top);
-      ok(Math.abs(back - rest) < 3, `the dialog did not glide back when its field lost the keyboard (${Math.round(back)} vs ${Math.round(rest)})`);
+      const back = await p.evaluate(() => ({ top: $("dlgBox").getBoundingClientRect().top, lift: $("dlgBox").classList.contains("dtyping"), focus: document.activeElement === $("dText") }));
+      ok(!back.focus && !back.lift && back.top > up.top + 40, `the dialog did not glide back when its field lost the keyboard: ${JSON.stringify(back)}`);
+      const f2 = await p.evaluate(() => { const r = $("dText").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.touchscreen.tap(f2[0], f2[1]); await sleep(300);
+      ok(await p.evaluate(() => document.activeElement === $("dText")), "a press on the dialog's field did not give it the keyboard again");
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -6007,12 +6007,12 @@ const CHECKS = [
   },
   {
     name: "status-bar-and-loading-screen-settings-are-animated",
-    report: "Dec 2 (Max, round 13): \"Status bar in tabletop mode\" no animation? \"Gradient loading screen\" no animation? \"Fix status bar covering the top bars\" no animation?",
+    report: "Dec 2 (Max, round 13): \"Status bar in tabletop mode\" no animation? \"Gradient loading screen\" no animation? \"Fix status bar covering the top bars\" no animation? \"Change foreground color\" off and on do nothing in the animation.",
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const out = {};
-        for (const [K, sel] of [["morphe_hide_status_bar_tabletop", ".lo7"], ["morphe_gradient_loading_screen", ".app7"], ["morphe_fix_status_bar_layout", ".wp7"]]) {
+        for (const [K, sel] of [["morphe_hide_status_bar_tabletop", ".lo7"], ["morphe_gradient_loading_screen", ".app7"], ["morphe_fix_status_bar_layout", ".wp7"], ["morphe_theme_color_change_foreground", ".yu7"]]) {
           if (!SCN[K]) { out[K] = "no story"; continue; }
           setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 900)); select(K, "list");
           const moved = new Set(), t0 = performance.now();
@@ -6026,6 +6026,57 @@ const CHECKS = [
         return out;
       });
       for (const [k, v] of Object.entries(r)) ok(v === 2, `${k}: its comparison does not move on both phones (${v})`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "story-phones-keep-light-words-in-a-light-youtube",
+    report: "Dec 2 (Max, round 13): \"Layout updates\" left side black pill has black text that can't be read? check if this happens anywhere else. I wonder if light mode affect this.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        window.__ytDark = false; applyAppColors();
+        const lum = c => { const m = c.match(/[\d.]+/g); if (!m) return null; const [r, g, b, a = 1] = m.map(Number); return { l: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, a }; };
+        const bad = [];
+        for (const k of ["morphe_disable_layout_updates", "morphe_copy_comments", "morphe_live_stream_dvr", "morphe_narrow_navigation_buttons"]) {
+          setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+          for (const w of [700, 900]) {
+            await new Promise(r => setTimeout(r, w));
+            document.querySelectorAll("#canvas .dev *").forEach(e => {
+              if (!e.offsetWidth || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+              let x = e, bg = null;
+              while (x && !x.classList.contains("dev")) { const b = lum(getComputedStyle(x).backgroundColor); if (b && b.a > .5) { bg = b; break; } x = x.parentElement; }
+              const fg = lum(getComputedStyle(e).color);
+              if (bg && fg && bg.l < .25 && fg.l < .3) bad.push(k + ": " + e.textContent.trim().slice(0, 30));
+            });
+          }
+          stopScenario();
+        }
+        window.__ytDark = undefined; applyAppColors();
+        return [...new Set(bad)];
+      });
+      ok(!r.length, `dark words on dark parts of story phones in a light YouTube: ${r.join(" | ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "spoof-app-version-target-opens-on-morphes-default",
+    report: "Dec 2 (Max, round 13): \"Spoof app version target\" make sure the descriptions and differential options behave correctly with the redesign code logic. (It opened on its newest choice; Morphe's patch sets 20.13.41, and its story showed the raw value 21.11.484.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const K = "morphe_spoof_app_version_target";
+        const out = { def: defaults[K], story: !!SCN[K] };
+        setPref("morphe_spoof_app_version", true); setPref(K, "21.11.484"); renderAll();
+        setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 900)); select(K, "list");
+        await new Promise(r => setTimeout(r, 2500));
+        out.shown = [...document.querySelectorAll("#canvas .v7")].map(e => e.textContent);
+        return out;
+      });
+      ok(r.def === "20.13.41", `Spoof app version target's default is not Morphe's 20.13.41: ${r.def}`);
+      ok(r.story && r.shown.includes("21.11.48") && !r.shown.includes("21.11.484"), `the target's story does not show the version as Morphe names it: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

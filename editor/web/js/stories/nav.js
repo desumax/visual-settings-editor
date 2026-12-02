@@ -4,7 +4,7 @@ import "./shorts.js"; // runs first: the files keep their old order (tools/esm/c
 import { $ } from "../dom.js";
 import { ART, def, PREF, slid, V } from "../core.js";
 import { navBar, setNavBar, glassPaint } from "../scenes/nav.js";
-import { SCN_HOLD, scen, device, devScale, situation, at, fingerTo, tapF } from "./kit.js";
+import { SCN_HOLD, scen, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
 import { ico7, top7, row7, item7, nav7 } from "./kit-more.js";
 
@@ -63,10 +63,11 @@ scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
   return on ? "The navigation bar stays while scrolling" : "The navigation bar slides away while scrolling";
 });
 // NavigationBarPatch.useAnimatedNavigationButtons turns on YouTube's own flag 45680008 ("animated navigation
-// tabs"; summary: animates transitions when switching between tabs). Morphe draws nothing itself: On, YouTube
-// plays its tab switch, the tapped icon springs into its filled form with a soft ring and the new page eases
-// in; Off, the icon and page swap on the spot. Max (Nov 29): the two sides looked the same, so both changes
-// are drawn big enough to see (icon pop, ring, page slide) and Off swaps in a single frame.
+// tabs"; summary: animates transitions when switching between tabs; needs a restart). Morphe draws nothing
+// itself and its code says only that the tab switch is animated (no views, timings or curves of its own), so
+// the story draws only that (Max's review, Dec 2: refine from Morphe's code): On, the tapped icon fills in
+// with one soft pop and the new page fades in; Off, the icon and page swap in a single frame. (The ring, the
+// tilt and the page slide of Nov 29 were made up and are gone.)
 scen("nav", "navigation_bar_animations", (box, on) => {
   const feed = [0, 1, 2].map(i => `<div style="height:38px;margin:5px;background:${ART[i]};border-radius:4px"></div>`).join("");
   box.innerHTML = device("port", `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden">${feed}</div>`
@@ -78,13 +79,9 @@ scen("nav", "navigation_bar_animations", (box, on) => {
   at(450, () => {
     if (!sh) return;
     if (!on) { pg2.style.opacity = 1; home.style.opacity = .55; sh.style.opacity = 1; return; }
-    pg2.style.transform = "translateY(14px)"; void pg2.offsetWidth;
-    pg2.style.transition = "opacity .32s var(--ease), transform .38s var(--spring)"; pg2.style.opacity = 1; pg2.style.transform = "none";
+    pg2.style.transition = "opacity .3s var(--ease)"; pg2.style.opacity = 1;
     home.style.transition = "opacity .25s"; home.style.opacity = .55;
-    const r = sh.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = devScale(dev);
-    dev.insertAdjacentHTML("beforeend", `<i class="nr7" style="position:absolute;left:${(r.left + r.width / 2 - d.left) / k - 9}px;top:${(r.top + r.height / 2 - d.top) / k - 9}px;width:18px;height:18px;border-radius:50%;background:#ffffff40;scale:.2;opacity:1;transition:scale .4s var(--ease),opacity .4s"></i>`);
-    const ring = dev.querySelector(".nr7"); void ring.offsetWidth; ring.style.scale = "1.4"; ring.style.opacity = "0";
-    sh.animate([{ transform: "scale(.6)", opacity: .55 }, { transform: "scale(1.5) rotate(-10deg)", opacity: 1, offset: .45 }, { transform: "scale(1)", opacity: 1 }], { duration: 420, easing: "ease-out", fill: "forwards" });
+    sh.animate([{ transform: "scale(.8)", opacity: .55 }, { transform: "scale(1.3)", opacity: 1, offset: .45 }, { transform: "scale(1)", opacity: 1 }], { duration: 380 * scStretch, easing: "ease-out", fill: "forwards" });
   });
   return "";
 });

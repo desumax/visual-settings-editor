@@ -49,12 +49,82 @@ scen("look", "disable_layout_updates", (box, on) => {
   at(1200, () => { dev.querySelector(".t7")?.remove(); if (on) { x7(dev, ly); later(() => { dev.querySelector(".x7")?.remove(); check7(dev, "Layout stays the same"); }, 600); } else { ly.style.opacity = 0; later(() => { ly.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${[3, 4, 5, 6].map(i => `<div style="height:22px;border-radius:3px;background:${ART[i]}"></div>`).join("")}</div>`; ly.style.opacity = 1; }, 300); } });
   return on ? "Server-side layout experiments are ignored" : "YouTube can switch your layout at any time (stock)";
 });
+// A phone's status bar in the stories: the clock left, wifi and battery right, on black (YouTube's status bar over its
+// pages). extra: more of its style (a story that moves it).
+const sbar7 = (extra = "") => `<div class="sb7" style="position:absolute;left:0;right:0;top:0;height:8px;background:#000;color:#fff;font-size:5px;display:flex;justify-content:space-between;align-items:center;padding:0 5px;z-index:3;${extra}"><span>9:41</span><span style="display:flex;gap:2px;align-items:center">${ico7("wifi", 6)}<i style="width:8px;height:4px;border:1px solid #fff;border-radius:1px;box-sizing:border-box;background:linear-gradient(90deg,#fff 70%,transparent 70%)"></i></span></div>`;
+// Fix status bar covering the top bars (HideStatusBarPatch, FIX_STATUS_BAR_LAYOUT; Max, Dec 2: it was a still picture
+// with a message): on the phones where YouTube's classes read its edge-to-edge flag differently, the status bar's
+// background view keeps a bigger height and is drawn over the top bar (the logo and its buttons slip under it), and
+// the player, given the top inset twice, opens with an empty black bar above it. On, the top bar sits right below the
+// status bar and the player opens right under it. The feed lays itself out, then a video is opened.
 scen("look", "fix_status_bar_layout", (box, on) => {
-  situation("Opening a video");
-  box.innerHTML = device("port", `<div style="position:absolute;left:0;right:0;top:0;height:8px;background:#000;font-size:5px;display:flex;justify-content:space-between;padding:0 4px;align-items:center;z-index:3"><span>9:41</span><span>5G ▮</span></div>` + `<div class="pv7" style="position:absolute;left:0;right:0;top:${on ? 8 : 0}px;height:52px;background:${ART[3]};transition:top .3s"></div><div style="position:absolute;left:5px;right:5px;top:66px;display:grid;gap:4px">${bar7(90)}${bar7(70)}</div>`);
-  const dev = box.querySelector(".dev");
-  toast7(dev, on ? "Video sits below the status bar" : "Status bar covers the video", "78%");
-  return on ? "The status bar no longer overlaps the player" : "On some devices the status bar overlaps the top of the player (stock)";
+  const gap = on ? 8 : 19; // where the status bar's room ends: its own height, or the background view grown over the top bar
+  box.innerHTML = device("port", sbar7() + `<div class="sbg7" style="position:absolute;left:0;right:0;top:0;height:8px;background:#000;z-index:2"></div>`
+    + `<div style="position:absolute;left:0;right:0;top:8px;bottom:0;background:#0f0f0f;padding:3px 6px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:5px;font-size:7px;color:#ddd">${feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))}</div>`
+    + `<div class="wp7" style="position:absolute;inset:0;background:#000;z-index:2;opacity:0;font-size:7px;color:#ddd"><div style="position:absolute;left:0;right:0;top:${gap}px;bottom:0;background:#0f0f0f"><div style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${row7(2, "Up next")}</div></div></div>`);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), sbg = dev.querySelector(".sbg7"), wp = dev.querySelector(".wp7");
+  // the window is laid out: Off, the status bar's background view grows down over the top bar
+  at(250, () => { if (!on) sbg.animate([{ height: "8px" }, { height: gap + "px" }], { duration: 380, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
+  at(1000, () => fingerOn(dev, f, dev.querySelector(".th7")));
+  at(1300, () => tapF(f));
+  at(1420, () => { f.classList.remove("show"); wp.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
+  return "";
+});
+// Hide status bar in tabletop mode (HideStatusBarPatch.TabletopStatusBar; Max, Dec 2: no animation): a foldable is
+// half folded while a video plays. YouTube's tabletop layout puts the video on the upper half and its controls on the
+// lower half; On, the status bar goes away while that layout shows and the video takes its room (Hide status bar,
+// which hides it everywhere, locks this one).
+scen("look", "hide_status_bar_tabletop", (box, on) => {
+  const hinge = 86; // the fold, across the middle of the screen
+  box.innerHTML = device("port", sbar7()
+    + `<div class="vd7" style="position:absolute;left:0;right:0;top:8px;height:52px;background:${ART[3]}"></div>`
+    + `<div class="up7" style="position:absolute;left:5px;right:5px;top:64px;display:grid;gap:4px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}</div>`
+    + `<div style="position:absolute;left:0;right:0;top:${hinge}px;bottom:0;background:linear-gradient(#000,#070707)"></div>` // behind the folding half
+    + `<div class="lo7" style="position:absolute;left:0;right:0;top:${hinge}px;bottom:0;background:#0f0f0f;transform-origin:50% 0">
+        <div class="rw7" style="position:absolute;inset:4px 5px;display:grid;gap:5px;align-content:start;font-size:7px;color:#ddd">${row7(2, "Up next")}${row7(4, "Night train to Bodø")}${row7(5, "Rain on a tin roof")}</div>
+        <div class="ct7" style="position:absolute;inset:0;display:grid;align-content:center;gap:7px;padding:0 9px;opacity:0">
+          <div style="display:flex;justify-content:space-between;font-size:5px;color:#aaa"><span>3:12</span><span>12:48</span></div>
+          <div style="height:2px;border-radius:1px;background:#444;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:26%;background:#f03"></i><i style="position:absolute;left:26%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#f03"></i></div>
+          <div style="display:flex;justify-content:center;gap:14px;align-items:center">${ico7("prev", 9)}<span style="display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:rgba(255,255,255,.12)">${ico7("pause", 10)}</span>${ico7("next", 9)}</div></div></div>`
+    + `<i class="hg7" style="position:absolute;left:0;right:0;top:${hinge}px;height:1px;background:rgba(255,255,255,.3);opacity:0;z-index:2"></i>`);
+  const dev = box.querySelector(".dev"), q = s => dev.querySelector(s), ease = "cubic-bezier(.2,.8,.2,1)", o = ms => ({ duration: ms * scStretch, easing: ease, fill: "forwards" });
+  const fade = (el, to, ms = 250) => el.animate([{ opacity: +getComputedStyle(el).opacity }, { opacity: to }], o(ms));
+  // the lower half folds back away from you (negative: a positive turn brings its edge closer and out of the phone),
+  // and YouTube switches to its tabletop layout
+  at(300, () => { q(".lo7").animate([{ transform: "perspective(150px) rotateX(0)", filter: "brightness(1)" }, { transform: "perspective(150px) rotateX(-40deg)", filter: "brightness(.8)" }], o(520)); fade(q(".hg7"), 1, 300); });
+  at(700, () => {
+    fade(q(".up7"), 0); fade(q(".rw7"), 0); fade(q(".ct7"), 1, 320);
+    q(".vd7").animate([{ top: "8px", height: "52px" }, { top: "8px", height: hinge - 8 + "px" }], o(420));
+  });
+  // On: the status bar slides away and the video grows into its room
+  at(1350, () => {
+    if (!on) return;
+    q(".sb7").animate([{ transform: "none" }, { transform: "translateY(-100%)" }], o(320));
+    q(".vd7").animate([{ top: "8px", height: hinge - 8 + "px" }, { top: "0px", height: hinge + "px" }], o(320));
+  });
+  return "";
+});
+// Enable gradient loading screen (ThemePatch.gradientLoadingScreenEnabled turns on YouTube's own flag; Max, Dec 2: no
+// animation): YouTube is opened from the home screen, and while its feed loads the placeholders are YouTube's solid
+// grey boxes, or, On, boxes with a light gradient sweeping across them; then the videos come in.
+scen("look", "gradient_loading_screen", (box, on) => {
+  const sk = (h, w = "100%", r = 3) => `<i class="sk7" style="display:block;height:${h}px;width:${w};border-radius:${r}px;background:${on ? "linear-gradient(110deg,#262626 30%,#454545 50%,#262626 70%) 0 0/300% 100%" : "#272727"}"></i>`;
+  const ph = (n) => `<div style="display:grid;gap:3px">${sk(38)}<div style="display:flex;gap:3px;align-items:center"><i style="width:9px;height:9px;border-radius:50%;background:#272727;flex:none"></i>${sk(5, "70%")}</div>${sk(4, n % 2 ? "45%" : "55%")}</div>`;
+  box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7()}</div>
+    <div class="app7" style="position:absolute;inset:0;opacity:0">${pageRows(top7() + `<div style="display:flex;gap:3px">${[16, 20, 14, 18].map(w => sk(9, w + "px", 4)).join("")}</div>` + ph(1) + ph(2))}
+      <div class="fe7" style="position:absolute;inset:0;opacity:0">${pageRows(feed7(big7(2, "Night train to Bodø") + big7(4, "Building a tiny cabin")))}</div></div>`);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), app = dev.querySelector(".app7"), ic = dev.querySelector(".ic7"), W = dev.clientWidth, H = dev.clientHeight;
+  const r = ic.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = d.width / (dev.offsetWidth || 1);
+  const ix = (r.left - d.left + r.width / 2) / k - dev.clientLeft, iy = (r.top - d.top + r.height / 2) / k - dev.clientTop;
+  app.style.clipPath = `circle(0 at ${ix}px ${iy}px)`;
+  // the gradient sweeps across the placeholders the whole time they show (YouTube's shimmer)
+  if (on) dev.querySelectorAll(".sk7").forEach(e => e.animate([{ backgroundPosition: "100% 0" }, { backgroundPosition: "-200% 0" }], { duration: 1300, iterations: Infinity }));
+  at(150, () => fingerTo(f, ix, iy));
+  at(450, () => tapF(f));
+  at(600, () => { f.classList.remove("show"); app.animate([{ opacity: 0, clipPath: `circle(0 at ${ix}px ${iy}px)` }, { opacity: 1, clipPath: `circle(${Math.hypot(W, H)}px at ${ix}px ${iy}px)` }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
+  // the feed has loaded: the videos fade in over the placeholders
+  at(2300, () => dev.querySelector(".fe7").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 * scStretch, easing: "ease-out", fill: "forwards" }));
+  return "";
 });
 // Morphe: "Morphe messages, such as the confirmation of a player button, are shown in the YouTube snackbar
 // instead of a popup". Off is the popup (an Android toast), On is YouTube's own snackbar. The two sides
@@ -188,7 +258,15 @@ function playMorpheMark(svg) {
   svg.querySelector(".sh7").animate([{ transform: "translate(-40px,0) rotate(20deg)" }, { transform: "translate(560px,0) rotate(20deg)" }], { delay: F60(23), duration: F60(16), easing: "cubic-bezier(.45,0,.8,.2)", fill: "both" });
 }
 const SPLASH_RIVE = new Set(["RIVE_GLOW", "RIVE_GLOW_MORPHE", "RIVE_GLOW_MORPHE_2"]);
-function splashStory(box, style, glowMs) {
+// How long each style keeps the splash up before the app shows (Disabled: Android's splash, a moment; the Glow styles
+// play for Startup animation duration, sped up or slowed down to end then, ThemePatch.getRiveSplashScreenDuration)
+const splashLen = (style, glowMs) => style === "DISABLED" ? 220 : SPLASH_RIVE.has(style) ? Math.max(200, Number(glowMs) || 1200)
+  : /^MORPHE/.test(style) ? F60(42) + 120 : 1000;
+// Both phones of a comparison open the app at the same moment (Max, Dec 2: the two sides' timings did not match): the
+// shorter style plays its animation and keeps its logo up until the longer one ends, so with a Glow style on either
+// side, Startup animation duration sets when both open.
+function splashStory(box, style, glowMs, other) {
+  const end = Math.max(splashLen(style, glowMs), other == null ? 0 : splashLen(String(other), glowMs));
   const bg = themeColor(true), ink = themeInk(true), mono = /BLACK_AND_WHITE|MONOCHROME/.test(style) ? ink : null;
   const morphe = /^MORPHE|^RIVE_GLOW_MORPHE/.test(style);
   const icon = `<span style="width:20px;height:20px;border-radius:6px;background:#0f1a2b;display:grid;place-items:center">${morpheMark(13)}</span>`;
@@ -208,7 +286,7 @@ function splashStory(box, style, glowMs) {
   const show = ms => later(() => app.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out", fill: "forwards" }), 260 + ms);
   at(T0, () => { f.classList.remove("show"); open(); });
   if (style === "DISABLED") { // Android's own splash: the plain icon, then the app
-    at(T0, () => { spl.innerHTML = icon.replace("width:20px;height:20px", "width:26px;height:26px"); show(220); });
+    at(T0, () => { spl.innerHTML = icon.replace("width:20px;height:20px", "width:26px;height:26px"); show(end); });
     return;
   }
   if (SPLASH_RIVE.has(style)) { // the logo comes into focus out of its glow, as long as the duration says
@@ -218,11 +296,11 @@ function splashStory(box, style, glowMs) {
       spl.innerHTML = `<div style="position:relative;display:grid;place-items:center"><i class="gl7" style="position:absolute;width:80px;height:80px;border-radius:50%;background:${glow}"></i><div class="lg7" style="position:relative">${logo}</div></div>`;
       spl.querySelector(".gl7").animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "scale(1.1)", offset: .45 }, { opacity: 0, transform: "scale(1.5)" }], { duration: ms, easing: "ease-out", fill: "both" });
       spl.querySelector(".lg7").animate([{ opacity: 0, filter: "blur(6px)", transform: "scale(1.25)" }, { opacity: 1, filter: "blur(0)", transform: "scale(1)", offset: .6 }, { opacity: 1, filter: "blur(0)", transform: "scale(1)" }], { duration: ms, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
-      show(ms);
+      show(end);
     });
     return;
   }
-  if (morphe) { at(T0, () => { spl.innerHTML = morpheMark(34, mono); playMorpheMark(spl.querySelector("svg")); show(F60(42) + 120); }); return; }
+  if (morphe) { at(T0, () => { spl.innerHTML = morpheMark(34, mono); playMorpheMark(spl.querySelector("svg")); show(end); }); return; }
   // YouTube's own logo animation (one second): the tile pops in, the triangle follows
   at(T0, () => {
     spl.innerHTML = ytLogo(34, mono, bg);
@@ -230,7 +308,7 @@ function splashStory(box, style, glowMs) {
     s.animate([{ transform: "scale(0)" }, { transform: "scale(1.12)", offset: .45 }, { transform: "scale(.96)", offset: .7 }, { transform: "scale(1)" }], { duration: 700, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
     s.querySelector("path").animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1)" }], { delay: 300, duration: 400, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
     s.querySelector("path").style.transformOrigin = "14px 10px";
-    show(1000);
+    show(end);
   });
 }
 // Continue watching on startup (PlaybackSessionPatch, Morphe 2.5.0-dev.8; Max, Dec 2: a new setting, animate): the
@@ -256,7 +334,7 @@ scen("miniplayer", "miniplayer_restore_session", (box, on) => {
   at(1150, () => { const m = dev.querySelector(".rs7"); if (m) m.animate([{ opacity: 0, transform: "translateY(10px) scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 420 * scStretch, easing: getComputedStyle(document.documentElement).getPropertyValue("--spring").trim() || "ease-out", fill: "forwards" }); });
   return "";
 });
-scen("look", "splash_screen_style", (box, v) => { splashStory(box, String(v), V("morphe_splash_screen_duration")); return ""; });
+scen("look", "splash_screen_style", (box, v, other) => { splashStory(box, String(v), V("morphe_splash_screen_duration"), other); return ""; });
 scen("look", "splash_screen_duration", (box, v) => { const st = String(V("morphe_splash_screen_style")); splashStory(box, SPLASH_RIVE.has(st) ? st : "RIVE_GLOW_MORPHE", v); return ""; });
 scen("look", "custom_filter", (box, on) => {
   situation("Your own custom filter");

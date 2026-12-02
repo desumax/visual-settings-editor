@@ -5952,6 +5952,85 @@ const CHECKS = [
     },
   },
   {
+    name: "a-picked-pill-keeps-plain-words-until-the-colour-reaches-it",
+    report: "Dec 2 (Max, round 13): \"Dark theme background\", \"Light theme background\" the text of the target toggle turns green before the animation transition finished. check if this issue happen in other similar settings.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const K = "morphe_theme_color_dark";
+      await p.evaluate(async K => { setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1200)); }, K);
+      const sample = p.evaluate(async K => {
+        const t0 = performance.now(); let to = null;
+        while (!to && performance.now() - t0 < 3000) { await new Promise(r => requestAnimationFrame(r)); to = document.querySelector(`#list [data-row="${K}"] .ctl .opt[data-val="MATERIAL_YOU_PURE_BLACK"][aria-pressed="true"]`); }
+        if (!to) return { err: "the tapped pill was not picked" };
+        const opts = [...to.parentElement.querySelectorAll(".opt")];
+        const plain = opts.find(o => o !== to && o.getAttribute("aria-pressed") !== "true" && !o.classList.contains("def")), out = [];
+        for (let i = 0; i < 4; i++) { out.push([getComputedStyle(to).color, getComputedStyle(plain).color]); await new Promise(r => requestAnimationFrame(r)); }
+        await new Promise(r => setTimeout(r, 900));
+        return { early: out, end: [getComputedStyle(to).color, getComputedStyle(plain).color] };
+      }, K);
+      await p.locator(`#list [data-row="${K}"] .ctl .opt[data-val="MATERIAL_YOU_PURE_BLACK"]`).click({ force: true });
+      const r = await sample;
+      ok(!r.err, r.err);
+      if (!r.err) {
+        ok(r.early.every(([a, b]) => a === b), `the picked pill's words changed colour before the colour reached it: ${JSON.stringify(r.early)}`);
+        ok(r.end[0] !== r.end[1], `the picked pill's words never took their picked colour: ${JSON.stringify(r.end)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "startup-animation-sides-open-the-app-together",
+    report: "Dec 2 (Max, round 13): \"Startup animation\" why are side to side animation timings not matched? should be influenced by \"Startup animation duration\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const K = "morphe_splash_screen_style";
+        setPref("morphe_splash_screen_duration", 2400); setPref(K, "RIVE_GLOW_MORPHE");
+        setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 900)); select(K, "list");
+        const seen = [null, null], t0 = performance.now();
+        while (performance.now() - t0 < 9000 && seen.some(v => v === null)) {
+          document.querySelectorAll("#canvas .duo7 .dl7").forEach((c, i) => { const a = c.querySelector(".app7"); if (a && seen[i] === null && +getComputedStyle(a).opacity > .5) seen[i] = performance.now() - t0; });
+          await new Promise(r => requestAnimationFrame(r));
+        }
+        const labels = [...document.querySelectorAll("#canvas .duo7 .dl7 > span")].map(e => e.textContent);
+        return { seen, labels };
+      });
+      ok(r.seen.every(v => v !== null), `a side never opened the app: ${JSON.stringify(r)}`);
+      if (r.seen.every(v => v !== null)) {
+        ok(Math.abs(r.seen[0] - r.seen[1]) < 120, `the two sides opened the app at different times: ${JSON.stringify(r)}`);
+        ok(Math.min(...r.seen) > 2400, `the app opened before the 2.4 s Startup animation duration: ${JSON.stringify(r)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "status-bar-and-loading-screen-settings-are-animated",
+    report: "Dec 2 (Max, round 13): \"Status bar in tabletop mode\" no animation? \"Gradient loading screen\" no animation? \"Fix status bar covering the top bars\" no animation?",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const out = {};
+        for (const [K, sel] of [["morphe_hide_status_bar_tabletop", ".lo7"], ["morphe_gradient_loading_screen", ".app7"], ["morphe_fix_status_bar_layout", ".wp7"]]) {
+          if (!SCN[K]) { out[K] = "no story"; continue; }
+          setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 900)); select(K, "list");
+          const moved = new Set(), t0 = performance.now();
+          while (performance.now() - t0 < 4500) {
+            document.querySelectorAll(`#canvas .dl7 ${sel}`).forEach((e, i) => { if (e.getAnimations().length) moved.add(i); });
+            await new Promise(r => requestAnimationFrame(r));
+          }
+          out[K] = moved.size;
+          stopScenario();
+        }
+        return out;
+      });
+      for (const [k, v] of Object.entries(r)) ok(v === 2, `${k}: its comparison does not move on both phones (${v})`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

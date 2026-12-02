@@ -21,9 +21,9 @@ import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectio
 import { setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, renderStage, hugWidth, inlineSwOf,
   needText, dependsOn, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, modeButtons, unlockFx,
   searching, renderInspector, renderAll, commit, confirmChange, progScrollUntil, setProgScrollUntil } from "./list.js";
-import { snack, unsupported, previewToast, proxyEls, highlight, setSkipReveal, lastFlash, parentFlashFor,
-  setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget, flashParents, revealInStage, fitRing,
-  wakeRings, scrollRowIntoView } from "./interactions.js";
+import { snack, unsupported, previewToast, previewToastOff, proxyEls, highlight, setSkipReveal, lastFlash,
+  parentFlashFor, setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget, flashParents, revealInStage,
+  fitRing, wakeRings, scrollRowIntoView } from "./interactions.js";
 import { setMode } from "./press.js";
 
 // ------------------------------------------------------------------ focus: select, scroll, flash
@@ -65,7 +65,8 @@ function focusSetting(k, { from, arrive = false } = {}) {
 }
 function select(k, from, arrive = false) {
   const prevSel = selected;
-  if (from && !selQuiet && unsupported(k)) previewToast(); // pressing a setting the preview isn't drawn for yet
+  if (!unsupported(k)) previewToastOff(); // its picture is drawn: an earlier toast goes
+  else if (from && !selQuiet) previewToast(); // pressing a setting the preview isn't drawn for yet
   setSelected(k);
   clock.start("focus");
   const dropGhost = prevSel && prevSel !== k && ghosts.has(prevSel) ? prevSel : null, renders = renderCount;

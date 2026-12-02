@@ -5452,6 +5452,26 @@ const CHECKS = [
     },
   },
   {
+    name: "unsupported-toast-leaves-when-a-drawn-choice-is-picked",
+    report: "Dec 2 (Max, round 10): \"Auto captions visibility\" b) switching from \"default\" to any other pill does not destroy the \"preview not supported yet\" warning pill, it just stays on screen, covering an existing animation",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const k = "morphe_auto_captions_style";
+      await p.evaluate(async k => { ensureMod(); setPref(k, "BOTH_ENABLED"); commit(); setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 1200));
+        document.querySelector(`#list .opt[data-set="${k}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400)); }, k);
+      const tap = async v => { const xy = await p.evaluate(([k, v]) => { const b = document.querySelector(`#list .opt[data-set="${k}"][data-val="${v}"]`).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, [k, v]); await p.touchscreen.tap(xy[0], xy[1]); };
+      const shown = () => p.evaluate(() => { const t = document.querySelector(".pvtoast"); return !!t && t.classList.contains("show"); });
+      await tap("DEFAULT"); await sleep(400); const onDefault = await shown();
+      await tap("BOTH_DISABLED"); await sleep(150); const afterOther = await shown();
+      await tap("DEFAULT"); await sleep(400); const again = await shown();
+      await tap("WITH_VOLUME_ONLY"); await sleep(150); const afterThird = await shown();
+      ok(onDefault && again, `picking the new Default did not say "Preview unsupported yet": ${onDefault} ${again}`);
+      ok(!afterOther && !afterThird, `the "Preview unsupported yet" toast stayed over the preview after picking a choice that has a picture: ${afterOther} ${afterThird}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

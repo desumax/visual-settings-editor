@@ -5674,6 +5674,33 @@ const CHECKS = [
     },
   },
   {
+    name: "a-list-name-pressed-marks-its-item-in-the-preview",
+    report: "Dec 2 (Max, round 11): \"Comments carousel filter\" pressing on the sub settings doesn't show the UI item to be hidden...",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await sleep(800);
+      const keys = await p.evaluate(() => Object.keys(PREF).filter(k => { try { return isListBox(k) && listNames(k); } catch (e) { return false; } }));
+      const bad = [];
+      for (const k of keys) {
+        const at = await p.evaluate(async k => {
+          setPicker(false); const par = (PREF[k].parents || []).map(x => x.key); par.forEach(x => setPref(x, true)); quickSection(sectionOf(k)); commit();
+          await new Promise(r => setTimeout(r, 700));
+          const cells = [...document.querySelectorAll(`[data-lst="${k}"] .lchc`)], c = cells[Math.min(3, cells.length - 1)];
+          if (!c) return null; c.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 200));
+          const r = c.querySelector(".lchn").getBoundingClientRect(); return { x: r.x + 4, y: r.y + r.height / 2, name: c.querySelector("[data-lch], [data-sw]") && c.querySelector(".lchn").textContent };
+        }, k);
+        if (!at) { bad.push(k + ": no names drawn"); continue; }
+        await p.touchscreen.tap(at.x, at.y);
+        const m = await p.evaluate(async () => { const seen = new Set(), t0 = performance.now(); while (performance.now() - t0 < 2200) { document.querySelectorAll("#canvas .dev .mark7").forEach(e => seen.add(e.dataset.it || e.textContent.trim())); await new Promise(r => setTimeout(r, 50)); } return [...seen]; });
+        if (!m.some(t => t && t.toLowerCase().includes(at.name.toLowerCase()))) bad.push(`${k}: pressed ${at.name}, marked ${JSON.stringify(m)}`);
+      }
+      ok(keys.length >= 4, `fewer lists of names than expected: ${keys.join(", ")}`);
+      ok(!bad.length, `a pressed name is not marked in the preview: ${bad.join("; ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

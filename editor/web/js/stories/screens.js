@@ -13,6 +13,7 @@ import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-ord
 import { pageRows, bar7, cmt7, toast7 } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, nav7, x7, check7, fingerOn, markGone, hidePage, feed7,
   search7, player7, chat7 } from "./kit-more.js";
+import { youFilter, menuFocus, menuMarks, wholeHit } from "./feed.js";
 import { watch7 } from "./playback.js";
 import { sameVal } from "../list.js";
 
@@ -22,6 +23,24 @@ import { sameVal } from "../list.js";
 // over the page instead of folding up.
 hidePage("ads", "hide_fullscreen_ads", "", player7(3) + row7(2, "Up next") + row7(4, "Up next") + `<div class="tgt7 fade7" style="position:absolute;inset:0;background:#fff;color:#111;z-index:4;display:grid;grid-template-rows:auto 1fr auto;padding:5px 6px 8px;font-size:6px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="padding:1px 4px;border-radius:3px;background:#f2c200;color:#111;font-size:5.5px">Ad · 0:05</b>${ico7("close", 7, "#555")}</div><div style="display:grid;justify-items:center;align-content:center;gap:4px;text-align:center"><span style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#5b8def,#9b6bf2);display:grid;place-items:center">${ico7("clock", 14, "#fff")}</span><b style="font-size:7.5px">Pocket Planner</b><span style="color:#666">Plan your week in a minute</span></div><span style="justify-self:stretch;text-align:center;padding:3px 0;border-radius:8px;background:#065fd4;color:#fff;font-weight:700">Install</span></div>`);
 hidePage("channel", "hide_channel_tab", "A channel page", top7("Fjord & Timber", ["search", "more"]) + `<div style="height:18px;border-radius:2px;background:${ART[3]}"></div><div style="display:flex;gap:5px;font-size:5.5px;white-space:nowrap;border-bottom:1px solid #333;padding-bottom:2px"><span style="flex:none">Home</span><span style="flex:none">Videos</span>${tgt7("<span>Shorts</span>", 1)}${tgt7("<span>Store</span>", 1)}</div>` + row7(2, "Building a tiny cabin"), { hidden: "Channel tabs you filtered are removed" });
+// Channel tab filter (LayoutComponentsFilter.hideChannelTab): a tab whose whole name is a line of the filter
+// (any case) is left out of the channel's tab row; the last tab left always stays. The row scrolls sideways
+// like YouTube's, turned so the pressed or switched name is in view; that tab alone is marked and leaves (Hide)
+// or comes back (Show), the tabs the filter already takes out are gone from the start (Max, Dec 2: pressing a
+// list's names showed nothing).
+const CH_TABS = ["Home", "Videos", "Shorts", "Live", "Podcasts", "Courses", "Playlists", "Posts", "Community", "Store", "Releases", "Membership"];
+scen("channel", "hide_channel_tab_filter_strings", (box, v, prev) => {
+  const k = "morphe_hide_channel_tab_filter_strings", focus = menuFocus(k, v, prev), typed = youFilter(v);
+  const hit = wholeHit(typed.length || focus ? typed : ["Shorts", "Store"]); // empty: what two lines would do
+  const out = CH_TABS.filter(hit), keepLast = out.length === CH_TABS.length ? CH_TABS[CH_TABS.length - 1] : null;
+  const gone = t => hit(t) && t !== keepLast, mine = t => focus && wholeHit([focus])(t);
+  const tabs = CH_TABS.map((t, i) => `<div class="${gone(t) || mine(t) ? "tgt7 w7" : ""}" data-it="${t}"${gone(t) ? ' data-out="1"' : ""} style="flex:none"><span style="display:block;padding:0 3px 2px;${i ? "" : "border-bottom:1px solid #f1f1f1;"}">${t}</span></div>`).join("");
+  box.innerHTML = device("port", pageRows(top7("Fjord & Timber", ["search", "more"]) + `<div style="height:18px;border-radius:2px;background:${ART[3]}"></div><div style="overflow:hidden;border-bottom:1px solid #333;padding-top:2px;margin-top:-2px"><div class="cht7" style="display:flex;gap:2px;font-size:5.5px;white-space:nowrap">${tabs}</div></div>` + row7(2, "Building a tiny cabin") + row7(4, "Night train to Bodø")));
+  const dev = box.querySelector(".dev"), row = dev.querySelector(".cht7"), f = focus ? row.querySelector(`[data-it="${CSS.escape(CH_TABS.find(mine) || "")}"]`) : null;
+  if (f) { const was = f.classList.contains("gone7"); f.classList.remove("gone7"); const w = row.parentNode.clientWidth, end = f.offsetLeft + f.offsetWidth; if (end > w - 6) row.style.transform = `translateX(${-Math.ceil(end - w + 14)}px)`; if (was) f.classList.add("gone7"); }
+  menuMarks(dev, focus && f ? focus : null, wholeHit);
+  return "";
+});
 scen("look", "disable_layout_updates", (box, on) => {
   situation("YouTube tests a new layout on you"); // no blue line (Max, Nov 20)
   box.innerHTML = device("port", pageRows(feed7(`<div class="ly7" style="display:grid;gap:5px;transition:opacity .3s">${big7(3, "Building a tiny cabin")}${row7(4, "Night train to Bodø")}</div>`)));
@@ -631,11 +650,11 @@ scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-expose({ SNACK_LOOP: () => SNACK_LOOP, SNACK_N: () => SNACK_N, hsTile: () => hsTile, homeScreen7: () => homeScreen7,
-  MORPHE_MARK: () => MORPHE_MARK, markN: () => markN, morpheMark: () => morpheMark, ytLogo: () => ytLogo,
-  LOTTIE_EASE: () => LOTTIE_EASE, F60: () => F60, playMorpheMark: () => playMorpheMark, SPLASH_RIVE: () => SPLASH_RIVE,
-  splashStory: () => splashStory, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
-  AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
-  ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
+expose({ CH_TABS: () => CH_TABS, SNACK_LOOP: () => SNACK_LOOP, SNACK_N: () => SNACK_N, hsTile: () => hsTile,
+  homeScreen7: () => homeScreen7, MORPHE_MARK: () => MORPHE_MARK, markN: () => markN, morpheMark: () => morpheMark,
+  ytLogo: () => ytLogo, LOTTIE_EASE: () => LOTTIE_EASE, F60: () => F60, playMorpheMark: () => playMorpheMark,
+  SPLASH_RIVE: () => SPLASH_RIVE, splashStory: () => splashStory, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM,
+  AMB_CUT: () => AMB_CUT, AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad,
+  ambFilm: () => ambFilm, ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
   { homeScreen7: v => (homeScreen7 = v), markN: v => (markN = v), morpheMark: v => (morpheMark = v),
   playMorpheMark: v => (playMorpheMark = v), splashStory: v => (splashStory = v), ambFilm: v => (ambFilm = v) });

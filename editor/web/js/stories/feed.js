@@ -206,14 +206,28 @@ youMenuScen("hide_account_menu_downloads", on => ({ gone: t => !!on && t === "Do
 // (title.contains, case as typed); comments themselves are never filtered, and taking out every page hides
 // the whole comments section. Max (Nov 25): drawn as the swipeable row it is, the pages that go are marked
 // and removed, then a swipe runs through the pages that are left; no blue line.
-const CAROUSEL = [["comment", "Comments", "1.2K · Lovely build!"], ["spark", "Ask", "Ask about this video"], ["fire", "Hype", "Hype this video"], ["plist", "Community", "Fjord & Timber posted"]];
+// A name toggle pressed or switched under the filter (menuFocus): that page alone is marked where it sits, the
+// row already turned to it, and it leaves (Hide) or comes back (Show); the pages the filter already takes out are
+// gone from the start (Max, Dec 2: pressing the sub-settings didn't show the item to be hidden). Listen is one of
+// the names Morphe's summary gives.
+const CAROUSEL = [["comment", "Comments", "1.2K · Lovely build!"], ["spark", "Ask", "Ask about this video"], ["fire", "Hype", "Hype this video"], ["plist", "Community", "Fjord & Timber posted"], ["music", "Listen", "Songs in this video"]];
+const pageHit = names => t => names.some(n => String(t).includes(n)); // title.contains, case as typed
 function carouselScen(key, plan) {
-  scen("comments", key, (box, v) => {
-    const { gone, cap } = plan(v);
-    const pages = CAROUSEL.map(([i, t, sub]) => `<div class="cpg7${gone(t) ? " tgt7 w7" : ""}" style="flex:none;width:72%;overflow:hidden"><div style="margin-right:4px;padding:4px 5px;border-radius:5px;background:#272727;display:grid;gap:2px"><b style="display:flex;gap:2px;align-items:center;font-size:6.5px;white-space:nowrap">${ico7(i, 7)}${t}</b><span style="font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</span></div></div>`).join("");
+  scen("comments", key, (box, v, prev) => {
+    const { gone, focus } = plan(v, prev);
+    const pages = CAROUSEL.map(([i, t, sub]) => `<div class="cpg7${gone(t) || (focus && pageHit([focus])(t)) ? " tgt7 w7" : ""}" data-it="${esc(t)}"${gone(t) ? ' data-out="1"' : ""} style="flex:none;width:72%"><div style="flex:1;min-width:0;margin-right:4px;padding:4px 5px;border-radius:5px;background:#272727;display:grid;gap:2px"><b style="display:flex;gap:2px;align-items:center;font-size:6.5px;white-space:nowrap">${ico7(i, 7)}${t}</b><span style="font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sub}</span></div></div>`).join("");
     const left = CAROUSEL.filter(c => !gone(c[1])).length;
-    box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div class="crs7" style="overflow:hidden"><div class="crt7" style="display:flex;transition:transform .45s var(--ease)">${pages}</div></div><div class="cdt7" style="display:flex;gap:2px;justify-content:center">${CAROUSEL.map((_, i) => `<i style="width:3px;height:3px;border-radius:50%;background:${i ? "#555" : "#f1f1f1"};transition:background .2s,width .3s,opacity .3s"></i>`).join("")}</div>` + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats")));
+    box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div class="crs7" style="overflow:hidden;padding:2px 0;margin:-2px 0"><div class="crt7" style="display:flex;transition:transform .45s var(--ease)">${pages}</div></div><div class="cdt7" style="display:flex;gap:2px;justify-content:center">${CAROUSEL.map((_, i) => `<i style="width:3px;height:3px;border-radius:50%;background:${i ? "#555" : "#f1f1f1"};transition:background .2s,width .3s,opacity .3s"></i>`).join("")}</div>` + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats")));
     const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth;
+    const fp = focus ? [...dev.querySelectorAll(".cpg7.tgt7")].find(e => pageHit([focus])(e.dataset.it)) : null;
+    if (fp) {
+      menuMarks(dev, focus, pageHit);
+      // the row turned to the page, as a person swipes to it; the dots show which page that is
+      const tr = dev.querySelector(".crt7"), vis = [...dev.querySelectorAll(".cpg7")].filter(e => !e.classList.contains("gone7") || e === fp), n = vis.indexOf(fp);
+      tr.style.transition = "none"; fp.classList.remove("gone7"); tr.style.transform = `translateX(${-Math.max(0, fp.offsetLeft - W * .14)}px)`; if (!fp.dataset.out) fp.classList.add("gone7");
+      dev.querySelectorAll(".cdt7 i").forEach((d, i) => { d.style.background = i === n ? "#f1f1f1" : "#555"; if (i >= vis.length) { d.style.width = "0"; d.style.opacity = "0"; d.style.marginLeft = "-2px"; } });
+      return "";
+    }
     markGone(dev.querySelectorAll(".tgt7"), true);
     // the dots follow: one per page that is left
     at(MARK_T.gone, () => dev.querySelectorAll(".cdt7 i").forEach((d, i) => { if (i >= left) { d.style.width = "0"; d.style.opacity = "0"; d.style.marginLeft = "-2px"; } }));
@@ -235,13 +249,13 @@ function carouselScen(key, plan) {
 const carouselNames = v => youFilter(v);
 carouselScen("hide_comments_carousel", on => {
   const own = carouselNames(V("morphe_hide_comments_carousel_filter_strings")), names = own.length ? own : ["Ask", "Hype"];
-  if (!on) return { cap: "Every page of the carousel stays", gone: () => false };
-  return { cap: `${names.join(" and ")} ${names.length > 1 ? "pages leave" : "page leaves"} the carousel`, gone: t => names.some(n => t.includes(n)) };
+  if (!on) return { gone: () => false };
+  return { gone: pageHit(names) };
 });
-carouselScen("hide_comments_carousel_filter_strings", v => {
-  const names = carouselNames(v);
-  if (names.length) return { cap: `Pages titled ${names.join(", ")} leave the carousel`, gone: t => names.some(n => t.includes(n)) };
-  return { cap: "Lines like Ask and Hype take those pages out", gone: t => t === "Ask" || t === "Hype" };
+carouselScen("hide_comments_carousel_filter_strings", (v, prev) => {
+  const names = carouselNames(v), focus = menuFocus("morphe_hide_comments_carousel_filter_strings", v, prev);
+  if (names.length || focus) return { gone: pageHit(names), focus };
+  return { gone: t => t === "Ask" || t === "Hype" }; // empty: what two lines would do
 });
 // LayoutComponentsFilter.hideAlbumCard (album_card): the album cards under the artist description on an artist's channel
 hidePage("feed", "hide_album_cards", "", `<div style="height:26px;margin:-6px -6px 0;background:${ART[6]}"></div><div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[4]};flex:none"></span><div style="font-size:7px"><b>Midnight Tapes</b><div style="font-size:5.5px;color:#aaa">Artist · 1.1M subscribers</div></div></div><div style="font-size:6px;color:#ccc">Lo-fi duo from Bergen making tapes since 2019.</div>` + tgt7(`<div style="display:flex;gap:4px">${[6, 2, 5].map((i, n) => `<div style="flex:none;width:28px"><div style="width:28px;height:28px;border-radius:2px;background:${ART[i]}"></div><div style="font-size:5.5px;margin-top:1px">${["Neon Fjord", "Night Bus", "Tapes I"][n]}</div></div>`).join("")}</div>`) + row7(2, "Midnight Tapes live") + row7(3, "Lo-fi to study to"));
@@ -459,11 +473,13 @@ scen("watch", "hide_expandable_card", (box, v) => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { youFilter, menuFocus, menuMarks, wholeHit };
 expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => menuFocus, menuMarks: () => menuMarks,
   youMenuScen: () => youMenuScen, nameHit: () => nameHit, youNames: () => youNames, CAROUSEL: () => CAROUSEL,
-  carouselScen: () => carouselScen, carouselNames: () => carouselNames, FLYOUT_MENU: () => FLYOUT_MENU,
-  FLYOUT_EX: () => FLYOUT_EX, wholeHit: () => wholeHit, flyoutScen: () => flyoutScen, flyNames: () => flyNames,
-  rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare,
-  kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES },
+  pageHit: () => pageHit, carouselScen: () => carouselScen, carouselNames: () => carouselNames,
+  FLYOUT_MENU: () => FLYOUT_MENU, FLYOUT_EX: () => FLYOUT_EX, wholeHit: () => wholeHit, flyoutScen: () => flyoutScen,
+  flyNames: () => flyNames, rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES,
+  kwWords: () => kwWords, kwBare: () => kwBare, kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn,
+  kwPost: () => kwPost, KW_PAGES: () => KW_PAGES },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), youMenuScen: v => (youMenuScen = v),
   carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });

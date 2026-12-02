@@ -5472,6 +5472,34 @@ const CHECKS = [
     },
   },
   {
+    name: "number-wheels-follow-the-value-while-they-turn",
+    report: "Dec 2 (Max, round 10): \"Tap and hold playback speed\" I tested and it does not update live on value change, user must accept first. not intended. this applies to any such global instances, perform a pass",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const out = {};
+      for (const k of ["morphe_speed_tap_and_hold", "morphe_quick_actions_top_margin"]) {
+        out[k] = await p.evaluate(async k => {
+          closeDialog(); ensureMod(); setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 1200));
+          const el = document.querySelector(`#list .wheel[data-wheel="${k}"]`); if (!el) return { missing: true };
+          el.scrollIntoView({ block: "center" }); select(k, "list"); await new Promise(r => setTimeout(r, 1500));
+          const src = el.parentElement.querySelector(".wsrc"), r = { type: src.type, start: scPlaying };
+          // a finger turning it: the hidden input takes each value (input), and rests later (change)
+          el._turning = true; const p0 = Math.round(Number(el.dataset.pos)); for (let i = 1; i <= 20; i++) wheelSet(el, p0 + i, false);
+          await new Promise(r => setTimeout(r, 400)); r.value = state[k]; r.turning = scPlaying;
+          el._turning = false; wheelSet(el, p0 + 20, true); return r;
+        }, k);
+      }
+      const t = out.morphe_speed_tap_and_hold;
+      ok(t && t.type === "number", `setup: Tap and hold playback speed's wheel is not open-ended: ${JSON.stringify(t)}`);
+      for (const [k, r] of Object.entries(out)) {
+        if (r.missing) continue;
+        ok(String(r.turning).includes(JSON.stringify(r.value)), `${k} (${r.type} wheel): the comparison did not follow the wheel while it turned: value ${r.value}, comparison ${r.turning}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

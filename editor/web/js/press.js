@@ -414,6 +414,10 @@ $("list").addEventListener("input", e => {
   if (t.type === "range") { tapFeel("tick"); /* each input is a step: a light tick under the finger */ const f = t.max > t.min ? (t.value - t.min) / (t.max - t.min) : 0; t.style.setProperty("--pct", f * 100 + "%"); t.style.setProperty("--pf", f); } // the filled part of a styled track (it ends under the knob's middle)
   // a number box applies each keystroke straight away (the box keeps focus), like a slider does
   const num = t.type === "number" && t.value !== "" && isFinite(t.value);
+  // a value wheel turns like a slider whether its hidden input is a range or (no range known) a number: its
+  // comparison follows every value while it turns, not only once it rests (Max, Dec 2: Tap and hold playback
+  // speed showed the new speed only after the wheel stopped or the edit pill was accepted)
+  const slid = t.type === "range" || (num && t.classList.contains("wsrc"));
   if (t.type === "range" || t.type === "color" || num) {
     ensureMod();
     if (!("before" in t.dataset)) t.dataset.before = JSON.stringify(state[k] ?? null);
@@ -426,10 +430,10 @@ $("list").addEventListener("input", e => {
     // (the preview under a comparison that follows the slider is covered by it, so it catches up when the
     // comparison closes, as for a selection (select.js): redrawing it at every value made the wheel lag,
     // Quick actions top margin, Max, Nov 25)
-    else if (SCN[k] && t.type === "range" && selected === k && $("canvas").classList.contains("show")) setStageStale(true);
+    else if (SCN[k] && slid && selected === k && $("canvas").classList.contains("show")) setStageStale(true);
     else if (DRAWS_NOTHING.has(k)) { if (selected !== k) { stopScenario(); setSelected(k); } }
     else { if (selected !== k) stopScenario(); setSelected(k); renderStage(); highlight(k, false); if (LIVE_HUD[k]) LIVE_HUD[k](); }
-    if (SCN[k] && t.type === "range") liveScenario(k, JSON.parse(t.dataset.before)); // its comparison follows the slider
+    if (SCN[k] && slid) liveScenario(k, JSON.parse(t.dataset.before)); // its comparison follows the slider
   }
 });
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-color]"); if (b && !b.disabled) { e.stopPropagation(); select(b.dataset.color, "list"); colorPop(b.dataset.color); } });
@@ -460,7 +464,8 @@ $("list").addEventListener("change", e => {
   ensureMod();
   const before = "before" in t.dataset ? JSON.parse(t.dataset.before) : state[k]; delete t.dataset.before;
   setPref(k, t.type === "range" || t.type === "number" ? Number(t.value) : t.type === "color" ? fromColor(k, t.value) : coerce(k, t.value));
-  if (t.type === "range" || t.type === "color") { commit(); if (DRAWS_NOTHING.has(k)) { /* nothing to draw */ } else if (t.type === "range" && selected === k) selectQuiet(k); else select(k); if (SCN[k] && t.type === "range") liveScenario(k, before); if (returnTo) afterChange(k, before); } else afterChange(k, before);
+  const slid = t.type === "range" || (t.type === "number" && t.classList.contains("wsrc") && !PREF[k].dialog); // (a wheel, input above; one Morphe asks about first keeps its question)
+  if (slid || t.type === "color") { commit(); if (DRAWS_NOTHING.has(k)) { /* nothing to draw */ } else if (slid && selected === k) selectQuiet(k); else select(k); if (SCN[k] && slid) liveScenario(k, before); if (returnTo) afterChange(k, before); } else afterChange(k, before);
 });
 
 $("secPill").onclick = () => setPicker(!pickerOpen);

@@ -70,11 +70,15 @@ const VE = k => (parentsOk(k) ? V(k) : typeof defaults[k] === "boolean" ? false 
 const LANGS = [["en", "English"], ["es", "Spanish"], ["fr", "French"], ["de", "German"], ["it", "Italian"], ["pt", "Portuguese"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Chinese (Simplified)"], ["ru", "Russian"], ["ar", "Arabic"], ["hi", "Hindi"]];
 const CAP_LINE = { en: "the pancake needs to rest for one minute", es: "el panqueque necesita reposar un minuto", fr: "la crêpe doit reposer une minute", de: "der Pfannkuchen muss eine Minute ruhen", it: "il pancake deve riposare un minuto", pt: "a panqueca precisa descansar um minuto", ja: "パンケーキは1分休ませます", ko: "팬케이크는 1분 동안 두세요", "zh-Hans": "煎饼需要静置一分钟", ru: "блину нужно отдохнуть минуту", ar: "تحتاج الفطيرة إلى الراحة لمدة دقيقة", hi: "पैनकेक को एक मिनट आराम चाहिए" };
 const speedList = () => String(V("morphe_custom_playback_speeds") || "0.25 0.5 0.75 1.0 1.25 1.5 1.75 2.0").split(/[\s,]+/).filter(Boolean).map(Number).filter(n => n > 0);
+const DEVICE_REFRESH_RATES = [60, 90, 120, 144]; // the refresh rates of the phone the preview shows (Realme GT 8 Pro)
 const RUNTIME_ENTRIES = {
   morphe_preferred_caption_language: () => [{ label: "Off", value: "off" }, { label: "App language", value: "default" }, ...LANGS.map(([v, l]) => ({ label: l, value: v }))],
   morphe_secondary_caption_language: () => [{ label: "Off", value: "off" }, ...LANGS.map(([v, l]) => ({ label: l, value: v }))],
   morphe_playback_speed_default: () => [{ label: "Auto", value: "-2.0" }, ...speedList().map(n => ({ label: n + "x", value: String(n) }))],
   morphe_shorts_playback_speed_default: () => [{ label: "Auto", value: "-2.0" }, ...speedList().map(n => ({ label: n + "x", value: String(n) }))],
+  // Morphe's AppRefreshRateListPreference: Default, then the display's own refresh rates (Max's phone: 5 choices on the
+  // phone, a plain row in the preview before Dec 2); the app's own list replaces these (app-pre.js)
+  morphe_app_refresh_rate: () => [{ label: "Default", value: "DEFAULT" }, ...DEVICE_REFRESH_RATES.map(n => ({ label: n + " FPS", value: String(n) }))],
   morphe_playback_audio_pitch_default: () => [{ label: "Auto", value: "-2.0" }, ...[0.5, 0.75, 0.9, 1.1, 1.25, 1.5].map(n => ({ label: n + "x", value: String(n) }))],
 };
 // "Off or a choice" lists show as a switch; the choice appears under it once switched on.
@@ -128,9 +132,10 @@ expose({ YT_VERSIONS: () => YT_VERSIONS, YT_EXPERIMENTAL: () => YT_EXPERIMENTAL,
   offDevice: () => offDevice, isDefault: () => isDefault, compiled: () => compiled, evalRule: () => evalRule,
   inYtVersion: () => inYtVersion, inVersion: () => inVersion, deviceWhy: () => deviceWhy, availOk: () => availOk,
   VE: () => VE, LANGS: () => LANGS, CAP_LINE: () => CAP_LINE, speedList: () => speedList,
-  RUNTIME_ENTRIES: () => RUNTIME_ENTRIES, OFF_LIST: () => OFF_LIST, offListPick: () => offListPick,
-  entriesFor: () => entriesFor, DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS, deviceEntry: () => deviceEntry,
-  versionDefault: () => versionDefault, applyVersion: () => applyVersion, coerceVal: () => coerceVal },
+  DEVICE_REFRESH_RATES: () => DEVICE_REFRESH_RATES, RUNTIME_ENTRIES: () => RUNTIME_ENTRIES, OFF_LIST: () => OFF_LIST,
+  offListPick: () => offListPick, entriesFor: () => entriesFor, DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS,
+  deviceEntry: () => deviceEntry, versionDefault: () => versionDefault, applyVersion: () => applyVersion,
+  coerceVal: () => coerceVal },
   { ytVersion: v => (ytVersion = v), setYtVersion: v => (setYtVersion = v), evalRule: v => (evalRule = v),
   entriesFor: v => (entriesFor = v), deviceEntry: v => (deviceEntry = v), versionDefault: v => (versionDefault = v),
   applyVersion: v => (applyVersion = v), coerceVal: v => (coerceVal = v) });

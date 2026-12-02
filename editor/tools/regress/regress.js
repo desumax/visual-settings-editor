@@ -7222,6 +7222,27 @@ const CHECKS = [
     },
   },
   {
+    name: "a-card-whose-description-grows-grows-once-without-a-jump",
+    report: "Dec 2 (Max, round 17 then 'not fixed'): App name: picking Custom opens the card with a hitch at the end (the card grew to its folded height, then jumped the rest when the longer description had unfolded)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", e = entriesFor(k), cust = e[e.length - 1];
+        setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1500));
+        const opt = [...document.querySelector(`#list [data-row="${k}"]`).querySelectorAll(".opt")].find(o => o.textContent.trim() === cust.label);
+        const hs = []; const t0 = performance.now();
+        await new Promise(done => { const f = () => { const row = document.querySelector(`#list [data-row="${k}"]`); hs.push(row ? row.getBoundingClientRect().height : 0); if (performance.now() - t0 < 900) requestAnimationFrame(f); else done(); }; opt.click(); requestAnimationFrame(f); });
+        const steps = hs.slice(1).map((h, i) => h - hs[i]);
+        return { first: hs[0], last: hs[hs.length - 1], maxStep: Math.max(...steps), dips: steps.filter(d => d < -.5).length, hs: hs.map(Math.round).join(",") };
+      });
+      ok(r.last - r.first > 20, `the card should grow (its description gets longer): ${JSON.stringify(r)}`);
+      ok(r.maxStep < 25, `the card jumps ${Math.round(r.maxStep)} px in one frame: ${r.hs}`);
+      ok(!r.dips, `the card shrinks back on the way: ${r.hs}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

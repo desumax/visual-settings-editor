@@ -20,10 +20,11 @@ import { DEMOS, startDemo } from "./demos/gestures.js";
 import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectionOf } from "./stories/members.js";
 import { setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, renderStage, hugWidth, inlineSwOf,
   needText, dependsOn, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, modeButtons, unlockFx,
-  searching, renderInspector, renderAll, commit, confirmChange, progScrollUntil, setProgScrollUntil } from "./list.js";
-import { snack, unsupported, previewToast, proxyEls, highlight, setSkipReveal, lastFlash, parentFlashFor,
-  setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget, flashParents, revealInStage, fitRing,
-  wakeRings, scrollRowIntoView } from "./interactions.js";
+  searching, renderInspector, renderAll, commit, holdWarning, flushWarning, warnCard, heldWarnKey, progScrollUntil,
+  setProgScrollUntil } from "./list.js";
+import { snack, unsupported, previewToast, previewToastOff, proxyEls, highlight, setSkipReveal, lastFlash,
+  parentFlashFor, setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget, flashParents, revealInStage,
+  fitRing, wakeRings, guideLock, scrollRowIntoView } from "./interactions.js";
 import { setMode } from "./press.js";
 
 // ------------------------------------------------------------------ focus: select, scroll, flash
@@ -65,7 +66,9 @@ function focusSetting(k, { from, arrive = false } = {}) {
 }
 function select(k, from, arrive = false) {
   const prevSel = selected;
-  if (from && !selQuiet && unsupported(k)) previewToast(); // pressing a setting the preview isn't drawn for yet
+  if (warnCard() && k !== warnCard() && k !== heldWarnKey()) flushWarning(); // another card: the left card's question (holdWarning)
+  if (!unsupported(k)) previewToastOff(); // its picture is drawn: an earlier toast goes
+  else if (from && !selQuiet) previewToast(); // pressing a setting the preview isn't drawn for yet
   setSelected(k);
   clock.start("focus");
   const dropGhost = prevSel && prevSel !== k && ghosts.has(prevSel) ? prevSel : null, renders = renderCount;
@@ -264,8 +267,9 @@ function holdRow(k) {
   };
 }
 function afterChange(k, before, sure) {
-  // a setting Morphe asks about before it leaves its default: the editor asks first, in its own dialog
-  if (sure !== true && confirmChange(k, before, () => afterChange(k, before, true))) return;
+  // a setting Morphe asks about before it leaves its default: the editor asks in its own dialog once the card is
+  // left (holdWarning, list.js)
+  if (sure !== true) holdWarning(k, before, inlineSwOf(k) || k);
   if (peekKid && kidVisible(peekKid)) setPeekKid(null);
   if (peekPar && sectionKeys().filter(x => PARENT_OF[x] === peekPar || DIRECT_PARENT[x] === peekPar).every(kidVisible)) setPeekPar(null); // unlocked: shown as usual
   const settle = holdRow(k);
@@ -284,10 +288,12 @@ function afterChange(k, before, sure) {
   // teleport back to the setting that was waiting on this one
   if (returnTo && parentsOk(returnTo.key) && dependsOn(returnTo.key, k)) {
     const back = returnTo; setReturnTo(null);
+    guideLock(true); // nothing the user does can stop the way back (interactions.js), until the card is in place
     setTimeout(() => goToSetting(back.key, () => {
       const row = document.querySelector(`[data-row="${back.key}"]`);
       if (row) unlockFx(row);
       snack(`<b>${esc(shownTitle(back.key))}</b> is unlocked`);
+      setTimeout(() => guideLock(false), 700); // the centring glide's end (glideScrollTo: 620 ms, then settling)
     }), 650);
   }
 }
@@ -314,6 +320,7 @@ const parts0 = () => [$("stage"), $("list")];
 // the tabs flip back and forth, every queued switch re-marking its own tab as it was drawn).
 let switching = null;
 function switchSection(id, after) {
+  if (id !== section) flushWarning(); // another screen: the left card's question first (holdWarning)
   const was = switching; switching = null;
   if (was) clearTimeout(was.timer);
   if (id === section && !was) { after && after(); return; } // (back to the screen still shown before a replaced switch: it is drawn again, as its preview was stopped)

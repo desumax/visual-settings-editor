@@ -1,5 +1,5 @@
 {
- "source": "MorpheApp/morphe-patches@b87fce1 2026-12-01",
+ "source": "MorpheApp/morphe-patches@8880eea 2026-12-02",
  "youtubeVersions": [
   {
    "version": "21.47.483",
@@ -36,8 +36,8 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 873,
-  "settingsDeclared": 904,
+  "preferences": 879,
+  "settingsDeclared": 910,
   "internalOnly": 114,
   "unresolvedScreen": 7
  },
@@ -822,7 +822,7 @@
    "type": "boolean",
    "default": false,
    "rebootApp": false,
-   "dialog": "Ask initially requires a signed-in account in a country where Ask is available.\n\nAfter a video with the Ask button is opened once, the feature works with all videos even if the current country does not have Ask feature.",
+   "dialog": "Ask requires a signed-in account.\n\nIn the countries where Ask is not available, the summary and the suggested questions are shown, but a question cannot be typed.",
    "parents": [],
    "customAvailability": [],
    "screen": "FEED",
@@ -877,9 +877,33 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Disable auto feed refresh",
-   "patchDescription": "Adds an option to stop feeds from refreshing automatically after they become outdated.",
+   "patchDescription": "Adds options to stop feeds from refreshing automatically after they become outdated, and to stop the Home feed from refreshing when the Home button is tapped.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedrefresh/DisableAutoFeedRefreshPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_disable_home_button_feed_refresh",
+   "title": "Disable Home button feed refresh",
+   "summary": "Prevents the Home feed from refreshing when the Home button is tapped twice. The feed is only scrolled to the top",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Disable auto feed refresh",
+   "patchDescription": "Adds options to stop feeds from refreshing automatically after they become outdated, and to stop the Home feed from refreshing when the Home button is tapped.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedrefresh/DisableAutoFeedRefreshPatch.kt",
+   "locationConfidence": "exact",
+   "when": "((V(21,44)))"
   },
   {
    "key": "morphe_explore_menu_screen",
@@ -2420,7 +2444,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Playlist improvements",
-   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, and hide removal confirmations.",
+   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlist/PlaylistPatch.kt",
    "locationConfidence": "exact"
   },
@@ -2443,7 +2467,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Playlist improvements",
-   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, and hide removal confirmations.",
+   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlist/PlaylistPatch.kt",
    "locationConfidence": "exact",
    "when": "((V(21,05)))"
@@ -2467,7 +2491,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Playlist improvements",
-   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, and hide removal confirmations.",
+   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlist/PlaylistPatch.kt",
    "locationConfidence": "exact"
   },
@@ -5311,7 +5335,149 @@
      "label": "Custom",
      "value": "CUSTOM"
     }
-   ]
+   ],
+   "entryVariants": [
+    {
+     "when": "V(21,47)",
+     "entries": [
+      {
+       "label": "Original",
+       "value": "ORIGINAL"
+      },
+      {
+       "label": "Original analog",
+       "value": "YOUTUBE_ICON1"
+      },
+      {
+       "label": "Original cake",
+       "value": "YOUTUBE_ICON2"
+      },
+      {
+       "label": "Original metal",
+       "value": "YOUTUBE_ICON3"
+      },
+      {
+       "label": "Original fur",
+       "value": "YOUTUBE_ICON4"
+      },
+      {
+       "label": "Original watercolor",
+       "value": "YOUTUBE_ICON5"
+      },
+      {
+       "label": "Original classic",
+       "value": "YOUTUBE_ICON6"
+      },
+      {
+       "label": "Original retro TV",
+       "value": "YOUTUBE_ICON7"
+      },
+      {
+       "label": "Morphe black",
+       "value": "BLACK"
+      },
+      {
+       "label": "Morphe dark",
+       "value": "DARK"
+      },
+      {
+       "label": "Morphe light",
+       "value": "LIGHT"
+      },
+      {
+       "label": "Morphe play light",
+       "value": "PLAY"
+      },
+      {
+       "label": "Morphe play black",
+       "value": "PLAY_BLACK"
+      },
+      {
+       "label": "Custom",
+       "value": "CUSTOM"
+      }
+     ]
+    },
+    {
+     "when": "V(21,41) && !(V(21,47))",
+     "entries": [
+      {
+       "label": "Original",
+       "value": "ORIGINAL"
+      },
+      {
+       "label": "Original analog",
+       "value": "YOUTUBE_ICON1"
+      },
+      {
+       "label": "Original cake",
+       "value": "YOUTUBE_ICON2"
+      },
+      {
+       "label": "Original metal",
+       "value": "YOUTUBE_ICON3"
+      },
+      {
+       "label": "Morphe black",
+       "value": "BLACK"
+      },
+      {
+       "label": "Morphe dark",
+       "value": "DARK"
+      },
+      {
+       "label": "Morphe light",
+       "value": "LIGHT"
+      },
+      {
+       "label": "Morphe play light",
+       "value": "PLAY"
+      },
+      {
+       "label": "Morphe play black",
+       "value": "PLAY_BLACK"
+      },
+      {
+       "label": "Custom",
+       "value": "CUSTOM"
+      }
+     ]
+    },
+    {
+     "when": "!(V(21,47)) && !(V(21,41))",
+     "entries": [
+      {
+       "label": "Original",
+       "value": "ORIGINAL"
+      },
+      {
+       "label": "Morphe black",
+       "value": "BLACK"
+      },
+      {
+       "label": "Morphe dark",
+       "value": "DARK"
+      },
+      {
+       "label": "Morphe light",
+       "value": "LIGHT"
+      },
+      {
+       "label": "Morphe play light",
+       "value": "PLAY"
+      },
+      {
+       "label": "Morphe play black",
+       "value": "PLAY_BLACK"
+      },
+      {
+       "label": "Custom",
+       "value": "CUSTOM"
+      }
+     ]
+    }
+   ],
+   "when": "(V(21,47)) || (V(21,41) && !(V(21,47))) || (!(V(21,47)) && !(V(21,41)))"
   },
   {
    "key": "morphe_custom_branding_name",
@@ -5338,7 +5504,7 @@
    "locationConfidence": "factory",
    "entries": [
     {
-     "label": "@string/application_name",
+     "label": "YouTube",
      "value": "1"
     },
     {
@@ -6588,7 +6754,7 @@
    "summaryOff": null,
    "widget": "ListPreference",
    "type": "string",
-   "default": null,
+   "default": "20.13.41",
    "rebootApp": true,
    "dialog": null,
    "parents": [
@@ -6598,7 +6764,6 @@
     }
    ],
    "customAvailability": [],
-   "computedDefault": "getDefaultSpoofAppVersionTarget()",
    "screen": "GENERAL",
    "screenTitle": "General",
    "subScreen": null,
@@ -8184,7 +8349,12 @@
    "default": null,
    "rebootApp": false,
    "dialog": null,
-   "parents": [],
+   "parents": [
+    {
+     "key": "morphe_series_tracker",
+     "mode": "all"
+    }
+   ],
    "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
@@ -8207,7 +8377,12 @@
    "default": null,
    "rebootApp": false,
    "dialog": null,
-   "parents": [],
+   "parents": [
+    {
+     "key": "morphe_series_tracker",
+     "mode": "all"
+    }
+   ],
    "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
@@ -10873,12 +11048,7 @@
    "default": false,
    "rebootApp": false,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_loop_video_button",
-     "mode": "all"
-    }
-   ],
+   "parents": [],
    "customAvailability": [],
    "screen": "PLAYER",
    "screenTitle": "Player",
@@ -11971,6 +12141,30 @@
    ]
   },
   {
+   "key": "morphe_restore_old_playlist_button",
+   "title": "Restore old playlist button",
+   "summary": "The bar with the next video opens the playlist below the player, instead of the round button",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Playlist improvements",
+   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlist/PlaylistPatch.kt",
+   "locationConfidence": "exact",
+   "when": "((V(21,25)))"
+  },
+  {
    "key": "morphe_reverse_playlist_autoplay",
    "title": "Reverse playlist autoplay",
    "summary": "Playlists autoplay from the last video to the first. Mixes are not reversed",
@@ -12382,6 +12576,34 @@
    "key": "morphe_hide_connect_button",
    "title": "Hide Connect button",
    "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_action_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_disabled_comments_button",
+   "title": "Hide disabled Comments button",
+   "summary": "Hides the Comments button that does nothing, such as of the videos that cannot have comments",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -13945,6 +14167,29 @@
    "patch": "Casting",
    "patchDescription": "Adds options to keep the Cast session connected when selecting a different video or closing the player, and to cast without ads. Casting without ads requires YouTube 21.23 or newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/cast/CastingPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_disable_comment_replies_collapse",
+   "title": "Disable collapsing of replies",
+   "summary": "Tapping a comment does not collapse its replies or open them on their own page, and tapping a reply does not shorten it",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_comments_screen",
+   "subScreenTitle": "Comments",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -17641,6 +17886,35 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_miniplayer_disable_auto_move_on_scroll",
+   "title": "Disable miniplayer moving on scroll",
+   "summary": "Keeps the miniplayer at its current position while scrolling",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "MiniplayerMovableAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_miniplayer_screen",
+   "subScreenTitle": "Miniplayer",
+   "category": null,
+   "patch": "Miniplayer",
+   "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
+   "locationConfidence": "variable",
+   "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\"))",
+   "availabilityParents": [
+    "morphe_miniplayer_type"
+   ]
+  },
+  {
    "key": "morphe_miniplayer_disable_drag_and_drop",
    "title": "Disable drag and drop",
    "summary": "Prevents dragging the minimized player to different corners of the screen",
@@ -17653,7 +17927,7 @@
    "dialog": null,
    "parents": [],
    "customAvailability": [
-    "MiniplayerDragAndDropAvailability"
+    "MiniplayerMovableAvailability"
    ],
    "screen": "PLAYER",
    "screenTitle": "Player",
@@ -17682,7 +17956,7 @@
    "dialog": null,
    "parents": [],
    "customAvailability": [
-    "MiniplayerHorizontalDragAvailability"
+    "MiniplayerDragAndDropEnabledAvailability"
    ],
    "screen": "PLAYER",
    "screenTitle": "Player",
@@ -17773,7 +18047,9 @@
    "rebootApp": true,
    "dialog": null,
    "parents": [],
-   "customAvailability": [],
+   "customAvailability": [
+    "MiniPlayerDisableResumingAvailability"
+   ],
    "screen": "PLAYER",
    "screenTitle": "Player",
    "subScreen": "morphe_miniplayer_screen",
@@ -17782,7 +18058,14 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "variable"
+   "locationConfidence": "variable",
+   "availability": "(!U(\"isPatchIncluded\") || !S(\"morphe_miniplayer_restore_session\"))",
+   "availabilityParents": [
+    "morphe_miniplayer_restore_session"
+   ],
+   "availabilityUnknown": [
+    "isPatchIncluded()"
+   ]
   },
   {
    "key": "morphe_miniplayer_disable_rounded_corners",
@@ -18015,6 +18298,36 @@
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
    "locationConfidence": "variable",
    "when": "((V(21,30)))"
+  },
+  {
+   "key": "morphe_miniplayer_snap_to_sides",
+   "title": "Snap to nearest side",
+   "summary": "Keeps the miniplayer at the height it was dropped and snaps only to the left or right edge, instead of the nearest corner",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "MiniplayerDragAndDropEnabledAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_miniplayer_screen",
+   "subScreenTitle": "Miniplayer",
+   "category": null,
+   "patch": "Miniplayer",
+   "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
+   "locationConfidence": "variable",
+   "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\") && !S(\"morphe_miniplayer_disable_drag_and_drop\"))",
+   "availabilityParents": [
+    "morphe_miniplayer_disable_drag_and_drop",
+    "morphe_miniplayer_type"
+   ]
   },
   {
    "key": "morphe_miniplayer_swipe_up_expand",
@@ -25922,7 +26235,9 @@
    "morphe_copy_transcript_shorts_flyout",
    "morphe_copy_transcript_timestamps",
    "morphe_dearrow_clean_up_titles",
+   "morphe_disable_comment_replies_collapse",
    "morphe_disable_drc_audio_stream",
+   "morphe_disable_home_button_feed_refresh",
    "morphe_disable_loudness_normalization",
    "morphe_disable_shorts_horizontal_swiping",
    "morphe_download_quality_about",
@@ -25957,6 +26272,7 @@
    "morphe_hide_chapters_button",
    "morphe_hide_comments_topics",
    "morphe_hide_comments_visit_the_community_section",
+   "morphe_hide_disabled_comments_button",
    "morphe_hide_in_this_video_button",
    "morphe_hide_keyword_content_posts",
    "morphe_hide_live_chat_emoji_button",
@@ -25997,7 +26313,9 @@
    "morphe_hold_gesture_speed_swipe",
    "morphe_hold_gesture_unlock_on_video_change",
    "morphe_live_chat_screen",
+   "morphe_miniplayer_disable_auto_move_on_scroll",
    "morphe_miniplayer_restore_session",
+   "morphe_miniplayer_snap_to_sides",
    "morphe_navigation_bar_glass_bottom_margin",
    "morphe_navigation_bar_glass_edge",
    "morphe_open_post_images_fullscreen",
@@ -26010,6 +26328,7 @@
    "morphe_replay_video_speed",
    "morphe_replay_video_swipe",
    "morphe_restore_old_cast_behavior",
+   "morphe_restore_old_playlist_button",
    "morphe_return_youtube_username",
    "morphe_return_youtube_username_display_format",
    "morphe_return_youtube_username_screen",

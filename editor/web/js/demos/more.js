@@ -12,7 +12,7 @@ import { speedList } from "../stories/version.js";
 import { keepPillIn } from "../stories/fullscreen.js";
 import { demoStep, dT, onDemoStop, label, finger, place, hideF, tapAt, showPill } from "./engine.js";
 import { DEMOS, swipeZones, zonePulse } from "./gestures.js";
-import { ico7, fingerOn } from "../stories/kit-more.js";
+import { ico7, x7, flashX7, fingerOn } from "../stories/kit-more.js";
 import { popOrigin } from "../interactions.js";
 
 // ------------------------------------------------------------------ section membership
@@ -67,7 +67,28 @@ function sbPanel(k, on) {
 const pageRows = (rows) => `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;padding:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:5px;align-content:start;font-size:7px;color:#ddd">${rows}</div>`;
 const bar7 = (w = 100, c = "#2a2a2a", h = 6) => `<i style="display:block;height:${h}px;width:${w}%;border-radius:3px;background:${c}"></i>`;
 const cmt7 = (i, txt) => `<div class="cm7" style="display:flex;gap:4px;align-items:flex-start;padding:3px;border-radius:4px;transition:background .2s"><span style="width:12px;height:12px;border-radius:50%;background:${AV[i % AV.length]};flex:none"></span><span style="line-height:1.3">${txt}</span></div>`;
-function toast7(dev, text, top = "78%") { dev.querySelectorAll(".t7").forEach(n => n.remove()); dev.insertAdjacentHTML("beforeend", `<div class="toastin t7" style="top:${top}">${text}</div>`); keepPillIn(dev.lastElementChild); /* fitted at once, not a frame later */ }
+// A message in a pair of landscape phones goes under its phone, in the empty room there, instead of over the video
+// (Max, Dec 2, Comments that would overlap: no reason to put the black pills inside the two displays when there is so
+// much empty space underneath). It stays linked to a hidden stand-in inside the phone, so a story that clears the
+// phone's messages (.t7) clears it too.
+const UNDER_MIN = 24; // px of room under the phone that a message needs
+function underSide(dev) {
+  const side = dev.parentElement; if (!side || !side.classList.contains("side") || !dev.classList.contains("land") || !dev.closest(".duo7.gen")) return null;
+  const st = $("stage"), d = dev.getBoundingClientRect(); if (!st || !d.height) return side; // (drawn before layout: a landscape pair always has room)
+  return st.getBoundingClientRect().bottom - d.bottom >= UNDER_MIN ? side : null;
+}
+function toast7(dev, text, top = "78%") {
+  dev.querySelectorAll(".t7").forEach(n => n.remove());
+  const side = underSide(dev);
+  if (side) {
+    side.querySelectorAll(":scope > .t7u").forEach(n => n.remove());
+    side.insertAdjacentHTML("beforeend", `<div class="toastin t7u">${text}</div>`);
+    const pill = side.lastElementChild, stand = document.createElement("i"); stand.className = "t7"; stand.hidden = true; dev.appendChild(stand);
+    const mo = new MutationObserver(() => { if (!stand.isConnected) { pill.remove(); mo.disconnect(); } }); mo.observe(dev, { childList: true });
+    return;
+  }
+  dev.insertAdjacentHTML("beforeend", `<div class="toastin t7" style="top:${top}">${text}</div>`); keepPillIn(dev.lastElementChild); /* fitted at once, not a frame later */
+}
 // a sheet in a scenario phone dims what it opens over, like the player menu sheets in the preview
 function sheet7(dev, rows) { dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);animation:ghostin .25s var(--ease);z-index:5"></div><div class="sh7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;gap:4px;font-size:7.5px;animation:sheetup .25s var(--ease);z-index:5">${rows}</div>`); }
 // A dialog in a story phone: one box for all of them, sized so a title and three buttons fit a phone 92px wide
@@ -96,7 +117,8 @@ scen("comments", "comment_search", (box, on) => {
   const icon = fill => `<span class="srch7" style="width:11px;height:11px;display:grid;place-items:center;border-radius:50%;transition:background .2s;${fill ? "background:#f1f1f1" : ""}">${I("search", "ico", `style="width:8px;height:8px;${fill ? "fill:#0f0f0f" : ""}"`)}</span>`;
   box.innerHTML = device("port", pageRows(`<div style="display:flex;align-items:center;gap:5px"><b style="font-size:8px;flex:1">Comments</b>${on ? icon(false) : ""}${I("close", "ico", 'style="width:9px;height:9px"')}</div><div class="cl7" style="display:grid;gap:5px;transition:opacity .2s">${list.map((t, i) => cmt7([2, 5, 3, 1][i], t)).join("")}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
-  if (!on) return "Not searchable";
+  // Off: the search button's place gets the blinking red X, no words (Max's review, Dec 2)
+  if (!on) { const slot = document.createElement("span"); slot.style.cssText = "width:11px;height:11px;flex:none"; dev.querySelector(".ico").before(slot); at(500, () => flashX7(x7(dev, slot))); return ""; }
   const T = ms => Math.round(ms * .9); // Max, Nov 25: 10% faster
   const spot = q => { const e = dev.querySelector(q), r = e.getBoundingClientRect(), d = dev.getBoundingClientRect(), z = d.width / W; return [(r.left - d.left + r.width / 2) / z, (r.top - d.top + r.height / 2) / z]; };
   at(T(150), () => fingerTo(f, ...spot(".srch7"))); at(T(450), () => tapF(f));
@@ -129,15 +151,15 @@ scen("channel", "channel_search", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth;
   const top = dev.querySelector(".top7"), body = dev.querySelector(".body7"), hit = dev.querySelector(on ? ".chb7" : ".ysb7");
   // the button's middle across, its lower edge down: the hand sits lower, under the button (pageRows pads 6px;
-  // Max, Dec 1: finger lower)
-  const tx = hit.offsetLeft + 7 + 6, ty = 6 + 13;
+  // Max, Dec 1: finger lower; Dec 2: a little lower again, and a little to the left)
+  const tx = hit.offsetLeft + 7 + 6 - 2, ty = 6 + 13 + 3;
   at(150, () => fingerTo(f, tx, ty));
   at(500, () => { tapF(f); hit.style.background = "rgba(255,255,255,.2)"; });
   // the field opens out of the tapped button, its hint fades in
   at(720, () => {
     f.classList.remove("show");
     top.style.justifyContent = "flex-start";
-    top.innerHTML = `${I("back", "ico", 'style="width:9px;height:9px;flex:none;opacity:0;transition:opacity .2s"')}<div class="fld7" style="flex:1;min-width:0;height:13px;border-radius:7px;background:#2c2c2c;font-size:7px;line-height:13px;padding:0 6px;color:#ddd;overflow:hidden;white-space:nowrap;transform-origin:${tx - 6}px 50%;transform:scaleX(.12);opacity:.4;transition:transform .32s var(--spring-soft, var(--ease)),opacity .2s"><span class="q7" style="color:#fff"></span><span class="ph7" style="color:#888">${on ? "Search channel" : "Search YouTube"}</span></div>`;
+    top.innerHTML = `${I("back", "ico", 'style="width:9px;height:9px;flex:none;opacity:0;transition:opacity .2s"')}<div class="fld7" style="flex:1;min-width:0;height:13px;border-radius:7px;background:#2c2c2c;font-size:7px;line-height:13px;padding:0 6px;color:#ddd;overflow:hidden;white-space:nowrap;transform-origin:${tx + 2 - 6}px 50%;transform:scaleX(.12);opacity:.4;transition:transform .32s var(--spring-soft, var(--ease)),opacity .2s"><span class="q7" style="color:#fff"></span><span class="ph7" style="color:#888">${on ? "Search channel" : "Search YouTube"}</span></div>`;
     void top.offsetWidth; top.querySelector(".fld7").style.transform = "none"; top.querySelector(".fld7").style.opacity = "1"; top.querySelector(".ico").style.opacity = "1";
   });
   "stove".split("").forEach((ch, i) => at(1000 + i * 85, () => { dev.querySelector(".ph7")?.remove(); const q = dev.querySelector(".q7"); if (q) q.textContent += ch; }));
@@ -166,17 +188,63 @@ scen("channel", "channel_search", (box, on) => {
   return "";
 });
 SCN_HOLD.morphe_channel_search = 3200;
+// Morphe (PlaylistSearchPatch): on a playlist page a second button, Morphe's playlist search icon (a magnifier with
+// three lines of a list in it, tinted like the toolbar), sits just left of YouTube's search. It opens Morphe's search
+// dialog (SearchDialog: title and hint "Search playlist", Cancel / Search), and the search opens the same results
+// sheet as the channel search: the query in bold, "Playlist search results • <playlist>", then the playlist's
+// matching videos. Off: YouTube's only search button searches all of YouTube.
+const PL_SEARCH_ICO = sz => `<svg viewBox="0 0 24 24" style="width:${sz}px;height:${sz}px;flex:none;display:block"><path d="M3,11a8,8 0,1 0,16 0a8,8 0,1 0,-16 0M16.66,16.66L21,21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7.5,8.2L14.5,8.2M7.5,11L14.5,11M7.5,13.8L12,13.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+scen("look", "playlist_search", (box, on) => {
+  const btn = (inner, cls) => `<span class="${cls}" style="display:grid;place-items:center;width:14px;height:14px;border-radius:50%;color:#f1f1f1;transition:background .18s">${inner}</span>`;
+  const vids = [[4, "Cabin build, day 1"], [5, "Stove install, part 1"], [6, "Roof in the rain"], [3, "Stove vs rain"], [2, "Night train to Bodø"]];
+  const vrow = (a, n, i) => `<div style="display:flex;gap:4px;align-items:center"><span style="font-size:5px;color:#aaa;width:5px;flex:none">${i + 1}</span><div style="width:26px;height:15px;border-radius:2px;background:${ART[a]};flex:none"></div><span style="display:grid;gap:1px;min-width:0"><span style="font-size:6.2px;color:#f1f1f1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}</span><span style="font-size:5px;color:#aaa">Fjord &amp; Timber</span></span></div>`;
+  box.innerHTML = device("port", pageRows(`<div class="top7" style="height:14px;display:flex;align-items:center;gap:2px;white-space:nowrap;overflow:hidden">${I("back", "ico", 'style="width:9px;height:9px;flex:none"')}<i style="flex:1"></i>${on ? btn(PL_SEARCH_ICO(10), "plb7") : ""}${btn(I("search", "ico", 'style="width:10px;height:10px;display:block"'), "ysb7")}${btn(I("more", "ico", 'style="width:9px;height:9px;display:block"'), "mor7")}</div><div style="height:30px;border-radius:4px;background:${ART[4]}"></div><b style="font-size:8px;color:#f1f1f1">Cabin build</b><span style="font-size:5.5px;color:#aaa;margin-top:-3px">Fjord &amp; Timber · 24 videos</span><div style="display:flex;gap:3px"><span style="flex:1;text-align:center;padding:2px 0;border-radius:6px;background:#f1f1f1;color:#0f0f0f;font-size:5.5px;font-weight:600">Play all</span><span style="flex:1;text-align:center;padding:2px 0;border-radius:6px;background:rgba(255,255,255,.1);font-size:5.5px;font-weight:600">Shuffle</span></div>${vids.map(([a, n], i) => vrow(a, n, i)).join("")}`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), hit = dev.querySelector(on ? ".plb7" : ".ysb7"), [tx, ty] = midOf(dev, hit, .5, .9);
+  at(150, () => fingerTo(f, tx, ty));
+  at(480, () => { tapF(f); hit.style.background = "rgba(255,255,255,.2)"; });
+  "stove".split("").forEach((ch, i) => at(1000 + i * 90, () => { dev.querySelector(".ph7")?.remove(); const q = dev.querySelector(".q7"); if (q) q.textContent += ch; }));
+  if (!on) {
+    // YouTube's own search: its field opens in the top bar and the results are from all of YouTube
+    at(700, () => {
+      f.classList.remove("show"); const top = dev.querySelector(".top7");
+      top.innerHTML = `${I("back", "ico", 'style="width:9px;height:9px;flex:none"')}<div style="flex:1;min-width:0;height:13px;border-radius:7px;background:#2c2c2c;font-size:7px;line-height:13px;padding:0 6px;color:#ddd;overflow:hidden;white-space:nowrap;animation:ghostin .2s var(--ease)"><span class="q7" style="color:#fff"></span><span class="ph7" style="color:#888">Search YouTube</span></div>`;
+    });
+    at(1650, () => {
+      const pg = dev.querySelector(".pg7"), top = dev.querySelector(".top7");
+      [...pg.children].filter(c => c !== top).forEach(c => c.remove());
+      pg.insertAdjacentHTML("beforeend", [[3, "Stove review 2026", 1], [5, "Camping stoves ranked", 2], [6, "Wood stove in a van", 3]].map(([a, n, c], i) => `<div style="display:grid;gap:2px;animation:ghostin .25s var(--ease) ${i * 70}ms both"><div style="height:30px;border-radius:3px;background:${ART[a]}"></div><div style="display:flex;gap:3px;align-items:center"><i style="width:7px;height:7px;border-radius:50%;background:${AV[c]};flex:none"></i><span style="font-size:6.5px;color:#f1f1f1">${n}</span></div></div>`).join(""));
+    });
+    return "";
+  }
+  // Morphe's search dialog
+  at(700, () => {
+    f.classList.remove("show"); hit.style.background = "";
+    dev.insertAdjacentHTML("beforeend", `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div><div class="dlg7" style="${DLG7_BOX};top:24%"><b style="font-size:7.5px;color:#fff">Search playlist</b><div style="border-bottom:1px solid #3ea6ff;padding:2px 1px;font-size:6.5px;white-space:nowrap;overflow:hidden"><span class="q7" style="color:#fff"></span><span class="ph7" style="color:#888">Search playlist</span></div><div style="display:flex;gap:5px;font-weight:600;color:#3ea6ff;justify-content:flex-end"><span>Cancel</span><span class="go7">Search</span></div></div>`);
+  });
+  at(1550, () => fingerTo(f, ...midOf(dev, dev.querySelector(".go7"), .5, .8)));
+  at(1800, () => tapF(f));
+  // the results sheet slides up with the playlist's matching videos
+  at(1950, () => {
+    f.classList.remove("show"); dev.querySelectorAll(".dlg7").forEach(n => n.remove());
+    const row = (a, n, d) => `<div class="rw7" style="display:flex;gap:4px;align-items:center;opacity:0;transform:translateY(5px);transition:opacity .22s ${d}ms,transform .3s var(--ease) ${d}ms"><div style="width:26px;height:15px;border-radius:2px;background:${ART[a]};flex:none"></div><span style="display:grid;gap:1px;min-width:0"><span style="font-size:6.5px;color:#f1f1f1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n.replace(/stove/i, m => `<b>${m}</b>`)}</span><span style="font-size:5.5px;color:#aaa">Fjord &amp; Timber</span></span></div>`;
+    dev.insertAdjacentHTML("beforeend", `<div class="sht7" style="position:absolute;left:2px;right:2px;bottom:2px;height:55%;border-radius:4px;background:#212121;z-index:6;padding:3px 4px 0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:3px;overflow:hidden;font-size:7px;color:#f1f1f1;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,0,0,1)"><i style="justify-self:center;width:12px;height:1.5px;border-radius:1px;background:#4a4a4a"></i><div style="display:flex;gap:4px;align-items:center">${I("search", "ico", 'style="width:7px;height:7px;flex:none"')}<span style="display:grid;min-width:0;flex:1"><b style="font-size:8px">stove</b><span style="font-size:5.5px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Playlist search results  •  Cabin build</span></span></div><i style="height:.5px;margin:0 -5px;background:#3a3a3a"></i><div style="display:grid;gap:4px">${[[5, "Stove install, part 1"], [3, "Stove vs rain"]].map(([a, n], i) => row(a, n, 160 + i * 60)).join("")}</div></div>`);
+    const sh = dev.querySelector(".sht7"); void sh.offsetWidth; sh.style.transform = "none";
+    requestAnimationFrame(() => requestAnimationFrame(() => sh.querySelectorAll(".rw7").forEach(r => { r.style.opacity = "1"; r.style.transform = "none"; })));
+  });
+  return "";
+});
+SCN_HOLD.morphe_playlist_search = 3300;
 // Morphe (CopyTextPatch.showSelectTextDialog): holding a description or a post opens a "Select text" dialog
 // with the whole text, selectable (setTextIsSelectable), and Cancel / "Copy all"; Copy all puts it all on the
 // clipboard with "Text copied to clipboard". So On: hold, the dialog opens, a word is held and the selection
 // dragged over a part, Android's own Copy bar copies just that part.
 scen("description", "copy_select_text", (box, on) => {
   situation("Holding the description text");
-  const txt = `Two weeks, one 12 m² cabin and a lot of <span class="w7" style="border-radius:2px;transition:background .25s">reclaimed</span><span class="w8" style="border-radius:2px;transition:background .25s"> pine</span>.`;
+  const txt = `Two weeks, one 12 m² cabin and a lot of <span class="w7" style="border-radius:2px;transition:background .25s">reclaimed</span><span class="w8" style="border-radius:2px;background:linear-gradient(rgba(62,166,255,.45),rgba(62,166,255,.45)) no-repeat 0 0 / 0% 100%"> pine.</span>`;
   box.innerHTML = device("port", pageRows(`<b style="font-size:8px">Description</b><span class="d7" style="line-height:1.35">${txt.replace(/class="w[78]"/g, "")}</span>${bar7(90)}${bar7(70)}`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   at(200, () => holdAt(f, W * .45, H * .13));
-  if (!on) { at(900, () => { f.classList.remove("hold", "show"); toast7(dev, "Nothing to select", "60%"); }); return "Hold the description: nothing to select (stock)"; }
+  if (!on) { at(900, () => { f.classList.remove("hold", "show"); toast7(dev, "Nothing to select"); }); return "Hold the description: nothing to select (stock)"; }
   at(800, () => {
     f.classList.remove("hold", "show");
     dev.insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div><div class="dlg7" style="position:absolute;left:8%;right:8%;top:22%;background:#282828;border-radius:7px;padding:7px;display:grid;gap:5px;font-size:6.5px;color:#ddd;z-index:6;animation:dlgin7 .25s var(--ease)"><b style="font-size:8px;color:#fff">Select text</b><span style="line-height:1.4">${txt}</span><div style="display:flex;justify-content:flex-end;gap:8px;font-weight:600;color:#3ea6ff"><span>Cancel</span><span class="all7">Copy all</span></div></div>`);
@@ -186,24 +254,34 @@ scen("description", "copy_select_text", (box, on) => {
   const spot = q => { const e = dev.querySelector(q), r = e.getBoundingClientRect(), d = dev.getBoundingClientRect(), z = d.width / W; return [(r.left - d.left) / z, (r.top - d.top) / z, r.width / z, r.height / z]; };
   at(1300, () => { const [x, y, w, h] = spot(".dlg7 .w7"); holdAt(f, x + w * .5, y + h * .5); });
   at(1750, () => { sel(dev.querySelector(".dlg7 .w7"), true); f.classList.remove("hold"); });
-  at(1950, () => { const [x, y, w, h] = spot(".dlg7 .w8"); fingerTo(f, x + w, y + h * .5, 450); });
+  // the end handle is dragged over " pine.": the selection grows with the finger, in its own time (Max's review,
+  // Dec 2: the hand went over the word and nothing was selected)
+  at(1950, () => { const [x, y, w, h] = spot(".dlg7 .w8"), e = dev.querySelector(".dlg7 .w8"); fingerTo(f, x + w, y + h * .5, 450);
+    e.animate([{ backgroundSize: "0% 100%" }, { backgroundSize: "100% 100%" }], { duration: 450 * scStretch, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }); });
   at(2400, () => {
-    sel(dev.querySelector(".dlg7 .w8"), true); f.classList.remove("show");
+    f.classList.remove("show");
     const y = spot(".dlg7 .w7")[1]; // Android's bar sits over the selection, kept inside the screen
     dev.insertAdjacentHTML("beforeend", `<div class="bar7" style="position:absolute;left:50%;translate:-50% 0;top:${y - 15}px;display:flex;gap:6px;padding:2px 6px;border-radius:4px;background:#3c3c3c;font-size:6px;white-space:nowrap;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.5);z-index:7;animation:dlgin7 .2s var(--ease)"><span class="cp7">Copy</span><span>Select all</span><span>Share</span></div>`);
   });
   at(2900, () => { const [x, y, w, h] = spot(".bar7 .cp7"); fingerTo(f, x + w / 2, y + h / 2); });
   at(3150, () => { tapF(f); });
-  at(3400, () => { f.classList.remove("show"); dev.querySelector(".bar7")?.remove(); toast7(dev, "\u201Creclaimed pine\u201D copied", "92%"); });
+  at(3400, () => { f.classList.remove("show"); dev.querySelector(".bar7")?.remove(); toast7(dev, "\u201Creclaimed pine\u201D copied"); });
   return "Hold the description: select any part of it and copy it";
 });
 SCN_HOLD.morphe_copy_select_text = 4400;
+// The title is a row under the player (it used to lie over the placeholder lines there, which read as an
+// underline from the first frame; Max's review, Dec 2). On: the hold selects it (after the story starts) and it is
+// copied. Off: a hold is a tap, and the description panel slides up over the page.
 scen("watch", "copy_video_title", (box, on) => {
   situation("Holding the video title");
-  box.innerHTML = device("port", playerArea(0) + `<div style="position:absolute;left:6px;right:6px;top:38%;font-size:8px;font-weight:600;line-height:1.3" class="tt7">Building a tiny cabin in the Norwegian forest</div>`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
-  at(200, () => holdAt(f, W * .5, H * .41));
-  at(900, () => { f.classList.remove("hold", "show"); if (on) { dev.querySelector(".tt7").style.background = "rgba(255,255,255,.12)"; toast7(dev, "Title copied"); } else toast7(dev, "Description opens", "80%"); });
+  box.innerHTML = device("port", `<div class="dv-video" style="background:${ART[0]}"></div><div class="dv-below"><div class="tt7" style="font-size:8px;font-weight:600;line-height:1.3;border-radius:2px;transition:background .25s">Building a tiny cabin in the Norwegian forest</div><i></i><i></i></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), tt = dev.querySelector(".tt7");
+  at(200, () => fingerOn(dev, f, tt, .5, .5, 300)); at(500, () => f.classList.add("hold"));
+  at(1000, () => {
+    f.classList.remove("hold", "show");
+    if (on) { tt.style.background = "rgba(62,166,255,.35)"; toast7(dev, "Title copied"); return; }
+    sheet7(dev, `<b style="font-size:8px;color:#fff">Description</b><div style="display:flex;justify-content:space-around;text-align:center;font-size:5.5px;color:#aaa"><span><b style="display:block;font-size:7px;color:#fff">48K</b>Likes</span><span><b style="display:block;font-size:7px;color:#fff">1.2M</b>Views</span><span><b style="display:block;font-size:7px;color:#fff">14 Nov</b>2026</span></div>`); // (no sentence: the faded bottom of the phone would cut it)
+  });
   return on ? "Hold the title: it is copied" : "Hold the title: same as a tap, the description opens (stock)";
 });
 // Off: YouTube's own share panel (its title, a row of round targets with Copy link first).
@@ -495,14 +573,15 @@ DEMOS.morphe_video_action_bar_layout = v => {
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { MEMBERS, setMEMBERS, pageRows, bar7, cmt7, toast7, sheet7, DLG7_BOX, holdAt, covers };
+export { MEMBERS, setMEMBERS, pageRows, bar7, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf, covers };
 expose({ MEMBERS: () => MEMBERS, setMEMBERS: () => setMEMBERS, sbPanel: () => sbPanel, pageRows: () => pageRows,
-  bar7: () => bar7, cmt7: () => cmt7, toast7: () => toast7, sheet7: () => sheet7, DLG7_BOX: () => DLG7_BOX,
-  holdAt: () => holdAt, midOf: () => midOf, CH_SEARCH_ICO: () => CH_SEARCH_ICO, dlgPill: () => dlgPill,
+  bar7: () => bar7, cmt7: () => cmt7, UNDER_MIN: () => UNDER_MIN, underSide: () => underSide, toast7: () => toast7,
+  sheet7: () => sheet7, DLG7_BOX: () => DLG7_BOX, holdAt: () => holdAt, midOf: () => midOf,
+  CH_SEARCH_ICO: () => CH_SEARCH_ICO, PL_SEARCH_ICO: () => PL_SEARCH_ICO, dlgPill: () => dlgPill,
   pickDemo: () => pickDemo, COVER_EASE: () => COVER_EASE, cover7: () => cover7, coverOf: () => coverOf,
   coverNow: () => coverNow, covers: () => covers, clearCovers: () => clearCovers, fsVideo: () => fsVideo,
   fullscreenMove: () => fullscreenMove, styledIcons: () => styledIcons, scrollTween: () => scrollTween },
   { MEMBERS: v => (MEMBERS = v), setMEMBERS: v => (setMEMBERS = v), sbPanel: v => (sbPanel = v),
-  toast7: v => (toast7 = v), sheet7: v => (sheet7 = v), holdAt: v => (holdAt = v), midOf: v => (midOf = v),
-  dlgPill: v => (dlgPill = v), pickDemo: v => (pickDemo = v), cover7: v => (cover7 = v),
+  underSide: v => (underSide = v), toast7: v => (toast7 = v), sheet7: v => (sheet7 = v), holdAt: v => (holdAt = v),
+  midOf: v => (midOf = v), dlgPill: v => (dlgPill = v), pickDemo: v => (pickDemo = v), cover7: v => (cover7 = v),
   fullscreenMove: v => (fullscreenMove = v), scrollTween: v => (scrollTween = v) });

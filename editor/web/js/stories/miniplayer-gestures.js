@@ -3,7 +3,8 @@
 import "./nav.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, AV } from "../core.js";
-import { scen, device, playerArea, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
+import { scen, device, playerArea, scStretch, scAgain, situation, at, fingerTo, tapF } from "./kit.js";
+import { VE } from "./version.js";
 import { pageRows, toast7 } from "../demos/more.js";
 import { ico7, row7, big7, nav7, feed7 } from "./kit-more.js";
 
@@ -61,6 +62,22 @@ scen("miniplayer", "miniplayer_disable_horizontal_reposition", (box, on) => {
   at(1650, () => tapF(t.f));
   at(1850, () => { t.f.classList.remove("show"); const v = t.dev.querySelector(".dv-video"); if (v) v.style.background = ART[5]; if (!on) t.back(); toast7(t.dev, on ? "Stays tucked at the edge" : "Back in its corner", "30%"); });
   return on ? "It stays tucked away while you move around" : "It pops back out to its corner (stock)";
+});
+// Docked miniplayer (MinimalMiniplayerPatch DOCKED, BAR_MARGIN; Max, Dec 2: "no animation?"): the minimal bar
+// miniplayer floats over the page, a margin off the navigation bar and the screen's sides, with rounded corners
+// (glass, when Glass miniplayer is on); docked, it moves down onto the navigation bar and out to both sides,
+// square. The phone starts with the other choice and glides to the picked one, once, when the card is
+// selected: a toggle or the next round of the loop draws each phone in its own state at once (Max, Dec 2: "why
+// does the animation restart/reset every toggle...there's no use for it", scAgain)
+scen("miniplayer", "miniplayer_docked", (box, on) => {
+  const glass = !!VE("morphe_miniplayer_glass"), r = glass || !VE("morphe_miniplayer_disable_rounded_corners") ? 5 : 0;
+  const surface = glass ? "background:rgba(40,40,40,.55);backdrop-filter:blur(6px) saturate(1.4);-webkit-backdrop-filter:blur(6px) saturate(1.4);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)" : "background:#212121";
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Rain on a tin roof")))
+    + `<div class="mb7" style="position:absolute;height:18px;${surface};display:flex;gap:4px;align-items:center;padding:0 4px 0 0;overflow:hidden;z-index:3"><div style="width:28px;height:18px;background:${ART[0]};flex:none"></div><span style="flex:1;min-width:0;font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Lo-fi beats</span>${ico7("pause", 8)}${ico7("close", 8)}<i style="position:absolute;left:0;bottom:0;height:1px;width:30%;background:#f03"></i></div>` + nav7());
+  const m = box.querySelector(".mb7"), float = { left: "4px", right: "4px", bottom: "20px", borderRadius: r + "px" }, dock = { left: "0px", right: "0px", bottom: "16px", borderRadius: "0px" };
+  Object.assign(m.style, on === !scAgain ? float : dock);
+  if (!scAgain) at(650, () => { m.style.transition = `left ${520 * scStretch}ms var(--spring), right ${520 * scStretch}ms var(--spring), bottom ${520 * scStretch}ms var(--spring), border-radius ${420 * scStretch}ms var(--ease)`; Object.assign(m.style, on ? dock : float); });
+  return "";
 });
 // MinimalMiniplayerPatch: only the minimal bar miniplayer (a full-width strip over the navigation bar); a swipe up
 // opens the full player when on, and moves the bar to the top of the screen when off

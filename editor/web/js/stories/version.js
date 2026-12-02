@@ -70,11 +70,22 @@ const VE = k => (parentsOk(k) ? V(k) : typeof defaults[k] === "boolean" ? false 
 const LANGS = [["en", "English"], ["es", "Spanish"], ["fr", "French"], ["de", "German"], ["it", "Italian"], ["pt", "Portuguese"], ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Chinese (Simplified)"], ["ru", "Russian"], ["ar", "Arabic"], ["hi", "Hindi"]];
 const CAP_LINE = { en: "the pancake needs to rest for one minute", es: "el panqueque necesita reposar un minuto", fr: "la crêpe doit reposer une minute", de: "der Pfannkuchen muss eine Minute ruhen", it: "il pancake deve riposare un minuto", pt: "a panqueca precisa descansar um minuto", ja: "パンケーキは1分休ませます", ko: "팬케이크는 1분 동안 두세요", "zh-Hans": "煎饼需要静置一分钟", ru: "блину нужно отдохнуть минуту", ar: "تحتاج الفطيرة إلى الراحة لمدة دقيقة", hi: "पैनकेक को एक मिनट आराम चाहिए" };
 const speedList = () => String(V("morphe_custom_playback_speeds") || "0.25 0.5 0.75 1.0 1.25 1.5 1.75 2.0").split(/[\s,]+/).filter(Boolean).map(Number).filter(n => n > 0);
+// The refresh rate of the screen the preview runs on, measured from the browser's frames (a browser can't list a
+// display's modes as Morphe does on the phone, BaseAppRefreshRatePatch.getAvailableRefreshRates): never a fixed list
+// (Max, Dec 2: the choices come from the device and Morphe's code; the round 9 guess of 60/90/120/144 is gone).
+let displayHz = 0;
+if (typeof requestAnimationFrame === "function") {
+  const ts = []; const tick = t => { ts.push(t); if (ts.length < 40) requestAnimationFrame(tick); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b), mid = d[d.length >> 1]; if (mid > 2) displayHz = Math.round(1000 / mid); } };
+  requestAnimationFrame(tick);
+}
 const RUNTIME_ENTRIES = {
   morphe_preferred_caption_language: () => [{ label: "Off", value: "off" }, { label: "App language", value: "default" }, ...LANGS.map(([v, l]) => ({ label: l, value: v }))],
   morphe_secondary_caption_language: () => [{ label: "Off", value: "off" }, ...LANGS.map(([v, l]) => ({ label: l, value: v }))],
   morphe_playback_speed_default: () => [{ label: "Auto", value: "-2.0" }, ...speedList().map(n => ({ label: n + "x", value: String(n) }))],
   morphe_shorts_playback_speed_default: () => [{ label: "Auto", value: "-2.0" }, ...speedList().map(n => ({ label: n + "x", value: String(n) }))],
+  // Morphe's AppRefreshRateListPreference: Default, then the display's own refresh rates; in the app the phone's list
+  // replaces these (app-pre.js), in a browser the one rate it shows at
+  morphe_app_refresh_rate: () => [{ label: "Default", value: "DEFAULT" }, ...(displayHz ? [{ label: displayHz + " FPS", value: String(displayHz) }] : [])],
   morphe_playback_audio_pitch_default: () => [{ label: "Auto", value: "-2.0" }, ...[0.5, 0.75, 0.9, 1.1, 1.25, 1.5].map(n => ({ label: n + "x", value: String(n) }))],
 };
 // "Off or a choice" lists show as a switch; the choice appears under it once switched on.
@@ -127,10 +138,10 @@ expose({ YT_VERSIONS: () => YT_VERSIONS, YT_EXPERIMENTAL: () => YT_EXPERIMENTAL,
   needsTablet: () => needsTablet, DEVICE_ONLY: () => DEVICE_ONLY, tabletLayout: () => tabletLayout,
   offDevice: () => offDevice, isDefault: () => isDefault, compiled: () => compiled, evalRule: () => evalRule,
   inYtVersion: () => inYtVersion, inVersion: () => inVersion, deviceWhy: () => deviceWhy, availOk: () => availOk,
-  VE: () => VE, LANGS: () => LANGS, CAP_LINE: () => CAP_LINE, speedList: () => speedList,
+  VE: () => VE, LANGS: () => LANGS, CAP_LINE: () => CAP_LINE, speedList: () => speedList, displayHz: () => displayHz,
   RUNTIME_ENTRIES: () => RUNTIME_ENTRIES, OFF_LIST: () => OFF_LIST, offListPick: () => offListPick,
   entriesFor: () => entriesFor, DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS, deviceEntry: () => deviceEntry,
   versionDefault: () => versionDefault, applyVersion: () => applyVersion, coerceVal: () => coerceVal },
   { ytVersion: v => (ytVersion = v), setYtVersion: v => (setYtVersion = v), evalRule: v => (evalRule = v),
-  entriesFor: v => (entriesFor = v), deviceEntry: v => (deviceEntry = v), versionDefault: v => (versionDefault = v),
-  applyVersion: v => (applyVersion = v), coerceVal: v => (coerceVal = v) });
+  displayHz: v => (displayHz = v), entriesFor: v => (entriesFor = v), deviceEntry: v => (deviceEntry = v),
+  versionDefault: v => (versionDefault = v), applyVersion: v => (applyVersion = v), coerceVal: v => (coerceVal = v) });

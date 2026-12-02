@@ -6,9 +6,9 @@ import { $ } from "../dom.js";
 import { esc, SECTIONS, grouped, hintOk, hintFailed, PREF, selected, section, defaults, V, design, cleanOf, shownTitle,
   NEG_WORD, clock } from "../core.js";
 import { SCENES } from "../scenes/shared.js";
-import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, cropCut, setScKey, cropOf, setScDrawing, fitDev, scSide, setScStretch,
-  setScSide, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS, toldInside, scCollect,
-  setScCollect, startCollected } from "./kit.js";
+import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, cropCut, autoCrop, setScKey, cropOf, setScDrawing, fitDev, scSide,
+  setScStretch, setScSide, setScAgain, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS,
+  toldInside, scCollect, setScCollect, startCollected } from "./kit.js";
 import { entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
 import { stageStale, renderStage, sameVal } from "../list.js";
@@ -47,7 +47,7 @@ const FOOT_OFF = new Set([
 ]);
 let askOnly = false; // drawing only the default side while the other waits for a choice
 const SCN_NO_FLASH = new Set(["morphe_disable_drc_audio_stream", "morphe_post_buttons_layout", "morphe_enhanced_ambient_mode_smoothing", "morphe_enhanced_ambient_mode_dim_duration"]); // its differences are the whole text card: no blue flash (Max, Nov 23)
-const SCN_SELF_DUO = new Set(["morphe_disable_player_popup_panels", "morphe_playback_buffer_size", "morphe_skip_silence_minimum_pause", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings", "morphe_hide_keyword_content_phrases", "morphe_hide_keyword_content_about_whole_words"]); // one phone that tells all values itself (a text: what it holds now)
+const SCN_SELF_DUO = new Set(["morphe_disable_player_popup_panels", "morphe_playback_buffer_size", "morphe_skip_silence_minimum_pause", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings", "morphe_hide_channel_tab_filter_strings", "morphe_hide_keyword_content_phrases", "morphe_hide_keyword_content_about_whole_words", "morphe_series_tracker_completion"]); // one phone that tells all values itself (a text: what it holds now)
 // a picture drawn for both sides at once that still plays its story more than once a round (Max, Dec 1: Match whole
 // words played once and then stood still; it loops 3 times)
 const SCN_RUNS = { morphe_hide_keyword_content_about_whole_words: 3 };
@@ -76,7 +76,9 @@ function duoValues(k, prev) {
   const d = defaults[k], cur = V(k);
   // a clearer contrast than the next step up for a few settings (2x vs 4x speed)
   if (DUO_OTHER[k] !== undefined && sameVal(cur, d) && (prev === undefined || sameVal(prev, d))) return [[d, lab(d)], [DUO_OTHER[k], lab(DUO_OTHER[k])]];
-  const other = ents.length ? ents.find(e => !sameVal(e.value, d))?.value : typeof d === "number" ? Math.round(d * 150) / 100 : undefined;
+  // (a whole-number setting gets a whole number: Auto-hide delay, 5 s, was compared with 7.5 s, Dec 2)
+  const whole = /^(integer|long)$/.test(p.type), up = n => whole ? Math.max(Math.round(n * 1.5), n + 1) : Math.round(n * 150) / 100;
+  const other = ents.length ? ents.find(e => !sameVal(e.value, d))?.value : typeof d === "number" ? up(d) : undefined;
   const r = !sameVal(cur, d) ? cur : prev !== undefined && !sameVal(prev, d) ? prev : (other ?? cur);
   return [[d, lab(d)], [r, lab(r)]];
 }
@@ -128,12 +130,15 @@ function playScenario(k, prevValue) {
   // is picked. Picking a choice in the list itself compares straight away.
   const d = defaults[k], choices = entriesFor(k).filter(e => !sameVal(e.value, d));
   const ask = !self && PREF[k].type !== "boolean" && choices.length > 1 && sameVal(V(k), d) && (prevValue === undefined || sameVal(prevValue, d));
+  let drawn = 0; // draws since this call: only the first one, opened by selecting the card, is not scAgain
   const draw = () => {
+    setScAgain(drawn++ > 0 || prevValue !== undefined || scLive);
     clock.start("steps"); setScKey(k); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(fn) || FOOT_OFF.has(k)); setScTurns(turnsPhone(fn) || SCN_TURNS.has(k)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
     setScDrawing(true);
     let failed = null;
     try { drawSides(); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
     if (failed) { hintFailed(k, failed); stopScenario(); return; } // the story broke on this build's data: the comparison closes, the editor goes on
+    if (!scTurns) autoCrop(box);
     fitDev();
     if (!self && !SCN_NO_FLASH.has(k) && !scLive) diffFlash(box); // a slider step redraws without a flash (Max, Dec 1: it read as starting over)
   };

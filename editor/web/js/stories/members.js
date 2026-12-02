@@ -25,9 +25,19 @@ function buildMembers() {
     // the settings' own top row (Morphe's "About": version and links, above every screen) is no setting of
     // any tab; the catalogue had filed it under Shorts, where it did nothing (Max, Nov 25)
     if (p.locationConfidence === "root") continue;
-    const s = SECTIONS.find(s => s.id === MISC_HOME[p.key]) || SECTIONS.find(s => s.scopes && inScope(p, s.scopes));
+    // a Morphe sub-screen no screen here names yet (Morphe 2.5.0-dev.8 added Hold gesture, Casting, Ghost mode, Duration
+    // filter...) goes where its Morphe screen's own settings are (Player: Behaviour, Feed: Home, General: App look), as
+    // in Morphe, not to Miscellaneous (Max, Dec 2: check the new settings sit where Morphe puts them)
+    // a setting that sits beside its parent on the parent's Morphe screen goes where that parent went (Glass navigation
+    // bar edge, new in Morphe 2.5.0-dev.8, follows Enable glass navigation bar to the Navigation bar tab; it had
+    // landed in App look, where the parent is not: Max, Dec 2, it looked missing)
+    const par = (p.parents || []).find(x => !x.covered && x.mode !== "not" && A[x.key] && assigned.has(x.key) && PREF[x.key].screen === p.screen && PREF[x.key].subScreen === p.subScreen);
+    const s = (par && SECTIONS.find(s => s.id === A[par.key].section)) || SECTIONS.find(s => s.id === MISC_HOME[p.key]) || SECTIONS.find(s => s.scopes && inScope(p, s.scopes))
+      || (p.subScreen ? SECTIONS.find(s => s.scopes && inScope({ screen: p.screen, subScreen: null }, s.scopes)) : null);
     (s ? MEMBERS[s.id].misc : MEMBERS.misc.misc).push(p.key);
   }
+  // a screen that lists settings of other screens again (a SECTIONS entry with keys(): they keep their own screen)
+  for (const s of SECTIONS) if (s.keys) MEMBERS[s.id].misc = s.keys().filter(k => PREF[k] && inVersion(k));
   buildKids();
 }
 // Sub-options: a setting that depends on another setting of the same screen sits under it,
@@ -60,6 +70,7 @@ let DIRECT_PARENT = {};
 let PARENT_OF = {}, KIDS = {};
 function buildKids() {
   PARENT_OF = {}; KIDS = {};
+  const peersOf = {};
   for (const s of SECTIONS) {
     const keys = [...MEMBERS[s.id].live, ...MEMBERS[s.id].misc], set = new Set(keys);
     const avOf = k => { const av = String(PREF[k].availability || ""); return [av, [...new Set([...(PREF[k].availabilityParents || []), ...[...av.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1])])].filter(x => x !== k && set.has(x))]; };
@@ -87,9 +98,16 @@ function buildKids() {
       // Morphe's "any of these" parents work the same way: Keywords to hide is used when any of the four keyword
       // switches is on, so it hangs under none of them (it was nested under Comments by keywords alone and stayed
       // locked with Home videos by keywords on, Max, Dec 1)
-      const anyPs = (PREF[k].parents || []).filter(x => x.mode === "any").map(x => x.key).filter(ok);
+      // Unless Morphe names it as one of them's sub-setting: a key that extends one parent's key belongs under that
+      // parent, whichever of the others can unlock it too (Max, Dec 2, round 14: Use on any external display,
+      // morphe_change_form_factor_car_display_any, is Automotive layout on car displays' sub-setting; the same for
+      // Avoid display cutout under Hide status bar, and any new setting Morphe names so)
+      const anyAll = (PREF[k].parents || []).filter(x => x.mode === "any").map(x => x.key).filter(ok);
+      const named = anyAll.filter(x => k.startsWith(x + "_"));
+      const anyPs = named.length ? [] : anyAll;
       const peers = anyPs.length > 1;
-      const ps = (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x));
+      if (peers) peersOf[k] = anyPs;
+      const ps = named.length ? named : (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x));
       // and of a chain, the deepest: the one that needs the most of the others (Display area in portrait needs
       // Niconico comments, Show in portrait and Separate settings for portrait: it belongs under the last, which
       // needs both others; picking the first match put it under Show in portrait, above its real parent, Max, Nov 24)
@@ -101,6 +119,17 @@ function buildKids() {
       const near = ps.length ? deepest(ps) : null;
       const par = MANUAL_PARENT[k] && set.has(MANUAL_PARENT[k].key) ? MANUAL_PARENT[k].key : near || (shared || peers ? null : deepest(avKeys));
       if (par && !NO_NEST.has(k)) PARENT_OF[k] = par;
+    }
+  }
+  // A setting unlocked by any of several peers comes after the last of them, as a sub-option comes after its parent
+  // (Max, Dec 2: Use on any external display, used with Automotive layout or Auto-hide navigation bar on car
+  // displays, sat between the two, above the second; every such setting, new ones included, follows its peers)
+  for (const s of SECTIONS) for (const part of ["live", "misc"]) {
+    const arr = MEMBERS[s.id][part];
+    for (const k of [...arr]) {
+      const ps = peersOf[k]; if (!ps) continue;
+      const last = Math.max(...ps.map(x => arr.indexOf(x))), i = arr.indexOf(k);
+      if (last > i) { arr.splice(i, 1); arr.splice(last, 0, k); }
     }
   }
   DIRECT_PARENT = { ...PARENT_OF };
@@ -128,7 +157,7 @@ function kidVisible(k, depth = 0, from = null) {
   return !d || !PARENT_OF[d] || depth > 6 || kidVisible(d, depth + 1, k);
 }
 const sectionKeys = () => MEMBERS[section] ? [...MEMBERS[section].live, ...MEMBERS[section].misc] : [];
-const sectionOf0 = k => SECTIONS.find(s => MEMBERS[s.id].live.includes(k) || MEMBERS[s.id].misc.includes(k))?.id || "misc";
+const sectionOf0 = k => SECTIONS.find(s => !s.keys && (MEMBERS[s.id].live.includes(k) || MEMBERS[s.id].misc.includes(k)))?.id || "misc";
 // A Morphe sub-screen (Captions, Miniplayer...) is not a row: it leads to the editor screen that
 // holds most of its settings.
 const screenSecCache = {};

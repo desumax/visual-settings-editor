@@ -15,6 +15,9 @@ const SCN_HOLD = {}; // per-scenario body length when a story needs longer than 
 // selecting them doesn't flash that part (Max, Nov 25: Feed thumbnail like count flashed the dislike count)
 const AWAY = new Set();
 const SCN = {};
+// list values Morphe added that a story already draws (Max, Dec 2: Auto captions visibility's Default was drawn, yet
+// still said "Preview unsupported yet"): key -> Set of values; such a value keeps its New tag but gets no toast
+const SCN_KNOWS = {};
 const scen = (section, keys, fn) => keys.split(/\s+/).forEach(k => { A["morphe_" + k] = { section, kind: "scenario" }; SCN["morphe_" + k] = fn; });
 // Device illustration. Content that depends on orientation goes in .dv-video (the player area)
 // and .dv-below (the page under the player); CSS lays both out for .port and .land, so a
@@ -62,13 +65,35 @@ const CROP7 = {};
   + "remember_video_quality_last_selected remember_shorts_quality_last_selected vot_enabled dearrow_connection_toast "
   + "restore_original_titles playlist_wide_drag_handles post_image_download open_channel_of_live_avatar "
   + "fullscreen_video_scale_button_fullscreen_only disable_rolling_number_animations "
-  + "comment_search copy_select_text copy_video_title remove_viewer_discretion_dialog channel_search").split(" ").forEach(k => CROP7["morphe_" + k] = "top");
+  + "comment_search copy_select_text remove_viewer_discretion_dialog channel_search custom_branding_icon custom_branding_name").split(" ").forEach(k => CROP7["morphe_" + k] = "top");
 ("queue_type hide_ask_gemini_button hide_sync_button download_force_4k auto_translate_additional_languages "
   + "advanced_video_quality_menu hide_premium_video_quality live_chat_translate "
   + "live_chat_translate_bold live_chat_translate_use_color live_chat_translate_copy_button hide_live_chat_donators_bar "
   + "hide_live_chat_scroll_to_bottom_button hide_live_chat_tooltips hide_shorts_video_description "
   + "hide_shorts_search_suggestions narrow_navigation_buttons navigation_bar_animations miniplayer_disable_horizontal_drag "
   + "miniplayer_disable_horizontal_drag_playback").split(" ").forEach(k => CROP7["morphe_" + k] = "bot");
+// A portrait phone that shows only its player (under it, nothing but the plain grey rows of playerArea) has nothing
+// to show below the video: it is cut under the player and fades out there, as the hand-picked crops above are (Max,
+// Dec 2: Comment font size and Display area in portrait; asked that this be decided from what the story draws, so a
+// new story of this kind is cut too). Not in a story that turns its phone (the cut is a portrait one).
+const PLAYER_ONLY_KEEP = 8; // px of the page kept under the player, before the fade
+// The cut is put on a phone that is already in the page, so preview.css's .crop7 transition (--cut7, --fade7)
+// would grow it from nothing on every redraw: a wheel turn or slider step redraws the pair, and the phones
+// showed whole and slid back to the cut each time (PC emulator, Dec 2, round 14 C). It is put on with the
+// transition off, so it is there from the phone's first frame, as on a phone drawn with its crop.
+function autoCrop(root) {
+  const cut7 = [];
+  root.querySelectorAll(".dev.port:not(.crop7)").forEach(dev => {
+    const below = dev.querySelector(":scope > .dv-below"), video = dev.querySelector(":scope > .dv-video");
+    if (!below || !video || below.textContent.trim() || [...below.children].some(c => c.tagName !== "I" || c.children.length)) return;
+    if ([...dev.children].some(c => !c.matches(".waves, .dv-video, .dv-below, .finger"))) return;
+    const h = parseFloat(dev.style.height) || DEV_SIZE.port[1], cut = Math.max(0, Math.round(h * (1 - .34) - PLAYER_ONLY_KEEP - CROP_FADE));
+    dev.style.transition = "none"; dev.classList.add("crop7", "ctop7"); dev.style.setProperty("--cut7", cut + "px"); dev.dataset.cut = cut; cut7.push(dev);
+  });
+  if (!cut7.length) return;
+  getComputedStyle(cut7[0]).getPropertyValue("--cut7"); // one style pass for all of them, with the transition off
+  cut7.forEach(dev => { dev.style.transition = ""; });
+}
 let scKey = null; // the setting whose comparison is being drawn (playScenario), for its phones' crop
 function setScKey(v) { return (scKey = v); } // set from another file
 const cropOf = dev => !dev || !dev.classList.contains("crop7") ? "" : dev.classList.contains("cbot7") ? "bot" : "top";
@@ -350,6 +375,11 @@ const devScale = dev => (dev.getBoundingClientRect().width / (dev.offsetWidth ||
 let scSide = null, scStretch = 1;
 function setScStretch(v) { return (scStretch = v); } // set from another file
 function setScSide(v) { return (scSide = v); } // set from another file
+// scAgain: this draw is not the first since the card was selected (a toggle redrew the comparison, or a
+// round of its loop started again). A story whose motion only shows the change once reads it and draws its
+// end state at once (Docked miniplayer, Max, Dec 2: "why does the animation restart/reset every toggle")
+let scAgain = false;
+function setScAgain(v) { return (scAgain = v); } // set from another file
 // A scenario that tells its story with a message inside the phones (toast7, check7, a .toastin pill)
 // gets no caption under them: the caption only repeated that message and took room from the phones.
 // Read from the scenario's own code, so every scenario follows it, including new ones.
@@ -474,42 +504,44 @@ function haptic(eventLabel, script) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { SC_HOLD, SC_FADE, SCN_HOLD, AWAY, SCN, scen, DEV_SIZE, duo7, cropCut, scKey, setScKey, cropOf, devBand, device,
-  playerArea, setOrient, rotate, setScDrawing, fitScale, inPair, MOVE_MS, setPairMs, moveEase, pairSnap, fitDev,
-  devScale, scStretch, scSide, setScStretch, setScSide, scTold, setScTold, scTurns, setScTurns, setScPlaying,
-  turnsPhone, SCN_TURNS, toldInside, situation, buzz, later, scCollect, setScCollect, at, KEEP, startCollected,
-  fingerShow, fingerTo, tapF, miniSeek, miniTime, miniVideo, haptic };
+export { SC_HOLD, SC_FADE, SCN_HOLD, AWAY, SCN, SCN_KNOWS, scen, DEV_SIZE, duo7, cropCut, autoCrop, scKey, setScKey,
+  cropOf, devBand, device, playerArea, setOrient, rotate, setScDrawing, fitScale, inPair, MOVE_MS, setPairMs, moveEase,
+  pairSnap, fitDev, devScale, scStretch, scSide, setScStretch, setScSide, scAgain, setScAgain, scTold, setScTold,
+  scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS, toldInside, situation, buzz, later, scCollect, setScCollect,
+  at, KEEP, startCollected, fingerShow, fingerTo, tapF, miniSeek, miniTime, miniVideo, haptic };
 expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOLD, AWAY: () => AWAY, SCN: () => SCN,
-  scen: () => scen, DEV_SIZE: () => DEV_SIZE, duo7: () => duo7, CROP_CUT: () => CROP_CUT, CROP_FADE: () => CROP_FADE,
-  CROP_CUT_OF: () => CROP_CUT_OF, cropCut: () => cropCut, CROP7: () => CROP7, scKey: () => scKey,
-  setScKey: () => setScKey, cropOf: () => cropOf, devBand: () => devBand, FINGER_K: () => FINGER_K,
-  FINGER_SCALE: () => FINGER_SCALE, fingerSize: () => fingerSize, device: () => device, playerArea: () => playerArea,
-  setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing,
-  setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO,
-  measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS, pairMs: () => pairMs,
-  setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces, glideCap: () => glideCap,
-  pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets,
-  pairGlide: () => pairGlide, fitDev: () => fitDev, canvasResized: () => canvasResized, devScale: () => devScale,
-  scSide: () => scSide, scStretch: () => scStretch, setScStretch: () => setScStretch, setScSide: () => setScSide,
-  scTold: () => scTold, setScTold: () => setScTold, scTurns: () => scTurns, setScTurns: () => setScTurns,
-  scPlaying: () => scPlaying, pairMemo: () => pairMemo, setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone,
-  SCN_TURNS: () => SCN_TURNS, toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot,
-  BUZZ_MS: () => BUZZ_MS, buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS,
-  scCollect: () => scCollect, setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP,
+  SCN_KNOWS: () => SCN_KNOWS, scen: () => scen, DEV_SIZE: () => DEV_SIZE, duo7: () => duo7, CROP_CUT: () => CROP_CUT,
+  CROP_FADE: () => CROP_FADE, CROP_CUT_OF: () => CROP_CUT_OF, cropCut: () => cropCut, CROP7: () => CROP7,
+  PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP, autoCrop: () => autoCrop, scKey: () => scKey, setScKey: () => setScKey,
+  cropOf: () => cropOf, devBand: () => devBand, FINGER_K: () => FINGER_K, FINGER_SCALE: () => FINGER_SCALE,
+  fingerSize: () => fingerSize, device: () => device, playerArea: () => playerArea, setOrient: () => setOrient,
+  rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing, setScDrawing: () => setScDrawing,
+  fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO, measurePair: () => measurePair,
+  inPair: () => inPair, MOVE_MS: () => MOVE_MS, pairMs: () => pairMs, setPairMs: () => setPairMs,
+  moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces, glideCap: () => glideCap, pairParts: () => pairParts,
+  pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets, pairGlide: () => pairGlide,
+  fitDev: () => fitDev, canvasResized: () => canvasResized, devScale: () => devScale, scSide: () => scSide,
+  scStretch: () => scStretch, setScStretch: () => setScStretch, setScSide: () => setScSide, scAgain: () => scAgain,
+  setScAgain: () => setScAgain, scTold: () => scTold, setScTold: () => setScTold, scTurns: () => scTurns,
+  setScTurns: () => setScTurns, scPlaying: () => scPlaying, pairMemo: () => pairMemo, setScPlaying: () => setScPlaying,
+  turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS, toldInside: () => toldInside, situation: () => situation,
+  setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS, buzz: () => buzz, later: () => later, atNow: () => atNow,
+  LEAD_MS: () => LEAD_MS, scCollect: () => scCollect, setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP,
   startCollected: () => startCollected, FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow,
   fingerTo: () => fingerTo, tapF: () => tapF, miniSeek: () => miniSeek, miniTime: () => miniTime,
   miniVideo: () => miniVideo, haptic: () => haptic },
-  { scKey: v => (scKey = v), setScKey: v => (setScKey = v), devBand: v => (devBand = v), device: v => (device = v),
-  setOrient: v => (setOrient = v), rotate: v => (rotate = v), fitQueue: v => (fitQueue = v),
+  { autoCrop: v => (autoCrop = v), scKey: v => (scKey = v), setScKey: v => (setScKey = v), devBand: v => (devBand = v),
+  device: v => (device = v), setOrient: v => (setOrient = v), rotate: v => (rotate = v), fitQueue: v => (fitQueue = v),
   scDrawing: v => (scDrawing = v), setScDrawing: v => (setScDrawing = v), fitDevSoon: v => (fitDevSoon = v),
   fitScale: v => (fitScale = v), measurePair: v => (measurePair = v), inPair: v => (inPair = v),
   pairMs: v => (pairMs = v), setPairMs: v => (setPairMs = v), finalCapPlaces: v => (finalCapPlaces = v),
   glideCap: v => (glideCap = v), pairSnap: v => (pairSnap = v), pairTargets: v => (pairTargets = v),
   pairGlide: v => (pairGlide = v), fitDev: v => (fitDev = v), canvasResized: v => (canvasResized = v),
   scSide: v => (scSide = v), scStretch: v => (scStretch = v), setScStretch: v => (setScStretch = v),
-  setScSide: v => (setScSide = v), scTold: v => (scTold = v), setScTold: v => (setScTold = v),
-  scTurns: v => (scTurns = v), setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v),
-  pairMemo: v => (pairMemo = v), setScPlaying: v => (setScPlaying = v), situation: v => (situation = v),
-  setFoot: v => (setFoot = v), buzz: v => (buzz = v), scCollect: v => (scCollect = v),
-  setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v),
-  fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });
+  setScSide: v => (setScSide = v), scAgain: v => (scAgain = v), setScAgain: v => (setScAgain = v),
+  scTold: v => (scTold = v), setScTold: v => (setScTold = v), scTurns: v => (scTurns = v),
+  setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v), pairMemo: v => (pairMemo = v),
+  setScPlaying: v => (setScPlaying = v), situation: v => (situation = v), setFoot: v => (setFoot = v),
+  buzz: v => (buzz = v), scCollect: v => (scCollect = v), setScCollect: v => (setScCollect = v),
+  startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v), fingerTo: v => (fingerTo = v),
+  tapF: v => (tapF = v), haptic: v => (haptic = v) });

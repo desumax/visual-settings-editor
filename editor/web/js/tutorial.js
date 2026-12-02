@@ -1,6 +1,6 @@
 "use strict";
 // The first-run tutorial.
-import "./layout.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./liquid.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $, paint } from "./dom.js";
 import { I, esc, ART, AV, SECTIONS, GROUPS, grouped, PREF, CAT, LS, store, design, setDesign, clock } from "./core.js";

@@ -133,7 +133,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .ctl.lch2.one { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .lchc { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 34px; }
 .lchn { flex: 1; min-width: 0; font-size: calc(14px * var(--tx, 1)); color: var(--m-on); }
-.lch2 .lt7 { height: 30px; font-size: calc(11px * var(--tx, 1)); } .lch2 .lt7 > span { min-width: 30px; padding: 0 calc(5px - (var(--tx, 1) - 1) * 12px); }
+/* a list's name toggles keep the size of every other toggle (Max, Dec 2) */
 .ctl.lst, .fallback .ctl.lst { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; align-items: center; }
 /* every chip is as wide as the widest one (fitPills sets the columns); text centred, remove button at the end */
 .lchip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; min-width: 0; height: 30px; padding: 0 2px 0 8px; border-radius: 15px; background: var(--m-c-highest); color: var(--m-on); font-size: calc(13px * var(--tx, 1)); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; overflow: hidden; }
@@ -212,6 +212,9 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlg .dbody .ndin { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: inherit; font-size: calc(15px * var(--tx, 1)); }
 .dlg .dbody textarea.ndin { min-height: 120px; resize: vertical; }
 .dlg .acts { display: grid; gap: 8px; }
+/* the buttons never touch what is above them (Max, Dec 2: a setting's pill in a popup sat right on Done); a text's own
+   margin below (12 to 16 px) collapses with this one, so dialogs that had their room keep it */
+.dlgscrim:not(.low) > .dlg > .acts { margin-top: 12px; }
 .dbtn { height: 52px; border-radius: 999px; border: 0; font-size: calc(14px * var(--tx, 1)); font-weight: 600; cursor: pointer; }
 .dbtn:disabled { opacity: .38; cursor: default; } /* a Reset or Default with nothing to reset (list.js resetGuard) */
 .dbtn.primary { background: var(--m-primary); color: var(--m-on-primary); }
@@ -418,7 +421,9 @@ html:not(.touchwait) .actpill:active { filter: brightness(1.25); }
 .theme-glass .vpill { background: var(--gx-dlg, var(--g-dlg)); -webkit-backdrop-filter: var(--gx-dlg-fx, blur(24px)); backdrop-filter: var(--gx-dlg-fx, blur(24px)); box-shadow: var(--g-dlg-edge), 0 8px 28px rgba(0,0,0,.4); }
 .theme-glass .vpill .vpin { border-color: var(--g-fill); }
 .theme-glass .vpill .vpok { background: var(--g-fill); }
-body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
+/* (a class on body, not body:has(#app.vediting): that rule made every change anywhere in the page work out the styles of
+   the whole page again, about 40 % of what each tap on a toggle cost: tapping one quickly froze the page, Max, Dec 2) */
+body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* a dialog never runs past the screen (Max, Nov 25: popups were cut off at the top and bottom in landscape):
    it is at most as tall as the space inside the scrim, and its contents scroll */
 .dlgscrim > .dlg { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -427,12 +432,16 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* The colour picker (colorPop, list.js). .low: it sits under the preview, which stays in view and undimmed; beside the
    preview (wide layouts) it sits over the list's column. */
 .dlgscrim.low { place-items: end center; padding-top: calc(var(--dlg-top, 0px) + 8px); padding-left: calc(var(--dlg-left, 0px) + 12px); padding-right: 12px; padding-bottom: calc(12px + var(--dlg-kb, 0px)); }
-.dlgscrim.low::before { top: var(--dlg-top, 0px); left: var(--dlg-left, 0px); }
+/* (the dim keeps to below the preview even when a tall dialog rises over it, lowFit --dlg-dim: the preview stays bright
+   so a colour can still be followed live) */
+.dlgscrim.low::before { top: var(--dlg-dim, var(--dlg-top, 0px)); left: var(--dlg-left, 0px); }
 .dlgscrim.low > .dlg { padding: 16px 18px; display: flex; flex-direction: column; }
 .dlgscrim.low > .dlg > h2 { flex: none; margin-bottom: 4px; }
 .dlgscrim.low > .dlg > .acts { flex: none; }
-/* short room under the preview: the colour square gives up height first, down to 64px */
-.dlgscrim.low .cpk { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(64px, 150px); grid-auto-rows: auto; }
+/* short room under the preview: the colour square gives up height first, down to 96px; past that nothing is squashed
+   (the bars, the hex box and the buttons laid over each other on a narrow phone, Max, Dec 2): the dialog rises over
+   the preview's lower part instead (lowFit), as a popup only shows for a moment */
+.dlgscrim.low .cpk { flex: 0 1 auto; min-height: min-content; grid-template-rows: minmax(96px, 150px); grid-auto-rows: auto; }
 .dlgscrim.low .cpsv { height: auto; }
 .dlg .cpk { --chk: conic-gradient(#bbb 25%, #eee 0 50%, #bbb 0 75%, #eee 0) 0 0 / 12px 12px; display: grid; gap: 12px; margin: 4px 0 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .dlg .cpsv { position: relative; height: clamp(96px, 22vh, 150px); border-radius: var(--r-m, 12px); background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue)); cursor: crosshair; }
@@ -499,3 +508,7 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* "New": a setting or list value Morphe added since the previews were reviewed (isNewKey, core.js; Max, Dec 2),
    green in every design and theme (:not(#_) outranks the designs' own .tag colours) */
 .tag.new:not(#_) { background: color-mix(in srgb, var(--m-success) 18%, transparent); color: var(--m-success); padding: 1px 6px; }
+/* In a centred pill the value's name stays in the pill's middle and its New tag sits centred under it (Max, Dec 2:
+   Auto captions visibility, "Default" was not centred in its pill: name and tag were centred together, and a
+   pill has no room for a tag on both sides of the name) */
+.ctl.optgrid > .opt > .ol > .tag.new { display: flex; width: max-content; margin: 2px auto 0; vertical-align: 0; }

@@ -28,12 +28,16 @@
   --g-k: .7;
   --g-chrome: rgba(18,18,26,.38);
   --g-chrome-edge: inset 0 0 0 1px rgba(255,255,255,calc(.22 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.55 * var(--g-k))), inset 0 -1px 0 rgba(255,255,255,calc(.12 * var(--g-k))), 0 8px 24px rgba(0,0,0,.35);
-  --g-card: rgba(255,255,255,.035);
-  --g-card-edge: inset 0 0 0 1px rgba(255,255,255,calc(.16 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.35 * var(--g-k)));
-  --g-ctl: rgba(255,255,255,.06);
-  --g-ctl-edge: inset 0 0 0 1px rgba(255,255,255,calc(.2 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.4 * var(--g-k)));
+  /* cards carry a dark tint (Max, Dec 2: in long lists such as Miscellaneous the cards, words and toggles were hard
+     to see over the glows): the glows show less through a card than in the hairline gaps between cards, so each card
+     stands apart and its words sit on a calmer ground; the chosen thumbs are deeper for the same reason */
+  --g-card: rgba(6,8,14,.34);
+  --g-card-edge: inset 0 0 0 1px rgba(255,255,255,calc(.24 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.42 * var(--g-k)));
+  --g-ctl: rgba(255,255,255,.09);
+  --g-lift: 0 1px 2px rgba(0,0,0,.28), 0 3px 8px rgba(0,0,0,.22); /* the permanent shading under every control, toggle, pill and button (Max, Dec 2) */
+  --g-ctl-edge: inset 0 0 0 1px rgba(255,255,255,calc(.2 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.4 * var(--g-k))), var(--g-lift);
   --g-thumb-edge: inset 0 0 0 1px rgba(255,255,255,calc(.3 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.6 * var(--g-k))), 0 4px 12px rgba(0,0,0,.3);
-  --g-on: rgba(43,92,52,.72); --g-off: rgba(92,43,43,.72); --g-blue: rgba(30,90,168,.78); --g-white: rgba(255,255,255,.82); --g-def: rgba(70,72,84,.62);
+  --g-on: rgba(44,116,62,.88); --g-off: rgba(128,46,46,.88); --g-blue: rgba(30,90,168,.86); --g-white: rgba(255,255,255,.82); --g-def: rgba(78,80,94,.8);
   --g-fill: rgba(62,166,255,.8);
   /* the slider knob: light bent by a clear pill (Max: "refract more light"): a hot spot under the top edge,
      the bright lens band at both ends, light gathered along the bottom edge, a blue glow from the fill,
@@ -59,7 +63,7 @@
   /* Flat: nothing bends, so what floats over the list is near opaque */
   --gx-dlg: rgba(24,22,36,.95); --gx-menu: rgba(24,22,36,.95); --gx-snack: rgba(24,22,36,.92); --gx-float-fx: none; --gx-dlg-fx: none; --gx-knob-fx: none;
   --m-bg: #0a0c14; --m-surface: #0a0c14; --m-c-lowest: rgba(0,0,0,.25); --m-c: rgba(255,255,255,.035); --m-c-high: rgba(255,255,255,.09); --m-c-highest: rgba(255,255,255,.14);
-  --m-on: #f4f6fc; --m-on-var: rgba(236,240,252,.74); --m-outline: rgba(255,255,255,.32); --m-outline-var: rgba(255,255,255,.16);
+  --m-on: #f4f6fc; --m-on-var: rgba(236,240,252,.82); --m-outline: rgba(255,255,255,.32); --m-outline-var: rgba(255,255,255,.16);
   --m-primary: #9fcaff; --m-on-primary: #05213f; --m-primary-c: rgba(120,170,255,.22); --m-on-primary-c: #dcebff; --m-secondary-c: rgba(255,255,255,.12);
   --lk-grey: rgba(28,28,38,.9); --lk-veil: rgba(28,28,38,.84); --r-l: 22px; --r-li: 24px;
   background-color: var(--g-bg); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 0; background-repeat: no-repeat;
@@ -152,7 +156,7 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .sw[aria-checked="true"]::after { left: 19px; top: 4px; width: 26px; height: 20px;
   background: var(--g-knob-paint-top), radial-gradient(ellipse 42% 38% at 50% 56%, rgba(120,240,150,.95), rgba(60,200,100,.55) 72%, rgba(60,200,100,0) 100%), rgba(255,255,255,.34); }
 .theme-glass .row:is(.sel, .selout) .kind { background-color: rgba(150,195,255,calc(.3 * var(--sel))); }
-.theme-glass .ctl.optgrid.gliding > .opt[aria-pressed="true"] { background-color: var(--g-ctl); box-shadow: var(--g-ctl-edge); }
+.theme-glass .ctl.optgrid.gliding > .opt[aria-pressed="true"] { background-color: var(--g-ctl); } /* (its shading fades in with the glide, list.js glideShade) */
 
 /* role: dlg */
 .theme-glass .dlg { background: var(--gx-dlg); border-radius: 30px; box-shadow: var(--g-dlg-edge); -webkit-backdrop-filter: var(--gx-dlg-fx); backdrop-filter: var(--gx-dlg-fx); }
@@ -181,6 +185,10 @@ html:not(.touchwait) .theme-glass .ctl input[type=range]:active::-moz-range-thum
    them, and each door carries its own rim as it opens */
 .theme-glass { --lk-glass: rgba(46,50,74,.4); --lk-glass-light: radial-gradient(90% 70% at 50% 0%, rgba(255,255,255,calc(.24 * var(--g-k))), rgba(255,255,255,0) 70%), linear-gradient(rgba(255,255,255,calc(.1 * var(--g-k))), rgba(255,255,255,0) 50%, rgba(190,215,255,calc(.08 * var(--g-k)))); }
 .theme-glass .lk7:not(.go), .theme-glass .lk7.go .lkh { background-color: var(--lk-glass); background-image: var(--lk-glass-light); box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(.32 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.65 * var(--g-k))), inset 0 -1px 0 rgba(255,255,255,calc(.14 * var(--g-k))); }
+/* the doors' rim splits red (up and left) and blue (down and right) as strongly as they bend (list.js ulkLensFrame
+   draws it on .lkab: the door's own shadow is its opening animation's) */
+.lk7.go .lkab { display: none; }
+.theme-glass .lk7.go .lkab { display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; mix-blend-mode: screen; }
 .theme-glass .lk7.go .lkshade { background: rgba(0,0,0,.18); box-shadow: inset 0 0 9px 3px rgba(0,0,0,.3); } /* (the gap between the doors: the control deep behind the glass) */
 .theme-glass .ctl > .lk7:not(.go), .theme-glass .ctl > .lk7.go .lkh { background-color: var(--lk-glass); }
 .theme-glass .lki .lkk, .theme-glass .ctl > .lk7 .lkk { fill: #1b1d2b; }
@@ -211,14 +219,39 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 .lenscopy { -webkit-text-fill-color: currentColor !important; position: absolute !important; margin: 0 !important; z-index: 3; pointer-events: none; transition: none !important; animation: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .lenscopy *, .lenscopy *::before, .lenscopy *::after { -webkit-text-fill-color: currentColor !important; transition: none !important; animation: none !important; background: transparent !important; border-color: transparent !important; box-shadow: none !important; outline: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .lenscopy::before, .lenscopy::after { visibility: hidden !important; }
+/* The liquid glass press (liquid.js, from HushFeed's "Liquid glass when held"): the glass (.lqbub) in the control,
+   its fill (first b), the red and blue rim split (.lqab) and the lit rim (.lqrim, GlassEdgeLight: 2 px lit from the
+   top left, drawn by CSS at the glass's real size so its corners never stretch). The part it stands in for is drawn
+   unpicked meanwhile (.lqhide: a thumb; .seg's ::before), its words go to the bent copy (.lqcopy) where the glass is.
+   Flat glass (.lqflat) has no copy: the glass sits under the words. */
+.lqbub { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
+.lqbub > b { position: absolute; inset: 0; border-radius: inherit; }
+.lqbub > b:first-child { transition: background-color .22s ease-out; }
+.lqbub > .lqrim { box-sizing: border-box; border: 2px solid transparent; mix-blend-mode: plus-lighter; opacity: 0; background: linear-gradient(135deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.2) 42%, rgba(255,255,255,.13) 60%, rgba(255,255,255,.36) 100%) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.lqbub > .lqab { mix-blend-mode: screen; }
+.lqflat > .lqbub { z-index: -1; }
+.lqsnap { transition: none !important; } /* the landing frame: the part takes its look back at once (liquid.js lqFinish) */
+.lqhold .lqhide { visibility: hidden !important; }
+.lenscopy.lqcopy { z-index: 4; }
+.seg.lqhold::before { opacity: 0 !important; }
+.lqbtn { position: relative; isolation: isolate; }
+.lqbtn.lqhold > .lensin { opacity: 0 !important; }
+.lqhold :active, .lqhold:active { transform: none !important; }
+/* the toggle's thumb doesn't stretch under the finger while the glass stands in for it (the glass aimed at the stretched
+   thumb and went to the toggle's middle instead of its sides) */
+html:not(.touchwait) .lt7.lqhold:active > i { width: calc(50% - 2px); }
+html:not(.touchwait) .lt7.lqhold[data-at="r"]:active > i { transform: translateX(100%); }
 /* only the items under the moving glass (lensOver marks them .lensin, layout.js) swap to the copy: the others,
    in the control and in the copy, stay as they are (Max, Nov 30: the next and previous tabs changed too) */
 .lensing > .lensin, .lensing > .lensin * { -webkit-text-fill-color: transparent !important; } /* hidden, while its colour still eases for the copy to follow */
 .lensing > .lensin svg, .lensing > .lensin img { opacity: 0 !important; }
 .lenscopy > :not(.lensin) { visibility: hidden !important; }
 /* a wheel: its own numbers hide while its copy (.wmag, the whole drum, painted by wheelPaint) bends */
-.wmag { display: none; }
-.theme-glass .wheel.wbend > .wmag { display: block; font-weight: inherit; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+/* (laid out but unseen while it rests, not display: none: the lens's filter takes its size when the turn starts, and a
+   copy with no size got a filter 40 px across that showed none of the numbers, so every wheel went blank while it
+   turned in the glass design; Max, Dec 2: Glass navigation bar bottom margin) */
+.wmag { display: block; visibility: hidden; font-weight: inherit; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.theme-glass .wheel.wbend > .wmag { visibility: visible; }
 .theme-glass .wheel.wbend > .wtrack { visibility: hidden; }
 /* the unlock's doors in glass: each holds a copy of the control, bent by the motion lens (lockLens, list.js); it shows
    as the doors start to part, under the lock's halves */

@@ -30,6 +30,7 @@ assert 'href="css/' not in html, "a style file was not inlined"
 # After the page's own styles, so the in-app rules win.
 html = html.replace('<link rel="modulepreload" href="js/core.js">', '<link rel="stylesheet" href="app.css">\n<link rel="modulepreload" href="js/core.js">', 1)
 assert 'href="app.css"' in html, "core.js preload tag not found"
+html = re.sub(r'<!-- a phone lays the page out[^>]*-->\n<meta name="viewport"[^>]*>\n', "", html)  # (the app page's own, with viewport-fit, goes first)
 if not html.lstrip().lower().startswith("<!doctype"):
     html = '<!doctype html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' + html
 # The app layer runs around boot.js: app-post.js is the page's entry and imports app-pre.js, then boot.js

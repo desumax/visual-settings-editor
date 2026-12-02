@@ -131,8 +131,11 @@ function flash7(el) {
   // Grow around the part's own middle. A pill centred with transform: translateX(-50%) (every message
   // pill) would otherwise grow around the box it was moved out of and slide sideways: so the scale is
   // added after its own transform, not as the separate scale property (which applies before it).
-  const base = cs.transform && cs.transform !== "none" ? cs.transform + " " : "";
-  const k = s => base ? { transform: `${base}scale(${s})` } : { scale: s };
+  // The scale is added onto whatever moves the part at that moment (composite "add"): copying its computed
+  // transform froze a part caught in its own move at that frame for the whole flash, and it jumped to its place at
+  // the end (Max, Dec 2, round 16: App name, the label rising in had a hitch at the end of the animation).
+  const moved = cs.transform && cs.transform !== "none";
+  const k = s => moved ? { transform: `scale(${s})` } : { scale: s };
   // It grows by 30%, or by less when that would take it past the edge of its phone or of the preview
   // box: a readout in a corner (3px from the edge) was cut on that side every time it pulsed.
   // The room is measured to whatever clips the part (the phone's screen, a scrolling sheet), not only to
@@ -164,9 +167,12 @@ function flash7(el) {
     }
   }
   const off = ring.startsWith("inset") ? "inset 0 0 0 0" : "0 0 0 0";
-  el._flash7 = el.animate([{ ...k(1), boxShadow: `${off} rgba(62,166,255,0)` }, { ...k(big), boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .25 },
-    { ...k(1), boxShadow: `${half} rgba(62,166,255,.5)`, offset: .5 }, { ...k(big), boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .75 },
-    { ...k(1), boxShadow: `${off} rgba(62,166,255,0)` }], { duration: 900, easing: "ease-in-out" });
+  const T = { duration: 900, easing: "ease-in-out" };
+  el._flash7 = el.animate([{ boxShadow: `${off} rgba(62,166,255,0)` }, { boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .25 },
+    { boxShadow: `${half} rgba(62,166,255,.5)`, offset: .5 }, { boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .75 },
+    { boxShadow: `${off} rgba(62,166,255,0)` }], T);
+  el._flash7k = { big, moved };
+  el._flash7s = el.animate([k(1), { ...k(big), offset: .25 }, { ...k(1), offset: .5 }, { ...k(big), offset: .75 }, k(1)], { ...T, composite: moved ? "add" : "replace" });
 }
 // Parts that differ between the two phones from the first frame flash once the phones are up, on both
 // sides (Max, Nov 23: the audio track badge of Force original audio language never flashed, after the
@@ -232,12 +238,26 @@ function revealFlash(e) {
   if (!smallPart(e, d, dr.width * dr.height)) return;
   flash7(e); if (window.__rvLog) window.__rvLog(e);
 }
+// Parts faded up together (the rows of a list coming in, one after the other) are the list arriving, not one part
+// changing: none of them flashes. Each flashing on its own made the list pulse and jump as it settled (Max, Dec 2:
+// Search within channel's video list stuttered at the end of the animation).
+const revealing = new Set(); let revealRaf = 0;
+function revealSoon(e) {
+  revealing.add(e);
+  if (!revealRaf) revealRaf = requestAnimationFrame(() => {
+    revealRaf = 0; const batch = [...revealing]; revealing.clear();
+    const by = new Map(); batch.forEach(x => { const p = x.parentElement; by.set(p, (by.get(p) || 0) + 1); });
+    batch.forEach(x => { if (by.get(x.parentElement) > 1 || listEntering(x)) return; revealFlash(x); });
+  });
+}
+// a part whose siblings are still faded out and fading in on a delay (a staggered list): part of a list arriving
+const listEntering = x => x.parentElement && x.parentElement.children.length > 1 && [...x.parentElement.children].filter(c => c !== x).every(c => c.style.opacity !== "" && /opacity/.test(c.style.transition || "")) && /opacity/.test(x.style.transition || "");
 new MutationObserver(ms => {
   const hit = new Set(), devs = new Set(), PILLS = ".toastin, .badge7";
   ms.forEach(m => {
     if (m.type === "attributes") { // style: faded up from opacity 0 (see revealFlash)
       const was = /(^|;)\s*opacity\s*:\s*0(\s*[;!]|\s*$)/.test(m.oldValue || ""), now = m.target.style.opacity;
-      if (was && now !== "" && +now > 0) requestAnimationFrame(() => revealFlash(m.target));
+      if (was && now !== "" && +now > 0) revealSoon(m.target);
       return;
     }
     const t = m.target.nodeType === 1 ? m.target : m.target.parentElement, own = t && t.closest && t.closest(CHG_SEL);
@@ -369,11 +389,12 @@ export { keepPillIn, flash7, diffFlash, devContent, turnTo, turn };
 expose({ gestureScen: () => gestureScen, keepPillIn: () => keepPillIn, pillOffText: () => pillOffText,
   pillsApart: () => pillsApart, CHG_SEL: () => CHG_SEL, NEW_SEL: () => NEW_SEL, NEW_FLASH_MS: () => NEW_FLASH_MS,
   handOn: () => handOn, flash7: () => flash7, DIFF_MAX: () => DIFF_MAX, smallPart: () => smallPart,
-  diffFlash: () => diffFlash, revealFlash: () => revealFlash, devContent: () => devContent, turnTo: () => turnTo,
+  diffFlash: () => diffFlash, revealFlash: () => revealFlash, revealing: () => revealing, revealRaf: () => revealRaf,
+  revealSoon: () => revealSoon, listEntering: () => listEntering, devContent: () => devContent, turnTo: () => turnTo,
   turn: () => turn, turnInPair: () => turnInPair, r1: () => r1, r2: () => r2, r3: () => r3,
   pinchStory: () => pinchStory },
   { keepPillIn: v => (keepPillIn = v), pillOffText: v => (pillOffText = v), pillsApart: v => (pillsApart = v),
   handOn: v => (handOn = v), flash7: v => (flash7 = v), smallPart: v => (smallPart = v),
-  diffFlash: v => (diffFlash = v), revealFlash: v => (revealFlash = v), devContent: v => (devContent = v),
-  turnTo: v => (turnTo = v), turn: v => (turn = v), turnInPair: v => (turnInPair = v),
-  pinchStory: v => (pinchStory = v) });
+  diffFlash: v => (diffFlash = v), revealFlash: v => (revealFlash = v), revealRaf: v => (revealRaf = v),
+  revealSoon: v => (revealSoon = v), devContent: v => (devContent = v), turnTo: v => (turnTo = v),
+  turn: v => (turn = v), turnInPair: v => (turnInPair = v), pinchStory: v => (pinchStory = v) });

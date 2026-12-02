@@ -151,7 +151,7 @@ const CHECKS = [
   },
   {
     name: "glide-end-no-pop",
-    report: "Nov 24: at the end of a tab glide the tab's own fill popped in (grey, then white) and labels flashed",
+    report: "Nov 24: at the end of a tab glide the tab's own fill popped in (grey, then white) and labels flashed (Dec 2: the glide in Glass is the liquid glass, .lqhold)",
     async run() {
       const { p, ctx } = await open();
       await p.evaluate(() => { theme = "glass"; applyTheme(); setPicker(false); renderAll(); }); await sleep(800);
@@ -162,7 +162,7 @@ const CHECKS = [
       const r = await p.evaluate(async () => {
         const tabs = document.querySelectorAll("#tabs .tab7"); tabs[1].click();
         const box = $("tabs"), out = [];
-        await new Promise(res => { const t0 = performance.now(); const step = () => { const s = box.querySelector('[aria-selected="true"]'); out.push([box.classList.contains("gliding"), getComputedStyle(s).backgroundColor, getComputedStyle(s.querySelector(".tx") || s).color]); if (performance.now() - t0 < 1400) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+        await new Promise(res => { const t0 = performance.now(); const step = () => { const s = box.querySelector('[aria-selected="true"]'); out.push([box.classList.contains("gliding") || box.classList.contains("lqhold"), getComputedStyle(s).backgroundColor, getComputedStyle(s.querySelector(".tx") || s).color]); if (performance.now() - t0 < 4000) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
         return out;
       });
       const after = r.slice(r.findIndex((x, i) => i && !x[0] && r[i - 1][0]));
@@ -175,12 +175,15 @@ const CHECKS = [
   },
   {
     name: "glass-rim-travels",
-    report: "Nov 24: a glass toggle's travelling pill lost its reflective edge until the glide ended",
+    report: "Nov 24: a glass toggle's travelling pill lost its reflective edge until the glide ended (Dec 2: the travelling glass is the liquid glass, its lit rim .lqrim)",
     async run() {
       const { p, ctx } = await open();
       await p.evaluate(() => { theme = "glass"; applyTheme(); setPicker(false); renderAll(); }); await sleep(800);
-      const r = await p.evaluate(() => { document.querySelectorAll("#tabs .tab7")[1].click(); const l = document.querySelector("#tabs .glayer"); if (!l) return "no layer"; const id = (/url\("?#([^")]+)/.exec(l.style.filter) || [])[1]; if (!id) return "not goo"; const fl = document.getElementById(id); return fl && fl.querySelector("feMorphology, feOffset") ? "" : "the moving colour has no rim"; });
-      ok(r === "" || r === "not goo", r);
+      const r = await p.evaluate(async () => { document.querySelectorAll("#tabs .tab7")[1].click(); let lit = 0, seen = 0;
+        for (let i = 0; i < 10; i++) { await new Promise(res => setTimeout(res, 40)); const rim = document.querySelector("#tabs > .lqbub > .lqrim"); if (!rim) continue; seen++; if (+getComputedStyle(rim).opacity > .3) lit++; }
+        return { seen, lit }; });
+      ok(r.seen >= 5, `no travelling glass on the tabs (${r.seen} samples)`);
+      ok(r.lit >= 3, `the travelling glass had no lit rim (${r.lit} of ${r.seen} samples)`);
       await ctx.close();
     },
   },
@@ -455,13 +458,13 @@ const CHECKS = [
   },
   {
     name: "story-lines-as-asked",
-    report: "Nov 24: Search comments: no On sentence, Off says Not searchable; Minimal comments button and Sanitize highlighted search links: no white sentences",
+    report: "Nov 24: Search comments: no On sentence (Dec 2: Off has no sentence either, a red X instead); Minimal comments button and Sanitize highlighted search links: no white sentences",
     async run() {
       const { p, ctx } = await open();
       const lines = k => p.evaluate(async k => { setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 500)); select(k, "list"); await new Promise(r => setTimeout(r, 1500));
         return [...document.querySelectorAll("#canvas .dl7")].map(c => [...c.querySelectorAll(".sf7")].map(e => e.offsetHeight ? e.textContent.trim() : "").join("")); }, k);
       const sc = await lines("morphe_comment_search");
-      ok(sc[0] === "Not searchable" && !sc[1], `Search comments lines: ${JSON.stringify(sc)}`);
+      ok(sc.length === 2 && sc.every(x => !x), `Search comments lines: ${JSON.stringify(sc)}`);
       for (const k of ["morphe_hide_comments_preview_comment_cards", "morphe_sanitize_comments_highlighted_search_links"]) { const l = await lines(k); ok(l.length === 2 && l.every(x => !x), `${k} still has white lines: ${JSON.stringify(l)}`); }
       await ctx.close();
     },
@@ -1015,7 +1018,10 @@ const CHECKS = [
         const out = [];
         for (const w of document.querySelectorAll("#list .wheel")) {
           const row = w.closest(".row"), ttl = row.querySelector(".ttl"), ctl = w.closest(".ctl");
-          const h = row.offsetHeight; ctl.style.display = "none"; const bare = row.offsetHeight; ctl.style.display = "";
+          // the card without the wheel, its words kept at the width they have beside the wheel: a long title (or one
+          // with a New tag) wraps beside a wheel as beside a switch, which is not the wheel making the card taller
+          const col = ttl.parentElement, cw = col.style.width;
+          const h = row.offsetHeight; col.style.width = col.getBoundingClientRect().width + "px"; ctl.style.display = "none"; const bare = row.offsetHeight; ctl.style.display = ""; col.style.width = cw;
           const wb = w.getBoundingClientRect(), tb = ttl.getBoundingClientRect();
           out.push({ k: w.dataset.wheel, beside: wb.left >= tb.right - 1 && wb.top < tb.bottom, taller: h - bare, fill: +(wb.height / h).toFixed(2), upright: wb.height > wb.width });
         }
@@ -1164,7 +1170,7 @@ const CHECKS = [
           const W = ms => new Promise(r => setTimeout(r, ms)), out = {}; setPicker(false); await W(300);
           setPref("morphe_swipe_left_zone", "VOLUME"); renderList(); goToSetting("morphe_swipe_volume_steps"); await W(1500);
           out.vol = [...document.querySelectorAll('#list [data-row="morphe_swipe_volume_steps"] .opt')].filter(e => e.offsetWidth).map(e => e.textContent.trim());
-          out.lens = [lensFor(document.querySelector("#tabs") || document.createElement("div")), !!document.getElementById("pillLens")];
+          out.lens = [!!(liquidKind(document.querySelector("#tabs")) || {}).inset, !!document.getElementById("pillLens")];
           // Comments carousel filter: Reset centred under the toggle
           setPref("morphe_hide_comments_carousel", true); renderList(); goToSetting("morphe_hide_comments_carousel"); await W(1500);
           const sr = [...document.querySelectorAll(".sreset")].find(t => t.offsetWidth);
@@ -1183,7 +1189,7 @@ const CHECKS = [
           return out;
         });
         ok(r.vol[0] === "Default (160)", `${page}: Volume steps first option reads ${JSON.stringify(r.vol[0])}, not "Default (160)"`);
-        ok(r.lens[0] && r.lens[0].band === 12 && r.lens[0].amount === 6 && !r.lens[1], `${page}: tabs don't use the Deeper lens only (${JSON.stringify(r.lens)})`);
+        ok(r.lens[0] && !r.lens[1], `${page}: tabs don't bend from their words' ends, the liquid glass only (${JSON.stringify(r.lens)})`);
         ok(r.rc !== undefined && r.rc < 1.5, `${page}: Reset is ${r.rc}px off its toggle's centre`);
         ok(Math.abs(r.field[0] - r.field[1]) < 1.5 && r.field[2], `${page}: Custom filter's add field moved sideways ${JSON.stringify(r.field)}`);
         ok(!r.over.length, `${page}: menu cards overrun: ${r.over}`);
@@ -1950,7 +1956,8 @@ const CHECKS = [
     report: "Nov 30 (Max, phone): switching tabs quickly, the tapped tab's text stayed white and popped to black at the end of the transition; the phone recording: labels white on the white fill at 60 to 350 ms between taps",
     async run() {
       const { p, ctx } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
-      for (const ui of ["glass", "m3"]) {
+      // (Glass moves its tabs by the liquid glass since Dec 2, which takes every label's colour from the tab itself each frame)
+      for (const ui of ["m3"]) {
         await p.evaluate(u => { uiPick(u); quickSection("fullscreen"); setPicker(false); }, ui); await sleep(1500);
         // every frame: each label's darkness against how much of it the moving fill covers
         await p.evaluate(() => { const box = $("tabs"), out = window.__ink = [];
@@ -2712,7 +2719,8 @@ const CHECKS = [
       // Each kind of toggle in each UI design: near its end the glide plays at a tenth of its speed (DevTools'
       // animation speed) and is filmed; from 60 ms before the end to 200 ms after it no frame may change much
       // from the one before. The old end swapped the merged, rounder colour for the resting pill in one go.
-      const CASES = [["lt7", "yt"], ["lt7", "glass"], ["sw", "m3"], ["sw", "glass"], ["opt", "m3"], ["opt", "glass"], ["seg", "yt"], ["seg", "glass"]];
+      // (Glass's toggles, pills and Original / Morphe move by the liquid glass since Dec 2: liquid-glass-lands-on-the-part)
+      const CASES = [["lt7", "yt"], ["sw", "m3"], ["sw", "glass"], ["opt", "m3"], ["seg", "yt"]];
       const LIMIT = 8, bad = [];
       for (const [k, th] of CASES) {
         const { p, ctx } = await open();
@@ -2915,7 +2923,7 @@ const CHECKS = [
   },
   {
     name: "morphe-questions-and-dialogs-in-the-editors-design",
-    report: "Nov 28: \"Videos hidden, all time\" opened a plain white box that doesn't follow the redesign; do a pass for similar boxes (Morphe's confirmations before a change, its rows' own simple dialogs)",
+    report: "Nov 28: \"Videos hidden, all time\" opened a plain white box that doesn't follow the redesign; do a pass for similar boxes (Morphe's confirmations before a change, its rows' own simple dialogs). Dec 2 (Max, round 13): settings like \"App icon\" which bring a warning on any toggles choice ... only trigger the warning window if the user a) leaves the card/changes tab or b) taps on another setting card. This avoids the spam while the user is deciding on the toggle.",
     async run() {
       // 1. a setting Morphe asks about before it leaves its default: asked in the editor's dialog, web and App view
       for (const page of ["index.html", "app/index.html"]) {
@@ -2928,31 +2936,40 @@ const CHECKS = [
           goToSetting(K); await wait(1200);
           const sw = () => document.querySelector(`#list [data-row="${K}"] [data-sw], #list [data-row="${K}"] .lt7`), on = () => sw()?.getAttribute("aria-checked");
           const open = () => $("dlg").classList.contains("open") && $("dlgBox").dataset.confirm === K, out = { was: on() };
+          // the question waits until the card is left (Max, Dec 2, App icon): a tap draws the choice at once, sends nothing
+          const leaveCard = async () => { select("morphe_change_form_factor", "list"); await wait(500); };
           toggle(K); await wait(500);
-          out.asked = open(); out.text = $("dlgBox").textContent; out.design = $("dlgBox").querySelectorAll(".dbtn.primary[data-dlg-ok], .dbtn.tonal[data-dlg-cancel]").length; out.drawnWhileAsking = on(); out.sentWhileAsking = calls.length;
+          out.askedAtTap = open(); out.drawnBeforeLeaving = on(); out.sentBeforeLeaving = calls.length;
+          await leaveCard();
+          out.asked = open(); out.text = $("dlgBox").textContent; out.design = $("dlgBox").querySelectorAll(".dbtn.primary[data-dlg-ok], .dbtn.tonal[data-dlg-cancel]").length; out.sentWhileAsking = calls.length;
           $("dlgBox").querySelector("[data-dlg-cancel]").click(); await wait(500);
           out.afterCancel = [state[K], on(), $("dlg").classList.contains("open"), calls.length];
-          toggle(K); await wait(400); $("dlg").click(); await wait(500); // left by a tap beside it
+          toggle(K); await wait(300); await leaveCard(); $("dlg").click(); await wait(500); // left by a tap beside it
           out.afterLeave = [state[K], on(), $("dlg").classList.contains("open")];
-          toggle(K); await wait(400); $("dlgBox").querySelector("[data-dlg-ok]").click(); await wait(700);
+          toggle(K); await wait(300); toggle(K); await wait(300); await leaveCard(); // decided back on the default: nothing to ask
+          out.backAndForth = [state[K], $("dlg").classList.contains("open")];
+          toggle(K); await wait(300); await leaveCard(); $("dlgBox").querySelector("[data-dlg-ok]").click(); await wait(700);
           out.afterOk = [state[K], on(), $("dlg").classList.contains("open")]; out.calls = calls.slice();
-          toggle(K); await wait(500); out.backToDefault = [state[K], $("dlg").classList.contains("open")]; // to its default: Morphe does not ask
-          // a list setting: its option pills ask too
+          toggle(K); await wait(300); await leaveCard(); out.backToDefault = [state[K], $("dlg").classList.contains("open")]; // to its default: Morphe does not ask
+          // a list setting: its option pills ask too, once, about the choice the card is left on
           goToSetting(F); await wait(1200);
-          const pill = [...document.querySelectorAll(`#list [data-row="${F}"] button.opt[data-set]`)].find(b => b.getAttribute("aria-pressed") !== "true");
-          if (pill) { pill.click(); await wait(500); out.pillAsked = $("dlg").classList.contains("open") && $("dlgBox").dataset.confirm === F; out.list = $("dlgBox").querySelectorAll(".dbody li").length; $("dlgBox").querySelector("[data-dlg-cancel]").click(); await wait(400); out.pillBack = sameVal(state[F], defaults[F]); }
+          const pills = [...document.querySelectorAll(`#list [data-row="${F}"] button.opt[data-set]`)].filter(b => b.getAttribute("aria-pressed") !== "true");
+          if (pills.length > 1) { pills[0].click(); await wait(400); out.pillAskedAtTap = $("dlg").classList.contains("open"); document.querySelectorAll(`#list [data-row="${F}"] button.opt[data-set]`)[[...document.querySelectorAll(`#list [data-row="${F}"] button.opt[data-set]`)].indexOf(document.querySelector(`#list [data-row="${F}"] button.opt[data-val="${pills[1].dataset.val}"]`))].click(); await wait(400);
+            select(K, "list"); await wait(500); out.pillAsked = $("dlg").classList.contains("open") && $("dlgBox").dataset.confirm === F; out.list = $("dlgBox").querySelectorAll(".dbody li").length; $("dlgBox").querySelector("[data-dlg-cancel]").click(); await wait(400); out.pillBack = sameVal(state[F], defaults[F]); }
           out.native = native; return out;
         });
         ok(!r.err, r.err); const at = page === "index.html" ? "web" : "App view";
-        ok(r.asked && r.design === 2, `${at}: turning Spoof video streams off did not ask in the editor's dialog (OK and Cancel in its buttons)`);
+        ok(!r.askedAtTap && r.drawnBeforeLeaving !== r.was && r.sentBeforeLeaving === 0, `${at}: the question came at the tap, or the choice was not drawn or was sent before the card was left (${r.askedAtTap}, ${r.drawnBeforeLeaving}, ${r.sentBeforeLeaving})`);
+        ok(r.asked && r.design === 2, `${at}: leaving the card after turning Spoof video streams off did not ask in the editor's dialog (OK and Cancel in its buttons)`);
         ok(/may cause playback issues/.test(r.text) && /proceed/i.test(r.text), `${at}: the dialog does not carry Morphe's question and text: "${r.text.slice(0, 80)}"`);
-        ok(r.drawnWhileAsking === r.was && r.sentWhileAsking === 0, `${at}: the change was drawn or sent before it was confirmed`);
+        ok(r.sentWhileAsking === 0, `${at}: the change was sent before it was confirmed`);
         ok(r.afterCancel[0] === true && r.afterCancel[1] === r.was && !r.afterCancel[2] && r.afterCancel[3] === 0, `${at}: Cancel did not put the setting back (${JSON.stringify(r.afterCancel)})`);
         ok(r.afterLeave[0] === true && !r.afterLeave[2], `${at}: leaving the dialog did not put the setting back (${JSON.stringify(r.afterLeave)})`);
+        ok(r.backAndForth[0] === true && !r.backAndForth[1], `${at}: a card left on its default still asked (${JSON.stringify(r.backAndForth)})`);
         ok(r.afterOk[0] === false && r.afterOk[1] !== r.was && !r.afterOk[2], `${at}: OK did not make the change (${JSON.stringify(r.afterOk)})`);
         if (page !== "index.html") ok(r.calls.length === 1 && r.calls[0][0] === "setConfirmed", `App view: the confirmed change should be saved once, without the app asking again: ${JSON.stringify(r.calls)}`);
         ok(r.backToDefault[0] === true && !r.backToDefault[1], `${at}: going back to the default asked, Morphe does not`);
-        ok(r.pillAsked && r.list >= 3 && r.pillBack, `${at}: Change form factor's options did not ask with Morphe's list of changes, or Cancel kept the choice (${r.pillAsked}, ${r.list}, ${r.pillBack})`);
+        ok(!r.pillAskedAtTap && r.pillAsked && r.list >= 3 && r.pillBack, `${at}: Change form factor's options asked at the tap, did not ask with Morphe's list of changes on leaving, or Cancel kept the choice (${r.pillAskedAtTap}, ${r.pillAsked}, ${r.list}, ${r.pillBack})`);
         ok(!r.native, `${at}: a browser dialog was used`);
         ok(!errors.length, `${at}: page errors: ${errors.join("; ")}`);
         await ctx.close();
@@ -3375,61 +3392,70 @@ const CHECKS = [
   },
   {
     name: "glass-lens-bends-only-while-moving",
-    report: "Nov 29 (14:01, 15:14, 17:11), Nov 30: Glass words never warped; then jagged edges, doubled words, unchanged tabs and a wheel bent at rest; then the lens also touched tabs the glide never reached",
+    report: "Nov 29 (14:01, 15:14, 17:11), Nov 30: Glass words never warped; then jagged edges, doubled words, unchanged tabs and a wheel bent at rest; then the lens also touched tabs the glide never reached. Dec 2: the liquid glass press (HushFeed) replaces the motion lens: three passes in Full glass, one in Light, none in Flat",
     async run() {
       const { p, ctx } = await open();
-      // Light glass: the level a phone may quietly drop to still has these lenses
-      await p.evaluate(() => { theme = "glass"; applyTheme(); glassForced = 1; glassTierApply(); design = "clean"; setPicker(false); renderAll(); }); await sleep(800);
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms));
-        const scaleOf = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? +f.querySelector("feDisplacementMap").getAttribute("scale") : -1; };
-        const gx = sp => { const g = document.createRange(); g.selectNodeContents(sp); return g.getBoundingClientRect().left; };
-        const out = {};
-        // the map is drawn at the screen's own pixels (Skia samples it nearest-neighbour: a CSS-pixel map stretched to the phone showed stair steps)
-        const m = lensMap(60, 30, 15, LENS_MOTION); out.mapPx = (m.W || 0) / 60; out.dpr = LENS_DPR();
-        goToSetting("morphe_mute_video_button"); await wait(1500);
-        let t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7'); t.scrollIntoView({ block: "center" }); await wait(700);
-        t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7');
-        out.restCopy = !!document.querySelector(".lenscopy"); out.restLensing = !!document.querySelector(".lensing");
-        t.click(); let peak = 0, seen = 0, doubled = 0, drift = 0;
-        for (let i = 0; i < 16; i++) {
-          await wait(30); const c = document.querySelector(".lenscopy"); if (!c) continue; seen++;
-          peak = Math.max(peak, scaleOf(c));
-          const o = c.previousElementSibling; // the toggle itself: each word is hidden while the copy shows it, never both
-          // (since Nov 30 only the words under the moving glass go to the copy: the others stay the toggle's own)
-          const ws = [...o.children].filter(e => e.tagName !== "GLIDE-LAYER" && !e.classList.contains("glayer")), cw = [...c.children];
-          if (!o.classList.contains("lensing") || ws.some((e, k) => cw[k] && getComputedStyle(cw[k]).visibility !== "hidden" && e.textContent.trim() && getComputedStyle(e).webkitTextFillColor !== "rgba(0, 0, 0, 0)")) doubled++;
-          const a = o.querySelectorAll(":scope > span"), b = c.querySelectorAll(":scope > span");
-          a.forEach((sp, k) => { if (b[k]) drift = Math.max(drift, Math.abs(gx(sp) - gx(b[k]))); });
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const passes = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? f.querySelectorAll("feDisplacementMap").length : 0; };
+        const scaleOf = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? Math.max(...[...f.querySelectorAll("feDisplacementMap")].map(d => +d.getAttribute("scale"))) : -1; };
+        const gx = sp => { const g = document.createRange(); g.selectNodeContents(sp); const q = g.getBoundingClientRect(); return q.left + q.width / 2; }; // (the middle: the words under the glass grow toward it)
+        // the map is drawn at the screen's own pixels at least (Skia samples it nearest-neighbour: a CSS-pixel map stretched to the phone showed stair steps)
+        out.mapPx = lqBendMap(60, 30, 15).cv.width / 60; out.dpr = window.devicePixelRatio || 1;
+        for (const tier of [1, 2, 0]) {
+          theme = "glass"; applyTheme(); glassForced = tier; glassTierApply(); design = "clean"; setPicker(false); renderAll(); await wait(800);
+          goToSetting("morphe_mute_video_button"); await wait(1500);
+          let t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7'); t.scrollIntoView({ block: "center" }); await wait(700);
+          t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7');
+          const o = out[tier] = { restCopy: !!document.querySelector(".lenscopy"), restLensing: !!document.querySelector(".lensing") };
+          t.click(); let peak = 0, seen = 0, doubled = 0, drift = 0, glass = 0, np = 0;
+          for (let i = 0; i < 16; i++) {
+            await wait(30); if (document.querySelector(".lqbub")) glass++;
+            const c = document.querySelector(".lenscopy"); if (!c) continue; seen++;
+            peak = Math.max(peak, scaleOf(c)); np = Math.max(np, passes(c));
+            const tg = c.previousElementSibling; // the toggle itself: each word is hidden while the copy shows it, never both
+            const ws = [...tg.children].filter(e => e.tagName === "SPAN"), cw = [...c.children].filter(e => e.tagName === "SPAN");
+            if (!tg.classList.contains("lensing") || ws.some((e, k) => cw[k] && getComputedStyle(cw[k]).visibility !== "hidden" && e.textContent.trim() && getComputedStyle(e).webkitTextFillColor !== "rgba(0, 0, 0, 0)")) doubled++;
+            ws.forEach((sp, k) => { if (cw[k]) drift = Math.max(drift, Math.abs(gx(sp) - gx(cw[k]))); });
+          }
+          Object.assign(o, { seen, peak, doubled, drift, glass, np });
+          await wait(1500); o.afterCopy = !!document.querySelector(".lenscopy"); o.afterLensing = !!document.querySelector(".lensing"); o.afterGlass = !!document.querySelector(".lqbub");
         }
-        Object.assign(out, { seen, peak, doubled, drift });
-        await wait(1200); out.afterCopy = !!document.querySelector(".lenscopy"); out.afterLensing = !!document.querySelector(".lensing");
-        // a tab row scrolled to the side: the copy shows the same tabs in the same places
+        // a tab row scrolled to the side (Full glass): the copy shows the same tabs in the same places, and the tabs the
+        // glass never reaches keep their own words
+        glassForced = 2; glassTierApply(); await wait(300);
         const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth && !e.classList.contains("lenscopy"));
         if (row) {
           row.scrollIntoView({ block: "center" }); await wait(500); const ts = [...row.querySelectorAll(".tab7")], cur = ts.findIndex(e => e.getAttribute("aria-selected") === "true");
           const nx = (cur + 1) % ts.length, far = ts.map((e, i) => i).filter(i => i !== cur && i !== nx && Math.abs(i - cur) > 1 && Math.abs(i - nx) > 1).map(i => ts[i].dataset.tab || ts[i].textContent);
           ts[nx].click(); let tabOff = 0, tabSeen = 0, tabPeak = 0, farHit = 0;
-          for (let i = 0; i < 14; i++) { await wait(35); const c = document.querySelector(".tabs7.lenscopy"); if (!c) continue; tabSeen++; tabPeak = Math.max(tabPeak, scaleOf(c)); const o = c.previousElementSibling; o.querySelectorAll(":scope > .tab7").forEach(e => { const tx = e.querySelector(".tx") || e; if (far.includes(e.dataset.tab || e.textContent) && getComputedStyle(tx).webkitTextFillColor === "rgba(0, 0, 0, 0)") farHit++; }); /* its own words hidden: drawn by the copy, through the filter */ const A = o.querySelectorAll(".tab7"), B = c.querySelectorAll(".tab7"); A.forEach((e, k) => { if (B[k]) tabOff = Math.max(tabOff, Math.abs(e.getBoundingClientRect().left - B[k].getBoundingClientRect().left)); }); }
+          for (let i = 0; i < 14; i++) { await wait(35); const c = document.querySelector(".tabs7.lenscopy"); if (!c) continue; tabSeen++; tabPeak = Math.max(tabPeak, scaleOf(c)); const o = c.previousElementSibling; o.querySelectorAll(":scope > .tab7").forEach(e => { const tx = e.querySelector(".tx") || e; if (far.includes(e.dataset.tab || e.textContent) && getComputedStyle(tx).webkitTextFillColor === "rgba(0, 0, 0, 0)") farHit++; }); const A = o.querySelectorAll(".tab7"), B = c.querySelectorAll(".tab7"); const mx = e => { const q = e.getBoundingClientRect(); return q.left + q.width / 2; }; A.forEach((e, k) => { if (B[k]) tabOff = Math.max(tabOff, Math.abs(mx(e) - mx(B[k]))); }); }
           Object.assign(out, { tabSeen, tabOff, tabPeak, farHit, farN: far.length });
         }
-        // the wheel: crisp at rest, bent only while it turns
+        // the wheel keeps the motion lens: crisp at rest, bent only while it turns
+        glassForced = 1; glassTierApply(); await wait(300);
         const w = [...document.querySelectorAll("#list .wheel")].find(e => e.offsetWidth && !e.classList.contains("off"));
         if (w) {
-          w.scrollIntoView({ block: "center" }); await wait(700); out.wRest = w.classList.contains("wbend") || getComputedStyle(w.querySelector(".wmag")).display !== "none";
+          w.scrollIntoView({ block: "center" }); await wait(700); out.wRest = w.classList.contains("wbend") || getComputedStyle(w.querySelector(".wmag")).visibility !== "hidden"; // (the bent copy rests laid out but unseen, so its lens has its size: round 14)
           let pos = +w.dataset.pos || 0, bent = 0;
           for (let i = 0; i < 12; i++) { pos += .25; wheelPaint(w, pos); await new Promise(r => requestAnimationFrame(r)); await wait(16); if (w.classList.contains("wbend")) bent++; }
           out.wBent = bent; await wait(900); out.wAfter = w.classList.contains("wbend");
         }
         return out;
       });
-      ok(r.mapPx >= r.dpr - .01, `the lens map is drawn at ${r.mapPx} px per CSS px on a ${r.dpr}x screen`);
-      ok(!r.restCopy && !r.restLensing, "a lens copy is on screen at rest");
-      ok(r.seen >= 4 && r.peak > 1, `the toggle did not bend while its colour moved (${r.seen} samples, peak ${r.peak})`);
-      ok(r.doubled === 0, `the toggle's own words showed under the bent copy (${r.doubled} samples)`);
-      ok(r.drift < 1, `the copy's words sat ${r.drift.toFixed(1)} px off the toggle's words`);
-      ok(!r.afterCopy && !r.afterLensing, "the lens stayed after the toggle settled");
-      if (r.tabSeen !== undefined) { ok(r.tabSeen >= 3 && r.tabPeak > 1, `the tabs did not bend while the fill moved (${r.tabSeen} samples, peak ${r.tabPeak})`); ok(r.tabOff < 1, `the tab copy sat ${r.tabOff.toFixed(1)} px off the tabs`); ok(r.farN > 0, "setup: no tab away from the glide"); ok(!r.farHit, `tabs away from the glide went through the lens (${r.farHit} samples)`); }
+      ok(r.mapPx >= r.dpr - .01, `the bend map is drawn at ${r.mapPx} px per CSS px on a ${r.dpr}x screen`);
+      for (const [tier, want] of [[2, 3], [1, 1]]) {
+        const o = r[tier];
+        ok(!o.restCopy && !o.restLensing, `level ${tier}: a lens copy is on screen at rest`);
+        ok(o.seen >= 4 && o.peak > 1, `level ${tier}: the toggle's words did not bend under the glass (${o.seen} samples, peak ${o.peak})`);
+        ok(o.np === want, `level ${tier}: the words bend in ${o.np} passes (want ${want}: Full splits red, green and blue, Light bends once)`);
+        ok(o.doubled === 0, `level ${tier}: the toggle's own words showed under the bent copy (${o.doubled} samples)`);
+        ok(o.drift < 1, `level ${tier}: the copy's words sat ${o.drift.toFixed(1)} px off the toggle's words`);
+        ok(!o.afterCopy && !o.afterLensing && !o.afterGlass, `level ${tier}: the glass stayed after the toggle settled`);
+      }
+      ok(r[0].glass > 3 && r[0].seen === 0, `Flat glass: the glass should swell with no copy of the words (${r[0].glass} glass samples, ${r[0].seen} copies)`);
+      ok(!r[0].afterGlass, "Flat glass: the glass stayed after the toggle settled");
+      if (r.tabSeen !== undefined) { ok(r.tabSeen >= 3 && r.tabPeak > 1, `the tabs did not bend under the glass (${r.tabSeen} samples, peak ${r.tabPeak})`); ok(r.tabOff < 1, `the tab copy sat ${r.tabOff.toFixed(1)} px off the tabs`); ok(r.farN > 0, "setup: no tab away from the glass"); ok(!r.farHit, `tabs the glass never reached went through the copy (${r.farHit} samples)`); }
       if (r.wRest !== undefined) { ok(!r.wRest, "the wheel is bent at rest"); ok(r.wBent >= 4, `the wheel did not bend while turning (${r.wBent} frames)`); ok(!r.wAfter, "the wheel stayed bent after it stopped"); }
       await ctx.close();
     },
@@ -4248,7 +4274,8 @@ const CHECKS = [
         const wait = ms => new Promise(r => setTimeout(r, ms));
         const K = "morphe_hide_keyword_content_", ks = ["home", "subscriptions", "search", "comments", "phrases", "about_whole_words"].map(x => K + x);
         const stories = ks.filter(k => !SCN[k]);
-        setPref(K + "home", true); setPref(K + "comments", false); renderList(); await wait(400);
+        // (the App view unlocks when Morphe answers, after the switch's glide, as on the phone)
+        setPref(K + "home", true); setPref(K + "comments", false); renderList(); await wait(1000);
         const kw = document.querySelector(`[data-row="${K}phrases"]`);
         const ww = () => document.querySelector(`[data-row="${K}about_whole_words"]`);
         const sum = ww().querySelector(".sum").innerHTML;
@@ -4548,7 +4575,7 @@ const CHECKS = [
   },
   {
     name: "text-settings-open-a-dialog-that-rides-up-for-the-keyboard",
-    report: "Dec 1 (Max): API endpoint should open the animated pop up when the box is pressed, apply to any other such instances, and work with the snap to top when the keyboard is shown",
+    report: "Dec 1 (Max): API endpoint should open the animated pop up when the box is pressed, apply to any other such instances, and work with the snap to top when the keyboard is shown. Dec 2 (Max, round 13): boxes like \"Music app package name\" should open the keyboard automatically when pressed ... we can save a click. this applies to other such instances, make a global pass.",
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const k = "morphe_aislist_submit_username";
@@ -4564,26 +4591,26 @@ const CHECKS = [
       const grow = await p.evaluate(s => { const b = document.querySelector(s).getBoundingClientRect(), fr = window.__dlgFrames.filter(x => x[0] > 0), full = $("dlgBox").getBoundingClientRect().width; return { open: $("dlg").classList.contains("open"), field: !!document.querySelector("#dlgBox .dtext"), first: fr[0], full, boxY: b.y + b.height / 2, focus: document.activeElement && document.activeElement.matches("#dlgBox .dtext") }; }, sel);
       ok(grow.open && grow.field, `pressing the box did not open its dialog with a text field: ${JSON.stringify(grow)}`);
       ok(grow.first && grow.first[0] < grow.full * .8, `the dialog did not grow from the box: ${JSON.stringify(grow)}`);
-      ok(!grow.focus, "the dialog's field took the keyboard without a press on it");
-      const rest = await p.evaluate(() => $("dlgBox").getBoundingClientRect().top);
-      const fxy = await p.evaluate(() => { const r = $("dText").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-      await p.touchscreen.tap(fxy[0], fxy[1]); await sleep(1600); // (no keyboard here: the dialog waits for one, then goes under the top bar)
+      // (Max, Dec 2: the field takes the keyboard as the dialog opens, "we can save a click"; it used to wait for a press)
+      ok(grow.focus, "the dialog's field did not take the keyboard as the dialog opened");
+      await sleep(1000); // (no keyboard here: the dialog waits for one, then goes under the top bar)
       const up = await p.evaluate(() => ({ focus: document.activeElement === $("dText"), top: $("dlgBox").getBoundingClientRect().top - document.querySelector(".appbar").getBoundingClientRect().bottom }));
-      ok(up.focus, "setup: a press on the dialog's field did not give it the keyboard");
-      ok(up.top > 0 && up.top < 24, `the dialog did not ride up under the top bar while typing (${Math.round(up.top)} px below it; it rested ${Math.round(rest)} px from the top)`);
+      ok(up.top > 0 && up.top < 24, `the dialog did not ride up under the top bar while typing (${Math.round(up.top)} px below it)`);
       await p.keyboard.type("abc"); await p.keyboard.press("Enter"); await sleep(900);
       const after = await p.evaluate(k => ({ open: $("dlg").classList.contains("open"), val: String(state[k]), shown: document.querySelector(`[data-txtbtn="${k}"]`)?.textContent || "", lift: $("dlgBox").classList.contains("dtyping") }), k);
       ok(!after.open, "Enter did not close the dialog");
       ok(/abc/.test(after.val) && /abc/.test(after.shown), `the typed text was not kept: ${JSON.stringify(after)}`);
       ok(!after.lift, "the dialog's lift was not cleared after it closed");
       // the field gives the keyboard back without closing (a press on the dialog's text): the dialog glides back down
-      await p.touchscreen.tap(xy[0], xy[1]); await sleep(800);
-      const f2 = await p.evaluate(() => { const r = $("dText").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
-      await p.touchscreen.tap(f2[0], f2[1]); await sleep(800);
+      // to where it rests, and a press on the field takes it up again
+      await p.touchscreen.tap(xy[0], xy[1]); await sleep(1600);
       const t2 = await p.evaluate(() => { const r = $("dlgTitle").getBoundingClientRect(); return [r.x + 4, r.y + r.height / 2]; });
       await p.touchscreen.tap(t2[0], t2[1]); await sleep(900);
-      const back = await p.evaluate(() => $("dlgBox").getBoundingClientRect().top);
-      ok(Math.abs(back - rest) < 3, `the dialog did not glide back when its field lost the keyboard (${Math.round(back)} vs ${Math.round(rest)})`);
+      const back = await p.evaluate(() => ({ top: $("dlgBox").getBoundingClientRect().top, lift: $("dlgBox").classList.contains("dtyping"), focus: document.activeElement === $("dText") }));
+      ok(!back.focus && !back.lift && back.top > up.top + 40, `the dialog did not glide back when its field lost the keyboard: ${JSON.stringify(back)}`);
+      const f2 = await p.evaluate(() => { const r = $("dText").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      await p.touchscreen.tap(f2[0], f2[1]); await sleep(300);
+      ok(await p.evaluate(() => document.activeElement === $("dText")), "a press on the dialog's field did not give it the keyboard again");
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -4620,7 +4647,8 @@ const CHECKS = [
         const seen = { copies: 0, lens: false }; const obs = new MutationObserver(() => { const c = document.querySelectorAll("#list .lk7.go .lkh .lkcopy"); seen.copies = Math.max(seen.copies, c.length); if ([...c].some(e => /url\(/.test(getComputedStyle(e).filter) || e.querySelector("[style*='url(']"))) seen.lens = true; });
         obs.observe($("list"), { subtree: true, childList: true, attributes: true });
         touchSel("morphe_live_chat_translate"); toggle("morphe_live_chat_translate");
-        await new Promise(r => setTimeout(r, 700)); obs.disconnect();
+        // (the App view unlocks when Morphe answers, after the switch's glide, as on the phone)
+        await new Promise(r => setTimeout(r, 1600)); obs.disconnect();
         return { ...seen, ok: motionLensOK() };
       });
       ok(!r.ok || r.copies >= 2, `the unlock doors carry no glass copy to bend: ${JSON.stringify(r)}`);
@@ -4661,18 +4689,16 @@ const CHECKS = [
       const r = await p.evaluate(async k => {
         const opts = [...document.querySelectorAll(`#list [data-row="${k}"] .opt`)], h = opts.map(o => o.getBoundingClientRect().height), lines = opts.map(o => { const t = o.querySelector(".ol, span") || o; return Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight || 16)); });
         const val = opts.find(o => o.getAttribute("aria-pressed") !== "true").dataset.val;
+        // the Glass design answers with the liquid glass: its last frame must be the pill's own shape
+        const land = new Promise(res => { const orig = liquidLand; window.liquidLand = s => { const b = s.bub.getBoundingClientRect(); orig(s); window.liquidLand = orig; res({ b: [b.top, b.left, b.width, b.height], p: s.p }); }; setTimeout(() => res(null), 4000); });
         opts.find(o => o.dataset.val === val).click();
-        await new Promise(r => requestAnimationFrame(r));
-        const to = document.querySelector(`#list [data-row="${k}"] .opt[data-val="${val}"]`), box = to.closest(".ctl"), g = box._glide, t = to.getBoundingClientRect(), b = box.getBoundingClientRect();
-        const clip = g && g.anims.find(a => a.effect.getKeyframes().some(f => f.clipPath && f.clipPath !== "none"));
-        const last = clip && clip.effect.getKeyframes().slice(-1)[0].clipPath;
-        return { h, lines, settle: !!(g && g.settle), last, pill: [t.top - b.top - box.clientTop, t.left - b.left - box.clientLeft, t.width, t.height] };
+        const l = await land;
+        const t = document.querySelector(`#list [data-row="${k}"] .opt[data-val="${val}"]`).getBoundingClientRect();
+        return { h, lines, l, pill: [t.top, t.left, t.width, t.height] };
       }, k);
       ok(Math.max(...r.h) - Math.min(...r.h) < 1, `the options are not one line each: heights ${JSON.stringify(r.h)}`);
-      const m = r.last && /inset\(([-\d.]+)px ([-\d.]+)px ([-\d.]+)px ([-\d.]+)px/.exec(r.last);
-      ok(m, `the moving colour is not held inside the pill it lands in: ${JSON.stringify(r)}`);
-      ok(Math.abs(+m[1] - r.pill[0]) < 1.5 && Math.abs(+m[4] - r.pill[1]) < 1.5, `the colour's last frame is not the pill's own shape: ${r.last} vs ${JSON.stringify(r.pill)}`);
-      ok(r.settle, `the landing copy (the pill's own look coming in under the colour) is missing: ${JSON.stringify(r)}`);
+      ok(r.l, `the moving glass never landed on the pill: ${JSON.stringify(r)}`);
+      ok(r.l.b.every((v, i) => Math.abs(v - r.pill[i]) < 1.5) && r.l.p === 0, `the glass's last frame is not the pill's own shape: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -4830,7 +4856,8 @@ const CHECKS = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html");
       await p.evaluate(() => { setPicker(false); goToSetting("morphe_dearrow_casual_mode"); }); await sleep(1400);
-      const rows = await p.evaluate(() => [...document.querySelectorAll("#list [data-row]")].map(e => e.dataset.row).slice(0, 2));
+      // (settings Morphe added that are not reviewed yet are pinned above, under New settings: Max, Dec 2)
+      const rows = await p.evaluate(() => [...document.querySelectorAll("#list [data-row]")].map(e => e.dataset.row).filter(k => !isNewKey(k)).slice(0, 2));
       ok(JSON.stringify(rows) === JSON.stringify(["morphe_dearrow_about", "morphe_dearrow_api_url"]), `DeArrow starts with ${rows.join(", ")}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
@@ -5116,6 +5143,96 @@ const CHECKS = [
     },
   },
   {
+    name: "toggles-keep-their-glide-when-the-app-answers-late",
+    report: "Dec 2 (Max, round 9): \"Custom playback speed menu\" and App refresh rate (Default to a rate) had no animation and no glass effect on the phone, while \"Speed change notifications\" did; only settings that unlock others were hit",
+    async run() {
+      for (const d of ["clean", "toggles"]) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+        const K = "morphe_custom_speed_menu", KID = "morphe_restore_old_speed_menu";
+        await p.evaluate(async ([d, K]) => { theme = "glass"; applyTheme(); glassForced = 1; glassTierApply(); design = d; setPicker(false); renderAll(); goToSetting(K); await new Promise(r => setTimeout(r, 1400)); }, [d, K]);
+        // Morphe's availability for the setting it unlocks, as the app keeps it; its answer to a change comes a moment later
+        await p.evaluate(KID => { __liveAvail[KID] = true; window.__mv = 0; const t0 = performance.now(); const f = () => { if (performance.now() - t0 > 1500) return;
+          if (document.querySelector("#list .glayer, #list glide-layer, #list .lqhold") || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")) window.__mv++; requestAnimationFrame(f); }; requestAnimationFrame(f); }, KID);
+        const t = await p.$(`#list [data-row="${K}"] .lt7, #list [data-row="${K}"] .sw`); ok(!!t, `${d}: setup: no toggle on Custom playback speed menu`);
+        await t.tap(); await sleep(90);
+        await p.evaluate(KID => morpheAvailability({ [KID]: false }), KID); await sleep(1600);
+        const r = await p.evaluate(([K, KID]) => ({ frames: window.__mv, val: state[K], avail: __liveAvail[KID] }), [K, KID]);
+        ok(r.val === false && r.avail === false, `${d}: setup: the change or Morphe's answer did not land: ${JSON.stringify(r)}`);
+        ok(r.frames >= 12, `${d}: the toggle's glide was cut off by Morphe's answer (${r.frames} frames of motion)`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "top-bar-comes-back-only-from-the-preview",
+    report: "Dec 2 (Max, round 9): scrolling up in the settings list no longer brings the top bar back; a swipe down on the live preview does, and a preview window that scrolls by itself takes the first swipe for the bar, the next one for itself",
+    async run() {
+      const { p, ctx } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { quickSection("sponsorblock"); setPicker(false); }); await sleep(1500);
+      await p.evaluate(() => { $("scroller").scrollTop = 900; }); await sleep(300);
+      const cdp = await ctx.newCDPSession(p);
+      const tp = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      const swipe = async (x, y0, dy) => { await tp("touchStart", x, y0); for (let i = 1; i <= 12; i++) { await tp("touchMove", x, y0 + dy * i / 12); await sleep(16); } await tp("touchEnd"); await sleep(700); };
+      const hid = () => p.evaluate(() => $("app").classList.contains("barhidden"));
+      const listY = await p.evaluate(() => Math.round($("scroller").getBoundingClientRect().bottom - 120));
+      await swipe(300, listY, -240); ok(await hid(), "setup: the top bar did not hide on a swipe up in the list");
+      await swipe(300, listY - 300, 160);
+      const r1 = await p.evaluate(() => ({ hid: $("app").classList.contains("barhidden"), y: $("scroller").scrollTop }));
+      ok(r1.y > 8, `setup: the list reached its top (${r1.y})`);
+      ok(r1.hid, "scrolling up in the list brought the top bar back");
+      const st = await p.evaluate(() => { const r = $("stick").getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height * .4)]; });
+      await swipe(st[0], st[1], 120);
+      ok(!(await hid()), "a swipe down on the live preview did not bring the top bar back");
+      // a window in the preview that scrolls by itself (a scene's .inner-scroll): the first swipe down brings the
+      // bar, the next scrolls the window
+      await p.evaluate(() => { quickSection("feed"); }); await sleep(1500);
+      await p.evaluate(() => { $("scroller").scrollTop = 900; }); await sleep(300);
+      await swipe(300, listY, -240); ok(await hid(), "setup: the top bar did not hide again");
+      const w0 = await p.evaluate(() => { const w = [...document.querySelectorAll("#stick .inner-scroll")].find(e => e.scrollHeight > e.clientHeight + 40 && e.offsetHeight > 60); if (!w) return null; w.id = "__scr"; w.scrollTop = 40; const r = w.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + Math.min(30, r.height / 4)), w.scrollTop]; });
+      ok(w0, "setup: no scrolling window in the Feed preview");
+      await swipe(w0[0], w0[1], 80);
+      const r2 = await p.evaluate(() => ({ hid: $("app").classList.contains("barhidden"), w: $("__scr").scrollTop }));
+      ok(!r2.hid, "the first swipe down on a scrolling preview window did not bring the top bar back");
+      ok(r2.w === w0[2], `the first swipe down scrolled the preview window instead (${w0[2]} to ${r2.w})`);
+      const w1 = await p.evaluate(() => { const r = $("__scr").getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + Math.min(30, r.height / 4))]; }); // (the bar moved it down)
+      await swipe(w1[0], w1[1], 80);
+      ok(await p.evaluate(() => $("__scr").scrollTop) < w0[2], "the second swipe down did not scroll the preview window");
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-light-has-contrast-and-shaded-controls",
+    report: "Dec 2 (Max, round 9): Glass in light mode had very poor contrast (cards, menus, separation); the tabs' shading in light mode appeared at once instead of with the glide; every toggle, pill and button in Glass should carry a shading",
+    async run() {
+      for (const light of [true, false]) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, light });
+        await p.evaluate(async light => { window.__ytDark = !light; theme = "glass"; applyTheme(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1400)); }, light);
+        const r = await p.evaluate(() => {
+          const rgba = c => { const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(c) || []; return m.length ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+          const drop = e => getComputedStyle(e).boxShadow.split(/,(?![^(]*\))/).some(x => !/inset/.test(x) && /px/.test(x) && !/^\s*none/.test(x));
+          const els = ["#list .lt7", "#list .ctl .opt", ".tabs7 .tab7", ".appbar .iconbtn", "#list .kidbtn"].map(q => [q, document.querySelector(q)]).filter(([, e]) => e && e.offsetWidth);
+          const card = document.querySelector("#list .group > .row, #list .group > .unit");
+          return { lite: $("phone").classList.contains("lite"), shaded: els.map(([q, e]) => [q, drop(e)]), card: rgba(getComputedStyle(card).backgroundColor), track: rgba(getComputedStyle(document.querySelector("#list .lt7")).backgroundColor), line: rgba(getComputedStyle(document.querySelector("#phone")).getPropertyValue("--g-line")) };
+        });
+        const tag = light ? "light" : "dark";
+        ok(r.lite === light, `${tag}: setup: the page is not in YouTube ${tag}`);
+        ok(r.shaded.length >= 4 && r.shaded.every(x => x[1]), `${tag}: controls without a shading: ${JSON.stringify(r.shaded.filter(x => !x[1]).map(x => x[0]))}`);
+        if (light) {
+          ok(r.card && r.card[3] >= .6, `light: the setting cards are too see-through to stand off the ground: ${JSON.stringify(r.card)}`);
+          ok(r.track && r.track[0] < 128 && r.track[3] >= .05, `light: toggles are not a step darker than their card: ${JSON.stringify(r.track)}`);
+          ok(r.line && r.line[3] >= .12, `light: lines between settings are too faint: ${JSON.stringify(r.line)}`);
+        }
+        // the picked tab's shading moves with the glide: under way while the colour travels
+        const t = await p.$('.tabs7 .tab7[aria-selected="false"]'); await t.tap(); await sleep(120);
+        const sh = await p.evaluate(() => { const n = document.querySelector('.tabs7 .tab7[aria-selected="true"]'); const bub = n.parentElement.querySelector(":scope > .lqbub > b"); return { moving: n.getAnimations().some(a => a.playState === "running" && (a.transitionProperty === "box-shadow" || (a.effect?.getKeyframes() || []).some(k => "boxShadow" in k))) || !!(bub && n.parentElement.classList.contains("lqhold") && getComputedStyle(bub).boxShadow !== "none"), gliding: n.parentElement.classList.contains("gliding") || n.parentElement.classList.contains("lqhold") }; });
+        ok(sh.moving, `${tag}: the picked tab's shading does not fade in with the glide (${JSON.stringify(sh)})`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "post-image-pills-sit-under-the-post",
     report: "Dec 1 (Max, round 6): \"Download post images\": lower the black pills to the bottom, the black part of the preview",
     async run() {
@@ -5318,7 +5435,8 @@ const CHECKS = [
         let fl = 0; const mo = new MutationObserver(ms => { for (const m of ms) if (m.target.classList && m.target.classList.contains("flash")) fl++; }); mo.observe($("app"), { attributes: true, attributeFilter: ["class"], subtree: true });
         o.click(); await new Promise(r => setTimeout(r, 300)); out.valueToast = toast(); out.valueFlash = fl;
         mo.disconnect(); await new Promise(r => setTimeout(r, 2600)); // (the toast has gone)
-        const rk = out.rowTags.find(k => parentsOk(k) && document.querySelector(`#list [data-row="${k}"]`)?.offsetParent); out.rowKey = rk;
+        // (a new setting that has an animation of its own shows it instead: 23b9aa9)
+        const rk = out.rowTags.find(k => parentsOk(k) && !SCN[k] && !A[k] && document.querySelector(`#list [data-row="${k}"]`)?.offsetParent); out.rowKey = rk;
         document.querySelector(`#list [data-row="${rk}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 500));
         return out;
       });
@@ -5327,11 +5445,1763 @@ const CHECKS = [
       await p.touchscreen.tap(xy[0], xy[1]); await sleep(300);
       Object.assign(r, await p.evaluate(() => { const t = document.querySelector(".pvtoast"); return { rowToast: !!t && t.classList.contains("show") && t.textContent, rowFlash: window.__fl, rowSel: selected }; }));
 
-      ok(/b87fce1|2\.5\.0/.test(r.src) && r.since > 50, `the settings list is not Morphe 2.5.0-dev.8 with its new settings listed: ${JSON.stringify(r).slice(0, 200)}`);
+      ok(/morphe-patches@/.test(r.src) && !/ff240eb/.test(r.src) && r.since > 50, `the settings list is not Morphe 2.5.0-dev.8 or newer with its new settings listed: ${JSON.stringify(r).slice(0, 200)}`);
       ok(["CARDS_WITH_AVATAR_GLOW", "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW"].every(v => r.valTags.includes(v)), `Feed card layout's new choices carry no New tag: ${r.valTags}`);
       ok(r.rowTags.length > 0 && r.green, `new Home feed settings carry no green New tag: ${JSON.stringify(r.rowTags)} green=${r.green}`);
       ok(r.valueToast === "Preview unsupported yet" && r.rowToast === "Preview unsupported yet", `pressing a new choice or setting did not say "Preview unsupported yet": ${r.valueToast} / ${r.rowToast} (${r.rowKey}, ${r.rowSel})`);
       ok(!r.valueFlash && !r.rowFlash, `pressing a new choice or setting flashed the preview: ${r.valueFlash} / ${r.rowFlash}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "new-tag-keeps-the-choice-name-centred",
+    report: "Dec 2 (Max, round 10): \"Auto captions visibility\" a) \"default\" text is not centered to the pill",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const out = [];
+        for (const k of ["morphe_auto_captions_style", "morphe_feed_card_layout"]) {
+          setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 1200));
+          for (const b of document.querySelectorAll(`#list .opt[data-set="${k}"]`)) {
+            const tag = b.querySelector(".tag.new"); if (!tag || !b.offsetWidth) continue;
+            const rg = document.createRange(); rg.selectNodeContents(b.querySelector(".ol").firstChild);
+            const t = rg.getBoundingClientRect(), br = b.getBoundingClientRect(), tr = tag.getBoundingClientRect();
+            out.push({ k, v: b.dataset.val, off: Math.round(((t.left + t.right) / 2 - (br.left + br.right) / 2) * 10) / 10, tagIn: tr.left >= br.left && tr.right <= br.right && tr.bottom <= br.bottom + .5 });
+          }
+        }
+        return out;
+      });
+      ok(r.some(x => x.v === "DEFAULT") && r.length >= 3, `no new choices found: ${JSON.stringify(r)}`);
+      const bad = r.filter(x => Math.abs(x.off) > 1.5 || !x.tagIn);
+      ok(!bad.length, `a new choice's name is not centred in its pill, or its New tag leaves the pill: ${JSON.stringify(bad)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "unsupported-toast-leaves-when-a-drawn-choice-is-picked",
+    report: "Dec 2 (Max, round 10): \"Auto captions visibility\" b) switching from \"default\" to any other pill does not destroy the \"preview not supported yet\" warning pill, it just stays on screen, covering an existing animation",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const k = "morphe_auto_captions_style";
+      await p.evaluate(async k => { SCN_KNOWS[k]?.delete("DEFAULT"); ensureMod(); setPref(k, "BOTH_ENABLED"); commit(); setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 1200));
+        document.querySelector(`#list .opt[data-set="${k}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400)); }, k);
+      const tap = async v => { const xy = await p.evaluate(([k, v]) => { const b = document.querySelector(`#list .opt[data-set="${k}"][data-val="${v}"]`).getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, [k, v]); await p.touchscreen.tap(xy[0], xy[1]); };
+      const shown = () => p.evaluate(() => { const t = document.querySelector(".pvtoast"); return !!t && t.classList.contains("show"); });
+      await tap("DEFAULT"); await sleep(400); const onDefault = await shown();
+      await tap("BOTH_DISABLED"); await sleep(150); const afterOther = await shown();
+      await tap("DEFAULT"); await sleep(400); const again = await shown();
+      await tap("WITH_VOLUME_ONLY"); await sleep(150); const afterThird = await shown();
+      // Dec 2 (Max, round 13): "if it's centered aka known, why does it show the unsupported then...support it": its
+      // story draws Default, so it says nothing (above, the story was told it does not know it, as before)
+      await p.evaluate(k => SCN_KNOWS[k].add("DEFAULT"), k);
+      await tap("DEFAULT"); await sleep(400); const known = await shown();
+      ok(onDefault && again, `picking a new choice no story draws did not say "Preview unsupported yet": ${onDefault} ${again}`);
+      ok(!known, `Auto captions visibility's Default is drawn, yet says "Preview unsupported yet"`);
+      ok(!afterOther && !afterThird, `the "Preview unsupported yet" toast stayed over the preview after picking a choice that has a picture: ${afterOther} ${afterThird}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "number-wheels-follow-the-value-while-they-turn",
+    report: "Dec 2 (Max, round 10): \"Tap and hold playback speed\" I tested and it does not update live on value change, user must accept first. not intended. this applies to any such global instances, perform a pass",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const out = {};
+      for (const k of ["morphe_speed_tap_and_hold", "morphe_quick_actions_top_margin"]) {
+        out[k] = await p.evaluate(async k => {
+          closeDialog(); ensureMod(); setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 1200));
+          const el = document.querySelector(`#list .wheel[data-wheel="${k}"]`); if (!el) return { missing: true };
+          el.scrollIntoView({ block: "center" }); select(k, "list"); await new Promise(r => setTimeout(r, 1500));
+          const src = el.parentElement.querySelector(".wsrc"), r = { type: src.type, start: scPlaying };
+          // a finger turning it: the hidden input takes each value (input), and rests later (change)
+          el._turning = true; const p0 = Math.round(Number(el.dataset.pos)); for (let i = 1; i <= 20; i++) wheelSet(el, p0 + i, false);
+          await new Promise(r => setTimeout(r, 400)); r.value = state[k]; r.turning = scPlaying;
+          el._turning = false; wheelSet(el, p0 + 20, true); return r;
+        }, k);
+      }
+      const t = out.morphe_speed_tap_and_hold;
+      ok(t && t.type === "number", `setup: Tap and hold playback speed's wheel is not open-ended: ${JSON.stringify(t)}`);
+      for (const [k, r] of Object.entries(out)) {
+        if (r.missing) continue;
+        ok(String(r.turning).includes(JSON.stringify(r.value)), `${k} (${r.type} wheel): the comparison did not follow the wheel while it turned: value ${r.value}, comparison ${r.turning}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dialog-values-show-in-the-preview-while-edited",
+    report: "Dec 2 (Max, round 10): \"Tap and hold playback speed\" ... does not update live on value change, user must accept first. not intended. this applies to any such global instances, perform a pass",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const o = {}, k = "morphe_navigation_buttons_order", wait = ms => new Promise(r => setTimeout(r, ms));
+        const navOrder = () => [...document.querySelectorAll('#stage [data-k$="_button"]')].filter(e => /home|shorts|create|subscriptions|library|you/.test(e.dataset.k) && !/toolbar/.test(e.dataset.k)).map(e => e.dataset.k).join(",");
+        ensureMod(); setPicker(false); goToSetting(k); await wait(1400);
+        const b = document.querySelector(`#list [data-ordbtn="${k}"]`); b.scrollIntoView({ block: "center" }); b.click(); await wait(700);
+        o.low = $("dlg").classList.contains("low"); o.was = String(state[k] ?? ""); o.stage0 = navOrder();
+        // a row dragged one place up: the bar in the preview takes the order before OK
+        const l = $("ordList"); l.insertBefore(l.children[1], l.children[0]); l.dispatchEvent(new Event("ordmoved")); await wait(300);
+        o.live = String(state[k] ?? ""); o.stage1 = navOrder();
+        $("dBack").click(); await wait(400); o.back = String(state[k] ?? ""); o.stage2 = navOrder();
+        // a text setting's dialog: the value follows the typing, Cancel puts it back, OK keeps it
+        const t = "morphe_dearrow_api_url"; goToSetting(t); await wait(1400);
+        const tb = document.querySelector(`#list [data-txtbtn="${t}"]`); tb.scrollIntoView({ block: "center" }); tb.click(); await wait(600);
+        o.tLow = $("dlg").classList.contains("low"); const t0 = state[t], f = $("dText");
+        f.value += "x"; f.dispatchEvent(new Event("input", { bubbles: true })); await wait(100); o.tLive = state[t] === t0 + "x";
+        $("dBack").click(); await wait(400); o.tBack = state[t] === t0;
+        tb.click(); await wait(600); $("dText").value = t0 + "y"; $("dText").dispatchEvent(new Event("input", { bubbles: true })); $("dtOk").click(); await wait(400); o.tOk = state[t] === t0 + "y";
+        return o;
+      });
+      ok(r.low, `the buttons order dialog covers the preview instead of sitting under it: ${JSON.stringify(r)}`);
+      ok(r.live && r.live !== r.was && r.stage1 !== r.stage0, `the preview did not follow the buttons order before OK: ${JSON.stringify(r)}`);
+      ok(r.back === r.was && r.stage2 === r.stage0, `Cancel did not put the buttons order back: ${JSON.stringify(r)}`);
+      ok(!r.tLow && r.tLive && r.tBack && r.tOk, `a text setting's dialog did not follow its typing, put it back on Cancel or keep it on OK: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "settings-menu-filter-lists-what-morphe-found",
+    report: "Dec 2 (Max, round 10): \"Settings menu filter\" on my phone returns \"settings menu filter. open the standard app settings screen once to populate the list\", can't this be called automatically without asking the user?",
+    async run() {
+      const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
+      const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
+      await p.addInitScript(() => {
+        try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
+        const found = JSON.stringify([{ title: "General" }, { parent: "General", title: "Playback in feeds" }, { title: "Data saving" }, { title: "Captions" }]);
+        const nav = JSON.stringify([{ id: "FEwhat_to_watch", label: "Home" }, { id: "FEshorts", label: "Shorts" }]);
+        const meta = { morphe_settings_menu_filter: { type: "action", available: true, title: "Settings menu filter", screenTitle: "General" }, morphe_settings_menu_filter_strings: { type: "string", default: "" } };
+        let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values: { morphe_settings_menu_filter_strings: "", morphe_settings_menu_filter_discovered: found, morphe_navigation_buttons_discovered: nav }, version: "", meta }); } });
+      });
+      await p.goto(BASE + "app/index.html"); await sleep(1500);
+      const r = await p.evaluate(async () => {
+        const o = { found: typeof state.morphe_settings_menu_filter_discovered, nav: typeof state.morphe_navigation_buttons_discovered };
+        menuFilterDialog(); await new Promise(r => setTimeout(r, 600));
+        o.rows = [...document.querySelectorAll("#mfList .mfrow")].map(e => e.dataset.mfrow); o.text = $("dlgBox").innerText.slice(0, 160);
+        return o;
+      });
+      ok(r.found === "string" && r.nav === "string", `the page dropped what Morphe found (no row of its own): ${JSON.stringify(r)}`);
+      ok(r.rows.join("|") === "General|Playback in feeds|Data saving|Captions", `Settings menu filter did not list the items Morphe found: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "tab-tap-lays-out-the-row-a-few-times",
+    report: "Dec 2 (Max, round 10): regarding card opening, it's much better now but a) continue optimizing ... c) opening \"app\" when \"snackbar\" is selected specifically has still some kind of lag, especially when switching cards (emulator trace: about 100 forced style passes in the tab ink on every tab tap)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { setTheme("glass"); applyTheme(); ensureMod(); setPicker(false); quickSection("look"); await new Promise(r => setTimeout(r, 1500)); });
+      const cdp = await ctx.newCDPSession(p); await cdp.send("Performance.enable");
+      const m = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x => [x.name, x.value]));
+      const out = [];
+      for (const id of ["snackbar", "misc", "look"]) {
+        const xy = await p.evaluate(id => { const r = document.querySelector(`#tabs [data-tab="${id}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, id);
+        const a = await m(); await p.touchscreen.tap(xy[0], xy[1]); const b = await m();
+        out.push({ id, recalc: b.RecalcStyleCount - a.RecalcStyleCount, layout: b.LayoutCount - a.LayoutCount });
+        await sleep(900);
+      }
+      ok(out.every(x => x.recalc <= 50 && x.layout <= 25), `a tab tap made the browser work out the styles and layout over and over: ${JSON.stringify(out)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-lens-swaps-words-only-once-its-picture-is-ready",
+    report: "Dec 2 (Max, round 10): b) changing cards sometimes flashes the icons/text of the tabs",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { setTheme("glass"); applyTheme(); ensureMod(); setPicker(false); quickSection("look"); await new Promise(r => setTimeout(r, 1500)); });
+      const xy = await p.evaluate(() => { liquidMaps.clear(); const r = document.querySelector('#tabs [data-tab="misc"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      // every frame: are words under the glass handed to the copy while a lens picture is still being decoded?
+      await p.evaluate(() => { window.__lw = { frames: 0, early: 0, swapped: 0 }; const f = () => { const w = window.__lw; w.frames++; const sw = !!document.querySelector(".lensing > .lensin"); if (sw) { w.swapped++; const s = [...liquidSessions][0]; if (s && s.maps && !s.maps.ready) w.early++; } if (w.frames < 60) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.touchscreen.tap(xy[0], xy[1]); await sleep(1300);
+      const r = await p.evaluate(() => window.__lw);
+      ok(r.swapped > 0, `setup: the glass lens never took over the tab words: ${JSON.stringify(r)}`);
+      ok(r.early === 0, `the tab words were handed to the glass copy before its lens picture was ready (they vanish for a frame on a phone): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-lands-on-the-part",
+    report: "Dec 2 (Max, HushFeed glass demo rounds 3-5): the last frames of the glass conflicted with the static part under it (text shifts, a lighter colour, borders popping), and the glass ended a lighter shade than the part",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); document.getElementById("devTourBtn")?.remove(); await new Promise(r => setTimeout(r, 1500)); });
+      // (the development tour button floats over the list's bottom corner: a glass under it gives way, by design)
+      // the glass's last frame against the part it hands over to: same place and size, same fill, same rim, words in place
+      await p.evaluate(() => { window.__land = []; const orig = liquidLand; window.liquidLand = s => {
+        const b = s.bub.getBoundingClientRect(), f = s.kind.pseudo ? null : s.fillEl.getBoundingClientRect(), look = s.bub.firstChild.style;
+        orig(s); // the part is back now
+        const real = s.kind.pseudo ? getComputedStyle(s.box, s.kind.pseudo) : getComputedStyle(s.fillEl);
+        window.__land.push({ kind: s.kind.name, dx: f ? Math.max(Math.abs(b.left - f.left), Math.abs(b.top - f.top), Math.abs(b.width - f.width), Math.abs(b.height - f.height)) : 0, bg: [look.backgroundColor, real.backgroundColor], p: s.p });
+      }; });
+      const tap = async sel => { let xy = null; for (let i = 0; i < 4 && !xy; i++) { if (i) await sleep(400); xy = await p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return e.contains(document.elementFromPoint(x, y)) ? [x, y] : null; }, sel) || await p.evaluate(async sel => { const e = document.querySelector(sel); if (!e) return null; e.scrollIntoView({ block: "end" }); $("scroller").scrollTop += 60; await new Promise(r => setTimeout(r, 500)); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return e.contains(document.elementFromPoint(x, y)) ? [x, y] : null; }, sel); } if (!xy) return false; await p.touchscreen.tap(xy[0], xy[1]); await sleep(1600); return true; }; // (only where it is in view, not under the preview)
+      await tap('#tabs .tab7:not([aria-selected="true"])');
+      await p.evaluate(async () => { goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); const t = document.querySelector('[data-row="morphe_hide_share_button"] .lt7'); if (t) t.id = "zT"; });
+      await tap("#zT > span");
+      await p.evaluate(async () => { goToSetting("morphe_shorts_player_type"); await new Promise(r => setTimeout(r, 1500)); const g = [...document.querySelectorAll("#list .ctl.optgrid")].find(e => e.offsetWidth); const o = g && g.querySelector('.opt:not([aria-pressed="true"])'); if (o) o.id = "zP"; });
+      await tap("#zP"); await tap('.appbar .seg button[aria-pressed="false"]');
+      const r = await p.evaluate(async () => { for (let i = 0; i < 40 && liquidSessions.size; i++) await new Promise(r => setTimeout(r, 100)); return window.__land; });
+      const kinds = new Set(r.map(x => x.kind));
+      for (const k of ["tabs", "switch", "pills", "seg"]) ok(kinds.has(k), `setup: no glass landed on the ${k} (${JSON.stringify(r)})`);
+      const near = (a, b) => { const x = (a.match(/[\d.]+/g) || []).map(Number), y = (b.match(/[\d.]+/g) || []).map(Number); return x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) <= (i === 3 ? .02 : 6)); };
+      const bad = r.filter(x => x.dx > .6 || x.p !== 0 || !near(x.bg[0], x.bg[1]));
+      ok(!bad.length, `the glass did not end exactly as the part it hands over to: ${JSON.stringify(bad)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-answers-at-once-and-gives-way",
+    report: "Dec 2 (Max, liquid glass round 1): the glass was unreasonably slow; the live preview, stories and toggles only changed after the glass ended; the search icon's glass went on over the opening search bar; a toggle's glass went to its middle instead of its sides; the bent words looked a lower resolution",
+    async run() {
+      // the web preview at a desktop size: the phone is scaled to the window, and a mouse presses (its :active looks)
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 800 } });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const K = "morphe_hide_share_button";
+      await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`), sc = $("scroller"), st = $("stick").getBoundingClientRect(), sr = sc.getBoundingClientRect(), r = t.getBoundingClientRect(), k = sr.height / sc.clientHeight; sc.scrollTop += (r.top + r.height / 2 - (st.bottom + sr.bottom) / 2) / k; }, K); await sleep(700);
+      const xy = await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`), r = t.getBoundingClientRect(); return [r.x + r.width * (t.dataset.at === "r" ? .25 : .75), r.y + r.height / 2]; }, K);
+      await p.evaluate(() => { window.__lq = { land: null, t0: 0 }; const orig = liquidLand; window.liquidLand = s => { if (s.kind.name === "switch" && !__lq.land) { const b = s.bub.getBoundingClientRect(), f = s.box.querySelector(":scope > i").getBoundingClientRect(); __lq.land = { at: performance.now() - __lq.t0, d: Math.max(Math.abs(b.left - f.left), Math.abs(b.width - f.width)), min: s.minX, max: s.maxX, cw: s.box.clientWidth, ss: s.ss }; } orig(s); }; });
+      const before = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
+      const aim = await p.evaluate(([K, xy]) => { const h = document.elementFromPoint(xy[0], xy[1]); return h ? h.tagName + " " + h.className + " " + h.id + " " + (h.closest(".lt7") ? h.closest("[data-row]")?.dataset.row : "-") + " " + h.outerHTML.slice(0, 80) : null; }, [K, xy]);
+      ok(aim && aim.includes(` ${K} `), `setup: the press would miss the toggle: ${aim}`);
+      await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await p.evaluate(() => { __lq.t0 = performance.now(); }); await sleep(80); await p.mouse.up();
+      const atLift = await p.evaluate(K => ({ val: document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, glass: liquidSessions.size }), K);
+      await sleep(1200);
+      const r = await p.evaluate(() => __lq.land), end = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
+      ok(end !== before, `the toggle went back once the press's own click came: ${JSON.stringify({ before, atLift, end })}`);
+      ok(atLift.glass === 1, `setup: no glass on the toggle: ${JSON.stringify(atLift)}`);
+      ok(atLift.val !== before, `the toggle changed only after its glass ended, not as the finger lifted (${JSON.stringify({ before, atLift })})`);
+      ok(r && r.at < 900, `the glass took too long to land: ${JSON.stringify(r)}`);
+      ok(r && r.d < .8, `the glass did not land on the toggle's thumb: ${JSON.stringify(r)}`);
+      ok(r && r.min < r.cw * .3 && r.max > r.cw * .7, `the toggle's glass does not reach its sides: ${JSON.stringify(r)}`);
+      ok(r && r.ss >= 1.5, `the bent words are not drawn above the screen's resolution on a 1x screen: ${JSON.stringify(r)}`);
+      // the search icon: its glass gives way to the search bar opening over it
+      await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900); // (the top bar hid while the list scrolled)
+      const sb = await p.evaluate(() => { const r = $("btnSearch").getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return $("btnSearch").contains(document.elementFromPoint(x, y)) ? [x, y] : null; });
+      ok(sb, "setup: the search button is not in view");
+      await p.mouse.move(sb[0], sb[1]); await p.mouse.down(); await sleep(60); await p.mouse.up(); await sleep(150);
+      const g = await p.evaluate(() => ({ searching: $("app").classList.contains("searching"), glass: document.querySelectorAll(".appbar .lqbub, .appbar .lqcopy, .appbar .lenscopy").length }));
+      ok(g.searching, `setup: the search bar did not open: ${JSON.stringify(g)}`);
+      ok(g.glass === 0, `the search icon's glass goes on over the open search bar: ${JSON.stringify(g)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "spam-tapping-niconico-comments-stays-responsive",
+    report: "Dec 2 (Max, liquid glass round 2): \"'Niconico comments' I was randomly spam testing this toggle in web/app view. it locks up the UI and has frequent freezes as the animation activates continuously\", then \"likely a general global problem, not specific to it\". Each tap unlocks or locks its dozen sub-settings, and the glass doors of every unlock were measured right after the last one was written: the page was laid out about 25 more times per tap",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const K = "morphe_niconico_comments";
+      await p.evaluate(async K => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1800)); }, K);
+      const xy = await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`); if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, K);
+      ok(xy, "setup: no Niconico comments toggle");
+      const cdp = await ctx.newCDPSession(p); await cdp.send("Performance.enable");
+      const met = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
+      const before = await p.evaluate(K => state[K], K), m0 = await met(), N = 12;
+      for (let i = 0; i < N; i++) { await p.touchscreen.tap(xy[0], xy[1]); await sleep(110); }
+      await sleep(2000);
+      const m1 = await met(), after = await p.evaluate(K => state[K], K), perTap = (m1.LayoutCount - m0.LayoutCount) / N;
+      ok(after === before, `setup: ${N} taps did not bring the toggle back (taps lost): ${JSON.stringify({ before, after })}`);
+      // (before the fix about 62 to 69 layouts per tap, after it about 40; counted, not timed, so a slow machine passes too)
+      ok(perTap < 52, `each tap lays the page out too often (${perTap.toFixed(1)} times): the sub-settings' unlock doors are measured one by one again`);
+      // (Max: "likely a general global problem": a :has() rule on the page's root, body:has(#app.vediting), made every
+      // change anywhere in the page restyle the whole page, about 40 % of each tap on any toggle)
+      const rootHas = await p.evaluate(() => { const out = [], walk = rules => { for (const r of rules) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && r.selectorText.split(",").some(x => /^\s*(html|body|:root)[^\s>+~]*:has\(/.test(x))) out.push(r.selectorText); } };
+        for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) { /* (another origin) */ } } return out; });
+      ok(!rootHas.length, `a :has() rule on the page's root restyles the whole page on every change: ${rootHas.join(" | ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-press-sets-off-from-where-it-was",
+    report: "Dec 2 (Max, liquid glass round 2): \"it feels like it starts on the press instead of start to whatever position it was and then migrating. which makes it look hitchy and stuttery\". The glass slid at its fastest in its first frame (an exponential ease), and a long frame (the editor drawing the pick) made it jump ahead",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1800)); });
+      const xy = await p.evaluate(() => { const t = [...document.querySelectorAll("#tabs .tab7")][2]; if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      ok(xy, "setup: no third tab");
+      await p.evaluate(() => { window.__tr = []; const f = () => { const s = [...liquidSessions][0]; if (s) __tr.push([s.cx, s.tx]); if (__tr.length < 90) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await sleep(50); await p.touchscreen.tap(xy[0], xy[1]); await sleep(1500);
+      const tr = await p.evaluate(() => __tr);
+      ok(tr.length > 10, `setup: no glass on the tab row: ${tr.length} frames`);
+      const x0 = tr[0][0], to = tr[tr.length - 1][1], dist = Math.abs(to - x0), steps = tr.slice(1).map((q, i) => Math.abs(q[0] - tr[i][0]) / dist);
+      ok(dist > 100, `setup: the glass did not travel along the row: ${JSON.stringify({ x0, to })}`);
+      const first = steps.find(v => v > .002) || 0, max = Math.max(...steps);
+      // (before the fix the first frame went about 70 % of the way; a spring from rest goes about 11 to 25 %, the most
+      // in one frame about 30 % at the longest frame it counts, 25 ms)
+      ok(first < .4, `the glass sets off at full speed from the press (${Math.round(first * 100)} % of the way in its first frame), not from where it was`);
+      ok(max < .4, `the glass jumps ahead in one frame (${Math.round(max * 100)} % of the way)`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-round-2-tabs-dropdowns-reset-and-split",
+    report: "Dec 2 (Max, liquid glass round 2): the moving tab pill must be more transparent and less white; the dropdown pills must get the glass too; the Reset button on the top bar animated too quickly on press (its glass was cut off as its popup opened over it); the colour split must be 10 % weaker",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const cdp = await ctx.newCDPSession(p);
+      const at = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+      const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; if (!s) return null; const bb = s.bub.getBoundingClientRect(), xb = s.box.getBoundingClientRect(), d = s.filter ? s.filter.d.map(e => +e.getAttribute("scale")) : [];
+        return { kind: s.kind.name, p: s.p, fill: +getComputedStyle(s.bub.firstChild).opacity, grow: bb.width - xb.width, hgrow: bb.height - xb.height, d }; });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1800)); });
+      // the tab pill, held
+      const t = await at("#tabs .tab7[aria-selected=true]"); ok(t, "setup: no picked tab");
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: t[0], y: t[1] }] }); await sleep(320);
+      const tab = await glass();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1200);
+      ok(tab && tab.kind === "tabs" && tab.p > .9, `setup: no pressed glass on the tabs: ${JSON.stringify(tab)}`);
+      ok(tab.fill <= .3, `the moving tab pill is still mostly white (${tab.fill.toFixed(2)} of its fill)`);
+      ok(tab.d.length === 3 && (tab.d[2] - tab.d[1]) / tab.d[1] < .38, `the colour split is not 10 % weaker: ${JSON.stringify(tab.d)}`);
+      // a dropdown pill, held: the glass, swelling a little (it spans the row)
+      await p.evaluate(async () => { goToSetting("morphe_post_translate_language"); await new Promise(r => setTimeout(r, 1500)); });
+      const d = await at('#list .selbtn[data-selbtn="morphe_post_translate_language"]'); ok(d, "setup: no dropdown pill");
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: d[0], y: d[1] }] }); await sleep(260);
+      const sel = await glass();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(700);
+      ok(sel && sel.kind === "button" && sel.p > .9, `the dropdown pill has no glass on press: ${JSON.stringify(sel)}`);
+      ok(sel.grow <= 10, `the dropdown pill's glass swells out of the row: ${JSON.stringify(sel)}`);
+      // (Max, round 3, picked "Whole pill, gentle swell": as many px in height as in width, a few)
+      // (Max, round 4: 7.5 px instead of 5)
+      ok(sel.hgrow >= 6.5 && sel.hgrow <= 8.5 && Math.abs(sel.hgrow - sel.grow) < 1.5, `the dropdown pill's glass does not swell evenly by 7.5 px: ${JSON.stringify(sel)}`);
+      ok(await p.evaluate(() => $("dlg").classList.contains("open")), "the dropdown did not open its list after the glass");
+      await p.evaluate(async () => { closeDialog(); $("scroller").scrollTop = 0; await new Promise(r => setTimeout(r, 900)); });
+      // Reset: its glass plays whole, under the popup that opens from it
+      await p.evaluate(async () => { toggle("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 600)); $("scroller").scrollTop = 0; await new Promise(r => setTimeout(r, 900)); });
+      const r = await at("#btnReset"); ok(r && !(await p.evaluate(() => $("btnReset").disabled)), "setup: Reset is not there or has nothing to reset");
+      await p.touchscreen.tap(r[0], r[1]); await sleep(250);
+      const rs = await p.evaluate(() => ({ glass: [...liquidSessions].some(s => s.box.id === "btnReset"), dlg: $("dlg").classList.contains("open") }));
+      ok(rs.dlg, `setup: Reset did not open its popup: ${JSON.stringify(rs)}`);
+      ok(rs.glass, "the Reset button's glass was cut off as its popup opened (its press looked too quick)");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-tab-hold-slides-the-glass-and-scrolls-at-the-ends",
+    report: "Dec 2 (Max, liquid glass round 3): stress testing the tabs left a ghost outline on the old tab, and pressing and holding toward the row's ends should scroll the row (PC and finger) but bugged out, the words shifting and disappearing. A hold also picked the tab up to move it (its outline), and the tabs moved under the glass",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("comments"); await new Promise(r => setTimeout(r, 1500)); });
+      const st = () => p.evaluate(() => ({ sl: Math.round($("tabs").scrollLeft), sel: document.querySelector("#tabs [aria-selected=true]")?.dataset.tab, order: [...document.querySelectorAll("#tabs .tab7")].map(t => t.dataset.tab).join(","), lift: document.querySelectorAll("#tabs .lift").length, stuck: [...document.querySelectorAll("#tabs .tab7")].filter(t => /transition/.test(t.getAttribute("style") || "")).length }));
+      const a = await p.evaluate(() => { const t = document.querySelector("#tabs [aria-selected=true]"), r = t.getBoundingClientRect(), br = $("tabs").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, br.left]; });
+      const s0 = await st();
+      ok(s0.sl > 40, `setup: the tab row is not scrolled to its picked tab: ${JSON.stringify(s0)}`);
+      const cdp = await ctx.newCDPSession(p);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: a[0], y: a[1] }] }); await sleep(600);
+      const held = await st();
+      for (let i = 1; i <= 10; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: a[0] + (a[2] + 6 - a[0]) * i / 10, y: a[1] }] }); await sleep(30); }
+      await sleep(1200); const edge = await st();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1300); const after = await st();
+      ok(!held.lift && !edge.lift && !after.lift, `a hold picked the tab up to move it (its outline) while the glass held it: ${JSON.stringify({ held, edge, after })}`);
+      ok(edge.order === s0.order && after.order === s0.order, `the tabs moved under the held glass: ${JSON.stringify({ s0, edge })}`);
+      ok(edge.sl < 5, `holding at the row's start did not scroll the row there: ${JSON.stringify({ s0, edge })}`);
+      ok(after.sel === s0.order.split(",")[0], `letting go at the row's start did not pick its first tab: ${JSON.stringify(after)}`);
+      // quick taps here and there: no tab keeps the landing's "no transition" for good
+      const tabs = await p.evaluate(() => [...document.querySelectorAll("#tabs .tab7")].map(t => { const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }).filter(q => q[0] > 0 && q[0] < innerWidth));
+      for (let i = 0; i < 10; i++) { const t = tabs[i % tabs.length]; await p.touchscreen.tap(t[0], t[1]); await sleep(60 + (i % 3) * 90); }
+      await sleep(1500); const end = await st();
+      ok(!end.stuck, `a tab kept "transition: none" after its glass landed: ${JSON.stringify(end)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-unlock-doors-split-colours-and-wait-unfiltered",
+    report: "Dec 2 (Max, liquid glass round 3): the unlock animation's doors had no colour split like the liquid glass, only frosted; it must stay cheap with many settings unlocking at once",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const K = "morphe_niconico_comments";
+      await p.evaluate(async K => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1500));
+        window.__u = { n: 0, split: 0, rim: 0, idle: 0, peak: 0 };
+        const f = () => { for (const L of ulkLens) { __u.n = Math.max(__u.n, ulkLens.size); const ds = document.querySelectorAll(`#${L.inst.id} feDisplacementMap`).length; if (ds === 3) __u.split++; const bend = +(L.ab || 0); __u.peak = Math.max(__u.peak, bend); if (L.rim && L.rim.style.boxShadow.includes("255, 40, 40")) __u.rim++; if (!L.c.style.filter && bend === 0) __u.idle++; } if (performance.now() - __u.t0 < 2500) requestAnimationFrame(f); };
+        __u.t0 = performance.now(); requestAnimationFrame(f); toggle(K); }, K);
+      await sleep(2700);
+      const u = await p.evaluate(() => __u);
+      ok(u.n > 0, `setup: no unlock doors were drawn: ${JSON.stringify(u)}`);
+      ok(u.split > 0, `the doors bend the control in one pass: no red and blue split: ${JSON.stringify(u)}`);
+      ok(u.rim > 0, `the doors' rim does not split red and blue: ${JSON.stringify(u)}`);
+      ok(u.idle > 0, `the doors waiting to part are filtered already (each costs a filter for nothing): ${JSON.stringify(u)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-sub-settings-pill-presses-and-wheel-splits-colours",
+    report: "Dec 2 (Max, liquid glass rounds 4 and 5): the small numbered sub-settings pill (with a lock when the setting is off) did not press like the other buttons; the value wheel should get the same colour split as the liquid glass while its values turn, and warp its numbers more",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const cdp = await ctx.newCDPSession(p);
+      const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; return s ? { kind: s.kind.name, kid: s.box.matches(".kidbtn"), lock: s.box.matches(".kidoff"), p: s.p } : null; });
+      const hold = async sel => {
+        const c = await p.evaluate(async sel => { const e = document.querySelector(sel); if (!e) return null; const sc = $("scroller"); sc.scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+        if (!c) return null;
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c[0], y: c[1] }] }); await sleep(260);
+        const g = (await glass()) || { none: true };
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1400);
+        return g;
+      };
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1500)); });
+      // the open pill (a setting that is on) and the lock pill (a setting that is off)
+      const open1 = await hold("#list .kidbtn[data-kidtoggle]");
+      ok(open1, "setup: no sub-settings pill of a setting that is on");
+      ok(open1 && open1.kid && open1.kind === "button" && open1.p > .9, `the sub-settings pill has no glass on press: ${JSON.stringify(open1)}`);
+      let lock = await hold("#list .kidbtn.kidoff[data-kidpeek]");
+      if (!lock) { await p.evaluate(async () => { quickSection("feed"); await new Promise(r => setTimeout(r, 1500)); }); lock = await hold("#list .kidbtn.kidoff[data-kidpeek]"); }
+      ok(lock, "setup: no locked sub-settings pill");
+      ok(lock && lock.kid && lock.lock && lock.p > .9, `the locked sub-settings pill has no glass on press: ${JSON.stringify(lock)}`);
+      const left = await p.evaluate(() => document.querySelectorAll("#list .kidbtn .lqbub, #list .kidbtn.lqhold").length);
+      ok(!left, `a sub-settings pill kept its glass after the press (${left})`);
+      // the wheel: three passes and a split rim while turning, none at rest
+      const w = await p.evaluate(async () => { setPicker(false); quickSection("nav"); setPref("morphe_navigation_bar_glass", true); renderAll(); await new Promise(r => setTimeout(r, 900));
+        const el = document.querySelector('#list .wheel[data-wheel="morphe_navigation_bar_glass_height"]'); if (!el) return null;
+        el.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 700));
+        const band = el.querySelector(".wlens"), out = { passes: 0, rim: 0, bent: 0 };
+        let pos = +el.dataset.pos || 0;
+        for (let i = 0; i < 14; i++) { pos += .25; wheelPaint(el, pos); await new Promise(r => requestAnimationFrame(r)); await new Promise(r => setTimeout(r, 16));
+          if (el.classList.contains("wbend")) out.bent++; const L = el._lens; if (L && L.inst) out.passes = Math.max(out.passes, document.querySelectorAll(`#${L.inst.id} feDisplacementMap`).length); if (band.style.boxShadow.includes("255, 40, 40")) out.rim++; if (L && L.inst) { out.S = L.inst.S; const d = [...document.querySelectorAll(`#${L.inst.id} feDisplacementMap`)].map(e => +e.getAttribute("scale")); if (d.length === 3 && d[1] > 0) out.split = Math.max(out.split || 0, (d[2] - d[1]) / d[1]); } }
+        await new Promise(r => setTimeout(r, 1000)); out.restRim = band.style.boxShadow; out.restBend = el.classList.contains("wbend");
+        return out; });
+      ok(w, "setup: no wheel for Glass navigation bar size");
+      ok(w && w.bent >= 4, `setup: the wheel did not bend while turning: ${JSON.stringify(w)}`);
+      ok(w && w.passes === 3, `the turning wheel bends in one pass: no red and blue split: ${JSON.stringify(w)}`);
+      ok(w && w.rim > 0, `the turning wheel's band does not split red and blue at its edge: ${JSON.stringify(w)}`);
+      // (Max, round 5: more warping, the numbers pulled well into the pill's edges: map strength 2 * (8.5 + 1); then softer colours: the split at 24.5%)
+      ok(w && w.S >= 18.5, `the wheel's numbers warp as little as before: ${JSON.stringify(w)}`);
+      ok(w && w.split > 0 && w.split <= .27, `the wheel's colour split is as strong as before: ${JSON.stringify(w)}`);
+      ok(w && !w.restRim && !w.restBend, `the wheel kept its colour split at rest: ${JSON.stringify(w)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-wheel-bend-fades-into-the-resting-number",
+    report: "Dec 2 (Max, liquid glass round 5): the wheel's bend ended abruptly, snapping onto the static number at the end of a turn",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("nav"); setPref("morphe_navigation_bar_glass", true); renderAll(); await new Promise(r => setTimeout(r, 1200));
+        const K = "morphe_navigation_bar_glass_height", el0 = document.querySelector(`#list .wheel[data-wheel="${K}"]`); if (!el0) return null;
+        el0.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 700));
+        const ks = [], t0 = performance.now(); let ended = false;
+        wheelGlide(el0, (+el0.dataset.pos || 0) + 4, () => { ended = true; });
+        while (performance.now() - t0 < 2500) { await new Promise(r => requestAnimationFrame(r)); const el = document.querySelector(`#list .wheel[data-wheel="${K}"]`); 
+          const L = el0._lens, cur = el || el0; ks.push([ended, L && L.inst && cur.classList.contains("wbend") ? L.k : 0]); }
+        const after = ks.filter(x => x[0]).map(x => x[1]); let drop = 0; for (let i = 1; i < after.length; i++) drop = Math.max(drop, after[i - 1] - after[i]);
+        const peak = Math.max(...ks.map(x => x[1])), fadeFrames = after.filter(k => k > 0).length;
+        return { peak, drop, fadeFrames, last: after[after.length - 1] }; });
+      ok(r, "setup: no wheel for Glass navigation bar size");
+      ok(r.peak > .3, `setup: the wheel did not bend while turning: ${JSON.stringify(r)}`);
+      ok(r.drop < .08 && r.fadeFrames >= 10, `the bend snaps off at the end of the turn instead of fading into the resting number: ${JSON.stringify(r)}`);
+      ok(r.last === 0, `the wheel stayed bent at rest: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "new-settings-are-pinned-on-top-of-their-screen",
+    report: "Dec 2 (Max, round 11): the \"new\" tag is now permanent part of the code ... Instead of going at the end as \"more settings\" (this is more reserved for settings reviewed without animations), new settings get pinned to the top of the page under a \"New settings\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const out = {};
+        for (const sec of ["feed", "look", "behaviour"]) {
+          setPicker(false); quickSection(sec); await new Promise(r => setTimeout(r, 1100));
+          const seq = [...document.querySelectorAll("#list .sechead, #list .gtitle, #list .subhead, #list [data-row]")].filter(e => !e.closest(".kin")).map(e => e.dataset.row || "#" + (e.dataset.h || ""));
+          const want = [...MEMBERS[sec].live, ...MEMBERS[sec].misc].filter(k => isNewKey(k) && !PARENT_OF[k] && document.querySelector(`#list [data-row="${k}"]`));
+          const firstOld = seq.findIndex(x => !x.startsWith("#") && !isNewKey(x));
+          out[sec] = { head: seq[0], want: want.length, lastNew: Math.max(...want.map(k => seq.indexOf(k))), firstOld, settingsHead: seq.includes("#all") };
+        }
+        return out;
+      });
+      for (const [sec, x] of Object.entries(r)) {
+        ok(x.want > 0, `setup: ${sec} has no new settings: ${JSON.stringify(x)}`);
+        ok(x.head === "#new" && x.lastNew < x.firstOld && x.settingsHead, `${sec}: the new settings are not pinned on top under "New settings": ${JSON.stringify(x)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-screen-can-list-settings-of-other-screens-under-their-place",
+    report: "Dec 2 (Max, round 10): in our preview ONLY, allow new tab in \"App\" called \"New\" that lists all the new settings. It must mention where they are located (the editor's seams the private preview builds it on: SECTIONS keys() and byPlace)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const keys = Object.keys(PREF).filter(isNewKey), before = Object.fromEntries(keys.map(k => [k, sectionOf(k)]));
+        SECTIONS.push({ id: "t_place", icon: "list", title: "Test", scopes: [], byPlace: true, keys: () => keys });
+        buildMembers(); setPicker(false); quickSection("t_place"); await new Promise(r => setTimeout(r, 1200));
+        const heads = [...document.querySelectorAll("#list .gtitle")].map(e => e.dataset.h);
+        return { n: MEMBERS.t_place.misc.length, heads, moved: keys.filter(k => sectionOf(k) !== before[k]), rows: document.querySelectorAll("#list [data-row]").length, newHead: !!document.querySelector('#list [data-h="new"]') };
+      });
+      ok(r.n > 20 && r.rows >= r.n, `the screen did not list the settings it was given: ${JSON.stringify(r).slice(0, 300)}`);
+      ok(r.heads.length > 3 && r.heads.every(h => / › /.test(h)), `its settings are not headed by where they live: ${JSON.stringify(r.heads)}`);
+      ok(!r.moved.length && !r.newHead, `listing them there moved them off their own screen, or pinned them again: ${JSON.stringify(r).slice(0, 300)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-refresh-rate-choices-come-from-the-screen",
+    report: "Dec 2 (Max, round 11): App refresh rate: I did not mean to force you to provide refresh rate toggles/options... this needs to be done automatically and dynamically based on device and morphe's code",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await sleep(800);
+      const r = await p.evaluate(() => { const ts = []; return new Promise(res => { const f = t => { ts.push(t); if (ts.length < 30) requestAnimationFrame(f); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b); res({ hz: Math.round(1000 / d[d.length >> 1]), ents: entriesFor("morphe_app_refresh_rate").map(e => e.label) }); } }; requestAnimationFrame(f); }); });
+      ok(r.ents[0] === "Default", `App refresh rate does not start with Default: ${JSON.stringify(r)}`);
+      ok(r.ents.length <= 2 && r.ents.slice(1).every(l => Math.abs(parseInt(l) - r.hz) <= 3), `App refresh rate offers rates that are not the screen's: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "toggles-in-areas-hang-on-a-tree-line-at-the-usual-size",
+    report: "Dec 2 (Max, round 11): Why does channel page list sub settings like \"top area\" a) without the tree-like separation like \"explore button\" and b) the toggles in \"channel page\" are not the same size/dimension as the ones in \"explore menu\". this change is global.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await sleep(800);
+      const r = await p.evaluate(async () => {
+        const sizes = new Set(), lines = [];
+        for (const s of SECTIONS.filter(s => !s.keys)) {
+          setPicker(false); quickSection(s.id); await new Promise(r => setTimeout(r, 200));
+          document.querySelectorAll("#list .kids").forEach(k => k.classList.add("open"));
+          document.querySelectorAll("#list .lt7").forEach(e => { if (e.offsetWidth) sizes.add(`${e.offsetHeight}/${getComputedStyle(e).fontSize}/${s.id}/${e.closest(".duo2, .lch2") ? "two" : "one"}`); });
+          document.querySelectorAll("#list .shared[data-area] > .kin").forEach(g => { const b = getComputedStyle(g, "::before"); if (b.content === "none" || parseFloat(b.width) < 1) lines.push(s.id + ": " + g.parentNode.dataset.area); });
+        }
+        const by = {}; sizes.forEach(x => { const [h, f] = x.split("/"); (by[h + "/" + f] ||= []).push(x); });
+        return { kinds: Object.keys(by), sample: Object.values(by).map(v => v.slice(0, 3)), lines };
+      });
+      ok(r.kinds.length === 1, `toggles of different sizes on the list: ${JSON.stringify(r.sample)}`);
+      ok(!r.lines.length, `area boxes without the tree line: ${r.lines.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-list-name-pressed-marks-its-item-in-the-preview",
+    report: "Dec 2 (Max, round 11): \"Comments carousel filter\" pressing on the sub settings doesn't show the UI item to be hidden...",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await sleep(800);
+      const keys = await p.evaluate(() => Object.keys(PREF).filter(k => { try { return isListBox(k) && listNames(k); } catch (e) { return false; } }));
+      const bad = [];
+      for (const k of keys) {
+        const at = await p.evaluate(async k => {
+          setPicker(false); const par = (PREF[k].parents || []).map(x => x.key); par.forEach(x => setPref(x, true)); quickSection(sectionOf(k)); commit();
+          await new Promise(r => setTimeout(r, 700));
+          const cells = [...document.querySelectorAll(`[data-lst="${k}"] .lchc`)], c = cells[Math.min(3, cells.length - 1)];
+          if (!c) return null; c.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 200));
+          const r = c.querySelector(".lchn").getBoundingClientRect(), x = r.x + Math.min(r.width / 2, 12), y = r.y + r.height / 2, hit = document.elementFromPoint(x, y)?.closest(".lchc")?.querySelector(".lchn")?.textContent;
+          return { x, y, hit, name: c.querySelector("[data-lch], [data-sw]") && c.querySelector(".lchn").textContent };
+        }, k);
+        if (!at) { bad.push(k + ": no names drawn"); continue; }
+        await p.touchscreen.tap(at.x, at.y);
+        const m = await p.evaluate(async () => { const seen = new Set(), t0 = performance.now(); while (performance.now() - t0 < 2200) { document.querySelectorAll("#canvas .dev .mark7").forEach(e => seen.add(e.dataset.it || e.textContent.trim())); await new Promise(r => setTimeout(r, 50)); } return [...seen]; });
+        const sel = await p.evaluate(() => selected);
+        if (!m.some(t => t && t.toLowerCase().includes(at.name.toLowerCase()))) bad.push(`${k}: pressed ${at.name} (the finger was on ${at.hit}, selected ${sel}), marked ${JSON.stringify(m)}`);
+      }
+      ok(keys.length >= 4, `fewer lists of names than expected: ${keys.join(", ")}`);
+      ok(!bad.length, `a pressed name is not marked in the preview: ${bad.join("; ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "top-bar-shows-when-a-swipe-hits-the-top-or-the-list-fits",
+    report: "Dec 2 (Max, round 11): regarding the top bar scrolling, allow also: a) it is revealed if the user swipes and \"hits\" the top of the list and b) if the settings fit in the view",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { setPicker(false); quickSection("player"); }); await sleep(900);
+      const cdp = await ctx.newCDPSession(p);
+      const tp = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 200, y }] });
+      const drag = async (a, b) => { await tp("touchStart", a); for (let i = 1; i <= 20; i++) { await tp("touchMove", a + (b - a) * i / 20); await sleep(16); } await sleep(120); await tp("touchEnd", b); await sleep(500); };
+      const hidden = () => p.evaluate(() => $("app").classList.contains("barhidden"));
+      await drag(850, 600); await drag(850, 600);
+      ok(await hidden(), "setup: the bar did not hide while the list was swiped down");
+      ok(await p.evaluate(() => $("scroller").scrollTop > 40), "setup: the list did not move");
+      // a) swipes up in the list until it hits its top
+      for (let i = 0; i < 6 && await p.evaluate(() => $("scroller").scrollTop > 0); i++) await drag(600, 880);
+      ok(await p.evaluate(() => $("scroller").scrollTop < 8), "setup: the list did not reach its top");
+      ok(!await hidden(), "a swipe that hits the top of the list left the top bar hidden");
+      // b) a tab whose settings fit in the view
+      await drag(850, 600); await drag(850, 600);
+      ok(await hidden(), "setup: the bar did not hide the second time");
+      const fits = await p.evaluate(async () => { const s = SECTIONS.filter(s => !s.keys).find(s => { quickSection(s.id); return $("scroller").scrollHeight - $("scroller").clientHeight <= 80; }); await new Promise(r => setTimeout(r, 800)); return s && s.id; });
+      ok(fits, "setup: no tab whose settings fit in the view");
+      ok(!await hidden(), `the top bar stays hidden on ${fits}, whose settings fit in the view`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "take-me-there-goes-to-the-setting-the-description-names",
+    report: "Dec 2 (Max, round 11): \"Glass miniplayer\", \"take me there\" moves me to \"Miniplayer type\" even though the description says \"needs glass navigation bar on\" which should pop up that toggle.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 } });
+      await sleep(800);
+      const r = await p.evaluate(async () => {
+        setPicker(false); quickSection("miniplayer"); await new Promise(r => setTimeout(r, 900));
+        const row = document.querySelector('[data-row="morphe_miniplayer_glass"]'); row.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300));
+        const g = row.querySelector("[data-goto]"); if (!g) return { goto: false };
+        g.click(); await new Promise(r => setTimeout(r, 900));
+        return { goto: true, blocker: blockerOf("morphe_miniplayer_glass"), pop: !!document.querySelector('#dlg .inpop[data-row="morphe_navigation_bar_glass"]'), section };
+      });
+      ok(r.goto, "setup: Glass miniplayer has no Take me there");
+      ok(r.blocker === "morphe_navigation_bar_glass" && r.pop, `Glass miniplayer does not pop up Glass navigation bar: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "docked-miniplayer-and-continue-watching-on-startup-are-animated",
+    report: "Dec 2 (Max, round 11): \"Docked miniplayer\" no animation? / \"Continue watching on startup\" this is a new setting, animate.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 } });
+      await sleep(800);
+      const r = await p.evaluate(async () => {
+        const out = {};
+        for (const k of ["morphe_miniplayer_docked", "morphe_miniplayer_restore_session"]) {
+          setPicker(false); quickSection("miniplayer"); await new Promise(r => setTimeout(r, 600)); select(k, "list");
+          await new Promise(r => setTimeout(r, 2600));
+          const devs = [...document.querySelectorAll("#canvas .dev")];
+          out[k] = { scn: !!SCN[k], toast: !!document.querySelector(".pvtoast.show"), devs: devs.length,
+            bars: devs.map(d => { const m = d.querySelector(".mb7"); if (!m) return null; const a = m.getBoundingClientRect(), b = d.getBoundingClientRect(); return Math.round(a.left - b.left - d.clientLeft); }),
+            mini: devs.map(d => { const m = d.querySelector(".rs7"); return !!m && getComputedStyle(m).opacity > .9; }) };
+        }
+        return out;
+      });
+      const d = r.morphe_miniplayer_docked, c = r.morphe_miniplayer_restore_session;
+      ok(d.scn && !d.toast && d.devs === 2, `Docked miniplayer has no animation: ${JSON.stringify(d)}`);
+      ok(d.bars[0] >= d.bars[1] + 5, `Docked miniplayer: Off should float off the sides, On sit against them: ${JSON.stringify(d.bars)}`);
+      ok(c.scn && !c.toast && c.devs === 2, `Continue watching on startup has no animation: ${JSON.stringify(c)}`);
+      ok(!c.mini[0] && c.mini[1], `Continue watching on startup: only On opens the saved video in the miniplayer: ${JSON.stringify(c.mini)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "settings-of-new-morphe-sub-screens-sit-with-their-morphe-screen",
+    report: "Dec 2 (Max, round 11): since the morphe patches update added so many new settings, please check the code and verify that they have been distributed/positioned correctly across all the menus and tabs in accordance to original morphe code... if there are issues found, you must patch it so it doesn't happen again",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => {
+        const bad = [];
+        // every setting not on Morphe's Miscellaneous screen is on an editor screen, never in Miscellaneous by default
+        for (const q of CAT.preferences) if (inVersion(q.key) && q.type !== "screen" && q.screen && q.screen !== "MISC" && q.locationConfidence !== "root" && sectionOf(q.key) === "misc") bad.push(`${q.key} (${q.screen} › ${q.subScreenTitle || "-"})`);
+        // and a sub-screen no editor screen names follows its Morphe screen's root settings
+        const rootOf = scr => SECTIONS.find(s => s.scopes && s.scopes.some(([a, b]) => a === scr && b === null))?.id;
+        const named = new Set(SECTIONS.flatMap(s => (s.scopes || []).map(([a, b]) => a + "/" + b)));
+        const off = CAT.preferences.filter(q => inVersion(q.key) && q.type !== "screen" && q.subScreen && !named.has(q.screen + "/" + q.subScreen) && rootOf(q.screen) && !A[q.key] && sectionOf(q.key) !== rootOf(q.screen)).map(q => q.key);
+        return { bad, off };
+      });
+      ok(!r.bad.length, `settings Morphe keeps on another screen sit in Miscellaneous: ${r.bad.slice(0, 12).join(", ")}${r.bad.length > 12 ? ` (+${r.bad.length - 12})` : ""}`);
+      ok(!r.off.length, `settings of a new Morphe sub-screen are not with their Morphe screen: ${r.off.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "web-preview-taps-are-not-held-for-double-tap-zoom",
+    report: "Dec 2 (Max, round 11): in this testing environment in web preview but not on my phone or app preview, navigating the tabs has a delay. fix. (PC emulator: the web page had no viewport tag, so Chrome held taps about 300 ms for double-tap zoom)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => [...document.querySelectorAll('meta[name="viewport"]')].map(m => m.content));
+      ok(r.length === 1 && /width=device-width/.test(r[0]), `the web page's viewport tag: ${JSON.stringify(r)}`);
+      await ctx.close();
+      const a = await open("app/index.html");
+      const q = await a.p.evaluate(() => [...document.querySelectorAll('meta[name="viewport"]')].map(m => m.content));
+      ok(q.length === 1 && /viewport-fit=cover/.test(q[0]), `the App view page's viewport tags: ${JSON.stringify(q)}`);
+      ok(!errors.length && !a.errors.length, [...errors, ...a.errors].join("; "));
+      await a.ctx.close();
+    },
+  },
+  {
+    name: "morphe-answer-after-a-change-leaves-the-preview-animation-running",
+    report: "Dec 2 (Max, round 11): Left/Right/Top swipe gesture: on my phone the swiping animations flash and animate the live speed/bar UI icon incorrectly. it also doesn't fill the whole bar at the end of the swipe ... changing it sometimes causes UI elements/text on the settings list to flash. (The App view now answers like Morphe: the availability of every row comes back a moment after a change.)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await sleep(800);
+      const out = [];
+      for (const [side, val] of [["left", "SPEED"], ["right", "VOLUME"], ["top", "BRIGHTNESS"]]) {
+        const k = `morphe_swipe_${side}_zone`;
+        const b = await p.evaluate(async ([k, val]) => {
+          setPicker(false); quickSection("fullscreen"); await new Promise(r => setTimeout(r, 800));
+          const o = document.querySelector(`[data-row="${k}"] [data-val="${val}"]`); if (!o) return null; o.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300));
+          const vis = new Set([...document.querySelectorAll("#list .row[data-row]")].filter(r => r.offsetHeight && !r.closest(".gone, .hide, .going")).map(r => r.dataset.row));
+          window.__w = { ans: 0, cut: 0, last: "", grown: [], vis };
+          const ma = window.morpheAvailability; window.morpheAvailability = m => { window.__w.ans++; window.morpheAvailability = ma; ma(m); };
+          const t0 = performance.now(); let shown = false;
+          const f = () => { const h = $("hud"), on = !!h && h.style.display === "block"; if (shown && !on && performance.now() - t0 < 1000) window.__w.cut++; shown = shown || on; window.__w.last = h ? h.style.getPropertyValue("--p") : "";
+            document.querySelectorAll("#list .row[data-row]").forEach(r => { if (vis.has(r.dataset.row) && r.getAnimations().some(a => a.effect && a.effect.getKeyframes().some(f => f.opacity !== undefined && +f.opacity < .5))) window.__w.grown.includes(r.dataset.row) || window.__w.grown.push(r.dataset.row); });
+            if (performance.now() - t0 < 1150) requestAnimationFrame(f); }; requestAnimationFrame(f);
+          const r = o.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        }, [k, val]);
+        if (!b) { out.push(`${side}: no ${val} choice`); continue; }
+        await p.touchscreen.tap(b.x, b.y);
+        await sleep(1300);
+        const w = await p.evaluate(() => ({ ans: window.__w.ans, cut: window.__w.cut, last: window.__w.last, grown: window.__w.grown }));
+        if (!w.ans) out.push(`${side}: no answer came (the App view's stand-in no longer answers like Morphe)`);
+        if (w.cut) out.push(`${side} ${val}: the swipe animation was cut off and started over`);
+        if (w.grown.length) out.push(`${side} ${val}: cards already on screen faded in again: ${w.grown.join(", ")}`);
+      }
+      ok(!out.length, out.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-tap-after-the-window-resized-redraws-only-the-tapped-card",
+    report: "Dec 2 (Max, round 11): Left/Right/Top swipe gesture: changing it sometimes causes UI elements/text on the settings list to flash. I've reported these issues before, not fixed. (A window resize fitted the pills of every card again outside the draw, and a card's sub-option box opened after the draw, which counted as changes, so the next tap drew most of the list new.)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await sleep(800);
+      const b = await p.evaluate(async () => {
+        setPicker(false); quickSection("fullscreen"); await new Promise(r => setTimeout(r, 800));
+        dispatchEvent(new Event("resize")); await new Promise(r => setTimeout(r, 400));
+        const o = document.querySelector('[data-row="morphe_swipe_left_zone"] [data-val="SPEED"]'); if (!o) return null; o.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300));
+        window.__cards = new Map([...document.querySelectorAll("#list .row[data-row]")].map(r => [r.dataset.row, r]));
+        window.__ok0 = new Map([...window.__cards.keys()].map(k => [k, parentsOk(k)]));
+        const r = o.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+      if (!b) { ok(false, "no Speed choice in Left swipe gesture"); await ctx.close(); return; }
+      await p.touchscreen.tap(b.x, b.y);
+      await sleep(250);
+      // (a card the tap locked or unlocked changed: since round 14 the App view unlocks with the tap, not after Morphe's answer)
+      const remade = await p.evaluate(() => [...window.__cards].filter(([k, r]) => !r.isConnected && !/swipe_(left|right|top)_zone|zone_preview/.test(k) && window.__ok0.get(k) === parentsOk(k) && !document.querySelector(`#list .row.dis[data-row="${k}"], #list .gone .row[data-row="${k}"]`)).map(([k]) => k));
+      ok(!remade.length, `cards the tap did not change were drawn again: ${remade.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "swipe-overlay-text-size-locks-while-the-overlay-draws-no-text",
+    report: "Dec 2 (Max, round 11): \"Swipe overlay text size\" should be omitted if \"Swipe overlay style\" toggle without text is selected, no? (Only the minimal circle draws no text in Morphe; the replay swipe preview still uses the size.)",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) {
+        const { p, ctx, errors } = await open(page);
+        await sleep(600);
+        const r = await p.evaluate(async () => {
+          // (the App view answers like Morphe, a moment after each change)
+          const k = "morphe_swipe_text_overlay_size", at = async (style, replay) => { setPref("morphe_swipe_left_zone", "VOLUME"); setPref("morphe_swipe_overlay_style", style); setPref("morphe_replay_video_button", replay); setPref("morphe_replay_video_swipe", replay); store.save(); await new Promise(r => setTimeout(r, 400)); return parentsOk(k); };
+          const o = { horizontal: await at("HORIZONTAL", false), vMinimal: await at("VERTICAL_MINIMAL", false), circle: await at("CIRCULAR", false), circleMinimal: await at("CIRCULAR_MINIMAL", false), circleMinimalReplay: await at("CIRCULAR_MINIMAL", true) };
+          await at("CIRCULAR_MINIMAL", false); o.need = needText(k); o.lead = blockerOf(k);
+          return o;
+        });
+        const tag = page.startsWith("app") ? "App view" : "web";
+        ok(r.horizontal && r.vMinimal && r.circle && r.circleMinimalReplay && !r.circleMinimal, `${tag}: Swipe overlay text size is not locked exactly when no text is drawn: ${JSON.stringify(r)}`);
+        ok(/Swipe overlay style/.test(r.need) && r.lead === "morphe_swipe_overlay_style", `${tag}: the lock does not name Swipe overlay style: ${r.need} / ${r.lead}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "a-setting-beside-its-parent-in-morphe-sits-in-the-parents-tab",
+    report: "Dec 2 (Max, round 13): I have a setting on my phone in \"App look\" called \"Glass navigation bar edge\" that appears missing on preview. (It is new in Morphe 2.5.0-dev.8 and sits beside Enable glass navigation bar on Morphe's General screen; the editor had filed it under App look while the glass bar is on the Navigation bar tab, and with the glass bar off it was hidden there.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const bad = await p.evaluate(() => CAT.preferences.filter(q => inVersion(q.key) && !A[q.key] && q.type !== "screen").flatMap(q => {
+        const par = (q.parents || []).find(x => !x.covered && x.mode !== "not" && A[x.key] && PREF[x.key] && PREF[x.key].screen === q.screen && PREF[x.key].subScreen === q.subScreen);
+        return par && sectionOf(q.key) !== sectionOf(par.key) ? [`${q.key} in ${sectionOf(q.key)}, its parent ${par.key} in ${sectionOf(par.key)}`] : [];
+      }));
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "flying-comment-stories-round-13",
+    report: "Dec 2 (Max, round 13): \"On Premieres\" and \"On ended Premieres\" the top left icon is hard to see. \"Comments that would overlap\" refine animation; no reason to add the black info pills inside the two displays when there's so much empty space underneath, fix this globally. \"Comment font size in portrait\", \"Display area in portrait\": hide/fade out the bottom part of the displays, decided automatically from what the animation shows.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const play = async k => p.evaluate(async k => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 900)); select(k, "list"); await new Promise(r => setTimeout(r, 2600)); }, k);
+      const out = [];
+      for (const k of ["morphe_niconico_comments_live_premieres", "morphe_niconico_comments_ended_premieres"]) {
+        await play(k);
+        const b = await p.evaluate(() => { const e = [...document.querySelectorAll("#canvas .dev span")].find(x => /PREMIERE/i.test(x.textContent)); if (!e) return null; const cs = getComputedStyle(e), m = cs.backgroundColor.match(/[\d.]+/g).map(Number); return { a: m.length > 3 ? m[3] : 1, lum: (m[0] + m[1] + m[2]) / 3, ring: cs.boxShadow !== "none" }; });
+        if (!b || b.a < .85 || b.lum > 40 || !b.ring) out.push(`${k}: the corner badge is faint: ${JSON.stringify(b)}`);
+      }
+      await play("morphe_niconico_comments_hide_crowded");
+      const crowd = await p.evaluate(() => ({ under: [...document.querySelectorAll("#canvas .side > .t7u")].map(e => e.textContent), inside: [...document.querySelectorAll("#canvas .dev .toastin")].map(e => e.textContent) }));
+      if (crowd.under.length !== 2 || crowd.inside.length) out.push(`Comments that would overlap: the messages are not under the two phones: ${JSON.stringify(crowd)}`);
+      for (const k of ["morphe_niconico_comments_portrait_font_size", "morphe_niconico_comments_portrait_display_area", "morphe_niconico_comments_portrait_travel_duration"]) {
+        await play(k);
+        const c = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => d.classList.contains("ctop7") && +d.dataset.cut > 60));
+        if (!c.length || c.some(x => !x)) out.push(`${k}: the phones are not cut under the player: ${JSON.stringify(c)}`);
+      }
+      ok(!out.length, out.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-list-coming-in-does-not-pulse-row-by-row",
+    report: "Dec 2 (Max, round 13): \"Search within channel\" the right column shows a small video list that stutters at the end of the animation, fix. (Each row faded up got the blue double pulse of a part that changes.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        setPicker(false); goToSetting("morphe_channel_search"); await new Promise(r => setTimeout(r, 900)); select("morphe_channel_search", "list");
+        const pulsed = new Set(), t0 = performance.now();
+        while (performance.now() - t0 < 3300) {
+          document.querySelectorAll("#canvas .rw7").forEach((e, i) => { if (e.getAnimations().some(a => a.effect && a.effect.getKeyframes().some(f => f.boxShadow))) pulsed.add(i); });
+          await new Promise(r => requestAnimationFrame(r));
+        }
+        return [...pulsed];
+      });
+      ok(!r.length, `rows of the list coming in pulsed one by one: ${r.length}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-picked-pill-keeps-plain-words-until-the-colour-reaches-it",
+    report: "Dec 2 (Max, round 13): \"Dark theme background\", \"Light theme background\" the text of the target toggle turns green before the animation transition finished. check if this issue happen in other similar settings.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const K = "morphe_theme_color_dark";
+      await p.evaluate(async K => { setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1200)); }, K);
+      const sample = p.evaluate(async K => {
+        const t0 = performance.now(); let to = null;
+        while (!to && performance.now() - t0 < 3000) { await new Promise(r => requestAnimationFrame(r)); to = document.querySelector(`#list [data-row="${K}"] .ctl .opt[data-val="MATERIAL_YOU_PURE_BLACK"][aria-pressed="true"]`); }
+        if (!to) return { err: "the tapped pill was not picked" };
+        const opts = [...to.parentElement.querySelectorAll(".opt")];
+        const plain = opts.find(o => o !== to && o.getAttribute("aria-pressed") !== "true" && !o.classList.contains("def")), out = [];
+        for (let i = 0; i < 4; i++) { out.push([getComputedStyle(to).color, getComputedStyle(plain).color]); await new Promise(r => requestAnimationFrame(r)); }
+        await new Promise(r => setTimeout(r, 900));
+        return { early: out, end: [getComputedStyle(to).color, getComputedStyle(plain).color] };
+      }, K);
+      await p.locator(`#list [data-row="${K}"] .ctl .opt[data-val="MATERIAL_YOU_PURE_BLACK"]`).click({ force: true });
+      const r = await sample;
+      ok(!r.err, r.err);
+      if (!r.err) {
+        ok(r.early.every(([a, b]) => a === b), `the picked pill's words changed colour before the colour reached it: ${JSON.stringify(r.early)}`);
+        ok(r.end[0] !== r.end[1], `the picked pill's words never took their picked colour: ${JSON.stringify(r.end)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "startup-animation-sides-open-the-app-together",
+    report: "Dec 2 (Max, round 13): \"Startup animation\" why are side to side animation timings not matched? should be influenced by \"Startup animation duration\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const K = "morphe_splash_screen_style";
+        setPref("morphe_splash_screen_duration", 2400); setPref(K, "RIVE_GLOW_MORPHE");
+        setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 900)); select(K, "list");
+        const seen = [null, null], t0 = performance.now();
+        while (performance.now() - t0 < 9000 && seen.some(v => v === null)) {
+          document.querySelectorAll("#canvas .duo7 .dl7").forEach((c, i) => { const a = c.querySelector(".app7"); if (a && seen[i] === null && +getComputedStyle(a).opacity > .5) seen[i] = performance.now() - t0; });
+          await new Promise(r => requestAnimationFrame(r));
+        }
+        const labels = [...document.querySelectorAll("#canvas .duo7 .dl7 > span")].map(e => e.textContent);
+        return { seen, labels };
+      });
+      ok(r.seen.every(v => v !== null), `a side never opened the app: ${JSON.stringify(r)}`);
+      if (r.seen.every(v => v !== null)) {
+        ok(Math.abs(r.seen[0] - r.seen[1]) < 120, `the two sides opened the app at different times: ${JSON.stringify(r)}`);
+        ok(Math.min(...r.seen) > 2400, `the app opened before the 2.4 s Startup animation duration: ${JSON.stringify(r)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "status-bar-and-loading-screen-settings-are-animated",
+    report: "Dec 2 (Max, round 13): \"Status bar in tabletop mode\" no animation? \"Gradient loading screen\" no animation? \"Fix status bar covering the top bars\" no animation? \"Change foreground color\" off and on do nothing in the animation.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const out = {};
+        for (const [K, sel] of [["morphe_hide_status_bar_tabletop", ".lo7"], ["morphe_gradient_loading_screen", ".app7"], ["morphe_fix_status_bar_layout", ".wp7"], ["morphe_theme_color_change_foreground", ".yu7"]]) {
+          if (!SCN[K]) { out[K] = "no story"; continue; }
+          setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 900)); select(K, "list");
+          const moved = new Set(), t0 = performance.now();
+          while (performance.now() - t0 < 4500) {
+            document.querySelectorAll(`#canvas .dl7 ${sel}`).forEach((e, i) => { if (e.getAnimations().length) moved.add(i); });
+            await new Promise(r => requestAnimationFrame(r));
+          }
+          out[K] = moved.size;
+          stopScenario();
+        }
+        return out;
+      });
+      for (const [k, v] of Object.entries(r)) ok(v === 2, `${k}: its comparison does not move on both phones (${v})`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "story-phones-keep-light-words-in-a-light-youtube",
+    report: "Dec 2 (Max, round 13): \"Layout updates\" left side black pill has black text that can't be read? check if this happens anywhere else. I wonder if light mode affect this.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        window.__ytDark = false; applyAppColors();
+        const lum = c => { const m = c.match(/[\d.]+/g); if (!m) return null; const [r, g, b, a = 1] = m.map(Number); return { l: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, a }; };
+        const bad = [];
+        for (const k of ["morphe_disable_layout_updates", "morphe_copy_comments", "morphe_live_stream_dvr", "morphe_narrow_navigation_buttons"]) {
+          setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+          for (const w of [700, 900]) {
+            await new Promise(r => setTimeout(r, w));
+            document.querySelectorAll("#canvas .dev *").forEach(e => {
+              if (!e.offsetWidth || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+              let x = e, bg = null;
+              while (x && !x.classList.contains("dev")) { const b = lum(getComputedStyle(x).backgroundColor); if (b && b.a > .5) { bg = b; break; } x = x.parentElement; }
+              const fg = lum(getComputedStyle(e).color);
+              if (bg && fg && bg.l < .25 && fg.l < .3) bad.push(k + ": " + e.textContent.trim().slice(0, 30));
+            });
+          }
+          stopScenario();
+        }
+        window.__ytDark = undefined; applyAppColors();
+        return [...new Set(bad)];
+      });
+      ok(!r.length, `dark words on dark parts of story phones in a light YouTube: ${r.join(" | ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "spoof-app-version-target-opens-on-morphes-default",
+    report: "Dec 2 (Max, round 13): \"Spoof app version target\" make sure the descriptions and differential options behave correctly with the redesign code logic. (It opened on its newest choice; Morphe's patch sets 20.13.41, and its story showed the raw value 21.11.484.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const K = "morphe_spoof_app_version_target";
+        const out = { def: defaults[K], story: !!SCN[K] };
+        setPref("morphe_spoof_app_version", true); setPref(K, "21.11.484"); renderAll();
+        setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 900)); select(K, "list");
+        await new Promise(r => setTimeout(r, 2500));
+        out.shown = [...document.querySelectorAll("#canvas .v7")].map(e => e.textContent);
+        return out;
+      });
+      ok(r.def === "20.13.41", `Spoof app version target's default is not Morphe's 20.13.41: ${r.def}`);
+      ok(r.story && r.shown.includes("21.11.48") && !r.shown.includes("21.11.484"), `the target's story does not show the version as Morphe names it: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "series-tracker-settings-are-animated-and-its-rows-open-morphes-sheets",
+    report: "Dec 2 (Max, round 13): \"Record followed-series progress\", \"Series Tracker button\", \"Series in navigation bar\", \"Use YouTube progress\", \"Mark episodes watched\" need some kind of animations, read morphe code. \"Backup and restore\" doesn't do anything in this preview and on my phone it says \"not available with the current settings\".",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const out = { locked: needText("morphe_series_tracker_backup") };
+        setPref("morphe_series_tracker", true); renderAll();
+        for (const k of ["morphe_series_tracker_show_navigation_button", "morphe_series_tracker_show_button", "morphe_series_tracker_record_followed_progress", "morphe_series_tracker_youtube_progress", "morphe_series_tracker_completion"]) {
+          if (!SCN[k]) { out[k] = "no story"; continue; }
+          setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); select(k, "list");
+          let moved = 0; const t0 = performance.now();
+          while (performance.now() - t0 < 4000) { document.querySelectorAll("#canvas .dev").forEach(d => { if ([...d.querySelectorAll("*")].some(e => !e.closest(".finger") && e.getAnimations().length)) moved++; }); await new Promise(r => requestAnimationFrame(r)); }
+          out[k] = moved > 0 ? "moves" : "still"; stopScenario();
+        }
+        const pressed = [];
+        for (const k of ["morphe_series_tracker_backup", "morphe_series_tracker_completion"]) {
+          goToSetting(k); await new Promise(r => setTimeout(r, 700));
+          const b = document.querySelector(`#list [data-row="${k}"] [data-act]`); if (!b) { pressed.push(k + ": no button"); continue; }
+          b.click(); await new Promise(r => setTimeout(r, 700));
+          pressed.push(k + ": " + ($("dlg").classList.contains("open") ? $("dlgTitle").textContent : "nothing opened")); closeDialog(); await new Promise(r => setTimeout(r, 500));
+        }
+        out.pressed = pressed;
+        return out;
+      });
+      ok(/Series tracking/.test(r.locked || ""), `Backup and restore does not say it needs Series tracking while that is off: ${r.locked}`);
+      for (const [k, v] of Object.entries(r)) if (/^morphe_/.test(k)) ok(v === "moves", `${k}: ${v}`);
+      ok(r.pressed.join() === "morphe_series_tracker_backup: Backup and restore,morphe_series_tracker_completion: Mark episodes watched", `Series Tracker's rows do not open Morphe's sheets: ${r.pressed.join("; ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "car-display-settings-are-animated-and-any-display-follows-its-peers",
+    report: "Dec 2 (Max, round 13): \"Automotive layout on car displays\", \"Use on any external display\", \"Auto-hide navigation bar on car displays\", \"Auto-hide delay\" needs animation. \"Use on any external display\" appears to be dependant on \"Auto-hide navigation bar on car displays\" being on and yet it spawns above it instead of below for child settings rule.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const out = {};
+        goToSetting("morphe_change_form_factor_car_display"); await new Promise(r => setTimeout(r, 900));
+        const rows = [...document.querySelectorAll("#list .row[data-row]")].map(e => e.dataset.row);
+        out.order = ["morphe_change_form_factor_car_display_hide_navigation_bar", "morphe_change_form_factor_car_display_any"].map(k => rows.indexOf(k));
+        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_any", "morphe_change_form_factor_car_display_hide_navigation_bar", "morphe_change_form_factor_car_display_hide_navigation_bar_delay"]) {
+          if (!SCN[k]) { out[k] = "no story"; continue; }
+          setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); select(k, "list");
+          let moved = 0; const t0 = performance.now();
+          while (performance.now() - t0 < 3000) { document.querySelectorAll("#canvas .dev").forEach(d => { if ([...d.querySelectorAll("*")].some(e => !e.closest(".finger") && e.getAnimations().length)) moved++; }); await new Promise(r => requestAnimationFrame(r)); }
+          out[k] = moved ? "moves" : "still"; stopScenario();
+        }
+        out.delayPair = duoValues("morphe_change_form_factor_car_display_hide_navigation_bar_delay").map(x => x[0]);
+        return out;
+      });
+      // (round 14, Max: it is Automotive layout on car displays' sub-setting, so it sits under that one, above Auto-hide)
+      ok(r.order[1] >= 0 && r.order[0] > r.order[1], `Use on any external display is not under Automotive layout on car displays, above Auto-hide navigation bar: ${JSON.stringify(r.order)}`);
+      for (const [k, v] of Object.entries(r)) if (/^morphe_/.test(k)) ok(v === "moves", `${k}: ${v}`);
+      ok(r.delayPair.every(Number.isInteger), `Auto-hide delay is compared with a value it cannot take: ${JSON.stringify(r.delayPair)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-icon-notification-and-general-settings-are-animated-with-morphes-icons",
+    report: "Dec 2 (Max, round 13): \"App name\" on the preview shows a garbled first toggle. For \"App icon\" the live preview doesn't show how any of the icons look like... inspect morphe code to get the correct icons. my phone shows many more options than in the preview. \"Search within playlist\", \"Force animations\", \"Notification icon\" and \"Ungroup notifications\" needs new animation.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const out = {}, moves = async k => {
+          setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); select(k, "list");
+          let moved = 0; const t0 = performance.now();
+          while (performance.now() - t0 < 2600) { document.querySelectorAll("#canvas .dev").forEach(d => { if ([...d.querySelectorAll("*")].some(e => !e.closest(".finger") && e.getAnimations().length)) moved++; }); await new Promise(r => requestAnimationFrame(r)); }
+          return moved ? "moves" : "still";
+        };
+        out.names = entriesFor("morphe_custom_branding_name").map(e => e.label);
+        out.icons = entriesFor("morphe_custom_branding_icon").map(e => e.value);
+        for (const k of ["morphe_custom_branding_icon", "morphe_custom_branding_notification_icon", "morphe_ungroup_notifications", "morphe_force_animations", "morphe_playlist_search"]) out[k] = SCN[k] ? await moves(k) : "no story";
+        // the App icon story ends on the chosen icon, drawn as that icon
+        setPref("morphe_custom_branding_icon", "PLAY_BLACK"); await moves("morphe_custom_branding_icon");
+        out.shown = [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".new7, .old7")].filter(e => +getComputedStyle(e).opacity > .5).map(e => e.dataset.icon).join(","));
+        out.playBg = (document.querySelector('#canvas [data-icon="PLAY_BLACK"] rect') || {}).getAttribute?.("fill");
+        // Match app icon takes the App icon's glyph; YouTube's own icons keep YouTube's
+        out.follow = ["BLACK", "PLAY", "YOUTUBE_ICON3"].map(a => { setPref("morphe_custom_branding_icon", a); return notifGlyphOf("FOLLOW"); });
+        // Ungroup notifications: one row a video, On
+        for (const on of [false, true]) { setPref("morphe_ungroup_notifications", on); await moves("morphe_ungroup_notifications"); out["rows" + on] = [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".nr7")].filter(e => /Fjord/.test(e.textContent)).length); }
+        stopScenario();
+        return out;
+      });
+      ok(!r.names.some(n => /@string|^morphe_/.test(n)) && r.names[0] === "YouTube", `App name's options are not Morphe's names: ${JSON.stringify(r.names)}`);
+      ok(r.icons.length === 14 && r.icons.includes("YOUTUBE_ICON7") && r.icons.includes("PLAY_BLACK"), `App icon does not list Morphe's 14 icons for YouTube 21.47: ${JSON.stringify(r.icons)}`);
+      for (const [k, v] of Object.entries(r)) if (/^morphe_/.test(k)) ok(v === "moves", `${k}: ${v}`);
+      // (the app once on the home screen since round 14, not in the grid and the dock: one icon a phone)
+      ok(r.shown.some(s => s === "PLAY_BLACK"), `the App icon story does not end on the chosen icon: ${JSON.stringify(r.shown)}`);
+      ok(/^#000000$/i.test(r.playBg || ""), `Morphe play black is not drawn on its black background: ${r.playBg}`);
+      ok(JSON.stringify(r.follow) === JSON.stringify(["BLACK", "PLAY", "ORIGINAL"]), `Match app icon does not follow the App icon as Morphe resolves it: ${JSON.stringify(r.follow)}`);
+      ok(r.rowsfalse.includes(1) && r.rowstrue.includes(3), `Ungroup notifications does not split the channel's row into one a video: ${JSON.stringify([r.rowsfalse, r.rowstrue])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-cards-stand-apart-in-long-lists",
+    report: "Dec 2 (Max, round 13): in glass mode the contrast in long lists needs improvement, it's hard to see. for example in \"miscellaneous\" it's very obvious.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        setTheme("glass"); applyTheme(); setPicker(false); switchSection("misc"); await new Promise(r => setTimeout(r, 900));
+        const rgba = c => (c.match(/[\d.]+/g) || []).map(Number), row = document.querySelector("#list .group > .row[data-row]"), cs = getComputedStyle(row);
+        const [cr, cg, cb, ca = 1] = rgba(cs.backgroundColor), rim = rgba(cs.boxShadow.split("inset")[0])[3];
+        const sum = rgba(getComputedStyle(document.querySelector("#list .row .sum")).color)[3];
+        const on = document.querySelector("#list .sw[aria-checked=\"true\"]"), onA = on ? rgba(getComputedStyle(on).backgroundColor)[3] : null;
+        return { card: [cr, cg, cb, ca], rim, sum, onA };
+      });
+      // the card is a dark tint, so the glows show less through it than through the gaps between cards
+      ok(Math.max(...r.card.slice(0, 3)) < 40 && r.card[3] >= .3, `glass cards are clear, so the glows run through them: ${JSON.stringify(r.card)}`);
+      ok(r.rim >= .15, `glass cards' rim is too faint to tell them apart: ${r.rim}`);
+      ok(r.sum >= .8, `glass descriptions are too faint: ${r.sum}`);
+      ok(r.onA === null || r.onA >= .85, `a chosen glass thumb lets the glows through: ${r.onA}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-miniplayer-is-drawn-as-morphes-glass",
+    report: "Dec 2 (Max, round 13): \"Glass miniplayer\" but then enabling this doesn't do anything in the preview, regardless of what is enabled, read morphe code.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const look = async (navGlass, glass, type = "MINIMAL_BAR") => {
+          setPref("morphe_miniplayer_type", type); setPref("morphe_navigation_bar_glass", navGlass); setPref("morphe_miniplayer_glass", glass); renderAll();
+          setPicker(false); goToSetting("morphe_miniplayer_glass"); await new Promise(r => setTimeout(r, 600)); select("morphe_miniplayer_glass", "list"); await new Promise(r => setTimeout(r, 600));
+          const m = document.querySelector("#stage .mini"); if (!m) return null; const cs = getComputedStyle(m);
+          return { bg: cs.backgroundColor, fx: cs.backdropFilter || cs.webkitBackdropFilter || "none", rad: cs.borderTopLeftRadius };
+        };
+        return { off: await look(true, false), on: await look(true, true), noNav: await look(false, true), modern: await look(true, true, "MODERN_1") };
+      });
+      const alpha = c => { const m = (c || "").match(/[\d.]+/g) || []; return m.length > 3 ? Number(m[3]) : 1; };
+      ok(r.on && r.off && r.on.fx !== "none" && r.off.fx === "none", `Glass miniplayer does not turn the bar to glass: ${JSON.stringify(r)}`);
+      ok(r.on && alpha(r.on.bg) <= .5, `the glass bar is near opaque, so it looks like the plain bar (Morphe: the navigation bar's Glass opacity, 0.2 by default): ${r.on && r.on.bg}`);
+      ok(r.on && r.on.rad === "16px", `the glass bar's corners are not Morphe's 16 dp: ${r.on && r.on.rad}`);
+      ok(r.noNav && r.noNav.fx === "none", `Glass miniplayer draws glass without the glass navigation bar, which Morphe needs: ${JSON.stringify(r.noNav)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "speed-swipe-shows-the-speed-as-morphe-writes-it-and-the-pill-holds-still",
+    report: "Dec 2 (Max, round 14): \"Left/Right/Top swipe gesture\" the animation is broken for \"speed\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        setPref("morphe_swipe_left_zone", "SPEED"); renderAll(); setPicker(false); goToSetting("morphe_swipe_left_zone");
+        await new Promise(r => setTimeout(r, 900)); stopScenario && stopScenario(); select("morphe_swipe_left_zone", "list");
+        const seen = [];
+        for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 25)); const h = $("hud"), t = h && h.querySelector(".hv"); if (t && h.style.display !== "none") seen.push([t.textContent, Math.round(h.firstElementChild.getBoundingClientRect().width)]); }
+        return seen;
+      });
+      const texts = [...new Set(r.map(x => x[0]))], widths = [...new Set(r.map(x => x[1]))];
+      ok(texts.length > 3 && texts.every(t => /^\d\.\d\d$/.test(t)), `the speed is not written as Morphe writes it (two decimals, no x) or does not climb: ${texts.join(" ")}`);
+      ok(widths.length === 1, `the speed pill changes width while the number climbs: ${widths.join(", ")}`);
+      ok(texts.includes("8.00"), `a zone's speed swipe should climb to 8x (Max, round 16: like the volume and brightness bars): ${texts.join(" ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "fix-status-bar-story-follows-morphes-code",
+    report: "Dec 2 (Max, round 14): \"Fix status bar covering the top bars\" verify morphe code for this one..",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_fix_status_bar_layout"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 900));
+        const sides = [...document.querySelectorAll("#canvas .dev")];
+        const covered = sides.map(d => { const sb = d.querySelector(".sb7").getBoundingClientRect(), pg = d.querySelector(".pg7").getBoundingClientRect(); return Math.round((sb.bottom - pg.top) / (sb.height / 8)); });
+        await new Promise(r => setTimeout(r, 1400));
+        const gaps = sides.map(d => { const w = d.querySelector(".wp7 > div"); return Math.round(parseFloat(w.style.top)); });
+        stopScenario(); return { covered, gaps };
+      });
+      ok(r.covered[0] >= 7 && r.covered[1] <= 0, `Off should draw the window behind the status bar (top bar under it), On right below it: ${JSON.stringify(r)}`);
+      ok(r.gaps[0] === 16 && r.gaps[1] === 8, `the Off player should open below the status bar's inset given twice (16), On right under the status bar (8): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "tabletop-story-folds-the-phone-onto-the-table",
+    report: "Dec 2 (Max, round 14): \"Status bar in tabletop mode\" animation is not very good for this one...",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_hide_status_bar_tabletop"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 3000));
+        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const up = d.querySelector(".hu7"), lo = d.querySelector(".lo7"); if (!up || !lo) return null;
+          const a = up.getBoundingClientRect(), b = lo.getBoundingClientRect(), sb = d.querySelector(".sb7").getBoundingClientRect();
+          return { framed: getComputedStyle(up).borderTopWidth !== "0px" && getComputedStyle(lo).borderBottomWidth !== "0px", wider: Math.round(b.width - a.width), flat: +(b.height / lo.offsetHeight / (a.height / up.offsetHeight)).toFixed(2), bar: sb.bottom - a.top > sb.height }; });
+        stopScenario(); return out;
+      });
+      ok(r.every(x => x && x.framed), `the two halves of the foldable should each have their frame: ${JSON.stringify(r)}`);
+      ok(r.every(x => x.wider > 0 && x.flat < .7), `the lower half should lie towards you (wider near edge, foreshortened): ${JSON.stringify(r)}`);
+      ok(r[0].bar === false && r[1].bar === true, `Hide should take the status bar away in the tabletop layout, Show keep it: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "text-dialog-opens-where-the-keyboard-leaves-it-in-one-motion",
+    report: "Dec 2 (Max, round 14): \"Music app package name and every other text box: the keyboard opens as soon as the box pops up.\" that's nice, but I noticed there are two animation, the pop up follow by the keyboard adjustment. is it not possible to open it with the same keyboard timing dynamically?",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { touch: true, viewport: { width: 412, height: 915 } });
+      const k = "morphe_custom_music_package_name", KB = 470;
+      await p.evaluate(() => { try { localStorage.setItem("morphe-visual-editor-kb-h", "470"); } catch (e) { /* none */ } });
+      await p.reload(); await sleep(1500);
+      const pos = await p.evaluate(async k => { setPref("morphe_override_youtube_music_buttons", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 900));
+        const b = document.querySelector(`[data-txtbtn="${k}"]`).getBoundingClientRect(); window.__d = []; const t0 = performance.now();
+        const loop = () => { window.__d.push([performance.now() - t0, document.getElementById("dlgBox").getBoundingClientRect().top]); if (performance.now() - t0 < 1500) requestAnimationFrame(loop); }; loop();
+        return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, k);
+      await p.touchscreen.tap(pos.x, pos.y);
+      await sleep(330); await p.setViewportSize({ width: 412, height: 915 - KB }); await sleep(1300); // the keyboard comes (the app shrinks the page)
+      const r = await p.evaluate(() => { const d = window.__d.filter(x => x[0] > 300), first = d[0][1], low = Math.min(...d.map(x => x[1])); return { first: Math.round(first), highest: Math.round(low), up: Math.round(first - low), open: document.getElementById("dlg").classList.contains("open") }; });
+      ok(r.open, "the text dialog did not open");
+      ok(r.up < 30, `the dialog rode up a second time when the keyboard came (${r.up} px after its pop): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "colour-picker-never-squashes-and-may-rise-over-the-preview",
+    report: "Dec 2 (Max, round 14): Here I have an example of the colour adjustment pop up box being cut off at the bottom. I think this is because it tries to fit itself inside the settings screen. But these popup boxes are allowed to overlap the live preview area",
+    async run() {
+      const bad = [];
+      for (const h of [560, 640, 896]) {
+        const { p, ctx, errors } = await open("index.html", { touch: true, viewport: { width: 412, height: h } });
+        const k = "morphe_live_chat_translate_color";
+        const pos = await p.evaluate(async k => { (PREF[k].parents || []).forEach(x => setPref(x.key, x.mode !== "not")); const m = /S\("(\w+)"\) === "(\w+)"/.exec(PREF[k].availability || ""); if (!parentsOk(k) && m) setPref(m[1], m[2]); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1000));
+          const b = document.querySelector(`[data-row="${k}"] [data-color]`); if (!b) return null; const sc = $("scroller"), S = $("stick").getBoundingClientRect(); sc.scrollTop += b.getBoundingClientRect().top - (S.bottom + 60); await new Promise(r => setTimeout(r, 400));
+          const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, k);
+        if (!pos) { bad.push(`${h}: no colour pill`); await ctx.close(); continue; }
+        await p.touchscreen.tap(pos.x, pos.y); await sleep(700);
+        const d = await p.evaluate(() => { const b = $("dlgBox"), B = b.getBoundingClientRect(), parts = [...b.querySelectorAll(".cpk > *"), b.querySelector(".acts")].filter(Boolean).map(e => e.getBoundingClientRect());
+          let overlap = 0; for (let i = 1; i < parts.length; i++) overlap = Math.max(overlap, parts[i - 1].bottom - parts[i].top);
+          if (!b.querySelector(".cpsv")) return { open: false, html: b.innerHTML.slice(0, 160) }; return { open: $("dlg").classList.contains("open"), overlap: Math.round(overlap), top: Math.round(B.top), bottom: Math.round(B.bottom), vh: innerHeight, scroll: b.scrollHeight - b.clientHeight, sv: Math.round(b.querySelector(".cpsv").getBoundingClientRect().height) }; });
+        if (!d.open) bad.push(`${h}: the picker did not open ${JSON.stringify(d)} at ${JSON.stringify(pos)}: ${await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.outerHTML.slice(0, 140) : "nothing"; }, [pos.x, pos.y])}`);
+        else if (d.overlap > 1 || d.scroll > 1 || d.top < 0 || d.bottom > d.vh || d.sv < 90) bad.push(`${h}: squashed or cut off ${JSON.stringify(d)}`);
+        if (errors.length) bad.push(errors.join("; "));
+        await ctx.close();
+      }
+      ok(!bad.length, bad.join("\n"));
+    },
+  },
+  {
+    name: "unrecorded-series-progress-shows-no-seekbar",
+    report: "Dec 2 (Max, round 14): \"Record followed-series progress\" the off should all have no seekbar, otherwise it's just showing that the progress was recorded anyway just with a delay when off. or read morphe's code.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_series_tracker_record_followed_progress"; setPref("morphe_series_tracker", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        const read = () => [...document.querySelectorAll("#canvas .dev")].map(d => ({ bars: [...d.querySelectorAll(".sr7 .sp7")].map(e => Math.round(e.getBoundingClientRect().width)), subs: [...d.querySelectorAll(".sr7 .se7")].map(e => e.textContent) }));
+        await new Promise(r => setTimeout(r, 300)); const a = read();
+        await new Promise(r => setTimeout(r, 4200)); const b = read();
+        stopScenario(); return { a, b, vals: duoValues(k).map(x => x[0]) };
+      });
+      const off = r.vals.findIndex(v => v === false), onI = 1 - off;
+      ok(off >= 0, `no Off side: ${JSON.stringify(r.vals)}`);
+      ok([r.a[off], r.b[off]].every(s => s.bars.every(w => w === 0) && s.subs.every(t => /Episode 1 · 0:00/.test(t))), `Off should record nothing: no bar and Episode 1 at 0:00 everywhere, before and after: ${JSON.stringify([r.a[off], r.b[off]])}`);
+      ok(r.b[onI].bars[0] > 0 && /7:55/.test(r.b[onI].subs[0]), `On should keep the place the episode reached: ${JSON.stringify(r.b[onI])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "series-nav-button-off-shows-a-red-x-in-its-place",
+    report: "Dec 2 (Max, round 14): \"Series in navigation bar\" hide should just show a red X mark where it would be, not opening something else.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_series_tracker_show_navigation_button"; setPref("morphe_series_tracker", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 2200));
+        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const x = d.querySelector(".x7"), slot = d.querySelector(".sn7"); let at = false;
+          if (x && slot) { const a = x.getBoundingClientRect(), b = slot.getBoundingClientRect(); at = Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 3; }
+          const pg = d.querySelector(".pg2"); return { x: !!x, at, opened: !!pg && +getComputedStyle(pg).opacity > .5 }; });
+        stopScenario(); return { out, vals: duoValues(k).map(v => v[0]) };
+      });
+      const off = r.vals.findIndex(v => v === false), on = 1 - off;
+      ok(r.out[off].x && r.out[off].at && !r.out[off].opened, `Off should mark the Series button's place with a red X and open nothing: ${JSON.stringify(r)}`);
+      ok(!r.out[on].x && r.out[on].opened, `On should open the Series page: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-setting-morphe-names-after-one-of-its-any-parents-sits-under-it",
+    report: "Dec 2 (Max, round 14): \"Use on any external display\" depends on \"Automotive layout on car displays\", so why is it not under it as a child setting. ... patch it so something similar doesn't happen in the future with new settings.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => {
+        // every setting with several "any" parents whose key extends one of theirs hangs under that one
+        const named = Object.keys(PREF).filter(k => { const a = (PREF[k].parents || []).filter(x => x.mode === "any").map(x => x.key); return a.length > 1 && a.some(x => k.startsWith(x + "_")); });
+        const wrong = named.filter(k => !k.startsWith(DIRECT_PARENT[k] + "_")).map(k => k + " under " + DIRECT_PARENT[k]);
+        const car = "morphe_change_form_factor_car_display_any";
+        setPref("morphe_change_form_factor_car_display", false); setPref("morphe_change_form_factor_car_display_hide_navigation_bar", false);
+        const need = shortNeed(car);
+        setPref("morphe_change_form_factor_car_display_hide_navigation_bar", true); const ok2 = parentsOk(car) && kidVisible(car);
+        setPref("morphe_change_form_factor_car_display_hide_navigation_bar", false);
+        return { named, wrong, parent: DIRECT_PARENT[car], need, ok2, keywords: DIRECT_PARENT.morphe_hide_keyword_content_phrases || null };
+      });
+      ok(r.named.length >= 2 && !r.wrong.length, `settings Morphe names after a parent are not under it: ${JSON.stringify(r)}`);
+      ok(r.parent === "morphe_change_form_factor_car_display", `Use on any external display is not under Automotive layout on car displays: ${JSON.stringify(r)}`);
+      ok(/Automotive layout/.test(r.need) && /Auto-hide navigation bar/.test(r.need) && / or /.test(r.need), `its lock should name both settings that unlock it: ${r.need}`);
+      ok(r.ok2, `the other parent alone should still unlock it, and it should show: ${JSON.stringify(r)}`);
+      ok(r.keywords === null, `Keywords to hide (several equal parents) should still hang under none of them: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-miniplayer-lock-names-both-minimal-bars-and-its-popup-offers-them",
+    report: "Dec 2 (Max, round 14): \"Glass miniplayer\" clearly depends also on \"minimal 2\" or \"minimal\" being selected. a) the yellow text says only \"minimal 2\" is needed. b) the pop up window should show the \"minimal\" or \"minimal 2\" options, on top of the \"glass navigation bar\". c) ... in the pop up window, there's no spacing between \"glass navigation bar\" pill and \"done\" pill.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_miniplayer_glass"; setPref("morphe_miniplayer_type", "MODERN_4"); setPref("morphe_navigation_bar_glass", false); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1200)); stopScenario();
+        const need = shortNeed(k), g = document.querySelector(`[data-row="${k}"] [data-goto]`); if (!g) return { need, none: true };
+        g.click(); await new Promise(r => setTimeout(r, 900));
+        const box = $("dlgBox"), rows = [...box.querySelectorAll(".dlglist [data-row]")].map(e => e.dataset.row), list = box.querySelector(".dlglist"), acts = box.querySelector(".acts"), done = box.querySelector("#dDone");
+        const gap = Math.round(done.getBoundingClientRect().top - list.getBoundingClientRect().bottom), minis = [...box.querySelectorAll('[data-set="morphe_miniplayer_type"]')].map(e => e.textContent.trim());
+        closeDialog(); return { need, rows, gap, minis };
+      });
+      ok(/“Minimal”/.test(r.need) && /“Minimal 2”/.test(r.need), `the lock should name Minimal and Minimal 2: ${r.need}`);
+      ok(r.rows && r.rows[0] === "morphe_miniplayer_type" && r.rows.includes("morphe_navigation_bar_glass"), `the popup should offer Miniplayer type first, then the glass navigation bar: ${JSON.stringify(r)}`);
+      ok(r.minis.includes("Minimal") && r.minis.includes("Minimal 2"), `the popup should show Minimal and Minimal 2: ${JSON.stringify(r)}`);
+      ok(r.gap >= 10, `Done should not touch the settings above it: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "any-external-display-story-is-a-monitor-plugged-into-the-phone",
+    report: "Dec 2 (Max, round 14): \"Use on any external display\" this animation is not right.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_change_form_factor_car_display_any"; setPref("morphe_change_form_factor_car_display", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 1400));
+        const out = [...document.querySelectorAll("#canvas .dev")].map(d => ({ monitor: !!d.querySelector(".scr7"), phone: !!d.querySelector(".mph7"), lit: +getComputedStyle(d.querySelector(".cs7")).opacity, auto: !!d.querySelector(".scr7 .cpg7 b") && /Home/.test(d.querySelector(".scr7 .cpg7").textContent.slice(0, 8)) }));
+        stopScenario(); return { out, vals: duoValues(k).map(v => v[0]) };
+      });
+      const off = r.vals.findIndex(v => v === false), on = 1 - off;
+      ok(r.out.every(x => x.monitor && x.phone && x.lit > .9), `both sides should be a monitor on a cable from the phone, lit: ${JSON.stringify(r)}`);
+      ok(r.out[on].auto && !r.out[off].auto, `On should give the monitor the automotive layout, Off the phone layout: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-player-only-phone-keeps-its-cut-when-a-wheel-redraws-it",
+    report: "Dec 2 (Max, round 14): Comment font size in portrait, Travel duration, Display area: in portrait they still shift their fade a bit when scrolling the wheel. (PC emulator: each redraw showed the phones whole, then the cut slid back over 0.5 s.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const out = {};
+        for (const k of ["morphe_niconico_comments_portrait_font_size", "morphe_niconico_comments_portrait_display_area"]) {
+          ["morphe_niconico_comments", "morphe_niconico_comments_portrait", "morphe_niconico_comments_separate_portrait"].forEach(x => setPref(x, true)); renderAll();
+          setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list"); await new Promise(r => setTimeout(r, 1200));
+          const cuts = () => [...document.querySelectorAll("#canvas .dev.crop7")].map(d => parseFloat(getComputedStyle(d).getPropertyValue("--cut7")) || 0);
+          const before = cuts(), seen = [];
+          for (const step of [1, 2, 3]) {
+            const was = V(k), e = PREF[k]; setPref(k, (+was || 0) + step * (k.endsWith("font_size") ? 1 : -5)); liveScenario(k, was);
+            for (let f = 0; f < 12; f++) { await new Promise(r => requestAnimationFrame(r)); seen.push(...cuts()); }
+          }
+          out[k] = { before, seen, phones: document.querySelectorAll("#canvas .dev.crop7").length };
+          stopScenario(); setPref(k, defaults[k]);
+        }
+        return out;
+      });
+      for (const [k, v] of Object.entries(r)) {
+        ok(v.phones > 0 && v.before.every(c => c > 40), `${k}: its phones should be cut under the player: ${JSON.stringify(v)}`);
+        const low = Math.min(...v.seen);
+        ok(low >= Math.min(...v.before) - 1, `${k}: a wheel step redraws the phones and their cut should stay put, not grow back from nothing (lowest cut seen ${low} px, settled ${Math.min(...v.before)} px)`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-list-keeps-its-columns-while-its-lock-opens",
+    report: "Dec 2 (Max, round 14): Comments carousel filter: there is a glitch when toggling it on, the toggle animation restarts or there's a weird effect mid animation. Channel tab filter doesn't have it. (PC emulator: under the opening doors the names fell back to equal columns, \"Community\" cut short, and jumped back once the lock had gone.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { touch: true });
+      const k = "morphe_hide_comments_carousel_filter_strings", par = "morphe_hide_comments_carousel";
+      const pos = await p.evaluate(async ([k, par]) => {
+        theme = "glass"; applyTheme(); setPref(par, false); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1200));
+        const row = document.querySelector(`[data-row="${par}"]`), s = row.querySelector(".lt7, .sw"); s.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300));
+        const b = s.getBoundingClientRect(); return { x: b.x + b.width * .7, y: b.y + b.height / 2 };
+      }, [k, par]);
+      // (Glass: its doors hold copies of the names; and the list is laid out again mid-opening, as the app's answer does)
+      await p.evaluate(k => { window.__cols = []; const t0 = performance.now(); let fitted = false; const loop = () => { const g = document.querySelector(`[data-row="${k}"] .ctl.lch2`); if (g) { window.__cols.push([Math.round(performance.now() - t0), g.style.gridTemplateColumns, !!g.querySelector(".lk7")]); if (!fitted && g.querySelector(".lkcopy")) { fitted = true; fitLines(document.getElementById("list")); } } if (performance.now() - t0 < 2600) requestAnimationFrame(loop); }; loop(); }, k);
+      await p.touchscreen.tap(pos.x, pos.y);
+      await new Promise(r => setTimeout(r, 2900));
+      const cols = await p.evaluate(() => window.__cols);
+      const end = cols[cols.length - 1], locked = cols.filter(c => c[2]);
+      ok(end && end[1], `the carousel filter's names should end in their own (unequal) columns: ${JSON.stringify(end)}`);
+      ok(locked.length > 3, `the lock should have been seen opening: ${locked.length} frames`);
+      const changed = [...new Set(cols.filter(c => cols.indexOf(c) > 0 && c[1] !== end[1] && cols.slice(0, cols.indexOf(c)).some(x => x[1] === end[1])).map(c => c[0] + ":" + (c[1] || "equal")))];
+      ok(!changed.length, `once the names had their columns they should keep them through the unlock: ${changed.slice(0, 6).join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-view-unlocks-a-child-with-the-tap-not-after-morphes-answer",
+    report: "Dec 2 (Max, round 14): Channel tab filter: for some reason only in the app view, it doesn't do the animation as fast as in the web preview. It seems to wait for the toggle to finish before showing the list. (PC: the redraw waited for Morphe's answer, then for the toggle's glide to land, about 0.6 s.)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const k = "morphe_hide_channel_tab_filter_strings", par = "morphe_hide_channel_tab";
+      const pos = await p.evaluate(async ([k, par]) => {
+        setPref(par, false); renderAll(); store.save(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1500));
+        const s = document.querySelector(`[data-row="${par}"]`).querySelector(".lt7, .sw"); s.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400));
+        const sc = document.getElementById("scroller"); for (let i = 0; i < 20; i++) { const b = s.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width * .7, b.y + b.height / 2); if (e && s.contains(e)) break; sc.scrollTop -= 40; await new Promise(r => setTimeout(r, 120)); }
+        const b = s.getBoundingClientRect(); return { x: b.x + b.width * .7, y: b.y + b.height / 2 };
+      }, [k, par]);
+      await p.evaluate(k => { window.__h = []; window.__draws = 0; const t0 = performance.now(); const loop = () => { const r = document.querySelector(`[data-row="${k}"]`); window.__h.push([Math.round(performance.now() - t0), r ? Math.round(r.getBoundingClientRect().height) : -1, !!(r && r.matches(".dis"))]); if (performance.now() - t0 < 1800) requestAnimationFrame(loop); }; loop(); }, k);
+      await p.touchscreen.tap(pos.x, pos.y);
+      await new Promise(r => setTimeout(r, 2000));
+      const r = await p.evaluate(par => ({ on: V(par), h: window.__h }), par);
+      ok(r.on === true, "the tap should turn Hide Channel tab on");
+      const h0 = r.h[0][1], moved = r.h.find(x => Math.abs(x[1] - h0) > 2), unl = r.h.find(x => !x[2]);
+      ok(unl && unl[0] < 300, `Channel tab filter should unlock with the tap, as in the web preview (unlocked at ${unl && unl[0]} ms)`);
+      ok(moved && moved[0] < 300, `its row should start changing with the tap, not after the toggle has landed (first movement at ${moved && moved[0]} ms)`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-name-story-shows-the-name-and-custom-types-one-in",
+    report: "Dec 2 (Max, round 14): \"App name\" choosing Custom doesn't seem to do anything. shouldn't it open a custom input box or something? read morphe code. (Morphe: Custom is the name given in the App name patch option while patching; the launcher shows it. The story had nothing for App name at all.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", out = {};
+        for (const v of [3, 5]) {
+          setPref(k, v); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+          await new Promise(r => setTimeout(r, 3200));
+          out[v] = { vals: duoValues(k).map(x => String(x[0])), names: [...document.querySelectorAll("#canvas .dev .anm7")].map(e => e.textContent), crop: [...document.querySelectorAll("#canvas .dev")].map(d => d.classList.contains("crop7")) };
+        }
+        stopScenario(); setPref(k, defaults[k]); return out;
+      });
+      const three = r[3], five = r[5], i3 = three.vals.indexOf("3"), i5 = five.vals.indexOf("5");
+      ok(three.names[i3] === "YT Morphe" && three.names[1 - i3] === "YouTube", `the name under the icon should be each side's App name: ${JSON.stringify(three)}`);
+      ok(five.names[i5] && !/^custom$/i.test(five.names[i5]) && five.names[i5] !== five.names[1 - i5], `Custom should show a name of the user's own typed in, not the word Custom or nothing: ${JSON.stringify(five)}`);
+      ok([...three.crop, ...five.crop].every(Boolean), `the home screen shows only its top part (faded half phone): ${JSON.stringify([three.crop, five.crop])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-icon-story-shows-the-app-once-bigger-on-a-faded-half-phone",
+    report: "Dec 2 (Max, round 14): App icon: use the faded crop to only show the top or bottom, and make the icon bigger; it doesn't need to show both the dock and the app grid.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_icon"; setPref(k, "DARK"); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 2000));
+        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const k7 = d.getBoundingClientRect().width / d.offsetWidth; return { crop: d.classList.contains("crop7"), apps: d.querySelectorAll(".aic7, .dic7").length, tile: Math.round(d.querySelector(".aic7").getBoundingClientRect().width / k7) }; });
+        stopScenario(); setPref(k, defaults[k]); return out;
+      });
+      ok(r.length === 2 && r.every(d => d.crop), `both phones should be faded half phones: ${JSON.stringify(r)}`);
+      ok(r.every(d => d.apps === 1), `the app should be on the home screen once, not in the grid and the dock: ${JSON.stringify(r)}`);
+      ok(r.every(d => d.tile >= 20), `the icon should be bigger (was 16 px of the phone's 92): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "notification-icon-shade-opens-in-half-the-time",
+    report: "Dec 2 (Max, round 14): Notification icon: reduce the animation time to show the notification shade by half.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_notification_icon", e = entriesFor(k); setPref(k, e[e.length - 1].value); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        const st = scStretch; await new Promise(r => setTimeout(r, 1250 * st));
+        const a = [...document.querySelectorAll("#canvas .sh7n")].flatMap(s => s.getAnimations()).map(x => x.effect.getTiming().duration / st);
+        stopScenario(); setPref(k, defaults[k]); return a;
+      });
+      ok(r.length && r.every(d => d <= 215), `the shade should slide down in about 210 ms (was 420): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-wheels-keep-their-numbers-while-they-turn",
+    report: "Dec 2 (Max, round 14): \"Glass navigation bar bottom margin\" when scrolling this in web preview, the numbers on the wheel disappear. this is what I reported a while ago seeing on my phone. (Every wheel in the glass design: the bent copy's filter was 40 px across.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const out = [];
+      for (const k of ["morphe_navigation_bar_glass_bottom_margin", "morphe_niconico_comments_portrait_font_size"]) {
+        const r = await p.evaluate(async k => {
+          theme = "glass"; applyTheme(); ["morphe_navigation_bar_glass", "morphe_niconico_comments", "morphe_niconico_comments_portrait", "morphe_niconico_comments_separate_portrait"].forEach(x => setPref(x, true)); setPref("morphe_hide_navigation_bar", false); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1000));
+          const w = document.querySelector(`[data-wheel="${k}"]`); w.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400));
+          const sc = document.getElementById("scroller"); for (let i = 0; i < 20; i++) { const b = w.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); if (e && w.contains(e)) break; sc.scrollTop += 40; await new Promise(r => setTimeout(r, 120)); }
+          const b = w.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, gt: $("phone").dataset.gt };
+        }, k);
+        await p.mouse.move(r.x, r.y); await p.mouse.down();
+        const seen = [];
+        for (let i = 1; i <= 16; i++) {
+          await p.mouse.move(r.x, r.y - 12 * i); await sleep(30);
+          seen.push(await p.evaluate(k => { const w = document.querySelector(`[data-wheel="${k}"]`); if (!w.classList.contains("wbend")) return null; const m = w.querySelector(".wmag"), id = (m.style.filter.match(/#(\w+)/) || [])[1], f = id && document.getElementById(id); return { fw: f ? +f.getAttribute("width") : 0, fh: f ? +f.getAttribute("height") : 0, w: m.offsetWidth, h: m.offsetHeight, shown: getComputedStyle(m).visibility }; }, k));
+        }
+        await p.mouse.up(); await sleep(600);
+        out.push([k, r.gt, seen.filter(Boolean)]);
+      }
+      for (const [k, gt, bent] of out) {
+        ok(bent.length > 0, `${k}: the wheel should bend while it turns in the glass design (gt ${gt})`);
+        ok(bent.every(b => b.shown === "visible" && b.fw >= b.w && b.fh >= b.h && b.w > 0), `${k}: the bent copy of the numbers should be shown whole, its filter at least the drum's size: ${JSON.stringify(bent.slice(0, 2))}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-nav-bar-edge-and-bottom-margin-change-the-preview-live",
+    report: "Dec 2 (Max, round 14): \"Glass navigation bar edge\" you said this has a preview but nothing happens except the \"preview unsupported yet\". \"glass navigation bar bottom margin\" changing this setting does not update live.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        setPref("morphe_navigation_bar_glass", true); setPref("morphe_hide_navigation_bar", false); renderAll(); setPicker(false);
+        const bar = () => document.querySelector("#stage .navbar.glassnav"), out = {};
+        const k = "morphe_navigation_bar_glass_bottom_margin"; goToSetting(k); await new Promise(r => setTimeout(r, 900)); select(k, "list"); await new Promise(r => setTimeout(r, 600));
+        const y0 = bar().getBoundingClientRect().bottom; const src = document.querySelector(`[data-row="${k}"] .wsrc`); src.dataset.before = src.value; src.value = "40"; src.dispatchEvent(new Event("input", { bubbles: true })); await new Promise(r => setTimeout(r, 900)); const y1 = bar().getBoundingClientRect().bottom;
+        out.margin = { y0, y1, k: bar().getBoundingClientRect().width / bar().offsetWidth }; setPref(k, 0);
+        const e = "morphe_navigation_bar_glass_edge";
+        setPref(e, true); renderAll(); await new Promise(r => setTimeout(r, 300)); const on = getComputedStyle(bar()).borderTopColor;
+        setPref(e, false); renderAll(); await new Promise(r => setTimeout(r, 300)); const off = getComputedStyle(bar()).borderTopColor;
+        out.edge = { on, off }; setPref(e, true);
+        out.known = ["morphe_navigation_bar_glass_edge", k].map(x => !unsupported(x));
+        return out;
+      });
+      ok(r.margin.y0 - r.margin.y1 >= 30 * r.margin.k, `bottom margin 40 should lift the glass bar by 40 dp in the live preview: ${JSON.stringify(r.margin)}`);
+      ok(r.edge.on !== r.edge.off && /, 0\)$|transparent/.test(r.edge.off), `Glass navigation bar edge Off should draw no light edge: ${JSON.stringify(r.edge)}`);
+      ok(r.known.every(Boolean), `both settings should have a preview, not \"Preview unsupported yet\": ${JSON.stringify(r.known)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "device-pills-sit-in-one-even-grid",
+    report: "Dec 2 (Max, round 14): screenshot 1 shows issues with the preview pills being a) poorly organized and b) poorly spaced/overlapped. (Phone, Phone landscape, Tablet on a row, Desktop alone, App view touching it.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1400, height: 900 } });
+      const r = await p.evaluate(() => [...document.querySelectorAll("#inspector .devices .btn")].filter(b => b.offsetWidth).map(b => { const x = b.getBoundingClientRect(); return { t: b.textContent.trim(), l: Math.round(x.left), r: Math.round(x.right), top: Math.round(x.top), b: Math.round(x.bottom), w: Math.round(x.width) }; }));
+      ok(r.length === 5 && r.some(x => x.t === "App view"), `the four devices and App view: ${JSON.stringify(r.map(x => x.t))}`);
+      const rows = [...new Set(r.map(x => x.top))].sort((a, b) => a - b), gaps = rows.slice(1).map((t, i) => t - r.find(x => x.top === rows[i]).b);
+      ok(gaps.every(g => g >= 6), `rows should have a gap between them, not touch: ${JSON.stringify(gaps)}`);
+      ok(new Set(r.map(x => x.w)).size === 1, `the pills should be one width, in columns: ${JSON.stringify(r.map(x => x.t + " " + x.w))}`);
+      ok(r.every(a => r.every(b => a === b || a.r <= b.l || b.r <= a.l || a.b <= b.top || b.b <= a.top)), "no pill overlaps another");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "series-hide-side-cross-flashes",
+    report: "Dec 2 (Max, round 15): \"Series in navigation bar\" make the cross on the \"hide\" side flash. (Show Series in navigation bar, Off side: the red X blinks.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_series_tracker_show_navigation_button"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+        await new Promise(r => setTimeout(r, 1100 * scStretch));
+        const xs = [...document.querySelectorAll("#canvas .x7")];
+        const out = { xs: xs.length, blinks: xs.map(x => x.getAnimations().filter(a => (a.effect.getTiming().iterations || 1) >= 2 && a.effect.getKeyframes().some(f => +f.opacity < .5)).length) };
+        stopScenario(); return out;
+      });
+      ok(r.xs >= 1, `the Off side should mark the missing Series button with an X: ${JSON.stringify(r)}`);
+      ok(r.blinks.every(n => n > 0), `the X should blink a few times once it is in: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "any-external-display-on-shows-the-monitor-as-a-car-display",
+    report: "Dec 2 (Max, round 15): \"Use on any external display\" it shows a Tv...not a car and it's not made clear what the ON option does in the animation. (Morphe CAR_DISPLAY_ANY: every other display, a TV or monitor too, counts as a car display: a car badge on the On side only.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_change_form_factor_car_display_any"; if (PREF.morphe_change_form_factor_car_display) setPref("morphe_change_form_factor_car_display", true); renderAll();
+        setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+        await new Promise(r => setTimeout(r, 1400 * scStretch));
+        const sides = [...document.querySelectorAll("#canvas .dl7")].map(c => ({ label: c.querySelector("span").textContent.trim(), badge: [...c.querySelectorAll(".mcar7")].map(b => +getComputedStyle(b).opacity) }));
+        stopScenario(); return sides;
+      });
+      const off = r.find(s => /off/i.test(s.label)), on = r.find(s => /on/i.test(s.label) && s !== off);
+      ok(off && on, `both sides should be drawn: ${JSON.stringify(r)}`);
+      ok(!off.badge.length, `Off: the monitor is not a car display, no car badge: ${JSON.stringify(r)}`);
+      ok(on.badge.length === 1 && on.badge[0] > .9, `On: the monitor gets a car badge, Morphe counts it as a car display: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-name-home-screen-has-three-columns-and-custom-says-what-it-needs",
+    report: "Dec 2 (Max, round 15): \"App name\" reduce the homescreen to 3 columns instead of 4 to fit more text and better visibility. Custom: \"this must be made clear when pressing but patching was not done, otherwise it silently does nothing and users get confused.\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", e = entriesFor(k), custom = e[e.length - 1];
+        setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+        await new Promise(r => setTimeout(r, 900 * scStretch));
+        const grids = [...document.querySelectorAll("#canvas .anm7")].map(n => { const g = n.closest("[style*='grid-template-columns']"); return g ? getComputedStyle(g).gridTemplateColumns.split(" ").length : 0; });
+        const fs = [...document.querySelectorAll("#canvas .anm7")].map(n => parseFloat(getComputedStyle(n).fontSize));
+        stopScenario();
+        const sumOf = () => (document.querySelector(`[data-row="${k}"] .sum`) || {}).textContent || "";
+        setPref(k, defaults[k]); renderAll(); const plain = sumOf();
+        setPref(k, custom.value); renderAll(); const onCustom = sumOf();
+        setPref(k, defaults[k]); renderAll();
+        return { grids, fs, custom: custom.label, plain, onCustom };
+      });
+      ok(r.grids.length && r.grids.every(n => n === 3), `the home screen should have 3 columns: ${JSON.stringify(r.grids)}`);
+      ok(r.fs.every(f => f > 5.4), `the names under the icons should read larger than before (5.4 px): ${JSON.stringify(r.fs)}`);
+      ok(/^custom$/i.test(r.custom), `the last App name choice should be Custom: ${r.custom}`);
+      ok(/patch option/i.test(r.onCustom) && !/patch option/i.test(r.plain), `Custom without a name given while patching should say what it needs: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "hidden-parts-leave-soon-after-the-tap",
+    report: "Dec 2 (Max, rounds 15-16): \"Channel tab filter\" choosing to hide has a delay in terms of the UI icon disappearing. Then: why is there a delay at all? remove it, this is not how other UI element toggles work in other screens. copy the behaviour. (Every outline-then-remove story.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_hide_channel_tab_filter_strings"; setPref("morphe_hide_channel_tab", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300));
+        let gone = 0; const t0 = performance.now(); select(k, "list");
+        await new Promise(res => { const loop = () => { if (document.querySelector("#canvas .gone7")) { gone = performance.now() - t0; return res(); } if (performance.now() - t0 > 4000) return res(); requestAnimationFrame(loop); }; loop(); });
+        const st = scStretch; stopScenario(); setPref("morphe_hide_channel_tab", defaults.morphe_hide_channel_tab); return { gone, st };
+      });
+      ok(r.gone > 0, `the filtered tabs should be removed in the story: ${JSON.stringify(r)}`);
+      ok(r.gone < 200, `the tabs should start going at once, as a toggle hides a part in the main preview (was about 600 ms, before that 900): gone at ${Math.round(r.gone)} ms, stretch ${r.st}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-light-cards-stand-out-from-the-list",
+    report: "Dec 2 (Max, round 15): in light mode I need better contrast specifically between setting pills, aka background of the settings list. only in the glass design",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { light: true });
+      const r = await p.evaluate(async () => {
+        theme = "glass"; applyTheme(); setYtTheme("light"); await new Promise(r => setTimeout(r, 300));
+        const cs = getComputedStyle($("phone")), card = cs.getPropertyValue("--g-card").trim(), bg = cs.getPropertyValue("--g-bg").trim();
+        const probe = document.createElement("i"); document.body.appendChild(probe); const rgb = c => { probe.style.color = ""; probe.style.color = c; return getComputedStyle(probe).color.match(/[\d.]+/g).map(Number); };
+        const b = rgb(bg), c = rgb(card); probe.remove(); const a = c[3] === undefined ? 1 : c[3];
+        const mix = c.slice(0, 3).map((v, i) => v * a + b[i] * (1 - a));
+        const lum = x => { const l = x.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; };
+        return { card, bg, ratio: (lum(mix) + .05) / (lum(b.slice(0, 3)) + .05), lite: $("phone").classList.contains("lite") };
+      });
+      ok(r.lite, "setup: the phone should be in light mode");
+      ok(r.ratio >= 1.3, `a card should stand out from the list ground in Glass light (contrast ${r.ratio.toFixed(2)}, was 1.00): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "docked-miniplayer-does-not-start-over-on-a-toggle",
+    report: "Dec 2 (Max, round 15): \"Docked miniplayer\" why does the animation restart/reset every toggle...there's no use for it.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_miniplayer_docked", wait = ms => new Promise(r => setTimeout(r, ms));
+        setPref("morphe_miniplayer_type", "MINIMAL_BAR"); renderAll(); setPicker(false); goToSetting(k); await wait(300);
+        const ok0 = parentsOk(k);
+        const pos = () => [...document.querySelectorAll("#canvas .mb7")].map(m => { const b = m.getBoundingClientRect(); return Math.round(b.width) + "/" + Math.round(b.bottom); }).join(" ");
+        select(k, "list"); await wait(120); const opened = pos(); await wait(1600 * scStretch); const settled = pos();
+        const seen = [];
+        for (const round of [0, 1]) { const b = V(k); setPref(k, !b); afterChange(k, b, true); for (const gap of [40, 260, 400]) { await wait(gap); seen.push(pos()); } } // 40, 300 and 700 ms after each toggle
+        await wait(6000); seen.push(pos());
+        stopScenario(); setPref(k, false); setPref("morphe_miniplayer_type", defaults.morphe_miniplayer_type); renderAll();
+        return { ok0, opened, settled, seen };
+      });
+      ok(r.ok0, "setup: Docked miniplayer should be available with the Minimal miniplayer");
+      ok(r.opened !== r.settled, `selecting the card should still show the glide once: ${JSON.stringify(r)}`);
+      ok(r.seen.every(s => s === r.settled), `a toggle (or the next round) should not put the bars back and glide again: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "zone-speed-swipe-fills-the-bar-to-8x",
+    report: "Dec 2 (Max, round 16): \"Left/Right/Top swipe gesture\" then the animation must reach 8x...to reach the bar, like on the others.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_swipe_right_zone"; setPref(k, "SPEED"); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+        let p = 0, txt = ""; const t0 = performance.now();
+        while (performance.now() - t0 < 1400) { const h = $("hud"), v = h && parseFloat(h.style.getPropertyValue("--p")); if (v > p) { p = v; txt = (h.querySelector(".hv") || {}).textContent; } await new Promise(r => setTimeout(r, 25)); }
+        setPref(k, defaults[k]); renderAll(); return { p, txt };
+      });
+      ok(r.p >= 99 && r.txt === "8.00", `the speed swipe should run up to 8x and fill the bar, as volume and brightness fill theirs: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "keep-player-below-display-cutout-is-animated",
+    report: "Dec 2 (Max, round 16): \"Keep player below display cutout\" make animation.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_hide_status_bar_avoid_cutout"; setPref("morphe_hide_status_bar", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list");
+        await new Promise(r => setTimeout(r, 1600 * scStretch));
+        const sides = [...document.querySelectorAll("#canvas .dl7")].map(c => { const d = c.querySelector(".dev"), v = c.querySelector(".wv7"), cam = c.querySelector(".cam7"); return { label: c.querySelector("span").textContent.trim(), top: v ? Math.round(v.getBoundingClientRect().top - d.getBoundingClientRect().top - d.clientTop) : null, cam: !!cam, bar: c.querySelector(".sb7") ? +getComputedStyle(c.querySelector(".sb7")).opacity : null }; });
+        stopScenario(); setPref("morphe_hide_status_bar", defaults.morphe_hide_status_bar); return { story: !!SCN[k], sides };
+      });
+      ok(r.story, "the setting should have a story");
+      const off = r.sides.find(s => /off/i.test(s.label)), on = r.sides.find(s => s !== off);
+      ok(off && on && off.cam && on.cam, `both phones should have the camera cutout: ${JSON.stringify(r)}`);
+      ok(off.bar < .1 && on.bar < .1, `the status bar should be hidden on both: ${JSON.stringify(r)}`);
+      ok(on.top - off.top >= 5 && off.top < on.top / 3, `Off: the video under the cutout at the top; On: below it, an empty bar left: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-name-names-fit-their-column",
+    report: "Dec 2 (Max, round 16): \"App name\" improve spacing usage of the three columns, as on the preview \"youtube\" appears cut off on the second column.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", out = []; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300));
+        for (const e of entriesFor(k)) { setPref(k, e.value); select(k, "list"); playScenario(k); await new Promise(r => setTimeout(r, 1800 * scStretch));
+          document.querySelectorAll("#canvas .anm7").forEach(n => out.push({ v: e.label, t: n.textContent, w: [n.scrollWidth, n.clientWidth], h: [n.scrollHeight, n.clientHeight] })); }
+        stopScenario(); setPref(k, defaults[k]); return out;
+      });
+      const cut = r.filter(x => x.w[0] > x.w[1] || x.h[0] > x.h[1]);
+      ok(r.length >= 4 && !cut.length, `every app name should show whole under its icon: ${JSON.stringify(cut.length ? cut : r.slice(0, 2))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "take-me-lands-high-and-brings-you-back-centred",
+    report: "Dec 2 (Max, round 16): \"Docked miniplayer\" locked: the \"take me there\" button. a) change text to \"Take me\"; b) when the target of \"take me\" is present on screen, center it to the upper center area, instead of the center. c) when the target is on the same page, after taking the user there, if the user enables that dependency setting, the user is brought back to centering the setting that got unlocked from it.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_miniplayer_docked", par = "morphe_miniplayer_type", w = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const mid = key => { const row = document.querySelector(`[data-row="${key}"]`), s = $("scroller").getBoundingClientRect(), st = $("stick").getBoundingClientRect(), b = row.getBoundingClientRect(); return Math.round(((b.top + b.bottom) / 2 - st.bottom) / (s.bottom - st.bottom) * 100); };
+        setPref(par, defaults[par]); renderAll(); setPicker(false); goToSetting(k); await w(1500);
+        const g = document.querySelector(`[data-row="${k}"] .goto`); out.text = g && g.textContent.trim(); g.click(); await w(1500);
+        out.sel1 = selected; out.mid1 = mid(par);
+        const mo = [...document.querySelectorAll(`[data-row="${par}"] .opt`)].find(o => o.textContent.trim() === "Minimal"); mo.click(); await w(2500);
+        out.sel2 = selected; out.mid2 = mid(k); out.ok = parentsOk(k);
+        setPref(par, defaults[par]); renderAll(); return out;
+      });
+      ok(r.text === "Take me", `the button should read "Take me": ${JSON.stringify(r)}`);
+      ok(r.sel1 === "morphe_miniplayer_type" && r.mid1 >= 20 && r.mid1 <= 40, `Take me should land its target in the upper middle of the list (about 30%), not the middle: ${JSON.stringify(r)}`);
+      ok(r.ok && r.sel2 === "morphe_miniplayer_docked" && r.mid2 >= 42 && r.mid2 <= 58, `unlocking should bring you back to the unlocked card, centred: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-flash-on-a-moving-part-ends-without-a-jump",
+    report: "Dec 2 (Max, round 17): \"App name\" opening animation when \"custom\" is chosen has regressed, it has a hitch at the end of it. (A part's flash copied its moving transform and held it, then jumped at the end; every flashed part.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", e = entriesFor(k), cust = e[e.length - 1];
+        setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1500));
+        const opt = [...document.querySelectorAll(`[data-row="${k}"] .opt`)].find(o => o.textContent.trim() === cust.label);
+        const ys = []; const t0 = performance.now(); opt.click();
+        await new Promise(res => { const f = () => { const ls = [...document.querySelectorAll("#canvas .anm7")]; ys.push(ls.map(n => { n._id = n._id || Math.random(); const c = getComputedStyle(n); return [n._id, new DOMMatrix(c.transform).m42, +c.opacity]; })); if (performance.now() - t0 < 2400) requestAnimationFrame(f); else res(); }; f(); });
+        stopScenario(); setPref(k, defaults[k]); renderAll();
+        let jump = 0; for (let i = 1; i < ys.length; i++) for (const [id, y] of ys[i]) { const was = ys[i - 1].find(x => x[0] === id); if (was && was[2] > .5 && Math.abs(y - was[1]) > 1.5) (window.__j = window.__j || []).push([i, was[1], y]); if (was && was[2] > .5) jump = Math.max(jump, Math.abs(y - was[1])); } // the same label, frame to frame, while it can be seen (a redraw brings new ones; a name swaps while faded out)
+        return { frames: ys.length, jump, at: window.__j };
+      });
+      ok(r.frames > 20, `setup: ${JSON.stringify(r)}`);
+      ok(r.jump < 1.5, `a name label jumps ${r.jump.toFixed(2)} px in one frame while it rises in (the flash held its moving place, then let go): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "the-way-back-after-take-me-cannot-be-interrupted",
+    report: "Dec 2 (Max, round 17): when user is animated back to the setting after enabling the dependency, do not allow that to be interruptible. the user can't cancel this action, they must be directed back.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      await p.evaluate(async () => {
+        const k = "morphe_miniplayer_docked", par = "morphe_miniplayer_type";
+        setPref(par, defaults[par]); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1500));
+        document.querySelector(`[data-row="${k}"] .goto`).click(); await new Promise(r => setTimeout(r, 1500));
+        [...document.querySelectorAll(`[data-row="${par}"] .opt`)].find(o => o.textContent.trim() === "Minimal").click();
+      });
+      // the user tries to scroll away and pick another card on the way back
+      for (const t of [150, 500, 900, 1300]) { await sleep(t === 150 ? 150 : 350); await p.mouse.move(206, 700); await p.mouse.wheel(0, -400); await p.mouse.click(206, 650); }
+      await sleep(1600);
+      const r = await p.evaluate(() => {
+        const k = "morphe_miniplayer_docked", row = document.querySelector(`[data-row="${k}"]`), s = $("scroller").getBoundingClientRect(), st = $("stick").getBoundingClientRect(), b = row.getBoundingClientRect();
+        const out = { sel: selected, mid: Math.round(((b.top + b.bottom) / 2 - st.bottom) / (s.bottom - st.bottom) * 100), ok: parentsOk(k), free: !document.documentElement.classList.contains("guided") };
+        setPref("morphe_miniplayer_type", defaults.morphe_miniplayer_type); renderAll(); return out;
+      });
+      ok(r.ok && r.sel === "morphe_miniplayer_docked" && r.mid >= 40 && r.mid <= 60, `the way back should end on the unlocked card, centred, whatever the user does on the way: ${JSON.stringify(r)}`);
+      ok(r.free, `input should be let through again once the card is in place: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
+    report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => { const at = s => { setPref("morphe_swipe_speed_sensitivity", s); return [speedFill(1), speedAt(1)]; }; const o = { s5: at(5), s10: at(10), s40: at(40) }; setPref("morphe_swipe_speed_sensitivity", 10); return o; });
+      ok(r.s5[0] > r.s10[0] && r.s10[0] > r.s40[0] && r.s5[1] !== r.s40[1], `the speed bar does not follow the sensitivity: ${JSON.stringify(r)}`);
+      ok(Math.abs(r.s10[0] - (2 - .25) / 7.75) < .01, `the speed bar is not filled as Morphe fills it (speed between 0.25x and 8x): ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -5445,6 +7315,121 @@ const CHECKS = [
       ok(c.bottom <= c.vh && c.over <= 0, `colour picker: cut off by the keyboard: ${JSON.stringify(c)}`);
       await kbOpen(p, 0); await sleep(900);
       ok(await p.evaluate(() => document.activeElement !== $("cpHex")), "colour picker: the hex box kept the keyboard after it closed");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "search-comments-off-marks-the-missing-button",
+    report: "Dec 2 (Max, engine review): Search comments: \"Not searchable\" can be removed and a simple flashing red cross can substitute it in the position where the icon would be expected when ON.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_comment_search", 1100);
+        const xs = [...side(0).querySelectorAll(".x7")], out = { xs: xs.length, blinks: xs.map(x => x.getAnimations().filter(a => (a.effect.getTiming().iterations || 1) >= 2).length), words: /Not searchable/.test(document.getElementById("canvas").textContent) };
+        stopScenario(); return out;
+      });
+      ok(r.xs === 1 && r.blinks[0] > 0, `the Off side should get one blinking red X where the button would be: ${JSON.stringify(r)}`);
+      ok(!r.words, `"Not searchable" should be gone: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "select-text-selection-takes-in-pine",
+    report: "Dec 2 (Max, engine review): Select text of descriptions and posts: the text copy simulation does not happen to the second word \"pine.\" even though the finger gets guided that direction over it.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_copy_select_text", 2700);
+        const w = side(1).querySelector(".dlg7 .w8"), out = { text: w && w.textContent, size: w && getComputedStyle(w).backgroundSize };
+        stopScenario(); return out;
+      });
+      ok(r.text && r.text.includes("pine."), `the second word with its full stop should be selectable: ${JSON.stringify(r)}`);
+      ok(r.size && r.size.startsWith("100%"), `" pine." should be selected once the hand has dragged over it: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "copy-video-title-no-underline-and-off-opens-the-description",
+    report: "Dec 2 (Max, engine review): Copy video title: the text underline is offset downwards, and shouldn't be on the before side; the animation starts with text selected instead of the finger selecting it; the before animation is supposed to show a description opening up but it doesn't.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const clear = e => /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor);
+        await play("morphe_copy_video_title", 250);
+        const t0 = [0, 1].map(i => side(i).querySelector(".tt7")), lines = [0, 1].map(i => [...side(i).querySelectorAll(".dv-below i")]);
+        const over = [0, 1].some(i => lines[i].some(l => { const a = t0[i].getBoundingClientRect(), b = l.getBoundingClientRect(); return Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0 && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0; }));
+        const start = t0.map(clear);
+        await new Promise(r => setTimeout(r, 1100 * scStretch));
+        const out = { over, start, onSel: !clear(side(1).querySelector(".tt7")), offSel: !clear(side(0).querySelector(".tt7")), sheet: !!side(0).querySelector(".sh7") && /Description/.test(side(0).querySelector(".sh7").textContent) };
+        stopScenario(); return out;
+      });
+      ok(!r.over, `the title should not lie over the placeholder lines (they read as an underline): ${JSON.stringify(r)}`);
+      ok(r.start.every(Boolean), `neither title should be selected when the story starts: ${JSON.stringify(r)}`);
+      ok(r.onSel && !r.offSel, `only the On title should be selected, after the hold: ${JSON.stringify(r)}`);
+      ok(r.sheet, `Off: the description panel should open: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dont-remember-loop-video-has-no-sentence-on-top",
+    report: "Dec 2 (Max, engine review): Don't remember loop video: the blue sentence is redundant and not necessary.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_do_not_remember_loop_video", 600);
+        const out = { sit: (document.querySelector("#canvas .sit") || {}).textContent || "" };
+        stopScenario(); return out;
+      });
+      ok(!r.sit.trim(), `no sentence should show above the phones: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "widen-playlist-drag-handles-glow-blue-when-on",
+    report: "Dec 2 (Max, engine review): Widen playlist drag handles: the larger handles should also glow blue outline when ON.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_playlist_wide_drag_handles", 400);
+        const glow = i => [...side(i).querySelectorAll(".hd7")].map(h => /62, 166, 255/.test(getComputedStyle(h).boxShadow));
+        const out = { off: glow(0), on: glow(1) };
+        stopScenario(); return out;
+      });
+      ok(r.on.length && r.on.every(Boolean), `every wide handle should glow blue on the On side: ${JSON.stringify(r)}`);
+      ok(!r.off.some(Boolean), `the thin handles of the Off side should not glow: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "navigation-bar-animations-draw-only-what-morphe-does",
+    report: "Dec 2 (Max, engine review): Enable navigation bar animations: animation should be refined based on Morphe's code (Morphe only turns on YouTube's animated tabs flag 45680008: no ring, tilt or page slide of its own).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_navigation_bar_animations", 700);
+        const pg = side(1).querySelector(".pg2"), out = { ring: !!document.querySelector("#canvas .nr7"), slide: pg && pg.style.transform && pg.style.transform !== "none", pop: [...side(1).querySelectorAll(".dev *")].some(e => e.getAnimations().some(a => JSON.stringify(a.effect.getKeyframes()).includes("scale"))) };
+        stopScenario(); return out;
+      });
+      ok(!r.ring && !r.slide, `no made-up ring or page slide: ${JSON.stringify(r)}`);
+      ok(r.pop, `On: the tapped icon still animates: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

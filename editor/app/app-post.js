@@ -6,12 +6,14 @@ import { INAPP } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { motion } from "./motion.js";
-import { esc, PREF, section, changedPrefs, state, loadPrefs, store, parentsOk, classicParentsOk } from "./core.js";
+import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store, V, parentsOk,
+  classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
+import { evalRule } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
-import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, searching, openResult, commit, pendingRestart,
-  DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog, pendingDialog, placeSeg3,
-  dialogBody, confirmedKeys } from "./list.js";
+import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching, openResult, commit,
+  commitAnswer, pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
+  pendingDialog, placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list.js";
 import { snack } from "./interactions.js";
 import { select, quickSection } from "./select.js";
 import { liquidSync } from "./layout.js";
@@ -28,9 +30,11 @@ if (INAPP) {
     changedPrefs.clear();
     fileSave();
     if (!Object.keys(PREF).length) return;
-    if (!started) { started = true; carryPending(); return; }
+    if (!started) { started = true; window.__snapCat && window.__snapCat(); carryPending(); return; }
+    if (MorpheApp.preview && keys.length && window.__simAnswer) setTimeout(window.__simAnswer, window.__simDelay ?? SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
     for (const k of keys) {
       if (!(k in LIVE.values)) continue;
+      if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list.js)
       // a change the editor already asked about in its own dialog (confirmChange) is saved without Morphe
       // asking again; every other change of such a setting still gets the app's question
       const sure = confirmedKeys.delete(k) && typeof MorpheApp.setConfirmed === "function";
@@ -64,18 +68,50 @@ if (INAPP) {
     k = __editorKey(k); // Morphe's key for a setting the editor knows under another (app-pre.js)
     if (!(k in PREF)) return;
     try { loadPrefs({ [k]: JSON.parse(json) }); } catch (e) { return; }
-    commit();
+    afterGlides(commit);
   };
   // Availability as Morphe's own list has it. Available natively: unlocked whatever the catalogue's
   // parents say. Not available: the catalogue's parents explain it if they can, otherwise the
   // availability rule (which reads the native value, see applyLive) locks it.
   const catalogueParentsOk = classicParentsOk;
-  override("classicParentsOk", k => (__liveAvail[k] === true ? true : catalogueParentsOk(k)));
+  // The guess (Max, Dec 2: Channel tab filter opened only once its parent's toggle had landed, about 0.6 s after the
+  // tap, in the App view and on the phone; Morphe's answer is waited for, and the redraw then waits for the glide):
+  // a change that turns the catalogue's verdict on a row (its rule and parents) around unlocks or locks that row at
+  // once, in the same redraw as the tap, as the web preview does. Morphe's answer still has the last word: where it
+  // agrees nothing is drawn again, where it differs the row follows it. A row the catalogue reads wrongly on this build
+  // keeps Morphe's value until a change turns the catalogue's verdict on it.
+  const catNow = k => { const r = (window.__catRules || {})[k]; let ok = true; try { ok = !r || !!evalRule(r, x => (x in PREF ? V(x) : null)); } catch (e) { /* a rule of another build */ } return ok && catalogueParentsOk(k); };
+  const ansCat = {}; // the catalogue's verdict on each row when Morphe last answered
+  const guessing = k => k in ansCat && catNow(k) !== ansCat[k];
+  const snapCat = () => { for (const k in __liveAvail) ansCat[k] = catNow(k); };
+  window.__snapCat = snapCat;
+  window.__availLive = k => (__liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : __liveAvail[k] !== false);
+  override("classicParentsOk", k => (__liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
   window.morpheAvailability = map => {
-    let changed = false;
-    for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail && __liveAvail[k] !== map[mk]) { __liveAvail[k] = map[mk]; changed = true; } }
-    if (changed) commit();
+    const shown = k => [__availLive(k), classicParentsOk(k)].join();
+    const before = {}; for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail) before[k] = shown(k); }
+    for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail) __liveAvail[k] = map[mk]; }
+    snapCat();
+    const changed = Object.keys(before).some(k => before[k] !== shown(k));
+    if (changed) afterGlides(commitAnswer); // (arrives a moment after the change: the control's glide lands first, and a running animation of the preview carries on, list.js)
   };
+  // The App view's stand-in answers like Morphe (app-pre.js simulateAvailability): the whole map, SIM_ANSWER_MS after
+  // every saved change (store.save above) (the phone's answer comes back through the bridge a moment later)
+  const SIM_ANSWER_MS = 120;
+  if (MorpheApp.preview) {
+    const simMap = () => { const m = {}; for (const k in window.__simRules || {}) m[k] = !!(evalRule(__simRules[k], x => (x in PREF ? V(x) : null)) && catalogueParentsOk(k)); return m; };
+    window.__simAnswer = () => window.morpheAvailability(simMap());
+    window.__simSeed = () => { for (const [k, v] of Object.entries(simMap())) __liveAvail[k] = v; snapCat(); };
+    // a value set without a save (the checks set values straight) gets its answer too, once per change: on the phone
+    // every change is saved, and Morphe answers each
+    let simSeen = "", simDue = 0;
+    (function simWatch() {
+      const sig = changedPrefs.size ? [...changedPrefs].map(k => k + "=" + JSON.stringify(V(k))).join("|") : "";
+      if (sig && sig !== simSeen && !simDue) { simSeen = sig; simDue = setTimeout(() => { simDue = 0; window.__simAnswer(); }, SIM_ANSWER_MS); }
+      if (!sig) simSeen = "";
+      requestAnimationFrame(simWatch);
+    })();
+  }
   // The leave and reopen prompts (restartDialog, pendingDialog in list.js) run Morphe's own actions here.
   leaveHost.restart = () => { try { MorpheApp.restart(); } catch (e) { /* ignore */ } };
   leaveHost.saveForLater = () => { savePendingForLater(); try { MorpheApp.close(); } catch (e) { /* ignore */ } };
@@ -199,6 +235,7 @@ if (INAPP) {
   }, true);
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
   function setMenu(on, src) {
+    if (on && !nav.menu) flushWarning(); // the menu covers the card: its question now (holdWarning, list.js)
     if (!on && window.__drawBehind) window.__drawBehind(); // the screen behind the menu, not drawn yet at start (boot.js)
     stopGrow(); // a screen still growing out of its card is in place at once
     if ($("picker")._pop) $("picker")._pop.finish(); // and so is a menu still growing out of the Back arrow
@@ -350,6 +387,7 @@ if (INAPP) {
   };
   setTimeout(() => window.morpheEnter(), 600);
   const leave = () => {
+    if (flushWarning(leave)) return; // a card's question first; OK goes on leaving (holdWarning, list.js)
     if (pendingRestart().length) { leaveBack(); return restartDialog(); }
     leaveOut(() => { try { MorpheApp.close(); } catch (e) { /* ignore */ } });
   };
@@ -411,7 +449,7 @@ if (INAPP) {
   window.morpheReloadValues = () => {
     let live; try { live = JSON.parse(MorpheApp.state()); } catch (e) { return; }
     const vals = (live && live.values) || {}, next = {};
-    for (const mk in vals) { const k = __editorKey(mk); if (k in PREF && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
+    for (const mk in vals) { const k = __editorKey(mk); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
     const any = Object.keys(next).length > 0;
     if (any) { loadPrefs(next); Object.assign(baseline, next); }
     // what now waits for a restart: the baseline is the value YouTube still runs with

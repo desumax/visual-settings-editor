@@ -108,13 +108,15 @@ scen("playback", "continue_watching_prompt", (box, v) => {
   return v === "DEFAULT" ? "YouTube pauses and asks 'Continue watching?' (stock)" : v === "ALWAYS_COUNTDOWN" ? "No pause prompt; the autoplay countdown shows before every next video" : "No prompt at all: playback just keeps going";
 });
 scen("playback", "do_not_remember_loop_video", (box, on) => {
-  situation("Loop was on, then you open the next video", true);
+  situation("Loop was on, then you open the next video"); // (not shown: the badge and pills say it; Max, Dec 2)
   box.innerHTML = device("port", watch7(`<span class="lp7" style="position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:rgba(62,166,255,.9);display:grid;place-items:center">${ico7("loop", 8, "#000")}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   at(300, () => fingerTo(f, W * .5, H * .45)); at(600, () => tapF(f));
   // the next video fades in (it used to replace the picture in one frame)
   at(850, () => { f.classList.remove("show"); const v = dev.querySelector(".pg7 > div"); v.style.background = ART[2]; v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "cubic-bezier(.4,0,.2,1)" }); const l = dev.querySelector(".lp7"); if (on) l.style.background = "rgba(0,0,0,.5)"; toast7(dev, on ? "Loop is off again" : "Still looping", "80%"); });
-  return on ? "Loop switches off for each new video" : "Loop stays on for the next videos (stock)";
+  // Morphe (LoopVideoButton.resetLoopButton, run as each video starts): On saves loop as off for the new video;
+  // Off leaves Morphe's saved loop state alone, so it stays on (not YouTube's stock behaviour: the loop is Morphe's)
+  return on ? "Loop switches off for each new video" : "Loop stays on for the next videos";
 });
 // Morphe (ForceFullscreenLandscapePatch): on tablets and other large screens only (phones already open
 // fullscreen in landscape), entering fullscreen turns the screen to landscape, and leaving it brings back

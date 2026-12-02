@@ -74,6 +74,8 @@ final class WebEditorDialog extends Dialog {
     private static final String ORIGIN = "https://visual-editor.morphe.local/";
 
     private final Activity activity;
+    /** Icons the page asked for (Bridge.icon), drawn once per app run. */
+    private static final java.util.Map<String, String> ICON_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private final SettingsBridge bridge = new SettingsBridge();
     private final WebView web;
     /** Live titles, entries, defaults and availability, read on the main thread before the page loads. */
@@ -489,6 +491,36 @@ final class WebEditorDialog extends Dialog {
         @JavascriptInterface
         public String debug() {
             return debugRun() ? "1" : "0";
+        }
+
+        /**
+         * One of the app's own icons as a PNG data URL, drawn the way Morphe's icon pickers draw it
+         * (IconListPreference, NotificationIconListPreference), so the page's App icon and Notification
+         * icon stories show the real icons: kind "app" is the launcher icon of an App icon choice (Morphe's
+         * adaptive layers, or YouTube's own launcher icons for Original and its variants), kind "notif"
+         * the white notification glyph of a Notification icon choice, kind "label" the launcher name of an
+         * App name choice (value = its index; for Custom the name given in the "App name" patch option).
+         * "" when the app has no such icon or name.
+         */
+        @JavascriptInterface
+        public String icon(String kind, String value) {
+            if (value == null) return "";
+            try {
+                String key = kind + "/" + value;
+                String hit = ICON_CACHE.get(key);
+                if (hit != null) return hit;
+                if ("label".equals(kind)) {
+                    String name = AppIcons.label(activity, value);
+                    ICON_CACHE.put(key, name);
+                    return name;
+                }
+                String url = AppIcons.dataUrl(activity, "notif".equals(kind), value.toLowerCase(java.util.Locale.US));
+                ICON_CACHE.put(key, url);
+                return url;
+            } catch (Throwable ex) {
+                Logger.printDebug(() -> "Visual editor: no icon " + value);
+                return "";
+            }
         }
 
         /** The page's trace, to the log: adb logcat -s MorpheVE */

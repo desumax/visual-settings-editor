@@ -30,6 +30,9 @@
   });
 })();
 </script>
+<!-- a phone lays the page out at its own width: without it, mobile browsers kept double-tap zoom on and held every tap
+     beside a button about 300 ms (Max, Dec 2: tabs answered late in the web preview; PC emulator measurement) -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
@@ -82,8 +85,7 @@
   <aside class="inspector" id="inspector">
     <div class="card devices">
       <h2>Device</h2>
-      <div class="btnrow" id="devBtns"></div>
-      <div class="btnrow devonly"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="appview.html" title="The page the app's editor loads: card menu, full screen, no frame">App view</a></div>
+      <div class="devgrid"><div id="devBtns" style="display:contents"></div><a class="btn devonly" href="appview.html" title="The page the app's editor loads: card menu, full screen, no frame">App view</a></div>
       <label class="scale" title="Whether YouTube is light or dark. The app tells the editor; here, Device follows this computer's light or dark setting, as YouTube's own Use device theme does.">YouTube theme <select id="ytTheme"><option value="device">Device</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
       <label class="scale" title="Glass design only. Auto picks the level this device can afford, as the app does; the others force one level to see it on this computer.">Glass level <select id="glassForce"><option value="">Auto</option><option value="0">Flat</option><option value="1">Light</option><option value="2">Full</option><option value="w">Low-end device</option><option value="x">Unsupported Android</option></select></label>
       <label class="scale" title="How every chosen option, toggle and tab moves its colour (the five glide iterations). Saved in this browser.">Glide style <select id="glideStyle"></select></label>
@@ -124,5 +126,6 @@
 <link rel="modulepreload" href="js/select.js">
 <link rel="modulepreload" href="js/press.js">
 <link rel="modulepreload" href="js/layout.js">
+<link rel="modulepreload" href="js/liquid.js">
 <link rel="modulepreload" href="js/tutorial.js">
 <script type="module" src="js/boot.js"></script>

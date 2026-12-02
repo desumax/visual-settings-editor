@@ -3,8 +3,8 @@
 import "./list.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
-import { esc, STALE_VALUES, isNewKey, isNewVal, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
-import { AWAY, moveEase } from "./stories/kit.js";
+import { esc, A, STALE_VALUES, isNewKey, isNewVal, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
+import { AWAY, SCN, SCN_KNOWS, moveEase } from "./stories/kit.js";
 import { availOk } from "./stories/version.js";
 import { stopScenario } from "./stories/section-order.js";
 import { PARENT_OF } from "./stories/members.js";
@@ -26,7 +26,8 @@ function snack(msg, undo) {
 const UNSUPPORTED_TEXT = "Preview unsupported yet";
 // no preview for it yet: a row the catalogue does not know (the app's own), a list value no story knows, or a
 // setting or value Morphe added since the previews were reviewed (isNewKey, core.js)
-function unsupported(k, v = state[k]) { return !!PREF[k] && (!!PREF[k].live || !!(STALE_VALUES[k] && STALE_VALUES[k].has(String(v))) || isNewKey(k) || isNewVal(k, v)); }
+// (a new setting that has been given its own animation or demo is drawn: no toast for it, Max, Dec 2)
+function unsupported(k, v = state[k]) { return !!PREF[k] && (!!PREF[k].live || !!(STALE_VALUES[k] && STALE_VALUES[k].has(String(v))) || (isNewKey(k) && !SCN[k] && !A[k]) || (isNewVal(k, v) && !SCN_KNOWS[k]?.has(String(v)))); }
 let toastTimer = null;
 function previewToast(msg = UNSUPPORTED_TEXT) {
   const box = document.querySelector(".stagebox"); if (!box || !box.offsetHeight) return snack(esc(msg));
@@ -36,6 +37,13 @@ function previewToast(msg = UNSUPPORTED_TEXT) {
   t.style.left = box.offsetLeft + box.offsetWidth / 2 + "px"; t.style.top = box.offsetTop + box.offsetHeight / 2 + "px";
   t.textContent = msg; t.classList.remove("show"); void t.offsetWidth; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+// the toast is about the setting or value just picked: picking one the preview does draw (another pill, another
+// setting) fades it out at once instead of leaving it over that one's picture (Max, Dec 2: Auto captions
+// visibility, Default to any other pill kept "Preview unsupported yet" over the animation)
+function previewToastOff() {
+  const t = document.querySelector(".stick > .pvtoast"); clearTimeout(toastTimer);
+  if (t) t.classList.remove("show");
 }
 $("canvas").addEventListener("click", () => stopScenario());
 $("snackUndo").onclick = () => { if (undoFn) undoFn(); undoFn = null; $("snack").classList.remove("show"); };
@@ -440,8 +448,25 @@ function popOrigin(e) {
 // A scroll that follows its target while it moves: the row's place is read again on every frame, so a
 // preview, top bar or description changing size mid-scroll bends the path instead of ending off target
 // and needing a second scroll. Touching the list takes over at once.
+// The way back after a "Take me" (select.js afterChange returnTo) can't be interrupted: from the change until the
+// unlocked card is in place, touches, clicks, wheels and keys inside the editor are swallowed, so the list can't be
+// scrolled away or another card picked on the way (Max, Dec 2, round 17: "the user can't cancel this action, they
+// must be directed back"). GUIDE_MAX ends it whatever happens.
+const GUIDE_MAX = 4000;
+let guideUntil = 0, guideT = 0;
+function guideLock(on) {
+  clearTimeout(guideT);
+  guideUntil = on ? performance.now() + GUIDE_MAX : 0;
+  document.documentElement.classList.toggle("guided", !!on);
+  if (on) guideT = setTimeout(() => guideLock(false), GUIDE_MAX);
+}
+const guided = () => performance.now() < guideUntil;
+["pointerdown", "pointerup", "pointermove", "pointercancel", "touchstart", "touchmove", "touchend", "mousedown", "mouseup", "click", "dblclick", "contextmenu", "wheel", "keydown"].forEach(t => document.addEventListener(t, e => {
+  if (!guided() || !(e.target instanceof Node) || !$("app")?.contains(e.target)) return;
+  if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation();
+}, { capture: true, passive: false }));
 let rowGlide = null;
-["wheel", "touchstart", "pointerdown", "keydown"].forEach(t => document.addEventListener(t, e => { if (rowGlide && $("scroller")?.contains(e.target)) rowGlide = null; }, { capture: true, passive: true }));
+["wheel", "touchstart", "pointerdown", "keydown"].forEach(t => document.addEventListener(t, e => { if (rowGlide && !guided() && $("scroller")?.contains(e.target)) rowGlide = null; }, { capture: true, passive: true }));
 function glideScrollTo(sc, targetOf, ms = 620) {
   const id = {}, t0 = performance.now(), y0 = sc.scrollTop; rowGlide = id;
   setProgScrollUntil(t0 + ms + 400);
@@ -455,15 +480,20 @@ function glideScrollTo(sc, targetOf, ms = 620) {
   };
   requestAnimationFrame(step);
 }
+// "Take me" on the same screen lands its target in the upper middle of the list, not the middle (Max, Dec 2, round 16):
+// the next centred move after takeMeHigh() puts the row's middle TAKE_ME_Y of the way down the list area
+const TAKE_ME_Y = .3;
+let takeMeUntil = 0;
+function takeMeHigh() { takeMeUntil = performance.now() + 1500; }
 function scrollRowIntoView(k, center) {
   const row = document.querySelector(`[data-row="${k}"]`); if (!row) return;
   if (center) { // centred: one continuous move that tracks the row (see glideScrollTo)
-    const sc = $("scroller");
+    const sc = $("scroller"), y = performance.now() < takeMeUntil ? TAKE_ME_Y : .5; takeMeUntil = 0;
     glideScrollTo(sc, () => {
       const r = document.querySelector(`[data-row="${k}"]`); if (!r || selected !== k) return NaN;
       const two = $("content").offsetWidth >= 600 && !$("content").classList.contains("stacked"), stickH = two ? 0 : $("stick").offsetHeight;
       const top = r.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
-      return top - stickH - (sc.clientHeight - stickH) / 2 + r.offsetHeight / 2;
+      return top - stickH - (sc.clientHeight - stickH) * y + r.offsetHeight / 2;
     });
     return;
   }
@@ -554,8 +584,15 @@ function rubberBand(sc, topEl, botEl) {
   };
   // a box inside the list that scrolls up and down itself keeps the finger
   const innerY = t => { for (let e = t; e && e !== sc && e.nodeType === 1; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true; return false; };
+  // The top bar comes back only from the preview (Max, Dec 2: scrolling up in the list leaves it hidden, a swipe down
+  // on the live preview brings it back; list.js barFollow reads where the finger started). A preview window that
+  // scrolls by itself keeps the finger, so while the bar is hidden its first swipe down only brings the bar back:
+  // the next one scrolls the window.
+  let barGrab = null;
   sc.addEventListener("touchstart", e => {
     sc.__touchOwn = true;
+    sc.__fromStage = !!(e.target.closest && e.target.closest("#stick"));
+    barGrab = sc.__fromStage && e.touches.length === 1 && innerY(e.target) && sc.__barHidden && sc.__barHidden() ? { y: e.touches[0].clientY, done: false } : null;
     const caught = !!flingRaf;
     eatEnd(); stopFling(); stopBounce(); put(topEl, 0); put(botEl, 0);
     if (e.touches.length !== 1 || innerY(e.target) || (e.target.closest && e.target.closest(".wheel:not(.off)"))) { pull = null; return; } // a value wheel turns under the finger instead
@@ -563,6 +600,13 @@ function rubberBand(sc, topEl, botEl) {
     pull = { x: t.clientX, y: t.clientY, s0: sc.scrollTop, on: false, pts: [], caught, over: 0, at: null };
   }, { passive: true });
   sc.addEventListener("touchmove", e => {
+    if (barGrab) {
+      const dy = e.touches[0].clientY - barGrab.y;
+      if (dy > 0 && e.cancelable) e.preventDefault(); // (never up: the window scrolls that way as before)
+      if (!barGrab.done && dy > 8) { barGrab.done = true; if (sc.__barShow) sc.__barShow(); }
+      else if (!barGrab.done && dy < -8) barGrab = null;
+      return;
+    }
     if (!pull) return;
     const t = e.touches[0], dx = t.clientX - pull.x, dy = t.clientY - pull.y;
     if (!pull.on) {
@@ -592,6 +636,7 @@ function rubberBand(sc, topEl, botEl) {
   const eatEnd = () => { if (eat) { document.removeEventListener("click", eat, true); eat = null; } };
   const eatClick = () => { eatEnd(); eat = ev => { ev.stopPropagation(); ev.preventDefault(); eatEnd(); }; document.addEventListener("click", eat, true); setTimeout(eatEnd, 400); };
   const end = e => {
+    barGrab = null;
     const p = pull; pull = null; if (!p) return;
     if (!p.on) { if (p.caught && e.type === "touchend") eatClick(); return; }
     if (e.type === "touchend") eatClick();
@@ -622,33 +667,36 @@ rubberBand($("scroller"), $("content"), $("list"));
 rubberBand($("picker"), $("pickGrid"), $("pickGrid"));
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { snack, unsupported, previewToast, PROXY_K, proxyEls, touchSel, afterBusy, fitSums, highlight, setSkipReveal,
-  lastFlash, parentFlashFor, setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget, flashParents,
-  revealInStage, fitRing, watchRing, wakeRings, popOrigin, scrollRowIntoView };
+export { snack, unsupported, previewToast, previewToastOff, PROXY_K, proxyEls, touchSel, afterBusy, fitSums, highlight,
+  setSkipReveal, lastFlash, parentFlashFor, setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget,
+  flashParents, revealInStage, fitRing, watchRing, wakeRings, popOrigin, guideLock, takeMeHigh, scrollRowIntoView };
 expose({ snackTimer: () => snackTimer, undoFn: () => undoFn, snack: () => snack,
   UNSUPPORTED_TEXT: () => UNSUPPORTED_TEXT, unsupported: () => unsupported, toastTimer: () => toastTimer,
-  previewToast: () => previewToast, PROXY_K: () => PROXY_K, FOCUS_K: () => FOCUS_K, FOCUS_TOP: () => FOCUS_TOP,
-  scrollStageTop: () => scrollStageTop, focusEls: () => focusEls, coversStage: () => coversStage,
-  proxyEls: () => proxyEls, touchSel: () => touchSel, afterBusy: () => afterBusy, unfold: () => unfold,
-  fitSums: () => fitSums, highlight: () => highlight, skipReveal: () => skipReveal, setSkipReveal: () => setSkipReveal,
-  FLASH_MS: () => FLASH_MS, lastFlash: () => lastFlash, parentFlashFor: () => parentFlashFor,
-  quietFlashUntil: () => quietFlashUntil, setQuietFlashUntil: () => setQuietFlashUntil,
-  setParentFlashFor: () => setParentFlashFor, flashStage: () => flashStage, flashRow: () => flashRow,
-  flashTarget: () => flashTarget, blockingParents: () => blockingParents, flashParents: () => flashParents,
-  scrollBoxes: () => scrollBoxes, frameFor: () => frameFor, revealInStage: () => revealInStage, paints: () => paints,
-  paintedBox: () => paintedBox, cornerPx: () => cornerPx, fills: () => fills, ringRadius: () => ringRadius,
-  fitRing: () => fitRing, ringObs: () => ringObs, watchRing: () => watchRing, clipOf: () => clipOf,
-  fitOutline: () => fitOutline, RING_ROOM: () => RING_ROOM, ringRAF: () => ringRAF, ringQuiet: () => ringQuiet,
-  ringKey: () => ringKey, ringQuick: () => ringQuick, ringEls: () => ringEls, wakeRings: () => wakeRings,
-  ringTick: () => ringTick, clipCache: () => clipCache, clipChain: () => clipChain, clipEdges: () => clipEdges,
-  ringGeom: () => ringGeom, syncRings: () => syncRings, popOrigin: () => popOrigin, rowGlide: () => rowGlide,
-  glideScrollTo: () => glideScrollTo, scrollRowIntoView: () => scrollRowIntoView, RUBBER_REDUCED: () => RUBBER_REDUCED,
+  previewToast: () => previewToast, previewToastOff: () => previewToastOff, PROXY_K: () => PROXY_K,
+  FOCUS_K: () => FOCUS_K, FOCUS_TOP: () => FOCUS_TOP, scrollStageTop: () => scrollStageTop, focusEls: () => focusEls,
+  coversStage: () => coversStage, proxyEls: () => proxyEls, touchSel: () => touchSel, afterBusy: () => afterBusy,
+  unfold: () => unfold, fitSums: () => fitSums, highlight: () => highlight, skipReveal: () => skipReveal,
+  setSkipReveal: () => setSkipReveal, FLASH_MS: () => FLASH_MS, lastFlash: () => lastFlash,
+  parentFlashFor: () => parentFlashFor, quietFlashUntil: () => quietFlashUntil,
+  setQuietFlashUntil: () => setQuietFlashUntil, setParentFlashFor: () => setParentFlashFor,
+  flashStage: () => flashStage, flashRow: () => flashRow, flashTarget: () => flashTarget,
+  blockingParents: () => blockingParents, flashParents: () => flashParents, scrollBoxes: () => scrollBoxes,
+  frameFor: () => frameFor, revealInStage: () => revealInStage, paints: () => paints, paintedBox: () => paintedBox,
+  cornerPx: () => cornerPx, fills: () => fills, ringRadius: () => ringRadius, fitRing: () => fitRing,
+  ringObs: () => ringObs, watchRing: () => watchRing, clipOf: () => clipOf, fitOutline: () => fitOutline,
+  RING_ROOM: () => RING_ROOM, ringRAF: () => ringRAF, ringQuiet: () => ringQuiet, ringKey: () => ringKey,
+  ringQuick: () => ringQuick, ringEls: () => ringEls, wakeRings: () => wakeRings, ringTick: () => ringTick,
+  clipCache: () => clipCache, clipChain: () => clipChain, clipEdges: () => clipEdges, ringGeom: () => ringGeom,
+  syncRings: () => syncRings, popOrigin: () => popOrigin, GUIDE_MAX: () => GUIDE_MAX, guideUntil: () => guideUntil,
+  guideT: () => guideT, guideLock: () => guideLock, guided: () => guided, rowGlide: () => rowGlide,
+  glideScrollTo: () => glideScrollTo, TAKE_ME_Y: () => TAKE_ME_Y, takeMeUntil: () => takeMeUntil,
+  takeMeHigh: () => takeMeHigh, scrollRowIntoView: () => scrollRowIntoView, RUBBER_REDUCED: () => RUBBER_REDUCED,
   SCROLL_K: () => SCROLL_K, FLING_NB: () => FLING_NB, FLING_POS: () => FLING_POS, flingPlan: () => flingPlan,
   rubberBand: () => rubberBand },
   { snackTimer: v => (snackTimer = v), undoFn: v => (undoFn = v), snack: v => (snack = v),
   unsupported: v => (unsupported = v), toastTimer: v => (toastTimer = v), previewToast: v => (previewToast = v),
-  scrollStageTop: v => (scrollStageTop = v), focusEls: v => (focusEls = v), proxyEls: v => (proxyEls = v),
-  touchSel: v => (touchSel = v), unfold: v => (unfold = v), fitSums: v => (fitSums = v),
+  previewToastOff: v => (previewToastOff = v), scrollStageTop: v => (scrollStageTop = v), focusEls: v => (focusEls = v),
+  proxyEls: v => (proxyEls = v), touchSel: v => (touchSel = v), unfold: v => (unfold = v), fitSums: v => (fitSums = v),
   highlight: v => (highlight = v), skipReveal: v => (skipReveal = v), setSkipReveal: v => (setSkipReveal = v),
   lastFlash: v => (lastFlash = v), parentFlashFor: v => (parentFlashFor = v),
   quietFlashUntil: v => (quietFlashUntil = v), setQuietFlashUntil: v => (setQuietFlashUntil = v),
@@ -661,6 +709,8 @@ expose({ snackTimer: () => snackTimer, undoFn: () => undoFn, snack: () => snack,
   ringKey: v => (ringKey = v), ringQuick: v => (ringQuick = v), ringEls: v => (ringEls = v),
   wakeRings: v => (wakeRings = v), ringTick: v => (ringTick = v), clipChain: v => (clipChain = v),
   clipEdges: v => (clipEdges = v), ringGeom: v => (ringGeom = v), syncRings: v => (syncRings = v),
-  popOrigin: v => (popOrigin = v), rowGlide: v => (rowGlide = v), glideScrollTo: v => (glideScrollTo = v),
+  popOrigin: v => (popOrigin = v), guideUntil: v => (guideUntil = v), guideT: v => (guideT = v),
+  guideLock: v => (guideLock = v), rowGlide: v => (rowGlide = v), glideScrollTo: v => (glideScrollTo = v),
+  takeMeUntil: v => (takeMeUntil = v), takeMeHigh: v => (takeMeHigh = v),
   scrollRowIntoView: v => (scrollRowIntoView = v), flingPlan: v => (flingPlan = v),
   rubberBand: v => (rubberBand = v) });

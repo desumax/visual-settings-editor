@@ -3511,7 +3511,7 @@ const CHECKS = [
         const clear = d => { if (!d.classList.contains("crop7")) return true; const b = d.getBoundingClientRect(), k = b.height / d.offsetHeight, H = d.clientHeight, cut = +d.dataset.cut || CROP_CUT, top = d.classList.contains("ctop7"), edge = top ? b.top + (H - cut - CROP_FADE) * k : b.top + (cut + CROP_FADE) * k; return [...d.querySelectorAll(".tgt7:not(.gone7), .new7, .pd7, .show7")].every(e => { const r = e.getBoundingClientRect(); return r.height < 2 || (top ? r.bottom <= edge + 2 : r.top >= edge - 2); }); };
         for (const k of ["morphe_post_image_download", "morphe_shorts_autoplay_background", "morphe_hide_album_cards", "morphe_hide_shorts_notifications"]) out[k] = (await go(k, 1600)).every(clear);
         // chapter skip: one finger on each side
-        { const d = (await go("morphe_disable_chapter_skip_double_tap", 500))[0], b = d.getBoundingClientRect(); const xs = [...d.querySelectorAll(".finger")].map(f => (f.getBoundingClientRect().left + f.getBoundingClientRect().width / 2 - b.left) / b.width); out.fingers = xs.length >= 2 && Math.min(...xs) < .35 && Math.max(...xs) > .65; }
+        { const d = (await go("morphe_disable_chapter_skip_double_tap", 500))[0], b = d.getBoundingClientRect(); const xs = [...d.querySelectorAll(".finger")].map(f => (f.getBoundingClientRect().left + f.getBoundingClientRect().width / 2 - b.left) / b.width); out.fingers = xs.length >= 2 && Math.min(...xs) > .5; } // Dec 2 round 4 (Max: "why two finger icons on opposite ends?"): both on the right half now, see round-4-hands-tap-what-is-seen
         // haptic: the buzz pill and the level bar never overlap
         { const d = (await go("morphe_swipe_haptic_feedback", 1700))[1]; const v = d.querySelector(".vib7"), l = d.querySelector(".lvl7"); const a = v && v.getBoundingClientRect(), c = l && l.getBoundingClientRect(); out.haptic = !!a && !!c && (a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top); }
         // navigation animations: Off swaps the page at once, On eases it in
@@ -7609,6 +7609,86 @@ const CHECKS = [
       ok(r.toasts === 0 && !r.caption, `no toasts and no caption: ${JSON.stringify(r)}`);
       ok(r.panel && r.playWhole, `On ends on the panel with its big play button whole: ${JSON.stringify(r)}`);
       ok(r.offer, `Off: the Premium offer: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-4-hands-tap-what-is-seen",
+    report: "Dec 2 (Max, round 4): Copy timestamp by default: \"What is the finger icon even pressing\"; Disable double-tap chapter skip: \"why two finger icons on opposite ends?\"; the engine's hidden-tap check: Enable navigation bar animations (the hand hid the icon's pop).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const hands = i => [...side(i).querySelectorAll(".finger.show")];
+        const out = {};
+        await play("morphe_copy_video_link_with_timestamp_button", 250); out.copyEarly = hands(1).length;
+        await wait(1150); out.copyAfter = hands(1).length;
+        await play("morphe_navigation_bar_animations", 800); out.navAfter = hands(1).length;
+        await play("morphe_disable_chapter_skip_double_tap", 300);
+        const d = side(1).querySelector(".dev").getBoundingClientRect();
+        out.fingers = hands(1).map(f => { const b = (f.querySelector("svg") || f).getBoundingClientRect(); return Math.round((b.left + b.width / 2 - d.left) / d.width * 100); });
+        stopScenario(); return out;
+      });
+      ok(r.copyEarly === 0, `Copy timestamp: the button is seen before the hand comes: ${JSON.stringify(r)}`);
+      ok(r.copyAfter === 0, `Copy timestamp: the hand lifts after its tap: ${JSON.stringify(r)}`);
+      ok(r.navAfter === 0, `navigation bar animations: the hand lifts before the icon pops: ${JSON.stringify(r)}`);
+      ok(r.fingers.length === 2 && r.fingers.every(x => x > 50), `double tap: two fingers together on the right half: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-4-pills-short-and-off-the-seekbar",
+    report: "Dec 2 (Max, round 4): Autoplay control and Bypass Ambient mode restrictions pills in the faded bottom; the engine's pill checks: pills over two lines (Autoplay control, Separate portrait size), a pill on the seekbar (Show skip notification).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const lines = e => { const rg = document.createRange(); rg.selectNodeContents(e); return new Set([...rg.getClientRects()].filter(b => b.width > 1).map(b => Math.round(b.top))).size; };
+        const pills = () => [...document.querySelectorAll("#canvas .dev .toastin, #canvas .t7u")].filter(e => e.textContent.trim() && +getComputedStyle(e).opacity > .3);
+        const out = {};
+        for (const [k, ms] of [["morphe_autoplay_control", 1800], ["morphe_niconico_comments_separate_portrait", 3500]]) { await play(k, ms); out[k] = pills().map(lines); }
+        await play("morphe_sb_toast_on_skip", 1700);
+        const side = document.querySelectorAll("#canvas .duo7.gen > .dl7")[1], t = side.querySelector(".toastin"), bar = side.querySelector(".msk");
+        out.sb = t && bar ? Math.round(bar.getBoundingClientRect().top - t.getBoundingClientRect().bottom) : null;
+        stopScenario(); return out;
+      });
+      for (const k of ["morphe_autoplay_control", "morphe_niconico_comments_separate_portrait"]) ok(r[k] && r[k].length && r[k].every(n => n <= 2), `${k}: every pill on two lines at most: ${JSON.stringify(r)}`);
+      ok(r.sb !== null && r.sb >= 0, `Show skip notification: the notice sits above the seekbar: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-4-stories-follow-morphe",
+    report: "Dec 2 (Max, round 4): Enable press to swipe gesture: \"I think is wrong, inspect morphe code\"; the engine's weak check, agreed by Max: Don't remember loop video and Swap thumbnail queue actions differed only in the words of their pills.",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const out = {};
+        await play("morphe_swipe_press_to_engage", 850);
+        const vol = i => { const v = side(i).querySelector(".vl7"); return v && +getComputedStyle(v).opacity > .3 ? v.textContent.trim() : ""; };
+        out.plainOff = vol(0); out.plainOn = vol(1);
+        await wait(1700); out.heldOn = vol(1);
+        await play("morphe_do_not_remember_loop_video", 2600);
+        const end = i => side(i).querySelector(".le7"); out.loopEnds = [end(0), end(1)].map(e => e ? e.innerHTML.length : 0); out.loopSame = !!(end(0) && end(1) && end(0).innerHTML === end(1).innerHTML);
+        await play("morphe_native_queue_thumbnail_swap_actions", 3300);
+        const q = i => [...side(i).querySelectorAll(".ql7 .qr7")].map(e => e.textContent.replace("▶", "").trim().split(" ")[0]);
+        out.queueOff = q(0); out.queueOn = q(1);
+        stopScenario(); return out;
+      });
+      ok(/%/.test(r.plainOff) && !r.plainOn, `press to swipe: a plain swipe changes the volume only on Off: ${JSON.stringify(r)}`);
+      ok(/75%/.test(r.heldOn), `press to swipe: On changes it after a press and hold: ${JSON.stringify(r)}`);
+      ok(r.loopEnds.every(n => n > 0) && !r.loopSame, `loop video: the end differs, replay on On, loop on Off: ${JSON.stringify(r)}`);
+      ok(JSON.stringify(r.queueOn) === JSON.stringify(["Lo-fi", "Building", "Aurora", "Night"]) && JSON.stringify(r.queueOff) === JSON.stringify(["Lo-fi", "Night", "Aurora", "Building"]), `queue actions: the queue shows where each video landed: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

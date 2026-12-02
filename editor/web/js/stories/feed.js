@@ -86,18 +86,26 @@ scen("feed", "playback_in_feeds", (box, v) => {
 // it had no animation; then: it showed only the tap, though the setting swaps two actions). The finger taps the
 // first video's button, then holds the second's, and each phone says what each did. (A tap's "play next" message
 // is YouTube's "Video will play next", a hold's is "Playing next", so no pill reads as one message changing sides.)
-SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3400;
+SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3600;
+// The queue is drawn under the feed, so where each video lands shows (Max, round 4: the engine's weak check, only the
+// pills told the sides apart): "play next" goes right under the playing video, "add to queue" at the end.
 scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
   const qb = `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`;
-  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", qb) + big7(4, "Night train to Bodø", qb))));
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), [b1, b2] = dev.querySelectorAll(".qb7");
+  const qrow = (art, t, now) => `<div class="qr7" style="display:flex;gap:3px;align-items:center;overflow:hidden;font-size:5px;color:${now ? "#fff" : "#ccc"}"><i style="width:14px;height:8px;border-radius:1.5px;background:${ART[art]};flex:none"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${now ? "▶ " : ""}${t}</span></div>`;
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", qb, "height:30px") + big7(4, "Night train to Bodø", qb, "height:30px")))
+    + `<div class="qp7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 5px 4px;display:grid;gap:2px;z-index:3"><b style="font-size:5.5px">Queue</b><div class="ql7" style="display:grid;gap:2px">${qrow(2, "Lo-fi beats", true)}${qrow(5, "Aurora timelapse")}</div></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), [b1, b2] = dev.querySelectorAll(".qb7"), list = dev.querySelector(".ql7");
   const squeeze = (b, ms) => b.animate([{ scale: 1 }, { scale: .8, offset: .4 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
+  // a video joins the queue: right under the playing one (play next) or at the end (add to queue), and glows as it lands
+  const join = (art, t, next) => { const d = document.createElement("div"); d.innerHTML = qrow(art, t); const r = d.firstElementChild;
+    if (next) list.children[0].after(r); else list.appendChild(r);
+    r.animate([{ height: "0px", opacity: 0, background: "rgba(62,166,255,.0)" }, { height: "8px", opacity: 1, background: "rgba(62,166,255,.35)", offset: .5 }, { height: "8px", opacity: 1, background: "rgba(62,166,255,0)" }], { duration: 700 * scStretch, easing: "ease-out" }); };
   // the tap
   at(60, () => fingerOn(dev, f, b1)); at(380, () => { tapF(f); squeeze(b1, 300); });
-  at(600, () => { f.classList.remove("show"); toast7(dev, `${ico7("queue", 7)} ${on ? "Video will play next" : "Added to queue"}`, "88%"); });
+  at(600, () => { f.classList.remove("show"); join(3, "Building a tiny cabin", on); toast7(dev, `${ico7("queue", 7)} ${on ? "Video will play next" : "Added to queue"}`, "20%"); });
   // the hold: the finger stays on the second video's button until YouTube takes it as a hold
   at(1700, () => fingerOn(dev, f, b2)); at(2000, () => { f.classList.add("hold"); squeeze(b2, 700); });
-  at(2700, () => { tapF(f); f.classList.remove("show"); toast7(dev, `${ico7("queue", 7)} ${on ? "Added to queue" : "Playing next"}`, "88%"); });
+  at(2700, () => { tapF(f); f.classList.remove("show"); join(4, "Night train to Bodø", !on); toast7(dev, `${ico7("queue", 7)} ${on ? "Added to queue" : "Playing next"}`, "20%"); });
   return "";
 });
 // Play next in queue type (AddToQueuePatch.QueueType): what "Play next in queue" in a video's menu does.
@@ -118,7 +126,7 @@ scen("feed", "queue_type", (box, v) => {
   const items = [["queue", "Play next in queue"], ["clock", "Save to Watch later"], ["plist", "Save to playlist"], ["share", "Share"]];
   at(60, () => fingerOn(dev, f, dev.querySelector(".qd7"), .5, .5, 250));
   at(400, () => { tapF(f); sheet7(dev, sheetRows(stock ? items.slice(1) : items)); });
-  if (stock) { at(800, () => { f.classList.remove("show"); toast7(dev, "No queue item: nothing is added (stock)", "30%"); }); return ""; }
+  if (stock) { at(800, () => { f.classList.remove("show"); toast7(dev, "No queue item (stock)", "30%"); }); return ""; }
   at(800, () => fingerOn(dev, f, dev.querySelector(".sh7 > div"), .4, .5, 250));
   at(1150, () => tapF(f));
   at(1350, () => {

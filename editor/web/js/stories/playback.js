@@ -17,7 +17,7 @@ scen("playback", "autoplay_control", (box, on) => {
   situation("A video ends");
   box.innerHTML = device("port", watch7(`<div class="ap7" style="position:absolute;right:3px;top:3px;display:flex;gap:2px;align-items:center;font-size:5.5px">${on ? `<span class="new7 pl7" style="padding:2px 3px;border-radius:5px;background:rgba(0,0,0,.6)">${ico7("play", 6)} Auto</span>` : ""}</div>`));
   const dev = box.querySelector(".dev");
-  toast7(dev, on ? "Autoplay follows your rule: next in playlist only" : "Next video starts automatically", "86%");
+  toast7(dev, on ? "No suggested video starts" : "Next video starts automatically", "86%"); // (a suggested video never plays: Morphe's rule; two lines at most, the engine's pill-lines check)
   return on ? "A player button and a rule decide what plays next" : "YouTube decides (stock)";
 });
 scen("playback", "disable_playlist_autoplay", (box, on) => {
@@ -107,16 +107,26 @@ scen("playback", "continue_watching_prompt", (box, v) => {
   }
   return v === "DEFAULT" ? "YouTube pauses and asks 'Continue watching?' (stock)" : v === "ALWAYS_COUNTDOWN" ? "No pause prompt; the autoplay countdown shows before every next video" : "No prompt at all: playback just keeps going";
 });
+SCN_HOLD.morphe_do_not_remember_loop_video = 3800;
 scen("playback", "do_not_remember_loop_video", (box, on) => {
-  situation("Loop was on, then you open the next video"); // (not shown: the badge and pills say it; Max, Dec 2)
-  box.innerHTML = device("port", watch7(`<span class="lp7" style="position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:rgba(62,166,255,.9);display:grid;place-items:center">${ico7("loop", 8, "#000")}</span>`));
+  box.innerHTML = device("port", watch7(`<span class="lp7" style="position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:rgba(62,166,255,.9);display:grid;place-items:center">${ico7("loop", 8, "#000")}</span><i class="lb7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="le7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;opacity:0"></span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  const bar = dev.querySelector(".lb7"), mid = dev.querySelector(".le7"), run = (to, ms) => { bar.style.transition = `width ${ms * scStretch}ms linear`; bar.style.width = to; };
   at(300, () => fingerTo(f, W * .5, H * .45)); at(600, () => tapF(f));
-  // the next video fades in (it used to replace the picture in one frame)
   at(850, () => { f.classList.remove("show"); const v = dev.querySelector(".pg7 > div"); v.style.background = ART[2]; v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "cubic-bezier(.4,0,.2,1)" }); const l = dev.querySelector(".lp7"); if (on) l.style.background = "rgba(0,0,0,.5)"; toast7(dev, on ? "Loop is off again" : "Still looping", "80%"); });
+  // the next video plays to its end (Max, round 4: the engine's weak check; only the pills told the sides apart): Off
+  // loops it, back to the start with the loop sign; On lets it end, the replay button over the last frame
+  at(900, () => run("100%", 1000));
+  at(1950, () => {
+    mid.innerHTML = ico7(on ? "play" : "loop", 12); mid.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.1)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 320 * scStretch, easing: "ease-out", fill: "forwards" });
+    if (on) { dev.querySelector(".pg7 > div").style.filter = "brightness(.6)"; return; }
+    bar.style.transition = "none"; bar.style.width = "0"; void bar.offsetWidth; run("40%", 900);
+    dev.querySelector(".lp7").animate([{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 360 * scStretch, easing: "ease-out" });
+    at(600, () => mid.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 * scStretch, fill: "forwards" }));
+  });
   // Morphe (LoopVideoButton.resetLoopButton, run as each video starts): On saves loop as off for the new video;
   // Off leaves Morphe's saved loop state alone, so it stays on (not YouTube's stock behaviour: the loop is Morphe's)
-  return on ? "Loop switches off for each new video" : "Loop stays on for the next videos";
+  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
 });
 // Morphe (ForceFullscreenLandscapePatch): on tablets and other large screens only (phones already open
 // fullscreen in landscape), entering fullscreen turns the screen to landscape, and leaving it brings back

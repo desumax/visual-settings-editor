@@ -3,8 +3,8 @@
 import "./kit.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, ART } from "../core.js";
-import { SCN_HOLD, scen, device, playerArea, rotate, scStretch, situation, buzz, at, fingerTo, tapF, miniSeek, miniTime,
-  miniVideo, haptic } from "./kit.js";
+import { SCN_HOLD, scen, device, playerArea, rotate, scStretch, situation, buzz, at, KEEP, fingerTo, tapF, miniSeek,
+  miniTime, miniVideo, haptic } from "./kit.js";
 import { keepPillIn, flash7 } from "./fullscreen.js";
 
 scen("seekbar", "disable_haptic_feedback_chapters", haptic("Crossing a chapter", { run(dev, f, b) {
@@ -104,8 +104,10 @@ scen("player", "copy_video_link_with_timestamp_button", (box, on) => {
   const toast = link => { dev.querySelectorAll(".toastin").forEach(e => e.remove()); dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:34%">Link copied<br><b style="font-weight:500;color:#9cd1ff;white-space:nowrap">${link}</b></div>`); keepPillIn(dev.lastElementChild); };
   const press = on => { btn.style.transform = on ? "scale(.88)" : ""; btn.style.background = on ? "rgba(62,166,255,.55)" : "rgba(0,0,0,.45)"; };
   const fade = () => dev.querySelectorAll(".toastin").forEach(e => { e.style.transition = "opacity .3s"; e.style.opacity = 0; });
-  at(150, () => fingerTo(f, W * fx, H * fy, 350));
-  at(800, () => { tapF(f); press(true); }); at(1000, () => { press(false); toast(on ? timed : plain); });
+  // the button is seen before the hand comes, and the hand lifts after the tap (Max, round 4: "What is the finger icon
+  // even pressing": it landed on the button at once and stayed on it, so the button was never seen)
+  at(0, KEEP); at(450, () => fingerTo(f, W * fx, H * fy));
+  at(800, () => { tapF(f); press(true); }); at(1000, () => { press(false); toast(on ? timed : plain); f.classList.remove("show"); });
   // only the tap (Max, Nov 25: with the hold shown too, each side's pill took the other side's link in
   // turn, so the link with the time jumped left and right as the story looped): each side keeps its link
   at(3600, fade);
@@ -141,8 +143,10 @@ scen("seekbar", "disable_chapter_skip_double_tap", (box, disabled) => {
   box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(30, [45, 70])}`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   const f2 = f.cloneNode(true); f2.removeAttribute("id"); dev.appendChild(f2);
-  // one finger on each side of the screen (Max, Nov 29), each tapping twice
-  at(100, () => { fingerTo(f, W * .14, H * .46); fingerTo(f2, W * .86, H * .46); });
+  // two fingers side by side on the right half, together tapping twice: YouTube's two-finger double tap for the next
+  // chapter (Max, round 4: "why two finger icons on opposite ends?"; Morphe's summary: the two-finger double tap,
+  // "which may be accidentally triggered with one finger"; on Nov 29 they were put one on each side)
+  at(100, () => { fingerTo(f, W * .66, H * .46); fingerTo(f2, W * .8, H * .5); });
   at(350, () => { tapF(f); tapF(f2); }); at(550, () => { tapF(f); tapF(f2); });
   at(700, () => { dev.querySelector(".mp").style.width = disabled ? "35%" : "45%"; dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:8px">${disabled ? "+10 seconds" : "Next chapter ▸"}</div>`); });
   at(1500, () => { f.classList.remove("show"); f2.classList.remove("show"); });

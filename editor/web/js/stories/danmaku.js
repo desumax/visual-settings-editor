@@ -115,8 +115,8 @@ scen("danmaku", "niconico_comments_max_length", (box, v) => {
 scen("danmaku", "niconico_comments_pip", (box, on) => {
   box.innerHTML = device("port", pageRows(feed7(row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats") + row7(5, "Aurora timelapse"))) + `<div style="position:absolute;right:4px;bottom:22px;width:52px;height:30px;border-radius:3px;overflow:hidden;background:${ART[3]};box-shadow:0 2px 6px rgba(0,0,0,.6);z-index:3">${naLayer()}</div>`);
   const dev = box.querySelector(".dev");
-  if (on) nicoRun(dev, NICO7.slice(0, 5), { k: .6, lanes: 4 }); else at(400, () => toast7(dev, "No comments in the window", "40%"));
-  return on ? "The comments shrink to fit the window" : "No comments in picture-in-picture";
+  if (on) nicoRun(dev, NICO7.slice(0, 5), { k: .6, lanes: 4 }); else at(400, () => toast7(dev, "No comments", "40%")); // (the small window: two words fit its pill)
+  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
 });
 // NiconicoCommentsController.shouldShow: in portrait only with "Show in portrait"; in landscape always
 scen("danmaku", "niconico_comments_portrait", (box, on) => {
@@ -140,8 +140,8 @@ scen("danmaku", "niconico_comments_separate_portrait", (box, on) => {
   at(1300, () => turn(dev, "port", () => naApply(dev, P), MOVE_MS * .8));
   // the landscape size in the small portrait player reads as big; its own size fits it
   nicoRun(dev, NICO7.slice(3), { from: 1900, gap: 320, lanes: 2 });
-  at(2200, () => toast7(dev, on ? `Portrait: ${sp(P)} sp, its own` : `Portrait: ${sp(L)} sp, as landscape`, "78%"));
-  return on ? "Portrait gets its own size, speed and area" : "Portrait uses the landscape size, speed and area";
+  at(2200, () => toast7(dev, on ? `Own ${sp(P)} sp` : `Same ${sp(L)} sp`, "78%"));
+  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
 });
 SCN_HOLD.morphe_niconico_comments_portrait = SCN_HOLD.morphe_niconico_comments_separate_portrait = 3800;
 // The three "in portrait" sliders (Max, Nov 25: they did nothing): the upright player with comments flying at

@@ -7319,6 +7319,121 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "search-comments-off-marks-the-missing-button",
+    report: "Dec 2 (Max, engine review): Search comments: \"Not searchable\" can be removed and a simple flashing red cross can substitute it in the position where the icon would be expected when ON.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_comment_search", 1100);
+        const xs = [...side(0).querySelectorAll(".x7")], out = { xs: xs.length, blinks: xs.map(x => x.getAnimations().filter(a => (a.effect.getTiming().iterations || 1) >= 2).length), words: /Not searchable/.test(document.getElementById("canvas").textContent) };
+        stopScenario(); return out;
+      });
+      ok(r.xs === 1 && r.blinks[0] > 0, `the Off side should get one blinking red X where the button would be: ${JSON.stringify(r)}`);
+      ok(!r.words, `"Not searchable" should be gone: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "select-text-selection-takes-in-pine",
+    report: "Dec 2 (Max, engine review): Select text of descriptions and posts: the text copy simulation does not happen to the second word \"pine.\" even though the finger gets guided that direction over it.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_copy_select_text", 2700);
+        const w = side(1).querySelector(".dlg7 .w8"), out = { text: w && w.textContent, size: w && getComputedStyle(w).backgroundSize };
+        stopScenario(); return out;
+      });
+      ok(r.text && r.text.includes("pine."), `the second word with its full stop should be selectable: ${JSON.stringify(r)}`);
+      ok(r.size && r.size.startsWith("100%"), `" pine." should be selected once the hand has dragged over it: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "copy-video-title-no-underline-and-off-opens-the-description",
+    report: "Dec 2 (Max, engine review): Copy video title: the text underline is offset downwards, and shouldn't be on the before side; the animation starts with text selected instead of the finger selecting it; the before animation is supposed to show a description opening up but it doesn't.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const clear = e => /rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor);
+        await play("morphe_copy_video_title", 250);
+        const t0 = [0, 1].map(i => side(i).querySelector(".tt7")), lines = [0, 1].map(i => [...side(i).querySelectorAll(".dv-below i")]);
+        const over = [0, 1].some(i => lines[i].some(l => { const a = t0[i].getBoundingClientRect(), b = l.getBoundingClientRect(); return Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0 && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0; }));
+        const start = t0.map(clear);
+        await new Promise(r => setTimeout(r, 1100 * scStretch));
+        const out = { over, start, onSel: !clear(side(1).querySelector(".tt7")), offSel: !clear(side(0).querySelector(".tt7")), sheet: !!side(0).querySelector(".sh7") && /Description/.test(side(0).querySelector(".sh7").textContent) };
+        stopScenario(); return out;
+      });
+      ok(!r.over, `the title should not lie over the placeholder lines (they read as an underline): ${JSON.stringify(r)}`);
+      ok(r.start.every(Boolean), `neither title should be selected when the story starts: ${JSON.stringify(r)}`);
+      ok(r.onSel && !r.offSel, `only the On title should be selected, after the hold: ${JSON.stringify(r)}`);
+      ok(r.sheet, `Off: the description panel should open: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dont-remember-loop-video-has-no-sentence-on-top",
+    report: "Dec 2 (Max, engine review): Don't remember loop video: the blue sentence is redundant and not necessary.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_do_not_remember_loop_video", 600);
+        const out = { sit: (document.querySelector("#canvas .sit") || {}).textContent || "" };
+        stopScenario(); return out;
+      });
+      ok(!r.sit.trim(), `no sentence should show above the phones: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "widen-playlist-drag-handles-glow-blue-when-on",
+    report: "Dec 2 (Max, engine review): Widen playlist drag handles: the larger handles should also glow blue outline when ON.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_playlist_wide_drag_handles", 400);
+        const glow = i => [...side(i).querySelectorAll(".hd7")].map(h => /62, 166, 255/.test(getComputedStyle(h).boxShadow));
+        const out = { off: glow(0), on: glow(1) };
+        stopScenario(); return out;
+      });
+      ok(r.on.length && r.on.every(Boolean), `every wide handle should glow blue on the On side: ${JSON.stringify(r)}`);
+      ok(!r.off.some(Boolean), `the thin handles of the Off side should not glow: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "navigation-bar-animations-draw-only-what-morphe-does",
+    report: "Dec 2 (Max, engine review): Enable navigation bar animations: animation should be refined based on Morphe's code (Morphe only turns on YouTube's animated tabs flag 45680008: no ring, tilt or page slide of its own).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_navigation_bar_animations", 700);
+        const pg = side(1).querySelector(".pg2"), out = { ring: !!document.querySelector("#canvas .nr7"), slide: pg && pg.style.transform && pg.style.transform !== "none", pop: [...side(1).querySelectorAll(".dev *")].some(e => e.getAnimations().some(a => JSON.stringify(a.effect.getKeyframes()).includes("scale"))) };
+        stopScenario(); return out;
+      });
+      ok(!r.ring && !r.slide, `no made-up ring or page slide: ${JSON.stringify(r)}`);
+      ok(r.pop, `On: the tapped icon still animates: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

@@ -6858,6 +6858,52 @@ const CHECKS = [
     },
   },
   {
+    name: "a-flash-on-a-moving-part-ends-without-a-jump",
+    report: "Dec 2 (Max, round 17): \"App name\" opening animation when \"custom\" is chosen has regressed, it has a hitch at the end of it. (A part's flash copied its moving transform and held it, then jumped at the end; every flashed part.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", e = entriesFor(k), cust = e[e.length - 1];
+        setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1500));
+        const opt = [...document.querySelectorAll(`[data-row="${k}"] .opt`)].find(o => o.textContent.trim() === cust.label);
+        const ys = []; const t0 = performance.now(); opt.click();
+        await new Promise(res => { const f = () => { const ls = [...document.querySelectorAll("#canvas .anm7")]; ys.push(ls.map(n => { n._id = n._id || Math.random(); const c = getComputedStyle(n); return [n._id, new DOMMatrix(c.transform).m42, +c.opacity]; })); if (performance.now() - t0 < 2400) requestAnimationFrame(f); else res(); }; f(); });
+        stopScenario(); setPref(k, defaults[k]); renderAll();
+        let jump = 0; for (let i = 1; i < ys.length; i++) for (const [id, y] of ys[i]) { const was = ys[i - 1].find(x => x[0] === id); if (was && was[2] > .5 && Math.abs(y - was[1]) > 1.5) (window.__j = window.__j || []).push([i, was[1], y]); if (was && was[2] > .5) jump = Math.max(jump, Math.abs(y - was[1])); } // the same label, frame to frame, while it can be seen (a redraw brings new ones; a name swaps while faded out)
+        return { frames: ys.length, jump, at: window.__j };
+      });
+      ok(r.frames > 20, `setup: ${JSON.stringify(r)}`);
+      ok(r.jump < 1.5, `a name label jumps ${r.jump.toFixed(2)} px in one frame while it rises in (the flash held its moving place, then let go): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "the-way-back-after-take-me-cannot-be-interrupted",
+    report: "Dec 2 (Max, round 17): when user is animated back to the setting after enabling the dependency, do not allow that to be interruptible. the user can't cancel this action, they must be directed back.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      await p.evaluate(async () => {
+        const k = "morphe_miniplayer_docked", par = "morphe_miniplayer_type";
+        setPref(par, defaults[par]); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1500));
+        document.querySelector(`[data-row="${k}"] .goto`).click(); await new Promise(r => setTimeout(r, 1500));
+        [...document.querySelectorAll(`[data-row="${par}"] .opt`)].find(o => o.textContent.trim() === "Minimal").click();
+      });
+      // the user tries to scroll away and pick another card on the way back
+      for (const t of [150, 500, 900, 1300]) { await sleep(t === 150 ? 150 : 350); await p.mouse.move(206, 700); await p.mouse.wheel(0, -400); await p.mouse.click(206, 650); }
+      await sleep(1600);
+      const r = await p.evaluate(() => {
+        const k = "morphe_miniplayer_docked", row = document.querySelector(`[data-row="${k}"]`), s = $("scroller").getBoundingClientRect(), st = $("stick").getBoundingClientRect(), b = row.getBoundingClientRect();
+        const out = { sel: selected, mid: Math.round(((b.top + b.bottom) / 2 - st.bottom) / (s.bottom - st.bottom) * 100), ok: parentsOk(k), free: !document.documentElement.classList.contains("guided") };
+        setPref("morphe_miniplayer_type", defaults.morphe_miniplayer_type); renderAll(); return out;
+      });
+      ok(r.ok && r.sel === "morphe_miniplayer_docked" && r.mid >= 40 && r.mid <= 60, `the way back should end on the unlocked card, centred, whatever the user does on the way: ${JSON.stringify(r)}`);
+      ok(r.free, `input should be let through again once the card is in place: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

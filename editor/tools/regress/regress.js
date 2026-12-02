@@ -5875,9 +5875,9 @@ const CHECKS = [
       ok(w && w.bent >= 4, `setup: the wheel did not bend while turning: ${JSON.stringify(w)}`);
       ok(w && w.passes === 3, `the turning wheel bends in one pass: no red and blue split: ${JSON.stringify(w)}`);
       ok(w && w.rim > 0, `the turning wheel's band does not split red and blue at its edge: ${JSON.stringify(w)}`);
-      // (Max, round 5: more warping, the numbers pulled well into the pill's edges: map strength 2 * (7.7 + 1); then softer colours: half the split)
-      ok(w && w.S >= 17, `the wheel's numbers warp as little as before: ${JSON.stringify(w)}`);
-      ok(w && w.split > 0 && w.split <= .55, `the wheel's colour split is as strong as before: ${JSON.stringify(w)}`);
+      // (Max, round 5: more warping, the numbers pulled well into the pill's edges: map strength 2 * (8.5 + 1); then softer colours: the split at 35%)
+      ok(w && w.S >= 18.5, `the wheel's numbers warp as little as before: ${JSON.stringify(w)}`);
+      ok(w && w.split > 0 && w.split <= .38, `the wheel's colour split is as strong as before: ${JSON.stringify(w)}`);
       ok(w && !w.restRim && !w.restBend, `the wheel kept its colour split at rest: ${JSON.stringify(w)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();

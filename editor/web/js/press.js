@@ -643,8 +643,8 @@ const wheelOf = el => { const d = el.dataset; return { k: d.wheel, min: Number(d
 // On Full glass the turning numbers also split red and blue, and the band's edge with them, as the liquid glass press
 // does (Max, Dec 2: "the same global chromatic aberration effect as values are scrolled"): WHEEL_SPLIT of the bend
 // (red bent less, blue more than green, three passes) and the rim split at ABERR's strength. Both die with the bend.
-// (half the split and half the rim colours: the stronger bend made the colours too much, Max, Dec 2)
-const WHEEL_SPLIT = .5, WHEEL_AB = .5;
+// (the split and the rim colours at 35%: halved, then 30% less, as the bend grew, Max, Dec 2)
+const WHEEL_SPLIT = .35, WHEEL_AB = .35;
 function wheelRim(L, band, k) {
   if (!L.rim) return; const o = (1.6 * ABERR * WHEEL_AB * k).toFixed(2);
   band.style.boxShadow = k > .02 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.75 * ABERR * WHEEL_AB * k).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.8 * ABERR * WHEEL_AB * k).toFixed(2)})${L.edge}` : "";

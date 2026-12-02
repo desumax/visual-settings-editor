@@ -43,6 +43,12 @@ The unlock doors (a setting's lock opening) bend the control behind them while t
 red and blue too, in the bend and on their rim, for up to 12 doors on screen at once (more bend in one pass), and a
 door that is not bending has no filter at all.
 
+The value wheel's numbers bend while they turn. On Full glass they split red and blue too, with the wheel's band
+splitting at its edge, and both fade with the bend, so a resting number is crisp.
+
+The small numbered sub-settings pill beside a title (a lock while the setting is off) presses like the top bar's
+buttons.
+
 - Idea and numbers: the "Liquid glass when held" bottom bar of
   [SysAdminDoc/HushFeed](https://github.com/SysAdminDoc/HushFeed), a TikTok patch:
   - `GlassLens.java`: the tab shader, how far and how unevenly the words bend.
@@ -52,7 +58,7 @@ door that is not bending has no filter at all.
   
   The editor keeps its swell (1.3×), the items growing (1.15×), the fill clearing 40% and the spring, with a 150 ms
   press, a slide of about 240 ms across a tab row and a 480 ms release. The colour split is 10% weaker than in the
-  first version. A dropdown pill spans the row, so it swells evenly by 5 px in width and height.
+  first version. A dropdown pill spans the row, so it swells evenly by 7.5 px in width and height.
 - How it is drawn on the web:
   - A text-only copy of the control lies exactly over it.
   - The copy is bent by one displacement map through three `feDisplacementMap` passes, one each for red,

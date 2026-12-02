@@ -5638,6 +5638,19 @@ const CHECKS = [
     },
   },
   {
+    name: "app-refresh-rate-choices-come-from-the-screen",
+    report: "Dec 2 (Max, round 11): App refresh rate: I did not mean to force you to provide refresh rate toggles/options... this needs to be done automatically and dynamically based on device and morphe's code",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await sleep(800);
+      const r = await p.evaluate(() => { const ts = []; return new Promise(res => { const f = t => { ts.push(t); if (ts.length < 30) requestAnimationFrame(f); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b); res({ hz: Math.round(1000 / d[d.length >> 1]), ents: entriesFor("morphe_app_refresh_rate").map(e => e.label) }); } }; requestAnimationFrame(f); }); });
+      ok(r.ents[0] === "Default", `App refresh rate does not start with Default: ${JSON.stringify(r)}`);
+      ok(r.ents.length <= 2 && r.ents.slice(1).every(l => Math.abs(parseInt(l) - r.hz) <= 3), `App refresh rate offers rates that are not the screen's: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

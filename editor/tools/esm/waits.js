@@ -96,6 +96,8 @@ const LISTED = [
   ["app/app-post.js", "setTimeout(window.morpheReloadValues, 60)", "pause", "after the app has saved what its own row changed"],
   ["app/app-post.js", "p.timer = setTimeout(over, still ? 0 : ms + 150)", "net", "the slide's transitionend is the signal"],
   ["app/app-post.js", "setTimeout(() => { if (window.__drawBehind)", "pause", "the screen behind the menu is drawn after the editor has faded in"],
+  ["app/app-post.js", "setTimeout(window.__simAnswer, window.__simDelay ?? SIM_ANSWER_MS)", "pause", "the App view in the preview answers like Morphe, a moment after a change"],
+  ["app/app-pre.js", "setTimeout(() => window.__simSeed && window.__simSeed(), 0)", "task", "the simulated answer is seeded once the values are loaded"],
   ["app/app-pre.js", "quietT = setTimeout(", "pause", "the trace goes to the log once things are still"],
   ["app/app-pre.js", "burst.end = setTimeout(", "pause", "a scroll burst ends after 140 ms without scrolling"],
 ];

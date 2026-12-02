@@ -4620,7 +4620,8 @@ const CHECKS = [
         const seen = { copies: 0, lens: false }; const obs = new MutationObserver(() => { const c = document.querySelectorAll("#list .lk7.go .lkh .lkcopy"); seen.copies = Math.max(seen.copies, c.length); if ([...c].some(e => /url\(/.test(getComputedStyle(e).filter) || e.querySelector("[style*='url(']"))) seen.lens = true; });
         obs.observe($("list"), { subtree: true, childList: true, attributes: true });
         touchSel("morphe_live_chat_translate"); toggle("morphe_live_chat_translate");
-        await new Promise(r => setTimeout(r, 700)); obs.disconnect();
+        // (the App view unlocks when Morphe answers, after the switch's glide, as on the phone)
+        await new Promise(r => setTimeout(r, 1600)); obs.disconnect();
         return { ...seen, ok: motionLensOK() };
       });
       ok(!r.ok || r.copies >= 2, `the unlock doors carry no glass copy to bend: ${JSON.stringify(r)}`);
@@ -5807,6 +5808,62 @@ const CHECKS = [
       ok(q.length === 1 && /viewport-fit=cover/.test(q[0]), `the App view page's viewport tags: ${JSON.stringify(q)}`);
       ok(!errors.length && !a.errors.length, [...errors, ...a.errors].join("; "));
       await a.ctx.close();
+    },
+  },
+  {
+    name: "morphe-answer-after-a-change-leaves-the-preview-animation-running",
+    report: "Dec 2 (Max, round 11): Left/Right/Top swipe gesture: on my phone the swiping animations flash and animate the live speed/bar UI icon incorrectly. it also doesn't fill the whole bar at the end of the swipe ... changing it sometimes causes UI elements/text on the settings list to flash. (The App view now answers like Morphe: the availability of every row comes back a moment after a change.)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await sleep(800);
+      const out = [];
+      for (const [side, val] of [["left", "SPEED"], ["right", "VOLUME"], ["top", "BRIGHTNESS"]]) {
+        const k = `morphe_swipe_${side}_zone`;
+        const b = await p.evaluate(async ([k, val]) => {
+          setPicker(false); quickSection("fullscreen"); await new Promise(r => setTimeout(r, 800));
+          const o = document.querySelector(`[data-row="${k}"] [data-val="${val}"]`); if (!o) return null; o.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300));
+          const vis = new Set([...document.querySelectorAll("#list .row[data-row]")].filter(r => r.offsetHeight && !r.closest(".gone, .hide, .going")).map(r => r.dataset.row));
+          window.__w = { ans: 0, cut: 0, last: "", grown: [], vis };
+          const ma = window.morpheAvailability; window.morpheAvailability = m => { window.__w.ans++; window.morpheAvailability = ma; ma(m); };
+          const t0 = performance.now(); let shown = false;
+          const f = () => { const h = $("hud"), on = !!h && h.style.display === "block"; if (shown && !on && performance.now() - t0 < 1000) window.__w.cut++; shown = shown || on; window.__w.last = h ? h.style.getPropertyValue("--p") : "";
+            document.querySelectorAll("#list .row[data-row]").forEach(r => { if (vis.has(r.dataset.row) && r.getAnimations().some(a => a.effect && a.effect.getKeyframes().some(f => f.opacity !== undefined && +f.opacity < .5))) window.__w.grown.includes(r.dataset.row) || window.__w.grown.push(r.dataset.row); });
+            if (performance.now() - t0 < 1150) requestAnimationFrame(f); }; requestAnimationFrame(f);
+          const r = o.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        }, [k, val]);
+        if (!b) { out.push(`${side}: no ${val} choice`); continue; }
+        await p.touchscreen.tap(b.x, b.y);
+        await sleep(1300);
+        const w = await p.evaluate(() => ({ ans: window.__w.ans, cut: window.__w.cut, last: window.__w.last, grown: window.__w.grown }));
+        if (!w.ans) out.push(`${side}: no answer came (the App view's stand-in no longer answers like Morphe)`);
+        if (w.cut) out.push(`${side} ${val}: the swipe animation was cut off and started over`);
+        if (w.grown.length) out.push(`${side} ${val}: cards already on screen faded in again: ${w.grown.join(", ")}`);
+      }
+      ok(!out.length, out.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-tap-after-the-window-resized-redraws-only-the-tapped-card",
+    report: "Dec 2 (Max, round 11): Left/Right/Top swipe gesture: changing it sometimes causes UI elements/text on the settings list to flash. I've reported these issues before, not fixed. (A window resize fitted the pills of every card again outside the draw, and a card's sub-option box opened after the draw, which counted as changes, so the next tap drew most of the list new.)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await sleep(800);
+      const b = await p.evaluate(async () => {
+        setPicker(false); quickSection("fullscreen"); await new Promise(r => setTimeout(r, 800));
+        dispatchEvent(new Event("resize")); await new Promise(r => setTimeout(r, 400));
+        const o = document.querySelector('[data-row="morphe_swipe_left_zone"] [data-val="SPEED"]'); if (!o) return null; o.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300));
+        window.__cards = new Map([...document.querySelectorAll("#list .row[data-row]")].map(r => [r.dataset.row, r]));
+        const r = o.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+      if (!b) { ok(false, "no Speed choice in Left swipe gesture"); await ctx.close(); return; }
+      await p.touchscreen.tap(b.x, b.y);
+      await sleep(250);
+      const remade = await p.evaluate(() => [...window.__cards].filter(([k, r]) => !r.isConnected && !/swipe_(left|right|top)_zone|zone_preview/.test(k) && !document.querySelector(`#list .row.dis[data-row="${k}"], #list .gone .row[data-row="${k}"]`)).map(([k]) => k));
+      ok(!remade.length, `cards the tap did not change were drawn again: ${remade.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
     },
   },
   {

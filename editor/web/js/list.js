@@ -48,12 +48,23 @@ import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, len
 // that only measure what was just drawn (fitOpts, fitSums) go over those alone.
 const listTouched = new Set();
 const cardOf = n => { let e = n.nodeType === 1 ? n : n.parentElement; while (e && e.__src === undefined) e = e.parentElement; return e || null; };
-const listNote = recs => recs.forEach(r => { const c = cardOf(r.target); if (c) listTouched.add(c); });
+// (an attribute that ends where it started is no change: classList.remove of a class the card does not have, or a
+// grid reset and set to the same columns, still writes a record; counted, every card in a sub-option box was drawn
+// new at each tap, Max, Dec 2: the list flashed when a Swipe gesture was changed)
+const listNote = recs => {
+  const first = new Map();
+  recs.forEach(r => {
+    if (r.type !== "attributes") { const c = cardOf(r.target); if (c) listTouched.add(c); return; }
+    let m = first.get(r.target); if (!m) first.set(r.target, m = new Map());
+    if (!m.has(r.attributeName)) m.set(r.attributeName, r.oldValue);
+  });
+  first.forEach((m, t) => { for (const [a, was] of m) if (t.getAttribute(a) !== was) { const c = cardOf(t); if (c) listTouched.add(c); return; } });
+};
 // one-line titles are measured again a frame after anything in the list changed (a selection can change a
 // card's width); only a title whose fit changed gets its class changed
 let fitLinesRaf = 0;
 const listSeen = new MutationObserver(recs => { listNote(recs); if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
-listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, characterData: true });
+listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
 // A card that stops being the selected one fades its tint out (Max, Dec 1: the selection colour popped in and out):
 // .selout keeps the selected look while --sel eases to 0 (list.css), whether the class was taken off the card or the
 // card was drawn again without it (paintList)
@@ -511,7 +522,8 @@ function renderStage() {
   const flyFrom = same && section === "flyout" ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
   // greying is a mark pass (see paint): set after a style read, .fixed7 played its opacity transition and
   // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style, Max, Nov 23
-  paint(st, scene().replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers);
+  const src = scene(); st._scene = src; // (what it was drawn from: commitAnswer compares)
+  paint(st, src.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers);
   const root = st.firstElementChild; if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
   if (section === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
   st.querySelectorAll(".inner-scroll").forEach((e, i) => { if (scrollers[i]) e.scrollTop = scrollers[i]; });
@@ -1940,7 +1952,13 @@ function renderList() {
       else setTimeout(() => r.classList.add("hide"), 300);
     } else if (!was && vis && lastOpen.has(grp) && wantOpen.has(grp)) sizeAnim(r, true);
   });
-  list.querySelectorAll(".kids").forEach(e => e.classList.toggle("open", wantOpen.has(e.dataset.kidsOf)));
+  // (a card just drawn takes the open state into the markup it is kept by: the next draw writes it open from the
+  // start, and the card is the same one, not drawn new)
+  const drawnNow = new Set(fresh);
+  list.querySelectorAll(".kids").forEach(e => {
+    const k = e.dataset.kidsOf, on = wantOpen.has(k); e.classList.toggle("open", on);
+    const c = cardOf(e); if (c && drawnNow.has(c)) c.__src = c.__src.replace(`<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"`, `<div class="kids ${on ? "open" : ""}" data-kids-of="${k}"`);
+  });
   lastOpen = wantOpen; lastVis = { sec: section, keys: nowVis };
   // locked settings that came or went fold in and out like sub-options
   if (lastGone.sec === section) {
@@ -1961,6 +1979,11 @@ function renderList() {
   else unlocking.clear();
   lastDis = { sec: section, keys: dis };
   lockedWas.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]:not(.dis)`); if (r) unlockMorph(r, w); });
+  // the classes and styles these steps gave the cards just drawn (a sub-option box open, a locked card hidden, the
+  // columns packed) are how those cards are drawn, not a change to them: counted, every card holding sub-options was
+  // drawn new again at the next tap (Max, Dec 2: the list flashed when a Swipe gesture was changed). Content they
+  // swapped (a closing fold showing its old rows) and anything still moving keeps the card from being kept.
+  listNote(listSeen.takeRecords().filter(r => r.type !== "attributes" || !drawnNow.has(cardOf(r.target))));
 }
 // the unlocking card: height from the locked card's to its own, the old side column fading in place
 function unlockMorph(r, w) {
@@ -2561,8 +2584,8 @@ function optGlide() {
 }
 const OPT_PAD = 6; // the least room beside a pill's text
 const LCHIP_CHROME = 8 + 2 + 22 + 2; // left padding, gap, remove button, right padding (4 speeds a row in a ~300px card)
-addEventListener("resize", () => { clearTimeout(fitOpts._t); fitOpts._t = setTimeout(() => { fitOpts(); fitLines($("list")); }, 120); });
-if (document.fonts) document.fonts.ready.then(() => fitLines($("list")));
+addEventListener("resize", () => { clearTimeout(fitOpts._t); fitOpts._t = setTimeout(() => listQuiet(() => { fitOpts(); fitLines($("list")); }), 120); });
+if (document.fonts) document.fonts.ready.then(() => listQuiet(() => fitLines($("list"))));
 function hideLocked(list) {
   const gone = new Set();
   list.querySelectorAll(".row.dis[data-row]").forEach(r => {
@@ -2949,6 +2972,11 @@ function selectPre() { const pre = $("json"); if (!pre) return; const r = docume
 
 function renderAll() { renderBar(); renderStage(); renderList(); renderInspector(); applyLayout(); store.save(); }
 function commit() { window.__drawBehind = null; applyAppColors(); renderBar(); renderStage(); renderList(); renderInspector(); store.save(); }
+// Morphe's answer after a change (the availability of every row, app-post.js morpheAvailability) redraws the list and
+// the bar, and the preview only when its own picture changes: drawn again over a running animation, the animation
+// started over half way, which on the phone flashed Left swipe gesture's overlay and cut its bar short (Max, Dec 2)
+function stageDiffers() { const st = $("stage"), sc = SCENES[section]; if (!sc) return false; if (st.dataset.sec !== section || st._scene === undefined) return true; try { return sc() !== st._scene; } catch { return true; } }
+function commitAnswer() { window.__drawBehind = null; applyAppColors(); renderBar(); if (stageDiffers()) renderStage(); renderList(); renderInspector(); store.save(); }
 
 // ------------------------------------------------------------------ restart handling
 // (with the values that have no row of their own but need a restart too: the Settings menu filter's list)
@@ -3346,17 +3374,17 @@ window.addEventListener("resize", () => { if (barStays()) $("app").classList.rem
 $("dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDialog(); });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut, paintPicker, markTab, customOrder,
+export { listQuiet, renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut, paintPicker, markTab, customOrder,
   setCustomOrder, applyOrder, pickSuppress, setPicker, stageHold, setStageHold, renderCount, stageStale, setStageStale,
   renderStage, hugWidth, sameVal, listNumeric, listJSON, listItems, lchPeek, setLchPeek, inlineSwOf, listChoose,
   listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog, textDialog,
   orderDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar,
   setPeekKid, setPeekPar, collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle,
   GLIDE_REDUCED, afterGlides, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx,
-  searching, setQuery, setSearch, openResult, renderInspector, renderAll, commit, pendingRestart, setCardTap,
-  DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit, closeDialog, popFrom, leaveHost, restartDialog,
-  pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, confirmChange, borrowed,
-  borrowPopup, progScrollUntil, setProgScrollUntil, barStays };
+  searching, setQuery, setSearch, openResult, renderInspector, renderAll, commit, commitAnswer, pendingRestart,
+  setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit, closeDialog, popFrom, leaveHost,
+  restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, confirmChange,
+  borrowed, borrowPopup, progScrollUntil, setProgScrollUntil, barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
   listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
@@ -3448,21 +3476,22 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   searchTerms: () => searchTerms, searchEdits: () => searchEdits, searchMeet: () => searchMeet,
   searchBest: () => searchBest, renderSearch: () => renderSearch, openResult: () => openResult,
   resSection: () => resSection, renderInspector: () => renderInspector, selectPre: () => selectPre,
-  renderAll: () => renderAll, commit: () => commit, RESTART_EXTRA: () => RESTART_EXTRA,
-  pendingRestart: () => pendingRestart, cardTap: () => cardTap, cardOrigin: () => cardOrigin, cardAnim: () => cardAnim,
-  setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS, DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar,
-  cardRect: () => cardRect, cardFrames: () => cardFrames, cardStop: () => cardStop, cardPlay: () => cardPlay,
-  dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose, dlgLeft: () => dlgLeft,
-  openDialog: () => openDialog, lowFit: () => lowFit, closeDialog: () => closeDialog, popFrom: () => popFrom,
-  pendingList: () => pendingList, nSettings: () => nSettings, leaveHost: () => leaveHost, webLeave: () => webLeave,
-  savedPending: () => savedPending, resetConfirm: () => resetConfirm, restartDialog: () => restartDialog,
-  pendingDialog: () => pendingDialog, DESIGN_SAMPLE: () => DESIGN_SAMPLE, LIST_DESIGNS: () => LIST_DESIGNS,
-  designPreview: () => designPreview, designPopup: () => designPopup, seg3: () => seg3, seg3From: () => seg3From,
-  seg3Snap: () => seg3Snap, placeSeg3: () => placeSeg3, storeBaseline: () => storeBaseline,
-  dialogBody: () => dialogBody, confirmedKeys: () => confirmedKeys, confirmChange: () => confirmChange,
-  borrowed: () => borrowed, borrowPopup: () => borrowPopup, changedKeys: () => changedKeys,
-  screenChanges: () => screenChanges, allChanges: () => allChanges, doReset: () => doReset,
-  progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil, barStays: () => barStays },
+  renderAll: () => renderAll, commit: () => commit, stageDiffers: () => stageDiffers, commitAnswer: () => commitAnswer,
+  RESTART_EXTRA: () => RESTART_EXTRA, pendingRestart: () => pendingRestart, cardTap: () => cardTap,
+  cardOrigin: () => cardOrigin, cardAnim: () => cardAnim, setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS,
+  DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar, cardRect: () => cardRect, cardFrames: () => cardFrames,
+  cardStop: () => cardStop, cardPlay: () => cardPlay, dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose,
+  dlgLeft: () => dlgLeft, openDialog: () => openDialog, lowFit: () => lowFit, closeDialog: () => closeDialog,
+  popFrom: () => popFrom, pendingList: () => pendingList, nSettings: () => nSettings, leaveHost: () => leaveHost,
+  webLeave: () => webLeave, savedPending: () => savedPending, resetConfirm: () => resetConfirm,
+  restartDialog: () => restartDialog, pendingDialog: () => pendingDialog, DESIGN_SAMPLE: () => DESIGN_SAMPLE,
+  LIST_DESIGNS: () => LIST_DESIGNS, designPreview: () => designPreview, designPopup: () => designPopup,
+  seg3: () => seg3, seg3From: () => seg3From, seg3Snap: () => seg3Snap, placeSeg3: () => placeSeg3,
+  storeBaseline: () => storeBaseline, dialogBody: () => dialogBody, confirmedKeys: () => confirmedKeys,
+  confirmChange: () => confirmChange, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
+  changedKeys: () => changedKeys, screenChanges: () => screenChanges, allChanges: () => allChanges,
+  doReset: () => doReset, progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil,
+  barStays: () => barStays },
   { fitLinesRaf: v => (fitLinesRaf = v), selOut: v => (selOut = v), listQuiet: v => (listQuiet = v),
   paintList: v => (paintList = v), renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v),
   pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v), paintPickerLater: v => (paintPickerLater = v),
@@ -3526,13 +3555,14 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v),
   searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v),
   openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
-  renderAll: v => (renderAll = v), commit: v => (commit = v), cardTap: v => (cardTap = v),
-  cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v),
-  cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v),
-  cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v),
-  dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v), lowFit: v => (lowFit = v),
-  closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v), webLeave: v => (webLeave = v),
-  savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
+  renderAll: v => (renderAll = v), commit: v => (commit = v), stageDiffers: v => (stageDiffers = v),
+  commitAnswer: v => (commitAnswer = v), cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v),
+  cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v),
+  cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v),
+  dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v),
+  openDialog: v => (openDialog = v), lowFit: v => (lowFit = v), closeDialog: v => (closeDialog = v),
+  popFrom: v => (popFrom = v), webLeave: v => (webLeave = v), savedPending: v => (savedPending = v),
+  resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
   pendingDialog: v => (pendingDialog = v), designPreview: v => (designPreview = v), designPopup: v => (designPopup = v),
   seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v),
   storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v),

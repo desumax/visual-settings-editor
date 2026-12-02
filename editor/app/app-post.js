@@ -6,13 +6,14 @@ import { INAPP } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { motion } from "./motion.js";
-import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store, parentsOk,
+import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store, V, parentsOk,
   classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
+import { evalRule } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
 import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching, openResult, commit,
-  pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog, pendingDialog,
-  placeSeg3, dialogBody, confirmedKeys } from "./list.js";
+  commitAnswer, pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
+  pendingDialog, placeSeg3, dialogBody, confirmedKeys } from "./list.js";
 import { snack } from "./interactions.js";
 import { select, quickSection } from "./select.js";
 import { liquidSync } from "./layout.js";
@@ -30,6 +31,7 @@ if (INAPP) {
     fileSave();
     if (!Object.keys(PREF).length) return;
     if (!started) { started = true; carryPending(); return; }
+    if (MorpheApp.preview && keys.length && window.__simAnswer) setTimeout(window.__simAnswer, window.__simDelay ?? SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
     for (const k of keys) {
       if (!(k in LIVE.values)) continue;
       // a change the editor already asked about in its own dialog (confirmChange) is saved without Morphe
@@ -75,8 +77,16 @@ if (INAPP) {
   window.morpheAvailability = map => {
     let changed = false;
     for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail && __liveAvail[k] !== map[mk]) { __liveAvail[k] = map[mk]; changed = true; } }
-    if (changed) afterGlides(commit); // (arrives a moment after the change: the control's glide lands first, list.js)
+    if (changed) afterGlides(commitAnswer); // (arrives a moment after the change: the control's glide lands first, and a running animation of the preview carries on, list.js)
   };
+  // The App view's stand-in answers like Morphe (app-pre.js simulateAvailability): the whole map, SIM_ANSWER_MS after
+  // every saved change (store.save above) (the phone's answer comes back through the bridge a moment later)
+  const SIM_ANSWER_MS = 120;
+  if (MorpheApp.preview) {
+    const simMap = () => { const m = {}; for (const k in window.__simRules || {}) m[k] = !!(evalRule(__simRules[k], x => (x in PREF ? V(x) : null)) && catalogueParentsOk(k)); return m; };
+    window.__simAnswer = () => window.morpheAvailability(simMap());
+    window.__simSeed = () => { for (const [k, v] of Object.entries(simMap())) __liveAvail[k] = v; };
+  }
   // The leave and reopen prompts (restartDialog, pendingDialog in list.js) run Morphe's own actions here.
   leaveHost.restart = () => { try { MorpheApp.restart(); } catch (e) { /* ignore */ } };
   leaveHost.saveForLater = () => { savePendingForLater(); try { MorpheApp.close(); } catch (e) { /* ignore */ } };

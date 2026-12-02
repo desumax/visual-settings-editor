@@ -5,7 +5,7 @@ import { INAPP, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, mode, state, LS, store } from "./core.js";
 import { lchHex, youHue, themeColor } from "./stories/misc.js";
-import { renderBar, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, openDialog, closeDialog,
+import { listQuiet, renderBar, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, openDialog, closeDialog,
   barStays } from "./list.js";
 import { snack } from "./interactions.js";
 
@@ -486,7 +486,10 @@ function applyLayout() {
   const ed = document.querySelector(".editor"); if (!ed) return;
   const st = ed.clientWidth >= 600 && ed.clientHeight >= ed.clientWidth * 0.95;
   $("content").classList.toggle("stacked", st);
-  fitOpts(); // column widths change with the layout, so the pills are fitted again
+  // column widths change with the layout, so the pills are fitted again; that is how the cards are drawn at this
+  // width, not a change to them (counted as one, every card was drawn again at the next tap: Max, Dec 2, the list
+  // flashed when a Swipe gesture was changed)
+  listQuiet(fitOpts);
 }
 window.addEventListener("resize", applyLayout);
 

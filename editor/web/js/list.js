@@ -2329,6 +2329,17 @@ function glideShade(to, from) {
   to.animate([{ boxShadow: rest }, { boxShadow: end }], T);
   if (from && from !== to && from.isConnected) from.animate([{ boxShadow: end }, { boxShadow: rest }], T);
 }
+// glideWords: how many frames (60 a second) the picked part's words take to turn from the unpicked colour to their own
+const GLIDE_WORDS_FRAMES = 8;
+function glideWords(to, from, a, z, ms) {
+  if (!to.isConnected || !to.parentElement) return null;
+  const plain = e => e.getAttribute("aria-selected") !== "true" && e.getAttribute("aria-pressed") !== "true" && e.getAttribute("aria-checked") !== "true";
+  const ref = [...to.parentElement.children].find(e => e !== to && e !== from && e.tagName === to.tagName && plain(e) && e.offsetWidth);
+  if (!ref) return null;
+  const rest = getComputedStyle(ref).color, end = getComputedStyle(to).color;
+  if (rest === end) return null;
+  return to.animate([{ color: rest }, { color: rest, offset: a }, { color: end, offset: Math.max(a, z) }, { color: end }], { duration: ms, easing: "linear" });
+}
 function glideRun(box, f, t, o) {
   const prev = box._glide; glideStop(box); if (prev && prev.done) prev.done(true);
   if (o.to) glideShade(o.to, o.from);
@@ -2469,6 +2480,10 @@ function glideRun(box, f, t, o) {
   path.forEach(c => c.classList.add("gpath"));
   box.prepend(layer); if (settle) box.prepend(settle); // the copy under the moving colour
   box.classList.add("gliding");
+  // the words of the part it lands on keep an unpicked part's colour until the colour covers them for good, then
+  // turn to their picked colour as it lands (Max, Dec 2, Dark theme background: the picked pill's words turned green
+  // at the tap, while the colour was still on its way); tabs have their own strip-by-strip ink (inkPrep)
+  if (o.to && !ink) { let L = last; while (L > 0 && covers(frames[L - 1])) L--; const a = glideWords(o.to, o.from, L / last, Math.min(last, L + GLIDE_WORDS_FRAMES) / last, last * STEP); if (a) anims.push(a); }
   const g = box._glide = { layer, settle, anims, done: o.done, path, to: settle && o.to, lensEnd: () => lensEnd && lensEnd() };
   if (ink) anims.push(...inkRun(box, ink, lensCopy && lensCopy.isConnected ? lensCopy : null, last * STEP));
   // the control's own fill comes back without its transitions (done turns them off for a frame)

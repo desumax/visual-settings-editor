@@ -6,7 +6,8 @@ import { INAPP } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { motion } from "./motion.js";
-import { esc, PREF, section, changedPrefs, state, loadPrefs, store, parentsOk, classicParentsOk } from "./core.js";
+import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store, parentsOk,
+  classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { sectionOf } from "./stories/members.js";
 import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching, openResult, commit,
@@ -411,7 +412,7 @@ if (INAPP) {
   window.morpheReloadValues = () => {
     let live; try { live = JSON.parse(MorpheApp.state()); } catch (e) { return; }
     const vals = (live && live.values) || {}, next = {};
-    for (const mk in vals) { const k = __editorKey(mk); if (k in PREF && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
+    for (const mk in vals) { const k = __editorKey(mk); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
     const any = Object.keys(next).length > 0;
     if (any) { loadPrefs(next); Object.assign(baseline, next); }
     // what now waits for a restart: the baseline is the value YouTube still runs with

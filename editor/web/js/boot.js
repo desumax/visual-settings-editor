@@ -4,7 +4,8 @@ import "./tutorial.js"; // runs first: the files keep their old order (tools/esm
 import { INAPP, ext, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { SECTIONS, grouped, setGrouped, lastTab, tabOrder, setTabOrder, CAT, PREF, section, setSection, setCAT, state,
-  loadPrefs, LS, store, initialValue, defaults, changedOnly, addCoveredParents, design, setDesign } from "./core.js";
+  isCompanion, loadPrefs, LS, store, initialValue, defaults, changedOnly, addCoveredParents, design,
+  setDesign } from "./core.js";
 import { baseline, setBaseline, setTrayOpen } from "./scenes/sections.js";
 import { YT_VERSIONS, YT_EXPERIMENTAL, ytVersion, setYtVersion, applyVersion } from "./stories/version.js";
 import { SB_BEHAVIOUR, SB_CATS } from "./stories/sponsorblock.js";
@@ -30,7 +31,8 @@ async function boot() {
   for (const p of CAT.preferences) { PREF[p.key] = p; defaults[p.key] = initialValue(p); }
   loadPrefs(defaults);
   const saved = store.load();
-  if (saved.state) for (const k in saved.state) if (k in PREF) loadPrefs({ [k]: saved.state[k] });
+  // (with a setting's companion that has no row of its own: what Morphe found for it, isCompanion, core.js)
+  if (saved.state) for (const k in saved.state) if (k in PREF || isCompanion(k)) loadPrefs({ [k]: saved.state[k] });
   setBaseline({ ...state });
   try { const b = JSON.parse(localStorage.getItem(LS + "-baseline") || "null"); if (b) for (const k in b) if (k in PREF) baseline[k] = b[k]; } catch { /* storage unavailable */ }
   if (saved.section && SECTIONS.some(s => s.id === saved.section)) setSection(saved.section);

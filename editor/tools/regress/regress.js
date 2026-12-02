@@ -5532,6 +5532,32 @@ const CHECKS = [
     },
   },
   {
+    name: "settings-menu-filter-lists-what-morphe-found",
+    report: "Dec 2 (Max, round 10): \"Settings menu filter\" on my phone returns \"settings menu filter. open the standard app settings screen once to populate the list\", can't this be called automatically without asking the user?",
+    async run() {
+      const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
+      const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
+      await p.addInitScript(() => {
+        try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
+        const found = JSON.stringify([{ title: "General" }, { parent: "General", title: "Playback in feeds" }, { title: "Data saving" }, { title: "Captions" }]);
+        const nav = JSON.stringify([{ id: "FEwhat_to_watch", label: "Home" }, { id: "FEshorts", label: "Shorts" }]);
+        const meta = { morphe_settings_menu_filter: { type: "action", available: true, title: "Settings menu filter", screenTitle: "General" }, morphe_settings_menu_filter_strings: { type: "string", default: "" } };
+        let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values: { morphe_settings_menu_filter_strings: "", morphe_settings_menu_filter_discovered: found, morphe_navigation_buttons_discovered: nav }, version: "", meta }); } });
+      });
+      await p.goto(BASE + "app/index.html"); await sleep(1500);
+      const r = await p.evaluate(async () => {
+        const o = { found: typeof state.morphe_settings_menu_filter_discovered, nav: typeof state.morphe_navigation_buttons_discovered };
+        menuFilterDialog(); await new Promise(r => setTimeout(r, 600));
+        o.rows = [...document.querySelectorAll("#mfList .mfrow")].map(e => e.dataset.mfrow); o.text = $("dlgBox").innerText.slice(0, 160);
+        return o;
+      });
+      ok(r.found === "string" && r.nav === "string", `the page dropped what Morphe found (no row of its own): ${JSON.stringify(r)}`);
+      ok(r.rows.join("|") === "General|Playback in feeds|Data saving|Captions", `Settings menu filter did not list the items Morphe found: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

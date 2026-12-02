@@ -10,7 +10,7 @@ import { ytVersion, VE, entriesFor } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
-import { pageRows, bar7, cmt7, toast7, sheet7 } from "../demos/more.js";
+import { pageRows, bar7, cmt7, toast7, sheet7, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, nav7, x7, check7, fingerOn, markGone, hidePage, feed7,
   search7, you7, player7, chat7 } from "./kit-more.js";
 import { youFilter, menuFocus, menuMarks, wholeHit } from "./feed.js";
@@ -218,7 +218,7 @@ scen("look", "theme_color_change_foreground", (box, on) => {
 // The phone's home screen, one drawing for every story that leaves YouTube or opens it (Max, Dec 1: Background play
 // said "Home screen" in grey on a plain box; the one drawn for Autoplay in background is used everywhere): wallpaper,
 // status bar, clock widget, app tiles with their glyphs, a search bar and a dock whose last tile is YouTube (o.app:
-// another tile there, class ic7, so a story can tap it).
+// another tile there, class ic7, so a story can tap it; o.grid: other apps in place of the tiles).
 const hsTile = (n, c) => `<i style="width:12px;height:12px;border-radius:4px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 7)}</i>`;
 function homeScreen7(o = {}) {
   const grid = [["phone7", "#34a853"], ["chat", "#1a73e8"], ["image", "#ea4335"], ["music", "#f29900"], ["clock", "#5f6368"], ["gear", "#80868b"], ["search", "#9334e6"], ["bookmark", "#00897b"]].map(([n, c]) => hsTile(n, c)).join("");
@@ -226,7 +226,7 @@ function homeScreen7(o = {}) {
   return `<div style="position:absolute;inset:0;background:radial-gradient(circle at 20% 15%,#6d5bd0 0,transparent 45%),radial-gradient(circle at 85% 70%,#1f8a9e 0,transparent 50%),linear-gradient(170deg,#2a2f6b,#121628 70%)"></div>`
     + `<div style="position:absolute;left:6px;right:6px;top:3px;display:flex;justify-content:space-between;align-items:center;font-size:5px;color:#fff"><span>9:41</span><span style="display:flex;gap:2px;align-items:center">${ico7("wifi", 6)}<i style="width:8px;height:4px;border:1px solid #fff;border-radius:1px;box-sizing:border-box;background:linear-gradient(90deg,#fff 70%,transparent 70%)"></i></span></div>`
     + `<div style="position:absolute;left:8px;top:14px;color:#fff;line-height:1"><div style="font-size:19px;font-weight:300;letter-spacing:-.5px">9:41</div><div style="font-size:5.5px;opacity:.85;margin-top:2px">Mon, Nov 30 · 4°</div></div>`
-    + `<div style="position:absolute;left:8px;right:8px;top:48px;display:grid;grid-template-columns:repeat(4,12px);justify-content:space-between;row-gap:8px">${grid}</div>`
+    + (o.grid || `<div style="position:absolute;left:8px;right:8px;top:48px;display:grid;grid-template-columns:repeat(4,12px);justify-content:space-between;row-gap:8px">${grid}</div>`)
     + `<div style="position:absolute;left:8px;right:8px;bottom:30px;height:11px;border-radius:6px;background:rgba(255,255,255,.88);display:flex;align-items:center;gap:3px;padding:0 4px;box-sizing:border-box">${ico7("search", 6, "#5f6368")}<i style="flex:1"></i>${ico7("mic", 6, "#5f6368")}</div>`
     + `<div style="position:absolute;left:5px;right:5px;bottom:6px;height:18px;border-radius:7px;background:rgba(255,255,255,.14);display:flex;justify-content:space-around;align-items:center">${dock}</div>`;
 }
@@ -881,6 +881,172 @@ scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
   at(600, () => { rotate(dev, "port"); dev.innerHTML = pageRows(player7(3) + row7(2, "") + row7(4, "")); dev.querySelector(".pg7").style.filter = on ? "none" : "brightness(.45)"; toast7(dev, on ? "Bright again" : "Still dimmed", "72%"); }); // short words, no row titles: these turned phones are small and the pill covered them
   return on ? "Brightness goes back to your system level outside fullscreen" : "The swipe brightness stays everywhere (stock)";
 });
+// ---------- App icon and Notification icon (Max, Dec 2: "the live preview doesn't show how any of the icons look")
+// Morphe's play mark (custom-branding drawable/morphe_adaptive_foreground_play.xml, 512 units)
+const MORPHE_PLAY = {
+  a: "M338.522,191.141L130,389.345c0,20.488 23.813,33.294 42.863,23.05L254,368.764l84.523,-47.939 66.871,-39.951C414.496,275.434 420,266.055 420,255.983c0,-10.072 -5.504,-19.451 -14.606,-24.889z",
+  b: "M211.339,120.261L172.863,99.57c-15.053,-8 -34.225,-1.777 -40.68,13.204c-0.311,0.965 -0.617,1.931 -0.873,2.925c-0.665,2.042 -1.064,4.15 -1.189,6.28c-0.039,0.304 -0.086,0.606 -0.121,0.91v266.186c1.194,15.262 10.893,26.566 27.932,26.886c26.079,0 54.147,-37.845 54.147,-53.491V129.049c0,-3.009 -0.271,-5.94 -0.74,-8.788z",
+  c: "M420,255.982c0,-10.072 -5.504,-19.451 -14.606,-24.889l-66.872,-39.952C310.753,174.55 282.571,158.566 254,143.201L172.863,99.57C152.795,89.018 130.905,103.393 130,122.619l208.522,198.205 66.872,-39.952C414.496,275.434 420,266.054 420,255.982z",
+};
+// the background colour of each Morphe icon (drawable/morphe_adaptive_background_*.xml)
+const MORPHE_ICON_BG = { BLACK: "#000000", DARK: "#0B1D33", LIGHT: "#EEEEEE", PLAY: "#EEEEEE", PLAY_BLACK: "#000000", CUSTOM: "#FFFFFF" };
+// A Morphe icon as its picker draws it (IconListPreference.renderToRounded): the adaptive icon's 108-unit canvas
+// cropped to its middle 72 units, background colour, then the mark (Morphe black, dark, light) or the play mark
+// (Morphe play light, play black), scaled to 0.6 of the canvas as in the foreground files. Custom is the user's own
+// picture, chosen while patching; it is drawn as Morphe's placeholder (the mark on white).
+function morpheIconArt(style) {
+  const id = "mi" + (++markN), play = /^PLAY/.test(style);
+  const grad = play ? 'x1="129" y1="96" x2="418" y2="320"' : 'x1="83" y1="216" x2="429" y2="216"';
+  const parts = play ? [[MORPHE_PLAY.a, "#00AFAE"], [MORPHE_PLAY.b, "#1E5AA8"], [MORPHE_PLAY.c, `url(#${id})`]]
+    : [[MORPHE_MARK.left, "#1E5AA8"], [MORPHE_MARK.right, "#00AFAE"], [MORPHE_MARK.wave, `url(#${id})`]];
+  return `<svg viewBox="85.333 85.333 341.333 341.333" style="width:100%;height:100%;display:block"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" ${grad}><stop offset="0" stop-color="#1E5AA8"/><stop offset="1" stop-color="#00AFAE"/></linearGradient></defs><rect width="512" height="512" fill="${MORPHE_ICON_BG[style] || "#fff"}"/><g transform="translate(102.4 102.4) scale(.6)">${parts.map(([d, c]) => `<path d="${d}" fill="${c}"/>`).join("")}</g></svg>`;
+}
+// YouTube's own launcher icons (Original, and from 21.41 the alternative icons YouTube ships without showing them:
+// analog, cake, metal, then from 21.47 fur, watercolor, classic and retro TV). In the app the page shows the real ones
+// (MorpheApp.icon); here they are drawn after their names, on the 48-unit grid of a launcher icon.
+const YT_PLAY = (x, y, w, h, body, tri, extra = "") => { const r = h * .28, cx = x + w * .5, cy = y + h * .5, t = h * .26; return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${body}" ${extra}/><path d="M${cx - t * .8} ${cy - t}v${t * 2}l${t * 1.75} ${-t}z" fill="${tri}"/>`; };
+const YT_ICON_ART = {
+  ORIGINAL: () => `<rect width="48" height="48" fill="#fff"/>${YT_PLAY(9, 14, 30, 21, "#ff0033", "#fff")}`,
+  // analog: printed on warm paper, the ink a little off its place
+  YOUTUBE_ICON1: () => `<rect width="48" height="48" fill="#efe4cf"/>${[9, 17, 31, 39].map(y => `<path d="M0 ${y}h48" stroke="#d9cbb0" stroke-width=".6"/>`).join("")}<rect x="10" y="15" width="30" height="21" rx="6" fill="#7a1f19" opacity=".35"/>${YT_PLAY(9, 14, 30, 21, "#c8352b", "#f6efe0")}`,
+  // cake: a pink plate, icing running over the top of the red button, sprinkles
+  YOUTUBE_ICON2: () => `<rect width="48" height="48" fill="#ffd3dd"/>${YT_PLAY(9, 14, 30, 21, "#e8414d", "#fff")}<path d="M9 19.5v-.5c0-2.8 2.3-5 5-5h20c2.8 0 5 2.2 5 5v.5c-1.6 0-1.6 2.6-3.2 2.6s-1.6-2-3.2-2-1.6 3.4-3.2 3.4-1.6-3-3.2-3-1.6 2.2-3.2 2.2-1.6-2.6-3.2-2.6-1.6 3-3.2 3-1.6-3.6-3.2-3.6z" fill="#fff8f0"/>${[[14, 17, "#4dc3ff"], [20, 16, "#ffd23f"], [27, 17.5, "#7bd389"], [33, 16.2, "#c38bff"]].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="2.2" height=".9" rx=".45" fill="${c}" transform="rotate(-25 ${x} ${y})"/>`).join("")}`,
+  // metal: a brushed silver button on a dark tile
+  YOUTUBE_ICON3: () => { const id = "ym" + (++markN); return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f4"/><stop offset=".5" stop-color="#9c9c9c"/><stop offset=".55" stop-color="#bdbdbd"/><stop offset="1" stop-color="#e2e2e2"/></linearGradient></defs><rect width="48" height="48" fill="#1c1c1c"/>${YT_PLAY(9, 14, 30, 21, `url(#${id})`, "#c4161c", 'stroke="#6d6d6d" stroke-width=".8"')}`; },
+  // fur: the button's edge is fluffy
+  YOUTUBE_ICON4: () => `<rect width="48" height="48" fill="#fff"/><rect x="9" y="14" width="30" height="21" rx="6" fill="#ff2a3a" stroke="#ff2a3a" stroke-width="3.2" stroke-dasharray=".3 1.1" stroke-linecap="round"/><rect x="9.6" y="14.6" width="28.8" height="19.8" rx="5.6" fill="none" stroke="#ff6470" stroke-width="1.6" stroke-dasharray=".2 1.4" stroke-linecap="round"/>${YT_PLAY(10, 15, 28, 19, "#ff2a3a", "#fff")}`,
+  // watercolor: soft washes of red bleeding past the button's edge
+  YOUTUBE_ICON5: () => { const id = "yw" + (++markN); return `<defs><radialGradient id="${id}" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ff8a8a"/><stop offset=".6" stop-color="#f0324a"/><stop offset="1" stop-color="#c8102e"/></radialGradient></defs><rect width="48" height="48" fill="#fbf8f2"/><ellipse cx="22" cy="25" rx="18" ry="13" fill="#ff9aa8" opacity=".35"/><ellipse cx="29" cy="22" rx="12" ry="10" fill="#ff5a6e" opacity=".25"/>${YT_PLAY(9, 14, 30, 21, `url(#${id})`, "#fff", 'opacity=".92"')}`; },
+  // classic: the logo YouTube had before 2017, "You" beside "Tube" in a red box
+  YOUTUBE_ICON6: () => `<rect width="48" height="48" fill="#fff"/><text x="5" y="28.5" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="10" fill="#282828" letter-spacing="-.4">You</text><rect x="23.5" y="18.5" width="20" height="13" rx="3.8" fill="#e62117"/><text x="25.2" y="28.4" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="8.6" fill="#fff" letter-spacing="-.3">Tube</text>`,
+  // retro TV: an old red set with its antenna, the play button on the screen
+  YOUTUBE_ICON7: () => `<rect width="48" height="48" fill="#ffe9b8"/><path d="M24 15L17 7.5M24 15l6-8" stroke="#3a3a3a" stroke-width="1.4" stroke-linecap="round"/><rect x="7" y="15" width="34" height="24" rx="6" fill="#ff0033"/><rect x="11" y="19" width="21" height="16" rx="4" fill="#1d1d1d"/><path d="M19.5 23.5v7l6-3.5z" fill="#fff"/><circle cx="36.5" cy="23" r="1.7" fill="#fff"/><circle cx="36.5" cy="29.5" r="1.7" fill="#ffd0d6"/><path d="M12 39l-1.5 3M36 39l1.5 3" stroke="#3a3a3a" stroke-width="1.4" stroke-linecap="round"/>`,
+};
+// The icon of an App icon choice, as a rounded tile of `size` px (the picker's 22% corners). In the app it is the
+// app's own icon (MorpheApp.icon draws it the way Morphe's picker does), so YouTube's icons there are the real ones.
+function appIconTile(val, size, cls = "") {
+  const v = String(val || "ORIGINAL").toUpperCase(), box = `width:${size}px;height:${size}px;border-radius:${size * .22}px;overflow:hidden;flex:none;display:block;box-shadow:0 1px 2px rgba(0,0,0,.35)`;
+  let src = ""; try { if (window.MorpheApp && typeof MorpheApp.icon === "function") src = String(MorpheApp.icon("app", v) || ""); } catch { /* an older app */ }
+  if (src.startsWith("data:image/")) return `<img class="${cls}" data-icon="${v}" src="${src}" alt="" style="${box}">`;
+  const art = v in MORPHE_ICON_BG ? morpheIconArt(v) : `<svg viewBox="0 0 48 48" style="width:100%;height:100%;display:block">${(YT_ICON_ART[v] || YT_ICON_ART.ORIGINAL)()}</svg>`;
+  return `<span class="${cls}" data-icon="${v}" style="${box}">${art}</span>`;
+}
+// The home screen with the app among a few others, its name (App name) under it, and in the dock. The other side's
+// icon (or Original) is there first; then the launcher swaps it for this side's icon: the old one shrinks away and
+// the new one springs up in its place.
+function appIconStory(box, v, other) {
+  const was = other != null && !sameVal(other, v) ? String(other) : String(v) === "ORIGINAL" ? "LIGHT" : "ORIGINAL";
+  const name = (entriesFor("morphe_custom_branding_name").find(e => sameVal(e.value, V("morphe_custom_branding_name"))) || { label: "YouTube" }).label;
+  const app = (ic, label) => `<span style="display:grid;justify-items:center;gap:2px;width:100%;min-width:0"><span style="position:relative;width:16px;height:16px">${ic}</span><span style="font-size:4.2px;color:#fff;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.5)">${label}</span></span>`;
+  const other7 = (n, c, label) => app(`<i style="position:absolute;inset:0;border-radius:4px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 9)}</i>`, label);
+  const mine = `<span class="aic7" style="position:absolute;inset:0">${appIconTile(was, 16, "old7")}</span>`;
+  const grid = `<div style="position:absolute;left:2px;right:2px;top:50px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;row-gap:7px">${other7("image", "#ea4335", "Photos")}${other7("music", "#f29900", "Music")}${app(mine, name)}${other7("clock", "#5f6368", "Clock")}${other7("search", "#9334e6", "Search")}${other7("gear", "#80868b", "Settings")}${other7("bookmark", "#00897b", "Notes")}${other7("chat", "#1a73e8", "Chat")}</div>`;
+  box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7({ grid, app: `<span class="dic7" style="position:relative;width:12px;height:12px;display:block">${appIconTile(was, 12, "old7")}</span>` })}</div>`);
+  const dev = box.querySelector(".dev");
+  if (was === String(v)) return "";
+  at(650, () => dev.querySelectorAll(".aic7, .dic7").forEach(host => {
+    const old = host.querySelector(".old7"), size = old.offsetWidth;
+    host.insertAdjacentHTML("beforeend", appIconTile(v, size, "new7"));
+    const nu = host.lastElementChild; nu.style.position = old.style.position = "absolute"; nu.style.left = nu.style.top = old.style.left = old.style.top = "0";
+    old.animate([{ transform: "none", opacity: 1 }, { transform: "scale(.55)", opacity: 0 }], { duration: 200 * scStretch, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+    nu.animate([{ transform: "scale(.55)", opacity: 0 }, { transform: "scale(.55)", opacity: 0, offset: .3 }, { transform: "scale(1.08)", opacity: 1, offset: .75 }, { transform: "none", opacity: 1 }], { duration: 520 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+  }));
+  return "";
+}
+scen("look", "custom_branding_icon", (box, v, other) => appIconStory(box, v, other));
+// Notification icon (NotificationIconListPreference): the small white glyph of YouTube's notifications, in the status
+// bar beside the clock and in the notification's header. Match app icon takes the glyph of the App icon's style (the
+// Morphe icons have one; Original and YouTube's other icons keep YouTube's), Original is YouTube's play button,
+// Morphe the mark, Morphe play the play mark, Custom the user's own glyph (drawn as Morphe's placeholder, the mark).
+const NOTIF_GLYPH = {
+  ORIGINAL: `<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="currentColor" fill-rule="evenodd" d="M6 5h12a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5H6a5 5 0 0 1-5-5v-4a5 5 0 0 1 5-5zm3.6 3.6v6.8l6-3.4z"/></svg>`,
+  MARK: `<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block"><path fill="currentColor" d="M3.79688,2.5C1.63503,2.5,1,4.0832,1,5.0332L1,8.45313L1,19.0938C1.06358,20.4237,2.20771,21.5,3.54297,21.5C4.87823,21.5,6.02235,20.4237,6.08594,19.0938L6.08594,10.543C7.86628,12.5696,8.88439,16.053,12,16.1797C15.052,16.053,16.2609,12.633,17.9141,10.543C17.9141,10.543,20.7746,5.85656,23,5.47656C23,3.70323,22.3014,2.5,20.2031,2.5C18.0413,2.5,16.5145,5.66721,15.4336,7.06055C14.3527,8.45388,13.8439,9.97266,12,9.97266C10.1561,9.97266,9.58375,8.39055,8.56641,7.06055C7.48548,5.66721,5.95872,2.5,3.79688,2.5ZM22.7793,7.08008C21.6973,7.04724,18.2658,11.3755,17.9141,13.7109L17.9141,19.0938C17.9777,20.4237,19.1218,21.5,20.457,21.5C21.7923,21.5,22.9364,20.4237,23,19.0938L23,7.1875C22.9454,7.11823,22.871,7.08286,22.7793,7.08008Z"/></svg>`,
+  PLAY: `<svg viewBox="0 0 512 512" style="width:100%;height:100%;display:block"><path fill="currentColor" d="M334.855,174.926L76,422.681c0,25.61 29.561,41.617 53.209,28.812l100.722,-54.539 104.925,-59.924 83.012,-49.939c11.3,-6.798 18.132,-18.522 18.132,-31.112c0,-12.59 -6.833,-24.314 -18.132,-31.111zM176.972,86.326L129.209,60.463C110.522,50.463 86.723,58.242 78.71,76.968c-0.386,1.206 -0.766,2.414 -1.084,3.656c-0.825,2.552 -1.321,5.187 -1.476,7.85C76.101,88.854 76.043,89.231 76,89.612V422.344c1.482,19.077 13.522,33.208 34.674,33.607c32.374,0 67.217,-47.306 67.217,-66.864V97.312c0,-3.761 -0.337,-7.425 -0.92,-10.986zM436,255.978c0,-12.59 -6.833,-24.314 -18.132,-31.111l-83.013,-49.94C300.383,154.188 265.399,134.208 229.931,115.002L129.209,60.463C104.297,47.273 77.123,65.241 76,89.274l258.855,247.756 83.013,-49.94c11.299,-6.798 18.132,-18.522 18.132,-31.112z"/></svg>`,
+};
+// which glyph a Notification icon choice shows (Match app icon follows the App icon, as the picker resolves it)
+function notifGlyphOf(val) {
+  let v = String(val || "FOLLOW").toUpperCase();
+  if (v === "FOLLOW") { const a = String(V("morphe_custom_branding_icon") || "ORIGINAL").toUpperCase(); v = a in MORPHE_ICON_BG ? a : "ORIGINAL"; }
+  return v;
+}
+function notifGlyph(val, size) {
+  const v = notifGlyphOf(val), box = `width:${size}px;height:${size}px;display:block;flex:none;color:#fff`;
+  let src = ""; try { if (window.MorpheApp && typeof MorpheApp.icon === "function") src = String(MorpheApp.icon("notif", v) || ""); } catch { /* an older app */ }
+  if (src.startsWith("data:image/")) return `<img class="ng7" data-glyph="${v}" src="${src}" alt="" style="${box}">`;
+  return `<span class="ng7" data-glyph="${v}" style="${box}">${v === "ORIGINAL" ? NOTIF_GLYPH.ORIGINAL : /^PLAY/.test(v) ? NOTIF_GLYPH.PLAY : NOTIF_GLYPH.MARK}</span>`;
+}
+// A new video's notification comes in: its glyph pops up in the status bar beside the clock, then a swipe down from the
+// top opens the shade, where the notification shows the same glyph in its header.
+scen("look", "custom_branding_notification_icon", (box, v) => {
+  box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7()}</div>
+    <span class="sbn7" style="position:absolute;left:19px;top:3px;opacity:0;z-index:3">${notifGlyph(v, 5)}</span>
+    <div class="sh7n" style="position:absolute;inset:0;z-index:4;background:rgba(20,22,30,.94);transform:translateY(-100%);padding:16px 5px 0;box-sizing:border-box">
+      <div style="font-size:9px;color:#fff;font-weight:300;margin-bottom:6px">9:41</div>
+      <div style="background:#2a2d36;border-radius:7px;padding:5px;display:grid;gap:3px;color:#e8e8e8">
+        <div style="display:flex;gap:3px;align-items:center;font-size:4.6px;color:#bbb">${notifGlyph(v, 6)}<span>YouTube · now</span></div>
+        <div style="display:flex;gap:4px;align-items:center"><span style="display:grid;gap:1px;flex:1;min-width:0"><b style="font-size:5.6px;font-weight:600">Fjord &amp; Timber uploaded</b><span style="font-size:5px;color:#bbb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Building a tiny cabin</span></span><i style="width:22px;height:13px;border-radius:2px;background:${ART[4]};flex:none"></i></div>
+      </div></div>`);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), W = dev.clientWidth, H = dev.clientHeight;
+  at(300, () => dev.querySelector(".sbn7").animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.25)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 380 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
+  at(900, () => fingerTo(f, W * .5, 4));
+  at(1150, () => fingerTo(f, W * .5, H * .45, 380 * scStretch));
+  at(1150, () => dev.querySelector(".sh7n").animate([{ transform: "translateY(-100%)" }, { transform: "none" }], { duration: 420 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
+  at(1650, () => f.classList.remove("show"));
+  return "";
+});
+// Ungroup notifications (UngroupNotificationsPatch flattens YouTube's inbox response): in YouTube's Notifications
+// screen, a channel's uploads that YouTube puts together as one row ("uploaded 3 videos", the thumbnails stacked) come
+// one row a video. The bell is tapped on the feed and the screen opens.
+scen("look", "ungroup_notifications", (box, on) => {
+  const vids = [[4, "Building a tiny cabin", "2 hours ago"], [5, "Stove install, part 1", "5 hours ago"], [6, "Cabin roof in the rain", "8 hours ago"]];
+  const note = (av, text, when, thumb, d) => `<div class="nr7" style="display:flex;gap:4px;align-items:center;opacity:0;transform:translateY(4px);transition:opacity .22s ${d}ms,transform .3s var(--ease) ${d}ms"><i style="width:3px;height:3px;border-radius:50%;background:#3ea6ff;flex:none"></i><span style="width:9px;height:9px;border-radius:50%;background:${AV[av]};flex:none"></span><span style="display:grid;gap:1px;flex:1;min-width:0;font-size:5.6px;line-height:1.25"><span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${text}</span><span style="font-size:4.8px;color:#aaa">${when}</span></span>${thumb}</div>`;
+  const th = (a, x = 0) => `<i style="position:absolute;left:${x}px;top:${x}px;width:18px;height:10px;border-radius:2px;background:${ART[a]};box-shadow:0 0 0 .6px #0f0f0f"></i>`;
+  const rows = on ? vids.map(([a, t, w], i) => note(0, `Fjord &amp; Timber uploaded: ${t}`, w, `<span style="position:relative;width:18px;height:10px;flex:none">${th(a)}</span>`, 120 + i * 70)).join("")
+    : note(0, "Fjord &amp; Timber uploaded 3 videos: Building a tiny cabin and more", "2 hours ago", `<span style="position:relative;width:22px;height:14px;flex:none">${th(6, 4)}${th(5, 2)}${th(4, 0)}</span>`, 120);
+  box.innerHTML = device("port", pageRows(top7() + big7(2, "Night train to Bodø") + big7(3, "Pocket Science: magnets"))
+    + `<div class="ntf7" style="position:absolute;inset:0;z-index:3;opacity:0;transform:translateX(14px)">${pageRows(top7("Notifications", ["cast", "search"]) + `<b style="font-size:6px;color:#f1f1f1">Important</b>` + rows + note(1, "Pocket Science is live: Magnets at home", "Yesterday", `<span style="position:relative;width:18px;height:10px;flex:none">${th(3)}</span>`, on ? 360 : 200) + note(2, "Midnight Tapes premieres Friday", "2 days ago", `<span style="position:relative;width:18px;height:10px;flex:none">${th(7)}</span>`, on ? 430 : 270))}</div>`);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), W = dev.clientWidth;
+  const bell = dev.querySelector(".pg7 .ico:nth-of-type(2)") || dev.querySelector(".pg7 svg"), [bx, by] = midOf(dev, bell);
+  at(150, () => fingerTo(f, bx, by + 3));
+  at(450, () => tapF(f));
+  at(620, () => {
+    f.classList.remove("show");
+    const n = dev.querySelector(".ntf7"); n.animate([{ opacity: 0, transform: "translateX(14px)" }, { opacity: 1, transform: "none" }], { duration: 300 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+    requestAnimationFrame(() => requestAnimationFrame(() => n.querySelectorAll(".nr7").forEach(r => { r.style.opacity = "1"; r.style.transform = "none"; })));
+  });
+  return "";
+});
+// Force animations (ForceAnimationsPatch): YouTube asks its server whether to play each kind of animation, and a
+// phone the server turns them off for jumps between the player's states. Always on plays them, Always off skips
+// them, Default leaves it to the server (which plays them on most phones). A video is opened from the feed (the
+// thumbnail grows into the player), then the player is swiped down into the miniplayer.
+scen("look", "force_animations", (box, v) => {
+  const anim = String(v) !== "ALWAYS_OFF";
+  box.innerHTML = device("port", pageRows(feed7(big7(2, "Night train to Bodø") + big7(4, "Building a tiny cabin")))
+    + `<div class="wt7" style="position:absolute;inset:0;z-index:3;background:#0f0f0f;opacity:0;pointer-events:none">${pageRows(player7(2) + `<b style="font-size:7px;color:#f1f1f1">Night train to Bodø</b>` + row7(4, "Building a tiny cabin") + row7(5, "Stove install, part 1"))}</div>
+    <div class="mp7" style="position:absolute;left:0;right:0;bottom:0;height:16px;z-index:4;background:#212121;display:flex;gap:4px;align-items:center;opacity:0"><i style="width:28px;height:16px;background:${ART[2]};flex:none"></i><span style="font-size:5.6px;color:#f1f1f1;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night train to Bodø</span>${ico7("pause", 7)}${ico7("close", 7)}</div>`);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), W = dev.clientWidth, H = dev.clientHeight;
+  const th = dev.querySelector(".th7"), wt = dev.querySelector(".wt7"), mp = dev.querySelector(".mp7"), [tx, ty] = midOf(dev, th);
+  const T = ms => ({ duration: ms * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+  at(150, () => fingerTo(f, tx, ty));
+  at(450, () => tapF(f));
+  at(600, () => {
+    f.classList.remove("show");
+    if (!anim) { wt.style.opacity = "1"; return; } // the player is just there
+    const r = th.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = d.width / dev.offsetWidth;
+    const top = (r.top - d.top) / k - dev.clientTop, bottom = H - ((r.bottom - d.top) / k - dev.clientTop);
+    wt.animate([{ opacity: 1, clipPath: `inset(${top}px 6px ${bottom}px 6px round 3px)` }, { opacity: 1, clipPath: "inset(0 0 0 0 round 0)" }], T(380));
+  });
+  at(1250, () => fingerTo(f, W * .5, 18));
+  at(1450, () => fingerTo(f, W * .5, H * .8, 320 * scStretch));
+  at(1500, () => {
+    if (!anim) { wt.style.opacity = "0"; mp.style.opacity = "1"; return; } // and jumps to the miniplayer
+    wt.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateY(${H * .6}px) scale(.4)` }], T(360));
+    mp.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { ...T(260), delay: 180 * scStretch });
+  });
+  at(1850, () => f.classList.remove("show"));
+  return "";
+});
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOOP, SNACK_N: () => SNACK_N,
@@ -892,8 +1058,12 @@ expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOO
   carOpen: () => carOpen, carAutoHide: () => carAutoHide, serCard: () => serCard, seriesRows7: () => seriesRows7,
   serMove: () => serMove, navL7: () => navL7, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
   AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
-  ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
+  ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH, MORPHE_PLAY: () => MORPHE_PLAY,
+  MORPHE_ICON_BG: () => MORPHE_ICON_BG, morpheIconArt: () => morpheIconArt, YT_PLAY: () => YT_PLAY,
+  YT_ICON_ART: () => YT_ICON_ART, appIconTile: () => appIconTile, appIconStory: () => appIconStory,
+  NOTIF_GLYPH: () => NOTIF_GLYPH, notifGlyphOf: () => notifGlyphOf, notifGlyph: () => notifGlyph },
   { spoofStory: v => (spoofStory = v), homeScreen7: v => (homeScreen7 = v), markN: v => (markN = v),
   morpheMark: v => (morpheMark = v), playMorpheMark: v => (playMorpheMark = v), splashStory: v => (splashStory = v),
   carOpen: v => (carOpen = v), carAutoHide: v => (carAutoHide = v), serMove: v => (serMove = v),
-  ambFilm: v => (ambFilm = v) });
+  ambFilm: v => (ambFilm = v), morpheIconArt: v => (morpheIconArt = v), appIconTile: v => (appIconTile = v),
+  appIconStory: v => (appIconStory = v), notifGlyphOf: v => (notifGlyphOf = v), notifGlyph: v => (notifGlyph = v) });

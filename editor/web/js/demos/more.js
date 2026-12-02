@@ -187,6 +187,52 @@ scen("channel", "channel_search", (box, on) => {
   return "";
 });
 SCN_HOLD.morphe_channel_search = 3200;
+// Morphe (PlaylistSearchPatch): on a playlist page a second button, Morphe's playlist search icon (a magnifier with
+// three lines of a list in it, tinted like the toolbar), sits just left of YouTube's search. It opens Morphe's search
+// dialog (SearchDialog: title and hint "Search playlist", Cancel / Search), and the search opens the same results
+// sheet as the channel search: the query in bold, "Playlist search results • <playlist>", then the playlist's
+// matching videos. Off: YouTube's only search button searches all of YouTube.
+const PL_SEARCH_ICO = sz => `<svg viewBox="0 0 24 24" style="width:${sz}px;height:${sz}px;flex:none;display:block"><path d="M3,11a8,8 0,1 0,16 0a8,8 0,1 0,-16 0M16.66,16.66L21,21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7.5,8.2L14.5,8.2M7.5,11L14.5,11M7.5,13.8L12,13.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+scen("look", "playlist_search", (box, on) => {
+  const btn = (inner, cls) => `<span class="${cls}" style="display:grid;place-items:center;width:14px;height:14px;border-radius:50%;color:#f1f1f1;transition:background .18s">${inner}</span>`;
+  const vids = [[4, "Cabin build, day 1"], [5, "Stove install, part 1"], [6, "Roof in the rain"], [3, "Stove vs rain"], [2, "Night train to Bodø"]];
+  const vrow = (a, n, i) => `<div style="display:flex;gap:4px;align-items:center"><span style="font-size:5px;color:#aaa;width:5px;flex:none">${i + 1}</span><div style="width:26px;height:15px;border-radius:2px;background:${ART[a]};flex:none"></div><span style="display:grid;gap:1px;min-width:0"><span style="font-size:6.2px;color:#f1f1f1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}</span><span style="font-size:5px;color:#aaa">Fjord &amp; Timber</span></span></div>`;
+  box.innerHTML = device("port", pageRows(`<div class="top7" style="height:14px;display:flex;align-items:center;gap:2px;white-space:nowrap;overflow:hidden">${I("back", "ico", 'style="width:9px;height:9px;flex:none"')}<i style="flex:1"></i>${on ? btn(PL_SEARCH_ICO(10), "plb7") : ""}${btn(I("search", "ico", 'style="width:10px;height:10px;display:block"'), "ysb7")}${btn(I("more", "ico", 'style="width:9px;height:9px;display:block"'), "mor7")}</div><div style="height:30px;border-radius:4px;background:${ART[4]}"></div><b style="font-size:8px;color:#f1f1f1">Cabin build</b><span style="font-size:5.5px;color:#aaa;margin-top:-3px">Fjord &amp; Timber · 24 videos</span><div style="display:flex;gap:3px"><span style="flex:1;text-align:center;padding:2px 0;border-radius:6px;background:#f1f1f1;color:#0f0f0f;font-size:5.5px;font-weight:600">Play all</span><span style="flex:1;text-align:center;padding:2px 0;border-radius:6px;background:rgba(255,255,255,.1);font-size:5.5px;font-weight:600">Shuffle</span></div>${vids.map(([a, n], i) => vrow(a, n, i)).join("")}`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), hit = dev.querySelector(on ? ".plb7" : ".ysb7"), [tx, ty] = midOf(dev, hit, .5, .9);
+  at(150, () => fingerTo(f, tx, ty));
+  at(480, () => { tapF(f); hit.style.background = "rgba(255,255,255,.2)"; });
+  "stove".split("").forEach((ch, i) => at(1000 + i * 90, () => { dev.querySelector(".ph7")?.remove(); const q = dev.querySelector(".q7"); if (q) q.textContent += ch; }));
+  if (!on) {
+    // YouTube's own search: its field opens in the top bar and the results are from all of YouTube
+    at(700, () => {
+      f.classList.remove("show"); const top = dev.querySelector(".top7");
+      top.innerHTML = `${I("back", "ico", 'style="width:9px;height:9px;flex:none"')}<div style="flex:1;min-width:0;height:13px;border-radius:7px;background:#2c2c2c;font-size:7px;line-height:13px;padding:0 6px;color:#ddd;overflow:hidden;white-space:nowrap;animation:ghostin .2s var(--ease)"><span class="q7" style="color:#fff"></span><span class="ph7" style="color:#888">Search YouTube</span></div>`;
+    });
+    at(1650, () => {
+      const pg = dev.querySelector(".pg7"), top = dev.querySelector(".top7");
+      [...pg.children].filter(c => c !== top).forEach(c => c.remove());
+      pg.insertAdjacentHTML("beforeend", [[3, "Stove review 2026", 1], [5, "Camping stoves ranked", 2], [6, "Wood stove in a van", 3]].map(([a, n, c], i) => `<div style="display:grid;gap:2px;animation:ghostin .25s var(--ease) ${i * 70}ms both"><div style="height:30px;border-radius:3px;background:${ART[a]}"></div><div style="display:flex;gap:3px;align-items:center"><i style="width:7px;height:7px;border-radius:50%;background:${AV[c]};flex:none"></i><span style="font-size:6.5px;color:#f1f1f1">${n}</span></div></div>`).join(""));
+    });
+    return "";
+  }
+  // Morphe's search dialog
+  at(700, () => {
+    f.classList.remove("show"); hit.style.background = "";
+    dev.insertAdjacentHTML("beforeend", `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div><div class="dlg7" style="${DLG7_BOX};top:24%"><b style="font-size:7.5px;color:#fff">Search playlist</b><div style="border-bottom:1px solid #3ea6ff;padding:2px 1px;font-size:6.5px;white-space:nowrap;overflow:hidden"><span class="q7" style="color:#fff"></span><span class="ph7" style="color:#888">Search playlist</span></div><div style="display:flex;gap:5px;font-weight:600;color:#3ea6ff;justify-content:flex-end"><span>Cancel</span><span class="go7">Search</span></div></div>`);
+  });
+  at(1550, () => fingerTo(f, ...midOf(dev, dev.querySelector(".go7"), .5, .8)));
+  at(1800, () => tapF(f));
+  // the results sheet slides up with the playlist's matching videos
+  at(1950, () => {
+    f.classList.remove("show"); dev.querySelectorAll(".dlg7").forEach(n => n.remove());
+    const row = (a, n, d) => `<div class="rw7" style="display:flex;gap:4px;align-items:center;opacity:0;transform:translateY(5px);transition:opacity .22s ${d}ms,transform .3s var(--ease) ${d}ms"><div style="width:26px;height:15px;border-radius:2px;background:${ART[a]};flex:none"></div><span style="display:grid;gap:1px;min-width:0"><span style="font-size:6.5px;color:#f1f1f1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n.replace(/stove/i, m => `<b>${m}</b>`)}</span><span style="font-size:5.5px;color:#aaa">Fjord &amp; Timber</span></span></div>`;
+    dev.insertAdjacentHTML("beforeend", `<div class="sht7" style="position:absolute;left:2px;right:2px;bottom:2px;height:55%;border-radius:4px;background:#212121;z-index:6;padding:3px 4px 0;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:3px;overflow:hidden;font-size:7px;color:#f1f1f1;transform:translateY(105%);transition:transform .3s cubic-bezier(.2,0,0,1)"><i style="justify-self:center;width:12px;height:1.5px;border-radius:1px;background:#4a4a4a"></i><div style="display:flex;gap:4px;align-items:center">${I("search", "ico", 'style="width:7px;height:7px;flex:none"')}<span style="display:grid;min-width:0;flex:1"><b style="font-size:8px">stove</b><span style="font-size:5.5px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Playlist search results  •  Cabin build</span></span></div><i style="height:.5px;margin:0 -5px;background:#3a3a3a"></i><div style="display:grid;gap:4px">${[[5, "Stove install, part 1"], [3, "Stove vs rain"]].map(([a, n], i) => row(a, n, 160 + i * 60)).join("")}</div></div>`);
+    const sh = dev.querySelector(".sht7"); void sh.offsetWidth; sh.style.transform = "none";
+    requestAnimationFrame(() => requestAnimationFrame(() => sh.querySelectorAll(".rw7").forEach(r => { r.style.opacity = "1"; r.style.transform = "none"; })));
+  });
+  return "";
+});
+SCN_HOLD.morphe_playlist_search = 3300;
 // Morphe (CopyTextPatch.showSelectTextDialog): holding a description or a post opens a "Select text" dialog
 // with the whole text, selectable (setTextIsSelectable), and Cancel / "Copy all"; Copy all puts it all on the
 // clipboard with "Text copied to clipboard". So On: hold, the dialog opens, a word is held and the selection
@@ -516,14 +562,14 @@ DEMOS.morphe_video_action_bar_layout = v => {
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { MEMBERS, setMEMBERS, pageRows, bar7, cmt7, toast7, sheet7, DLG7_BOX, holdAt, covers };
+export { MEMBERS, setMEMBERS, pageRows, bar7, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf, covers };
 expose({ MEMBERS: () => MEMBERS, setMEMBERS: () => setMEMBERS, sbPanel: () => sbPanel, pageRows: () => pageRows,
   bar7: () => bar7, cmt7: () => cmt7, UNDER_MIN: () => UNDER_MIN, underSide: () => underSide, toast7: () => toast7,
   sheet7: () => sheet7, DLG7_BOX: () => DLG7_BOX, holdAt: () => holdAt, midOf: () => midOf,
-  CH_SEARCH_ICO: () => CH_SEARCH_ICO, dlgPill: () => dlgPill, pickDemo: () => pickDemo, COVER_EASE: () => COVER_EASE,
-  cover7: () => cover7, coverOf: () => coverOf, coverNow: () => coverNow, covers: () => covers,
-  clearCovers: () => clearCovers, fsVideo: () => fsVideo, fullscreenMove: () => fullscreenMove,
-  styledIcons: () => styledIcons, scrollTween: () => scrollTween },
+  CH_SEARCH_ICO: () => CH_SEARCH_ICO, PL_SEARCH_ICO: () => PL_SEARCH_ICO, dlgPill: () => dlgPill,
+  pickDemo: () => pickDemo, COVER_EASE: () => COVER_EASE, cover7: () => cover7, coverOf: () => coverOf,
+  coverNow: () => coverNow, covers: () => covers, clearCovers: () => clearCovers, fsVideo: () => fsVideo,
+  fullscreenMove: () => fullscreenMove, styledIcons: () => styledIcons, scrollTween: () => scrollTween },
   { MEMBERS: v => (MEMBERS = v), setMEMBERS: v => (setMEMBERS = v), sbPanel: v => (sbPanel = v),
   underSide: v => (underSide = v), toast7: v => (toast7 = v), sheet7: v => (sheet7 = v), holdAt: v => (holdAt = v),
   midOf: v => (midOf = v), dlgPill: v => (dlgPill = v), pickDemo: v => (pickDemo = v), cover7: v => (cover7 = v),

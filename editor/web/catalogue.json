@@ -5335,7 +5335,149 @@
      "label": "Custom",
      "value": "CUSTOM"
     }
-   ]
+   ],
+   "entryVariants": [
+    {
+     "when": "V(21,47)",
+     "entries": [
+      {
+       "label": "Original",
+       "value": "ORIGINAL"
+      },
+      {
+       "label": "Original analog",
+       "value": "YOUTUBE_ICON1"
+      },
+      {
+       "label": "Original cake",
+       "value": "YOUTUBE_ICON2"
+      },
+      {
+       "label": "Original metal",
+       "value": "YOUTUBE_ICON3"
+      },
+      {
+       "label": "Original fur",
+       "value": "YOUTUBE_ICON4"
+      },
+      {
+       "label": "Original watercolor",
+       "value": "YOUTUBE_ICON5"
+      },
+      {
+       "label": "Original classic",
+       "value": "YOUTUBE_ICON6"
+      },
+      {
+       "label": "Original retro TV",
+       "value": "YOUTUBE_ICON7"
+      },
+      {
+       "label": "Morphe black",
+       "value": "BLACK"
+      },
+      {
+       "label": "Morphe dark",
+       "value": "DARK"
+      },
+      {
+       "label": "Morphe light",
+       "value": "LIGHT"
+      },
+      {
+       "label": "Morphe play light",
+       "value": "PLAY"
+      },
+      {
+       "label": "Morphe play black",
+       "value": "PLAY_BLACK"
+      },
+      {
+       "label": "Custom",
+       "value": "CUSTOM"
+      }
+     ]
+    },
+    {
+     "when": "V(21,41) && !(V(21,47))",
+     "entries": [
+      {
+       "label": "Original",
+       "value": "ORIGINAL"
+      },
+      {
+       "label": "Original analog",
+       "value": "YOUTUBE_ICON1"
+      },
+      {
+       "label": "Original cake",
+       "value": "YOUTUBE_ICON2"
+      },
+      {
+       "label": "Original metal",
+       "value": "YOUTUBE_ICON3"
+      },
+      {
+       "label": "Morphe black",
+       "value": "BLACK"
+      },
+      {
+       "label": "Morphe dark",
+       "value": "DARK"
+      },
+      {
+       "label": "Morphe light",
+       "value": "LIGHT"
+      },
+      {
+       "label": "Morphe play light",
+       "value": "PLAY"
+      },
+      {
+       "label": "Morphe play black",
+       "value": "PLAY_BLACK"
+      },
+      {
+       "label": "Custom",
+       "value": "CUSTOM"
+      }
+     ]
+    },
+    {
+     "when": "!(V(21,47)) && !(V(21,41))",
+     "entries": [
+      {
+       "label": "Original",
+       "value": "ORIGINAL"
+      },
+      {
+       "label": "Morphe black",
+       "value": "BLACK"
+      },
+      {
+       "label": "Morphe dark",
+       "value": "DARK"
+      },
+      {
+       "label": "Morphe light",
+       "value": "LIGHT"
+      },
+      {
+       "label": "Morphe play light",
+       "value": "PLAY"
+      },
+      {
+       "label": "Morphe play black",
+       "value": "PLAY_BLACK"
+      },
+      {
+       "label": "Custom",
+       "value": "CUSTOM"
+      }
+     ]
+    }
+   ],
+   "when": "(V(21,47)) || (V(21,41) && !(V(21,47))) || (!(V(21,47)) && !(V(21,41)))"
   },
   {
    "key": "morphe_custom_branding_name",
@@ -5362,7 +5504,7 @@
    "locationConfidence": "factory",
    "entries": [
     {
-     "label": "@string/application_name",
+     "label": "YouTube",
      "value": "1"
     },
     {

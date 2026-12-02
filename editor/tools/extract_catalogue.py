@@ -50,9 +50,12 @@ def load_strings():
 
 STRINGS, ARRAYS = load_strings()
 
+# strings of YouTube's own app that Morphe's resources point at (they are not in Morphe's strings): App name's first
+# choice is "@string/application_name", the app's own name (Max, Dec 2: the preview showed that reference as text)
+YOUTUBE_OWN = {"application_name": "YouTube"}
 def res(s):
     if s and s.startswith("@string/"):
-        return STRINGS.get(s[8:], s)
+        return STRINGS.get(s[8:]) or YOUTUBE_OWN.get(s[8:], s)
     return s
 
 # --------------------------------------------------------------- java settings
@@ -600,6 +603,31 @@ for _k, _s in SETTINGS.items():
         _d = patched_default(_k)
         if _d is not None: _s["default"], _s["computedDefault"] = _d, None
 
+def suffix_variants(ek, evk, rel):
+    """[{when, entries}] for an array key with a ${name} suffix template, read from the lambda that gives the suffix."""
+    m = re.search(r'\$\{(\w+)\}', ek)
+    if not m: return None
+    var = m.group(1)
+    src = (ROOT / rel).read_text(errors="ignore") if (ROOT / rel).exists() else ""
+    fn = re.search(r'val\s+%s\s*=\s*(\w+)\(\)' % var, src)
+    lam = fn.group(1) if fn else var
+    for f in YT_KT:
+        t = f.read_text(errors="ignore")
+        b = re.search(r'\b%s\s*=\s*\{\s*when\s*\{(.*?)\}\s*\}' % lam, t, re.S)
+        if not b: continue
+        arms = re.findall(r'is_(\d+)_(\d+)_or_greater\s*->\s*"([^"]*)"', b.group(1))
+        other = re.search(r'else\s*->\s*"([^"]*)"', b.group(1))
+        out, newer = [], []
+        for a, c, suf in arms + ([(None, None, other.group(1))] if other else []):
+            cond = ("V(%s,%s)" % (a, c)) if a else None
+            when = " && ".join(([cond] if cond else []) + ["!(%s)" % n for n in newer]) or "true"
+            el = [res(e) for e in ARRAYS.get(ek.replace("${%s}" % var, suf), [])]
+            vl = ARRAYS.get((evk or "").replace("${%s}" % var, suf), [])
+            if el: out.append({"when": when, "entries": [{"label": l, "value": v} for l, v in zip(el, vl or el)]})
+            if cond: newer.append(cond)
+        return out or None
+    return None
+
 catalogue = []
 for key, p in PREFS.items():
     if p["widget"] in ("PreferenceCategory",):
@@ -656,6 +684,14 @@ for key, p in PREFS.items():
             el = [res(e) for e in ARRAYS.get(x["entriesKey"] or (key + "_entries"), [])]
             if el: variants.append({"when": x["when"], "entries": [{"label": l, "value": v} for l, v in zip(el, vl or el)]})
         if variants: item["entryVariants"] = variants
+    # a list whose arrays are picked by a version suffix template ("morphe_custom_branding_icon${arrayKeySuffix}_entries",
+    # the suffix from CustomBrandingPatch's iconArrayKeySuffix: "_21_47" on 21.47+, "_21_41" on 21.41+, else none):
+    # one variant per suffix (Max, Dec 2: App icon showed 7 icons, his phone many more)
+    if not item.get("entryVariants") and o["entriesKey"] and "${" in o["entriesKey"]:
+        sv = suffix_variants(o["entriesKey"], o.get("entryValuesKey"), o["file"])
+        if sv:
+            item["entryVariants"] = sv
+            item["when"] = item.get("when") or " || ".join("(" + v["when"] + ")" for v in sv)
     rules = [(a, AVAILABILITY[a]) for a in s.get("customAvailability", []) if a in AVAILABILITY]
     for vr in s.get("valueRules", []):
         rules.append((None, {"js": " || ".join('S("%s") === "%s"' % (vr["key"], v) for v in vr["values"]), "parents": [vr["key"]], "unknown": [], "param": None}))

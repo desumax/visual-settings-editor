@@ -2915,7 +2915,7 @@ const CHECKS = [
   },
   {
     name: "morphe-questions-and-dialogs-in-the-editors-design",
-    report: "Nov 28: \"Videos hidden, all time\" opened a plain white box that doesn't follow the redesign; do a pass for similar boxes (Morphe's confirmations before a change, its rows' own simple dialogs)",
+    report: "Nov 28: \"Videos hidden, all time\" opened a plain white box that doesn't follow the redesign; do a pass for similar boxes (Morphe's confirmations before a change, its rows' own simple dialogs). Dec 2 (Max, round 13): settings like \"App icon\" which bring a warning on any toggles choice ... only trigger the warning window if the user a) leaves the card/changes tab or b) taps on another setting card. This avoids the spam while the user is deciding on the toggle.",
     async run() {
       // 1. a setting Morphe asks about before it leaves its default: asked in the editor's dialog, web and App view
       for (const page of ["index.html", "app/index.html"]) {
@@ -2928,31 +2928,40 @@ const CHECKS = [
           goToSetting(K); await wait(1200);
           const sw = () => document.querySelector(`#list [data-row="${K}"] [data-sw], #list [data-row="${K}"] .lt7`), on = () => sw()?.getAttribute("aria-checked");
           const open = () => $("dlg").classList.contains("open") && $("dlgBox").dataset.confirm === K, out = { was: on() };
+          // the question waits until the card is left (Max, Dec 2, App icon): a tap draws the choice at once, sends nothing
+          const leaveCard = async () => { select("morphe_change_form_factor", "list"); await wait(500); };
           toggle(K); await wait(500);
-          out.asked = open(); out.text = $("dlgBox").textContent; out.design = $("dlgBox").querySelectorAll(".dbtn.primary[data-dlg-ok], .dbtn.tonal[data-dlg-cancel]").length; out.drawnWhileAsking = on(); out.sentWhileAsking = calls.length;
+          out.askedAtTap = open(); out.drawnBeforeLeaving = on(); out.sentBeforeLeaving = calls.length;
+          await leaveCard();
+          out.asked = open(); out.text = $("dlgBox").textContent; out.design = $("dlgBox").querySelectorAll(".dbtn.primary[data-dlg-ok], .dbtn.tonal[data-dlg-cancel]").length; out.sentWhileAsking = calls.length;
           $("dlgBox").querySelector("[data-dlg-cancel]").click(); await wait(500);
           out.afterCancel = [state[K], on(), $("dlg").classList.contains("open"), calls.length];
-          toggle(K); await wait(400); $("dlg").click(); await wait(500); // left by a tap beside it
+          toggle(K); await wait(300); await leaveCard(); $("dlg").click(); await wait(500); // left by a tap beside it
           out.afterLeave = [state[K], on(), $("dlg").classList.contains("open")];
-          toggle(K); await wait(400); $("dlgBox").querySelector("[data-dlg-ok]").click(); await wait(700);
+          toggle(K); await wait(300); toggle(K); await wait(300); await leaveCard(); // decided back on the default: nothing to ask
+          out.backAndForth = [state[K], $("dlg").classList.contains("open")];
+          toggle(K); await wait(300); await leaveCard(); $("dlgBox").querySelector("[data-dlg-ok]").click(); await wait(700);
           out.afterOk = [state[K], on(), $("dlg").classList.contains("open")]; out.calls = calls.slice();
-          toggle(K); await wait(500); out.backToDefault = [state[K], $("dlg").classList.contains("open")]; // to its default: Morphe does not ask
-          // a list setting: its option pills ask too
+          toggle(K); await wait(300); await leaveCard(); out.backToDefault = [state[K], $("dlg").classList.contains("open")]; // to its default: Morphe does not ask
+          // a list setting: its option pills ask too, once, about the choice the card is left on
           goToSetting(F); await wait(1200);
-          const pill = [...document.querySelectorAll(`#list [data-row="${F}"] button.opt[data-set]`)].find(b => b.getAttribute("aria-pressed") !== "true");
-          if (pill) { pill.click(); await wait(500); out.pillAsked = $("dlg").classList.contains("open") && $("dlgBox").dataset.confirm === F; out.list = $("dlgBox").querySelectorAll(".dbody li").length; $("dlgBox").querySelector("[data-dlg-cancel]").click(); await wait(400); out.pillBack = sameVal(state[F], defaults[F]); }
+          const pills = [...document.querySelectorAll(`#list [data-row="${F}"] button.opt[data-set]`)].filter(b => b.getAttribute("aria-pressed") !== "true");
+          if (pills.length > 1) { pills[0].click(); await wait(400); out.pillAskedAtTap = $("dlg").classList.contains("open"); document.querySelectorAll(`#list [data-row="${F}"] button.opt[data-set]`)[[...document.querySelectorAll(`#list [data-row="${F}"] button.opt[data-set]`)].indexOf(document.querySelector(`#list [data-row="${F}"] button.opt[data-val="${pills[1].dataset.val}"]`))].click(); await wait(400);
+            select(K, "list"); await wait(500); out.pillAsked = $("dlg").classList.contains("open") && $("dlgBox").dataset.confirm === F; out.list = $("dlgBox").querySelectorAll(".dbody li").length; $("dlgBox").querySelector("[data-dlg-cancel]").click(); await wait(400); out.pillBack = sameVal(state[F], defaults[F]); }
           out.native = native; return out;
         });
         ok(!r.err, r.err); const at = page === "index.html" ? "web" : "App view";
-        ok(r.asked && r.design === 2, `${at}: turning Spoof video streams off did not ask in the editor's dialog (OK and Cancel in its buttons)`);
+        ok(!r.askedAtTap && r.drawnBeforeLeaving !== r.was && r.sentBeforeLeaving === 0, `${at}: the question came at the tap, or the choice was not drawn or was sent before the card was left (${r.askedAtTap}, ${r.drawnBeforeLeaving}, ${r.sentBeforeLeaving})`);
+        ok(r.asked && r.design === 2, `${at}: leaving the card after turning Spoof video streams off did not ask in the editor's dialog (OK and Cancel in its buttons)`);
         ok(/may cause playback issues/.test(r.text) && /proceed/i.test(r.text), `${at}: the dialog does not carry Morphe's question and text: "${r.text.slice(0, 80)}"`);
-        ok(r.drawnWhileAsking === r.was && r.sentWhileAsking === 0, `${at}: the change was drawn or sent before it was confirmed`);
+        ok(r.sentWhileAsking === 0, `${at}: the change was sent before it was confirmed`);
         ok(r.afterCancel[0] === true && r.afterCancel[1] === r.was && !r.afterCancel[2] && r.afterCancel[3] === 0, `${at}: Cancel did not put the setting back (${JSON.stringify(r.afterCancel)})`);
         ok(r.afterLeave[0] === true && !r.afterLeave[2], `${at}: leaving the dialog did not put the setting back (${JSON.stringify(r.afterLeave)})`);
+        ok(r.backAndForth[0] === true && !r.backAndForth[1], `${at}: a card left on its default still asked (${JSON.stringify(r.backAndForth)})`);
         ok(r.afterOk[0] === false && r.afterOk[1] !== r.was && !r.afterOk[2], `${at}: OK did not make the change (${JSON.stringify(r.afterOk)})`);
         if (page !== "index.html") ok(r.calls.length === 1 && r.calls[0][0] === "setConfirmed", `App view: the confirmed change should be saved once, without the app asking again: ${JSON.stringify(r.calls)}`);
         ok(r.backToDefault[0] === true && !r.backToDefault[1], `${at}: going back to the default asked, Morphe does not`);
-        ok(r.pillAsked && r.list >= 3 && r.pillBack, `${at}: Change form factor's options did not ask with Morphe's list of changes, or Cancel kept the choice (${r.pillAsked}, ${r.list}, ${r.pillBack})`);
+        ok(!r.pillAskedAtTap && r.pillAsked && r.list >= 3 && r.pillBack, `${at}: Change form factor's options asked at the tap, did not ask with Morphe's list of changes on leaving, or Cancel kept the choice (${r.pillAskedAtTap}, ${r.pillAsked}, ${r.list}, ${r.pillBack})`);
         ok(!r.native, `${at}: a browser dialog was used`);
         ok(!errors.length, `${at}: page errors: ${errors.join("; ")}`);
         await ctx.close();
@@ -6136,6 +6145,43 @@ const CHECKS = [
       ok(r.order[0] >= 0 && r.order[1] > r.order[0], `Use on any external display is not below Auto-hide navigation bar on car displays: ${JSON.stringify(r.order)}`);
       for (const [k, v] of Object.entries(r)) if (/^morphe_/.test(k)) ok(v === "moves", `${k}: ${v}`);
       ok(r.delayPair.every(Number.isInteger), `Auto-hide delay is compared with a value it cannot take: ${JSON.stringify(r.delayPair)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "app-icon-notification-and-general-settings-are-animated-with-morphes-icons",
+    report: "Dec 2 (Max, round 13): \"App name\" on the preview shows a garbled first toggle. For \"App icon\" the live preview doesn't show how any of the icons look like... inspect morphe code to get the correct icons. my phone shows many more options than in the preview. \"Search within playlist\", \"Force animations\", \"Notification icon\" and \"Ungroup notifications\" needs new animation.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const out = {}, moves = async k => {
+          setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); select(k, "list");
+          let moved = 0; const t0 = performance.now();
+          while (performance.now() - t0 < 2600) { document.querySelectorAll("#canvas .dev").forEach(d => { if ([...d.querySelectorAll("*")].some(e => !e.closest(".finger") && e.getAnimations().length)) moved++; }); await new Promise(r => requestAnimationFrame(r)); }
+          return moved ? "moves" : "still";
+        };
+        out.names = entriesFor("morphe_custom_branding_name").map(e => e.label);
+        out.icons = entriesFor("morphe_custom_branding_icon").map(e => e.value);
+        for (const k of ["morphe_custom_branding_icon", "morphe_custom_branding_notification_icon", "morphe_ungroup_notifications", "morphe_force_animations", "morphe_playlist_search"]) out[k] = SCN[k] ? await moves(k) : "no story";
+        // the App icon story ends on the chosen icon, drawn as that icon
+        setPref("morphe_custom_branding_icon", "PLAY_BLACK"); await moves("morphe_custom_branding_icon");
+        out.shown = [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".new7, .old7")].filter(e => +getComputedStyle(e).opacity > .5).map(e => e.dataset.icon).join(","));
+        out.playBg = (document.querySelector('#canvas [data-icon="PLAY_BLACK"] rect') || {}).getAttribute?.("fill");
+        // Match app icon takes the App icon's glyph; YouTube's own icons keep YouTube's
+        out.follow = ["BLACK", "PLAY", "YOUTUBE_ICON3"].map(a => { setPref("morphe_custom_branding_icon", a); return notifGlyphOf("FOLLOW"); });
+        // Ungroup notifications: one row a video, On
+        for (const on of [false, true]) { setPref("morphe_ungroup_notifications", on); await moves("morphe_ungroup_notifications"); out["rows" + on] = [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".nr7")].filter(e => /Fjord/.test(e.textContent)).length); }
+        stopScenario();
+        return out;
+      });
+      ok(!r.names.some(n => /@string|^morphe_/.test(n)) && r.names[0] === "YouTube", `App name's options are not Morphe's names: ${JSON.stringify(r.names)}`);
+      ok(r.icons.length === 14 && r.icons.includes("YOUTUBE_ICON7") && r.icons.includes("PLAY_BLACK"), `App icon does not list Morphe's 14 icons for YouTube 21.47: ${JSON.stringify(r.icons)}`);
+      for (const [k, v] of Object.entries(r)) if (/^morphe_/.test(k)) ok(v === "moves", `${k}: ${v}`);
+      ok(r.shown.some(s => s === "PLAY_BLACK,PLAY_BLACK"), `the App icon story does not end on the chosen icon: ${JSON.stringify(r.shown)}`);
+      ok(/^#000000$/i.test(r.playBg || ""), `Morphe play black is not drawn on its black background: ${r.playBg}`);
+      ok(JSON.stringify(r.follow) === JSON.stringify(["BLACK", "PLAY", "ORIGINAL"]), `Match app icon does not follow the App icon as Morphe resolves it: ${JSON.stringify(r.follow)}`);
+      ok(r.rowsfalse.includes(1) && r.rowstrue.includes(3), `Ungroup notifications does not split the channel's row into one a video: ${JSON.stringify([r.rowsfalse, r.rowstrue])}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

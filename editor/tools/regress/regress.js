@@ -151,7 +151,7 @@ const CHECKS = [
   },
   {
     name: "glide-end-no-pop",
-    report: "Nov 24: at the end of a tab glide the tab's own fill popped in (grey, then white) and labels flashed",
+    report: "Nov 24: at the end of a tab glide the tab's own fill popped in (grey, then white) and labels flashed (Dec 2: the glide in Glass is the liquid glass, .lqhold)",
     async run() {
       const { p, ctx } = await open();
       await p.evaluate(() => { theme = "glass"; applyTheme(); setPicker(false); renderAll(); }); await sleep(800);
@@ -162,7 +162,7 @@ const CHECKS = [
       const r = await p.evaluate(async () => {
         const tabs = document.querySelectorAll("#tabs .tab7"); tabs[1].click();
         const box = $("tabs"), out = [];
-        await new Promise(res => { const t0 = performance.now(); const step = () => { const s = box.querySelector('[aria-selected="true"]'); out.push([box.classList.contains("gliding"), getComputedStyle(s).backgroundColor, getComputedStyle(s.querySelector(".tx") || s).color]); if (performance.now() - t0 < 1400) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
+        await new Promise(res => { const t0 = performance.now(); const step = () => { const s = box.querySelector('[aria-selected="true"]'); out.push([box.classList.contains("gliding") || box.classList.contains("lqhold"), getComputedStyle(s).backgroundColor, getComputedStyle(s.querySelector(".tx") || s).color]); if (performance.now() - t0 < 4000) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
         return out;
       });
       const after = r.slice(r.findIndex((x, i) => i && !x[0] && r[i - 1][0]));
@@ -175,12 +175,15 @@ const CHECKS = [
   },
   {
     name: "glass-rim-travels",
-    report: "Nov 24: a glass toggle's travelling pill lost its reflective edge until the glide ended",
+    report: "Nov 24: a glass toggle's travelling pill lost its reflective edge until the glide ended (Dec 2: the travelling glass is the liquid glass, its lit rim .lqrim)",
     async run() {
       const { p, ctx } = await open();
       await p.evaluate(() => { theme = "glass"; applyTheme(); setPicker(false); renderAll(); }); await sleep(800);
-      const r = await p.evaluate(() => { document.querySelectorAll("#tabs .tab7")[1].click(); const l = document.querySelector("#tabs .glayer"); if (!l) return "no layer"; const id = (/url\("?#([^")]+)/.exec(l.style.filter) || [])[1]; if (!id) return "not goo"; const fl = document.getElementById(id); return fl && fl.querySelector("feMorphology, feOffset") ? "" : "the moving colour has no rim"; });
-      ok(r === "" || r === "not goo", r);
+      const r = await p.evaluate(async () => { document.querySelectorAll("#tabs .tab7")[1].click(); let lit = 0, seen = 0;
+        for (let i = 0; i < 10; i++) { await new Promise(res => setTimeout(res, 40)); const rim = document.querySelector("#tabs > .lqbub > .lqrim"); if (!rim) continue; seen++; if (+getComputedStyle(rim).opacity > .3) lit++; }
+        return { seen, lit }; });
+      ok(r.seen >= 5, `no travelling glass on the tabs (${r.seen} samples)`);
+      ok(r.lit >= 3, `the travelling glass had no lit rim (${r.lit} of ${r.seen} samples)`);
       await ctx.close();
     },
   },
@@ -1167,7 +1170,7 @@ const CHECKS = [
           const W = ms => new Promise(r => setTimeout(r, ms)), out = {}; setPicker(false); await W(300);
           setPref("morphe_swipe_left_zone", "VOLUME"); renderList(); goToSetting("morphe_swipe_volume_steps"); await W(1500);
           out.vol = [...document.querySelectorAll('#list [data-row="morphe_swipe_volume_steps"] .opt')].filter(e => e.offsetWidth).map(e => e.textContent.trim());
-          out.lens = [lensFor(document.querySelector("#tabs") || document.createElement("div")), !!document.getElementById("pillLens")];
+          out.lens = [!!(liquidKind(document.querySelector("#tabs")) || {}).inset, !!document.getElementById("pillLens")];
           // Comments carousel filter: Reset centred under the toggle
           setPref("morphe_hide_comments_carousel", true); renderList(); goToSetting("morphe_hide_comments_carousel"); await W(1500);
           const sr = [...document.querySelectorAll(".sreset")].find(t => t.offsetWidth);
@@ -1186,7 +1189,7 @@ const CHECKS = [
           return out;
         });
         ok(r.vol[0] === "Default (160)", `${page}: Volume steps first option reads ${JSON.stringify(r.vol[0])}, not "Default (160)"`);
-        ok(r.lens[0] && r.lens[0].band === 12 && r.lens[0].amount === 6 && !r.lens[1], `${page}: tabs don't use the Deeper lens only (${JSON.stringify(r.lens)})`);
+        ok(r.lens[0] && !r.lens[1], `${page}: tabs don't bend from their words' ends, the liquid glass only (${JSON.stringify(r.lens)})`);
         ok(r.rc !== undefined && r.rc < 1.5, `${page}: Reset is ${r.rc}px off its toggle's centre`);
         ok(Math.abs(r.field[0] - r.field[1]) < 1.5 && r.field[2], `${page}: Custom filter's add field moved sideways ${JSON.stringify(r.field)}`);
         ok(!r.over.length, `${page}: menu cards overrun: ${r.over}`);
@@ -1953,7 +1956,8 @@ const CHECKS = [
     report: "Nov 30 (Max, phone): switching tabs quickly, the tapped tab's text stayed white and popped to black at the end of the transition; the phone recording: labels white on the white fill at 60 to 350 ms between taps",
     async run() {
       const { p, ctx } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
-      for (const ui of ["glass", "m3"]) {
+      // (Glass moves its tabs by the liquid glass since Dec 2, which takes every label's colour from the tab itself each frame)
+      for (const ui of ["m3"]) {
         await p.evaluate(u => { uiPick(u); quickSection("fullscreen"); setPicker(false); }, ui); await sleep(1500);
         // every frame: each label's darkness against how much of it the moving fill covers
         await p.evaluate(() => { const box = $("tabs"), out = window.__ink = [];
@@ -2715,7 +2719,8 @@ const CHECKS = [
       // Each kind of toggle in each UI design: near its end the glide plays at a tenth of its speed (DevTools'
       // animation speed) and is filmed; from 60 ms before the end to 200 ms after it no frame may change much
       // from the one before. The old end swapped the merged, rounder colour for the resting pill in one go.
-      const CASES = [["lt7", "yt"], ["lt7", "glass"], ["sw", "m3"], ["sw", "glass"], ["opt", "m3"], ["opt", "glass"], ["seg", "yt"], ["seg", "glass"]];
+      // (Glass's toggles, pills and Original / Morphe move by the liquid glass since Dec 2: liquid-glass-lands-on-the-part)
+      const CASES = [["lt7", "yt"], ["sw", "m3"], ["sw", "glass"], ["opt", "m3"], ["seg", "yt"]];
       const LIMIT = 8, bad = [];
       for (const [k, th] of CASES) {
         const { p, ctx } = await open();
@@ -3387,45 +3392,48 @@ const CHECKS = [
   },
   {
     name: "glass-lens-bends-only-while-moving",
-    report: "Nov 29 (14:01, 15:14, 17:11), Nov 30: Glass words never warped; then jagged edges, doubled words, unchanged tabs and a wheel bent at rest; then the lens also touched tabs the glide never reached",
+    report: "Nov 29 (14:01, 15:14, 17:11), Nov 30: Glass words never warped; then jagged edges, doubled words, unchanged tabs and a wheel bent at rest; then the lens also touched tabs the glide never reached. Dec 2: the liquid glass press (HushFeed) replaces the motion lens: three passes in Full glass, one in Light, none in Flat",
     async run() {
       const { p, ctx } = await open();
-      // Light glass: the level a phone may quietly drop to still has these lenses
-      await p.evaluate(() => { theme = "glass"; applyTheme(); glassForced = 1; glassTierApply(); design = "clean"; setPicker(false); renderAll(); }); await sleep(800);
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms));
-        const scaleOf = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? +f.querySelector("feDisplacementMap").getAttribute("scale") : -1; };
-        const gx = sp => { const g = document.createRange(); g.selectNodeContents(sp); return g.getBoundingClientRect().left; };
-        const out = {};
-        // the map is drawn at the screen's own pixels (Skia samples it nearest-neighbour: a CSS-pixel map stretched to the phone showed stair steps)
-        const m = lensMap(60, 30, 15, LENS_MOTION); out.mapPx = (m.W || 0) / 60; out.dpr = LENS_DPR();
-        goToSetting("morphe_mute_video_button"); await wait(1500);
-        let t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7'); t.scrollIntoView({ block: "center" }); await wait(700);
-        t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7');
-        out.restCopy = !!document.querySelector(".lenscopy"); out.restLensing = !!document.querySelector(".lensing");
-        t.click(); let peak = 0, seen = 0, doubled = 0, drift = 0;
-        for (let i = 0; i < 16; i++) {
-          await wait(30); const c = document.querySelector(".lenscopy"); if (!c) continue; seen++;
-          peak = Math.max(peak, scaleOf(c));
-          const o = c.previousElementSibling; // the toggle itself: each word is hidden while the copy shows it, never both
-          // (since Nov 30 only the words under the moving glass go to the copy: the others stay the toggle's own)
-          const ws = [...o.children].filter(e => e.tagName !== "GLIDE-LAYER" && !e.classList.contains("glayer")), cw = [...c.children];
-          if (!o.classList.contains("lensing") || ws.some((e, k) => cw[k] && getComputedStyle(cw[k]).visibility !== "hidden" && e.textContent.trim() && getComputedStyle(e).webkitTextFillColor !== "rgba(0, 0, 0, 0)")) doubled++;
-          const a = o.querySelectorAll(":scope > span"), b = c.querySelectorAll(":scope > span");
-          a.forEach((sp, k) => { if (b[k]) drift = Math.max(drift, Math.abs(gx(sp) - gx(b[k]))); });
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const passes = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? f.querySelectorAll("feDisplacementMap").length : 0; };
+        const scaleOf = c => { const id = (getComputedStyle(c).filter.match(/#([^"')]+)/) || [])[1], f = id && document.getElementById(id); return f ? Math.max(...[...f.querySelectorAll("feDisplacementMap")].map(d => +d.getAttribute("scale"))) : -1; };
+        const gx = sp => { const g = document.createRange(); g.selectNodeContents(sp); const q = g.getBoundingClientRect(); return q.left + q.width / 2; }; // (the middle: the words under the glass grow toward it)
+        // the map is drawn at the screen's own pixels at least (Skia samples it nearest-neighbour: a CSS-pixel map stretched to the phone showed stair steps)
+        out.mapPx = lqBendMap(60, 30, 15).cv.width / 60; out.dpr = window.devicePixelRatio || 1;
+        for (const tier of [1, 2, 0]) {
+          theme = "glass"; applyTheme(); glassForced = tier; glassTierApply(); design = "clean"; setPicker(false); renderAll(); await wait(800);
+          goToSetting("morphe_mute_video_button"); await wait(1500);
+          let t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7'); t.scrollIntoView({ block: "center" }); await wait(700);
+          t = document.querySelector('[data-row="morphe_mute_video_button"] .lt7');
+          const o = out[tier] = { restCopy: !!document.querySelector(".lenscopy"), restLensing: !!document.querySelector(".lensing") };
+          t.click(); let peak = 0, seen = 0, doubled = 0, drift = 0, glass = 0, np = 0;
+          for (let i = 0; i < 16; i++) {
+            await wait(30); if (document.querySelector(".lqbub")) glass++;
+            const c = document.querySelector(".lenscopy"); if (!c) continue; seen++;
+            peak = Math.max(peak, scaleOf(c)); np = Math.max(np, passes(c));
+            const tg = c.previousElementSibling; // the toggle itself: each word is hidden while the copy shows it, never both
+            const ws = [...tg.children].filter(e => e.tagName === "SPAN"), cw = [...c.children].filter(e => e.tagName === "SPAN");
+            if (!tg.classList.contains("lensing") || ws.some((e, k) => cw[k] && getComputedStyle(cw[k]).visibility !== "hidden" && e.textContent.trim() && getComputedStyle(e).webkitTextFillColor !== "rgba(0, 0, 0, 0)")) doubled++;
+            ws.forEach((sp, k) => { if (cw[k]) drift = Math.max(drift, Math.abs(gx(sp) - gx(cw[k]))); });
+          }
+          Object.assign(o, { seen, peak, doubled, drift, glass, np });
+          await wait(1500); o.afterCopy = !!document.querySelector(".lenscopy"); o.afterLensing = !!document.querySelector(".lensing"); o.afterGlass = !!document.querySelector(".lqbub");
         }
-        Object.assign(out, { seen, peak, doubled, drift });
-        await wait(1200); out.afterCopy = !!document.querySelector(".lenscopy"); out.afterLensing = !!document.querySelector(".lensing");
-        // a tab row scrolled to the side: the copy shows the same tabs in the same places
+        // a tab row scrolled to the side (Full glass): the copy shows the same tabs in the same places, and the tabs the
+        // glass never reaches keep their own words
+        glassForced = 2; glassTierApply(); await wait(300);
         const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth && !e.classList.contains("lenscopy"));
         if (row) {
           row.scrollIntoView({ block: "center" }); await wait(500); const ts = [...row.querySelectorAll(".tab7")], cur = ts.findIndex(e => e.getAttribute("aria-selected") === "true");
           const nx = (cur + 1) % ts.length, far = ts.map((e, i) => i).filter(i => i !== cur && i !== nx && Math.abs(i - cur) > 1 && Math.abs(i - nx) > 1).map(i => ts[i].dataset.tab || ts[i].textContent);
           ts[nx].click(); let tabOff = 0, tabSeen = 0, tabPeak = 0, farHit = 0;
-          for (let i = 0; i < 14; i++) { await wait(35); const c = document.querySelector(".tabs7.lenscopy"); if (!c) continue; tabSeen++; tabPeak = Math.max(tabPeak, scaleOf(c)); const o = c.previousElementSibling; o.querySelectorAll(":scope > .tab7").forEach(e => { const tx = e.querySelector(".tx") || e; if (far.includes(e.dataset.tab || e.textContent) && getComputedStyle(tx).webkitTextFillColor === "rgba(0, 0, 0, 0)") farHit++; }); /* its own words hidden: drawn by the copy, through the filter */ const A = o.querySelectorAll(".tab7"), B = c.querySelectorAll(".tab7"); A.forEach((e, k) => { if (B[k]) tabOff = Math.max(tabOff, Math.abs(e.getBoundingClientRect().left - B[k].getBoundingClientRect().left)); }); }
+          for (let i = 0; i < 14; i++) { await wait(35); const c = document.querySelector(".tabs7.lenscopy"); if (!c) continue; tabSeen++; tabPeak = Math.max(tabPeak, scaleOf(c)); const o = c.previousElementSibling; o.querySelectorAll(":scope > .tab7").forEach(e => { const tx = e.querySelector(".tx") || e; if (far.includes(e.dataset.tab || e.textContent) && getComputedStyle(tx).webkitTextFillColor === "rgba(0, 0, 0, 0)") farHit++; }); const A = o.querySelectorAll(".tab7"), B = c.querySelectorAll(".tab7"); const mx = e => { const q = e.getBoundingClientRect(); return q.left + q.width / 2; }; A.forEach((e, k) => { if (B[k]) tabOff = Math.max(tabOff, Math.abs(mx(e) - mx(B[k]))); }); }
           Object.assign(out, { tabSeen, tabOff, tabPeak, farHit, farN: far.length });
         }
-        // the wheel: crisp at rest, bent only while it turns
+        // the wheel keeps the motion lens: crisp at rest, bent only while it turns
+        glassForced = 1; glassTierApply(); await wait(300);
         const w = [...document.querySelectorAll("#list .wheel")].find(e => e.offsetWidth && !e.classList.contains("off"));
         if (w) {
           w.scrollIntoView({ block: "center" }); await wait(700); out.wRest = w.classList.contains("wbend") || getComputedStyle(w.querySelector(".wmag")).display !== "none";
@@ -3435,13 +3443,19 @@ const CHECKS = [
         }
         return out;
       });
-      ok(r.mapPx >= r.dpr - .01, `the lens map is drawn at ${r.mapPx} px per CSS px on a ${r.dpr}x screen`);
-      ok(!r.restCopy && !r.restLensing, "a lens copy is on screen at rest");
-      ok(r.seen >= 4 && r.peak > 1, `the toggle did not bend while its colour moved (${r.seen} samples, peak ${r.peak})`);
-      ok(r.doubled === 0, `the toggle's own words showed under the bent copy (${r.doubled} samples)`);
-      ok(r.drift < 1, `the copy's words sat ${r.drift.toFixed(1)} px off the toggle's words`);
-      ok(!r.afterCopy && !r.afterLensing, "the lens stayed after the toggle settled");
-      if (r.tabSeen !== undefined) { ok(r.tabSeen >= 3 && r.tabPeak > 1, `the tabs did not bend while the fill moved (${r.tabSeen} samples, peak ${r.tabPeak})`); ok(r.tabOff < 1, `the tab copy sat ${r.tabOff.toFixed(1)} px off the tabs`); ok(r.farN > 0, "setup: no tab away from the glide"); ok(!r.farHit, `tabs away from the glide went through the lens (${r.farHit} samples)`); }
+      ok(r.mapPx >= r.dpr - .01, `the bend map is drawn at ${r.mapPx} px per CSS px on a ${r.dpr}x screen`);
+      for (const [tier, want] of [[2, 3], [1, 1]]) {
+        const o = r[tier];
+        ok(!o.restCopy && !o.restLensing, `level ${tier}: a lens copy is on screen at rest`);
+        ok(o.seen >= 4 && o.peak > 1, `level ${tier}: the toggle's words did not bend under the glass (${o.seen} samples, peak ${o.peak})`);
+        ok(o.np === want, `level ${tier}: the words bend in ${o.np} passes (want ${want}: Full splits red, green and blue, Light bends once)`);
+        ok(o.doubled === 0, `level ${tier}: the toggle's own words showed under the bent copy (${o.doubled} samples)`);
+        ok(o.drift < 1, `level ${tier}: the copy's words sat ${o.drift.toFixed(1)} px off the toggle's words`);
+        ok(!o.afterCopy && !o.afterLensing && !o.afterGlass, `level ${tier}: the glass stayed after the toggle settled`);
+      }
+      ok(r[0].glass > 3 && r[0].seen === 0, `Flat glass: the glass should swell with no copy of the words (${r[0].glass} glass samples, ${r[0].seen} copies)`);
+      ok(!r[0].afterGlass, "Flat glass: the glass stayed after the toggle settled");
+      if (r.tabSeen !== undefined) { ok(r.tabSeen >= 3 && r.tabPeak > 1, `the tabs did not bend under the glass (${r.tabSeen} samples, peak ${r.tabPeak})`); ok(r.tabOff < 1, `the tab copy sat ${r.tabOff.toFixed(1)} px off the tabs`); ok(r.farN > 0, "setup: no tab away from the glass"); ok(!r.farHit, `tabs the glass never reached went through the copy (${r.farHit} samples)`); }
       if (r.wRest !== undefined) { ok(!r.wRest, "the wheel is bent at rest"); ok(r.wBent >= 4, `the wheel did not bend while turning (${r.wBent} frames)`); ok(!r.wAfter, "the wheel stayed bent after it stopped"); }
       await ctx.close();
     },
@@ -4675,18 +4689,16 @@ const CHECKS = [
       const r = await p.evaluate(async k => {
         const opts = [...document.querySelectorAll(`#list [data-row="${k}"] .opt`)], h = opts.map(o => o.getBoundingClientRect().height), lines = opts.map(o => { const t = o.querySelector(".ol, span") || o; return Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight || 16)); });
         const val = opts.find(o => o.getAttribute("aria-pressed") !== "true").dataset.val;
+        // the Glass design answers with the liquid glass: its last frame must be the pill's own shape
+        const land = new Promise(res => { const orig = liquidLand; window.liquidLand = s => { const b = s.bub.getBoundingClientRect(); orig(s); window.liquidLand = orig; res({ b: [b.top, b.left, b.width, b.height], p: s.p }); }; setTimeout(() => res(null), 4000); });
         opts.find(o => o.dataset.val === val).click();
-        await new Promise(r => requestAnimationFrame(r));
-        const to = document.querySelector(`#list [data-row="${k}"] .opt[data-val="${val}"]`), box = to.closest(".ctl"), g = box._glide, t = to.getBoundingClientRect(), b = box.getBoundingClientRect();
-        const clip = g && g.anims.find(a => a.effect.getKeyframes().some(f => f.clipPath && f.clipPath !== "none"));
-        const last = clip && clip.effect.getKeyframes().slice(-1)[0].clipPath;
-        return { h, lines, settle: !!(g && g.settle), last, pill: [t.top - b.top - box.clientTop, t.left - b.left - box.clientLeft, t.width, t.height] };
+        const l = await land;
+        const t = document.querySelector(`#list [data-row="${k}"] .opt[data-val="${val}"]`).getBoundingClientRect();
+        return { h, lines, l, pill: [t.top, t.left, t.width, t.height] };
       }, k);
       ok(Math.max(...r.h) - Math.min(...r.h) < 1, `the options are not one line each: heights ${JSON.stringify(r.h)}`);
-      const m = r.last && /inset\(([-\d.]+)px ([-\d.]+)px ([-\d.]+)px ([-\d.]+)px/.exec(r.last);
-      ok(m, `the moving colour is not held inside the pill it lands in: ${JSON.stringify(r)}`);
-      ok(Math.abs(+m[1] - r.pill[0]) < 1.5 && Math.abs(+m[4] - r.pill[1]) < 1.5, `the colour's last frame is not the pill's own shape: ${r.last} vs ${JSON.stringify(r.pill)}`);
-      ok(r.settle, `the landing copy (the pill's own look coming in under the colour) is missing: ${JSON.stringify(r)}`);
+      ok(r.l, `the moving glass never landed on the pill: ${JSON.stringify(r)}`);
+      ok(r.l.b.every((v, i) => Math.abs(v - r.pill[i]) < 1.5) && r.l.p === 0, `the glass's last frame is not the pill's own shape: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -5140,7 +5152,7 @@ const CHECKS = [
         await p.evaluate(async ([d, K]) => { theme = "glass"; applyTheme(); glassForced = 1; glassTierApply(); design = d; setPicker(false); renderAll(); goToSetting(K); await new Promise(r => setTimeout(r, 1400)); }, [d, K]);
         // Morphe's availability for the setting it unlocks, as the app keeps it; its answer to a change comes a moment later
         await p.evaluate(KID => { __liveAvail[KID] = true; window.__mv = 0; const t0 = performance.now(); const f = () => { if (performance.now() - t0 > 1500) return;
-          if (document.querySelector("#list .glayer, #list glide-layer") || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")) window.__mv++; requestAnimationFrame(f); }; requestAnimationFrame(f); }, KID);
+          if (document.querySelector("#list .glayer, #list glide-layer, #list .lqhold") || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")) window.__mv++; requestAnimationFrame(f); }; requestAnimationFrame(f); }, KID);
         const t = await p.$(`#list [data-row="${K}"] .lt7, #list [data-row="${K}"] .sw`); ok(!!t, `${d}: setup: no toggle on Custom playback speed menu`);
         await t.tap(); await sleep(90);
         await p.evaluate(KID => morpheAvailability({ [KID]: false }), KID); await sleep(1600);
@@ -5213,7 +5225,7 @@ const CHECKS = [
         }
         // the picked tab's shading moves with the glide: under way while the colour travels
         const t = await p.$('.tabs7 .tab7[aria-selected="false"]'); await t.tap(); await sleep(120);
-        const sh = await p.evaluate(() => { const n = document.querySelector('.tabs7 .tab7[aria-selected="true"]'); return { moving: n.getAnimations().some(a => a.playState === "running" && (a.transitionProperty === "box-shadow" || (a.effect?.getKeyframes() || []).some(k => "boxShadow" in k))), gliding: n.parentElement.classList.contains("gliding") }; });
+        const sh = await p.evaluate(() => { const n = document.querySelector('.tabs7 .tab7[aria-selected="true"]'); const bub = n.parentElement.querySelector(":scope > .lqbub > b"); return { moving: n.getAnimations().some(a => a.playState === "running" && (a.transitionProperty === "box-shadow" || (a.effect?.getKeyframes() || []).some(k => "boxShadow" in k))) || !!(bub && n.parentElement.classList.contains("lqhold") && getComputedStyle(bub).boxShadow !== "none"), gliding: n.parentElement.classList.contains("gliding") || n.parentElement.classList.contains("lqhold") }; });
         ok(sh.moving, `${tag}: the picked tab's shading does not fade in with the glide (${JSON.stringify(sh)})`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();
@@ -5604,13 +5616,42 @@ const CHECKS = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       await p.evaluate(async () => { setTheme("glass"); applyTheme(); ensureMod(); setPicker(false); quickSection("look"); await new Promise(r => setTimeout(r, 1500)); });
-      const xy = await p.evaluate(() => { lensMapCache.clear(); const r = document.querySelector('#tabs [data-tab="misc"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      const xy = await p.evaluate(() => { liquidMaps.clear(); const r = document.querySelector('#tabs [data-tab="misc"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
       // every frame: are words under the glass handed to the copy while a lens picture is still being decoded?
-      await p.evaluate(() => { window.__lw = { frames: 0, early: 0, swapped: 0 }; const f = () => { const w = window.__lw; w.frames++; const sw = !!document.querySelector(".lensing > .lensin"); if (sw) { w.swapped++; if ([...lensMapCache.values()].some(m => m.ready === false || m.ready === undefined)) w.early++; } if (w.frames < 60) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.evaluate(() => { window.__lw = { frames: 0, early: 0, swapped: 0 }; const f = () => { const w = window.__lw; w.frames++; const sw = !!document.querySelector(".lensing > .lensin"); if (sw) { w.swapped++; const s = [...liquidSessions][0]; if (s && s.maps && !s.maps.ready) w.early++; } if (w.frames < 60) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       await p.touchscreen.tap(xy[0], xy[1]); await sleep(1300);
       const r = await p.evaluate(() => window.__lw);
       ok(r.swapped > 0, `setup: the glass lens never took over the tab words: ${JSON.stringify(r)}`);
       ok(r.early === 0, `the tab words were handed to the glass copy before its lens picture was ready (they vanish for a frame on a phone): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-lands-on-the-part",
+    report: "Dec 2 (Max, HushFeed glass demo rounds 3-5): the last frames of the glass conflicted with the static part under it (text shifts, a lighter colour, borders popping), and the glass ended a lighter shade than the part",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1500)); });
+      // the glass's last frame against the part it hands over to: same place and size, same fill, same rim, words in place
+      await p.evaluate(() => { window.__land = []; const orig = liquidLand; window.liquidLand = s => {
+        const b = s.bub.getBoundingClientRect(), f = s.kind.pseudo ? null : s.fillEl.getBoundingClientRect(), look = s.bub.firstChild.style;
+        orig(s); // the part is back now
+        const real = s.kind.pseudo ? getComputedStyle(s.box, s.kind.pseudo) : getComputedStyle(s.fillEl);
+        window.__land.push({ kind: s.kind.name, dx: f ? Math.max(Math.abs(b.left - f.left), Math.abs(b.top - f.top), Math.abs(b.width - f.width), Math.abs(b.height - f.height)) : 0, bg: [look.backgroundColor, real.backgroundColor], p: s.p });
+      }; });
+      const tap = async sel => { let xy = null; for (let i = 0; i < 4 && !xy; i++) { if (i) await sleep(400); xy = await p.evaluate(sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return e.contains(document.elementFromPoint(x, y)) ? [x, y] : null; }, sel) || await p.evaluate(async sel => { const e = document.querySelector(sel); if (!e) return null; e.scrollIntoView({ block: "end" }); $("scroller").scrollTop += 60; await new Promise(r => setTimeout(r, 500)); const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return e.contains(document.elementFromPoint(x, y)) ? [x, y] : null; }, sel); } if (!xy) return false; await p.touchscreen.tap(xy[0], xy[1]); await sleep(1600); return true; }; // (only where it is in view, not under the preview)
+      await tap('#tabs .tab7:not([aria-selected="true"])');
+      await p.evaluate(async () => { goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); const t = document.querySelector('[data-row="morphe_hide_share_button"] .lt7'); if (t) t.id = "zT"; });
+      await tap("#zT > span");
+      await p.evaluate(async () => { goToSetting("morphe_shorts_player_type"); await new Promise(r => setTimeout(r, 1500)); const g = [...document.querySelectorAll("#list .ctl.optgrid")].find(e => e.offsetWidth); const o = g && g.querySelector('.opt:not([aria-pressed="true"])'); if (o) o.id = "zP"; });
+      await tap("#zP"); await tap('.appbar .seg button[aria-pressed="false"]');
+      const r = await p.evaluate(async () => { for (let i = 0; i < 40 && liquidSessions.size; i++) await new Promise(r => setTimeout(r, 100)); return window.__land; });
+      const kinds = new Set(r.map(x => x.kind));
+      for (const k of ["tabs", "switch", "pills", "seg"]) ok(kinds.has(k), `setup: no glass landed on the ${k} (${JSON.stringify(r)})`);
+      const near = (a, b) => { const x = (a.match(/[\d.]+/g) || []).map(Number), y = (b.match(/[\d.]+/g) || []).map(Number); return x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) <= (i === 3 ? .02 : 6)); };
+      const bad = r.filter(x => x.dx > .6 || x.p !== 0 || !near(x.bg[0], x.bg[1]));
+      ok(!bad.length, `the glass did not end exactly as the part it hands over to: ${JSON.stringify(bad)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

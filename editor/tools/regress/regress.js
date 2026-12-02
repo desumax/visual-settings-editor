@@ -5427,6 +5427,31 @@ const CHECKS = [
     },
   },
   {
+    name: "new-tag-keeps-the-choice-name-centred",
+    report: "Dec 2 (Max, round 10): \"Auto captions visibility\" a) \"default\" text is not centered to the pill",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const out = [];
+        for (const k of ["morphe_auto_captions_style", "morphe_feed_card_layout"]) {
+          setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 1200));
+          for (const b of document.querySelectorAll(`#list .opt[data-set="${k}"]`)) {
+            const tag = b.querySelector(".tag.new"); if (!tag || !b.offsetWidth) continue;
+            const rg = document.createRange(); rg.selectNodeContents(b.querySelector(".ol").firstChild);
+            const t = rg.getBoundingClientRect(), br = b.getBoundingClientRect(), tr = tag.getBoundingClientRect();
+            out.push({ k, v: b.dataset.val, off: Math.round(((t.left + t.right) / 2 - (br.left + br.right) / 2) * 10) / 10, tagIn: tr.left >= br.left && tr.right <= br.right && tr.bottom <= br.bottom + .5 });
+          }
+        }
+        return out;
+      });
+      ok(r.some(x => x.v === "DEFAULT") && r.length >= 3, `no new choices found: ${JSON.stringify(r)}`);
+      const bad = r.filter(x => Math.abs(x.off) > 1.5 || !x.tagIn);
+      ok(!bad.length, `a new choice's name is not centred in its pill, or its New tag leaves the pill: ${JSON.stringify(bad)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

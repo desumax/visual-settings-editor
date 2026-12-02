@@ -499,3 +499,7 @@ body:has(#app.vediting) :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* "New": a setting or list value Morphe added since the previews were reviewed (isNewKey, core.js; Max, Dec 2),
    green in every design and theme (:not(#_) outranks the designs' own .tag colours) */
 .tag.new:not(#_) { background: color-mix(in srgb, var(--m-success) 18%, transparent); color: var(--m-success); padding: 1px 6px; }
+/* In a centred pill the value's name stays in the pill's middle and its New tag sits centred under it (Max, Dec 2:
+   Auto captions visibility, "Default" was not centred in its pill: name and tag were centred together, and a
+   pill has no room for a tag on both sides of the name) */
+.ctl.optgrid > .opt > .ol > .tag.new { display: flex; width: max-content; margin: 2px auto 0; vertical-align: 0; }

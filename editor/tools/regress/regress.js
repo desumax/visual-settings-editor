@@ -6240,13 +6240,158 @@ const CHECKS = [
     },
   },
   {
+    name: "speed-swipe-shows-the-speed-as-morphe-writes-it-and-the-pill-holds-still",
+    report: "Dec 2 (Max, round 14): \"Left/Right/Top swipe gesture\" the animation is broken for \"speed\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        setPref("morphe_swipe_left_zone", "SPEED"); renderAll(); setPicker(false); goToSetting("morphe_swipe_left_zone");
+        await new Promise(r => setTimeout(r, 900)); stopScenario && stopScenario(); select("morphe_swipe_left_zone", "list");
+        const seen = [];
+        for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 25)); const h = $("hud"), t = h && h.querySelector(".hv"); if (t && h.style.display !== "none") seen.push([t.textContent, Math.round(h.firstElementChild.getBoundingClientRect().width)]); }
+        return seen;
+      });
+      const texts = [...new Set(r.map(x => x[0]))], widths = [...new Set(r.map(x => x[1]))];
+      ok(texts.length > 3 && texts.every(t => /^\d\.\d\d$/.test(t)), `the speed is not written as Morphe writes it (two decimals, no x) or does not climb: ${texts.join(" ")}`);
+      ok(widths.length === 1, `the speed pill changes width while the number climbs: ${widths.join(", ")}`);
+      ok(texts.includes("2.00"), `a default swipe (about 205 dp, 10 dp a step) does not reach 2.00: ${texts.join(" ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "fix-status-bar-story-follows-morphes-code",
+    report: "Dec 2 (Max, round 14): \"Fix status bar covering the top bars\" verify morphe code for this one..",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_fix_status_bar_layout"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 900));
+        const sides = [...document.querySelectorAll("#canvas .dev")];
+        const covered = sides.map(d => { const sb = d.querySelector(".sb7").getBoundingClientRect(), pg = d.querySelector(".pg7").getBoundingClientRect(); return Math.round((sb.bottom - pg.top) / (sb.height / 8)); });
+        await new Promise(r => setTimeout(r, 1400));
+        const gaps = sides.map(d => { const w = d.querySelector(".wp7 > div"); return Math.round(parseFloat(w.style.top)); });
+        stopScenario(); return { covered, gaps };
+      });
+      ok(r.covered[0] >= 7 && r.covered[1] <= 0, `Off should draw the window behind the status bar (top bar under it), On right below it: ${JSON.stringify(r)}`);
+      ok(r.gaps[0] === 16 && r.gaps[1] === 8, `the Off player should open below the status bar's inset given twice (16), On right under the status bar (8): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "tabletop-story-folds-the-phone-onto-the-table",
+    report: "Dec 2 (Max, round 14): \"Status bar in tabletop mode\" animation is not very good for this one...",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_hide_status_bar_tabletop"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 3000));
+        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const up = d.querySelector(".hu7"), lo = d.querySelector(".lo7"); if (!up || !lo) return null;
+          const a = up.getBoundingClientRect(), b = lo.getBoundingClientRect(), sb = d.querySelector(".sb7").getBoundingClientRect();
+          return { framed: getComputedStyle(up).borderTopWidth !== "0px" && getComputedStyle(lo).borderBottomWidth !== "0px", wider: Math.round(b.width - a.width), flat: +(b.height / lo.offsetHeight / (a.height / up.offsetHeight)).toFixed(2), bar: sb.bottom - a.top > sb.height }; });
+        stopScenario(); return out;
+      });
+      ok(r.every(x => x && x.framed), `the two halves of the foldable should each have their frame: ${JSON.stringify(r)}`);
+      ok(r.every(x => x.wider > 0 && x.flat < .7), `the lower half should lie towards you (wider near edge, foreshortened): ${JSON.stringify(r)}`);
+      ok(r[0].bar === false && r[1].bar === true, `Hide should take the status bar away in the tabletop layout, Show keep it: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "text-dialog-opens-where-the-keyboard-leaves-it-in-one-motion",
+    report: "Dec 2 (Max, round 14): \"Music app package name and every other text box: the keyboard opens as soon as the box pops up.\" that's nice, but I noticed there are two animation, the pop up follow by the keyboard adjustment. is it not possible to open it with the same keyboard timing dynamically?",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { touch: true, viewport: { width: 412, height: 915 } });
+      const k = "morphe_custom_music_package_name", KB = 470;
+      await p.evaluate(() => { try { localStorage.setItem("morphe-visual-editor-kb-h", "470"); } catch (e) { /* none */ } });
+      await p.reload(); await sleep(1500);
+      const pos = await p.evaluate(async k => { setPref("morphe_override_youtube_music_buttons", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 900));
+        const b = document.querySelector(`[data-txtbtn="${k}"]`).getBoundingClientRect(); window.__d = []; const t0 = performance.now();
+        const loop = () => { window.__d.push([performance.now() - t0, document.getElementById("dlgBox").getBoundingClientRect().top]); if (performance.now() - t0 < 1500) requestAnimationFrame(loop); }; loop();
+        return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, k);
+      await p.touchscreen.tap(pos.x, pos.y);
+      await sleep(330); await p.setViewportSize({ width: 412, height: 915 - KB }); await sleep(1300); // the keyboard comes (the app shrinks the page)
+      const r = await p.evaluate(() => { const d = window.__d.filter(x => x[0] > 300), first = d[0][1], low = Math.min(...d.map(x => x[1])); return { first: Math.round(first), highest: Math.round(low), up: Math.round(first - low), open: document.getElementById("dlg").classList.contains("open") }; });
+      ok(r.open, "the text dialog did not open");
+      ok(r.up < 30, `the dialog rode up a second time when the keyboard came (${r.up} px after its pop): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "colour-picker-never-squashes-and-may-rise-over-the-preview",
+    report: "Dec 2 (Max, round 14): Here I have an example of the colour adjustment pop up box being cut off at the bottom. I think this is because it tries to fit itself inside the settings screen. But these popup boxes are allowed to overlap the live preview area",
+    async run() {
+      const bad = [];
+      for (const h of [560, 640, 896]) {
+        const { p, ctx, errors } = await open("index.html", { touch: true, viewport: { width: 412, height: h } });
+        const k = "morphe_live_chat_translate_color";
+        const pos = await p.evaluate(async k => { (PREF[k].parents || []).forEach(x => setPref(x.key, x.mode !== "not")); const m = /S\("(\w+)"\) === "(\w+)"/.exec(PREF[k].availability || ""); if (!parentsOk(k) && m) setPref(m[1], m[2]); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1000));
+          const b = document.querySelector(`[data-row="${k}"] [data-color]`); if (!b) return null; const sc = $("scroller"), S = $("stick").getBoundingClientRect(); sc.scrollTop += b.getBoundingClientRect().top - (S.bottom + 60); await new Promise(r => setTimeout(r, 400));
+          const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }, k);
+        if (!pos) { bad.push(`${h}: no colour pill`); await ctx.close(); continue; }
+        await p.touchscreen.tap(pos.x, pos.y); await sleep(700);
+        const d = await p.evaluate(() => { const b = $("dlgBox"), B = b.getBoundingClientRect(), parts = [...b.querySelectorAll(".cpk > *"), b.querySelector(".acts")].filter(Boolean).map(e => e.getBoundingClientRect());
+          let overlap = 0; for (let i = 1; i < parts.length; i++) overlap = Math.max(overlap, parts[i - 1].bottom - parts[i].top);
+          if (!b.querySelector(".cpsv")) return { open: false, html: b.innerHTML.slice(0, 160) }; return { open: $("dlg").classList.contains("open"), overlap: Math.round(overlap), top: Math.round(B.top), bottom: Math.round(B.bottom), vh: innerHeight, scroll: b.scrollHeight - b.clientHeight, sv: Math.round(b.querySelector(".cpsv").getBoundingClientRect().height) }; });
+        if (!d.open) bad.push(`${h}: the picker did not open ${JSON.stringify(d)} at ${JSON.stringify(pos)}: ${await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.outerHTML.slice(0, 140) : "nothing"; }, [pos.x, pos.y])}`);
+        else if (d.overlap > 1 || d.scroll > 1 || d.top < 0 || d.bottom > d.vh || d.sv < 90) bad.push(`${h}: squashed or cut off ${JSON.stringify(d)}`);
+        if (errors.length) bad.push(errors.join("; "));
+        await ctx.close();
+      }
+      ok(!bad.length, bad.join("\n"));
+    },
+  },
+  {
+    name: "unrecorded-series-progress-shows-no-seekbar",
+    report: "Dec 2 (Max, round 14): \"Record followed-series progress\" the off should all have no seekbar, otherwise it's just showing that the progress was recorded anyway just with a delay when off. or read morphe's code.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_series_tracker_record_followed_progress"; setPref("morphe_series_tracker", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        const read = () => [...document.querySelectorAll("#canvas .dev")].map(d => ({ bars: [...d.querySelectorAll(".sr7 .sp7")].map(e => Math.round(e.getBoundingClientRect().width)), subs: [...d.querySelectorAll(".sr7 .se7")].map(e => e.textContent) }));
+        await new Promise(r => setTimeout(r, 300)); const a = read();
+        await new Promise(r => setTimeout(r, 4200)); const b = read();
+        stopScenario(); return { a, b, vals: duoValues(k).map(x => x[0]) };
+      });
+      const off = r.vals.findIndex(v => v === false), onI = 1 - off;
+      ok(off >= 0, `no Off side: ${JSON.stringify(r.vals)}`);
+      ok([r.a[off], r.b[off]].every(s => s.bars.every(w => w === 0) && s.subs.every(t => /Episode 1 · 0:00/.test(t))), `Off should record nothing: no bar and Episode 1 at 0:00 everywhere, before and after: ${JSON.stringify([r.a[off], r.b[off]])}`);
+      ok(r.b[onI].bars[0] > 0 && /7:55/.test(r.b[onI].subs[0]), `On should keep the place the episode reached: ${JSON.stringify(r.b[onI])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "series-nav-button-off-shows-a-red-x-in-its-place",
+    report: "Dec 2 (Max, round 14): \"Series in navigation bar\" hide should just show a red X mark where it would be, not opening something else.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_series_tracker_show_navigation_button"; setPref("morphe_series_tracker", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
+        await new Promise(r => setTimeout(r, 2200));
+        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const x = d.querySelector(".x7"), slot = d.querySelector(".sn7"); let at = false;
+          if (x && slot) { const a = x.getBoundingClientRect(), b = slot.getBoundingClientRect(); at = Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 3; }
+          const pg = d.querySelector(".pg2"); return { x: !!x, at, opened: !!pg && +getComputedStyle(pg).opacity > .5 }; });
+        stopScenario(); return { out, vals: duoValues(k).map(v => v[0]) };
+      });
+      const off = r.vals.findIndex(v => v === false), on = 1 - off;
+      ok(r.out[off].x && r.out[off].at && !r.out[off].opened, `Off should mark the Series button's place with a red X and open nothing: ${JSON.stringify(r)}`);
+      ok(!r.out[on].x && r.out[on].opened, `On should open the Series page: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(() => { const at = s => { setPref("morphe_swipe_speed_sensitivity", s); return [speedFill(1), speedAt(1)]; }; const o = { s5: at(5), s10: at(10), s40: at(40) }; setPref("morphe_swipe_speed_sensitivity", 10); return o; });
       ok(r.s5[0] > r.s10[0] && r.s10[0] > r.s40[0] && r.s5[1] !== r.s40[1], `the speed bar does not follow the sensitivity: ${JSON.stringify(r)}`);
-      ok(Math.abs(r.s10[0] - (1.5 - .25) / 7.75) < .01, `the speed bar is not filled as Morphe fills it (speed between 0.25x and 8x): ${JSON.stringify(r)}`);
+      ok(Math.abs(r.s10[0] - (2 - .25) / 7.75) < .01, `the speed bar is not filled as Morphe fills it (speed between 0.25x and 8x): ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

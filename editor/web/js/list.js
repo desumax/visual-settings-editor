@@ -26,7 +26,8 @@ import { buildMembers, DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionKeys, 
 import { snack, PROXY_K, touchSel, afterBusy, fitSums, fitRing, watchRing, wakeRings,
   scrollRowIntoView } from "./interactions.js";
 import { select, sizeAnim, afterChange, ensureMod, coerce, goToSetting } from "./select.js";
-import { press, LONG, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset, wheelHTML } from "./press.js";
+import { press, LONG, kbPredict, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset,
+  wheelHTML } from "./press.js";
 import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, lensMap, lensInstance, LENS_MOTION,
   motionLensOK, lensFor, lensCopyOf, lensTint, lensItems, lensOver, glassSample, applyAppColors,
   applyLayout } from "./layout.js";
@@ -1074,7 +1075,7 @@ function textDialog(k) {
   // the field wraps a long value onto more lines and grows with it (Max, Dec 1: API endpoint's link was cut to one
   // line); Enter still keeps the value, as a setting's text has no line breaks
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(V(k) ?? "")}</textarea>
-    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k) });
+    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k), typing: true });
   const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; };
   const defChk = resetGuard($("dtDef"), () => f.value === String(d));
   // the preview follows the text as it is typed (colorLive, press.js); Cancel, Back or a tap beside put it back
@@ -3136,7 +3137,7 @@ function openDialog(html, o = {}) {
     r = !GLIDE_REDUCED.matches && cardRect(cardOrigin);
     if (r) box.style.transition = "none"; // measured at its open size, not mid-transition
   }
-  paint(box, html); dlg.classList.add("open"); if (o.low) lowFit(); glassSample();
+  paint(box, html); dlg.classList.add("open"); box._openT = performance.now(); dlg._kbp = o.low && o.typing ? kbPredict() : 0; if (o.low) lowFit(); glassSample();
   if (r) { const [from, to] = cardFrames(box, r); cardPlay([{ ...from, opacity: 0 }, { offset: .25, opacity: 1 }, { ...to, opacity: 1 }], { duration: DLG_OPEN_MS, easing: cssVar("--spring") || "ease-out" }); }
   setTimeout(() => { if (!box.contains(document.activeElement)) box.querySelector("button")?.focus(); }, 50); // (a field that took the keyboard keeps it: typeNow)
 }
@@ -3147,7 +3148,7 @@ function openDialog(html, o = {}) {
 // covers the page instead of shrinking it) and goes back down when it goes.
 function lowFit() {
   const dlg = $("dlg"), box = $("dlgBox"), top = dlg._lowTop || 0, D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
-  const vv = window.visualViewport, kb = vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0;
+  const vv = window.visualViewport, kb = Math.max(vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0, Math.round((dlg._kbp || 0) / k));
   dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px");
   const over = box.scrollHeight - box.clientHeight;
   if (over > 0 && top > 0) dlg.style.setProperty("--dlg-top", Math.max(0, Math.round(top - over)) + "px");

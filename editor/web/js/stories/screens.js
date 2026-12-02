@@ -2,7 +2,7 @@
 // Stories: app look, navigation, ambient mode, captions, comments, Shorts and other screens.
 import "./feed.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, ART, AV, slid, V } from "../core.js";
+import { I, ART, AV, state, slid, V } from "../core.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
 import { SCN_HOLD, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, fingerTo,
   tapF } from "./kit.js";
@@ -10,9 +10,9 @@ import { ytVersion, VE, entriesFor } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
-import { pageRows, bar7, cmt7, toast7 } from "../demos/more.js";
+import { pageRows, bar7, cmt7, toast7, sheet7 } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, nav7, x7, check7, fingerOn, markGone, hidePage, feed7,
-  search7, player7, chat7 } from "./kit-more.js";
+  search7, you7, player7, chat7 } from "./kit-more.js";
 import { youFilter, menuFocus, menuMarks, wholeHit } from "./feed.js";
 import { watch7 } from "./playback.js";
 import { sameVal } from "../list.js";
@@ -353,6 +353,85 @@ scen("look", "custom_filter", (box, on) => {
 });
 // Morphe adds a Series page to History (series/HistoryUi, HistorySwitcher) with the series you follow
 hidePage("look", "series_tracker", "", top7("History", ["search", "more"]) + `<div style="display:flex;gap:3px">${chip7("All", true)}${tgt7(chip7("Series"), 1)}</div>` + tgt7(`<div style="display:flex;gap:4px;align-items:center;padding:3px;border-radius:3px;background:#1b1b1b"><div style="width:22px;height:13px;border-radius:2px;background:${ART[3]};flex:none"></div><div style="flex:1;min-width:0;font-size:6px">Cabin build · 3 of 12${bar7(25, "#ff0033", 2)}</div></div>`) + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats"), { invert: true });
+// ---------- Series Tracker (SeriesTrackerPatch, youtube/series; Max, Dec 2: its switches needed stories, read from
+// Morphe's code). The Series page lists the playlists you follow, each with the episode you are on and where in it
+// ("Episode %1$s · %2$s"), "Up to date" when none is left.
+const serCard = (name, art, sub, prog, cls = "") => `<div class="${cls}" style="display:flex;gap:4px;align-items:center;padding:3px;border-radius:4px;background:#1b1b1b"><div style="width:22px;height:13px;border-radius:2px;background:${ART[art]};flex:none;position:relative;overflow:hidden"><i class="sp7" style="position:absolute;left:0;bottom:0;height:1.5px;width:${prog}%;background:#f03"></i></div><div style="min-width:0;flex:1;font-size:6px;line-height:1.25"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${name}</div><div class="se7" style="color:#aaa;font-size:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:2px;align-items:center">${sub}</div></div></div>`;
+const seriesRows7 = (sub = "Episode 4 · 5:10", prog = 40) => top7("Series", ["search", "more"]) + serCard("Cabin build", 3, sub, prog, "s17") + serCard("Night trains of Norway", 1, "Episode 2 · 31:05", 70) + serCard("Rain on a tin roof", 5, "Up to date", 100);
+// the first series' line and bar move to a new place (its words swap with a fade, the bar grows)
+function serMove(card, sub, prog) {
+  const se = card.querySelector(".se7"), sp = card.querySelector(".sp7"), T = { duration: 260 * scStretch, easing: "ease-out", fill: "forwards" };
+  se.animate([{ opacity: 1 }, { opacity: 0 }], T).onfinish = () => { se.innerHTML = sub; se.animate([{ opacity: 0 }, { opacity: 1 }], T); };
+  sp.animate([{ width: sp.style.width }, { width: prog + "%" }], { duration: 520 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
+}
+// The navigation bar with its labels (YouTube's own); a tab is [icon, label, class]
+const navL7 = tabs => `<div class="nvl7" style="position:absolute;left:0;right:0;bottom:0;height:18px;background:#0f0f0f;border-top:1px solid #222;display:flex;align-items:center;padding:0 2px;font-size:4px;color:#ddd;z-index:2">${tabs.map(([i, t, c]) => `<span class="${c || ""}" style="flex:1;min-width:0;display:grid;justify-items:center;gap:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">${ico7(i, 7)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${t}</span></span>`).join("")}</div>`;
+// Show Series in navigation bar (HistoryNavigation): a Series button, YouTube's playlists icon, sits before You and
+// opens the Series page. Off, the bar is YouTube's own and You opens the You page.
+scen("look", "series_tracker_show_navigation_button", (box, on) => {
+  const tabs = [["home", "Home"], ["shorts", "Shorts"], ["plus", ""], ["subs", "Subscriptions"], ...(on ? [["plist", "Series", "sn7"]] : []), ["you", "You", "yo7"]];
+  const page = on ? seriesRows7() : you7(`<div style="display:grid;gap:3px">${[["clock", "History"], ["plist", "Playlists"], ["dl", "Downloads"]].map(([i, t]) => item7(i, t)).join("")}</div>`);
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))) + navL7(tabs)
+    + `<div class="pg2" style="position:absolute;left:0;right:0;top:0;bottom:18px;background:#0f0f0f;padding:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:5px;font-size:7px;color:#ddd;opacity:0">${page}</div>`);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), tab = dev.querySelector(on ? ".sn7" : ".yo7");
+  at(500, () => fingerOn(dev, f, tab));
+  at(800, () => tapF(f));
+  at(920, () => { f.classList.remove("show"); dev.querySelector(".pg2").animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
+  return "";
+});
+// Show Series Tracker button (SeriesPlayerButton): a button in the player's top row (Material's subscriptions icon)
+// opens the series of the video playing (PlayerSeriesAction): its sheet, with Follow series. Off, the top row has
+// only YouTube's own buttons.
+scen("look", "series_tracker_show_button", (box, on) => {
+  const btn = n => `<span style="display:grid;place-items:center;width:10px;height:10px">${ico7(n, 8)}</span>`;
+  box.innerHTML = device("port", watch7(`<div class="ctl7" style="position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0"><div style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${on ? `<span class="sbn7">${btn("subs")}</span>` : ""}${btn("cast")}${btn("cc")}${btn("gear")}</div><span style="position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,.4)">${ico7("pause", 9)}</span></div>`));
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), ctl = dev.querySelector(".ctl7");
+  at(300, () => fingerOn(dev, f, ctl, .3, .6));
+  at(600, () => { tapF(f); ctl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "forwards" }); });
+  if (!on) { at(1000, () => f.classList.remove("show")); return ""; }
+  at(1100, () => fingerOn(dev, f, dev.querySelector(".sbn7")));
+  at(1400, () => tapF(f));
+  at(1520, () => { f.classList.remove("show"); sheet7(dev, `<b style="font-size:7px">Cabin build</b><div style="font-size:6px;color:#aaa">Episodes 1-12 of 12 · Episode 4</div><span style="justify-self:start;padding:2px 7px;border-radius:7px;background:#f1f1f1;color:#0f0f0f;font-size:6px;font-weight:600;display:flex;gap:3px;align-items:center">${ico7("plus", 6, "#0f0f0f")}Follow series</span>`); });
+  return "";
+});
+// Record followed-series progress (RecordingPolicy, PlaybackSession): an episode of a series you follow plays from
+// 5:10 to 7:55 and is closed; On, the Series page has kept the place (Episode 4 · 7:55), Off it still shows where
+// the series was before.
+scen("look", "series_tracker_record_followed_progress", (box, on) => {
+  box.innerHTML = device("port", `<div class="sr7" style="position:absolute;inset:0">${pageRows(seriesRows7())}</div>`
+    + `<div class="wt7" style="position:absolute;inset:0">${pageRows(player7(3, `<div style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><i class="pp7" style="position:absolute;left:0;top:0;bottom:0;width:40%;background:#f03"></i></div><span class="tm7" style="position:absolute;left:3px;bottom:3px;font-size:5px;padding:0 2px;border-radius:2px;background:rgba(0,0,0,.6)">5:10 / 12:48</span>`) + `<b style="font-size:7px">Cabin build · Episode 4</b>` + row7(2, "Episode 5 · Roof beams") + row7(4, "Episode 6 · The stove"))}</div>`);
+  const dev = box.querySelector(".dev"), wt = dev.querySelector(".wt7"), tm = dev.querySelector(".tm7");
+  // the episode plays on (the time counts up with the bar)
+  at(200, () => { dev.querySelector(".pp7").animate([{ width: "40%" }, { width: "62%" }], { duration: 1400 * scStretch, easing: "linear", fill: "forwards" });
+    ["5:40", "6:15", "6:50", "7:25", "7:55"].forEach((t, i) => later(() => { tm.textContent = t + " / 12:48"; }, (i + 1) * 280 * scStretch)); });
+  at(1800, () => wt.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(60%)", opacity: 0 }], { duration: 320 * scStretch, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
+  at(2400, () => { if (on) serMove(dev.querySelector(".s17"), "Episode 4 · 7:55", 62); });
+  return "";
+});
+// Use YouTube progress (NativeProgressSync): the Series page checks YouTube's own watch history, so an episode
+// watched on a TV moves the series on: On, it picks up Episode 5 at 2:30 (the TV marked beside it); Off, the
+// page keeps only what this phone recorded.
+scen("look", "series_tracker_youtube_progress", (box, on) => {
+  box.innerHTML = device("port", pageRows(seriesRows7()));
+  const dev = box.querySelector(".dev");
+  at(400, () => dev.insertAdjacentHTML("beforeend", `<div class="spin7"><i></i></div>`));
+  at(1300, () => { dev.querySelector(".spin7")?.remove(); if (on) serMove(dev.querySelector(".s17"), `${ico7("tv", 6, "#aaa")}Episode 5 · 2:30`, 20); });
+  return "";
+});
+// Mark episodes watched (CompletionPolicy): an episode counts as watched once it has played the percentage (and no
+// more than 90 seconds are left), or once only the seconds are left. One phone: the episode nears its end, the
+// bar passes the mark where the rule is met (white), and the episode gets its check while Episode 5 is next.
+scen("look", "series_tracker_completion", (box) => {
+  const pct = Number(state.morphe_series_tracker_completion_percent ?? 92) || 92, sec = Number(state.morphe_series_tracker_completion_seconds ?? 30) || 0, len = 768;
+  const at1 = Math.min(100, Math.max(pct, (1 - 90 / len) * 100)), at2 = sec ? (1 - sec / len) * 100 : 101, mark = Math.min(at1, at2);
+  box.innerHTML = device("port", pageRows(player7(3, `<div style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><i class="pp7" style="position:absolute;left:0;top:0;bottom:0;width:80%;background:#f03"></i><i style="position:absolute;left:${mark}%;top:-1.5px;width:1px;height:4.5px;background:#fff"></i></div>`)
+    + `<b style="font-size:7px">Cabin build · Episode 4</b>` + `<div class="ep4" style="display:flex;gap:4px;align-items:center;font-size:6px">${ico7("play", 7)}<span style="flex:1">Episode 4 · The walls</span><span class="ck7" style="opacity:0">${ico7("check", 8, "#4caf50")}</span></div><div class="ep5" style="display:flex;gap:4px;align-items:center;font-size:6px;color:#aaa;border-radius:3px;padding:1px 0">${ico7("plist", 7, "#aaa")}<span style="flex:1">Episode 5 · Roof beams</span></div>`));
+  const dev = box.querySelector(".dev"), pp = dev.querySelector(".pp7"), run = 1600;
+  at(200, () => pp.animate([{ width: "80%" }, { width: "99%" }], { duration: run * scStretch, easing: "linear", fill: "forwards" }));
+  at(200 + run * (mark - 80) / 19, () => { const c = dev.querySelector(".ck7"); c.animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }], { duration: 260 * scStretch, easing: "cubic-bezier(.2,.8,.2,1.4)", fill: "forwards" });
+    const e5 = dev.querySelector(".ep5"); e5.style.transition = "color .3s"; e5.style.color = "#f1f1f1"; });
+  return "";
+});
 // Toolbar navigation tabs (ClassicSubscriptionsLayoutPatch.filterBrowseTabs, Max, Dec 1: checked against Morphe's code).
 // YouTube's A/B layout puts tabs at the top of Home ("Home, Subscriptions, Music, Live, More") in place of the filter
 // bar, and Subscriptions is no navigation button. Disabling the tabs removes only the Subscriptions tab (the others are
@@ -763,9 +842,10 @@ expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOO
   spoofStory: () => spoofStory, spoofLabel: () => spoofLabel, hsTile: () => hsTile, homeScreen7: () => homeScreen7,
   MORPHE_MARK: () => MORPHE_MARK, markN: () => markN, morpheMark: () => morpheMark, ytLogo: () => ytLogo,
   LOTTIE_EASE: () => LOTTIE_EASE, F60: () => F60, playMorpheMark: () => playMorpheMark, SPLASH_RIVE: () => SPLASH_RIVE,
-  splashLen: () => splashLen, splashStory: () => splashStory, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM,
-  AMB_CUT: () => AMB_CUT, AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad,
-  ambFilm: () => ambFilm, ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
+  splashLen: () => splashLen, splashStory: () => splashStory, serCard: () => serCard, seriesRows7: () => seriesRows7,
+  serMove: () => serMove, navL7: () => navL7, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
+  AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
+  ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
   { spoofStory: v => (spoofStory = v), homeScreen7: v => (homeScreen7 = v), markN: v => (markN = v),
   morpheMark: v => (morpheMark = v), playMorpheMark: v => (playMorpheMark = v), splashStory: v => (splashStory = v),
-  ambFilm: v => (ambFilm = v) });
+  serMove: v => (serMove = v), ambFilm: v => (ambFilm = v) });

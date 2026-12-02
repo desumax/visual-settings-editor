@@ -6082,6 +6082,38 @@ const CHECKS = [
     },
   },
   {
+    name: "series-tracker-settings-are-animated-and-its-rows-open-morphes-sheets",
+    report: "Dec 2 (Max, round 13): \"Record followed-series progress\", \"Series Tracker button\", \"Series in navigation bar\", \"Use YouTube progress\", \"Mark episodes watched\" need some kind of animations, read morphe code. \"Backup and restore\" doesn't do anything in this preview and on my phone it says \"not available with the current settings\".",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const out = { locked: needText("morphe_series_tracker_backup") };
+        setPref("morphe_series_tracker", true); renderAll();
+        for (const k of ["morphe_series_tracker_show_navigation_button", "morphe_series_tracker_show_button", "morphe_series_tracker_record_followed_progress", "morphe_series_tracker_youtube_progress", "morphe_series_tracker_completion"]) {
+          if (!SCN[k]) { out[k] = "no story"; continue; }
+          setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); select(k, "list");
+          let moved = 0; const t0 = performance.now();
+          while (performance.now() - t0 < 4000) { document.querySelectorAll("#canvas .dev").forEach(d => { if ([...d.querySelectorAll("*")].some(e => !e.closest(".finger") && e.getAnimations().length)) moved++; }); await new Promise(r => requestAnimationFrame(r)); }
+          out[k] = moved > 0 ? "moves" : "still"; stopScenario();
+        }
+        const pressed = [];
+        for (const k of ["morphe_series_tracker_backup", "morphe_series_tracker_completion"]) {
+          goToSetting(k); await new Promise(r => setTimeout(r, 700));
+          const b = document.querySelector(`#list [data-row="${k}"] [data-act]`); if (!b) { pressed.push(k + ": no button"); continue; }
+          b.click(); await new Promise(r => setTimeout(r, 700));
+          pressed.push(k + ": " + ($("dlg").classList.contains("open") ? $("dlgTitle").textContent : "nothing opened")); closeDialog(); await new Promise(r => setTimeout(r, 500));
+        }
+        out.pressed = pressed;
+        return out;
+      });
+      ok(/Series tracking/.test(r.locked || ""), `Backup and restore does not say it needs Series tracking while that is off: ${r.locked}`);
+      for (const [k, v] of Object.entries(r)) if (/^morphe_/.test(k)) ok(v === "moves", `${k}: ${v}`);
+      ok(r.pressed.join() === "morphe_series_tracker_backup: Backup and restore,morphe_series_tracker_completion: Mark episodes watched", `Series Tracker's rows do not open Morphe's sheets: ${r.pressed.join("; ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

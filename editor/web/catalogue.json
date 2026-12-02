@@ -8207,7 +8207,12 @@
    "default": null,
    "rebootApp": false,
    "dialog": null,
-   "parents": [],
+   "parents": [
+    {
+     "key": "morphe_series_tracker",
+     "mode": "all"
+    }
+   ],
    "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
@@ -8230,7 +8235,12 @@
    "default": null,
    "rebootApp": false,
    "dialog": null,
-   "parents": [],
+   "parents": [
+    {
+     "key": "morphe_series_tracker",
+     "mode": "all"
+    }
+   ],
    "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",

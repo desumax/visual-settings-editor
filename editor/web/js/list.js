@@ -663,10 +663,10 @@ function cleanSum(k, t) {
 // Morphe fills some descriptions at run time (String.format: "Saved videos: %s"). The preview fills the
 // same slots, in every place a description shows, so a raw %s never reaches the screen: the setting's own
 // value when it has one, else a stand-in from FMT_FILL (slot 1, 2, ...), else an ellipsis.
-const FMT_FILL = { morphe_loop_count_clear: ["0"], morphe_series_tracker_completion: ["90", "30"], morphe_export_download_folder: ["Download"] };
+const FMT_FILL = { morphe_loop_count_clear: ["0"], morphe_series_tracker_completion: () => SERIES_KEYS.map((k, i) => String(seriesSetting(k, [92, 30][i]))), morphe_export_download_folder: ["Download"] };
 function fmtSum(k, t) {
   if (!/%(\d+\$)?[sd]/.test(t)) return t;
-  const v = V(k), own = v !== undefined && v !== null && v !== "" && typeof v !== "boolean" ? String(v) : null, fill = FMT_FILL[k] || [];
+  const v = V(k), own = v !== undefined && v !== null && v !== "" && typeof v !== "boolean" ? String(v) : null, fill = (typeof FMT_FILL[k] === "function" ? FMT_FILL[k]() : FMT_FILL[k]) || [];
   let n = 0;
   return t.replace(/%%|%(\d+\$)?[sd]/g, (m, pos) => m === "%%" ? "%" : (i => own ?? fill[i] ?? "…")(pos ? parseInt(pos, 10) - 1 : n++));
 }
@@ -1004,6 +1004,10 @@ const ACTION_ROWS = {
   morphe_pref_import_export: { btn: "Open", icon: "copy", run: () => importExportDialog() },
   // Settings menu filter (SettingsMenuFilterPickerPreference): the editor's own dialog, in the app too (own)
   morphe_settings_menu_filter: { btn: "Open", icon: "tune", own: true, run: () => menuFilterDialog() },
+  // Series Tracker's own rows (BackupPreference, CompletionPreference; Max, Dec 2: Backup and restore did nothing, and
+  // the phone said it was not available): in the app Morphe's own sheet opens, here its copy
+  morphe_series_tracker_backup: { btn: "Open", icon: "save", run: () => seriesBackupDialog() },
+  morphe_series_tracker_completion: { btn: "Edit", icon: "tune", run: () => seriesCompletionDialog() },
 };
 // Info rows (Max, Dec 1: "cards like this, that are informative, rather than having a function cannot be displayed
 // inside a settings pill as that's reserved for functions"): Morphe's rows that only explain (a screen's About text,
@@ -1269,6 +1273,54 @@ function importExportDialog() {
     f.onchange = () => { const file = f.files && f.files[0]; if (!file) return; file.text().then(t => { ta.value = t; snack("Settings imported successfully, tap Save to apply"); }, () => snack("Failed to import settings")); };
     f.click();
   };
+}
+// Series Tracker's Backup and restore (BackupPreference): Morphe's sheet, its explanation, Restore backup and Save backup.
+// Save writes the library as Morphe's backup file (Series_Tracker_<date>.txt; the preview has no series, so an empty
+// library); Restore reads a file and says what it would add, or that it is no series backup, in Morphe's words.
+const SERIES_KEYS = ["morphe_series_tracker_completion_percent", "morphe_series_tracker_completion_seconds"];
+const seriesSetting = (k, d) => { const v = Number(state[k]); return Number.isFinite(v) && state[k] !== "" && state[k] != null ? v : d; };
+function seriesBackupDialog() {
+  openDialog(`<h2 id="dlgTitle">Backup and restore</h2><p>Saves followed series, episode positions and watched choices. Recording and YouTube progress permissions are not included</p>
+    <div class="acts"><button class="dbtn primary" id="sbSave">Save backup</button><button class="dbtn tonal" id="sbRestore">Restore backup</button></div>`);
+  $("sbSave").onclick = () => {
+    closeDialog();
+    try {
+      const a = document.createElement("a"), d = new Date(), pad = x => String(x).padStart(2, "0");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, series: [] })], { type: "text/plain" }));
+      a.download = `Series_Tracker_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.txt`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      snack("Series backup saved");
+    } catch { snack("Could not save the backup. Try another location"); }
+  };
+  $("sbRestore").onclick = () => {
+    closeDialog();
+    const f = document.createElement("input"); f.type = "file"; f.accept = "text/plain,.txt,application/json";
+    f.onchange = () => { const file = f.files && f.files[0]; if (!file) return; file.text().then(t => {
+      let n = -1; try { const j = JSON.parse(t); if (j && Array.isArray(j.series)) n = j.series.length; } catch { /* not a backup */ }
+      if (n < 0) { snack("This file is not a supported series backup, or is too large. Your library was not changed"); return; }
+      openDialog(`<h2 id="dlgTitle">Restore backup</h2><p>Add ${n} series. 0 series already in your library are kept. Existing video progress is kept</p>
+        <div class="acts">${n ? '<button class="dbtn primary" id="sbOk">Restore backup</button>' : ""}<button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+      if ($("sbOk")) $("sbOk").onclick = () => { closeDialog(); snack(`Restored ${n} series`); };
+      $("dBack").onclick = closeDialog;
+    }, () => snack("This file is not a supported series backup, or is too large. Your library was not changed")); };
+    f.click();
+  };
+}
+// Mark episodes watched (CompletionPreference): Morphe's sheet with its two numbers (percentage watched 1-100, seconds
+// remaining 0-300), Cancel and Save; a number out of range keeps the sheet open with Morphe's message.
+function seriesCompletionDialog() {
+  const [pk, sk] = SERIES_KEYS, pv = seriesSetting(pk, 92), sv = seriesSetting(sk, 30);
+  openDialog(`<h2 id="dlgTitle">Mark episodes watched</h2><p>Automatically mark an episode watched after either threshold. The percentage rule also requires no more than 90 seconds left, so the ending of long episodes is not skipped. The remaining-time rule applies to videos longer than one minute; set it to 0 to disable it. Changes apply to future progress updates. Manual watched/unwatched choices are kept</p>
+    <p id="scPctL">Percentage watched (1-100)</p><input type="text" class="dtext" id="scPct" inputmode="numeric" value="${pv}" autocomplete="off" aria-labelledby="scPctL">
+    <p id="scSecL">Seconds remaining (0-300; 0 disables)</p><input type="text" class="dtext" id="scSec" inputmode="numeric" value="${sv}" autocomplete="off" aria-labelledby="scSecL">
+    <div class="acts"><button class="dbtn primary" id="scOk">Save</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+  const num = (id, lo, hi) => { const t = $(id).value.trim(); if (!/^[0-9]{1,3}$/.test(t) || +t < lo || +t > hi) { snack(`Enter a value from ${lo} to ${hi}`); return null; } return +t; };
+  $("scOk").onclick = () => {
+    const p = num("scPct", 1, 100); if (p == null) return; const q = num("scSec", 0, 300); if (q == null) return;
+    closeDialog(); ensureMod(); state[pk] = p; state[sk] = q; store.save(); renderList();
+  };
+  $("dBack").onclick = closeDialog;
+  typeNow($("scPct")); // the keyboard comes up with the sheet, as for every text box (press.js)
 }
 function actionFor(k) {
   const a = ACTION_ROWS[k]; if (!a) return "";
@@ -3450,23 +3502,24 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog,
   slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
   hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
-  importExportDialog: () => importExportDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
-  LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor, deepKidPill: () => deepKidPill,
-  peeking: () => peeking, kidLock: () => kidLock, COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord,
-  compactWord: () => compactWord, dropWord: () => dropWord, withWord: () => withWord, AREAS: () => AREAS,
-  AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX,
-  AREA_OVER: () => AREA_OVER, boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast,
-  areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows,
-  PACK_COLS: () => PACK_COLS, packCols: () => packCols, TWO_COLS: () => TWO_COLS, fitLines: () => fitLines,
-  MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide,
-  rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
-  twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf,
-  subTwin: () => subTwin, overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards,
-  ttlHTML: () => ttlHTML, posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT,
-  stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition,
-  RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether,
-  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
-  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  importExportDialog: () => importExportDialog, SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting,
+  seriesBackupDialog: () => seriesBackupDialog, seriesCompletionDialog: () => seriesCompletionDialog,
+  actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
+  linkFor: () => linkFor, deepKidPill: () => deepKidPill, peeking: () => peeking, kidLock: () => kidLock,
+  COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord, dropWord: () => dropWord,
+  withWord: () => withWord, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle,
+  FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, boxable: () => boxable,
+  gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK,
+  FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS, packCols: () => packCols,
+  TWO_COLS: () => TWO_COLS, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast,
+  slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList,
+  lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY,
+  subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, overRaw: () => overRaw,
+  overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache,
+  SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT,
+  byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO,
+  keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents,
+  swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
   foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
   lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
   byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
@@ -3544,7 +3597,8 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
   menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
   dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
-  importExportDialog: v => (importExportDialog = v), actionFor: v => (actionFor = v),
+  importExportDialog: v => (importExportDialog = v), seriesBackupDialog: v => (seriesBackupDialog = v),
+  seriesCompletionDialog: v => (seriesCompletionDialog = v), actionFor: v => (actionFor = v),
   runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v), deepKidPill: v => (deepKidPill = v),
   compactWord: v => (compactWord = v), areaTitle: v => (areaTitle = v), FAMILY: v => (FAMILY = v),
   AREA_BOX: v => (AREA_BOX = v), AREA_OVER: v => (AREA_OVER = v), gatherAreas: v => (gatherAreas = v),

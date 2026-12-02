@@ -562,6 +562,7 @@ def load_prefs():
                 "tag": named_arg(body, "tag"),
                 "titleKey": named_arg(body, "titleKey"),
                 "summaryKey": named_arg(body, "summaryKey"),
+                "dependency": named_arg(body, "dependency"),
                 "when": guard_at(text, o, close_of),
             })
     return prefs
@@ -622,7 +623,9 @@ for key, p in PREFS.items():
         "default": s.get("default"),
         "rebootApp": s.get("rebootApp", False),
         "dialog": s.get("dialog"),
-        "parents": s.get("parents", []),
+        # a row with no setting of its own can still hang on one: the preference's `dependency` (Android greys it out
+        # while that switch is off; Series Tracker's Backup and restore and Mark episodes watched, Max, Dec 2)
+        "parents": s.get("parents") or ([{"key": o["dependency"], "mode": "all"}] if o.get("dependency") else []),
         "customAvailability": s.get("customAvailability", []),
         **({"versionDefault": s["versionDefault"]} if s.get("versionDefault") else {}),
         **({"computedDefault": s["computedDefault"]} if s.get("computedDefault") else {}),

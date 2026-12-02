@@ -5771,7 +5771,8 @@ const CHECKS = [
       ok(sel && sel.kind === "button" && sel.p > .9, `the dropdown pill has no glass on press: ${JSON.stringify(sel)}`);
       ok(sel.grow <= 10, `the dropdown pill's glass swells out of the row: ${JSON.stringify(sel)}`);
       // (Max, round 3, picked "Whole pill, gentle swell": as many px in height as in width, a few)
-      ok(sel.hgrow <= 6.5 && Math.abs(sel.hgrow - sel.grow) < 1.5, `the dropdown pill's glass does not swell evenly by a few px: ${JSON.stringify(sel)}`);
+      // (Max, round 4: 7.5 px instead of 5)
+      ok(sel.hgrow >= 6.5 && sel.hgrow <= 8.5 && Math.abs(sel.hgrow - sel.grow) < 1.5, `the dropdown pill's glass does not swell evenly by 7.5 px: ${JSON.stringify(sel)}`);
       ok(await p.evaluate(() => $("dlg").classList.contains("open")), "the dropdown did not open its list after the glass");
       await p.evaluate(async () => { closeDialog(); $("scroller").scrollTop = 0; await new Promise(r => setTimeout(r, 900)); });
       // Reset: its glass plays whole, under the popup that opens from it
@@ -5830,6 +5831,51 @@ const CHECKS = [
       ok(u.split > 0, `the doors bend the control in one pass: no red and blue split: ${JSON.stringify(u)}`);
       ok(u.rim > 0, `the doors' rim does not split red and blue: ${JSON.stringify(u)}`);
       ok(u.idle > 0, `the doors waiting to part are filtered already (each costs a filter for nothing): ${JSON.stringify(u)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-sub-settings-pill-presses-and-wheel-splits-colours",
+    report: "Dec 2 (Max, liquid glass round 4): the small numbered sub-settings pill (with a lock when the setting is off) did not press like the other buttons; the value wheel should get the same colour split as the liquid glass while its values turn",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const cdp = await ctx.newCDPSession(p);
+      const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; return s ? { kind: s.kind.name, kid: s.box.matches(".kidbtn"), lock: s.box.matches(".kidoff"), p: s.p } : null; });
+      const hold = async sel => {
+        const c = await p.evaluate(async sel => { const e = document.querySelector(sel); if (!e) return null; const sc = $("scroller"); sc.scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+        if (!c) return null;
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c[0], y: c[1] }] }); await sleep(260);
+        const g = (await glass()) || { none: true };
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1400);
+        return g;
+      };
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1500)); });
+      // the open pill (a setting that is on) and the lock pill (a setting that is off)
+      const open1 = await hold("#list .kidbtn[data-kidtoggle]");
+      ok(open1, "setup: no sub-settings pill of a setting that is on");
+      ok(open1 && open1.kid && open1.kind === "button" && open1.p > .9, `the sub-settings pill has no glass on press: ${JSON.stringify(open1)}`);
+      let lock = await hold("#list .kidbtn.kidoff[data-kidpeek]");
+      if (!lock) { await p.evaluate(async () => { quickSection("feed"); await new Promise(r => setTimeout(r, 1500)); }); lock = await hold("#list .kidbtn.kidoff[data-kidpeek]"); }
+      ok(lock, "setup: no locked sub-settings pill");
+      ok(lock && lock.kid && lock.lock && lock.p > .9, `the locked sub-settings pill has no glass on press: ${JSON.stringify(lock)}`);
+      const left = await p.evaluate(() => document.querySelectorAll("#list .kidbtn .lqbub, #list .kidbtn.lqhold").length);
+      ok(!left, `a sub-settings pill kept its glass after the press (${left})`);
+      // the wheel: three passes and a split rim while turning, none at rest
+      const w = await p.evaluate(async () => { setPicker(false); quickSection("nav"); setPref("morphe_navigation_bar_glass", true); renderAll(); await new Promise(r => setTimeout(r, 900));
+        const el = document.querySelector('#list .wheel[data-wheel="morphe_navigation_bar_glass_height"]'); if (!el) return null;
+        el.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 700));
+        const band = el.querySelector(".wlens"), out = { passes: 0, rim: 0, bent: 0 };
+        let pos = +el.dataset.pos || 0;
+        for (let i = 0; i < 14; i++) { pos += .25; wheelPaint(el, pos); await new Promise(r => requestAnimationFrame(r)); await new Promise(r => setTimeout(r, 16));
+          if (el.classList.contains("wbend")) out.bent++; const L = el._lens; if (L && L.inst) out.passes = Math.max(out.passes, document.querySelectorAll(`#${L.inst.id} feDisplacementMap`).length); if (band.style.boxShadow.includes("255, 40, 40")) out.rim++; }
+        await new Promise(r => setTimeout(r, 1000)); out.restRim = band.style.boxShadow; out.restBend = el.classList.contains("wbend");
+        return out; });
+      ok(w, "setup: no wheel for Glass navigation bar size");
+      ok(w && w.bent >= 4, `setup: the wheel did not bend while turning: ${JSON.stringify(w)}`);
+      ok(w && w.passes === 3, `the turning wheel bends in one pass: no red and blue split: ${JSON.stringify(w)}`);
+      ok(w && w.rim > 0, `the turning wheel's band does not split red and blue at its edge: ${JSON.stringify(w)}`);
+      ok(w && !w.restRim && !w.restBend, `the wheel kept its colour split at rest: ${JSON.stringify(w)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

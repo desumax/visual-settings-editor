@@ -5116,6 +5116,96 @@ const CHECKS = [
     },
   },
   {
+    name: "toggles-keep-their-glide-when-the-app-answers-late",
+    report: "Dec 2 (Max, round 9): \"Custom playback speed menu\" and App refresh rate (Default to a rate) had no animation and no glass effect on the phone, while \"Speed change notifications\" did; only settings that unlock others were hit",
+    async run() {
+      for (const d of ["clean", "toggles"]) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+        const K = "morphe_custom_speed_menu", KID = "morphe_restore_old_speed_menu";
+        await p.evaluate(async ([d, K]) => { theme = "glass"; applyTheme(); glassForced = 1; glassTierApply(); design = d; setPicker(false); renderAll(); goToSetting(K); await new Promise(r => setTimeout(r, 1400)); }, [d, K]);
+        // Morphe's availability for the setting it unlocks, as the app keeps it; its answer to a change comes a moment later
+        await p.evaluate(KID => { __liveAvail[KID] = true; window.__mv = 0; const t0 = performance.now(); const f = () => { if (performance.now() - t0 > 1500) return;
+          if (document.querySelector("#list .glayer, #list glide-layer") || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")) window.__mv++; requestAnimationFrame(f); }; requestAnimationFrame(f); }, KID);
+        const t = await p.$(`#list [data-row="${K}"] .lt7, #list [data-row="${K}"] .sw`); ok(!!t, `${d}: setup: no toggle on Custom playback speed menu`);
+        await t.tap(); await sleep(90);
+        await p.evaluate(KID => morpheAvailability({ [KID]: false }), KID); await sleep(1600);
+        const r = await p.evaluate(([K, KID]) => ({ frames: window.__mv, val: state[K], avail: __liveAvail[KID] }), [K, KID]);
+        ok(r.val === false && r.avail === false, `${d}: setup: the change or Morphe's answer did not land: ${JSON.stringify(r)}`);
+        ok(r.frames >= 12, `${d}: the toggle's glide was cut off by Morphe's answer (${r.frames} frames of motion)`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "top-bar-comes-back-only-from-the-preview",
+    report: "Dec 2 (Max, round 9): scrolling up in the settings list no longer brings the top bar back; a swipe down on the live preview does, and a preview window that scrolls by itself takes the first swipe for the bar, the next one for itself",
+    async run() {
+      const { p, ctx } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { quickSection("sponsorblock"); setPicker(false); }); await sleep(1500);
+      await p.evaluate(() => { $("scroller").scrollTop = 900; }); await sleep(300);
+      const cdp = await ctx.newCDPSession(p);
+      const tp = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      const swipe = async (x, y0, dy) => { await tp("touchStart", x, y0); for (let i = 1; i <= 12; i++) { await tp("touchMove", x, y0 + dy * i / 12); await sleep(16); } await tp("touchEnd"); await sleep(700); };
+      const hid = () => p.evaluate(() => $("app").classList.contains("barhidden"));
+      const listY = await p.evaluate(() => Math.round($("scroller").getBoundingClientRect().bottom - 120));
+      await swipe(300, listY, -240); ok(await hid(), "setup: the top bar did not hide on a swipe up in the list");
+      await swipe(300, listY - 300, 160);
+      const r1 = await p.evaluate(() => ({ hid: $("app").classList.contains("barhidden"), y: $("scroller").scrollTop }));
+      ok(r1.y > 8, `setup: the list reached its top (${r1.y})`);
+      ok(r1.hid, "scrolling up in the list brought the top bar back");
+      const st = await p.evaluate(() => { const r = $("stick").getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height * .4)]; });
+      await swipe(st[0], st[1], 120);
+      ok(!(await hid()), "a swipe down on the live preview did not bring the top bar back");
+      // a window in the preview that scrolls by itself (a scene's .inner-scroll): the first swipe down brings the
+      // bar, the next scrolls the window
+      await p.evaluate(() => { quickSection("feed"); }); await sleep(1500);
+      await p.evaluate(() => { $("scroller").scrollTop = 900; }); await sleep(300);
+      await swipe(300, listY, -240); ok(await hid(), "setup: the top bar did not hide again");
+      const w0 = await p.evaluate(() => { const w = [...document.querySelectorAll("#stick .inner-scroll")].find(e => e.scrollHeight > e.clientHeight + 40 && e.offsetHeight > 60); if (!w) return null; w.id = "__scr"; w.scrollTop = 40; const r = w.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + Math.min(30, r.height / 4)), w.scrollTop]; });
+      ok(w0, "setup: no scrolling window in the Feed preview");
+      await swipe(w0[0], w0[1], 80);
+      const r2 = await p.evaluate(() => ({ hid: $("app").classList.contains("barhidden"), w: $("__scr").scrollTop }));
+      ok(!r2.hid, "the first swipe down on a scrolling preview window did not bring the top bar back");
+      ok(r2.w === w0[2], `the first swipe down scrolled the preview window instead (${w0[2]} to ${r2.w})`);
+      const w1 = await p.evaluate(() => { const r = $("__scr").getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + Math.min(30, r.height / 4))]; }); // (the bar moved it down)
+      await swipe(w1[0], w1[1], 80);
+      ok(await p.evaluate(() => $("__scr").scrollTop) < w0[2], "the second swipe down did not scroll the preview window");
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-light-has-contrast-and-shaded-controls",
+    report: "Dec 2 (Max, round 9): Glass in light mode had very poor contrast (cards, menus, separation); the tabs' shading in light mode appeared at once instead of with the glide; every toggle, pill and button in Glass should carry a shading",
+    async run() {
+      for (const light of [true, false]) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, light });
+        await p.evaluate(async light => { window.__ytDark = !light; theme = "glass"; applyTheme(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1400)); }, light);
+        const r = await p.evaluate(() => {
+          const rgba = c => { const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(c) || []; return m.length ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+          const drop = e => getComputedStyle(e).boxShadow.split(/,(?![^(]*\))/).some(x => !/inset/.test(x) && /px/.test(x) && !/^\s*none/.test(x));
+          const els = ["#list .lt7", "#list .ctl .opt", ".tabs7 .tab7", ".appbar .iconbtn", "#list .kidbtn"].map(q => [q, document.querySelector(q)]).filter(([, e]) => e && e.offsetWidth);
+          const card = document.querySelector("#list .group > .row, #list .group > .unit");
+          return { lite: $("phone").classList.contains("lite"), shaded: els.map(([q, e]) => [q, drop(e)]), card: rgba(getComputedStyle(card).backgroundColor), track: rgba(getComputedStyle(document.querySelector("#list .lt7")).backgroundColor), line: rgba(getComputedStyle(document.querySelector("#phone")).getPropertyValue("--g-line")) };
+        });
+        const tag = light ? "light" : "dark";
+        ok(r.lite === light, `${tag}: setup: the page is not in YouTube ${tag}`);
+        ok(r.shaded.length >= 4 && r.shaded.every(x => x[1]), `${tag}: controls without a shading: ${JSON.stringify(r.shaded.filter(x => !x[1]).map(x => x[0]))}`);
+        if (light) {
+          ok(r.card && r.card[3] >= .6, `light: the setting cards are too see-through to stand off the ground: ${JSON.stringify(r.card)}`);
+          ok(r.track && r.track[0] < 128 && r.track[3] >= .05, `light: toggles are not a step darker than their card: ${JSON.stringify(r.track)}`);
+          ok(r.line && r.line[3] >= .12, `light: lines between settings are too faint: ${JSON.stringify(r.line)}`);
+        }
+        // the picked tab's shading moves with the glide: under way while the colour travels
+        const t = await p.$('.tabs7 .tab7[aria-selected="false"]'); await t.tap(); await sleep(120);
+        const sh = await p.evaluate(() => { const n = document.querySelector('.tabs7 .tab7[aria-selected="true"]'); return { moving: n.getAnimations().some(a => a.playState === "running" && (a.transitionProperty === "box-shadow" || (a.effect?.getKeyframes() || []).some(k => "boxShadow" in k))), gliding: n.parentElement.classList.contains("gliding") }; });
+        ok(sh.moving, `${tag}: the picked tab's shading does not fade in with the glide (${JSON.stringify(sh)})`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "post-image-pills-sit-under-the-post",
     report: "Dec 1 (Max, round 6): \"Download post images\": lower the black pills to the bottom, the black part of the preview",
     async run() {

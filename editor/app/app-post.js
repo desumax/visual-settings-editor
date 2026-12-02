@@ -9,9 +9,9 @@ import { motion } from "./motion.js";
 import { esc, PREF, section, changedPrefs, state, loadPrefs, store, parentsOk, classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { sectionOf } from "./stories/members.js";
-import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, searching, openResult, commit, pendingRestart,
-  DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog, pendingDialog, placeSeg3,
-  dialogBody, confirmedKeys } from "./list.js";
+import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching, openResult, commit,
+  pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog, pendingDialog,
+  placeSeg3, dialogBody, confirmedKeys } from "./list.js";
 import { snack } from "./interactions.js";
 import { select, quickSection } from "./select.js";
 import { liquidSync } from "./layout.js";
@@ -64,7 +64,7 @@ if (INAPP) {
     k = __editorKey(k); // Morphe's key for a setting the editor knows under another (app-pre.js)
     if (!(k in PREF)) return;
     try { loadPrefs({ [k]: JSON.parse(json) }); } catch (e) { return; }
-    commit();
+    afterGlides(commit);
   };
   // Availability as Morphe's own list has it. Available natively: unlocked whatever the catalogue's
   // parents say. Not available: the catalogue's parents explain it if they can, otherwise the
@@ -74,7 +74,7 @@ if (INAPP) {
   window.morpheAvailability = map => {
     let changed = false;
     for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail && __liveAvail[k] !== map[mk]) { __liveAvail[k] = map[mk]; changed = true; } }
-    if (changed) commit();
+    if (changed) afterGlides(commit); // (arrives a moment after the change: the control's glide lands first, list.js)
   };
   // The leave and reopen prompts (restartDialog, pendingDialog in list.js) run Morphe's own actions here.
   leaveHost.restart = () => { try { MorpheApp.restart(); } catch (e) { /* ignore */ } };

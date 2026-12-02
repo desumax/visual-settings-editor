@@ -292,7 +292,7 @@ function markTab(id) {
   // tab's fill was still the old dark one, so the glide was dark and the tab turned white only after it
   settled(tabs, () => { tabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === id))); box.dataset.sel = id; });
   const cur = box.querySelector('[aria-selected="true"]'); if (!cur) return;
-  if (was) { const cs = getComputedStyle(cur); glideRun(box, was, gRect(cur, box), { bg: settledBg(cur), rim: settledRim(cur), paint: settledPaint(cur), radius: parseFloat(cs.borderTopLeftRadius) || 0, z: 0, to: cur, done: () => { cur.style.transitionProperty = "transform"; requestAnimationFrame(() => { cur.style.transitionProperty = ""; }); } }); }
+  if (was) { const cs = getComputedStyle(cur); glideRun(box, was, gRect(cur, box), { bg: settledBg(cur), rim: settledRim(cur), paint: settledPaint(cur), radius: parseFloat(cs.borderTopLeftRadius) || 0, z: 0, to: cur, from: old, done: () => { cur.style.transitionProperty = "transform"; requestAnimationFrame(() => { cur.style.transitionProperty = ""; }); } }); }
   box.scrollTo({ left: cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2, behavior: "smooth" });
 }
 // Screen menu order: Morphe's own order by default (its settings screens, then their sub-screens);
@@ -2132,6 +2132,17 @@ function fillPaint(cs) {
 }
 // the same for an element, read without its transitions (a value caught mid-change would land wrong)
 function settledPaint(el) { const keep = el.style.transition; el.style.transition = "none"; const p = fillPaint(getComputedStyle(el)); void el.offsetWidth; el.style.transition = keep; return p; }
+// Something that redraws the list from outside a press (the app's answers that come in after a change: Morphe's
+// availability, a value it kept) waits until the controls' motions have landed: drawn over them it cut the glide and
+// the glass lens off half way (Max, Dec 2: Custom playback speed menu and App refresh rate had neither on the phone,
+// Speed change notifications, which unlocks nothing, had both). At most GLIDE_WAIT_MAX ms.
+const GLIDE_WAIT_MAX = 1200;
+const glidesBusy = () => !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer")
+  || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running");
+function afterGlides(fn, t0 = performance.now()) {
+  if (!glidesBusy() || performance.now() - t0 > GLIDE_WAIT_MAX) { fn(); return; }
+  setTimeout(() => afterGlides(fn, t0), 80);
+}
 function glideStop(box) { if (box._handoff) { box._handoff.remove(); box._handoff = null; } const g = box._glide; if (g) { box._glide = null; inkClear(box); if (g.lensEnd) g.lensEnd(); g.anims.forEach(a => a.cancel()); g.layer.remove(); if (g.settle) g.settle.remove(); box.classList.remove("gliding", "glanding"); if (g.to) g.to.classList.remove("glto"); (g.path || []).forEach(c => c.classList.remove("gpath")); } }
 // o: bg (the new colour), fromBg (the old one, if it differs), rim (the part's box-shadow), paint (fillPaint:
 // its background image), radius (the thumb's corner), z (layer stacking), to (the element landed on, when it
@@ -2210,8 +2221,23 @@ function inkClear(box) {
   txs.forEach(tx => { tx.style.transition = "none"; tx.style.color = ""; }); txs.forEach(tx => void getComputedStyle(tx).color);
   requestAnimationFrame(() => txs.forEach(tx => { if (!box.querySelector(".inkc")) tx.style.transition = ""; }));
 }
+// Glass: the picked control's shading goes with its colour (Max, Dec 2: the tabs' shading in light mode appeared at
+// once): it grows under the new pick and fades from the old one over the glide's visible time, from the shading an
+// unpicked one of its row wears. (A pick changes with transitions off, settled(), so this is its only motion.)
+const GLIDE_SHADE_MS = 460;
+function glideShade(to, from) {
+  if (!to || !to.isConnected || !to.closest(".theme-glass") || GLIDE_REDUCED.matches) return;
+  const plain = e => e.getAttribute("aria-selected") !== "true" && e.getAttribute("aria-pressed") !== "true" && e.getAttribute("aria-checked") !== "true";
+  const ref = [...to.parentElement.children].find(e => e !== to && e !== from && e.tagName === to.tagName && plain(e) && e.offsetWidth);
+  const end = getComputedStyle(to).boxShadow, rest = ref ? getComputedStyle(ref).boxShadow : "none";
+  if (end === rest) return;
+  const T = { duration: GLIDE_SHADE_MS, easing: "cubic-bezier(.2, 0, 0, 1)" };
+  to.animate([{ boxShadow: rest }, { boxShadow: end }], T);
+  if (from && from !== to && from.isConnected) from.animate([{ boxShadow: end }, { boxShadow: rest }], T);
+}
 function glideRun(box, f, t, o) {
   const prev = box._glide; glideStop(box); if (prev && prev.done) prev.done(true);
+  if (o.to) glideShade(o.to, o.from);
   if (GLIDE_REDUCED.matches || Math.hypot(t.x - f.x, t.y - f.y) < 1 && Math.abs(t.w - f.w) < 1) { if (o.done) o.done(false); return; }
   const M = GLIDE_MOTION[glideStyle] || GLIDE_MOTION.pour, goo = M.goo && gooFilter(M.goo, o.rim);
   const STEP = 1000 / 60, frames = [];
@@ -3221,9 +3247,13 @@ window.addEventListener("resize", () => { if (barStays()) $("app").classList.rem
     if (y < 8) want = false;
     // hidden, the list grows by the bar's height: it must still scroll past the bar then, or barCheck brings it back
     else if (acc > 24 && room > abh + 24 && sc.scrollHeight - sc.clientHeight - abh > abh + 24) want = true;
-    else if (acc < -24) want = false;
+    else if (acc < -24 && sc.__fromStage) want = false; // only from the preview (Max, Dec 2): scrolling up in the list leaves it hidden
     if (want !== hid) { app.classList.toggle("barhidden", want); acc = 0; barMoveUntil = performance.now() + 320; }
   };
+  $("scroller").__barHidden = () => $("app").classList.contains("barhidden");
+  $("scroller").__barShow = () => { const app = $("app"); if (!app.classList.contains("barhidden") || window.vEditing) return; app.classList.remove("barhidden"); acc = 0; barMoveUntil = performance.now() + 320; };
+  // a wheel or trackpad over the preview counts as the preview's, as a finger there does
+  $("scroller").addEventListener("wheel", e => { $("scroller").__fromStage = !!(e.target.closest && e.target.closest("#stick")); }, { passive: true, capture: true });
   // On a touch screen the list moves under the finger (and its fling) through rubberBand, which tells the bar
   // each move it makes, in the moment it makes it. Max saw the bar hide and come back on one swipe (Nov 25,
   // Miscellaneous; again Nov 26): the scroll events it read also carried the page's own adjustments (a card
@@ -3251,11 +3281,11 @@ export { renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut, paint
   listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog, textDialog,
   orderDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar,
   setPeekKid, setPeekPar, collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle,
-  GLIDE_REDUCED, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching,
-  setQuery, setSearch, openResult, renderInspector, renderAll, commit, pendingRestart, setCardTap, DLG_CLOSE_MS,
-  DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog,
-  designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, confirmChange, borrowed, borrowPopup,
-  progScrollUntil, setProgScrollUntil, barStays };
+  GLIDE_REDUCED, afterGlides, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx,
+  searching, setQuery, setSearch, openResult, renderInspector, renderAll, commit, pendingRestart, setCardTap,
+  DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit, closeDialog, popFrom, leaveHost, restartDialog,
+  pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, confirmChange, borrowed,
+  borrowPopup, progScrollUntil, setProgScrollUntil, barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
   listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
@@ -3323,9 +3353,11 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
   GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
   glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,
-  GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint, settledPaint: () => settledPaint, glideStop: () => glideStop,
-  settled: () => settled, settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP,
-  inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear, glideRun: () => glideRun,
+  GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint, settledPaint: () => settledPaint,
+  GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy, afterGlides: () => afterGlides,
+  glideStop: () => glideStop, settled: () => settled, settledBg: () => settledBg, settledRim: () => settledRim,
+  INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear,
+  GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade, glideRun: () => glideRun,
   thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
   SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
   pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
@@ -3405,9 +3437,10 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   fitPills: v => (fitPills = v), fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v),
   setGlideStyle: v => (setGlideStyle = v), gSpring: v => (gSpring = v), rimParts: v => (rimParts = v),
   gooFilter: v => (gooFilter = v), gRect: v => (gRect = v), glideNow: v => (glideNow = v),
-  fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v), glideStop: v => (glideStop = v),
-  settled: v => (settled = v), settledBg: v => (settledBg = v), settledRim: v => (settledRim = v),
-  inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v), inkClear: v => (inkClear = v), glideRun: v => (glideRun = v),
+  fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v), afterGlides: v => (afterGlides = v),
+  glideStop: v => (glideStop = v), settled: v => (settled = v), settledBg: v => (settledBg = v),
+  settledRim: v => (settledRim = v), inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v),
+  inkClear: v => (inkClear = v), glideShade: v => (glideShade = v), glideRun: v => (glideRun = v),
   thumbBox: v => (thumbBox = v), toggleGlide: v => (toggleGlide = v), thumbSettle: v => (thumbSettle = v),
   glassSwitchGlide: v => (glassSwitchGlide = v), modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v),
   pickGlide: v => (pickGlide = v), optFrom: v => (optFrom = v), optSnap: v => (optSnap = v),

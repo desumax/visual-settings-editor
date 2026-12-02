@@ -26,17 +26,19 @@ SCENES.miniplayer = () => {
   let mini = "";
   if (type === "DISABLED") mini = `<div class="demo-label" style="top:auto;bottom:66px;left:12px">Miniplayer disabled: closing the player stops the video</div>`;
   else if (type === "DEFAULT" || type === "MINIMAL" || type === "MINIMAL_BAR" || type === "MINIMAL_BAR_2") {
-    // Bar miniplayers: a strip above the navigation bar.
+    // Bar miniplayers: a strip above the navigation bar. Morphe's minimal bars (MinimalMiniplayerPatch BAR_MARGIN)
+    // float 8 dp off the navigation bar and the sides with their rounded corners, glass or not; docked, they sit
+    // against both, square (Max, Dec 2: Docked miniplayer)
     const minimal = type !== "DEFAULT";
     const bar2 = type === "MINIMAL_BAR_2";
-    mini = `<div class="mini" style="position:absolute;inset:0;${surface};border-radius:${docked ? 0 : glass ? 14 : 0}px;overflow:hidden;display:flex;align-items:center;gap:10px;padding-right:6px;opacity:${op};">
+    mini = `<div class="mini" style="position:absolute;inset:0;${surface};border-radius:${docked ? 0 : radius}px;overflow:hidden;display:flex;align-items:center;gap:10px;padding-right:6px;opacity:${op};">
       <div style="width:${minimal ? (bar2 ? 0 : 64) : 96}px;flex:none;display:${bar2 ? "none" : "block"}">${thumb(0, "border-radius:0")}</div>
       ${bar2 ? `<div style="width:8px"></div>` : ""}${ttl()}
       ${C("miniplayer_hide_overlay_buttons", `<div style="display:flex">${minimal ? "" : `<span style="margin:6px">${ic("prev")}</span>`}<span style="margin:6px">${ic("pause", 24)}</span>${minimal ? "" : `<span style="margin:6px">${ic("next")}</span>`}<span style="margin:6px">${ic("close")}</span></div>`)}
       ${prog}</div>`;
     // the miniplayer is the element of Miniplayer type and of every look setting (MINI_LOOKS): selecting
     // any of them rings and flashes it
-    mini = C("miniplayer_type", mini, { also: MINI_LOOKS, style: `position:absolute;left:${docked || !glass ? 0 : 8}px;right:${docked || !glass ? 0 : 8}px;bottom:${docked || !glass ? 52 : 60}px;height:${bar2 ? 44 : 54}px;z-index:1` });
+    mini = C("miniplayer_type", mini, { also: MINI_LOOKS, style: `position:absolute;left:${docked ? 0 : 8}px;right:${docked ? 0 : 8}px;bottom:${docked ? 52 : 60}px;height:${bar2 ? 44 : 54}px;z-index:1;border-radius:${docked ? 0 : radius}px` });
   } else {
     // Floating miniplayers (Modern 1 to 4). Each type draws its controls differently.
     const ov = {

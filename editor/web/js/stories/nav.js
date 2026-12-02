@@ -48,11 +48,14 @@ import { ico7, top7, row7, item7, nav7 } from "./kit-more.js";
     // a faint shadow; the app's own blurred background shows through (translucent bar, Android 14+)
     const alpha = Math.min(1, .5 * num("opacity", 20) / 50);
     bar.classList.add("glassnav");
-    bar.setAttribute("style", `--gr:${r}px;--gbw:${bw}px;width:${shown * bw}px;height:${h}px;border-radius:${r}px;${glassPaint(alpha)}`);
+    // Glass navigation bar edge (getRimScale: the light edge drawn, or none) and bottom margin (BOTTOM_MARGIN: room added
+    // under the capsule, so it floats higher; 0 to 48 dp)
+    const rim = V("morphe_navigation_bar_glass_edge") === false ? 0 : 1, lift = Math.max(0, num("bottom_margin", 0));
+    bar.setAttribute("style", `--gr:${r}px;--gbw:${bw}px;width:${shown * bw}px;height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${glassPaint(alpha, rim)}`);
     return bar.outerHTML;
   });
 }
-def("nav", "style", "navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing");
+def("nav", "style", "navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_bottom_margin");
 scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
   situation("Scrolling the home feed");
   box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7().replace('<div style="', '<div class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons (Max, Nov 20)

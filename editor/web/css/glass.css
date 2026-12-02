@@ -221,8 +221,11 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 .lensing > .lensin svg, .lensing > .lensin img { opacity: 0 !important; }
 .lenscopy > :not(.lensin) { visibility: hidden !important; }
 /* a wheel: its own numbers hide while its copy (.wmag, the whole drum, painted by wheelPaint) bends */
-.wmag { display: none; }
-.theme-glass .wheel.wbend > .wmag { display: block; font-weight: inherit; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+/* (laid out but unseen while it rests, not display: none: the lens's filter takes its size when the turn starts, and a
+   copy with no size got a filter 40 px across that showed none of the numbers, so every wheel went blank while it
+   turned in the glass design; Max, Dec 2: Glass navigation bar bottom margin) */
+.wmag { display: block; visibility: hidden; font-weight: inherit; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.theme-glass .wheel.wbend > .wmag { visibility: visible; }
 .theme-glass .wheel.wbend > .wtrack { visibility: hidden; }
 /* the unlock's doors in glass: each holds a copy of the control, bent by the motion lens (lockLens, list.js); it shows
    as the doors start to part, under the lock's halves */

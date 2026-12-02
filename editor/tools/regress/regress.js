@@ -6585,6 +6585,61 @@ const CHECKS = [
     },
   },
   {
+    name: "glass-wheels-keep-their-numbers-while-they-turn",
+    report: "Dec 2 (Max, round 14): \"Glass navigation bar bottom margin\" when scrolling this in web preview, the numbers on the wheel disappear. this is what I reported a while ago seeing on my phone. (Every wheel in the glass design: the bent copy's filter was 40 px across.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const out = [];
+      for (const k of ["morphe_navigation_bar_glass_bottom_margin", "morphe_niconico_comments_portrait_font_size"]) {
+        const r = await p.evaluate(async k => {
+          theme = "glass"; applyTheme(); ["morphe_navigation_bar_glass", "morphe_niconico_comments", "morphe_niconico_comments_portrait", "morphe_niconico_comments_separate_portrait"].forEach(x => setPref(x, true)); setPref("morphe_hide_navigation_bar", false); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1000));
+          const w = document.querySelector(`[data-wheel="${k}"]`); w.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400));
+          const sc = document.getElementById("scroller"); for (let i = 0; i < 20; i++) { const b = w.getBoundingClientRect(), e = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); if (e && w.contains(e)) break; sc.scrollTop += 40; await new Promise(r => setTimeout(r, 120)); }
+          const b = w.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, gt: $("phone").dataset.gt };
+        }, k);
+        await p.mouse.move(r.x, r.y); await p.mouse.down();
+        const seen = [];
+        for (let i = 1; i <= 16; i++) {
+          await p.mouse.move(r.x, r.y - 12 * i); await sleep(30);
+          seen.push(await p.evaluate(k => { const w = document.querySelector(`[data-wheel="${k}"]`); if (!w.classList.contains("wbend")) return null; const m = w.querySelector(".wmag"), id = (m.style.filter.match(/#(\w+)/) || [])[1], f = id && document.getElementById(id); return { fw: f ? +f.getAttribute("width") : 0, fh: f ? +f.getAttribute("height") : 0, w: m.offsetWidth, h: m.offsetHeight, shown: getComputedStyle(m).visibility }; }, k));
+        }
+        await p.mouse.up(); await sleep(600);
+        out.push([k, r.gt, seen.filter(Boolean)]);
+      }
+      for (const [k, gt, bent] of out) {
+        ok(bent.length > 0, `${k}: the wheel should bend while it turns in the glass design (gt ${gt})`);
+        ok(bent.every(b => b.shown === "visible" && b.fw >= b.w && b.fh >= b.h && b.w > 0), `${k}: the bent copy of the numbers should be shown whole, its filter at least the drum's size: ${JSON.stringify(bent.slice(0, 2))}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-nav-bar-edge-and-bottom-margin-change-the-preview-live",
+    report: "Dec 2 (Max, round 14): \"Glass navigation bar edge\" you said this has a preview but nothing happens except the \"preview unsupported yet\". \"glass navigation bar bottom margin\" changing this setting does not update live.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        setPref("morphe_navigation_bar_glass", true); setPref("morphe_hide_navigation_bar", false); renderAll(); setPicker(false);
+        const bar = () => document.querySelector("#stage .navbar.glassnav"), out = {};
+        const k = "morphe_navigation_bar_glass_bottom_margin"; goToSetting(k); await new Promise(r => setTimeout(r, 900)); select(k, "list"); await new Promise(r => setTimeout(r, 600));
+        const y0 = bar().getBoundingClientRect().bottom; const src = document.querySelector(`[data-row="${k}"] .wsrc`); src.dataset.before = src.value; src.value = "40"; src.dispatchEvent(new Event("input", { bubbles: true })); await new Promise(r => setTimeout(r, 900)); const y1 = bar().getBoundingClientRect().bottom;
+        out.margin = { y0, y1, k: bar().getBoundingClientRect().width / bar().offsetWidth }; setPref(k, 0);
+        const e = "morphe_navigation_bar_glass_edge";
+        setPref(e, true); renderAll(); await new Promise(r => setTimeout(r, 300)); const on = getComputedStyle(bar()).borderTopColor;
+        setPref(e, false); renderAll(); await new Promise(r => setTimeout(r, 300)); const off = getComputedStyle(bar()).borderTopColor;
+        out.edge = { on, off }; setPref(e, true);
+        out.known = ["morphe_navigation_bar_glass_edge", k].map(x => !unsupported(x));
+        return out;
+      });
+      ok(r.margin.y0 - r.margin.y1 >= 30 * r.margin.k, `bottom margin 40 should lift the glass bar by 40 dp in the live preview: ${JSON.stringify(r.margin)}`);
+      ok(r.edge.on !== r.edge.off && /, 0\)$|transparent/.test(r.edge.off), `Glass navigation bar edge Off should draw no light edge: ${JSON.stringify(r.edge)}`);
+      ok(r.known.every(Boolean), `both settings should have a preview, not \"Preview unsupported yet\": ${JSON.stringify(r.known)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

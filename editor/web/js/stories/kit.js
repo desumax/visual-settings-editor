@@ -4,7 +4,7 @@ import "./plan-framing.js"; // runs first: the files keep their old order (tools
 import { expose } from "../env.js";
 import { $ } from "../dom.js";
 import { I, esc, ART, A, selected, V, NEG_WORD, clock } from "../core.js";
-import { PLAN_FRAMING } from "./plan-framing.js";
+import { PLAN_FRAMING, PLAN_PILLS } from "./plan-framing.js";
 
 // ------------------------------------------------------------------ scenario animations (standard canvas)
 // Every scenario uses the same frame: fade the preview to black (220 ms), caption top-left with the
@@ -50,8 +50,9 @@ const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 // The animation engine's decisions (an experimental engine, not in this repo: docs/ARCHITECTURE.md), each
 // switched on only after Max has approved it side by side with today. framing: an upright pair's fade comes
 // from PLAN_FRAMING (generated from what each story draws) instead of CROP7 and CROP_CUT_OF; its depth is
-// picked at the preview's own size (planCut, in fitDev).
-const ENGINE = { framing: false };
+// picked at the preview's own size (planCut, in fitDev). pills: in a pair of faded or landscape phones, the
+// outcome pills PLAN_PILLS names go under their phone, one per phone (pillsUnder, below).
+const ENGINE = { framing: false, pills: false };
 const MIN_CUT = 16; // a cut under this is not made (the engine uses the same)
 const planOf = orient => ENGINE.framing && orient === "port" && scKey && PLAN_FRAMING[scKey] || null;
 const CROP7 = {};
@@ -124,8 +125,34 @@ function device(orient, inner, extra = "", crop) {
   const pf = crop === undefined ? planOf(orient) : null;
   if (crop === undefined) crop = pf ? (pf.max >= MIN_CUT ? pf.end : "") : scKey && CROP7[scKey];
   const [w, h] = DEV_SIZE[orient], c = crop === true ? "top" : crop || "", cut = c && (pf ? pf.max : CROP_CUT_OF[scKey]);
-  return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scKey] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf && c ? ` data-plan="${scKey}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
+  // (room for two lines when a planned pill is long: it wraps inside its phone's width)
+  const pu = ENGINE.pills && scKey && PLAN_PILLS[scKey] ? " pu7" + (PLAN_PILLS[scKey].some(t => t.length > PILL_LINE) ? " pu72" : "") : "";
+  return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}${pu}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scKey] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf && c ? ` data-plan="${scKey}"` : ""}${pu ? ` data-pills="${scKey}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
 }
+// Engine pills (ENGINE.pills): a phone drawn with .pu7 has room under it (the CSS reserves it while the phone
+// is faded or landscape, so the pair's layout counts it), and a pill the plan names that appears in it is shown
+// there instead: the story's own pill stays in the phone, hidden, and the copy under the phone follows its text
+// and opacity each frame and leaves with it (a story that clears its pills clears the copy too). One per phone:
+// a newer one replaces the older.
+const PILL_LINE = 24; // characters that fit one line of a pill under an upright phone
+const PILL_SEL = ".toastin, .check7", pillText = s => s.replace(/\s+/g, " ").trim().slice(0, 40); // (the engine records the first 40 characters)
+function pillUnder(p) {
+  const dev = p.closest(".dev"), side = dev && dev.parentElement;
+  if (!ENGINE.pills || p._under || !dev.classList.contains("pu7") || !side.classList.contains("side") || !side.closest(".duo7.gen")
+    || !dev.matches(".land, .crop7") || !(PLAN_PILLS[dev.dataset.pills] || []).includes(pillText(p.textContent))) return;
+  side.querySelectorAll(":scope > .pu7m").forEach(n => n.remove());
+  const m = document.createElement("div"); m.className = "t7u pu7m"; m.innerHTML = p.innerHTML; p._under = m; p.style.visibility = "hidden"; side.appendChild(m);
+  const tick = () => {
+    if (!p.isConnected || !m.isConnected || p.closest(".dev") !== dev) { m.remove(); p._under = null; return; }
+    if (m.innerHTML !== p.innerHTML) m.innerHTML = p.innerHTML;
+    m.style.opacity = getComputedStyle(p).opacity; requestAnimationFrame(tick);
+  };
+  tick();
+}
+new MutationObserver(ms => {
+  if (!ENGINE.pills) return;
+  for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.closest(".dev.pu7")) [...(n.matches(PILL_SEL) ? [n] : []), ...n.querySelectorAll(PILL_SEL)].forEach(pillUnder);
+}).observe(document.getElementById("canvas") || document.body, { childList: true, subtree: true });
 const playerArea = (i, overlay = "") => `<div class="dv-video" style="background:${ART[i]}">${overlay}</div><div class="dv-below"><i></i><i></i><i></i></div>`;
 function setOrient(dev, orient) { const [w, h] = DEV_SIZE[orient]; dev.classList.remove("port", "land"); dev.classList.add(orient); dev.style.width = w + "px"; dev.style.height = h + "px"; dev.style.setProperty("--fz7", fingerSize(w, h, +dev.dataset.fk || 1)); }
 // in a pair, a phone changing shape re-lays out the pair, and everything glides there (see fitDev)
@@ -566,34 +593,35 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   MIN_CUT: () => MIN_CUT, planOf: () => planOf, CROP7: () => CROP7, PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP,
   autoCrop: () => autoCrop, scKey: () => scKey, setScKey: () => setScKey, cropOf: () => cropOf, devBand: () => devBand,
   FINGER_K: () => FINGER_K, FINGER_SCALE: () => FINGER_SCALE, fingerSize: () => fingerSize, device: () => device,
-  playerArea: () => playerArea, setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue,
-  scDrawing: () => scDrawing, setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale,
-  PAIR_MEMO: () => PAIR_MEMO, measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS,
-  pairMs: () => pairMs, setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces,
-  glideCap: () => glideCap, pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff,
-  pairTargets: () => pairTargets, pairGlide: () => pairGlide, planCut: () => planCut, fitDev: () => fitDev,
-  canvasResized: () => canvasResized, devScale: () => devScale, scSide: () => scSide, scStretch: () => scStretch,
-  setScStretch: () => setScStretch, setScSide: () => setScSide, scAgain: () => scAgain, setScAgain: () => setScAgain,
-  scTold: () => scTold, setScTold: () => setScTold, scTurns: () => scTurns, setScTurns: () => setScTurns,
-  scPlaying: () => scPlaying, pairMemo: () => pairMemo, setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone,
-  SCN_TURNS: () => SCN_TURNS, toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot,
-  BUZZ_MS: () => BUZZ_MS, buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS,
-  scCollect: () => scCollect, setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP,
-  startCollected: () => startCollected, FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow,
-  fingerTo: () => fingerTo, tapF: () => tapF, miniSeek: () => miniSeek, miniTime: () => miniTime,
-  miniVideo: () => miniVideo, haptic: () => haptic },
+  PILL_SEL: () => PILL_SEL, pillUnder: () => pillUnder, playerArea: () => playerArea, setOrient: () => setOrient,
+  rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing, setScDrawing: () => setScDrawing,
+  fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO, measurePair: () => measurePair,
+  inPair: () => inPair, MOVE_MS: () => MOVE_MS, pairMs: () => pairMs, setPairMs: () => setPairMs,
+  moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces, glideCap: () => glideCap, pairParts: () => pairParts,
+  pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets, pairGlide: () => pairGlide,
+  planCut: () => planCut, fitDev: () => fitDev, canvasResized: () => canvasResized, devScale: () => devScale,
+  scSide: () => scSide, scStretch: () => scStretch, setScStretch: () => setScStretch, setScSide: () => setScSide,
+  scAgain: () => scAgain, setScAgain: () => setScAgain, scTold: () => scTold, setScTold: () => setScTold,
+  scTurns: () => scTurns, setScTurns: () => setScTurns, scPlaying: () => scPlaying, pairMemo: () => pairMemo,
+  setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS,
+  toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS,
+  buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS, scCollect: () => scCollect,
+  setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP, startCollected: () => startCollected,
+  FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow, fingerTo: () => fingerTo, tapF: () => tapF,
+  miniSeek: () => miniSeek, miniTime: () => miniTime, miniVideo: () => miniVideo, haptic: () => haptic },
   { autoCrop: v => (autoCrop = v), scKey: v => (scKey = v), setScKey: v => (setScKey = v), devBand: v => (devBand = v),
-  device: v => (device = v), setOrient: v => (setOrient = v), rotate: v => (rotate = v), fitQueue: v => (fitQueue = v),
-  scDrawing: v => (scDrawing = v), setScDrawing: v => (setScDrawing = v), fitDevSoon: v => (fitDevSoon = v),
-  fitScale: v => (fitScale = v), measurePair: v => (measurePair = v), inPair: v => (inPair = v),
-  pairMs: v => (pairMs = v), setPairMs: v => (setPairMs = v), finalCapPlaces: v => (finalCapPlaces = v),
-  glideCap: v => (glideCap = v), pairSnap: v => (pairSnap = v), pairTargets: v => (pairTargets = v),
-  pairGlide: v => (pairGlide = v), planCut: v => (planCut = v), fitDev: v => (fitDev = v),
-  canvasResized: v => (canvasResized = v), scSide: v => (scSide = v), scStretch: v => (scStretch = v),
-  setScStretch: v => (setScStretch = v), setScSide: v => (setScSide = v), scAgain: v => (scAgain = v),
-  setScAgain: v => (setScAgain = v), scTold: v => (scTold = v), setScTold: v => (setScTold = v),
-  scTurns: v => (scTurns = v), setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v),
-  pairMemo: v => (pairMemo = v), setScPlaying: v => (setScPlaying = v), situation: v => (situation = v),
-  setFoot: v => (setFoot = v), buzz: v => (buzz = v), scCollect: v => (scCollect = v),
-  setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v),
-  fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });
+  device: v => (device = v), pillUnder: v => (pillUnder = v), setOrient: v => (setOrient = v),
+  rotate: v => (rotate = v), fitQueue: v => (fitQueue = v), scDrawing: v => (scDrawing = v),
+  setScDrawing: v => (setScDrawing = v), fitDevSoon: v => (fitDevSoon = v), fitScale: v => (fitScale = v),
+  measurePair: v => (measurePair = v), inPair: v => (inPair = v), pairMs: v => (pairMs = v),
+  setPairMs: v => (setPairMs = v), finalCapPlaces: v => (finalCapPlaces = v), glideCap: v => (glideCap = v),
+  pairSnap: v => (pairSnap = v), pairTargets: v => (pairTargets = v), pairGlide: v => (pairGlide = v),
+  planCut: v => (planCut = v), fitDev: v => (fitDev = v), canvasResized: v => (canvasResized = v),
+  scSide: v => (scSide = v), scStretch: v => (scStretch = v), setScStretch: v => (setScStretch = v),
+  setScSide: v => (setScSide = v), scAgain: v => (scAgain = v), setScAgain: v => (setScAgain = v),
+  scTold: v => (scTold = v), setScTold: v => (setScTold = v), scTurns: v => (scTurns = v),
+  setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v), pairMemo: v => (pairMemo = v),
+  setScPlaying: v => (setScPlaying = v), situation: v => (situation = v), setFoot: v => (setFoot = v),
+  buzz: v => (buzz = v), scCollect: v => (scCollect = v), setScCollect: v => (setScCollect = v),
+  startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v), fingerTo: v => (fingerTo = v),
+  tapF: v => (tapF = v), haptic: v => (haptic = v) });

@@ -69,6 +69,9 @@
 .dev .toastin, .dev .badge7, .side > .t7u { font-size: calc(var(--pill7) / var(--dsc, 1.7)); line-height: 1.25; font-weight: 500; color: #fff; background: rgba(0,0,0,.72); border-radius: .75em; }
 /* a message under its landscape phone (toast7, more.js): centred under it, one line, icon before the text */
 .side > .t7u { position: absolute; top: calc(100% + 6px / var(--dsc, 1.7)); left: 50%; transform: translateX(-50%); white-space: nowrap; text-align: center; padding: .42em .8em; text-box: trim-both cap alphabetic; pointer-events: none; z-index: 2; animation: ghostin .25s var(--ease); }
+.duo7.gen .side:has(> .dev.pu7:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 1.9 + 6px / var(--dsc, 1.7)); } /* engine pills: room under the phone (kit.js pillUnder) */
+.duo7.gen .side:has(> .dev.pu7.pu72:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 3.15 + 6px / var(--dsc, 1.7)); }
+.side > .t7u.pu7m { top: auto; bottom: 0; animation: none; white-space: normal; width: max-content; max-width: 100%; box-sizing: border-box; background: #303030; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } /* a pill on the black stage, not a white line of text */
 .side > .t7u svg { display: inline-block; width: 1.15em !important; height: 1.15em !important; margin: 0 .3em 0 0; vertical-align: -.12em; }
 .dev .toastin { white-space: normal; width: max-content; max-width: 88%; text-align: center; padding: .28em .8em; }
 .dev .toastin svg, .dev .badge7 svg { width: 1.15em !important; height: 1.15em !important; vertical-align: -.2em; }

@@ -26,8 +26,8 @@ import { LS } from "./core.js";
 import { GLIDE_REDUCED } from "./list.js";
 import { theme, lensCopyOf, glassSample } from "./layout.js";
 
-const SWELL = .3, BTN_SWELL = .22, TAB_SWELL = .15, PRESS_MS = 230, RELEASE_MS = 730, WARP_PX = 6, SPREAD_PX = 2.4,
-  WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, SLIDE_TAU = 70, ARRIVE_HOLD = 170;
+const SWELL = .3, BTN_SWELL = .22, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.4,
+  WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, SLIDE_TAU = 40, ARRIVE_HOLD = 40;
 const LIQUID_CTL = ".lt7, .tabs7, .ctl.optgrid, .appbar .seg, .seg3, .appbar .iconbtn, #secPill";
 const LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"];
 // the device level the glass runs at: 2 Full, 1 Light, 0 Flat; -1 no liquid glass (another design, reduced motion)
@@ -90,7 +90,12 @@ function liquidKind(box) {
 }
 const lrgb = c => (String(c).match(/[\d.]+/g) || [0, 0, 0, 1]).map(Number);
 const lmix = (a, b, k) => { const x = lrgb(a), y = lrgb(b); return `rgba(${[0, 1, 2].map(i => Math.round(x[i] + (y[i] - x[i]) * k)).join(",")},${((x[3] ?? 1) + ((y[3] ?? 1) - (x[3] ?? 1)) * k).toFixed(3)})`; };
-const lzoom = b => b.getBoundingClientRect().width / (b.offsetWidth || 1) || 1;
+// the phone's scale at this control (the web preview scales the phone to the window): from the used width, not
+// offsetWidth, whose whole pixels put the glass a fraction off across a long row; read once per frame per control
+const lzCache = new WeakMap(); let lzFrame = 0;
+const lzoom = b => { const c = lzCache.get(b); if (c && c[0] === lzFrame) return c[1];
+  const cs = getComputedStyle(b), w = parseFloat(cs.width) + (cs.boxSizing === "border-box" ? 0 : parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth));
+  const k = b.getBoundingClientRect().width / (w || b.offsetWidth || 1) || 1; lzCache.set(b, [lzFrame, k]); return k; };
 // el's box in b's own coordinates (its padding box, scrolled), where the glass is placed
 const lrel = (b, el) => { const k = lzoom(b), br = b.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: (r.left - br.left) / k - b.clientLeft + b.scrollLeft, y: (r.top - br.top) / k - b.clientTop + b.scrollTop, w: r.width / k, h: r.height / k }; };
 const lmid = q => q.x + q.w / 2;
@@ -102,6 +107,9 @@ const lqWordInset = its => { let g = Infinity; for (const e of its) { const rg =
 function lqFillRect(s, f) {
   if (s.kind.pseudo) { const b = s.box, cs = getComputedStyle(b, s.kind.pseudo), H = b.offsetHeight, t = parseFloat(cs.top) || 0, l = parseFloat(cs.left) || 0, w = parseFloat(cs.width) || b.offsetWidth / 2, h = H - t - (parseFloat(cs.bottom) || 0), i = s.kind.items(b).indexOf(f);
     return { x: l + Math.max(0, i) * w, y: t, w, h }; }
+  // a two-way toggle's thumb rests exactly under the word of its side: read there (the thumb itself stretches and
+  // shifts under a pressing mouse, and the glass aimed at the toggle's middle instead of its sides)
+  if (s.kind.name === "switch") { const sp = s.kind.items(s.box)[s.box.dataset.at === "r" ? 1 : 0]; if (sp) { const q = lrel(s.box, sp); return { x: q.x, y: f.offsetTop, w: q.w, h: f.offsetHeight }; } }
   // (a thumb slides to its new place by its own transition, hidden under the glass: read where it rests)
   if (s.kind.look === "thumb") f.getAnimations().forEach(a => { if (a instanceof CSSTransition && a.transitionProperty === "transform") a.finish(); });
   return lrel(s.box, f);
@@ -167,6 +175,11 @@ function lqStyle(s, fill) {
 // exactly over the control, to the fraction of a pixel (a half pixel off showed as the words stepping as the copy took
 // over); the copy carries no fill of its own (cloned while the pick is drawn unpicked, it would draw that look above
 // the glass)
+// the copy exactly over its control (its left and top count SS times under its zoom)
+function lqPlace(s) {
+  const b = s.box, c = s.copy, z = s.ss || 1;
+  for (let i = 0; i < 2; i++) { const k = lzoom(b) * z, br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); c.style.left = (parseFloat(c.style.left) + (br.left - cr.left) / k) + "px"; c.style.top = (parseFloat(c.style.top) + (br.top - cr.top) / k) + "px"; }
+}
 function lqBind(s) {
   const b = s.box; b.classList.add("lqhold"); if (s.kind.single) b.classList.add("lqbtn"); b.classList.toggle("lqflat", s.tier < 1);
   const fill = s.kind.fill(b); s.fillEl = fill; s.cleared = null; lqUnpick(s, fill);
@@ -178,7 +191,13 @@ function lqBind(s) {
   c.querySelector(".lqbub")?.remove(); c.querySelectorAll(".lqhide").forEach(e => e.classList.remove("lqhide"));
   if (s.kind.look === "unpick") c.querySelectorAll("*").forEach(e => { for (const p of LOOK_PROPS) e.style.removeProperty(p); });
   c.classList.add("lqcopy"); if (!s.filter) s.filter = liquidFilter(c, s.tier, s.kind.inset); s.mkey = null;
-  for (let i = 0; i < 2; i++) { const k = lzoom(b), br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); c.style.left = (parseFloat(c.style.left) + (br.left - cr.left) / k) + "px"; c.style.top = (parseFloat(c.style.top) + (br.top - cr.top) / k) + "px"; }
+  // The bend moves whole pixels of the words, which made their edges step (they looked a lower resolution): the copy
+  // is laid out SS times larger (zoom, which takes the filter's numbers along) and scaled back, so the filter works on
+  // about 3 screen pixels per CSS px. A phone (3x and up) has them already.
+  const ss = Math.max(1, Math.min(2, 3 / ((window.devicePixelRatio || 1) * lzoom(b))));
+  if (ss > 1.05) { c.style.left = parseFloat(c.style.left) / ss + "px"; c.style.top = parseFloat(c.style.top) / ss + "px"; c.style.zoom = ss; c.style.transformOrigin = "0 0"; c.style.transform = `scale(${1 / ss})`; }
+  s.ss = ss > 1.05 ? ss : 1;
+  lqPlace(s);
   s.twins = s.kind.items(c); s.twins.forEach(e => { e.style.transformOrigin = "50% 50%"; });
   s.armed = false; // the words swap to the copy once its maps are decoded (lqDraw)
 }
@@ -218,18 +237,24 @@ function liquidUp(s) {
     s.tx = wasRight ? s.minX : s.maxX; // (a tap right on the middle counts too)
   }
   s.letGo = true;
+  lqPick(s); // the choice is made as the finger lifts: the preview, a story or the setting answer with the glass, not after it
+}
+// the part where the finger let go is picked, as a tap on it does (the editor's click; its glide is this glass, which
+// then travels there and lets go on arrival)
+function lqPick(s) {
+  if (s.kind.single || s.picked || s.cancel) return; // (a button's own action has run; a change from elsewhere is made)
+  if (!lqRebind(s)) return; // (the editor may have drawn the control anew since the press: the click goes to the one on screen)
+  const x = s.tx, items = s.items.map(e => [e, lrel(s.box, e)]).filter(q => !s.row || Math.abs(q[1].y + q[1].h / 2 - s.row) < 2);
+  let best = items[0]; for (const q of items) if (Math.abs(lmid(q[1]) - x) < Math.abs(lmid(best[1]) - x)) best = q;
+  s.picked = true; liquidClickOk = true;
+  try {
+    if (s.kind.flip) { const onRight = x > s.box.clientWidth / 2, wasRight = lmid(lrel(s.box, s.fillEl)) > s.box.clientWidth / 2; if (onRight !== wasRight) s.box.click(); }
+    else if (best && best[0] !== lqPicked(s)) best[0].click();
+  } finally { liquidClickOk = false; }
+  s.resettle = true; // (aimed at the new pick in the next frame: measuring it inside the tap made the browser lay out again)
 }
 function lqRelease(s) {
   s.letGo = false; s.from = s.p; s.held = false; s.change = performance.now();
-  if (s.kind.single || s.picked || s.cancel) { lqSettle(s); return; } // (a button's own action has run; a change from elsewhere is made)
-  // the part under the glass's middle is picked, as a tap on it does (the editor's click; its glide is this glass)
-  const items = s.items.map(e => [e, lrel(s.box, e)]).filter(q => !s.row || Math.abs(q[1].y + q[1].h / 2 - s.row) < 2);
-  let best = items[0]; for (const q of items) if (Math.abs(lmid(q[1]) - s.cx) < Math.abs(lmid(best[1]) - s.cx)) best = q;
-  s.picked = true; liquidClickOk = true;
-  try {
-    if (s.kind.flip) { const onRight = s.cx > s.box.clientWidth / 2, wasRight = lmid(lrel(s.box, s.fillEl)) > s.box.clientWidth / 2; if (onRight !== wasRight) s.box.click(); }
-    else if (best && best[0] !== lqPicked(s)) best[0].click();
-  } finally { liquidClickOk = false; }
   lqSettle(s);
 }
 // after a pick the editor may draw the control anew: the glass moves over to the new one, and the newly picked part is
@@ -238,6 +263,8 @@ function lqRebind(s) {
   const nb = s.kind.find();
   if (nb && nb !== s.box) { const old = s.box; old.classList.remove("lqhold", "lensing", "lqbtn", "lqflat"); s.box = nb; lqBind(s); s.redrawnAt = performance.now(); return true; }
   if (!s.box.isConnected) return false;
+  // the control kept but its insides drawn anew (a tab row repainted for the new pick): glass and words go back in
+  if (s.bub.parentElement !== s.box || s.items.some(e => !e.isConnected)) { lqBind(s); s.redrawnAt = performance.now(); return true; }
   const f = s.kind.fill(s.box); if (f !== s.fillEl) { lqRestore(s.fillEl); s.fillEl = f; s.cleared = null; lqUnpick(s, f); if (s.settling && f) lqStyle(s, f); }
   return true;
 }
@@ -246,14 +273,32 @@ function lqSettle(s) {
   const f = s.kind.fill(s.box); if (!f) return;
   const r = lqFillRect(s, f); s.tx = lmid(r); s.ty = r.y + r.h / 2; s.tw = r.w; s.th = r.h; s.settling = true; lqStyle(s, f); s.radius = Math.min(s.radius, r.w / 2, r.h / 2);
 }
+// The glass gives way to what the app does next (Max, Dec 2: the search icon's glass went on over the opening search
+// bar): once its control is hidden, made untouchable or covered where the glass is, it is gone in that frame.
+function lqGone(s) {
+  const b = s.box; if (!b.offsetParent) return true;
+  const cs = getComputedStyle(b); if (cs.visibility === "hidden" || cs.pointerEvents === "none" || +cs.opacity < .5) return true;
+  // covered: its middle and both ends, kept inside the control's own box (a long tab row clips its far tabs), all
+  // under something else (a small floating button over one end leaves it)
+  const br = b.getBoundingClientRect(), k = lzoom(b), cl = (v, lo, hi) => Math.max(lo + 2, Math.min(hi - 2, v));
+  const y = cl(br.top + (s.cy - b.scrollTop + b.clientTop) * k, br.top, br.bottom);
+  for (const dx of [0, -.35, .35]) {
+    const x = cl(br.left + (s.cx + dx * s.w - b.scrollLeft + b.clientLeft) * k, br.left, br.right);
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+    const hit = document.elementFromPoint(x, y); if (!hit || b.contains(hit) || hit.closest(".lenscopy")) return false;
+  }
+  return true;
+}
 function liquidPress(el, held, from) {
   if (held) { if (el >= PRESS_MS) return 1; const rest = 1 - Math.max(0, el) / PRESS_MS; return from + (1 - from) * (1 - rest * rest); }
   if (el >= RELEASE_MS) return 0; const t = Math.max(0, el) / RELEASE_MS; return from * Math.exp(-4 * t) * Math.cos(2.5 * Math.PI * t);
 }
 function liquidFrame() {
-  liquidRaf = 0; const now = performance.now();
+  liquidRaf = 0; const now = performance.now(); lzFrame = now;
   for (const s of [...liquidSessions]) {
-    if (!s.box.isConnected && !lqRebind(s)) { liquidEnd(s); continue; }
+    if ((!s.box.isConnected || s.bub.parentElement !== s.box) && !lqRebind(s)) { liquidEnd(s); continue; }
+    if (lqGone(s)) { lqFinish(s); continue; }
+    if (s.resettle) { s.resettle = false; lqSettle(s); if (!liquidSessions.has(s)) continue; }
     const dt = Math.min(50, now - s.last); s.last = now; const a = 1 - Math.exp(-dt / SLIDE_TAU);
     s.p = liquidPress(now - s.change, s.held, s.from);
     s.cx += (s.tx - s.cx) * a;
@@ -293,8 +338,7 @@ function lqDraw(s) {
   const c = s.copy; if (c.scrollLeft !== b.scrollLeft) c.scrollLeft = b.scrollLeft; // (a tapped tab scrolls its row into view)
   // and the copy follows the control itself: the tabs sit under the preview, which grows or shrinks to the new screen
   // while the glass moves (the copy of the row stood over the preview, Nov 30)
-  { const br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = br.width / (b.offsetWidth || 1) || 1;
-    if (Math.abs(br.left - cr.left) > .25 || Math.abs(br.top - cr.top) > .25) { c.style.left = (parseFloat(c.style.left) + (br.left - cr.left) / k) + "px"; c.style.top = (parseFloat(c.style.top) + (br.top - cr.top) / k) + "px"; } }
+  { const br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); if (Math.abs(br.left - cr.left) > .25 || Math.abs(br.top - cr.top) > .25) lqPlace(s); }
   // the maps, handed to the filter once per size (handing a picture over every frame stalled frames)
   const F = s.filter, mk = [s.mw, s.mh, s.mr, s.inset].map(Math.round).join();
   if (s.mkey !== mk) { s.mkey = mk;
@@ -325,7 +369,8 @@ function lqDraw(s) {
 // The landing: the part's own look goes back under the glass in this very frame (no transition), and the glass and
 // the copy go in one frame (at rest the glass is drawn exactly as the part; a fade stacked two see-through fills and
 // flashed brighter)
-function liquidLand(s) {
+function liquidLand(s) { lqFinish(s); }
+function lqFinish(s) {
   const el = s.fillEl; lqRestore(el);
   if (el && !el.classList.contains("lqhide")) { el.style.setProperty("transition", "none", "important"); void getComputedStyle(el).backgroundColor; requestAnimationFrame(() => requestAnimationFrame(() => el.style.removeProperty("transition"))); }
   liquidEnd(s);
@@ -352,7 +397,8 @@ function liquidGlide(box, f, t, o) {
     s.picked = true; s.letGo = true;
   }
   if (o && o.done) s.done.push(o.done);
-  if (!s.held) lqSettle(s); else if (s.picked) lqSettle(s); else lqRebind(s);
+  if (!s.held || s.picked) s.resettle = true; else lqRebind(s); // (aimed in the next frame, outside the editor's redraw)
+  if (!liquidRaf) liquidRaf = requestAnimationFrame(liquidFrame);
   return true;
 }
 // ---- the finger ----
@@ -379,13 +425,14 @@ addEventListener("pointermove", e => {
   liquidMove(s, e.clientX, e.clientY);
 }, true);
 function liquidCancel() { if (!lqPressed) return; const s = lqPressed.s; lqPressed = null; s.cancel = true; s.letGo = false; lqRelease(s); }
-addEventListener("pointerup", e => { if (!lqPressed || e.pointerId !== lqPressed.id) return; const s = lqPressed.s; liquidUp(s); if (!s.kind.single) liquidHold = { box: s.box, t: performance.now() }; lqPressed = null; }, true);
+addEventListener("pointerup", e => { if (!lqPressed || e.pointerId !== lqPressed.id) return; const s = lqPressed.s; liquidUp(s); if (!s.kind.single) liquidHold = { s, t: performance.now() }; lqPressed = null; }, true);
 addEventListener("pointercancel", e => { if (lqPressed && e.pointerId === lqPressed.id) liquidCancel(); }, true);
 // the press's own click: held back for a choice (the glass makes it on letting go)
 let liquidHold = null;
 addEventListener("click", e => {
   if (liquidClickOk || !e.isTrusted) return;
-  const h = liquidHold; if (!h || performance.now() - h.t > 800 || !h.box.contains(e.target)) return;
+  // (the editor may have drawn the control anew with the pick: the click lands on the new one)
+  const h = liquidHold, now = h && (h.s.kind.find() || h.s.box); if (!h || performance.now() - h.t > 800 || !(now.contains(e.target) || h.s.box.contains(e.target))) return;
   liquidHold = null; e.stopImmediatePropagation(); e.preventDefault();
 }, true);
 // ---- the maps, made while the screen is idle ----
@@ -422,24 +469,28 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_SWELL: () => TAB_SW
   ARRIVE_HOLD: () => ARRIVE_HOLD, LIQUID_CTL: () => LIQUID_CTL, LOOK_PROPS: () => LOOK_PROPS,
   liquidTier: () => liquidTier, liquidWarmOn: () => liquidWarmOn, LR: () => LR, lsdf: () => lsdf,
   liquidMaps: () => liquidMaps, lqBendMap: () => lqBendMap, lqCapMaps: () => lqCapMaps, lqDecoded: () => lqDecoded,
-  liquidKind: () => liquidKind, lrgb: () => lrgb, lmix: () => lmix, lzoom: () => lzoom, lrel: () => lrel,
-  lmid: () => lmid, ltxt: () => ltxt, lqWordInset: () => lqWordInset, lqFillRect: () => lqFillRect,
-  lqPicked: () => lqPicked, liquidN: () => liquidN, liquidFilter: () => liquidFilter, lqUnpick: () => lqUnpick,
-  lqRestore: () => lqRestore, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle, lqBind: () => lqBind,
-  liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf,
-  liquidStart: () => liquidStart, liquidMove: () => liquidMove, liquidUp: () => liquidUp, lqRelease: () => lqRelease,
-  lqRebind: () => lqRebind, lqSettle: () => lqSettle, liquidPress: () => liquidPress, liquidFrame: () => liquidFrame,
-  lqDraw: () => lqDraw, liquidLand: () => liquidLand, liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide,
-  lqPressed: () => lqPressed, liquidClickOk: () => liquidClickOk, liquidCancel: () => liquidCancel,
-  liquidHold: () => liquidHold, liquidWarmT: () => liquidWarmT, liquidWarm: () => liquidWarm },
+  liquidKind: () => liquidKind, lrgb: () => lrgb, lmix: () => lmix, lzCache: () => lzCache, lzFrame: () => lzFrame,
+  lzoom: () => lzoom, lrel: () => lrel, lmid: () => lmid, ltxt: () => ltxt, lqWordInset: () => lqWordInset,
+  lqFillRect: () => lqFillRect, lqPicked: () => lqPicked, liquidN: () => liquidN, liquidFilter: () => liquidFilter,
+  lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle,
+  lqPlace: () => lqPlace, lqBind: () => lqBind, liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf,
+  lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart, liquidMove: () => liquidMove,
+  liquidUp: () => liquidUp, lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind,
+  lqSettle: () => lqSettle, lqGone: () => lqGone, liquidPress: () => liquidPress, liquidFrame: () => liquidFrame,
+  lqDraw: () => lqDraw, liquidLand: () => liquidLand, lqFinish: () => lqFinish, liquidEnd: () => liquidEnd,
+  liquidGlide: () => liquidGlide, lqPressed: () => lqPressed, liquidClickOk: () => liquidClickOk,
+  liquidCancel: () => liquidCancel, liquidHold: () => liquidHold, liquidWarmT: () => liquidWarmT,
+  liquidWarm: () => liquidWarm },
   { lqBendMap: v => (lqBendMap = v), lqCapMaps: v => (lqCapMaps = v), lqDecoded: v => (lqDecoded = v),
-  liquidKind: v => (liquidKind = v), lqFillRect: v => (lqFillRect = v), lqPicked: v => (lqPicked = v),
-  liquidN: v => (liquidN = v), liquidFilter: v => (liquidFilter = v), lqUnpick: v => (lqUnpick = v),
-  lqRestore: v => (lqRestore = v), lqRealLook: v => (lqRealLook = v), lqStyle: v => (lqStyle = v),
-  lqBind: v => (lqBind = v), liquidRaf: v => (liquidRaf = v), lqSessionOf: v => (lqSessionOf = v),
-  liquidStart: v => (liquidStart = v), liquidMove: v => (liquidMove = v), liquidUp: v => (liquidUp = v),
-  lqRelease: v => (lqRelease = v), lqRebind: v => (lqRebind = v), lqSettle: v => (lqSettle = v),
+  liquidKind: v => (liquidKind = v), lzFrame: v => (lzFrame = v), lqFillRect: v => (lqFillRect = v),
+  lqPicked: v => (lqPicked = v), liquidN: v => (liquidN = v), liquidFilter: v => (liquidFilter = v),
+  lqUnpick: v => (lqUnpick = v), lqRestore: v => (lqRestore = v), lqRealLook: v => (lqRealLook = v),
+  lqStyle: v => (lqStyle = v), lqPlace: v => (lqPlace = v), lqBind: v => (lqBind = v), liquidRaf: v => (liquidRaf = v),
+  lqSessionOf: v => (lqSessionOf = v), liquidStart: v => (liquidStart = v), liquidMove: v => (liquidMove = v),
+  liquidUp: v => (liquidUp = v), lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v),
+  lqRebind: v => (lqRebind = v), lqSettle: v => (lqSettle = v), lqGone: v => (lqGone = v),
   liquidPress: v => (liquidPress = v), liquidFrame: v => (liquidFrame = v), lqDraw: v => (lqDraw = v),
-  liquidLand: v => (liquidLand = v), liquidEnd: v => (liquidEnd = v), liquidGlide: v => (liquidGlide = v),
-  lqPressed: v => (lqPressed = v), liquidClickOk: v => (liquidClickOk = v), liquidCancel: v => (liquidCancel = v),
-  liquidHold: v => (liquidHold = v), liquidWarmT: v => (liquidWarmT = v), liquidWarm: v => (liquidWarm = v) });
+  liquidLand: v => (liquidLand = v), lqFinish: v => (lqFinish = v), liquidEnd: v => (liquidEnd = v),
+  liquidGlide: v => (liquidGlide = v), lqPressed: v => (lqPressed = v), liquidClickOk: v => (liquidClickOk = v),
+  liquidCancel: v => (liquidCancel = v), liquidHold: v => (liquidHold = v), liquidWarmT: v => (liquidWarmT = v),
+  liquidWarm: v => (liquidWarm = v) });

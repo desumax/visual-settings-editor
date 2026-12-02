@@ -6,9 +6,9 @@ import { $ } from "../dom.js";
 import { esc, SECTIONS, grouped, hintOk, hintFailed, PREF, selected, section, defaults, V, design, cleanOf, shownTitle,
   NEG_WORD, clock } from "../core.js";
 import { SCENES } from "../scenes/shared.js";
-import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, cropCut, setScKey, cropOf, setScDrawing, fitDev, scSide, setScStretch,
-  setScSide, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS, toldInside, scCollect,
-  setScCollect, startCollected } from "./kit.js";
+import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, cropCut, autoCrop, setScKey, cropOf, setScDrawing, fitDev, scSide,
+  setScStretch, setScSide, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS, toldInside,
+  scCollect, setScCollect, startCollected } from "./kit.js";
 import { entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
 import { stageStale, renderStage, sameVal } from "../list.js";
@@ -134,6 +134,7 @@ function playScenario(k, prevValue) {
     let failed = null;
     try { drawSides(); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
     if (failed) { hintFailed(k, failed); stopScenario(); return; } // the story broke on this build's data: the comparison closes, the editor goes on
+    if (!scTurns) autoCrop(box);
     fitDev();
     if (!self && !SCN_NO_FLASH.has(k) && !scLive) diffFlash(box); // a slider step redraws without a flash (Max, Dec 1: it read as starting over)
   };

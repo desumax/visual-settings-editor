@@ -64,12 +64,14 @@ function nicoFlow(dev, list, key, { from = 60, gap = 300, lanes = 3 } = {}, each
 function nicoRun(dev, list, { from = 250, gap = 330, lanes = 3, fs, ms, k, area = ".na7" } = {}) {
   list.forEach((t, i) => at(from + i * gap, () => nico7(dev.querySelector(area), t, i % lanes, { fs, ms, k })));
 }
-const badge7n = (t, bg) => `<span style="position:absolute;left:5px;top:5px;z-index:2;padding:1px 4px;border-radius:3px;background:${bg};font-size:5.5px;font-weight:700">${t}</span>`;
+// the video's corner badge, readable on any picture: a near-opaque fill, a thin light rim and a shadow (Max, Dec 2: On
+// Premieres and On ended Premieres, the badge was hard to see on the evening sky)
+const badge7n = (t, bg) => `<span style="position:absolute;left:5px;top:5px;z-index:2;padding:1.5px 4px;border-radius:3px;background:${bg};box-shadow:0 0 0 .6px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.6);color:#fff;font-size:6px;font-weight:700;letter-spacing:.2px">${t}</span>`;
 // YouTubeChatSource: a video's kind decides whether its chat flies (live stream, Premiere playing, ended Premiere)
 for (const [key, badge, bg, on1, off1] of [
   ["niconico_comments_live_streams", "● LIVE", "#cc0000", "The live chat flies across the video", "No flying comments on live streams"],
-  ["niconico_comments_live_premieres", "PREMIERE", "#3a3a3a", "The Premiere's chat flies across the video", "No flying comments while a Premiere plays"],
-  ["niconico_comments_ended_premieres", "Premiered 2 days ago", "rgba(0,0,0,.6)", "Its chat replay flies across the video", "No flying comments on ended Premieres"]]) {
+  ["niconico_comments_live_premieres", "PREMIERE", "#0f0f0f", "The Premiere's chat flies across the video", "No flying comments while a Premiere plays"],
+  ["niconico_comments_ended_premieres", "Premiered 2 days ago", "rgba(10,10,10,.92)", "Its chat replay flies across the video", "No flying comments on ended Premieres"]]) {
   scen("danmaku", key, (box, on) => {
     box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div>${badge7n(badge, bg)}${naLayer()}`);
     const dev = box.querySelector(".dev");
@@ -78,18 +80,20 @@ for (const [key, badge, bg, on1, off1] of [
   });
 }
 // CommentSchedule.place (setHideCrowdedComments): a new comment takes a free lane; with every lane taken it is
-// drawn over the lane whose comment has moved the farthest (Off), or not drawn at all (On). Drawn large, so the
-// few lanes fill at once and the two late comments are easy to follow (Max, Dec 1: the animation was wrong; the
-// dropped comments used to fly across as faint ghosts and the burst was too small to read).
+// drawn over the lane whose comment has moved the farthest (Off), or not drawn at all (On). Every comment crosses
+// in the same time, so a long one moves faster and runs into the short one ahead of it in its lane: the lanes fill
+// with short comments, then two long ones come while all are taken; Off, they are drawn over the short ones and the
+// two texts cross; On, they never appear (Max, Dec 1: drawn large, no faint ghosts; Dec 2: refined so the overlap
+// itself is seen, and the message sits under the phone).
 scen("danmaku", "niconico_comments_hide_crowded", (box, on) => {
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div>${naLayer()}`);
-  const dev = box.querySelector(".dev"), area = () => dev.querySelector(".na7"), fs = 18, n = naLanes(area(), fs), ms = 3000;
-  const fill = ["need this cabin", "the stove!!", "so cosy here", "cabin goals", "88888888"], late = ["wow!!", "草草草"];
+  const dev = box.querySelector(".dev"), area = () => dev.querySelector(".na7"), fs = 13, n = Math.min(4, naLanes(area(), fs)), ms = 2600;
+  const fill = ["lol", "wow", "8888", "cosy", "nice"], late = ["the coziest cabin I have ever seen!!", "草草草草草草草草草草草草"];
   // every lane taken, one after the other
-  for (let i = 0; i < n; i++) at(250 + i * 60, () => nico7(area(), fill[i % fill.length], i, { fs, ms }));
-  // two more while they are all still on screen: Off, over the lanes that started first; On, never drawn
-  late.forEach((t, i) => at(250 + n * 60 + 300 + i * 160, () => { if (!on) nico7(area(), t, i, { fs, ms, color: "#ffe9a8" }); }));
-  at(1700, () => toast7(dev, on ? "2 comments not shown" : "Comments overlap", "80%"));
+  for (let i = 0; i < n; i++) at(200 + i * 70, () => nico7(area(), fill[i % fill.length], i, { fs, ms }));
+  // two long ones while all lanes are still taken: Off, over the two lanes that started first, overtaking them
+  late.forEach((t, i) => at(200 + n * 70 + 120 + i * 90, () => { if (!on) nico7(area(), t, i, { fs, ms, color: "#ffe066" }); }));
+  at(1500, () => toast7(dev, on ? "2 comments not shown" : "2 comments drawn over others", "80%"));
   return "";
 });
 // NiconicoCommentsController: a comment longer than the limit is never shown (100 is "no limit")
@@ -162,7 +166,7 @@ scen("danmaku", "niconico_comments_timed_comments", (box, on) => {
 });
 // YouTubeChatSource: on replays of live streams and Premieres, the timed comments are added to the chat replay
 scen("danmaku", "niconico_comments_timed_comments_with_replay", (box, on) => {
-  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div>${badge7n("Chat replay", "rgba(0,0,0,.6)")}${naLayer()}`);
+  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div>${badge7n("Chat replay", "rgba(10,10,10,.92)")}${naLayer()}`);
   const dev = box.querySelector(".dev");
   nicoRun(dev, ["8888888", "cosy", "lol", "wow"], { gap: 420 });
   if (on) at(620, () => nico7(dev.querySelector(".na7"), "1:23 the stove is lit!", 2, { css: "color:#9fd3ff" }));

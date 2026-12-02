@@ -33,7 +33,7 @@
   const anims = el => el.getAnimations().filter(a => a.playState === "running" && a.effect && a.effect.getKeyframes).map(a => a.effect.getKeyframes());
   const scaleOnly = ks => ks.some(k => "scale" in k || "transform" in k) && ks.every(k => (!("transform" in k) || /^(none|scale\([^)]*\))$/.test(k.transform) || /^matrix\(([^,]+), 0, 0, ([^,]+), [^,]+, 0\) scale\(/.test(k.transform)) && !("translate" in k));
   const TEXT_SEL = {
-    canvas: [["pill", ".dev .toastin, .dev .badge7, .dev .check7"], ["label", ".duo7 .dl7 > span"], ["caption", ".dl7 > .sf7, .glide7"], ["line", ".sit, .foot, .cap"]],
+    canvas: [["pill", ".dev .toastin, .dev .badge7, .dev .check7, .side > .t7u"], ["label", ".duo7 .dl7 > span"], ["caption", ".dl7 > .sf7, .glide7"], ["line", ".sit, .foot, .cap"]],
     stage: [["pill", ".toastin, .demo-label"]],
   };
   // parts of the live preview a message pill must not sit on (the same list showPill steps around)

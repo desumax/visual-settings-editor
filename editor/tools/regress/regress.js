@@ -5691,12 +5691,14 @@ const CHECKS = [
           await new Promise(r => setTimeout(r, 700));
           const cells = [...document.querySelectorAll(`[data-lst="${k}"] .lchc`)], c = cells[Math.min(3, cells.length - 1)];
           if (!c) return null; c.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 200));
-          const r = c.querySelector(".lchn").getBoundingClientRect(); return { x: r.x + 4, y: r.y + r.height / 2, name: c.querySelector("[data-lch], [data-sw]") && c.querySelector(".lchn").textContent };
+          const r = c.querySelector(".lchn").getBoundingClientRect(), x = r.x + Math.min(r.width / 2, 12), y = r.y + r.height / 2, hit = document.elementFromPoint(x, y)?.closest(".lchc")?.querySelector(".lchn")?.textContent;
+          return { x, y, hit, name: c.querySelector("[data-lch], [data-sw]") && c.querySelector(".lchn").textContent };
         }, k);
         if (!at) { bad.push(k + ": no names drawn"); continue; }
         await p.touchscreen.tap(at.x, at.y);
         const m = await p.evaluate(async () => { const seen = new Set(), t0 = performance.now(); while (performance.now() - t0 < 2200) { document.querySelectorAll("#canvas .dev .mark7").forEach(e => seen.add(e.dataset.it || e.textContent.trim())); await new Promise(r => setTimeout(r, 50)); } return [...seen]; });
-        if (!m.some(t => t && t.toLowerCase().includes(at.name.toLowerCase()))) bad.push(`${k}: pressed ${at.name}, marked ${JSON.stringify(m)}`);
+        const sel = await p.evaluate(() => selected);
+        if (!m.some(t => t && t.toLowerCase().includes(at.name.toLowerCase()))) bad.push(`${k}: pressed ${at.name} (the finger was on ${at.hit}, selected ${sel}), marked ${JSON.stringify(m)}`);
       }
       ok(keys.length >= 4, `fewer lists of names than expected: ${keys.join(", ")}`);
       ok(!bad.length, `a pressed name is not marked in the preview: ${bad.join("; ")}`);
@@ -5901,6 +5903,31 @@ const CHECKS = [
         return par && sectionOf(q.key) !== sectionOf(par.key) ? [`${q.key} in ${sectionOf(q.key)}, its parent ${par.key} in ${sectionOf(par.key)}`] : [];
       }));
       ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "flying-comment-stories-round-13",
+    report: "Dec 2 (Max, round 13): \"On Premieres\" and \"On ended Premieres\" the top left icon is hard to see. \"Comments that would overlap\" refine animation; no reason to add the black info pills inside the two displays when there's so much empty space underneath, fix this globally. \"Comment font size in portrait\", \"Display area in portrait\": hide/fade out the bottom part of the displays, decided automatically from what the animation shows.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const play = async k => p.evaluate(async k => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 900)); select(k, "list"); await new Promise(r => setTimeout(r, 2600)); }, k);
+      const out = [];
+      for (const k of ["morphe_niconico_comments_live_premieres", "morphe_niconico_comments_ended_premieres"]) {
+        await play(k);
+        const b = await p.evaluate(() => { const e = [...document.querySelectorAll("#canvas .dev span")].find(x => /PREMIERE/i.test(x.textContent)); if (!e) return null; const cs = getComputedStyle(e), m = cs.backgroundColor.match(/[\d.]+/g).map(Number); return { a: m.length > 3 ? m[3] : 1, lum: (m[0] + m[1] + m[2]) / 3, ring: cs.boxShadow !== "none" }; });
+        if (!b || b.a < .85 || b.lum > 40 || !b.ring) out.push(`${k}: the corner badge is faint: ${JSON.stringify(b)}`);
+      }
+      await play("morphe_niconico_comments_hide_crowded");
+      const crowd = await p.evaluate(() => ({ under: [...document.querySelectorAll("#canvas .side > .t7u")].map(e => e.textContent), inside: [...document.querySelectorAll("#canvas .dev .toastin")].map(e => e.textContent) }));
+      if (crowd.under.length !== 2 || crowd.inside.length) out.push(`Comments that would overlap: the messages are not under the two phones: ${JSON.stringify(crowd)}`);
+      for (const k of ["morphe_niconico_comments_portrait_font_size", "morphe_niconico_comments_portrait_display_area", "morphe_niconico_comments_portrait_travel_duration"]) {
+        await play(k);
+        const c = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => d.classList.contains("ctop7") && +d.dataset.cut > 60));
+        if (!c.length || c.some(x => !x)) out.push(`${k}: the phones are not cut under the player: ${JSON.stringify(c)}`);
+      }
+      ok(!out.length, out.join("; "));
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

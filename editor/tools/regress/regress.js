@@ -5867,6 +5867,28 @@ const CHECKS = [
     },
   },
   {
+    name: "swipe-overlay-text-size-locks-while-the-overlay-draws-no-text",
+    report: "Dec 2 (Max, round 11): \"Swipe overlay text size\" should be omitted if \"Swipe overlay style\" toggle without text is selected, no? (Only the minimal circle draws no text in Morphe; the replay swipe preview still uses the size.)",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) {
+        const { p, ctx, errors } = await open(page);
+        await sleep(600);
+        const r = await p.evaluate(async () => {
+          // (the App view answers like Morphe, a moment after each change)
+          const k = "morphe_swipe_text_overlay_size", at = async (style, replay) => { setPref("morphe_swipe_left_zone", "VOLUME"); setPref("morphe_swipe_overlay_style", style); setPref("morphe_replay_video_button", replay); setPref("morphe_replay_video_swipe", replay); store.save(); await new Promise(r => setTimeout(r, 400)); return parentsOk(k); };
+          const o = { horizontal: await at("HORIZONTAL", false), vMinimal: await at("VERTICAL_MINIMAL", false), circle: await at("CIRCULAR", false), circleMinimal: await at("CIRCULAR_MINIMAL", false), circleMinimalReplay: await at("CIRCULAR_MINIMAL", true) };
+          await at("CIRCULAR_MINIMAL", false); o.need = needText(k); o.lead = blockerOf(k);
+          return o;
+        });
+        const tag = page.startsWith("app") ? "App view" : "web";
+        ok(r.horizontal && r.vMinimal && r.circle && r.circleMinimalReplay && !r.circleMinimal, `${tag}: Swipe overlay text size is not locked exactly when no text is drawn: ${JSON.stringify(r)}`);
+        ok(/Swipe overlay style/.test(r.need) && r.lead === "morphe_swipe_overlay_style", `${tag}: the lock does not name Swipe overlay style: ${r.need} / ${r.lead}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

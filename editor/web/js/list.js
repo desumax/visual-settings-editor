@@ -7,8 +7,8 @@ import { $, textSwap, rowTexts, swapRowTexts, paint } from "./dom.js";
 import { motion } from "./motion.js";
 import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, A, isNewKey, isNewVal, NEW_TAG, KIND_NAME, section,
   mode, PREF, selected, CAT, changedPrefs, state, setPref, setPrefs, ghosts, NEEDS, LS, store, defaults, changedOnly,
-  stockOf, V, shown, parentsOk, classicParentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD,
-  OFF_CHOICE, ROW_TOGGLES, toggleHTML, tapFeel } from "./core.js";
+  stockOf, V, shown, SHOWS_NOTHING_UNLESS, parentsOk, classicParentsOk, title, design, cleanOf, shownTitle, stateWord,
+  cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, toggleHTML, tapFeel } from "./core.js";
 import { ORDER_KEYS, defaultOrderList, orderList } from "./btnorder.js";
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, fading, baseline, setPickerOpen, setReturnTo, setBaseline } from "./scenes/sections.js";
@@ -936,11 +936,14 @@ function shortNeed(k) {
 function needText(k) {
   if (!classicParentsOk(k)) return "Needs " + PREF[k].parents.map(x => `“${esc(shownTitle(x.key))}” set to ${stateWord(x.key, x.mode !== "not")}${whereOf(x.key)}`).join(", ");
   if (needsTablet(k)) return deviceWhy(k); // one wording for every device lock
+  const er = editorRuleUnmet(k); if (er) return er.need;
   const un = unmetClauses(k).map(clauseText).filter(Boolean);
   if (un.length) return "Needs " + un.join(" and ");
   const ap = (PREF[k].availabilityParents || []).filter(x => PREF[x]);
   return ap.length ? `Not available with the current ${ap.map(x => `“${esc(shownTitle(x))}”`).join(", ")}` : "Not available here";
 }
+// an editor rule (core.js SHOWS_NOTHING_UNLESS) that keeps k locked now: its own words and the setting to change
+const editorRuleUnmet = k => { const r = SHOWS_NOTHING_UNLESS[k]; return r && !evalRule(r.rule, x => (x in PREF ? V(x) : null)) ? r : null; };
 // A Morphe availability rule split at its top-level "and"s, keeping the parts that are not met now (Max,
 // Nov 25: Glass miniplayer needs a bar miniplayer AND the glass navigation bar; it said "one of these", led
 // to the first only, and setting it left the card locked with nothing more to do). Each part names its
@@ -975,6 +978,7 @@ function clauseText(c) {
 function blockerOf(k) {
   const p = PREF[k];
   if (!classicParentsOk(k)) return (p.parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || p.parents[0]).key;
+  const er = editorRuleUnmet(k); if (er && PREF[er.lead]) return er.lead;
   const un = unmetClauses(k), first = un.length ? [...un[0].matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]) : [];
   const cands = [...new Set([...first, ...availKeys(k)])].filter(x => PREF[x] && inVersion(x));
   // the setting Morphe's own description names first ("Requires the glass navigation bar": Max, Dec 2, Glass
@@ -3419,16 +3423,17 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords,
   wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0,
   listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf,
-  shortNeed: () => shortNeed, needText: () => needText, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
-  clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
-  namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
-  ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
-  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
-  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
-  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
-  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
-  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
-  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  shortNeed: () => shortNeed, needText: () => needText, editorRuleUnmet: () => editorRuleUnmet,
+  splitAnd: () => splitAnd, unmetClauses: () => unmetClauses, clauseText: () => clauseText, blockerOf: () => blockerOf,
+  NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys,
+  dependsOn: () => dependsOn, borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS,
+  NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS,
+  ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
+  choiceDialog: () => choiceDialog, resetGuard: () => resetGuard, drawsPicture: () => drawsPicture,
+  textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE,
+  menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog,
+  slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
+  hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
   importExportDialog: () => importExportDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
   LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor, deepKidPill: () => deepKidPill,
   peeking: () => peeking, kidLock: () => kidLock, COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord,

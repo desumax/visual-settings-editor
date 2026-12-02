@@ -394,6 +394,24 @@ function addCoveredParents(prefs) {
     if (!p.parents.some(x => x.key === outer)) p.parents.push({ key: outer, mode: "not", covered: true });
   }
 }
+// Settings Morphe keeps available although, with another value, nothing they change can be seen: the editor locks
+// them while so, as Morphe would with a rule of its own (the clause is added to Morphe's availability, so the lock
+// line names the setting to change and "Take me there" leads to it; in the app too, after Morphe's own answer).
+//   Swipe overlay text size: the minimal circle draws no text (SwipeControlsOverlayLayout, CircularProgressView
+//   draws displayText only when !isMinimalStyle); the replay swipe preview still uses the size (showReplayFeedback).
+//   (Max, Dec 2: "should be omitted if Swipe overlay style without text is selected, no?")
+// Each has the rule, the lock's line and the setting it leads to.
+const SHOWS_NOTHING_UNLESS = {
+  morphe_swipe_text_overlay_size: { rule: 'S("morphe_swipe_overlay_style") !== "CIRCULAR_MINIMAL" || (S("morphe_replay_video_button") && S("morphe_replay_video_swipe"))',
+    need: "Needs a “Swipe overlay style” that shows text (the minimal circle shows none)", lead: "morphe_swipe_overlay_style" },
+};
+function addEditorRules(prefs) {
+  const by = Object.fromEntries(prefs.map(p => [p.key, p]));
+  for (const [k, { rule }] of Object.entries(SHOWS_NOTHING_UNLESS)) {
+    const p = by[k]; if (!p || String(p.availability || "").includes(rule)) continue;
+    p.availability = p.availability ? `(${p.availability}) && (${rule})` : `(${rule})`;
+  }
+}
 function parentsOk(k) { return classicParentsOk(k) && availOk(k); }
 function classicParentsOk(k) {
   const p = PREF[k]; if (!p || !p.parents || !p.parents.length) return true;
@@ -542,9 +560,9 @@ export { P, I, esc, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, grouped, setGr
   setTabOrder, tabsOf, A, STALE_VALUES, isNewKey, isNewVal, NEW_TAG, hintOk, hintFailed, dropHints, def, STOCK,
   KIND_NAME, mode, selected, PREF, section, CAT, setSelected, setModeValue, setSection, setCAT, changedPrefs, state,
   slid, setPref, setPrefs, isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, store, initialValue, defaults,
-  changedOnly, isHideKey, stockOf, V, shown, addCoveredParents, parentsOk, classicParentsOk, title, unitOf, design,
-  setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML,
-  entryLabel, C, pb, clock, tapFeel };
+  changedOnly, isHideKey, stockOf, V, shown, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk,
+  classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE,
+  ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,
@@ -561,13 +579,14 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS, initialValue: () => initialValue, defaults: () => defaults,
   changedOnly: () => changedOnly, ad: () => ad, isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V,
   shown: () => shown, COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
-  parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk, TITLE_FALLBACK: () => TITLE_FALLBACK,
-  title: () => title, unitCache: () => unitCache, unitOf: () => unitOf, design: () => design,
-  setDesign: () => setDesign, CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf,
-  shownTitle: () => shownTitle, stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD,
-  OFF_CHOICE: () => OFF_CHOICE, ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING,
-  toggleHTML: () => toggleHTML, entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock,
-  feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
+  SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, addEditorRules: () => addEditorRules, parentsOk: () => parentsOk,
+  classicParentsOk: () => classicParentsOk, TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title,
+  unitCache: () => unitCache, unitOf: () => unitOf, design: () => design, setDesign: () => setDesign,
+  CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf, shownTitle: () => shownTitle,
+  stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE,
+  ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML,
+  entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock, feelAct: () => feelAct,
+  feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
   setTabOrder: v => (setTabOrder = v), newOf: v => (newOf = v), hintFailed: v => (hintFailed = v),
   dropHints: v => (dropHints = v), CAT: v => (CAT = v), PREF: v => (PREF = v), mode: v => (mode = v),
@@ -575,7 +594,8 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   setModeValue: v => (setModeValue = v), setSection: v => (setSection = v), setCAT: v => (setCAT = v),
   slid: v => (slid = v), setPref: v => (setPref = v), setPrefs: v => (setPrefs = v), loadPrefs: v => (loadPrefs = v),
   initialValue: v => (initialValue = v), changedOnly: v => (changedOnly = v), stockOf: v => (stockOf = v),
-  shown: v => (shown = v), addCoveredParents: v => (addCoveredParents = v), parentsOk: v => (parentsOk = v),
-  classicParentsOk: v => (classicParentsOk = v), design: v => (design = v), setDesign: v => (setDesign = v),
-  cleanOf: v => (cleanOf = v), toggleHTML: v => (toggleHTML = v), entryLabel: v => (entryLabel = v), C: v => (C = v),
-  feelAct: v => (feelAct = v), feelLast: v => (feelLast = v), tapFeel: v => (tapFeel = v) });
+  shown: v => (shown = v), addCoveredParents: v => (addCoveredParents = v), addEditorRules: v => (addEditorRules = v),
+  parentsOk: v => (parentsOk = v), classicParentsOk: v => (classicParentsOk = v), design: v => (design = v),
+  setDesign: v => (setDesign = v), cleanOf: v => (cleanOf = v), toggleHTML: v => (toggleHTML = v),
+  entryLabel: v => (entryLabel = v), C: v => (C = v), feelAct: v => (feelAct = v), feelLast: v => (feelLast = v),
+  tapFeel: v => (tapFeel = v) });

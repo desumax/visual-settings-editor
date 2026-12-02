@@ -652,7 +652,7 @@ function wheelLens(el, pos) {
   const now = performance.now(), L = el._lens || (el._lens = { pos, t: now, k: 0, raf: 0, inst: null });
   const dt = Math.max(1, now - L.t), v = Math.abs(pos - L.pos) / dt; L.pos = pos; L.t = now;
   if (!motionLensOK() || el.classList.contains("off")) return;
-  L.v = Math.min(1, v / .012); // a value every ~80 ms bends fully
+  L.v = Math.min(1, v / .006); // a value every ~170 ms bends fully (an unhurried turn shows the bend too, Max, Dec 2)
   if (L.raf) return;
   const band = el.querySelector(":scope > .wlens"), mag = el.querySelector(":scope > .wmag"); if (!band || !mag) return;
   const tick = () => {

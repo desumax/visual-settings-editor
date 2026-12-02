@@ -261,7 +261,7 @@ function lensInstance(el, map, w = el.offsetWidth, h = el.offsetHeight, o = {}) 
 }
 // lenses that bend only in motion run from Light glass up (a phone that quietly dropped a level keeps them)
 const LENS_MOTION = { band: 9, amount: 4.5 }; // the motion lens: a band of 9 px at the glass edge, words moved by at most 4.5 px (1.5 times the first, Max, Nov 30: "more intense"; twice melted the words)
-const LENS_WHEEL = { band: 9, amount: 4.5 }; // the wheel: as strong as the motion lens now (Max, Dec 2: "increase text warping"; it bends only while turning, so a resting number stays readable)
+const LENS_WHEEL = { band: 9, amount: 7 }; // the wheel: the numbers pulled well into the pill's top and bottom edges (Max, Dec 2: "increase text warping", twice: 3, then 4.5, now 7); it bends only while turning, so a resting number stays readable
 const motionLensOK = () => theme === "glass" && +($("phone").dataset.gt || 0) >= 1;
 // A text-only copy of a control laid exactly over it (its sibling, same classes, so every rule still matches), with
 // every fill, border and shadow cleared: only words and icons. The control's own words are hidden (.lensing) while

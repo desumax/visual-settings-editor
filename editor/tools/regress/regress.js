@@ -5837,7 +5837,7 @@ const CHECKS = [
   },
   {
     name: "glass-sub-settings-pill-presses-and-wheel-splits-colours",
-    report: "Dec 2 (Max, liquid glass round 4): the small numbered sub-settings pill (with a lock when the setting is off) did not press like the other buttons; the value wheel should get the same colour split as the liquid glass while its values turn",
+    report: "Dec 2 (Max, liquid glass rounds 4 and 5): the small numbered sub-settings pill (with a lock when the setting is off) did not press like the other buttons; the value wheel should get the same colour split as the liquid glass while its values turn, and warp its numbers more",
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const cdp = await ctx.newCDPSession(p);
@@ -5868,13 +5868,15 @@ const CHECKS = [
         const band = el.querySelector(".wlens"), out = { passes: 0, rim: 0, bent: 0 };
         let pos = +el.dataset.pos || 0;
         for (let i = 0; i < 14; i++) { pos += .25; wheelPaint(el, pos); await new Promise(r => requestAnimationFrame(r)); await new Promise(r => setTimeout(r, 16));
-          if (el.classList.contains("wbend")) out.bent++; const L = el._lens; if (L && L.inst) out.passes = Math.max(out.passes, document.querySelectorAll(`#${L.inst.id} feDisplacementMap`).length); if (band.style.boxShadow.includes("255, 40, 40")) out.rim++; }
+          if (el.classList.contains("wbend")) out.bent++; const L = el._lens; if (L && L.inst) out.passes = Math.max(out.passes, document.querySelectorAll(`#${L.inst.id} feDisplacementMap`).length); if (band.style.boxShadow.includes("255, 40, 40")) out.rim++; if (L && L.inst) out.S = L.inst.S; }
         await new Promise(r => setTimeout(r, 1000)); out.restRim = band.style.boxShadow; out.restBend = el.classList.contains("wbend");
         return out; });
       ok(w, "setup: no wheel for Glass navigation bar size");
       ok(w && w.bent >= 4, `setup: the wheel did not bend while turning: ${JSON.stringify(w)}`);
       ok(w && w.passes === 3, `the turning wheel bends in one pass: no red and blue split: ${JSON.stringify(w)}`);
       ok(w && w.rim > 0, `the turning wheel's band does not split red and blue at its edge: ${JSON.stringify(w)}`);
+      // (Max, round 5: more warping, as strong as the motion lens: map strength 2 * (4.5 + 1))
+      ok(w && w.S >= 11, `the wheel's numbers warp as little as before: ${JSON.stringify(w)}`);
       ok(w && !w.restRim && !w.restBend, `the wheel kept its colour split at rest: ${JSON.stringify(w)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();

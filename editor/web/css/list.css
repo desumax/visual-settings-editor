@@ -212,6 +212,9 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlg .dbody .ndin { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: inherit; font-size: calc(15px * var(--tx, 1)); }
 .dlg .dbody textarea.ndin { min-height: 120px; resize: vertical; }
 .dlg .acts { display: grid; gap: 8px; }
+/* the buttons never touch what is above them (Max, Dec 2: a setting's pill in a popup sat right on Done); a text's own
+   margin below (12 to 16 px) collapses with this one, so dialogs that had their room keep it */
+.dlgscrim:not(.low) > .dlg > .acts { margin-top: 12px; }
 .dbtn { height: 52px; border-radius: 999px; border: 0; font-size: calc(14px * var(--tx, 1)); font-weight: 600; cursor: pointer; }
 .dbtn:disabled { opacity: .38; cursor: default; } /* a Reset or Default with nothing to reset (list.js resetGuard) */
 .dbtn.primary { background: var(--m-primary); color: var(--m-on-primary); }

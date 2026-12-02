@@ -98,10 +98,16 @@ function buildKids() {
       // Morphe's "any of these" parents work the same way: Keywords to hide is used when any of the four keyword
       // switches is on, so it hangs under none of them (it was nested under Comments by keywords alone and stayed
       // locked with Home videos by keywords on, Max, Dec 1)
-      const anyPs = (PREF[k].parents || []).filter(x => x.mode === "any").map(x => x.key).filter(ok);
+      // Unless Morphe names it as one of them's sub-setting: a key that extends one parent's key belongs under that
+      // parent, whichever of the others can unlock it too (Max, Dec 2, round 14: Use on any external display,
+      // morphe_change_form_factor_car_display_any, is Automotive layout on car displays' sub-setting; the same for
+      // Avoid display cutout under Hide status bar, and any new setting Morphe names so)
+      const anyAll = (PREF[k].parents || []).filter(x => x.mode === "any").map(x => x.key).filter(ok);
+      const named = anyAll.filter(x => k.startsWith(x + "_"));
+      const anyPs = named.length ? [] : anyAll;
       const peers = anyPs.length > 1;
       if (peers) peersOf[k] = anyPs;
-      const ps = (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x));
+      const ps = named.length ? named : (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x));
       // and of a chain, the deepest: the one that needs the most of the others (Display area in portrait needs
       // Niconico comments, Show in portrait and Separate settings for portrait: it belongs under the last, which
       // needs both others; picking the first match put it under Show in portrait, above its real parent, Max, Nov 24)

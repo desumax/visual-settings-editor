@@ -2,7 +2,7 @@
 // Stories: app look, navigation, ambient mode, captions, comments, Shorts and other screens.
 import "./feed.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, ART, AV, state, slid, V } from "../core.js";
+import { I, esc, ART, AV, state, slid, defaults, V } from "../core.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
 import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, fingerTo,
   tapF } from "./kit.js";
@@ -370,9 +370,26 @@ const carPhoneUI = () => `<div class="cpg7" style="position:absolute;left:0;righ
 const carAutoUI = () => `<div class="cpg7" style="position:absolute;left:0;right:0;top:0;bottom:14px;background:#0f0f0f;padding:5px 8px;font-size:6.5px;color:#ddd;display:grid;grid-auto-rows:max-content;gap:4px;overflow:hidden"><b style="font-size:8px">Home</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">${[3, 4, 6, 2, 5, 1].map((a, i) => `<div><div style="height:25px;border-radius:3px;background:${ART[a]}"></div><div style="margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${CAR_TITLES[i]}</div></div>`).join("")}</div></div>`;
 // the screen comes on with YouTube in the layout it gets there
 function carOpen(box, bezel, auto) {
+  if (bezel === MON_BEZEL) return monOpen(box, auto);
   box.innerHTML = device("land", `<div class="cs7" style="position:absolute;inset:0;opacity:0">${auto ? carAutoUI() : carPhoneUI()}${carNav()}</div>`, bezel);
   const dev = box.querySelector(".dev");
   at(300, () => dev.querySelector(".cs7").animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 420 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
+  return dev;
+}
+// Any external display (Max, Dec 2, round 14: the story was not right, it looked like the car screen): a monitor on its
+// stand with the phone in front of it on a cable. The phone is plugged in, the monitor comes on, and YouTube opens
+// there in the layout that display gets (the phone keeps its own screen).
+function monOpen(box, auto) {
+  const scr = `<div class="scr7" style="position:absolute;left:30px;right:0;top:0;height:86px;${MON_BEZEL};box-sizing:border-box;overflow:hidden">`
+    + `<div class="cs7" style="position:absolute;inset:0;opacity:0">${auto ? carAutoUI() : carPhoneUI()}${carNav()}</div></div>`;
+  const stand = `<i style="position:absolute;left:calc(30px + (100% - 30px) / 2 - 3px);top:86px;width:6px;height:14px;background:#2e2e2e"></i><i style="position:absolute;left:calc(30px + (100% - 30px) / 2 - 22px);top:99px;width:44px;height:4px;border-radius:2px;background:#3a3a3a"></i>`;
+  const phone = `<div class="mph7" style="position:absolute;left:2px;bottom:4px;width:20px;height:38px;border:2px solid #555;border-radius:4px;background:#0f0f0f;box-sizing:border-box;display:grid;place-items:center">${ico7("cast", 9, "#aaa")}</div>`;
+  const cable = `<svg class="mcb7" viewBox="0 0 190 108" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none"><path d="M12 104 C 12 108, 26 108, 30 96 L 40 84" fill="none" stroke="#666" stroke-width="1.5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`;
+  box.innerHTML = device("land", cable + stand + scr + phone, "border-color:transparent;background:transparent;overflow:visible;contain:size layout");
+  const dev = box.querySelector(".dev"), ease = "cubic-bezier(.2,.8,.2,1)";
+  at(100, () => dev.querySelector(".mcb7 path").animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 260 * scStretch, easing: ease, fill: "forwards" }));
+  at(360, () => { dev.querySelector(".mph7 svg")?.animate([{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(1)" }], { duration: 300 * scStretch, easing: ease });
+    dev.querySelector(".cs7").animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 420 * scStretch, easing: ease, fill: "forwards" }); });
   return dev;
 }
 // Automotive layout on car displays: On, the car display gets the automotive layout; Off, the phone layout
@@ -390,15 +407,17 @@ scen("look", "change_form_factor_car_display_any", (box, on) => {
 // Auto-hide navigation bar on car displays (CarNavigationBar): the bar collapses after the delay (the page takes its
 // room), and a swipe up from the bottom edge brings it back. The thin line along its top runs down the delay.
 function carAutoHide(box, hide, delayS, bezel = CAR_BEZEL, auto = !!V("morphe_change_form_factor_car_display")) {
-  const dev = carOpen(box, bezel, auto), f = dev.querySelector(".finger"), W = dev.clientWidth, H = dev.clientHeight;
+  const dev = carOpen(box, bezel, auto), f = dev.querySelector(".finger"), sc = dev.querySelector(".scr7");
+  // the finger swipes up from the bottom edge of the screen (the monitor's own screen when there is one)
+  const x0 = sc ? sc.offsetLeft : 0, W = sc ? sc.offsetWidth : dev.clientWidth, H = sc ? sc.offsetTop + sc.offsetHeight - 3 : dev.clientHeight;
   if (!hide) return;
   const wait = Math.min(4200, Math.max(500, delayS * 140)); // a second of delay is 0.14 s here, so the stories fit
   const nav = dev.querySelector(".cn7"), pg = dev.querySelector(".cpg7"), T = ms => ({ duration: ms * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
   at(750, () => dev.querySelector(".cnt7").animate([{ width: "100%" }, { width: "0%" }], { duration: wait, easing: "linear", fill: "forwards" }));
   later(() => { nav.animate([{ height: "14px" }, { height: "0px" }], T(320)); pg.animate([{ bottom: "14px" }, { bottom: "0px" }], T(320)); }, (750 * scStretch) + wait);
   const back = (750 * scStretch) + wait + 700 * scStretch;
-  later(() => fingerTo(f, W / 2, H - 3), back);
-  later(() => fingerTo(f, W / 2, H - 28, 260), back + 120 * scStretch);
+  later(() => fingerTo(f, x0 + W / 2, H - 3), back);
+  later(() => fingerTo(f, x0 + W / 2, H - 28, 260), back + 120 * scStretch);
   later(() => { f.classList.remove("show"); nav.animate([{ height: "0px" }, { height: "14px" }], T(300)); pg.animate([{ bottom: "0px" }, { bottom: "14px" }], T(300)); }, back + 420 * scStretch);
 }
 scen("look", "change_form_factor_car_display_hide_navigation_bar", (box, on) => { carAutoHide(box, on, Number(V("morphe_change_form_factor_car_display_hide_navigation_bar_delay")) || 5); return ""; });
@@ -949,20 +968,36 @@ function appIconTile(val, size, cls = "") {
   const art = v in MORPHE_ICON_BG ? morpheIconArt(v) : `<svg viewBox="0 0 48 48" style="width:100%;height:100%;display:block">${(YT_ICON_ART[v] || YT_ICON_ART.ORIGINAL)()}</svg>`;
   return `<span class="${cls}" data-icon="${v}" style="${box}">${art}</span>`;
 }
-// The home screen with the app among a few others, its name (App name) under it, and in the dock. The other side's
-// icon (or Original) is there first; then the launcher swaps it for this side's icon: the old one shrinks away and
-// the new one springs up in its place.
+// App icon and App name: the top of the home screen (Max, Dec 2: the faded half phone, a bigger icon, the app once,
+// not in the grid and the dock too), the app in the first row among a few others with its name under it.
+// App icon: the other side's icon (or Original) is there first; then the launcher swaps it for this side's icon: the
+// old one shrinks away and the new one springs up in its place.
+// App name (Max, Dec 2: Custom did nothing): the name under the icon changes to this side's. Custom is the name
+// typed into the "App name" patch option while patching (BaseCustomBrandingPatch customName; the choice is only
+// in Morphe's list when one was given, and Morphe has no field for it in the app): in the app the launcher's own
+// label for it (MorpheApp.icon("label", value)), here a name typed in letter by letter.
+const APP_TILE = 21, CUSTOM_NAME_SAMPLE = "MyTube";
+function appNameOf(v) {
+  const e = entriesFor("morphe_custom_branding_name"), last = e.length ? e[e.length - 1].value : null;
+  let live = ""; try { if (window.MorpheApp && typeof MorpheApp.icon === "function") live = String(MorpheApp.icon("label", String(v)) || ""); } catch { /* an older app */ }
+  if (live) return { name: live, custom: false };
+  const hit = e.find(x => sameVal(x.value, v));
+  if (hit && sameVal(hit.value, last) && /^custom$/i.test(hit.label)) return { name: CUSTOM_NAME_SAMPLE, custom: true };
+  return { name: hit ? hit.label : "YouTube", custom: false };
+}
+function homeAppScreen(box, icon, name) {
+  const app = (ic, label, cls = "") => `<span style="display:grid;justify-items:center;gap:3px;width:100%;min-width:0"><span style="position:relative;width:${APP_TILE}px;height:${APP_TILE}px">${ic}</span><span class="${cls}" style="position:relative;font-size:5.4px;line-height:7px;height:7px;color:#fff;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.5)">${label}</span></span>`;
+  const other7 = (n, c, label) => app(`<i style="position:absolute;inset:0;border-radius:6px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 12)}</i>`, label);
+  const mine = `<span class="aic7" style="position:absolute;inset:0">${appIconTile(icon, APP_TILE, "old7")}</span>`;
+  const grid = `<div style="position:absolute;left:3px;right:3px;top:46px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;row-gap:8px">${other7("image", "#ea4335", "Photos")}${other7("music", "#f29900", "Music")}${app(mine, esc(name), "anm7")}${other7("clock", "#5f6368", "Clock")}${other7("search", "#9334e6", "Search")}${other7("gear", "#80868b", "Settings")}${other7("bookmark", "#00897b", "Notes")}${other7("chat", "#1a73e8", "Chat")}</div>`;
+  box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7({ grid, app: hsTile("phone7", "#34a853") })}</div>`);
+  return box.querySelector(".dev");
+}
 function appIconStory(box, v, other) {
   const was = other != null && !sameVal(other, v) ? String(other) : String(v) === "ORIGINAL" ? "LIGHT" : "ORIGINAL";
-  const name = (entriesFor("morphe_custom_branding_name").find(e => sameVal(e.value, V("morphe_custom_branding_name"))) || { label: "YouTube" }).label;
-  const app = (ic, label) => `<span style="display:grid;justify-items:center;gap:2px;width:100%;min-width:0"><span style="position:relative;width:16px;height:16px">${ic}</span><span style="font-size:4.2px;color:#fff;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgba(0,0,0,.5)">${label}</span></span>`;
-  const other7 = (n, c, label) => app(`<i style="position:absolute;inset:0;border-radius:4px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 9)}</i>`, label);
-  const mine = `<span class="aic7" style="position:absolute;inset:0">${appIconTile(was, 16, "old7")}</span>`;
-  const grid = `<div style="position:absolute;left:2px;right:2px;top:50px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;row-gap:7px">${other7("image", "#ea4335", "Photos")}${other7("music", "#f29900", "Music")}${app(mine, name)}${other7("clock", "#5f6368", "Clock")}${other7("search", "#9334e6", "Search")}${other7("gear", "#80868b", "Settings")}${other7("bookmark", "#00897b", "Notes")}${other7("chat", "#1a73e8", "Chat")}</div>`;
-  box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7({ grid, app: `<span class="dic7" style="position:relative;width:12px;height:12px;display:block">${appIconTile(was, 12, "old7")}</span>` })}</div>`);
-  const dev = box.querySelector(".dev");
+  const dev = homeAppScreen(box, was, appNameOf(V("morphe_custom_branding_name")).name);
   if (was === String(v)) return "";
-  at(650, () => dev.querySelectorAll(".aic7, .dic7").forEach(host => {
+  at(650, () => dev.querySelectorAll(".aic7").forEach(host => {
     const old = host.querySelector(".old7"), size = old.offsetWidth;
     host.insertAdjacentHTML("beforeend", appIconTile(v, size, "new7"));
     const nu = host.lastElementChild; nu.style.position = old.style.position = "absolute"; nu.style.left = nu.style.top = old.style.left = old.style.top = "0";
@@ -971,6 +1006,26 @@ function appIconStory(box, v, other) {
   }));
   return "";
 }
+function appNameStory(box, v, other) {
+  const d = defaults.morphe_custom_branding_name ?? 1, was = other != null && !sameVal(other, v) ? other : sameVal(v, d) ? 2 : d;
+  const from = appNameOf(was).name, to = appNameOf(v);
+  const dev = homeAppScreen(box, V("morphe_custom_branding_icon") || "ORIGINAL", from);
+  const label = dev.querySelector(".anm7");
+  if (from === to.name && !to.custom) return "";
+  at(650, () => {
+    label.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-3px)" }], { duration: 160 * scStretch, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" });
+  });
+  if (!to.custom) {
+    at(820, () => { label.getAnimations().forEach(a => a.cancel()); label.textContent = to.name; label.animate([{ opacity: 0, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }], { duration: 220 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)" }); });
+    return "";
+  }
+  // Custom: the name is typed in, a letter at a time, behind a caret that blinks out once it is done
+  at(820, () => { label.textContent = ""; label.getAnimations().forEach(a => a.cancel()); label.insertAdjacentHTML("beforeend", `<b class="anc7" style="display:inline-block;width:.6px;height:6px;margin-left:.4px;vertical-align:-1px;background:#fff"></b>`); });
+  [...to.name].forEach((ch, i) => at(900 + i * 70 * scStretch, () => { const c = label.querySelector(".anc7"); if (c) c.insertAdjacentText("beforebegin", ch); }));
+  at(900 + to.name.length * 70 * scStretch + 380, () => { const c = label.querySelector(".anc7"); if (c) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }); });
+  return "";
+}
+scen("look", "custom_branding_name", (box, v, other) => appNameStory(box, v, other));
 scen("look", "custom_branding_icon", (box, v, other) => appIconStory(box, v, other));
 // Notification icon (NotificationIconListPreference): the small white glyph of YouTube's notifications, in the status
 // bar beside the clock and in the notification's header. Match app icon takes the glyph of the App icon's style (the
@@ -1007,8 +1062,9 @@ scen("look", "custom_branding_notification_icon", (box, v) => {
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), W = dev.clientWidth, H = dev.clientHeight;
   at(300, () => dev.querySelector(".sbn7").animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.25)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 380 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
   at(900, () => fingerTo(f, W * .5, 4));
-  at(1150, () => fingerTo(f, W * .5, H * .45, 380 * scStretch));
-  at(1150, () => dev.querySelector(".sh7n").animate([{ transform: "translateY(-100%)" }, { transform: "none" }], { duration: 420 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
+  at(1150, () => fingerTo(f, W * .5, H * .45, 190 * scStretch));
+  // (Max, Dec 2: the shade opens in half the time it took, 420 ms, with the finger pulling it)
+  at(1150, () => dev.querySelector(".sh7n").animate([{ transform: "translateY(-100%)" }, { transform: "none" }], { duration: 210 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
   at(1650, () => f.classList.remove("show"));
   return "";
 });
@@ -1073,16 +1129,20 @@ expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOO
   LOTTIE_EASE: () => LOTTIE_EASE, F60: () => F60, playMorpheMark: () => playMorpheMark, SPLASH_RIVE: () => SPLASH_RIVE,
   splashLen: () => splashLen, splashStory: () => splashStory, CAR_BEZEL: () => CAR_BEZEL, MON_BEZEL: () => MON_BEZEL,
   CAR_TITLES: () => CAR_TITLES, carNav: () => carNav, carPhoneUI: () => carPhoneUI, carAutoUI: () => carAutoUI,
-  carOpen: () => carOpen, carAutoHide: () => carAutoHide, serCard: () => serCard, seriesRows7: () => seriesRows7,
-  seriesRowsUnrecorded7: () => seriesRowsUnrecorded7, serMove: () => serMove, navL7: () => navL7,
-  ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT, AMB_STEP: () => AMB_STEP,
-  AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm, ambDim: () => ambDim,
-  DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH, MORPHE_PLAY: () => MORPHE_PLAY,
+  carOpen: () => carOpen, monOpen: () => monOpen, carAutoHide: () => carAutoHide, serCard: () => serCard,
+  seriesRows7: () => seriesRows7, seriesRowsUnrecorded7: () => seriesRowsUnrecorded7, serMove: () => serMove,
+  navL7: () => navL7, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
+  AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
+  ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH, MORPHE_PLAY: () => MORPHE_PLAY,
   MORPHE_ICON_BG: () => MORPHE_ICON_BG, morpheIconArt: () => morpheIconArt, YT_PLAY: () => YT_PLAY,
-  YT_ICON_ART: () => YT_ICON_ART, appIconTile: () => appIconTile, appIconStory: () => appIconStory,
-  NOTIF_GLYPH: () => NOTIF_GLYPH, notifGlyphOf: () => notifGlyphOf, notifGlyph: () => notifGlyph },
+  YT_ICON_ART: () => YT_ICON_ART, appIconTile: () => appIconTile, APP_TILE: () => APP_TILE,
+  CUSTOM_NAME_SAMPLE: () => CUSTOM_NAME_SAMPLE, appNameOf: () => appNameOf, homeAppScreen: () => homeAppScreen,
+  appIconStory: () => appIconStory, appNameStory: () => appNameStory, NOTIF_GLYPH: () => NOTIF_GLYPH,
+  notifGlyphOf: () => notifGlyphOf, notifGlyph: () => notifGlyph },
   { spoofStory: v => (spoofStory = v), homeScreen7: v => (homeScreen7 = v), markN: v => (markN = v),
   morpheMark: v => (morpheMark = v), playMorpheMark: v => (playMorpheMark = v), splashStory: v => (splashStory = v),
-  carOpen: v => (carOpen = v), carAutoHide: v => (carAutoHide = v), serMove: v => (serMove = v),
-  ambFilm: v => (ambFilm = v), morpheIconArt: v => (morpheIconArt = v), appIconTile: v => (appIconTile = v),
-  appIconStory: v => (appIconStory = v), notifGlyphOf: v => (notifGlyphOf = v), notifGlyph: v => (notifGlyph = v) });
+  carOpen: v => (carOpen = v), monOpen: v => (monOpen = v), carAutoHide: v => (carAutoHide = v),
+  serMove: v => (serMove = v), ambFilm: v => (ambFilm = v), morpheIconArt: v => (morpheIconArt = v),
+  appIconTile: v => (appIconTile = v), appNameOf: v => (appNameOf = v), homeAppScreen: v => (homeAppScreen = v),
+  appIconStory: v => (appIconStory = v), appNameStory: v => (appNameStory = v), notifGlyphOf: v => (notifGlyphOf = v),
+  notifGlyph: v => (notifGlyph = v) });

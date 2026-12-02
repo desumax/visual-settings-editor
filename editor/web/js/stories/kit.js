@@ -65,7 +65,7 @@ const CROP7 = {};
   + "remember_video_quality_last_selected remember_shorts_quality_last_selected vot_enabled dearrow_connection_toast "
   + "restore_original_titles playlist_wide_drag_handles post_image_download open_channel_of_live_avatar "
   + "fullscreen_video_scale_button_fullscreen_only disable_rolling_number_animations "
-  + "comment_search copy_select_text copy_video_title remove_viewer_discretion_dialog channel_search").split(" ").forEach(k => CROP7["morphe_" + k] = "top");
+  + "comment_search copy_select_text copy_video_title remove_viewer_discretion_dialog channel_search custom_branding_icon custom_branding_name").split(" ").forEach(k => CROP7["morphe_" + k] = "top");
 ("queue_type hide_ask_gemini_button hide_sync_button download_force_4k auto_translate_additional_languages "
   + "advanced_video_quality_menu hide_premium_video_quality live_chat_translate "
   + "live_chat_translate_bold live_chat_translate_use_color live_chat_translate_copy_button hide_live_chat_donators_bar "
@@ -77,14 +77,22 @@ const CROP7 = {};
 // Dec 2: Comment font size and Display area in portrait; asked that this be decided from what the story draws, so a
 // new story of this kind is cut too). Not in a story that turns its phone (the cut is a portrait one).
 const PLAYER_ONLY_KEEP = 8; // px of the page kept under the player, before the fade
+// The cut is put on a phone that is already in the page, so preview.css's .crop7 transition (--cut7, --fade7)
+// would grow it from nothing on every redraw: a wheel turn or slider step redraws the pair, and the phones
+// showed whole and slid back to the cut each time (PC emulator, Dec 2, round 14 C). It is put on with the
+// transition off, so it is there from the phone's first frame, as on a phone drawn with its crop.
 function autoCrop(root) {
+  const cut7 = [];
   root.querySelectorAll(".dev.port:not(.crop7)").forEach(dev => {
     const below = dev.querySelector(":scope > .dv-below"), video = dev.querySelector(":scope > .dv-video");
     if (!below || !video || below.textContent.trim() || [...below.children].some(c => c.tagName !== "I" || c.children.length)) return;
     if ([...dev.children].some(c => !c.matches(".waves, .dv-video, .dv-below, .finger"))) return;
     const h = parseFloat(dev.style.height) || DEV_SIZE.port[1], cut = Math.max(0, Math.round(h * (1 - .34) - PLAYER_ONLY_KEEP - CROP_FADE));
-    dev.classList.add("crop7", "ctop7"); dev.style.setProperty("--cut7", cut + "px"); dev.dataset.cut = cut;
+    dev.style.transition = "none"; dev.classList.add("crop7", "ctop7"); dev.style.setProperty("--cut7", cut + "px"); dev.dataset.cut = cut; cut7.push(dev);
   });
+  if (!cut7.length) return;
+  getComputedStyle(cut7[0]).getPropertyValue("--cut7"); // one style pass for all of them, with the transition off
+  cut7.forEach(dev => { dev.style.transition = ""; });
 }
 let scKey = null; // the setting whose comparison is being drawn (playScenario), for its phones' crop
 function setScKey(v) { return (scKey = v); } // set from another file

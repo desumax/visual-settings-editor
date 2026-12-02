@@ -63,7 +63,7 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 .phone.theme-yt.lite .sechead .nolive { color: #909090; }
 .phone.theme-yt.lite .goto { background: rgba(6,95,212,.1); color: var(--m-primary); }
 .phone.theme-yt.lite .kidbtn { background: #f2f2f2; color: #0f0f0f; }
-.phone.theme-yt.lite .kids .row::after, .phone.theme-yt.lite .kids > .kin.duo2::before { background: #e5e5e5; }
+.phone.theme-yt.lite .kids .row::after, .phone.theme-yt.lite :is(.kids, .shared[data-area]) > .kin.duo2::before { background: #e5e5e5; }
 .phone.theme-yt.lite .resetbtn { color: var(--m-primary); }
 .phone.theme-yt.lite .searchbar { background: #f2f2f2; }
 .phone.theme-yt.lite .actpill { background: #f2f2f2; color: var(--m-primary); }

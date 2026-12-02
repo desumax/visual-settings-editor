@@ -115,22 +115,22 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
    each cell is a row of its own, so selecting, holding and the switches work as on any row. Every cell keeps
    12px before its title, so the selection line never touches the text (Max: it clipped the left column). */
 :is(.kids, .shared) > .kin.duo2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); position: relative; }
-.kids > .kin.duo2 { padding-left: 15px; }
+:is(.kids, .shared[data-area]) > .kin.duo2 { padding-left: 15px; }
 .shared > .kin.duo2 { padding: 0 0 4px 2px; }
-.kids > .kin.duo2::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: rgba(164,201,255,.18); }
-.theme-yt .kids > .kin.duo2::before { background: #303030; }
+.shared[data-area] > .kin.duo2 { padding-left: 15px; margin-top: 4px; } /* an area's toggles hang under its name on a tree line, as sub-settings do under their parent (Max, Dec 2: Channel page vs Explore menu) */
+:is(.kids, .shared[data-area]) > .kin.duo2::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: rgba(164,201,255,.18); }
+.theme-yt :is(.kids, .shared[data-area]) > .kin.duo2::before { background: #303030; }
 :is(.kids, .shared) > .kin.duo2 > .row { padding: 8px 10px 8px 8px; min-height: 50px; gap: 6px; } /* the right gap of a lone card's toggle (Max, Dec 1: the right column's toggles touched the card's edge, cut off) */
 :is(.kids, .shared) > .kin.duo2 > .row > .txt { min-width: 0; }
 :is(.kids, .shared) > .kin.duo2 > .row > .side > :is(.lt7, .sw) { margin-right: 0; } /* (a lone card pulls its toggle 6px into its wider padding) */
 .shared > .kin.duo2 > .row { border-top: 0; }
 .shared > .kin.duo2 > .row:only-child { grid-column: 1 / -1; }
 .shared[data-area] .over { display: none; } /* the box says where; a lone sub-screen row takes its title (AREA_OVER) */
-.shared > .kin.duo2.one { grid-template-columns: minmax(0, 1fr); } /* titles too long for two columns (fitLines) */ /* an area with one plain card: it spans the box */
+:is(.kids, .shared) > .kin.duo2.one { grid-template-columns: minmax(0, 1fr); } /* titles too long for two columns (fitLines) */ /* an area with one plain card: it spans the box */
 :is(.kids, .shared) > .kin.duo2 > .row:not(.pressing)::after { display: none; }
 :is(.kids, .shared) > .kin.duo2 > .row :is(.sum, .need3, .goto) { display: none; }
 :is(.kids, .shared) > .kin.duo2 .ttl { font-size: calc(14px * var(--tx, 1)); }
-:is(.kids, .shared) > .kin.duo2 .lt7 { height: 30px; font-size: calc(11px * var(--tx, 1)); }
-:is(.kids, .shared) > .kin.duo2 .lt7 > span { min-width: 30px; padding: 0 calc(5px - (var(--tx, 1) - 1) * 12px); }
+/* toggles in two columns keep the size of every other toggle (Max, Dec 2: Channel page's were smaller than Explore menu's) */
 /* a title beside a toggle stays on one line: when it doesn't fit it fades out with an ellipsis under the
    toggle, and a press slides it right to left to show the rest (fitLine in list.js; Max, Nov 25) */
 :is(.kids, .shared) > .kin.duo2 .ttl, .lchn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }

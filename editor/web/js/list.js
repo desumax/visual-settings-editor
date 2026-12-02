@@ -1463,11 +1463,15 @@ function packCols(root) {
   });
   set.forEach(([g, cols, colGap]) => { g.style.gridTemplateColumns = cols; if (colGap) g.style.columnGap = colGap; });
 }
+// (every two-column grid: an area's box, a family of sub-settings, a list's names; .fit1 marks a grid put on one
+// column here, so a list drawn one to a line from the start keeps its .one; Max, Dec 2: toggles in two columns
+// took the full toggle size, which leaves less room for the names)
+const TWO_COLS = ":is(.kids, .shared[data-area]) > .kin.duo2, .ctl.lch2:not(.one:not(.fit1))";
 function fitLines(root) {
-  root.querySelectorAll(".shared[data-area] > .kin.duo2").forEach(b => { b.classList.remove("one"); b.style.gridTemplateColumns = ""; });
+  root.querySelectorAll(TWO_COLS).forEach(b => { if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
   packCols(root);
-  const one = [...root.querySelectorAll(".shared[data-area] > .kin.duo2")].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl")]; return t.filter(overflows).length * 3 > t.length; });
-  one.forEach(b => { b.classList.add("one"); b.style.gridTemplateColumns = ""; });
+  const one = [...root.querySelectorAll(TWO_COLS)].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 > t.length; });
+  one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; });
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
   lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));
   resumeSlide();

@@ -5651,6 +5651,29 @@ const CHECKS = [
     },
   },
   {
+    name: "toggles-in-areas-hang-on-a-tree-line-at-the-usual-size",
+    report: "Dec 2 (Max, round 11): Why does channel page list sub settings like \"top area\" a) without the tree-like separation like \"explore button\" and b) the toggles in \"channel page\" are not the same size/dimension as the ones in \"explore menu\". this change is global.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await sleep(800);
+      const r = await p.evaluate(async () => {
+        const sizes = new Set(), lines = [];
+        for (const s of SECTIONS.filter(s => !s.keys)) {
+          setPicker(false); quickSection(s.id); await new Promise(r => setTimeout(r, 200));
+          document.querySelectorAll("#list .kids").forEach(k => k.classList.add("open"));
+          document.querySelectorAll("#list .lt7").forEach(e => { if (e.offsetWidth) sizes.add(`${e.offsetHeight}/${getComputedStyle(e).fontSize}/${s.id}/${e.closest(".duo2, .lch2") ? "two" : "one"}`); });
+          document.querySelectorAll("#list .shared[data-area] > .kin").forEach(g => { const b = getComputedStyle(g, "::before"); if (b.content === "none" || parseFloat(b.width) < 1) lines.push(s.id + ": " + g.parentNode.dataset.area); });
+        }
+        const by = {}; sizes.forEach(x => { const [h, f] = x.split("/"); (by[h + "/" + f] ||= []).push(x); });
+        return { kinds: Object.keys(by), sample: Object.values(by).map(v => v.slice(0, 3)), lines };
+      });
+      ok(r.kinds.length === 1, `toggles of different sizes on the list: ${JSON.stringify(r.sample)}`);
+      ok(!r.lines.length, `area boxes without the tree line: ${r.lines.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

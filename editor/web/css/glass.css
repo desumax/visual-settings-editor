@@ -231,6 +231,9 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 .lqbub > .lqab { mix-blend-mode: screen; }
 .lqflat > .lqbub { z-index: -1; }
 .lqsnap { transition: none !important; } /* the landing frame: the part takes its look back at once (liquid.js lqFinish) */
+/* a held glass follows a sideways drag on a finger too, as on a mouse: the phone keeps only vertical scrolling for
+   these (a sideways pan took the touch and let the glass go; the tab row scrolls sideways and keeps its own) */
+.theme-glass :is(.lt7, .ctl.optgrid, .seg3, .appbar .seg, .appbar .iconbtn, #secPill, .selbtn, .kidbtn) { touch-action: pan-y; }
 .lqhold .lqhide { visibility: hidden !important; }
 .lenscopy.lqcopy { z-index: 4; }
 .seg.lqhold::before { opacity: 0 !important; }

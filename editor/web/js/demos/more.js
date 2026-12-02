@@ -91,7 +91,7 @@ scen("comments", "copy_comments", (box, on) => {
 // Morphe (CommentsSearchFilter): a search button beside the comments panel's close button opens a "Search
 // comments" dialog (hint "Words to search for"; Clear, Cancel, Search). Search reloads the panel with only the
 // loaded comments that contain all the words, and the button's icon is filled while a search is on.
-scen("comments", "search_comments", (box, on) => {
+scen("comments", "comment_search", (box, on) => {
   const list = ["The wood stove at 12:04 is pure cosiness", "Which stove model is that?", "Subscribed for part 2", "Rain on the roof = perfect"];
   const icon = fill => `<span class="srch7" style="width:11px;height:11px;display:grid;place-items:center;border-radius:50%;transition:background .2s;${fill ? "background:#f1f1f1" : ""}">${I("search", "ico", `style="width:8px;height:8px;${fill ? "fill:#0f0f0f" : ""}"`)}</span>`;
   box.innerHTML = device("port", pageRows(`<div style="display:flex;align-items:center;gap:5px"><b style="font-size:8px;flex:1">Comments</b>${on ? icon(false) : ""}${I("close", "ico", 'style="width:9px;height:9px"')}</div><div class="cl7" style="display:grid;gap:5px;transition:opacity .2s">${list.map((t, i) => cmt7([2, 5, 3, 1][i], t)).join("")}</div>`));
@@ -114,7 +114,7 @@ scen("comments", "search_comments", (box, on) => {
   });
   return "";
 });
-SCN_HOLD.morphe_search_comments = 3060;
+SCN_HOLD.morphe_comment_search = 3060;
 // Morphe (ChannelSearchPatch): on a channel page a second button, Morphe's own channel search icon (a
 // magnifier with a person in it, tinted like the toolbar), sits just left of YouTube's search. It opens the
 // same search field with the hint "Search channel"; the search then opens a sheet (SheetBottomDialog, slides
@@ -399,9 +399,9 @@ def("fullscreen", "list", "open_videos_fullscreen");
 { const base = SCENES.comments; SCENES.comments = () => base()
     .replace('<div style="position:absolute;left:0;right:0;top:44px;bottom:0;background:#212121;border-radius:14px 14px 0 0;overflow-y:auto;scrollbar-width:thin">', '<div class="inner-scroll" style="position:absolute;left:0;right:0;top:44px;bottom:0;background:#212121;border-radius:14px 14px 0 0;overflow-y:auto;scrollbar-width:thin;padding-bottom:10px">')
     .replace(/(<div style="display:flex;gap:10px;padding:10px 12px">)/, `${C("hide_comments_contexts", `<div class="t2" style="padding:6px 12px 0 50px;display:flex;gap:6px;align-items:center;font-size:11.5px">${I("lock", "ico", 'style="width:12px;height:12px;fill:#aaa"')}Pinned by @fjordtimber</div>`, { blk: 1 })}$1`)
-    .replace(/(<\/div>\s*<\/div>\s*)$/, `${C("hide_comments_gift_animation_and_cards", `<div style="margin:6px 12px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#3b2a12,#2a2a2a);display:flex;gap:10px;align-items:center">${I("gift", "ico", 'style="fill:#ffb74d"')}<div><b style="font-size:12.5px">@carpenter_jo sent 5 gifts</b><div class="t2">Gifted memberships to the community</div></div></div>`, { blk: 1 })}
+    .replace(/(<\/div>\s*<\/div>\s*)$/, `${C("hide_live_chat_gift_animation_and_cards", `<div style="margin:6px 12px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#3b2a12,#2a2a2a);display:flex;gap:10px;align-items:center">${I("gift", "ico", 'style="fill:#ffb74d"')}<div><b style="font-size:12.5px">@carpenter_jo sent 5 gifts</b><div class="t2">Gifted memberships to the community</div></div></div>`, { blk: 1 })}
       <div style="display:flex;gap:10px;padding:10px 12px">${av(7, 28)}<div style="flex:1"><div class="t2">@slowrails · 5h ${I("heart", "ico", 'style="width:12px;height:12px;fill:#ff4e45;vertical-align:-2px"')}</div><div style="font-size:13.5px;margin-top:2px">Which stove model is that?</div></div></div>$1`); }
-def("comments", "vis", "hide_comments_contexts hide_comments_gift_animation_and_cards");
+def("comments", "vis", "hide_comments_contexts hide_live_chat_gift_animation_and_cards");
 // "Player icon style": the player buttons draw the real icons of the chosen set, from the patch's own drawables
 const styledIcons = (html, style) => {
   const set = typeof ICON_STYLES !== "undefined" && ICON_STYLES[style];

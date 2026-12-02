@@ -6,7 +6,7 @@ import { INAPP } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { motion } from "./motion.js";
-import { esc, PREF, section, changedPrefs, state, loadPrefs, store, classicParentsOk } from "./core.js";
+import { esc, PREF, section, changedPrefs, state, loadPrefs, store, parentsOk, classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { sectionOf } from "./stories/members.js";
 import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, searching, openResult, commit, pendingRestart,
@@ -366,7 +366,7 @@ if (INAPP) {
   // Import / Export opens as one of the editor's dialogs, in the editor's design and motion (Max, Nov 25:
   // Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
   // applies through the same Setting API as every change here; the file buttons open Morphe's own row.
-  const OWN_DIALOG = new Set(["morphe_pref_import_export"]);
+  const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter"]); // (list.js ACTION_ROWS run)
   // Morphe's own rows can change settings behind the editor: Import / Export applies the pasted or
   // imported text on Save (AbstractPreferenceFragment.importSettingsText, Setting.importFromJSON),
   // and Morphe may add more such rows. When the editor gets the screen back after one (its dialog or a
@@ -423,6 +423,9 @@ if (INAPP) {
   document.addEventListener("click", e => {
     const row = e.target.closest("#list [data-row]");
     if (!row || !__liveActions.has(row.dataset.row) || OWN_DIALOG.has(row.dataset.row)) return;
+    // a locked row is not run (Morphe's row is greyed out too and only answered "Not available right now": Max,
+    // Dec 2, Custom font file): the tap goes on as on any locked card, which says what unlocks it
+    if (!parentsOk(row.dataset.row)) return;
     e.stopPropagation(); select(row.dataset.row, "list"); runAction(row.dataset.row);
   }, true);
   // Back swipe, iOS-like (Max, Nov 24, every design): while the Back gesture is held on a screen, the

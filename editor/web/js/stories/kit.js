@@ -41,7 +41,7 @@ const CROP_CUT = 44, CROP_FADE = 12; // the same lengths as --cut7 and --fade7 i
 // the same for parts that reached into the fade (Nov 29 17:11, found by the faded rule once it allowed 2 px)
 // (Download post images: its messages in the black part under the post, Max, Dec 1)
 // (Search within channel: less of its bottom faded, Max, Dec 1)
-const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_zero_state: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
+const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
 const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 const CROP7 = {};
 ("hide_artist_cards hide_channel_buttons hide_get_premium_button hide_handle hide_help_feedback_menu "
@@ -52,22 +52,21 @@ const CROP7 = {};
   + "hide_aislist_warnlist_home hide_aislist_warnlist_search hide_filter_bar_in_comments hide_filter_bar_in_history "
   + "hide_filter_bar_in_related_videos hide_filter_bar_in_search hide_keyword_content_comments hide_keyword_content_home hide_keyword_content_subscriptions hide_keyword_content_search hide_keyword_content_posts hide_channel_tab "
   + "override_youtube_music_buttons settings_search_history series_tracker hide_toolbar_microphone_button "
-  + "hide_subscribers_community_guidelines hide_comments_carousel hide_comments_zero_state disable_layout_updates "
+  + "hide_subscribers_community_guidelines hide_comments_carousel hide_comments_none_yet disable_layout_updates "
   + "fix_status_bar_layout spoof_app_version theme_color_change_foreground custom_filter bypass_ambient_mode_restrictions "
-  + "enhanced_ambient_mode_dim_while_scrolling fix_transcript minimal_comments_button sanitize_comments_highlighted_search_links "
+  + "enhanced_ambient_mode_dim_while_scrolling fix_transcript hide_comments_preview_comment_cards sanitize_comments_highlighted_search_links "
   + "hide_shorts_channel hide_shorts_history hide_shorts_notifications hide_shorts_search hide_shorts_subscriptions "
-  + "hide_shorts_live_preview "
   + "autoplay_control disable_playlist_autoplay do_not_remember_loop_video "
   + "seek_notification_media_prev_next force_original_audio remember_live_stream_position video_delay_bluetooth_only "
   + "disable_playback_speed_music shorts_quality_default_mobile shorts_quality_default_wifi remember_playback_speed_last_selected "
   + "remember_video_quality_last_selected remember_shorts_quality_last_selected vot_enabled dearrow_connection_toast "
   + "restore_original_titles playlist_wide_drag_handles post_image_download open_channel_of_live_avatar "
   + "fullscreen_video_scale_button_fullscreen_only disable_rolling_number_animations "
-  + "search_comments copy_select_text copy_video_title remove_viewer_discretion_dialog channel_search").split(" ").forEach(k => CROP7["morphe_" + k] = "top");
+  + "comment_search copy_select_text copy_video_title remove_viewer_discretion_dialog channel_search").split(" ").forEach(k => CROP7["morphe_" + k] = "top");
 ("queue_type hide_ask_gemini_button hide_sync_button download_force_4k auto_translate_additional_languages "
   + "advanced_video_quality_menu hide_premium_video_quality live_chat_translate "
-  + "live_chat_translate_bold live_chat_translate_use_color live_chat_translate_copy_button hide_comments_live_chat_donators_bar "
-  + "hide_comments_live_chat_scroll_to_bottom_button hide_comments_live_chat_tooltips hide_shorts_video_description "
+  + "live_chat_translate_bold live_chat_translate_use_color live_chat_translate_copy_button hide_live_chat_donators_bar "
+  + "hide_live_chat_scroll_to_bottom_button hide_live_chat_tooltips hide_shorts_video_description "
   + "hide_shorts_search_suggestions narrow_navigation_buttons navigation_bar_animations miniplayer_disable_horizontal_drag "
   + "miniplayer_disable_horizontal_drag_playback").split(" ").forEach(k => CROP7["morphe_" + k] = "bot");
 let scKey = null; // the setting whose comparison is being drawn (playScenario), for its phones' crop

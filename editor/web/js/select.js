@@ -21,9 +21,9 @@ import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectio
 import { setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, renderStage, hugWidth, inlineSwOf,
   needText, dependsOn, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, modeButtons, unlockFx,
   searching, renderInspector, renderAll, commit, confirmChange, progScrollUntil, setProgScrollUntil } from "./list.js";
-import { snack, proxyEls, highlight, setSkipReveal, lastFlash, parentFlashFor, setQuietFlashUntil, setParentFlashFor,
-  flashStage, flashRow, flashTarget, flashParents, revealInStage, fitRing, wakeRings,
-  scrollRowIntoView } from "./interactions.js";
+import { snack, unsupported, previewToast, proxyEls, highlight, setSkipReveal, lastFlash, parentFlashFor,
+  setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget, flashParents, revealInStage, fitRing,
+  wakeRings, scrollRowIntoView } from "./interactions.js";
 import { setMode } from "./press.js";
 
 // ------------------------------------------------------------------ focus: select, scroll, flash
@@ -65,6 +65,7 @@ function focusSetting(k, { from, arrive = false } = {}) {
 }
 function select(k, from, arrive = false) {
   const prevSel = selected;
+  if (from && !selQuiet && unsupported(k)) previewToast(); // pressing a setting the preview isn't drawn for yet
   setSelected(k);
   clock.start("focus");
   const dropGhost = prevSel && prevSel !== k && ghosts.has(prevSel) ? prevSel : null, renders = renderCount;
@@ -270,11 +271,16 @@ function afterChange(k, before, sure) {
   const settle = holdRow(k);
   if (k === "morphe_change_form_factor") buildMembers(); // a Tablet layout brings back tablet-only settings (offDevice)
   const own = inlineSwOf(k); // a switch drawn among a list's toggles (LIST_SWITCHES): its list's card stays selected and its picture shows it
-  commit(); select(own || k); settle();
-  // the whole preview only pulses when nothing in it stands for this setting
-  const sb = document.querySelector(".stagebox"); if (sb && !document.querySelector(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`) && !proxyEls(k).length) { sb.classList.remove("changed"); void sb.offsetWidth; sb.classList.add("changed"); }
+  // a value or setting the preview isn't drawn for yet says so, and plays and lights up nothing (interactions.js unsupported)
+  const unsup = unsupported(k);
+  commit(); (unsup ? selectQuiet : select)(own || k); settle();
   tapFeel("toggle");
-  if (own) { if (SCN[own]) playScenario(own); } else if (SCN[k]) playScenario(k, before);
+  if (unsup) previewToast();
+  else {
+    // the whole preview only pulses when nothing in it stands for this setting
+    const sb = document.querySelector(".stagebox"); if (sb && !document.querySelector(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`) && !proxyEls(k).length) { sb.classList.remove("changed"); void sb.offsetWidth; sb.classList.add("changed"); }
+    if (own) { if (SCN[own]) playScenario(own); } else if (SCN[k]) playScenario(k, before);
+  }
   // teleport back to the setting that was waiting on this one
   if (returnTo && parentsOk(returnTo.key) && dependsOn(returnTo.key, k)) {
     const back = returnTo; setReturnTo(null);

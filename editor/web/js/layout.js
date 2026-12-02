@@ -238,15 +238,26 @@ function lensMap(w, h, r, L) {
 // one filter for one bending element: neutral everywhere (feFlood), the lens map where the glass is (feImage, moved
 // by place()), the bend scaled by set(); remove() takes it away
 let lensInstN = 0;
-function lensInstance(el, map, w = el.offsetWidth, h = el.offsetHeight) { // (w, h: its size when the caller knows it, so no layout is read)
+function lensInstance(el, map, w = el.offsetWidth, h = el.offsetHeight, o = {}) { // (w, h: its size when the caller knows it, so no layout is read)
   let defs = $("lensDefs"); if (!defs) { document.body.insertAdjacentHTML("beforeend", '<svg id="lensDefs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs></defs></svg>'); defs = $("lensDefs"); }
   // (the filter's region is the element's size: one taken from an element with no size yet, hidden, falls back on its
   // parent's, so the bent copy is never cut to nothing)
   const id = "lensm" + (lensInstN++), W = (w || el.parentElement?.offsetWidth || 0) + 40, H = (h || el.parentElement?.offsetHeight || 0) + 40;
-  defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="-20" y="-20" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128,128,128)" result="n"/><feImage href="${map.href}" x="0" y="0" width="${map.w}" height="${map.h}" preserveAspectRatio="none" result="i"/><feComposite in="i" in2="n" operator="over" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>`);
-  const f = document.getElementById(id), img = f.querySelector("feImage"), disp = f.querySelector("feDisplacementMap");
-  el.style.filter = `url(#${id})`;
-  return { id, S: map.S, place(x, y) { img.setAttribute("x", x.toFixed(2)); img.setAttribute("y", y.toFixed(2)); }, set(k) { disp.setAttribute("scale", (map.S * Math.max(0, k)).toFixed(2)); }, remove() { el.style.filter = ""; f.remove(); } };
+  // o.split: red and blue bent that much less and more than green (three passes, as the liquid glass), for the unlock
+  // doors on Full glass (Max, Dec 2: they looked only frosted); o.idle: no filter at all while there is no bend, so a
+  // screen of doors waiting to part costs nothing
+  const disp = out => `<feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"${out ? ` result="${out}"` : ""}/>`;
+  const only = (inp, row, out) => `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${out}"/>`;
+  const body = o.split ? `${disp("dr")}${disp("dg")}${disp("db")}${only("dr", "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0", "cr")}${only("dg", "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0", "cg")}${only("db", "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0", "cb")}<feBlend in="cr" in2="cg" mode="screen" result="rg"/><feBlend in="rg" in2="cb" mode="screen"/>` : disp("");
+  defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="-20" y="-20" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feFlood flood-color="rgb(128,128,128)" result="n"/><feImage href="${map.href}" x="0" y="0" width="${map.w}" height="${map.h}" preserveAspectRatio="none" result="i"/><feComposite in="i" in2="n" operator="over" result="m"/>${body}</filter>`);
+  const f = document.getElementById(id), img = f.querySelector("feImage"), ds = [...f.querySelectorAll("feDisplacementMap")], url = `url(#${id})`, sp = o.split || 0;
+  let on = !o.idle; el.style.filter = on ? url : "";
+  return { id, S: map.S, place(x, y) { img.setAttribute("x", x.toFixed(2)); img.setAttribute("y", y.toFixed(2)); },
+    set(k) { const v = map.S * Math.max(0, k);
+      if (o.idle && (v > .05) !== on) { on = v > .05; el.style.filter = on ? url : ""; }
+      if (ds.length === 3) { ds[0].setAttribute("scale", (v * (1 - sp)).toFixed(2)); ds[1].setAttribute("scale", v.toFixed(2)); ds[2].setAttribute("scale", (v * (1 + sp)).toFixed(2)); }
+      else ds[0].setAttribute("scale", v.toFixed(2)); },
+    remove() { el.style.filter = ""; f.remove(); } };
 }
 // lenses that bend only in motion run from Light glass up (a phone that quietly dropped a level keeps them)
 const LENS_MOTION = { band: 9, amount: 4.5 }; // the motion lens: a band of 9 px at the glass edge, words moved by at most 4.5 px (1.5 times the first, Max, Nov 30: "more intense"; twice melted the words)

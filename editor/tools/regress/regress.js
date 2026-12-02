@@ -5752,7 +5752,7 @@ const CHECKS = [
       const cdp = await ctx.newCDPSession(p);
       const at = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
       const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; if (!s) return null; const bb = s.bub.getBoundingClientRect(), xb = s.box.getBoundingClientRect(), d = s.filter ? s.filter.d.map(e => +e.getAttribute("scale")) : [];
-        return { kind: s.kind.name, p: s.p, fill: +getComputedStyle(s.bub.firstChild).opacity, grow: bb.width - xb.width, d }; });
+        return { kind: s.kind.name, p: s.p, fill: +getComputedStyle(s.bub.firstChild).opacity, grow: bb.width - xb.width, hgrow: bb.height - xb.height, d }; });
       await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1800)); });
       // the tab pill, held
       const t = await at("#tabs .tab7[aria-selected=true]"); ok(t, "setup: no picked tab");
@@ -5770,6 +5770,8 @@ const CHECKS = [
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(700);
       ok(sel && sel.kind === "button" && sel.p > .9, `the dropdown pill has no glass on press: ${JSON.stringify(sel)}`);
       ok(sel.grow <= 10, `the dropdown pill's glass swells out of the row: ${JSON.stringify(sel)}`);
+      // (Max, round 3, picked "Whole pill, gentle swell": as many px in height as in width, a few)
+      ok(sel.hgrow <= 6.5 && Math.abs(sel.hgrow - sel.grow) < 1.5, `the dropdown pill's glass does not swell evenly by a few px: ${JSON.stringify(sel)}`);
       ok(await p.evaluate(() => $("dlg").classList.contains("open")), "the dropdown did not open its list after the glass");
       await p.evaluate(async () => { closeDialog(); $("scroller").scrollTop = 0; await new Promise(r => setTimeout(r, 900)); });
       // Reset: its glass plays whole, under the popup that opens from it
@@ -5779,6 +5781,55 @@ const CHECKS = [
       const rs = await p.evaluate(() => ({ glass: [...liquidSessions].some(s => s.box.id === "btnReset"), dlg: $("dlg").classList.contains("open") }));
       ok(rs.dlg, `setup: Reset did not open its popup: ${JSON.stringify(rs)}`);
       ok(rs.glass, "the Reset button's glass was cut off as its popup opened (its press looked too quick)");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-tab-hold-slides-the-glass-and-scrolls-at-the-ends",
+    report: "Dec 2 (Max, liquid glass round 3): stress testing the tabs left a ghost outline on the old tab, and pressing and holding toward the row's ends should scroll the row (PC and finger) but bugged out, the words shifting and disappearing. A hold also picked the tab up to move it (its outline), and the tabs moved under the glass",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("comments"); await new Promise(r => setTimeout(r, 1500)); });
+      const st = () => p.evaluate(() => ({ sl: Math.round($("tabs").scrollLeft), sel: document.querySelector("#tabs [aria-selected=true]")?.dataset.tab, order: [...document.querySelectorAll("#tabs .tab7")].map(t => t.dataset.tab).join(","), lift: document.querySelectorAll("#tabs .lift").length, stuck: [...document.querySelectorAll("#tabs .tab7")].filter(t => /transition/.test(t.getAttribute("style") || "")).length }));
+      const a = await p.evaluate(() => { const t = document.querySelector("#tabs [aria-selected=true]"), r = t.getBoundingClientRect(), br = $("tabs").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, br.left]; });
+      const s0 = await st();
+      ok(s0.sl > 40, `setup: the tab row is not scrolled to its picked tab: ${JSON.stringify(s0)}`);
+      const cdp = await ctx.newCDPSession(p);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: a[0], y: a[1] }] }); await sleep(600);
+      const held = await st();
+      for (let i = 1; i <= 10; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: a[0] + (a[2] + 6 - a[0]) * i / 10, y: a[1] }] }); await sleep(30); }
+      await sleep(1200); const edge = await st();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1300); const after = await st();
+      ok(!held.lift && !edge.lift && !after.lift, `a hold picked the tab up to move it (its outline) while the glass held it: ${JSON.stringify({ held, edge, after })}`);
+      ok(edge.order === s0.order && after.order === s0.order, `the tabs moved under the held glass: ${JSON.stringify({ s0, edge })}`);
+      ok(edge.sl < 5, `holding at the row's start did not scroll the row there: ${JSON.stringify({ s0, edge })}`);
+      ok(after.sel === s0.order.split(",")[0], `letting go at the row's start did not pick its first tab: ${JSON.stringify(after)}`);
+      // quick taps here and there: no tab keeps the landing's "no transition" for good
+      const tabs = await p.evaluate(() => [...document.querySelectorAll("#tabs .tab7")].map(t => { const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }).filter(q => q[0] > 0 && q[0] < innerWidth));
+      for (let i = 0; i < 10; i++) { const t = tabs[i % tabs.length]; await p.touchscreen.tap(t[0], t[1]); await sleep(60 + (i % 3) * 90); }
+      await sleep(1500); const end = await st();
+      ok(!end.stuck, `a tab kept "transition: none" after its glass landed: ${JSON.stringify(end)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-unlock-doors-split-colours-and-wait-unfiltered",
+    report: "Dec 2 (Max, liquid glass round 3): the unlock animation's doors had no colour split like the liquid glass, only frosted; it must stay cheap with many settings unlocking at once",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const K = "morphe_niconico_comments";
+      await p.evaluate(async K => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1500));
+        window.__u = { n: 0, split: 0, rim: 0, idle: 0, peak: 0 };
+        const f = () => { for (const L of ulkLens) { __u.n = Math.max(__u.n, ulkLens.size); const ds = document.querySelectorAll(`#${L.inst.id} feDisplacementMap`).length; if (ds === 3) __u.split++; const bend = +(L.ab || 0); __u.peak = Math.max(__u.peak, bend); if (L.rim && L.rim.style.boxShadow.includes("255, 40, 40")) __u.rim++; if (!L.c.style.filter && bend === 0) __u.idle++; } if (performance.now() - __u.t0 < 2500) requestAnimationFrame(f); };
+        __u.t0 = performance.now(); requestAnimationFrame(f); toggle(K); }, K);
+      await sleep(2700);
+      const u = await p.evaluate(() => __u);
+      ok(u.n > 0, `setup: no unlock doors were drawn: ${JSON.stringify(u)}`);
+      ok(u.split > 0, `the doors bend the control in one pass: no red and blue split: ${JSON.stringify(u)}`);
+      ok(u.rim > 0, `the doors' rim does not split red and blue: ${JSON.stringify(u)}`);
+      ok(u.idle > 0, `the doors waiting to part are filtered already (each costs a filter for nothing): ${JSON.stringify(u)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

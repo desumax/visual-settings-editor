@@ -2786,7 +2786,7 @@ const lockHost = row => row.querySelector(".side > .lt7, .side > .sw, .side > .s
 function lockOpening(host) {
   const u = document.createElement("b");
   u.className = "lk7 go"; u.setAttribute("aria-hidden", "true");
-  const half = side => `<span class="lkh ${side}"><span class="lkc">${LOCK_SVG}</span></span>`;
+  const half = side => `<span class="lkh ${side}"><span class="lkc">${LOCK_SVG}</span><i class="lkab"></i></span>`;
   u.innerHTML = `<span class="lkshade"></span>` + half("l") + half("r");
   host.appendChild(u);
   return u;
@@ -2799,6 +2799,7 @@ const lockClosed = (host, u) => u.remove();
 // copy's lens follows the door. It shows once the doors start to part and bends only while they move. One frame
 // loop serves every opening at once (reads first, then writes).
 const ulkLens = new Set(), ULK_LENS = .5; let ulkLensRaf = 0;
+const ULK_SPLIT = 1, ULK_SPLIT_MAX = 12; // (red and blue bent 0 and 2 times as far as green: the doors bend gently, so the liquid glass's 0.36 did not show)
 // The doors are made in the next frame, for every opening at once (Max, Dec 2: tapping Niconico comments on and off
 // quickly froze the page: a dozen rows unlocking, each door measured right after the last one was written, made the
 // browser lay the whole page out about 25 times per tap), and only for controls on screen.
@@ -2817,14 +2818,16 @@ function lockLensBuild() {
     const cs = getComputedStyle(host);
     return { host, t0, rad: parseFloat(cs.borderTopLeftRadius) || 0, col: cs.color, w: host.offsetWidth, h: host.offsetHeight, doors: [...u.querySelectorAll(".lkh")].map(d => [d, d.offsetWidth, d.offsetHeight]) };
   }).filter(Boolean);
-  // then the writes
+  // then the writes. On Full glass the doors split red and blue as the liquid glass does (ULK_SPLIT of the bend), for
+  // the first ULK_SPLIT_MAX doors on screen; more at once (a parent with dozens of sub-settings) bend in one pass
+  let split = +($("phone").dataset.gt || 0) >= 2 ? ULK_SPLIT_MAX : 0;
   for (const P of plans) for (const [d, dw, dh] of P.doors) {
     const c = P.host.cloneNode(true);
     c.querySelectorAll(".lk7, glide-layer, .glayer, .lqbub").forEach(e => e.remove()); c.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
     c.removeAttribute("id"); c.classList.add("lkcopy"); c.classList.remove("gliding", "glanding", "lqhold", "lensing", "lqflat"); c.setAttribute("aria-hidden", "true"); c.inert = true;
     c.style.width = P.w + "px"; c.style.height = P.h + "px"; c.style.color = P.col;
     d.prepend(c);
-    ulkLens.add({ host: P.host, d, c, t0: P.t0, inst: lensInstance(c, lensMap(dw, dh, P.rad, LENS_MOTION), P.w, P.h) });
+    ulkLens.add({ host: P.host, d, c, t0: P.t0, rim: split > 0 ? d.querySelector(".lkab") : null, inst: lensInstance(c, lensMap(dw, dh, P.rad, LENS_MOTION), P.w, P.h, { split: split-- > 0 ? ULK_SPLIT : 0, idle: true }) });
   }
 }
 function ulkLensFrame() {
@@ -2839,7 +2842,9 @@ function ulkLensFrame() {
     L.inst.place((d.left - h.left) / k, (d.top - h.top) / k);
     // bent as strongly as a toggle's glass at a brisk pace (ULK_LENS), easing in as the doors start to part (30 %) and
     // out as they leave: at full strength all the way the words melted at the crack
-    L.inst.set(ULK_LENS * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (p - .3) / .65)))));
+    const bend = Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (p - .3) / .65))));
+    L.inst.set(ULK_LENS * bend);
+    if (L.rim) { const v = bend.toFixed(2); if (L.ab !== v) { L.ab = v; const o = (2 * v).toFixed(2); L.rim.style.boxShadow = v > 0 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.8 * v).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.85 * v).toFixed(2)})` : "none"; } } // (the rim's colour split)
   }
   if (ulkLens.size) ulkLensRaf = requestAnimationFrame(ulkLensFrame);
 }
@@ -3576,7 +3581,8 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
   carryUnlocks: () => carryUnlocks, LOCK_SVG: () => LOCK_SVG, LOCK_COVER: () => LOCK_COVER, withLock: () => withLock,
   lockHost: () => lockHost, lockOpening: () => lockOpening, lockClosed: () => lockClosed, ulkLens: () => ulkLens,
-  ULK_LENS: () => ULK_LENS, ulkLensRaf: () => ulkLensRaf, ulkLensQ: () => ulkLensQ, lockLens: () => lockLens,
+  ULK_LENS: () => ULK_LENS, ulkLensRaf: () => ulkLensRaf, ULK_SPLIT: () => ULK_SPLIT,
+  ULK_SPLIT_MAX: () => ULK_SPLIT_MAX, ulkLensQ: () => ulkLensQ, lockLens: () => lockLens,
   lockLensBuild: () => lockLensBuild, ulkLensFrame: () => ulkLensFrame, stripUnlock: () => stripUnlock,
   searching: () => searching, query: () => query, setQuery: () => setQuery, searchFromMenu: () => searchFromMenu,
   setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE, SEARCH_SAME: () => SEARCH_SAME,

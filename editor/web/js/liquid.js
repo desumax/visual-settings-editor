@@ -29,7 +29,7 @@ import { GLIDE_REDUCED } from "./list.js";
 import { theme, lensCopyOf, glassSample } from "./layout.js";
 
 const SWELL = .3, BTN_SWELL = .22, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
-  WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 8, ABERR = .9;
+  WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200;
 const LIQUID_CTL = ".lt7, .tabs7, .ctl.optgrid, .appbar .seg, .seg3, .appbar .iconbtn, #secPill, .selbtn";
 const LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"];
 // the device level the glass runs at: 2 Full, 1 Light, 0 Flat; -1 no liquid glass (another design, reduced motion)
@@ -83,7 +83,7 @@ function lqDecoded(m, hrefs) {
 // (it does not take each item's); flip: any tap flips it (two-way toggle); single: a button, no choice.
 function liquidKind(box) {
   if (box.matches(".lt7")) { const k = box.dataset.sw, scope = box.closest("#dlgBox") ? "#dlgBox" : "#list"; return { name: "switch", find: () => k ? document.querySelector(`${scope} .lt7[data-sw="${CSS.escape(k)}"]`) : box, items: b => [...b.querySelectorAll(":scope > span")], fill: b => b.querySelector(":scope > i"), look: "thumb", keepSize: true, flip: true }; }
-  if (box.matches(".tabs7")) { const id = box.id; return { name: "tabs", find: () => id ? $(id) : box, items: b => [...b.querySelectorAll(":scope > .tab7")], fill: b => b.querySelector(':scope > .tab7[aria-selected="true"]'), look: "unpick", inset: true, clear: TAB_CLEAR, rim: TAB_RIM }; }
+  if (box.matches(".tabs7")) { const id = box.id; return { name: "tabs", find: () => id ? $(id) : box, items: b => [...b.querySelectorAll(":scope > .tab7")], fill: b => b.querySelector(':scope > .tab7[aria-selected="true"]'), look: "unpick", inset: true, clear: TAB_CLEAR, rim: TAB_RIM, edgeScroll: true }; }
   if (box.matches(".ctl.optgrid")) { const k = box.querySelector(".opt")?.dataset.set, pop = !!box.closest("#dlgBox"); return { name: "pills", find: () => [...document.querySelectorAll(`.opt[data-set="${CSS.escape(k || "")}"]`)].map(o => o.closest(".ctl.optgrid")).find(g => g && g.offsetParent && !!g.closest("#dlgBox") === pop && !g.closest(".lenscopy")), items: b => [...b.querySelectorAll(":scope > .opt")], fill: b => b.querySelector(':scope > .opt[aria-pressed="true"]'), look: "unpick", inset: true }; }
   if (box.matches(".appbar .seg")) return { name: "seg", find: () => document.querySelector(".appbar .seg"), items: b => [...b.querySelectorAll(":scope > button")], fill: b => b.querySelector(':scope > button[aria-pressed="true"]'), pseudo: "::before", look: "pseudo" };
   if (box.matches(".seg3")) { const k = box.dataset.seg; return { name: "seg3", find: () => [...document.querySelectorAll(`.seg3[data-seg="${CSS.escape(k || "")}"]`)].find(e => e.offsetParent && !e.closest(".lenscopy")), items: b => [...b.querySelectorAll(":scope > button")], fill: b => b.querySelector(":scope > i.seg3-th"), picked: b => b.querySelector(':scope > button[aria-checked="true"]'), look: "thumb", keepSize: true }; }
@@ -235,7 +235,7 @@ function liquidStart(box, kind, from) {
 }
 // the finger in page px: the glass follows it, kept inside the control (and on the row of pills the finger is on)
 function liquidMove(s, fx, fy) {
-  const b = s.box, br = b.getBoundingClientRect(), k = lzoom(b);
+  const b = s.box, br = b.getBoundingClientRect(), k = lzoom(b); s.px = fx; s.py = fy;
   if (s.downX != null && Math.abs(fx - s.downX) > 6) s.moved = true;
   s.tx = Math.max(s.minX, Math.min(s.maxX, (fx - br.left) / k - b.clientLeft + b.scrollLeft));
   if (fy != null) s.fy = (fy - br.top) / k - b.clientTop + b.scrollTop;
@@ -313,6 +313,16 @@ function lqSpring(s, k, to, dt) {
   for (let r = dt; r > 0; r -= 4) { const h = Math.min(4, r) / 1000; v += (SLIDE_W * SLIDE_W * (to - x) - 2 * SLIDE_W * v) * h; x += v * h; }
   s[k] = x; s["v" + k] = v;
 }
+// Held near either end of a row that scrolls (the tabs), the row scrolls that way, faster the closer the finger is to
+// the end, and the glass goes on following the finger over the tabs coming in (Max, Dec 2: on a PC and with a finger)
+function lqEdgeScroll(s, dt) {
+  const b = s.box, max = b.scrollWidth - b.clientWidth; if (max < 1 || s.px == null) return;
+  const br = b.getBoundingClientRect(), k = lzoom(b), zone = EDGE_ZONE * k;
+  const into = s.px < br.left + zone ? -(br.left + zone - s.px) / zone : s.px > br.right - zone ? (s.px - (br.right - zone)) / zone : 0;
+  if (!into) return;
+  const was = b.scrollLeft; b.scrollLeft = Math.max(0, Math.min(max, was + Math.sign(into) * Math.min(1, Math.abs(into)) * EDGE_SPEED * dt / 1000));
+  if (b.scrollLeft !== was) liquidMove(s, s.px, s.py);
+}
 function liquidFrame() {
   liquidRaf = 0; const now = performance.now();
   for (const s of [...liquidSessions]) {
@@ -323,6 +333,7 @@ function liquidFrame() {
     // instead of jumping ahead to catch up with the clock (Max, Dec 2: it looked hitchy)
     const real = now - s.last, dt = Math.min(STEP_MAX, real); s.last = now; if (real > dt) { s.change += real - dt; s.downAt += real - dt; }
     s.p = liquidPress(now - s.change, s.held, s.from);
+    if (s.kind.edgeScroll && s.held && !s.letGo && !s.cancel && now - s.downAt >= EDGE_HOLD) lqEdgeScroll(s, dt);
     lqSpring(s, "cx", s.tx, dt);
     if (s.held && !s.letGo && !s.kind.keepSize && !s.kind.single && s.fy != null) {
       // held: the glass is as wide and tall as the item under it, blended between two neighbours on the finger's row
@@ -344,8 +355,8 @@ function liquidFrame() {
 function lqDraw(s) {
   if (Math.abs(s.p) < .012) s.p = 0; // (the spring's last tail: a 0.1 px swell left the glass and the words a hair off the part)
   const sw = s.kind.single ? BTN_SWELL : SWELL, b = s.box, bub = s.bub, w = s.w, h = s.h, r = Math.min(s.radius, w / 2, h / 2), P = Math.max(0, s.p);
-  // (a wide part, a dropdown pill across the row, swells by at most GROW_PX each way: a fifth of its width spilled out
-  // of the list)
+  // (a wide part, a dropdown pill across the row, swells by the same GROW_PX in width and in height, a gentle even swell:
+  // a fifth of its width spilled out of the list, and 8 px read as stretching up and down, Max, Dec 2)
   const g = s.kind.grow, sx = 1 + (g ? Math.min(sw, g / w) : sw) * s.p, sy = 1 + (g ? Math.min(sw, g / h) : sw) * s.p, sc = (sx + sy) / 2;
   bub.style.width = w + "px"; bub.style.height = h + "px"; bub.style.borderRadius = r + "px";
   bub.style.transform = `translate(${s.cx - w / 2}px,${s.cy - h / 2}px) scale(${sx},${sy})`;
@@ -398,7 +409,9 @@ function lqDraw(s) {
 function liquidLand(s) { lqFinish(s); }
 function lqFinish(s) {
   const el = s.fillEl; lqRestore(el);
-  if (el && !el.classList.contains("lqhide")) { el.style.setProperty("transition", "none", "important"); void getComputedStyle(el).backgroundColor; requestAnimationFrame(() => requestAnimationFrame(() => el.style.removeProperty("transition"))); }
+  // (a class, not an inline style: a press in between saved the inline "transition: none" as the part's own style and
+  // put it back for good, so that tab never eased its colour again)
+  if (el && !el.classList.contains("lqhide")) { el.classList.add("lqsnap"); void getComputedStyle(el).backgroundColor; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("lqsnap"))); }
   liquidEnd(s);
 }
 function liquidEnd(s) {
@@ -488,23 +501,24 @@ function liquidWarm() {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { liquidGlide };
+export { liquidTier, liquidGlide, liquidCancel };
 expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_SWELL: () => TAB_SWELL, PRESS_MS: () => PRESS_MS,
   RELEASE_MS: () => RELEASE_MS, WARP_PX: () => WARP_PX, SPREAD_PX: () => SPREAD_PX, WARP_Y: () => WARP_Y,
   RIM_BAND: () => RIM_BAND, WORD_GAP: () => WORD_GAP, CLEAR: () => CLEAR, TAB_CLEAR: () => TAB_CLEAR,
   TAB_RIM: () => TAB_RIM, SLIDE_W: () => SLIDE_W, ARRIVE_HOLD: () => ARRIVE_HOLD, STEP_MAX: () => STEP_MAX,
-  GROW_PX: () => GROW_PX, ABERR: () => ABERR, LIQUID_CTL: () => LIQUID_CTL, LOOK_PROPS: () => LOOK_PROPS,
-  liquidTier: () => liquidTier, liquidWarmOn: () => liquidWarmOn, LR: () => LR, lsdf: () => lsdf,
-  liquidMaps: () => liquidMaps, lqBendMap: () => lqBendMap, lqCapMaps: () => lqCapMaps, lqDecoded: () => lqDecoded,
-  liquidKind: () => liquidKind, lrgb: () => lrgb, lmix: () => lmix, lzCache: () => lzCache, lzoom: () => lzoom,
-  lrel: () => lrel, lmid: () => lmid, ltxt: () => ltxt, lqWordInset: () => lqWordInset, lqFillRect: () => lqFillRect,
-  lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked, liquidN: () => liquidN,
-  liquidFilter: () => liquidFilter, lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqRealLook: () => lqRealLook,
-  lqStyle: () => lqStyle, lqPlace: () => lqPlace, lqBind: () => lqBind, liquidSessions: () => liquidSessions,
-  liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart,
-  liquidMove: () => liquidMove, liquidUp: () => liquidUp, lqPick: () => lqPick, lqRelease: () => lqRelease,
-  lqRebind: () => lqRebind, lqSettle: () => lqSettle, lqGone: () => lqGone, liquidPress: () => liquidPress,
-  lqSpring: () => lqSpring, liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, liquidLand: () => liquidLand,
+  GROW_PX: () => GROW_PX, ABERR: () => ABERR, EDGE_ZONE: () => EDGE_ZONE, EDGE_SPEED: () => EDGE_SPEED,
+  EDGE_HOLD: () => EDGE_HOLD, LIQUID_CTL: () => LIQUID_CTL, LOOK_PROPS: () => LOOK_PROPS, liquidTier: () => liquidTier,
+  liquidWarmOn: () => liquidWarmOn, LR: () => LR, lsdf: () => lsdf, liquidMaps: () => liquidMaps,
+  lqBendMap: () => lqBendMap, lqCapMaps: () => lqCapMaps, lqDecoded: () => lqDecoded, liquidKind: () => liquidKind,
+  lrgb: () => lrgb, lmix: () => lmix, lzCache: () => lzCache, lzoom: () => lzoom, lrel: () => lrel, lmid: () => lmid,
+  ltxt: () => ltxt, lqWordInset: () => lqWordInset, lqFillRect: () => lqFillRect, lqRects: () => lqRects,
+  lqRightNow: () => lqRightNow, lqPicked: () => lqPicked, liquidN: () => liquidN, liquidFilter: () => liquidFilter,
+  lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle,
+  lqPlace: () => lqPlace, lqBind: () => lqBind, liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf,
+  lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart, liquidMove: () => liquidMove,
+  liquidUp: () => liquidUp, lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind,
+  lqSettle: () => lqSettle, lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring,
+  lqEdgeScroll: () => lqEdgeScroll, liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, liquidLand: () => liquidLand,
   lqFinish: () => lqFinish, liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide, lqPressed: () => lqPressed,
   liquidClickOk: () => liquidClickOk, liquidCancel: () => liquidCancel, liquidHold: () => liquidHold,
   liquidWarmT: () => liquidWarmT, liquidWarm: () => liquidWarm },
@@ -516,8 +530,8 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_SWELL: () => TAB_SW
   lqSessionOf: v => (lqSessionOf = v), liquidStart: v => (liquidStart = v), liquidMove: v => (liquidMove = v),
   liquidUp: v => (liquidUp = v), lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v),
   lqRebind: v => (lqRebind = v), lqSettle: v => (lqSettle = v), lqGone: v => (lqGone = v),
-  liquidPress: v => (liquidPress = v), lqSpring: v => (lqSpring = v), liquidFrame: v => (liquidFrame = v),
-  lqDraw: v => (lqDraw = v), liquidLand: v => (liquidLand = v), lqFinish: v => (lqFinish = v),
-  liquidEnd: v => (liquidEnd = v), liquidGlide: v => (liquidGlide = v), lqPressed: v => (lqPressed = v),
-  liquidClickOk: v => (liquidClickOk = v), liquidCancel: v => (liquidCancel = v), liquidHold: v => (liquidHold = v),
-  liquidWarmT: v => (liquidWarmT = v), liquidWarm: v => (liquidWarm = v) });
+  liquidPress: v => (liquidPress = v), lqSpring: v => (lqSpring = v), lqEdgeScroll: v => (lqEdgeScroll = v),
+  liquidFrame: v => (liquidFrame = v), lqDraw: v => (lqDraw = v), liquidLand: v => (liquidLand = v),
+  lqFinish: v => (lqFinish = v), liquidEnd: v => (liquidEnd = v), liquidGlide: v => (liquidGlide = v),
+  lqPressed: v => (lqPressed = v), liquidClickOk: v => (liquidClickOk = v), liquidCancel: v => (liquidCancel = v),
+  liquidHold: v => (liquidHold = v), liquidWarmT: v => (liquidWarmT = v), liquidWarm: v => (liquidWarm = v) });

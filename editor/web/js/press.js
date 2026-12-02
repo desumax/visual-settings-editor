@@ -24,6 +24,7 @@ import { snack, touchSel, highlight, flashRow, scrollRowIntoView } from "./inter
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, afterChange, fromColor, ensureMod, coerce,
   quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
 import { theme, uiNo, uiPick, lensMap, lensInstance, LENS_WHEEL, motionLensOK } from "./layout.js";
+import { liquidTier, liquidCancel } from "./liquid.js";
 import { tutOnce } from "./tutorial.js";
 
 // press handling (tap vs hold), shared by stage and list
@@ -509,19 +510,24 @@ $("secPill").onclick = () => setPicker(!pickerOpen);
 $("tabs").addEventListener("click", e => { if (tabDrag.justDragged) { tabDrag.justDragged = false; return; } const t = e.target.closest("[data-tab]"); if (!t || t.dataset.tab === ($("tabs").dataset.sel || section)) return; /* (the tab already marked: a switch to it may still be on its way) */ setReturnTo(null); markTab(t.dataset.tab); switchSection(t.dataset.tab); });
 // Tabs scroll sideways (touch, mouse wheel, mouse drag). Holding a tab lifts it; drag it to reorder.
 const tabDrag = { justDragged: false };
+const TAB_GLASS_HOLD = 200; // ms the finger stays still before a hold drives the glass instead of scrolling the row
 (() => {
   const box = $("tabs"); let st = null;
   box.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   box.addEventListener("pointerdown", e => {
     if (e.button > 0) return;
     const t = e.target.closest("[data-tab]");
-    st = { x: e.clientX, sl: box.scrollLeft, t, mode: null, id: e.pointerId };
-    if (t) st.hold = setTimeout(() => { if (!st || st.mode) return; st.mode = "lift"; t.classList.add("lift"); box.setPointerCapture(st.id); tapFeel("lift"); }, 450);
+    // In the Glass design a hold drives the liquid glass along the row (liquid.js; at the row's ends it scrolls it), so
+    // it does not pick the tab up to move it: both at once moved the tabs under the glass, the words jumped and the
+    // picked-up tab's outline stayed (Max, Dec 2)
+    const glass = liquidTier() >= 0;
+    st = { x: e.clientX, sl: box.scrollLeft, t, mode: null, id: e.pointerId, glass };
+    if (t) st.hold = setTimeout(() => { if (!st || st.mode) return; if (st.glass) { st.mode = "glass"; return; } st.mode = "lift"; t.classList.add("lift"); box.setPointerCapture(st.id); tapFeel("lift"); }, glass ? TAB_GLASS_HOLD : 450);
   });
   box.addEventListener("pointermove", e => {
     if (!st) return;
     const dx = e.clientX - st.x;
-    if (!st.mode && Math.abs(dx) > 8) { clearTimeout(st.hold); st.mode = e.pointerType === "mouse" ? "scroll" : "native"; if (st.mode === "scroll") box.setPointerCapture(st.id); }
+    if (!st.mode && Math.abs(dx) > 8) { clearTimeout(st.hold); st.mode = e.pointerType === "mouse" ? "scroll" : "native"; if (st.mode === "scroll") { box.setPointerCapture(st.id); if (st.glass) liquidCancel(); } } // (a quick drag scrolls the row: the glass lets go, as a finger's pan does)
     if (st.mode === "scroll") box.scrollLeft = st.sl - dx;
     if (st.mode === "lift") {
       const tabs = [...box.querySelectorAll(".tab7")], me = st.t;
@@ -542,7 +548,7 @@ const tabDrag = { justDragged: false };
   };
   box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
   box.addEventListener("contextmenu", e => e.preventDefault());
-  box.addEventListener("touchmove", e => { if (st && st.mode === "lift") e.preventDefault(); }, { passive: false }); // a lifted tab moves, the strip doesn't
+  box.addEventListener("touchmove", e => { if (st && (st.mode === "lift" || st.mode === "glass")) e.preventDefault(); }, { passive: false }); // a lifted tab or the held glass moves, the strip doesn't
 })();
 $("pickScrim").onclick = () => setPicker(false);
 $("pickGrid").addEventListener("click", e => {
@@ -822,13 +828,13 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   typingDrop: () => typingDrop, afterTyping: () => afterTyping, DLG_FIELDS: () => DLG_FIELDS,
   dlgTyping: () => dlgTyping, dlgTypePlace: () => dlgTypePlace, dlgTypeLift: () => dlgTypeLift,
   dlgTypeDrop: () => dlgTypeDrop, typeNow: () => typeNow, colRaf: () => colRaf, colNext: () => colNext,
-  liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag, askEditorOff: () => askEditorOff,
-  askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H, WHEEL_DEG: () => WHEEL_DEG,
-  WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt, wheelPx: () => wheelPx,
-  wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems, wheelOf: () => wheelOf,
-  wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp,
-  backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide, vEdit: () => vEdit,
-  valueEdit: () => valueEdit, vEditClose: () => vEditClose },
+  liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag, TAB_GLASS_HOLD: () => TAB_GLASS_HOLD,
+  askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H,
+  WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
+  wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
+  wheelOf: () => wheelOf, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet,
+  wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide,
+  vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
   typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),

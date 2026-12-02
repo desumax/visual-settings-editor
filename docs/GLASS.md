@@ -35,7 +35,13 @@ hold:
    glass is gone in that frame. A popup the control opens (Reset, a dropdown) doesn't count: the glass plays on
    under it.
 
-While you hold it, you can slide the glass along the control.
+While you hold it, you can slide the glass along the control. On the tab row, a hold (the finger still for 200 ms)
+drives the glass instead of scrolling the row or picking the tab up to move it, and holding near either end scrolls
+the row that way, faster the closer you are to the end. A quick swipe still scrolls the row.
+
+The unlock doors (a setting's lock opening) bend the control behind them while they part. On Full glass they split
+red and blue too, in the bend and on their rim, for up to 12 doors on screen at once (more bend in one pass), and a
+door that is not bending has no filter at all.
 
 - Idea and numbers: the "Liquid glass when held" bottom bar of
   [SysAdminDoc/HushFeed](https://github.com/SysAdminDoc/HushFeed), a TikTok patch:
@@ -46,7 +52,7 @@ While you hold it, you can slide the glass along the control.
   
   The editor keeps its swell (1.3×), the items growing (1.15×), the fill clearing 40% and the spring, with a 150 ms
   press, a slide of about 240 ms across a tab row and a 480 ms release. The colour split is 10% weaker than in the
-  first version. A dropdown pill spans the row, so it swells by at most 8 px.
+  first version. A dropdown pill spans the row, so it swells evenly by 5 px in width and height.
 - How it is drawn on the web:
   - A text-only copy of the control lies exactly over it.
   - The copy is bent by one displacement map through three `feDisplacementMap` passes, one each for red,

@@ -185,6 +185,10 @@ html:not(.touchwait) .theme-glass .ctl input[type=range]:active::-moz-range-thum
    them, and each door carries its own rim as it opens */
 .theme-glass { --lk-glass: rgba(46,50,74,.4); --lk-glass-light: radial-gradient(90% 70% at 50% 0%, rgba(255,255,255,calc(.24 * var(--g-k))), rgba(255,255,255,0) 70%), linear-gradient(rgba(255,255,255,calc(.1 * var(--g-k))), rgba(255,255,255,0) 50%, rgba(190,215,255,calc(.08 * var(--g-k)))); }
 .theme-glass .lk7:not(.go), .theme-glass .lk7.go .lkh { background-color: var(--lk-glass); background-image: var(--lk-glass-light); box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(.32 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.65 * var(--g-k))), inset 0 -1px 0 rgba(255,255,255,calc(.14 * var(--g-k))); }
+/* the doors' rim splits red (up and left) and blue (down and right) as strongly as they bend (list.js ulkLensFrame
+   draws it on .lkab: the door's own shadow is its opening animation's) */
+.lk7.go .lkab { display: none; }
+.theme-glass .lk7.go .lkab { display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; mix-blend-mode: screen; }
 .theme-glass .lk7.go .lkshade { background: rgba(0,0,0,.18); box-shadow: inset 0 0 9px 3px rgba(0,0,0,.3); } /* (the gap between the doors: the control deep behind the glass) */
 .theme-glass .ctl > .lk7:not(.go), .theme-glass .ctl > .lk7.go .lkh { background-color: var(--lk-glass); }
 .theme-glass .lki .lkk, .theme-glass .ctl > .lk7 .lkk { fill: #1b1d2b; }
@@ -226,6 +230,7 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 .lqbub > .lqrim { box-sizing: border-box; border: 2px solid transparent; mix-blend-mode: plus-lighter; opacity: 0; background: linear-gradient(135deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.2) 42%, rgba(255,255,255,.13) 60%, rgba(255,255,255,.36) 100%) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .lqbub > .lqab { mix-blend-mode: screen; }
 .lqflat > .lqbub { z-index: -1; }
+.lqsnap { transition: none !important; } /* the landing frame: the part takes its look back at once (liquid.js lqFinish) */
 .lqhold .lqhide { visibility: hidden !important; }
 .lenscopy.lqcopy { z-index: 4; }
 .seg.lqhold::before { opacity: 0 !important; }

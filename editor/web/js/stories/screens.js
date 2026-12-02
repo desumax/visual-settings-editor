@@ -233,6 +233,29 @@ function splashStory(box, style, glowMs) {
     show(1000);
   });
 }
+// Continue watching on startup (PlaybackSessionPatch, Morphe 2.5.0-dev.8; Max, Dec 2: a new setting, animate): the
+// video you were watching and its queue are saved on the phone; when YouTube is opened again it comes back in the
+// miniplayer where you left it, paused (patch_startSessionPaused). Off, YouTube opens on its home feed alone. The
+// story opens YouTube from the home screen; the miniplayer is drawn as the picked Miniplayer type draws it (a strip
+// over the navigation bar for the minimal bars, a small floating player otherwise).
+scen("miniplayer", "miniplayer_restore_session", (box, on) => {
+  const bar = /^MINIMAL_BAR/.test(String(V("morphe_miniplayer_type")));
+  const mini = bar
+    ? `<div class="rs7" style="position:absolute;left:4px;right:4px;bottom:20px;height:18px;border-radius:5px;background:#212121;display:flex;gap:4px;align-items:center;padding-right:4px;overflow:hidden;z-index:3;opacity:0"><div style="width:28px;height:18px;background:${ART[1]};flex:none"></div><span style="flex:1;min-width:0;font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night train to Bodø</span>${ico7("play", 8)}${ico7("close", 8)}<i style="position:absolute;left:0;bottom:0;height:1px;width:42%;background:#f03"></i></div>`
+    : `<div class="rs7" style="position:absolute;right:6px;bottom:20px;width:44px;height:25px;border-radius:4px;background:${ART[1]};box-shadow:0 2px 6px #000;overflow:hidden;z-index:3;opacity:0"><span style="position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("play", 7)}</span><i style="position:absolute;left:0;bottom:0;height:1.5px;width:42%;background:#f03"></i></div>`;
+  box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7()}</div>
+    <div class="app7" style="position:absolute;inset:0;opacity:0;clip-path:circle(0 at 80% 90%)">${pageRows(feed7(big7(2, "Building a tiny cabin") + row7(4, "Rain on a tin roof") + row7(5, "Why ice is slippery")))}${nav7()}${on ? mini : ""}</div>`);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), app = dev.querySelector(".app7"), ic = dev.querySelector(".ic7"), W = dev.clientWidth, H = dev.clientHeight;
+  const r = ic.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = d.width / (dev.offsetWidth || 1);
+  const ix = (r.left - d.left + r.width / 2) / k - dev.clientLeft, iy = (r.top - d.top + r.height / 2) / k - dev.clientTop;
+  app.style.clipPath = `circle(0 at ${ix}px ${iy}px)`;
+  at(150, () => fingerTo(f, ix, iy));
+  at(450, () => tapF(f));
+  at(600, () => { f.classList.remove("show"); app.animate([{ opacity: 0, clipPath: `circle(0 at ${ix}px ${iy}px)` }, { opacity: 1, clipPath: `circle(${Math.hypot(W, H)}px at ${ix}px ${iy}px)` }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
+  // the saved video comes back in the miniplayer, paused where it was left
+  at(1150, () => { const m = dev.querySelector(".rs7"); if (m) m.animate([{ opacity: 0, transform: "translateY(10px) scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 420 * scStretch, easing: getComputedStyle(document.documentElement).getPropertyValue("--spring").trim() || "ease-out", fill: "forwards" }); });
+  return "";
+});
 scen("look", "splash_screen_style", (box, v) => { splashStory(box, String(v), V("morphe_splash_screen_duration")); return ""; });
 scen("look", "splash_screen_duration", (box, v) => { const st = String(V("morphe_splash_screen_style")); splashStory(box, SPLASH_RIVE.has(st) ? st : "RIVE_GLOW_MORPHE", v); return ""; });
 scen("look", "custom_filter", (box, on) => {

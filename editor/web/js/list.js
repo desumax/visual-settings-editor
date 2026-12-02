@@ -1798,7 +1798,9 @@ function renderList() {
   // for good: whenever Morphe adds settings, they are first on their screen until reviewed).
   const isNewTop = k => isNewKey(k) && !PARENT_OF[k];
   const unreviewed = byPlaceOf(section) ? [] : [...m.live, ...m.misc].filter(isNewTop);
-  if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">Added by Morphe, no preview yet</span></div>`, shareCards(unreviewed.map(withKids)));
+  // (the note says "no preview yet" only while none of them has one: a new setting given its animation stays here
+  // until Max has reviewed it)
+  if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, shareCards(unreviewed.map(withKids)));
   const notNew = k => !unreviewed.includes(k);
   if (byPlaceOf(section)) {
     // a screen listing settings from all over (byPlace): each group is headed by where its settings live

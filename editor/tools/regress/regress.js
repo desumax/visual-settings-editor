@@ -5632,7 +5632,8 @@ const CHECKS = [
     report: "Dec 2 (Max, HushFeed glass demo rounds 3-5): the last frames of the glass conflicted with the static part under it (text shifts, a lighter colour, borders popping), and the glass ended a lighter shade than the part",
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
-      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1500)); });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); document.getElementById("devTourBtn")?.remove(); await new Promise(r => setTimeout(r, 1500)); });
+      // (the development tour button floats over the list's bottom corner: a glass under it gives way, by design)
       // the glass's last frame against the part it hands over to: same place and size, same fill, same rim, words in place
       await p.evaluate(() => { window.__land = []; const orig = liquidLand; window.liquidLand = s => {
         const b = s.bub.getBoundingClientRect(), f = s.kind.pseudo ? null : s.fillEl.getBoundingClientRect(), look = s.bub.firstChild.style;
@@ -5652,6 +5653,43 @@ const CHECKS = [
       const near = (a, b) => { const x = (a.match(/[\d.]+/g) || []).map(Number), y = (b.match(/[\d.]+/g) || []).map(Number); return x.length === y.length && x.every((v, i) => Math.abs(v - y[i]) <= (i === 3 ? .02 : 6)); };
       const bad = r.filter(x => x.dx > .6 || x.p !== 0 || !near(x.bg[0], x.bg[1]));
       ok(!bad.length, `the glass did not end exactly as the part it hands over to: ${JSON.stringify(bad)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-answers-at-once-and-gives-way",
+    report: "Dec 2 (Max, liquid glass round 1): the glass was unreasonably slow; the live preview, stories and toggles only changed after the glass ended; the search icon's glass went on over the opening search bar; a toggle's glass went to its middle instead of its sides; the bent words looked a lower resolution",
+    async run() {
+      // the web preview at a desktop size: the phone is scaled to the window, and a mouse presses (its :active looks)
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 800 } });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const K = "morphe_hide_share_button";
+      await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`), sc = $("scroller"), st = $("stick").getBoundingClientRect(), sr = sc.getBoundingClientRect(), r = t.getBoundingClientRect(), k = sr.height / sc.clientHeight; sc.scrollTop += (r.top + r.height / 2 - (st.bottom + sr.bottom) / 2) / k; }, K); await sleep(700);
+      const xy = await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`), r = t.getBoundingClientRect(); return [r.x + r.width * (t.dataset.at === "r" ? .25 : .75), r.y + r.height / 2]; }, K);
+      await p.evaluate(() => { window.__lq = { land: null, t0: 0 }; const orig = liquidLand; window.liquidLand = s => { if (s.kind.name === "switch" && !__lq.land) { const b = s.bub.getBoundingClientRect(), f = s.box.querySelector(":scope > i").getBoundingClientRect(); __lq.land = { at: performance.now() - __lq.t0, d: Math.max(Math.abs(b.left - f.left), Math.abs(b.width - f.width)), min: s.minX, max: s.maxX, cw: s.box.clientWidth, ss: s.ss }; } orig(s); }; });
+      const before = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
+      const aim = await p.evaluate(([K, xy]) => { const h = document.elementFromPoint(xy[0], xy[1]); return h ? h.tagName + " " + h.className + " " + h.id + " " + (h.closest(".lt7") ? h.closest("[data-row]")?.dataset.row : "-") + " " + h.outerHTML.slice(0, 80) : null; }, [K, xy]);
+      ok(aim && aim.includes(` ${K} `), `setup: the press would miss the toggle: ${aim}`);
+      await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await p.evaluate(() => { __lq.t0 = performance.now(); }); await sleep(80); await p.mouse.up();
+      const atLift = await p.evaluate(K => ({ val: document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, glass: liquidSessions.size }), K);
+      await sleep(1200);
+      const r = await p.evaluate(() => __lq.land), end = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
+      ok(end !== before, `the toggle went back once the press's own click came: ${JSON.stringify({ before, atLift, end })}`);
+      ok(atLift.glass === 1, `setup: no glass on the toggle: ${JSON.stringify(atLift)}`);
+      ok(atLift.val !== before, `the toggle changed only after its glass ended, not as the finger lifted (${JSON.stringify({ before, atLift })})`);
+      ok(r && r.at < 900, `the glass took too long to land: ${JSON.stringify(r)}`);
+      ok(r && r.d < .8, `the glass did not land on the toggle's thumb: ${JSON.stringify(r)}`);
+      ok(r && r.min < r.cw * .3 && r.max > r.cw * .7, `the toggle's glass does not reach its sides: ${JSON.stringify(r)}`);
+      ok(r && r.ss >= 1.5, `the bent words are not drawn above the screen's resolution on a 1x screen: ${JSON.stringify(r)}`);
+      // the search icon: its glass gives way to the search bar opening over it
+      await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900); // (the top bar hid while the list scrolled)
+      const sb = await p.evaluate(() => { const r = $("btnSearch").getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; return $("btnSearch").contains(document.elementFromPoint(x, y)) ? [x, y] : null; });
+      ok(sb, "setup: the search button is not in view");
+      await p.mouse.move(sb[0], sb[1]); await p.mouse.down(); await sleep(60); await p.mouse.up(); await sleep(150);
+      const g = await p.evaluate(() => ({ searching: $("app").classList.contains("searching"), glass: document.querySelectorAll(".appbar .lqbub, .appbar .lqcopy, .appbar .lenscopy").length }));
+      ok(g.searching, `setup: the search bar did not open: ${JSON.stringify(g)}`);
+      ok(g.glass === 0, `the search icon's glass goes on over the open search bar: ${JSON.stringify(g)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

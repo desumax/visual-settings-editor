@@ -126,7 +126,7 @@ const PLAN_FRAMING = {
   "morphe_niconico_comments_portrait_display_area":{"end":"top","max":81,"stops":[[16,61],[66,75],[80,81]]},
   "morphe_niconico_comments_portrait_font_size":{"end":"top","max":81,"stops":[[16,61],[66,75],[80,81]]},
   "morphe_niconico_comments_portrait_travel_duration":{"end":"top","max":81,"stops":[[16,61],[66,75],[80,81]]},
-  "morphe_niconico_comments_timed_comments":{"end":"top","max":91,"stops":[[16,51],[60,73],[82,91]]},
+  "morphe_niconico_comments_timed_comments":{"end":"top","max":43,"stops":[[16,43]]},
   "morphe_on_the_go":{"end":"","max":0,"stops":[]},
   "morphe_open_channel_of_live_avatar":{"end":"top","max":46,"stops":[[16,46]]},
   "morphe_open_system_share_sheet":{"end":"","max":0,"stops":[]},
@@ -175,8 +175,6 @@ const PLAN_FRAMING = {
 const PLAN_PILLS = {
   "morphe_autoplay_control":["Next video starts automatically","Autoplay follows your rule: next in play"],
   "morphe_bypass_ambient_mode_restrictions":["The glow is switched off","The glow stays on"],
-  "morphe_copy_select_text":["Nothing to select"],
-  "morphe_copy_video_title":["Description opens"],
   "morphe_disable_layout_updates":["Server: try layout B"],
   "morphe_do_not_remember_loop_video":["Still looping","Loop is off again"],
   "morphe_live_stream_dvr":["This stream can't be rewound"],
@@ -184,8 +182,6 @@ const PLAN_PILLS = {
   "morphe_miniplayer_disable_horizontal_drag_playback":["Still playing","Paused"],
   "morphe_niconico_comments_timed_comments":["Nothing flies"],
   "morphe_playlist_wide_drag_handles":["Small target, often missed","Easy to grab"],
-  "morphe_post_image_download":["No way to save the image"],
-  "morphe_queue_type":["No queue item: nothing is added (stock)"],
   "morphe_remove_viewer_discretion_dialog":["Playback waits for you","Every time you open one","Accepted for you"],
   "morphe_restore_original_titles":["Auto-translated title (stock)","The creator's original title"]
 };

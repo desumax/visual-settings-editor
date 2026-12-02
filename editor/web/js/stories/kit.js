@@ -54,6 +54,8 @@ const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 // outcome pills PLAN_PILLS names go under their phone, one per phone (pillsUnder, below).
 const ENGINE = { framing: false, pills: false };
 const MIN_CUT = 16; // a cut under this is not made (the engine uses the same)
+const DEEP_GAIN = 1.15; // how much larger a fade deeper than today's must draw the pair (planCut)
+const TOP_COST = .88; // the engine keeps the Off / On labels on top unless that draws the phones this much smaller (fitDev)
 const planOf = orient => ENGINE.framing && orient === "port" && scKey && PLAN_FRAMING[scKey] || null;
 const CROP7 = {};
 ("hide_artist_cards hide_channel_buttons hide_get_premium_button hide_handle hide_help_feedback_menu "
@@ -127,7 +129,7 @@ function device(orient, inner, extra = "", crop) {
   const [w, h] = DEV_SIZE[orient], c = crop === true ? "top" : crop || "", cut = c && (pf ? pf.max : CROP_CUT_OF[scKey]);
   // (room for two lines when a planned pill is long: it wraps inside its phone's width)
   const pu = ENGINE.pills && scKey && PLAN_PILLS[scKey] ? " pu7" + (PLAN_PILLS[scKey].some(t => t.length > PILL_LINE) ? " pu72" : "") : "";
-  return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}${pu}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scKey] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf && c ? ` data-plan="${scKey}"` : ""}${pu ? ` data-pills="${scKey}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
+  return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}${pu}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scKey] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf ? ` data-plan="${scKey}"` : ""}${pu ? ` data-pills="${scKey}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
 }
 // Engine pills (ENGINE.pills): a phone drawn with .pu7 has room under it (the CSS reserves it while the phone
 // is faded or landscape, so the pair's layout counts it), and a pill the plan names that appears in it is shown
@@ -323,7 +325,9 @@ function planCut(gen) {
   // (stacking the phones counts only when it draws them clearly larger: a stacked pair with a deep cut
   // shows much less of each phone for a few per cent)
   const beside = c => Math.max(f(m.rowWH, 1, c), f(m.sideWH, 1, c), f(m.topWH, 1, c)), stacked = c => f(m.colWH, 2, c);
-  const stack = stacked(pf.max) > beside(pf.max) * 1.15, best = c => stack ? Math.max(beside(c), stacked(c)) : beside(c);
+  // (never in a story whose phone turns: fitDev keeps those side by side, so a cut made for stacking only took
+  // the phones away; Max's verdicts, Dec 2: Enable navigation bar animations)
+  const stack = !scTurns && stacked(pf.max) > beside(pf.max) * 1.15, best = c => stack ? Math.max(beside(c), stacked(c)) : beside(c);
   const most = best(pf.max) * .99, ok = c => c === 0 || pf.stops.some(([a, b]) => c >= a && c <= b);
   let need = pf.max; // the shallowest cut that gives the pair its largest size
   for (let c = 0; c <= pf.max; c = c ? c + 1 : MIN_CUT) if (best(c) >= most) { need = c; break; }
@@ -337,6 +341,10 @@ function planCut(gen) {
     let down = need; while (down > 0 && !ok(down)) down = down - 1 < MIN_CUT ? 0 : down - 1;
     cut = up <= pf.max && up - need <= 12 ? up : best(down) >= most * .96 ? down : need;
   }
+  // a fade deeper than today's must draw the pair clearly larger, or today's depth stays (Max's verdicts, Dec 2:
+  // Enable navigation bar animations kept only its navigation bar for no real gain)
+  const key = devs[0].dataset.plan, tEnd = CROP7[key] === true ? "top" : CROP7[key] || "", tCut = tEnd ? CROP_CUT_OF[key] || CROP_CUT : 0;
+  if (tEnd === pf.end && cut > tCut && tCut <= pf.max && best(cut) < best(tCut) * DEEP_GAIN) cut = tCut;
   if (cut === c0) return;
   devs.forEach(d => {
     d.style.transition = "none";
@@ -380,6 +388,9 @@ function fitDev(orient) {
     const S = { side, row, column: col, top }, WH = { side: sideWH, row: rowWH, column: colWH, top: topWH };
     let pick = side >= Math.max(row, col) * 1.04 ? "side" : row >= col || scTurns ? "row" : "column";
     if (top >= S[pick] * 1.06) pick = "top";
+    // with the engine on, labels beside two phones side by side give way to labels on top, and the pair pays
+    // for it in size (Max's verdicts, Dec 2: Restore original titles and Search comments looked awkward)
+    if (ENGINE.framing && pick !== "column" && pick !== "top" && gen.querySelector(".dev[data-plan], .dev.pu7") && top >= S[pick] * TOP_COST) pick = "top";
     // a new round of the same comparison starts in the layout the last round ended in (Max, Nov 24: Show
     // only in fullscreen flashed its labels beside the phones at each restart, before the turn put them
     // back on top): every round looks the same, and only a real change (another preview size) re-picks
@@ -590,26 +601,26 @@ export { SC_HOLD, SC_FADE, SCN_HOLD, AWAY, SCN, SCN_KNOWS, scen, DEV_SIZE, duo7,
 expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOLD, AWAY: () => AWAY, SCN: () => SCN,
   SCN_KNOWS: () => SCN_KNOWS, scen: () => scen, DEV_SIZE: () => DEV_SIZE, duo7: () => duo7, CROP_CUT: () => CROP_CUT,
   CROP_FADE: () => CROP_FADE, CROP_CUT_OF: () => CROP_CUT_OF, cropCut: () => cropCut, ENGINE: () => ENGINE,
-  MIN_CUT: () => MIN_CUT, planOf: () => planOf, CROP7: () => CROP7, PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP,
-  autoCrop: () => autoCrop, scKey: () => scKey, setScKey: () => setScKey, cropOf: () => cropOf, devBand: () => devBand,
-  FINGER_K: () => FINGER_K, FINGER_SCALE: () => FINGER_SCALE, fingerSize: () => fingerSize, device: () => device,
-  PILL_LINE: () => PILL_LINE, PILL_SEL: () => PILL_SEL, pillText: () => pillText, pillUnder: () => pillUnder,
-  playerArea: () => playerArea, setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue,
-  scDrawing: () => scDrawing, setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale,
-  PAIR_MEMO: () => PAIR_MEMO, measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS,
-  pairMs: () => pairMs, setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces,
-  glideCap: () => glideCap, pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff,
-  pairTargets: () => pairTargets, pairGlide: () => pairGlide, planCut: () => planCut, fitDev: () => fitDev,
-  canvasResized: () => canvasResized, devScale: () => devScale, scSide: () => scSide, scStretch: () => scStretch,
-  setScStretch: () => setScStretch, setScSide: () => setScSide, scAgain: () => scAgain, setScAgain: () => setScAgain,
-  scTold: () => scTold, setScTold: () => setScTold, scTurns: () => scTurns, setScTurns: () => setScTurns,
-  scPlaying: () => scPlaying, pairMemo: () => pairMemo, setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone,
-  SCN_TURNS: () => SCN_TURNS, toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot,
-  BUZZ_MS: () => BUZZ_MS, buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS,
-  scCollect: () => scCollect, setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP,
-  startCollected: () => startCollected, FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow,
-  fingerTo: () => fingerTo, tapF: () => tapF, miniSeek: () => miniSeek, miniTime: () => miniTime,
-  miniVideo: () => miniVideo, haptic: () => haptic },
+  MIN_CUT: () => MIN_CUT, DEEP_GAIN: () => DEEP_GAIN, TOP_COST: () => TOP_COST, planOf: () => planOf,
+  CROP7: () => CROP7, PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP, autoCrop: () => autoCrop, scKey: () => scKey,
+  setScKey: () => setScKey, cropOf: () => cropOf, devBand: () => devBand, FINGER_K: () => FINGER_K,
+  FINGER_SCALE: () => FINGER_SCALE, fingerSize: () => fingerSize, device: () => device, PILL_LINE: () => PILL_LINE,
+  PILL_SEL: () => PILL_SEL, pillText: () => pillText, pillUnder: () => pillUnder, playerArea: () => playerArea,
+  setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing,
+  setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO,
+  measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS, pairMs: () => pairMs,
+  setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces, glideCap: () => glideCap,
+  pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets,
+  pairGlide: () => pairGlide, planCut: () => planCut, fitDev: () => fitDev, canvasResized: () => canvasResized,
+  devScale: () => devScale, scSide: () => scSide, scStretch: () => scStretch, setScStretch: () => setScStretch,
+  setScSide: () => setScSide, scAgain: () => scAgain, setScAgain: () => setScAgain, scTold: () => scTold,
+  setScTold: () => setScTold, scTurns: () => scTurns, setScTurns: () => setScTurns, scPlaying: () => scPlaying,
+  pairMemo: () => pairMemo, setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS,
+  toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS,
+  buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS, scCollect: () => scCollect,
+  setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP, startCollected: () => startCollected,
+  FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow, fingerTo: () => fingerTo, tapF: () => tapF,
+  miniSeek: () => miniSeek, miniTime: () => miniTime, miniVideo: () => miniVideo, haptic: () => haptic },
   { autoCrop: v => (autoCrop = v), scKey: v => (scKey = v), setScKey: v => (setScKey = v), devBand: v => (devBand = v),
   device: v => (device = v), pillUnder: v => (pillUnder = v), setOrient: v => (setOrient = v),
   rotate: v => (rotate = v), fitQueue: v => (fitQueue = v), scDrawing: v => (scDrawing = v),

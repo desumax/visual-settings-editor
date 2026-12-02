@@ -554,8 +554,15 @@ function rubberBand(sc, topEl, botEl) {
   };
   // a box inside the list that scrolls up and down itself keeps the finger
   const innerY = t => { for (let e = t; e && e !== sc && e.nodeType === 1; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true; return false; };
+  // The top bar comes back only from the preview (Max, Dec 2: scrolling up in the list leaves it hidden, a swipe down
+  // on the live preview brings it back; list.js barFollow reads where the finger started). A preview window that
+  // scrolls by itself keeps the finger, so while the bar is hidden its first swipe down only brings the bar back:
+  // the next one scrolls the window.
+  let barGrab = null;
   sc.addEventListener("touchstart", e => {
     sc.__touchOwn = true;
+    sc.__fromStage = !!(e.target.closest && e.target.closest("#stick"));
+    barGrab = sc.__fromStage && e.touches.length === 1 && innerY(e.target) && sc.__barHidden && sc.__barHidden() ? { y: e.touches[0].clientY, done: false } : null;
     const caught = !!flingRaf;
     eatEnd(); stopFling(); stopBounce(); put(topEl, 0); put(botEl, 0);
     if (e.touches.length !== 1 || innerY(e.target) || (e.target.closest && e.target.closest(".wheel:not(.off)"))) { pull = null; return; } // a value wheel turns under the finger instead
@@ -563,6 +570,13 @@ function rubberBand(sc, topEl, botEl) {
     pull = { x: t.clientX, y: t.clientY, s0: sc.scrollTop, on: false, pts: [], caught, over: 0, at: null };
   }, { passive: true });
   sc.addEventListener("touchmove", e => {
+    if (barGrab) {
+      const dy = e.touches[0].clientY - barGrab.y;
+      if (dy > 0 && e.cancelable) e.preventDefault(); // (never up: the window scrolls that way as before)
+      if (!barGrab.done && dy > 8) { barGrab.done = true; if (sc.__barShow) sc.__barShow(); }
+      else if (!barGrab.done && dy < -8) barGrab = null;
+      return;
+    }
     if (!pull) return;
     const t = e.touches[0], dx = t.clientX - pull.x, dy = t.clientY - pull.y;
     if (!pull.on) {
@@ -592,6 +606,7 @@ function rubberBand(sc, topEl, botEl) {
   const eatEnd = () => { if (eat) { document.removeEventListener("click", eat, true); eat = null; } };
   const eatClick = () => { eatEnd(); eat = ev => { ev.stopPropagation(); ev.preventDefault(); eatEnd(); }; document.addEventListener("click", eat, true); setTimeout(eatEnd, 400); };
   const end = e => {
+    barGrab = null;
     const p = pull; pull = null; if (!p) return;
     if (!p.on) { if (p.caught && e.type === "touchend") eatClick(); return; }
     if (e.type === "touchend") eatClick();

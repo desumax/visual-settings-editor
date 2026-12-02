@@ -24,7 +24,7 @@ import { snack, touchSel, highlight, flashRow, scrollRowIntoView } from "./inter
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, afterChange, fromColor, ensureMod, coerce,
   quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
 import { theme, uiNo, uiPick, lensMap, lensInstance, LENS_WHEEL, motionLensOK } from "./layout.js";
-import { liquidTier, liquidCancel } from "./liquid.js";
+import { ABERR, liquidTier, liquidCancel } from "./liquid.js";
 import { tutOnce } from "./tutorial.js";
 
 // press handling (tap vs hold), shared by stage and list
@@ -640,6 +640,14 @@ const wheelOf = el => { const d = el.dataset; return { k: d.wheel, min: Number(d
 // The wheel's glass motion lens: while the numbers turn, its copy of the drum (.wmag) is bent at the band's
 // edges, more the faster it turns, and the bend dies away within a moment of it stopping, so a resting
 // number is never bent (Max, Nov 29 PM: "it's not supposed to refract when static"). layout.js lensMap/lensInstance.
+// On Full glass the turning numbers also split red and blue, and the band's edge with them, as the liquid glass press
+// does (Max, Dec 2: "the same global chromatic aberration effect as values are scrolled"): WHEEL_SPLIT of the bend
+// (red bent less, blue more than green, three passes) and the rim split at ABERR's strength. Both die with the bend.
+const WHEEL_SPLIT = 1;
+function wheelRim(L, band, k) {
+  if (!L.rim) return; const o = (1.6 * ABERR * k).toFixed(2);
+  band.style.boxShadow = k > .02 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.75 * ABERR * k).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.8 * ABERR * k).toFixed(2)})${L.edge}` : "";
+}
 function wheelLens(el, pos) {
   const now = performance.now(), L = el._lens || (el._lens = { pos, t: now, k: 0, raf: 0, inst: null });
   const dt = Math.max(1, now - L.t), v = Math.abs(pos - L.pos) / dt; L.pos = pos; L.t = now;
@@ -651,11 +659,14 @@ function wheelLens(el, pos) {
     if (!el.isConnected) { L.raf = 0; if (L.inst) { L.inst.remove(); L.inst = null; } return; }
     if (performance.now() - L.t > 40) L.v *= .6; // no turn this frame: the speed falls away
     L.k += (L.v - L.k) * .3;
-    if (L.k < .02 && L.v < .02) { L.raf = 0; L.k = 0; el.classList.remove("wbend"); if (L.inst) { L.inst.remove(); L.inst = null; } return; }
-    if (!L.inst) { L.map = lensMap(band.offsetWidth, band.offsetHeight, parseFloat(getComputedStyle(band).borderTopLeftRadius) || 0, LENS_WHEEL); L.shown = 0; L.inst = lensInstance(mag, L.map); const rb = band.getBoundingClientRect(), rm = mag.getBoundingClientRect(), k = rm.width / (mag.offsetWidth || 1) || 1; L.inst.place((rb.left - rm.left) / k, (rb.top - rm.top) / k); }
+    if (L.k < .02 && L.v < .02) { L.raf = 0; L.k = 0; el.classList.remove("wbend"); wheelRim(L, band, 0); if (L.inst) { L.inst.remove(); L.inst = null; } return; }
+    if (!L.inst) { const full = +($("phone").dataset.gt || 0) >= 2, bs = getComputedStyle(band);
+      L.map = lensMap(band.offsetWidth, band.offsetHeight, parseFloat(bs.borderTopLeftRadius) || 0, LENS_WHEEL); L.shown = 0;
+      L.rim = full; L.edge = full && bs.boxShadow && bs.boxShadow !== "none" ? ", " + bs.boxShadow : "";
+      L.inst = lensInstance(mag, L.map, undefined, undefined, { split: full ? WHEEL_SPLIT : 0 }); const rb = band.getBoundingClientRect(), rm = mag.getBoundingClientRect(), k = rm.width / (mag.offsetWidth || 1) || 1; L.inst.place((rb.left - rm.left) / k, (rb.top - rm.top) / k); }
     // the numbers swap to the bent copy only once its lens picture is decoded (lensMap ready), as in a glide
     if (!el.classList.contains("wbend") && L.map.ready && ++L.shown >= 2) el.classList.add("wbend");
-    L.inst.set(L.k); L.raf = requestAnimationFrame(tick);
+    L.inst.set(L.k); if (el.classList.contains("wbend")) wheelRim(L, band, L.k); L.raf = requestAnimationFrame(tick);
   };
   L.raf = requestAnimationFrame(tick);
 }
@@ -832,9 +843,10 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H,
   WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
   wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
-  wheelOf: () => wheelOf, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet,
-  wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide,
-  vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
+  wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, wheelRim: () => wheelRim, wheelLens: () => wheelLens,
+  wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp, backPeak: () => backPeak,
+  backFor: () => backFor, wheelGlide: () => wheelGlide, vEdit: () => vEdit, valueEdit: () => valueEdit,
+  vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
   typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),
@@ -847,6 +859,6 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   colNext: v => (colNext = v), liveDrop: v => (liveDrop = v), colorLive: v => (colorLive = v),
   askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v), setMode: v => (setMode = v),
   wheelHTML: v => (wheelHTML = v), wheelItem: v => (wheelItem = v), wheelItems: v => (wheelItems = v),
-  wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v),
-  backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v),
-  valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });
+  wheelRim: v => (wheelRim = v), wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v),
+  wheelSet: v => (wheelSet = v), backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v),
+  vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });

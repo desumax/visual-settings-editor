@@ -29,8 +29,8 @@ import { GLIDE_REDUCED } from "./list.js";
 import { theme, lensCopyOf, glassSample } from "./layout.js";
 
 const SWELL = .3, BTN_SWELL = .22, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
-  WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200;
-const LIQUID_CTL = ".lt7, .tabs7, .ctl.optgrid, .appbar .seg, .seg3, .appbar .iconbtn, #secPill, .selbtn";
+  WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 7.5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200;
+const LIQUID_CTL = ".lt7, .tabs7, .ctl.optgrid, .appbar .seg, .seg3, .appbar .iconbtn, #secPill, .selbtn, .kidbtn:not(.kidin)";
 const LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"];
 // the device level the glass runs at: 2 Full, 1 Light, 0 Flat; -1 no liquid glass (another design, reduced motion)
 const liquidTier = () => theme === "glass" && !GLIDE_REDUCED.matches ? +($("phone").dataset.gt || 0) : -1;
@@ -89,6 +89,10 @@ function liquidKind(box) {
   if (box.matches(".seg3")) { const k = box.dataset.seg; return { name: "seg3", find: () => [...document.querySelectorAll(`.seg3[data-seg="${CSS.escape(k || "")}"]`)].find(e => e.offsetParent && !e.closest(".lenscopy")), items: b => [...b.querySelectorAll(":scope > button")], fill: b => b.querySelector(":scope > i.seg3-th"), picked: b => b.querySelector(':scope > button[aria-checked="true"]'), look: "thumb", keepSize: true }; }
   if (box.matches(".selbtn")) { const a = box.dataset.selbtn != null ? "selbtn" : box.dataset.ordbtn != null ? "ordbtn" : "txtbtn", k = box.dataset[a], scope = box.closest("#dlgBox") ? "#dlgBox" : "#list";
     return { name: "button", find: () => k != null ? document.querySelector(`${scope} .selbtn[data-${a}="${CSS.escape(k)}"]`) || box : box, items: b => [...b.children].filter(e => !e.classList.contains("lqbub")), fill: b => b, look: "clear", single: true, grow: GROW_PX }; }
+  // the small numbered sub-settings pill beside a title (its lock when the setting is off): a press, as the top bar's
+  // buttons (Max, Dec 2: "the small one where the child settings are numbered")
+  if (box.matches(".kidbtn")) { const a = box.dataset.kidtoggle != null ? "kidtoggle" : "kidpeek", k = box.dataset[a];
+    return { name: "button", find: () => k != null ? document.querySelector(`#list .kidbtn[data-${a}="${CSS.escape(k)}"]`) || document.querySelector(`#list [data-row="${CSS.escape(k)}"] .kidbtn:not(.kidin)`) || box : box, items: b => [...b.children].filter(e => !e.classList.contains("lqbub")), fill: b => b, look: "clear", single: true }; }
   if (box.matches(".appbar .iconbtn, #secPill")) { const id = box.id; return { name: "button", find: () => id ? $(id) : box, items: b => [...b.children].filter(e => !e.classList.contains("lqbub")), fill: b => b, look: "clear", single: true }; }
   return null;
 }
@@ -356,8 +360,8 @@ function lqDraw(s) {
   if (Math.abs(s.p) < .012) s.p = 0; // (the spring's last tail: a 0.1 px swell left the glass and the words a hair off the part)
   const sw = s.kind.single ? BTN_SWELL : SWELL, b = s.box, bub = s.bub, w = s.w, h = s.h, r = Math.min(s.radius, w / 2, h / 2), P = Math.max(0, s.p);
   // (a wide part, a dropdown pill across the row, swells by the same GROW_PX in width and in height, a gentle even swell:
-  // a fifth of its width spilled out of the list, and 8 px read as stretching up and down, Max, Dec 2)
-  const g = s.kind.grow, sx = 1 + (g ? Math.min(sw, g / w) : sw) * s.p, sy = 1 + (g ? Math.min(sw, g / h) : sw) * s.p, sc = (sx + sy) / 2;
+  // a fifth of its width spilled out of the list, and 8 px read as stretching up and down; 5 px was too little, 7.5 px, Max, Dec 2)
+  const g = s.kind.grow, sx = 1 + (g ? g / w : sw) * s.p, sy = 1 + (g ? g / h : sw) * s.p, sc = (sx + sy) / 2;
   bub.style.width = w + "px"; bub.style.height = h + "px"; bub.style.borderRadius = r + "px";
   bub.style.transform = `translate(${s.cx - w / 2}px,${s.cy - h / 2}px) scale(${sx},${sy})`;
   // once the glass rests on the pick, the tab or pill under it is drawn clear: the glass alone carries its look
@@ -448,7 +452,8 @@ let lqPressed = null, liquidClickOk = false;
 addEventListener("pointerdown", e => {
   if (e.button > 0 || liquidTier() < 0) return;
   const box = e.target.closest && e.target.closest(LIQUID_CTL);
-  if (!box || box.closest(".lenscopy, .dis, [disabled], .off") || !$("phone").contains(box)) return;
+  // (the sub-settings pill opens its list on a locked card too)
+  if (!box || box.closest(".lenscopy, [disabled]") || !box.matches(".kidbtn") && box.closest(".dis, .off") || !$("phone").contains(box)) return;
   const kind = liquidKind(box); if (!kind) return;
   let s = lqSessionOf(box, kind);
   if (s && !s.held && !s.settling) s = null;
@@ -501,7 +506,7 @@ function liquidWarm() {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { liquidTier, liquidGlide, liquidCancel };
+export { ABERR, liquidTier, liquidGlide, liquidCancel };
 expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_SWELL: () => TAB_SWELL, PRESS_MS: () => PRESS_MS,
   RELEASE_MS: () => RELEASE_MS, WARP_PX: () => WARP_PX, SPREAD_PX: () => SPREAD_PX, WARP_Y: () => WARP_Y,
   RIM_BAND: () => RIM_BAND, WORD_GAP: () => WORD_GAP, CLEAR: () => CLEAR, TAB_CLEAR: () => TAB_CLEAR,

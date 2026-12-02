@@ -230,7 +230,10 @@ html:not(.touchwait) .theme-glass .group > .row:active, html:not(.touchwait) .th
 .lqbub > .lqrim { box-sizing: border-box; border: 2px solid transparent; mix-blend-mode: plus-lighter; opacity: 0; background: linear-gradient(135deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.2) 42%, rgba(255,255,255,.13) 60%, rgba(255,255,255,.36) 100%) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .lqbub > .lqab { mix-blend-mode: screen; }
 .lqflat > .lqbub { z-index: -1; }
-.lqsnap { transition: none !important; } /* the landing frame: the part takes its look back at once (liquid.js lqFinish) */
+.lqsnap { transition: none !important; }
+/* a held glass follows a sideways drag on a finger too, as on a mouse: the phone keeps only vertical scrolling for
+   these (a sideways pan took the touch and let the glass go; the tab row scrolls sideways and keeps its own) */
+.theme-glass :is(.lt7, .ctl.optgrid, .seg3, .appbar .seg, .appbar .iconbtn, #secPill, .selbtn, .kidbtn) { touch-action: pan-y; } /* the landing frame: the part takes its look back at once (liquid.js lqFinish) */
 .lqhold .lqhide { visibility: hidden !important; }
 .lenscopy.lqcopy { z-index: 4; }
 .seg.lqhold::before { opacity: 0 !important; }

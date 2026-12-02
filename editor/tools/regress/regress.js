@@ -6187,6 +6187,28 @@ const CHECKS = [
     },
   },
   {
+    name: "glass-cards-stand-apart-in-long-lists",
+    report: "Dec 2 (Max, round 13): in glass mode the contrast in long lists needs improvement, it's hard to see. for example in \"miscellaneous\" it's very obvious.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        setTheme("glass"); applyTheme(); setPicker(false); switchSection("misc"); await new Promise(r => setTimeout(r, 900));
+        const rgba = c => (c.match(/[\d.]+/g) || []).map(Number), row = document.querySelector("#list .group > .row[data-row]"), cs = getComputedStyle(row);
+        const [cr, cg, cb, ca = 1] = rgba(cs.backgroundColor), rim = rgba(cs.boxShadow.split("inset")[0])[3];
+        const sum = rgba(getComputedStyle(document.querySelector("#list .row .sum")).color)[3];
+        const on = document.querySelector("#list .sw[aria-checked=\"true\"]"), onA = on ? rgba(getComputedStyle(on).backgroundColor)[3] : null;
+        return { card: [cr, cg, cb, ca], rim, sum, onA };
+      });
+      // the card is a dark tint, so the glows show less through it than through the gaps between cards
+      ok(Math.max(...r.card.slice(0, 3)) < 40 && r.card[3] >= .3, `glass cards are clear, so the glows run through them: ${JSON.stringify(r.card)}`);
+      ok(r.rim >= .15, `glass cards' rim is too faint to tell them apart: ${r.rim}`);
+      ok(r.sum >= .8, `glass descriptions are too faint: ${r.sum}`);
+      ok(r.onA === null || r.onA >= .85, `a chosen glass thumb lets the glows through: ${r.onA}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

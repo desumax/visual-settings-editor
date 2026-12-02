@@ -1,3 +1,13 @@
+## [0.1.25](https://github.com/desumax/visual-settings-editor/compare/v0.1.24...v0.1.25) (2026-12-02)
+
+### ✨ New Features
+
+* settings list follows Morphe 2.5.0-dev.8, new settings and choices carry a green New tag and say "Preview unsupported yet"; text boxes sit on the keyboard's top edge and go back down when it closes; Settings menu filter opens in the editor's design; fix choices that lost their glide on a busy phone; the Controls tray pill no longer lights up the whole preview; Custom font file names what it needs; Settings search history no longer wraps on the phone; colour pickers no longer open cut off ([1bb59a5](https://github.com/desumax/visual-settings-editor/commit/1bb59a5718825df30e68009ace19b4516edb4da1))
+
+### 🐛 Bug Fixes
+
+* cards open without the stutter, their round corners are drawn once and the menu waits until the screen has grown ([da863d9](https://github.com/desumax/visual-settings-editor/commit/da863d9a9f42d3916aa22beaa279dc8c1317a249))
+
 ## [0.1.24](https://github.com/desumax/visual-settings-editor/compare/v0.1.23...v0.1.24) (2026-12-01)
 
 ### ✨ New Features

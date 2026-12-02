@@ -176,7 +176,8 @@
     select(k, "list"); return "select()";
   }
   // Morphe's "Do you wish to proceed?" (confirmChange) is answered OK: the change is what is being checked
-  function pick(k, v) { const how = pick0(k, v); const sure = document.querySelector("#dlgBox[data-confirm] [data-dlg-ok]"); if (sure) sure.click(); return how; }
+  // (the question waits until the card is left, holdWarning: it is asked at once here, then answered)
+  function pick(k, v) { const how = pick0(k, v); if (typeof flushWarning === "function") flushWarning(); const sure = document.querySelector("#dlgBox[data-confirm] [data-dlg-ok]"); if (sure) sure.click(); return how; }
   function pick0(k, v) {
     const p = PREF[k];
     if (p.type === "boolean") {

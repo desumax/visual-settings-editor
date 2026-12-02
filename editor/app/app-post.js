@@ -13,7 +13,7 @@ import { evalRule } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
 import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching, openResult, commit,
   commitAnswer, pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
-  pendingDialog, placeSeg3, dialogBody, confirmedKeys } from "./list.js";
+  pendingDialog, placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list.js";
 import { snack } from "./interactions.js";
 import { select, quickSection } from "./select.js";
 import { liquidSync } from "./layout.js";
@@ -34,6 +34,7 @@ if (INAPP) {
     if (MorpheApp.preview && keys.length && window.__simAnswer) setTimeout(window.__simAnswer, window.__simDelay ?? SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
     for (const k of keys) {
       if (!(k in LIVE.values)) continue;
+      if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list.js)
       // a change the editor already asked about in its own dialog (confirmChange) is saved without Morphe
       // asking again; every other change of such a setting still gets the app's question
       const sure = confirmedKeys.delete(k) && typeof MorpheApp.setConfirmed === "function";
@@ -219,6 +220,7 @@ if (INAPP) {
   }, true);
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
   function setMenu(on, src) {
+    if (on && !nav.menu) flushWarning(); // the menu covers the card: its question now (holdWarning, list.js)
     if (!on && window.__drawBehind) window.__drawBehind(); // the screen behind the menu, not drawn yet at start (boot.js)
     stopGrow(); // a screen still growing out of its card is in place at once
     if ($("picker")._pop) $("picker")._pop.finish(); // and so is a menu still growing out of the Back arrow
@@ -370,6 +372,7 @@ if (INAPP) {
   };
   setTimeout(() => window.morpheEnter(), 600);
   const leave = () => {
+    if (flushWarning(leave)) return; // a card's question first; OK goes on leaving (holdWarning, list.js)
     if (pendingRestart().length) { leaveBack(); return restartDialog(); }
     leaveOut(() => { try { MorpheApp.close(); } catch (e) { /* ignore */ } });
   };

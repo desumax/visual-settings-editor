@@ -392,6 +392,7 @@ let pickFrom = null; // the button the screen menu grew out of (the pill, or App
 // growth at all, the menu is already in place (the app's Back swipe drew it behind the screen, Max Nov 25:
 // it popped in a second time, from whatever button the swipe started on)
 function setPicker(open, src) {
+  if (open && !pickerOpen) flushWarning(); // the menu covers the card: its question now (holdWarning)
   const was = pickerOpen; setPickerOpen(open);
   if (open && pickDirty) paintPicker(); // a change made in a screen, not drawn yet
   if (open && !was) { const t = cardTap && performance.now() - cardTap.t < 1500 && cardTap.el; pickFrom = src !== undefined ? src : t && t.matches("button") && !t.closest("#picker") ? t : $("secPill"); cardTap = null; }
@@ -3305,6 +3306,37 @@ function confirmChange(k, before, go) {
   box.querySelector("[data-dlg-ok]").onclick = () => { dlgOnClose = null; delete box.dataset.confirm; closeDialog(); confirmedKeys.add(k); go(); };
   return true;
 }
+// The question waits until the card is left (Max, Dec 2, App icon: "the toggles only trigger the warning window if
+// the user a) leaves the card/changes tab or b) taps on another setting card ... this avoids the spam while the user
+// is deciding"; for every setting Morphe asks about). A choice is drawn and kept on the card at once; the question
+// comes when another card is selected, the screen changes, the menu opens or the editor is left, about the value the
+// card ends on, and only if that still needs it (back on the default, or on the value it had, asks nothing). OK
+// keeps it, anything else puts back the value the card had before. In the app the value reaches Morphe only once it
+// is confirmed (heldKeys: app-post.js keeps it back meanwhile, so Morphe asks nothing of its own).
+let warnHeld = null;
+const heldKeys = new Set();
+function holdWarning(k, before, card = k) {
+  const p = PREF[k]; if (!p || !p.dialog) return false;
+  if (warnHeld && warnHeld.k !== k) flushWarning();
+  const from = warnHeld && warnHeld.k === k ? warnHeld.before : before;
+  if (sameVal(state[k], defaults[k]) || sameVal(state[k], from)) {
+    // back where Morphe still is (it never got the held value): nothing to send; on the default: sent, Morphe asks nothing
+    if (warnHeld && warnHeld.k === k) { warnHeld = null; heldKeys.delete(k); if (sameVal(state[k], from)) changedPrefs.delete(k); }
+    return false;
+  }
+  warnHeld = { k, before: from, card }; heldKeys.add(k); return true;
+}
+// Asks the held question, if any; then() runs once it is answered OK. Returns true while it is asking.
+function flushWarning(then) {
+  const w = warnHeld; if (!w) return false;
+  warnHeld = null;
+  const { k, before } = w;
+  // (still held while it asks: nothing reaches Morphe until OK)
+  if (!confirmChange(k, before, () => { heldKeys.delete(k); changedPrefs.add(k); commit(); if (then) then(); })) { heldKeys.delete(k); changedPrefs.add(k); commit(); return false; }
+  const back = dlgOnClose; dlgOnClose = () => { heldKeys.delete(k); back(); };
+  return true;
+}
+const warnCard = () => warnHeld && warnHeld.card, heldWarnKey = () => warnHeld && warnHeld.k;
 // Settings from other screens changed through the popup count as part of this screen for Reset.
 const borrowed = {};
 function borrowPopup(k, target) {
@@ -3455,8 +3487,9 @@ export { listQuiet, renderBar, pickDirty, setPickLeaving, chooseCard, groupToggl
   GLIDE_REDUCED, afterGlides, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx,
   searching, setQuery, setSearch, openResult, renderInspector, renderAll, commit, commitAnswer, pendingRestart,
   setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit, closeDialog, popFrom, leaveHost,
-  restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, confirmChange,
-  borrowed, borrowPopup, progScrollUntil, setProgScrollUntil, barStays };
+  restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, heldKeys,
+  holdWarning, flushWarning, warnCard, heldWarnKey, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil,
+  barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
   listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
@@ -3563,7 +3596,9 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   LIST_DESIGNS: () => LIST_DESIGNS, designPreview: () => designPreview, designPopup: () => designPopup,
   seg3: () => seg3, seg3From: () => seg3From, seg3Snap: () => seg3Snap, placeSeg3: () => placeSeg3,
   storeBaseline: () => storeBaseline, dialogBody: () => dialogBody, confirmedKeys: () => confirmedKeys,
-  confirmChange: () => confirmChange, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
+  confirmChange: () => confirmChange, warnHeld: () => warnHeld, heldKeys: () => heldKeys,
+  holdWarning: () => holdWarning, flushWarning: () => flushWarning, warnCard: () => warnCard,
+  heldWarnKey: () => heldWarnKey, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
   changedKeys: () => changedKeys, screenChanges: () => screenChanges, allChanges: () => allChanges,
   doReset: () => doReset, progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil,
   barStays: () => barStays },
@@ -3642,6 +3677,7 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   restartDialog: v => (restartDialog = v), pendingDialog: v => (pendingDialog = v),
   designPreview: v => (designPreview = v), designPopup: v => (designPopup = v), seg3From: v => (seg3From = v),
   seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v), storeBaseline: v => (storeBaseline = v),
-  dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v), borrowPopup: v => (borrowPopup = v),
+  dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v), warnHeld: v => (warnHeld = v),
+  holdWarning: v => (holdWarning = v), flushWarning: v => (flushWarning = v), borrowPopup: v => (borrowPopup = v),
   doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
   setProgScrollUntil: v => (setProgScrollUntil = v) });

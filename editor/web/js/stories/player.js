@@ -95,9 +95,12 @@ scen("player", "fullscreen_video_scale_button_fullscreen_only", (box, on) => {
 scen("player", "copy_video_link_with_timestamp_button", (box, on) => {
   // The "Copy video link" button: a tap copies the plain link, or with this option the link with the
   // time it was paused at. Each side shows the button, the tap, and the link that was copied.
-  const [fx, fy] = anchor("morphe_copy_video_link_button", .8, .2);
+  let [fx, fy] = anchor("morphe_copy_video_link_button", .8, .2);
   box.innerHTML = device("land", `${miniVideo(0)}<div class="cpb" style="${at_(fx, fy, 22)};display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.45);transition:transform .2s,background .2s">${I("link", "ico", 'style="width:14px;height:14px"')}</div>${miniSeek(17)}${miniTime("3:12 / 18:42")}`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), btn = dev.querySelector(".cpb"); const W = dev.clientWidth, H = dev.clientHeight;
+  // the button sits above the seekbar, never on it, as in YouTube's player (Max, round 5: "the link icon continues to
+  // be on the seekbar"; the big preview's button row is under its seekbar, so its height alone put the button on the bar)
+  { const bar = dev.querySelector(".msk"), top = bar.offsetTop - 4 - 22; if (btn.offsetTop + 22 > bar.offsetTop - 4) { btn.style.top = top + "px"; fy = (top + 11) / H; } }
   const plain = "youtu.be/cAb1n", timed = "youtu.be/cAb1n?t=192";
   // two lines (Max, Nov 25: three reached down over the time and the seekbar), placed above them; the link stays
   // whole on its line (the engine's text check: "?t=192" broke onto a line of its own)
@@ -143,10 +146,10 @@ scen("seekbar", "disable_chapter_skip_double_tap", (box, disabled) => {
   box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(30, [45, 70])}`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   const f2 = f.cloneNode(true); f2.removeAttribute("id"); dev.appendChild(f2);
-  // two fingers side by side on the right half, together tapping twice: YouTube's two-finger double tap for the next
-  // chapter (Max, round 4: "why two finger icons on opposite ends?"; Morphe's summary: the two-finger double tap,
-  // "which may be accidentally triggered with one finger"; on Nov 29 they were put one on each side)
-  at(100, () => { fingerTo(f, W * .66, H * .46); fingerTo(f2, W * .8, H * .5); });
+  // YouTube's two-finger double tap (Morphe's summary: "which may be accidentally triggered with one finger"): one
+  // finger on each side of the screen, each tapping twice (Max, Nov 29; round 5: "if morphe says it's two fingers then
+  // restore the finger icon per side of the display")
+  at(100, () => { fingerTo(f, W * .14, H * .46); fingerTo(f2, W * .86, H * .46); });
   at(350, () => { tapF(f); tapF(f2); }); at(550, () => { tapF(f); tapF(f2); });
   at(700, () => { dev.querySelector(".mp").style.width = disabled ? "35%" : "45%"; dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:8px">${disabled ? "+10 seconds" : "Next chapter ▸"}</div>`); });
   at(1500, () => { f.classList.remove("show"); f2.classList.remove("show"); });

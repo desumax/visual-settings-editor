@@ -144,13 +144,35 @@ function pillUnder(p) {
     || !dev.matches(".land, .crop7") || !(PLAN_PILLS[dev.dataset.pills] || []).includes(pillText(p.textContent))) return;
   side.querySelectorAll(":scope > .pu7m").forEach(n => n.remove());
   const m = document.createElement("div"); m.className = "t7u pu7m"; m.innerHTML = p.innerHTML; p._under = m; p.style.visibility = "hidden"; side.appendChild(m);
+  const g = side.closest(".duo7.gen");
   const tick = () => {
-    if (!p.isConnected || !m.isConnected || p.closest(".dev") !== dev) { m.remove(); p._under = null; return; }
-    if (m.innerHTML !== p.innerHTML) m.innerHTML = p.innerHTML;
+    if (!p.isConnected || !m.isConnected || p.closest(".dev") !== dev) { m.remove(); p._under = null; pillsMatch(g); return; }
+    // (matched again now and then: the pair's other pill can arrive, or the phones settle in their layout, later)
+    if (m.innerHTML !== p.innerHTML) { m.innerHTML = p.innerHTML; pillsMatch(g); } else if (++frames % 8 === 0) pillsMatch(g);
     m.style.opacity = getComputedStyle(p).opacity; requestAnimationFrame(tick);
   };
-  tick();
+  let frames = 0; pillsMatch(g); tick();
 }
+// The pills under a pair's phones are one size, the larger one's, with the shorter words in the middle (Max, round 5,
+// Autoplay control: "it would be nice if the box on the right was the same size, even if it has less text. just for
+// consistency"; the pair rule: same colour, same placement, now the same box)
+function pillsMatch(g) {
+  if (!g) return;
+  const ms = [...g.querySelectorAll(".side > .t7u")];
+  ms.forEach(m => { m.style.minWidth = m.style.paddingTop = m.style.paddingBottom = ""; });
+  if (ms.length < 2) return;
+  const w = Math.max(...ms.map(m => m.offsetWidth)), hs = ms.map(m => m.offsetHeight), h = Math.max(...hs);
+  // (the extra height goes above and below the words, so they stay in the middle)
+  ms.forEach((m, i) => { m.style.minWidth = w + "px"; if (hs[i] < h) m.style.paddingTop = m.style.paddingBottom = `calc(.42em + ${(h - hs[i]) / 2}px)`; });
+}
+// every pair's pills under the phones, the engine's or a story's own (toast7 under a faded or landscape phone): matched
+// when one appears or its words change, and again once the pair has settled
+new MutationObserver(ms => {
+  const gs = new Set();
+  for (const m of ms) { const el = m.target.nodeType === 3 ? m.target.parentElement : m.target, t = el && el.closest && el.closest(".side > .t7u"); if (t) gs.add(t.closest(".duo7.gen"));
+    for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches(".side > .t7u")) gs.add(n.closest(".duo7.gen")); }
+  gs.forEach(g => { if (!g) return; pillsMatch(g); requestAnimationFrame(() => pillsMatch(g)); setTimeout(() => pillsMatch(g), 400); });
+}).observe(document.getElementById("canvas") || document.body, { childList: true, subtree: true, characterData: true });
 new MutationObserver(ms => {
   if (!ENGINE.pills) return;
   for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.closest(".dev.pu7")) [...(n.matches(PILL_SEL) ? [n] : []), ...n.querySelectorAll(PILL_SEL)].forEach(pillUnder);
@@ -605,35 +627,36 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   CROP7: () => CROP7, PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP, autoCrop: () => autoCrop, scKey: () => scKey,
   setScKey: () => setScKey, cropOf: () => cropOf, devBand: () => devBand, FINGER_K: () => FINGER_K,
   FINGER_SCALE: () => FINGER_SCALE, fingerSize: () => fingerSize, device: () => device, PILL_LINE: () => PILL_LINE,
-  PILL_SEL: () => PILL_SEL, pillText: () => pillText, pillUnder: () => pillUnder, playerArea: () => playerArea,
-  setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing,
-  setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO,
-  measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS, pairMs: () => pairMs,
-  setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces, glideCap: () => glideCap,
-  pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets,
-  pairGlide: () => pairGlide, planCut: () => planCut, fitDev: () => fitDev, canvasResized: () => canvasResized,
-  devScale: () => devScale, scSide: () => scSide, scStretch: () => scStretch, setScStretch: () => setScStretch,
-  setScSide: () => setScSide, scAgain: () => scAgain, setScAgain: () => setScAgain, scTold: () => scTold,
-  setScTold: () => setScTold, scTurns: () => scTurns, setScTurns: () => setScTurns, scPlaying: () => scPlaying,
-  pairMemo: () => pairMemo, setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS,
-  toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS,
-  buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS, scCollect: () => scCollect,
-  setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP, startCollected: () => startCollected,
-  FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow, fingerTo: () => fingerTo, tapF: () => tapF,
-  miniSeek: () => miniSeek, miniTime: () => miniTime, miniVideo: () => miniVideo, haptic: () => haptic },
+  PILL_SEL: () => PILL_SEL, pillText: () => pillText, pillUnder: () => pillUnder, pillsMatch: () => pillsMatch,
+  playerArea: () => playerArea, setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue,
+  scDrawing: () => scDrawing, setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale,
+  PAIR_MEMO: () => PAIR_MEMO, measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS,
+  pairMs: () => pairMs, setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces,
+  glideCap: () => glideCap, pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff,
+  pairTargets: () => pairTargets, pairGlide: () => pairGlide, planCut: () => planCut, fitDev: () => fitDev,
+  canvasResized: () => canvasResized, devScale: () => devScale, scSide: () => scSide, scStretch: () => scStretch,
+  setScStretch: () => setScStretch, setScSide: () => setScSide, scAgain: () => scAgain, setScAgain: () => setScAgain,
+  scTold: () => scTold, setScTold: () => setScTold, scTurns: () => scTurns, setScTurns: () => setScTurns,
+  scPlaying: () => scPlaying, pairMemo: () => pairMemo, setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone,
+  SCN_TURNS: () => SCN_TURNS, toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot,
+  BUZZ_MS: () => BUZZ_MS, buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS,
+  scCollect: () => scCollect, setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP,
+  startCollected: () => startCollected, FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow,
+  fingerTo: () => fingerTo, tapF: () => tapF, miniSeek: () => miniSeek, miniTime: () => miniTime,
+  miniVideo: () => miniVideo, haptic: () => haptic },
   { autoCrop: v => (autoCrop = v), scKey: v => (scKey = v), setScKey: v => (setScKey = v), devBand: v => (devBand = v),
-  device: v => (device = v), pillUnder: v => (pillUnder = v), setOrient: v => (setOrient = v),
-  rotate: v => (rotate = v), fitQueue: v => (fitQueue = v), scDrawing: v => (scDrawing = v),
-  setScDrawing: v => (setScDrawing = v), fitDevSoon: v => (fitDevSoon = v), fitScale: v => (fitScale = v),
-  measurePair: v => (measurePair = v), inPair: v => (inPair = v), pairMs: v => (pairMs = v),
-  setPairMs: v => (setPairMs = v), finalCapPlaces: v => (finalCapPlaces = v), glideCap: v => (glideCap = v),
-  pairSnap: v => (pairSnap = v), pairTargets: v => (pairTargets = v), pairGlide: v => (pairGlide = v),
-  planCut: v => (planCut = v), fitDev: v => (fitDev = v), canvasResized: v => (canvasResized = v),
-  scSide: v => (scSide = v), scStretch: v => (scStretch = v), setScStretch: v => (setScStretch = v),
-  setScSide: v => (setScSide = v), scAgain: v => (scAgain = v), setScAgain: v => (setScAgain = v),
-  scTold: v => (scTold = v), setScTold: v => (setScTold = v), scTurns: v => (scTurns = v),
-  setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v), pairMemo: v => (pairMemo = v),
-  setScPlaying: v => (setScPlaying = v), situation: v => (situation = v), setFoot: v => (setFoot = v),
-  buzz: v => (buzz = v), scCollect: v => (scCollect = v), setScCollect: v => (setScCollect = v),
-  startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v), fingerTo: v => (fingerTo = v),
-  tapF: v => (tapF = v), haptic: v => (haptic = v) });
+  device: v => (device = v), pillUnder: v => (pillUnder = v), pillsMatch: v => (pillsMatch = v),
+  setOrient: v => (setOrient = v), rotate: v => (rotate = v), fitQueue: v => (fitQueue = v),
+  scDrawing: v => (scDrawing = v), setScDrawing: v => (setScDrawing = v), fitDevSoon: v => (fitDevSoon = v),
+  fitScale: v => (fitScale = v), measurePair: v => (measurePair = v), inPair: v => (inPair = v),
+  pairMs: v => (pairMs = v), setPairMs: v => (setPairMs = v), finalCapPlaces: v => (finalCapPlaces = v),
+  glideCap: v => (glideCap = v), pairSnap: v => (pairSnap = v), pairTargets: v => (pairTargets = v),
+  pairGlide: v => (pairGlide = v), planCut: v => (planCut = v), fitDev: v => (fitDev = v),
+  canvasResized: v => (canvasResized = v), scSide: v => (scSide = v), scStretch: v => (scStretch = v),
+  setScStretch: v => (setScStretch = v), setScSide: v => (setScSide = v), scAgain: v => (scAgain = v),
+  setScAgain: v => (setScAgain = v), scTold: v => (scTold = v), setScTold: v => (setScTold = v),
+  scTurns: v => (scTurns = v), setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v),
+  pairMemo: v => (pairMemo = v), setScPlaying: v => (setScPlaying = v), situation: v => (situation = v),
+  setFoot: v => (setFoot = v), buzz: v => (buzz = v), scCollect: v => (scCollect = v),
+  setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v),
+  fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });

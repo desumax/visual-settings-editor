@@ -3511,7 +3511,7 @@ const CHECKS = [
         const clear = d => { if (!d.classList.contains("crop7")) return true; const b = d.getBoundingClientRect(), k = b.height / d.offsetHeight, H = d.clientHeight, cut = +d.dataset.cut || CROP_CUT, top = d.classList.contains("ctop7"), edge = top ? b.top + (H - cut - CROP_FADE) * k : b.top + (cut + CROP_FADE) * k; return [...d.querySelectorAll(".tgt7:not(.gone7), .new7, .pd7, .show7")].every(e => { const r = e.getBoundingClientRect(); return r.height < 2 || (top ? r.bottom <= edge + 2 : r.top >= edge - 2); }); };
         for (const k of ["morphe_post_image_download", "morphe_shorts_autoplay_background", "morphe_hide_album_cards", "morphe_hide_shorts_notifications"]) out[k] = (await go(k, 1600)).every(clear);
         // chapter skip: one finger on each side
-        { const d = (await go("morphe_disable_chapter_skip_double_tap", 500))[0], b = d.getBoundingClientRect(); const xs = [...d.querySelectorAll(".finger")].map(f => (f.getBoundingClientRect().left + f.getBoundingClientRect().width / 2 - b.left) / b.width); out.fingers = xs.length >= 2 && Math.min(...xs) > .5; } // Dec 2 round 4 (Max: "why two finger icons on opposite ends?"): both on the right half now, see round-4-hands-tap-what-is-seen
+        { const d = (await go("morphe_disable_chapter_skip_double_tap", 500))[0], b = d.getBoundingClientRect(); const xs = [...d.querySelectorAll(".finger")].map(f => (f.getBoundingClientRect().left + f.getBoundingClientRect().width / 2 - b.left) / b.width); out.fingers = xs.length >= 2 && Math.min(...xs) < .35 && Math.max(...xs) > .65; }
         // haptic: the buzz pill and the level bar never overlap
         { const d = (await go("morphe_swipe_haptic_feedback", 1700))[1]; const v = d.querySelector(".vib7"), l = d.querySelector(".lvl7"); const a = v && v.getBoundingClientRect(), c = l && l.getBoundingClientRect(); out.haptic = !!a && !!c && (a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top); }
         // navigation animations: Off swaps the page at once, On eases it in
@@ -4364,16 +4364,19 @@ const CHECKS = [
         let k = "morphe_playback_in_feeds"; setPref(k, 1); select(k); playScenario(k, 2); await wait(1600);
         const moved = [...document.querySelectorAll("#canvas .fd7")].map(e => e.style.transform);
         k = "morphe_native_queue_thumbnail_swap_actions"; select(k); playScenario(k); await wait(1000);
-        const toasts = [...document.querySelectorAll("#canvas .dl7")].map(c => c.querySelector(".t7")?.textContent.trim() || "");
+        // (round 5, Max: "check morphe code": Morphe's snackbar says "Added to queue" for both actions, so the queue under
+        // the feed shows what each one did)
+        const q = () => [...document.querySelectorAll("#canvas .dl7")].map(c => [...c.querySelectorAll(".ql7 .qr7")].map(e => e.textContent.replace("▶", "").trim().split(" ")[0]).join(","));
+        const toasts = q();
         // (round 4, Max: "the animation is incomplete as it has 2 actions": the hold follows the tap)
         await wait(3200 * scStretch - 1000);
-        const held = [...document.querySelectorAll("#canvas .dl7")].map(c => c.querySelector(".t7")?.textContent.trim() || "");
+        const held = q();
         return { group: head?.textContent || null, moved, toasts, held };
       });
       ok(r.group && !/Tapping/.test(r.group), `Playback in feeds is under "${r.group}"`);
       ok(r.moved.length === 2 && r.moved.every(t => /translateY\(-/.test(t)), `Playback in feeds: the feed is not scrolled in its story: ${JSON.stringify(r.moved)}`);
       ok(r.toasts.length === 2 && r.toasts[0] && r.toasts[1] && r.toasts[0] !== r.toasts[1], `Swap thumbnail queue actions: a tap does the same on both sides: ${JSON.stringify(r.toasts)}`);
-      ok(r.held.length === 2 && r.held.every((t, i) => t && t !== r.toasts[i]) && /next/i.test(r.held[0]) && /queue/i.test(r.held[1]), `Swap thumbnail queue actions: the hold is not shown after the tap: ${JSON.stringify(r)}`);
+      ok(r.held.length === 2 && r.held.every((t, i) => t && t !== r.toasts[i]) && r.held[0] !== r.held[1], `Swap thumbnail queue actions: the hold is not shown after the tap: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -7635,7 +7638,7 @@ const CHECKS = [
       ok(r.copyEarly === 0, `Copy timestamp: the button is seen before the hand comes: ${JSON.stringify(r)}`);
       ok(r.copyAfter === 0, `Copy timestamp: the hand lifts after its tap: ${JSON.stringify(r)}`);
       ok(r.navAfter === 0, `navigation bar animations: the hand lifts before the icon pops: ${JSON.stringify(r)}`);
-      ok(r.fingers.length === 2 && r.fingers.every(x => x > 50), `double tap: two fingers together on the right half: ${JSON.stringify(r)}`);
+      ok(r.fingers.length === 2 && Math.min(...r.fingers) < 35 && Math.max(...r.fingers) > 65, `double tap: one finger on each side (Max, round 5: Morphe says two fingers, so one per side as on Nov 29): ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -7689,6 +7692,37 @@ const CHECKS = [
       ok(/75%/.test(r.heldOn), `press to swipe: On changes it after a press and hold: ${JSON.stringify(r)}`);
       ok(r.loopEnds.every(n => n > 0) && !r.loopSame, `loop video: the end differs, replay on On, loop on Off: ${JSON.stringify(r)}`);
       ok(JSON.stringify(r.queueOn) === JSON.stringify(["Lo-fi", "Building", "Aurora", "Night"]) && JSON.stringify(r.queueOff) === JSON.stringify(["Lo-fi", "Night", "Aurora", "Building"]), `queue actions: the queue shows where each video landed: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-5-pills-match-and-the-seekbar-stays-clear",
+    report: "Dec 2 (Max, round 5): Autoplay control: \"it would be nice if the box on the right was the same size, even if it has less text\"; Copy timestamp by default: \"the link icon continues to be on the seekbar\"; Swap thumbnail queue actions: \"check morphe code\" (Morphe's snackbar is \"Added to queue\" for both actions).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const out = {};
+        ENGINE.pills = true;
+        await play("morphe_autoplay_control", 2200);
+        out.pills = [...document.querySelectorAll("#canvas .duo7.gen .side > .t7u")].map(e => [e.offsetWidth, e.offsetHeight]);
+        ENGINE.pills = false;
+        // the story places its button where the player shows it (anchor): switched on, the big player's button row
+        // is under its seekbar, which put the story's button on the mini seekbar
+        setPref("morphe_copy_video_link_button", true); await new Promise(r => setTimeout(r, 400));
+        await play("morphe_copy_video_link_with_timestamp_button", 600);
+        const b = side(1).querySelector(".cpb").getBoundingClientRect(), bar = side(1).querySelector(".msk").getBoundingClientRect();
+        out.gap = Math.round(bar.top - b.bottom);
+        const seen = new Set(); const obs = new MutationObserver(() => document.querySelectorAll("#canvas .dev .toastin").forEach(t => seen.add(t.textContent.trim()))); obs.observe(document.getElementById("canvas"), { childList: true, subtree: true });
+        await play("morphe_native_queue_thumbnail_swap_actions", 3300); obs.disconnect(); out.toasts = [...seen];
+        stopScenario(); return out;
+      });
+      ok(r.pills.length === 2 && Math.abs(r.pills[0][0] - r.pills[1][0]) <= 1 && Math.abs(r.pills[0][1] - r.pills[1][1]) <= 1, `Autoplay control: the two pills under the phones are one size: ${JSON.stringify(r)}`);
+      ok(r.gap >= 2, `Copy timestamp: the link button sits above the seekbar: ${JSON.stringify(r)}`);
+      ok(r.toasts.length && r.toasts.every(t => t === "Added to queue"), `queue actions: Morphe's own snackbar, "Added to queue", for the tap and the hold: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

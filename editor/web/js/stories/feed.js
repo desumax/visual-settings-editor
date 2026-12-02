@@ -87,8 +87,9 @@ scen("feed", "playback_in_feeds", (box, v) => {
 // first video's button, then holds the second's, and each phone says what each did. (A tap's "play next" message
 // is YouTube's "Video will play next", a hold's is "Playing next", so no pill reads as one message changing sides.)
 SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3600;
-// The queue is drawn under the feed, so where each video lands shows (Max, round 4: the engine's weak check, only the
-// pills told the sides apart): "play next" goes right under the playing video, "add to queue" at the end.
+// FeedVideoActionsPatch.runThumbnailAction: the queue button's tap adds the video to the end of the queue and a hold
+// plays it next; the setting swaps them (playLast = longPress == swap). The queue is drawn under the feed, so where
+// each video lands shows (Max, round 4: the engine's weak check, only the pills told the sides apart).
 scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
   const qb = `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`;
   const qrow = (art, t, now) => `<div class="qr7" style="display:flex;gap:3px;align-items:center;overflow:hidden;font-size:5px;color:${now ? "#fff" : "#ccc"}"><i style="width:14px;height:8px;border-radius:1.5px;background:${ART[art]};flex:none"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${now ? "▶ " : ""}${t}</span></div>`;
@@ -102,10 +103,15 @@ scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
     r.animate([{ height: "0px", opacity: 0, background: "rgba(62,166,255,.0)" }, { height: "8px", opacity: 1, background: "rgba(62,166,255,.35)", offset: .5 }, { height: "8px", opacity: 1, background: "rgba(62,166,255,0)" }], { duration: 700 * scStretch, easing: "ease-out" }); };
   // the tap
   at(60, () => fingerOn(dev, f, b1)); at(380, () => { tapF(f); squeeze(b1, 300); });
-  at(600, () => { f.classList.remove("show"); join(3, "Building a tiny cabin", on); toast7(dev, `${ico7("queue", 7)} ${on ? "Video will play next" : "Added to queue"}`, "20%"); });
-  // the hold: the finger stays on the second video's button until YouTube takes it as a hold
-  at(1700, () => fingerOn(dev, f, b2)); at(2000, () => { f.classList.add("hold"); squeeze(b2, 700); });
-  at(2700, () => { tapF(f); f.classList.remove("show"); join(4, "Night train to Bodø", !on); toast7(dev, `${ico7("queue", 7)} ${on ? "Added to queue" : "Playing next"}`, "20%"); });
+  // Morphe's snackbar says "Added to queue" for both (NativePlaylistQueuePatch.addToQueue, morphe_queue_added): only
+  // the queue shows the difference (Max, round 5: "check morphe code"; the old pills said "Video will play next" and
+  // "Playing next", words Morphe never shows)
+  at(600, () => { f.classList.remove("show"); join(3, "Building a tiny cabin", on); toast7(dev, `${ico7("queue", 7)} Added to queue`, "20%"); });
+  // the hold: FeedVideoActionsPatch BADGE_LONG_PRESS_TIMEOUT_MS, 300 ms on the button, then the action runs while the
+  // finger is still down
+  at(1700, () => fingerOn(dev, f, b2)); at(2000, () => { f.classList.add("hold"); squeeze(b2, 350); });
+  at(2300, () => { join(4, "Night train to Bodø", !on); toast7(dev, `${ico7("queue", 7)} Added to queue`, "20%"); });
+  at(2700, () => f.classList.remove("hold", "show"));
   return "";
 });
 // Play next in queue type (AddToQueuePatch.QueueType): what "Play next in queue" in a video's menu does.

@@ -20,7 +20,7 @@ import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOr
   FILE_PICK, slideLine, pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, GLIDE_REDUCED, toggleGlide,
   modeButtons, optSnap, optGlide, searching, setQuery, setSearch, openResult, commit, setCardTap, DLG_CLOSE_MS,
   openDialog, lowFit, closeDialog, popFrom, designPopup, seg3Snap, borrowPopup } from "./list.js";
-import { snack, touchSel, highlight, flashRow, scrollRowIntoView } from "./interactions.js";
+import { snack, touchSel, highlight, flashRow, takeMeHigh, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, afterChange, fromColor, ensureMod, coerce,
   quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
 import { theme, uiNo, uiPick, lensMap, lensInstance, LENS_WHEEL, motionLensOK } from "./layout.js";
@@ -420,6 +420,7 @@ $("list").addEventListener("click", e => {
     const k = go.dataset.goto; const target = blockerOf(k); if (!target) return;
     if (sectionOf(target) !== section) { borrowPopup(k, target); return; }
     setReturnTo({ key: k });
+    takeMeHigh(); // lands in the upper middle (interactions.js TAKE_ME_Y); the way back centres the unlocked card
     // "any of these" (brightness colour needs the left, right or top swipe on Brightness): every one
     // of them on this screen flashes and the note names them all, not just the first
     const av = String(PREF[k].availability || ""), any = av.includes("||") ? availKeys(k).filter(x => PREF[x] && inVersion(x) && sectionOf(x) === section) : [];

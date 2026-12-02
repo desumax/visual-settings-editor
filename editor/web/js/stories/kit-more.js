@@ -84,9 +84,11 @@ function atEdges7(e) {
   const r = e.getBoundingClientRect(), o = d.getBoundingClientRect(), s = o.width / (d.offsetWidth || 1), c = d.clientLeft * s, k = 2.5 * s;
   return [r.left - o.left - c < k, o.right - c - r.right < k, r.top - o.top - c < k, o.bottom - c - r.bottom < k].filter(Boolean).length >= 2;
 }
-// (Max, Dec 2: Channel tab filter, the hidden tabs went about 1 s after the tap: the outline now shows for 300 ms, not
-// 490, and comes on sooner, so a hidden part leaves about 0.4 s earlier in every outline-then-remove story)
-const MARK_T = { mark: 150, gone: 450, unmark: 900 };
+// No wait before a part goes, as the main preview hides a part on a toggle (select.js unghost: it folds away at once
+// while its outline fades): the outline comes on with the phone and the part starts folding a frame later, in every
+// outline-then-remove story (Max, Dec 2: Channel tab filter, "why is there a delay at all? remove it, this is not how
+// other UI element toggles work in other screens. copy the behaviour"; it was 150 / 450 ms, before that 245 / 735)
+const MARK_T = { mark: 0, gone: 40, unmark: 360 };
 function markGone(targets, remove, o = {}) {
   const t = [...targets];
   at(MARK_T.mark, () => t.forEach(e => { e.classList.remove("instant7"); if (o.reveal) e.classList.remove("gone7"); e.classList.toggle("in7", atEdges7(e)); e.classList.add("mark7"); }));

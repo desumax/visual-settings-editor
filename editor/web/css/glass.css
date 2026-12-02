@@ -31,7 +31,8 @@
   --g-card: rgba(255,255,255,.035);
   --g-card-edge: inset 0 0 0 1px rgba(255,255,255,calc(.16 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.35 * var(--g-k)));
   --g-ctl: rgba(255,255,255,.06);
-  --g-ctl-edge: inset 0 0 0 1px rgba(255,255,255,calc(.2 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.4 * var(--g-k)));
+  --g-lift: 0 1px 2px rgba(0,0,0,.28), 0 3px 8px rgba(0,0,0,.22); /* the permanent shading under every control, toggle, pill and button (Max, Dec 2) */
+  --g-ctl-edge: inset 0 0 0 1px rgba(255,255,255,calc(.2 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.4 * var(--g-k))), var(--g-lift);
   --g-thumb-edge: inset 0 0 0 1px rgba(255,255,255,calc(.3 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.6 * var(--g-k))), 0 4px 12px rgba(0,0,0,.3);
   --g-on: rgba(43,92,52,.72); --g-off: rgba(92,43,43,.72); --g-blue: rgba(30,90,168,.78); --g-white: rgba(255,255,255,.82); --g-def: rgba(70,72,84,.62);
   --g-fill: rgba(62,166,255,.8);
@@ -152,7 +153,7 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 .theme-glass .sw[aria-checked="true"]::after { left: 19px; top: 4px; width: 26px; height: 20px;
   background: var(--g-knob-paint-top), radial-gradient(ellipse 42% 38% at 50% 56%, rgba(120,240,150,.95), rgba(60,200,100,.55) 72%, rgba(60,200,100,0) 100%), rgba(255,255,255,.34); }
 .theme-glass .row:is(.sel, .selout) .kind { background-color: rgba(150,195,255,calc(.3 * var(--sel))); }
-.theme-glass .ctl.optgrid.gliding > .opt[aria-pressed="true"] { background-color: var(--g-ctl); box-shadow: var(--g-ctl-edge); }
+.theme-glass .ctl.optgrid.gliding > .opt[aria-pressed="true"] { background-color: var(--g-ctl); } /* (its shading fades in with the glide, list.js glideShade) */
 
 /* role: dlg */
 .theme-glass .dlg { background: var(--gx-dlg); border-radius: 30px; box-shadow: var(--g-dlg-edge); -webkit-backdrop-filter: var(--gx-dlg-fx); backdrop-filter: var(--gx-dlg-fx); }

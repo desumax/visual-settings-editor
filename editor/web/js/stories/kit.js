@@ -289,13 +289,13 @@ function pairGlide(gen, was) {
 function planCut(gen) {
   // (the story's key is on its phones: the pair is laid out after the story has been drawn)
   const devs = [...gen.querySelectorAll(":scope > .dl7 > .side > .dev.port[data-plan]")], pf = ENGINE.framing && devs[0] && PLAN_FRAMING[devs[0].dataset.plan];
-  if (!devs.length || !pf || !(pf.max >= MIN_CUT)) return; // (one phone beside a choice still to pick: it alone is cut)
+  if (!devs.length || !pf || !(pf.max >= MIN_CUT)) return;
   const c0 = cropOf(devs[0]) ? cropCut(devs[0]) : 0, m = measurePair(gen);
   // each layout's height at cut c: one phone tall, or two when stacked
   const f = (wh, k, c) => wh ? fitScale(wh[0], wh[1] + k * (c0 - c)) : 0;
   // (stacking the phones counts only when it draws them clearly larger: a stacked pair with a deep cut
   // shows much less of each phone for a few per cent)
-  const beside = c => Math.max(f(m.rowWH, 1, c), f(m.sideWH, 1, c), f(m.topWH, 1, c)), stacked = c => f(m.colWH, devs.length, c);
+  const beside = c => Math.max(f(m.rowWH, 1, c), f(m.sideWH, 1, c), f(m.topWH, 1, c)), stacked = c => f(m.colWH, 2, c);
   const stack = stacked(pf.max) > beside(pf.max) * 1.15, best = c => stack ? Math.max(beside(c), stacked(c)) : beside(c);
   const most = best(pf.max) * .99, ok = c => c === 0 || pf.stops.some(([a, b]) => c >= a && c <= b);
   let need = pf.max; // the shallowest cut that gives the pair its largest size
@@ -303,7 +303,9 @@ function planCut(gen) {
   // then a cut where the fade starts between parts: a little deeper, or a little shallower when the pair
   // stays nearly as large; else the fade goes through a part rather than take away much more of the phone
   let cut = need;
-  if (!ok(need)) {
+  // one phone beside a choice still to pick (a dashed outline as tall as a whole phone): it stays whole too
+  if (devs.length < 2) cut = 0;
+  else if (!ok(need)) {
     let up = need; while (up <= pf.max && !ok(up)) up++;
     let down = need; while (down > 0 && !ok(down)) down = down - 1 < MIN_CUT ? 0 : down - 1;
     cut = up <= pf.max && up - need <= 12 ? up : best(down) >= most * .96 ? down : need;

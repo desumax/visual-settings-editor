@@ -643,10 +643,11 @@ const wheelOf = el => { const d = el.dataset; return { k: d.wheel, min: Number(d
 // On Full glass the turning numbers also split red and blue, and the band's edge with them, as the liquid glass press
 // does (Max, Dec 2: "the same global chromatic aberration effect as values are scrolled"): WHEEL_SPLIT of the bend
 // (red bent less, blue more than green, three passes) and the rim split at ABERR's strength. Both die with the bend.
-const WHEEL_SPLIT = 1;
+// (half the split and half the rim colours: the stronger bend made the colours too much, Max, Dec 2)
+const WHEEL_SPLIT = .5, WHEEL_AB = .5;
 function wheelRim(L, band, k) {
-  if (!L.rim) return; const o = (1.6 * ABERR * k).toFixed(2);
-  band.style.boxShadow = k > .02 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.75 * ABERR * k).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.8 * ABERR * k).toFixed(2)})${L.edge}` : "";
+  if (!L.rim) return; const o = (1.6 * ABERR * WHEEL_AB * k).toFixed(2);
+  band.style.boxShadow = k > .02 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.75 * ABERR * WHEEL_AB * k).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.8 * ABERR * WHEEL_AB * k).toFixed(2)})${L.edge}` : "";
 }
 function wheelLens(el, pos) {
   const now = performance.now(), L = el._lens || (el._lens = { pos, t: now, k: 0, raf: 0, inst: null });
@@ -843,10 +844,10 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H,
   WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
   wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
-  wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, wheelRim: () => wheelRim, wheelLens: () => wheelLens,
-  wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp, backPeak: () => backPeak,
-  backFor: () => backFor, wheelGlide: () => wheelGlide, vEdit: () => vEdit, valueEdit: () => valueEdit,
-  vEditClose: () => vEditClose },
+  wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, wheelRim: () => wheelRim,
+  wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp,
+  backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide, vEdit: () => vEdit,
+  valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
   typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),

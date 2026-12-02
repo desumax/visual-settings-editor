@@ -644,10 +644,10 @@ const wheelOf = el => { const d = el.dataset; return { k: d.wheel, min: Number(d
 // does (Max, Dec 2: "the same global chromatic aberration effect as values are scrolled"): WHEEL_SPLIT of the bend
 // (red bent less, blue more than green, three passes) and the rim split at ABERR's strength. Both die with the bend.
 // (the split and the rim colours at 24.5%: halved, then 30% less twice, as the bend grew, Max, Dec 2)
-const WHEEL_SPLIT = .245, WHEEL_AB = .245;
+const WHEEL_SPLIT = .245, WHEEL_AB = .245, WHEEL_SETTLE = 380; // (ms: the bend's ease-out into the resting number)
 function wheelRim(L, band, k) {
   if (!L.rim) return; const o = (1.6 * ABERR * WHEEL_AB * k).toFixed(2);
-  band.style.boxShadow = k > .02 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.75 * ABERR * WHEEL_AB * k).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.8 * ABERR * WHEEL_AB * k).toFixed(2)})${L.edge}` : "";
+  band.style.boxShadow = k > .004 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.75 * ABERR * WHEEL_AB * k).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.8 * ABERR * WHEEL_AB * k).toFixed(2)})${L.edge}` : "";
 }
 function wheelLens(el, pos) {
   const now = performance.now(), L = el._lens || (el._lens = { pos, t: now, k: 0, raf: 0, inst: null });
@@ -655,18 +655,30 @@ function wheelLens(el, pos) {
   if (!motionLensOK() || el.classList.contains("off")) return;
   L.v = Math.min(1, v / .006); // a value every ~170 ms bends fully (an unhurried turn shows the bend too, Max, Dec 2)
   if (L.raf) return;
-  const band = el.querySelector(":scope > .wlens"), mag = el.querySelector(":scope > .wmag"); if (!band || !mag) return;
+  let band = el.querySelector(":scope > .wlens"), mag = el.querySelector(":scope > .wmag"); if (!band || !mag) return;
   const tick = () => {
-    if (!el.isConnected) { L.raf = 0; if (L.inst) { L.inst.remove(); L.inst = null; } return; }
-    if (performance.now() - L.t > 40) L.v *= .6; // no turn this frame: the speed falls away
-    L.k += (L.v - L.k) * .3;
-    if (L.k < .02 && L.v < .02) { L.raf = 0; L.k = 0; el.classList.remove("wbend"); wheelRim(L, band, 0); if (L.inst) { L.inst.remove(); L.inst = null; } return; }
+    // the card drawn anew as the value is saved (the end of a turn): the bend carries on in the new wheel, so it
+    // still fades out there instead of vanishing with the old one
+    if (!el.isConnected) {
+      const nw = document.querySelector(`#list .wheel[data-wheel="${CSS.escape(el.dataset.wheel)}"]`), nb = nw && nw.querySelector(":scope > .wlens"), nm = nw && nw.querySelector(":scope > .wmag");
+      if (L.inst) { L.inst.remove(); L.inst = null; }
+      if (!nw || !nb || !nm || nw._lens?.raf) { L.raf = 0; return; }
+      nw._lens = L; el = nw; band = nb; mag = nm; L.carried = true;
+    }
+    const t = performance.now();
+    // no turn this frame: the speed falls away. The bend follows a turn quickly and, once the wheel stops, eases out
+    // into the resting number along a half cosine over WHEEL_SETTLE ms (it dropped off in ~150 ms and snapped onto
+    // it, Max, Dec 2)
+    if (t - L.t > 40) L.v = 0;
+    if (L.v > 0) { L.k += (L.v - L.k) * .3; L.fade = null; }
+    else { if (!L.fade) L.fade = { k: L.k, t }; const x = Math.min(1, (t - L.fade.t) / WHEEL_SETTLE); L.k = L.fade.k * (1 + Math.cos(Math.PI * x)) / 2; if (x >= 1) L.k = 0; }
+    if (L.k < .004 && L.v < .004) { L.fade = null; L.raf = 0; L.k = 0; el.classList.remove("wbend"); wheelRim(L, band, 0); if (L.inst) { L.inst.remove(); L.inst = null; } return; }
     if (!L.inst) { const full = +($("phone").dataset.gt || 0) >= 2, bs = getComputedStyle(band);
       L.map = lensMap(band.offsetWidth, band.offsetHeight, parseFloat(bs.borderTopLeftRadius) || 0, LENS_WHEEL); L.shown = 0;
       L.rim = full; L.edge = full && bs.boxShadow && bs.boxShadow !== "none" ? ", " + bs.boxShadow : "";
       L.inst = lensInstance(mag, L.map, undefined, undefined, { split: full ? WHEEL_SPLIT : 0 }); const rb = band.getBoundingClientRect(), rm = mag.getBoundingClientRect(), k = rm.width / (mag.offsetWidth || 1) || 1; L.inst.place((rb.left - rm.left) / k, (rb.top - rm.top) / k); }
     // the numbers swap to the bent copy only once its lens picture is decoded (lensMap ready), as in a glide
-    if (!el.classList.contains("wbend") && L.map.ready && ++L.shown >= 2) el.classList.add("wbend");
+    if (!el.classList.contains("wbend") && L.map.ready && (++L.shown >= 2 || L.carried)) el.classList.add("wbend");
     L.inst.set(L.k); if (el.classList.contains("wbend")) wheelRim(L, band, L.k); L.raf = requestAnimationFrame(tick);
   };
   L.raf = requestAnimationFrame(tick);
@@ -844,10 +856,10 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H,
   WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
   wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
-  wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, wheelRim: () => wheelRim,
-  wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp,
-  backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide, vEdit: () => vEdit,
-  valueEdit: () => valueEdit, vEditClose: () => vEditClose },
+  wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE,
+  wheelRim: () => wheelRim, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet,
+  wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide,
+  vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
   typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),

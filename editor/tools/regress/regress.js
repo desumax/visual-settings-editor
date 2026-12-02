@@ -458,13 +458,13 @@ const CHECKS = [
   },
   {
     name: "story-lines-as-asked",
-    report: "Nov 24: Search comments: no On sentence, Off says Not searchable; Minimal comments button and Sanitize highlighted search links: no white sentences",
+    report: "Nov 24: Search comments: no On sentence (Dec 2: Off has no sentence either, a red X instead); Minimal comments button and Sanitize highlighted search links: no white sentences",
     async run() {
       const { p, ctx } = await open();
       const lines = k => p.evaluate(async k => { setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 500)); select(k, "list"); await new Promise(r => setTimeout(r, 1500));
         return [...document.querySelectorAll("#canvas .dl7")].map(c => [...c.querySelectorAll(".sf7")].map(e => e.offsetHeight ? e.textContent.trim() : "").join("")); }, k);
       const sc = await lines("morphe_comment_search");
-      ok(sc[0] === "Not searchable" && !sc[1], `Search comments lines: ${JSON.stringify(sc)}`);
+      ok(sc.length === 2 && sc.every(x => !x), `Search comments lines: ${JSON.stringify(sc)}`);
       for (const k of ["morphe_hide_comments_preview_comment_cards", "morphe_sanitize_comments_highlighted_search_links"]) { const l = await lines(k); ok(l.length === 2 && l.every(x => !x), `${k} still has white lines: ${JSON.stringify(l)}`); }
       await ctx.close();
     },
@@ -5902,6 +5902,33 @@ const CHECKS = [
       ok(r.peak > .3, `setup: the wheel did not bend while turning: ${JSON.stringify(r)}`);
       ok(r.drop < .08 && r.fadeFrames >= 10, `the bend snaps off at the end of the turn instead of fading into the resting number: ${JSON.stringify(r)}`);
       ok(r.last === 0, `the wheel stayed bent at rest: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "glass-held-glass-follows-a-finger-on-toggles-pills-and-buttons",
+    report: "Dec 2 (Max, liquid glass round 6): only the tabs could be pressed and dragged; toggles and buttons must follow too (on a finger a sideways drag let the glass go, and a button's glass stayed put)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const cdp = await ctx.newCDPSession(p);
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1500)); });
+      const samp = () => p.evaluate(() => { const s = [...liquidSessions][0]; return s ? { tx: s.tx, cx: s.cx, held: s.held, cancel: !!s.cancel } : null; });
+      const out = {};
+      for (const [name, sel, extra] of [["toggle", "#list .lt7", 0], ["pills", "#list .ctl.optgrid", 0], ["button", "#btnSearch", 30]]) {
+        const r = await p.evaluate(async sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetWidth && !x.closest(".dis")); if (!e) return null; if (e.closest("#list")) { $("scroller").scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); } const q = e.getBoundingClientRect(); return [q.left + 12, q.y + q.height / 2, q.right - 12]; }, sel);
+        ok(r, `setup: no ${name} (${sel})`);
+        const x1 = r[2] + extra;
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r[0], y: r[1] }] }); await sleep(250);
+        const a = await samp();
+        for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: r[0] + (x1 - r[0]) * i / 8, y: r[1] }] }); await sleep(40); }
+        await sleep(250); const b = await samp();
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1300);
+        out[name] = { a, b };
+        if (name === "button") await p.evaluate(async () => { if ($("searchBar").classList.contains("open") || document.body.classList.contains("searching")) $("qClose").click(); await new Promise(r => setTimeout(r, 600)); });
+      }
+      for (const n of ["toggle", "pills"]) ok(out[n].b && out[n].b.held && !out[n].b.cancel && out[n].b.cx - out[n].a.cx > 30, `a finger dragging the held ${n} glass let it go or it did not follow: ${JSON.stringify(out[n])}`);
+      ok(out.button.b && out.button.b.held && out.button.b.cx - out.button.a.cx > 6, `a button's held glass does not lean after a dragging finger: ${JSON.stringify(out.button)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

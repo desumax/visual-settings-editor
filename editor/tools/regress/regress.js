@@ -6640,6 +6640,21 @@ const CHECKS = [
     },
   },
   {
+    name: "device-pills-sit-in-one-even-grid",
+    report: "Dec 2 (Max, round 14): screenshot 1 shows issues with the preview pills being a) poorly organized and b) poorly spaced/overlapped. (Phone, Phone landscape, Tablet on a row, Desktop alone, App view touching it.)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1400, height: 900 } });
+      const r = await p.evaluate(() => [...document.querySelectorAll("#inspector .devices .btn")].filter(b => b.offsetWidth).map(b => { const x = b.getBoundingClientRect(); return { t: b.textContent.trim(), l: Math.round(x.left), r: Math.round(x.right), top: Math.round(x.top), b: Math.round(x.bottom), w: Math.round(x.width) }; }));
+      ok(r.length === 5 && r.some(x => x.t === "App view"), `the four devices and App view: ${JSON.stringify(r.map(x => x.t))}`);
+      const rows = [...new Set(r.map(x => x.top))].sort((a, b) => a - b), gaps = rows.slice(1).map((t, i) => t - r.find(x => x.top === rows[i]).b);
+      ok(gaps.every(g => g >= 6), `rows should have a gap between them, not touch: ${JSON.stringify(gaps)}`);
+      ok(new Set(r.map(x => x.w)).size === 1, `the pills should be one width, in columns: ${JSON.stringify(r.map(x => x.t + " " + x.w))}`);
+      ok(r.every(a => r.every(b => a === b || a.r <= b.l || b.r <= a.l || a.b <= b.top || b.b <= a.top)), "no pill overlaps another");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {

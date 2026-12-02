@@ -614,6 +614,16 @@ const sumHtml = t => esc(t).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>");
 // of the chosen client (Max, Dec 1: its text was empty). WebView is taken as up to date, as on a normal phone.
 const SPOOF_FX = { tracks: "'Audio Track' menu is missing", stable: "Stable volume is not available", av1: "No AV1 video codec", p720: "Quality may be limited to 720p", orig: "Force original audio is not available", vr: "Sign in to Android VR is required", fail: "Playback may fail at 1 minute", early: "Playback may end 1 second early", js: "If deobfuscation fails, playback may fail", immersive: "360° VR immersive mode is not available" };
 const DYN_SUMMARY = {
+  // App name on Custom (Max, Dec 2: "this must be made clear when pressing but patching was not done, otherwise it
+  // silently does nothing"): Custom is the name given in the "App name" patch option while patching
+  // (BaseCustomBrandingPatch customName); without one Morphe leaves Custom out of its list. In the app, where the
+  // launcher has that name (MorpheApp.icon("label")), nothing needs saying.
+  morphe_custom_branding_name: () => {
+    const k = "morphe_custom_branding_name", e = entriesFor(k), last = e[e.length - 1];
+    if (!last || !/^custom$/i.test(String(last.label)) || !sameVal(V(k), last.value)) return "";
+    let live = ""; try { if (window.MorpheApp && typeof MorpheApp.icon === "function") live = String(MorpheApp.icon("label", String(last.value)) || ""); } catch { /* an older app */ }
+    return live ? "" : "Custom uses the name typed into the \u201cApp name\u201d patch option in Morphe Manager while patching. Without one, patch again with a name: Morphe offers Custom only then.";
+  },
   morphe_spoof_video_streams_about: () => {
     const c = String(V("morphe_spoof_video_streams_client_type") ?? defaults.morphe_spoof_video_streams_client_type ?? "");
     const fx = c === "ANDROID_CREATOR" ? ["tracks", "stable", "av1", "p720", "orig"] : /^ANDROID_(VR|XR)_DASH$/.test(c) ? ["tracks", "stable", "vr"]
@@ -3143,7 +3153,7 @@ function openDialog(html, o = {}) {
 function lowFit() {
   const dlg = $("dlg"), box = $("dlgBox"), top = dlg._lowTop || 0, D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
   const vv = window.visualViewport, kb = Math.max(vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0, Math.round((dlg._kbp || 0) / k));
-  dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px");
+  dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px"); dlg.style.setProperty("--dlg-dim", top + "px");
   const over = box.scrollHeight - box.clientHeight;
   if (over > 0 && top > 0) dlg.style.setProperty("--dlg-top", Math.max(0, Math.round(top - over)) + "px");
 }

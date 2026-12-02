@@ -39,7 +39,9 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Latest Morphe release
+      # the newest release of any kind: Morphe's work lands on its dev branch, and every change there is published at
+      # once as a dev pre-release (v2.5.0-dev.9 and so on), which this list includes; main's releases come later
+      - name: Latest Morphe release (dev pre-releases included)
         id: rel
         run: |
           tag=$(gh api "repos/$UPSTREAM/releases?per_page=1" --jq '.[0].tag_name')

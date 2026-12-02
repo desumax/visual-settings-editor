@@ -423,6 +423,7 @@ function lift(hex, amt) { const n = parseInt(hex.slice(1), 16); const c = [n >> 
 // the other way: towards black (raised surfaces of a light theme are a shade darker than its page)
 function sink(hex, amt) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.round(v * (1 - amt)))); return "#" + c.map(v => v.toString(16).padStart(2, "0")).join(""); }
 function mixHex(a, b, t) { const p = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, x = p(a), y = p(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
+const GLASS_LITE_SINK = .14; // see applyAppColors
 const APP_VARS = ["--m-bg", "--m-surface", "--m-c", "--m-c-high", "--m-c-highest", "--g-bg", "--m-primary", "--m-on-primary", "--m-primary-c", "--m-on-primary-c", "--m-card-edge"];
 // The accent: a Material You theme colours the editor's accent (links, selection, the screen titles) from the
 // phone's palette as YouTube does (primary tone 80 dark, 40 light); any other theme keeps the design's own.
@@ -448,7 +449,10 @@ function applyAppColors() {
   const acc = youAccent(dark, get);
   if (acc) { ph.style.setProperty("--m-primary", acc.p); ph.style.setProperty("--m-on-primary", acc.on); ph.style.setProperty("--m-primary-c", acc.c); ph.style.setProperty("--m-on-primary-c", acc.onc); }
   ph.style.setProperty("--m-bg", bg); ph.style.setProperty("--m-surface", bg);
-  if (theme === "glass") { ph.style.setProperty("--g-bg", bg); return; }
+  // Glass light: the ground a step darker than YouTube's page colour (same hue), so the white cards stand out from the
+  // list behind them (Max, Dec 2, round 15: "better contrast specifically between setting pills, aka background of
+  // the settings list. only in the glass design"); YouTube's white page under white cards had none
+  if (theme === "glass") { ph.style.setProperty("--g-bg", dark ? bg : sink(bg, GLASS_LITE_SINK)); return; }
   const tint = acc ? acc.p : dark ? "#a4c9ff" : "#0061a4"; // (Manager's primary, base.css; no style read here)
   if (theme === "m3") {
     // Morphe Manager's cards: the surface with a little of the accent in it (Manager's cardFill), and its edge
@@ -530,9 +534,10 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   glassSample: () => glassSample, glassJudge: () => glassJudge, setGlassForce: () => setGlassForce,
   YT_THEME_KEY: () => YT_THEME_KEY, ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
   ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
-  sink: () => sink, mixHex: () => mixHex, APP_VARS: () => APP_VARS, youAccent: () => youAccent,
-  applyAppColors: () => applyAppColors, applyLayout: () => applyLayout, DEVICES: () => DEVICES, device_: () => device_,
-  uiScale: () => uiScale, setDevice_: () => setDevice_, applyDevice: () => applyDevice },
+  sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
+  youAccent: () => youAccent, applyAppColors: () => applyAppColors, applyLayout: () => applyLayout,
+  DEVICES: () => DEVICES, device_: () => device_, uiScale: () => uiScale, setDevice_: () => setDevice_,
+  applyDevice: () => applyDevice },
   { theme: v => (theme = v), setTheme: v => (setTheme = v), applyTheme: v => (applyTheme = v),
   glassTier: v => (glassTier = v), glassCap: v => (glassCap = v), glassForced: v => (glassForced = v),
   glassHighEnd: v => (glassHighEnd = v), glassTierDetect: v => (glassTierDetect = v),

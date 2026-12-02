@@ -3162,7 +3162,7 @@ function openDialog(html, o = {}) {
 function lowFit() {
   const dlg = $("dlg"), box = $("dlgBox"), top = dlg._lowTop || 0, D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
   const vv = window.visualViewport, kb = Math.max(vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0, Math.round((dlg._kbp || 0) / k));
-  dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px");
+  dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px"); dlg.style.setProperty("--dlg-dim", top + "px");
   const over = box.scrollHeight - box.clientHeight;
   if (over > 0 && top > 0) dlg.style.setProperty("--dlg-top", Math.max(0, Math.round(top - over)) + "px");
 }

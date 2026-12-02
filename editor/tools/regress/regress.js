@@ -3428,7 +3428,7 @@ const CHECKS = [
         // the wheel: crisp at rest, bent only while it turns
         const w = [...document.querySelectorAll("#list .wheel")].find(e => e.offsetWidth && !e.classList.contains("off"));
         if (w) {
-          w.scrollIntoView({ block: "center" }); await wait(700); out.wRest = w.classList.contains("wbend") || getComputedStyle(w.querySelector(".wmag")).display !== "none";
+          w.scrollIntoView({ block: "center" }); await wait(700); out.wRest = w.classList.contains("wbend") || getComputedStyle(w.querySelector(".wmag")).visibility !== "hidden"; // (the bent copy rests laid out but unseen, so its lens has its size: round 14)
           let pos = +w.dataset.pos || 0, bent = 0;
           for (let i = 0; i < 12; i++) { pos += .25; wheelPaint(w, pos); await new Promise(r => requestAnimationFrame(r)); await wait(16); if (w.classList.contains("wbend")) bent++; }
           out.wBent = bent; await wait(900); out.wAfter = w.classList.contains("wbend");
@@ -5877,12 +5877,14 @@ const CHECKS = [
         dispatchEvent(new Event("resize")); await new Promise(r => setTimeout(r, 400));
         const o = document.querySelector('[data-row="morphe_swipe_left_zone"] [data-val="SPEED"]'); if (!o) return null; o.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 300));
         window.__cards = new Map([...document.querySelectorAll("#list .row[data-row]")].map(r => [r.dataset.row, r]));
+        window.__ok0 = new Map([...window.__cards.keys()].map(k => [k, parentsOk(k)]));
         const r = o.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
       });
       if (!b) { ok(false, "no Speed choice in Left swipe gesture"); await ctx.close(); return; }
       await p.touchscreen.tap(b.x, b.y);
       await sleep(250);
-      const remade = await p.evaluate(() => [...window.__cards].filter(([k, r]) => !r.isConnected && !/swipe_(left|right|top)_zone|zone_preview/.test(k) && !document.querySelector(`#list .row.dis[data-row="${k}"], #list .gone .row[data-row="${k}"]`)).map(([k]) => k));
+      // (a card the tap locked or unlocked changed: since round 14 the App view unlocks with the tap, not after Morphe's answer)
+      const remade = await p.evaluate(() => [...window.__cards].filter(([k, r]) => !r.isConnected && !/swipe_(left|right|top)_zone|zone_preview/.test(k) && window.__ok0.get(k) === parentsOk(k) && !document.querySelector(`#list .row.dis[data-row="${k}"], #list .gone .row[data-row="${k}"]`)).map(([k]) => k));
       ok(!remade.length, `cards the tap did not change were drawn again: ${remade.join(", ")}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
@@ -6187,7 +6189,8 @@ const CHECKS = [
       ok(!r.names.some(n => /@string|^morphe_/.test(n)) && r.names[0] === "YouTube", `App name's options are not Morphe's names: ${JSON.stringify(r.names)}`);
       ok(r.icons.length === 14 && r.icons.includes("YOUTUBE_ICON7") && r.icons.includes("PLAY_BLACK"), `App icon does not list Morphe's 14 icons for YouTube 21.47: ${JSON.stringify(r.icons)}`);
       for (const [k, v] of Object.entries(r)) if (/^morphe_/.test(k)) ok(v === "moves", `${k}: ${v}`);
-      ok(r.shown.some(s => s === "PLAY_BLACK,PLAY_BLACK"), `the App icon story does not end on the chosen icon: ${JSON.stringify(r.shown)}`);
+      // (the app once on the home screen since round 14, not in the grid and the dock: one icon a phone)
+      ok(r.shown.some(s => s === "PLAY_BLACK"), `the App icon story does not end on the chosen icon: ${JSON.stringify(r.shown)}`);
       ok(/^#000000$/i.test(r.playBg || ""), `Morphe play black is not drawn on its black background: ${r.playBg}`);
       ok(JSON.stringify(r.follow) === JSON.stringify(["BLACK", "PLAY", "ORIGINAL"]), `Match app icon does not follow the App icon as Morphe resolves it: ${JSON.stringify(r.follow)}`);
       ok(r.rowsfalse.includes(1) && r.rowstrue.includes(3), `Ungroup notifications does not split the channel's row into one a video: ${JSON.stringify([r.rowsfalse, r.rowstrue])}`);

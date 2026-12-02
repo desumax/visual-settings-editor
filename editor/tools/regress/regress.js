@@ -5695,6 +5695,95 @@ const CHECKS = [
     },
   },
   {
+    name: "spam-tapping-niconico-comments-stays-responsive",
+    report: "Dec 2 (Max, liquid glass round 2): \"'Niconico comments' I was randomly spam testing this toggle in web/app view. it locks up the UI and has frequent freezes as the animation activates continuously\", then \"likely a general global problem, not specific to it\". Each tap unlocks or locks its dozen sub-settings, and the glass doors of every unlock were measured right after the last one was written: the page was laid out about 25 more times per tap",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const K = "morphe_niconico_comments";
+      await p.evaluate(async K => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1800)); }, K);
+      const xy = await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`); if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, K);
+      ok(xy, "setup: no Niconico comments toggle");
+      const cdp = await ctx.newCDPSession(p); await cdp.send("Performance.enable");
+      const met = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
+      const before = await p.evaluate(K => state[K], K), m0 = await met(), N = 12;
+      for (let i = 0; i < N; i++) { await p.touchscreen.tap(xy[0], xy[1]); await sleep(110); }
+      await sleep(2000);
+      const m1 = await met(), after = await p.evaluate(K => state[K], K), perTap = (m1.LayoutCount - m0.LayoutCount) / N;
+      ok(after === before, `setup: ${N} taps did not bring the toggle back (taps lost): ${JSON.stringify({ before, after })}`);
+      // (before the fix about 62 to 69 layouts per tap, after it about 40; counted, not timed, so a slow machine passes too)
+      ok(perTap < 52, `each tap lays the page out too often (${perTap.toFixed(1)} times): the sub-settings' unlock doors are measured one by one again`);
+      // (Max: "likely a general global problem": a :has() rule on the page's root, body:has(#app.vediting), made every
+      // change anywhere in the page restyle the whole page, about 40 % of each tap on any toggle)
+      const rootHas = await p.evaluate(() => { const out = [], walk = rules => { for (const r of rules) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && r.selectorText.split(",").some(x => /^\s*(html|body|:root)[^\s>+~]*:has\(/.test(x))) out.push(r.selectorText); } };
+        for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) { /* (another origin) */ } } return out; });
+      ok(!rootHas.length, `a :has() rule on the page's root restyles the whole page on every change: ${rootHas.join(" | ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-press-sets-off-from-where-it-was",
+    report: "Dec 2 (Max, liquid glass round 2): \"it feels like it starts on the press instead of start to whatever position it was and then migrating. which makes it look hitchy and stuttery\". The glass slid at its fastest in its first frame (an exponential ease), and a long frame (the editor drawing the pick) made it jump ahead",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1800)); });
+      const xy = await p.evaluate(() => { const t = [...document.querySelectorAll("#tabs .tab7")][2]; if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      ok(xy, "setup: no third tab");
+      await p.evaluate(() => { window.__tr = []; const f = () => { const s = [...liquidSessions][0]; if (s) __tr.push([s.cx, s.tx]); if (__tr.length < 90) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await sleep(50); await p.touchscreen.tap(xy[0], xy[1]); await sleep(1500);
+      const tr = await p.evaluate(() => __tr);
+      ok(tr.length > 10, `setup: no glass on the tab row: ${tr.length} frames`);
+      const x0 = tr[0][0], to = tr[tr.length - 1][1], dist = Math.abs(to - x0), steps = tr.slice(1).map((q, i) => Math.abs(q[0] - tr[i][0]) / dist);
+      ok(dist > 100, `setup: the glass did not travel along the row: ${JSON.stringify({ x0, to })}`);
+      const first = steps.find(v => v > .002) || 0, max = Math.max(...steps);
+      // (before the fix the first frame went about 70 % of the way; a spring from rest goes about 11 to 25 %, the most
+      // in one frame about 30 % at the longest frame it counts, 25 ms)
+      ok(first < .4, `the glass sets off at full speed from the press (${Math.round(first * 100)} % of the way in its first frame), not from where it was`);
+      ok(max < .4, `the glass jumps ahead in one frame (${Math.round(max * 100)} % of the way)`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "liquid-glass-round-2-tabs-dropdowns-reset-and-split",
+    report: "Dec 2 (Max, liquid glass round 2): the moving tab pill must be more transparent and less white; the dropdown pills must get the glass too; the Reset button on the top bar animated too quickly on press (its glass was cut off as its popup opened over it); the colour split must be 10 % weaker",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const cdp = await ctx.newCDPSession(p);
+      const at = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+      const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; if (!s) return null; const bb = s.bub.getBoundingClientRect(), xb = s.box.getBoundingClientRect(), d = s.filter ? s.filter.d.map(e => +e.getAttribute("scale")) : [];
+        return { kind: s.kind.name, p: s.p, fill: +getComputedStyle(s.bub.firstChild).opacity, grow: bb.width - xb.width, d }; });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1800)); });
+      // the tab pill, held
+      const t = await at("#tabs .tab7[aria-selected=true]"); ok(t, "setup: no picked tab");
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: t[0], y: t[1] }] }); await sleep(320);
+      const tab = await glass();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1200);
+      ok(tab && tab.kind === "tabs" && tab.p > .9, `setup: no pressed glass on the tabs: ${JSON.stringify(tab)}`);
+      ok(tab.fill <= .3, `the moving tab pill is still mostly white (${tab.fill.toFixed(2)} of its fill)`);
+      ok(tab.d.length === 3 && (tab.d[2] - tab.d[1]) / tab.d[1] < .38, `the colour split is not 10 % weaker: ${JSON.stringify(tab.d)}`);
+      // a dropdown pill, held: the glass, swelling a little (it spans the row)
+      await p.evaluate(async () => { goToSetting("morphe_post_translate_language"); await new Promise(r => setTimeout(r, 1500)); });
+      const d = await at('#list .selbtn[data-selbtn="morphe_post_translate_language"]'); ok(d, "setup: no dropdown pill");
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: d[0], y: d[1] }] }); await sleep(260);
+      const sel = await glass();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(700);
+      ok(sel && sel.kind === "button" && sel.p > .9, `the dropdown pill has no glass on press: ${JSON.stringify(sel)}`);
+      ok(sel.grow <= 10, `the dropdown pill's glass swells out of the row: ${JSON.stringify(sel)}`);
+      ok(await p.evaluate(() => $("dlg").classList.contains("open")), "the dropdown did not open its list after the glass");
+      await p.evaluate(async () => { closeDialog(); $("scroller").scrollTop = 0; await new Promise(r => setTimeout(r, 900)); });
+      // Reset: its glass plays whole, under the popup that opens from it
+      await p.evaluate(async () => { toggle("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 600)); $("scroller").scrollTop = 0; await new Promise(r => setTimeout(r, 900)); });
+      const r = await at("#btnReset"); ok(r && !(await p.evaluate(() => $("btnReset").disabled)), "setup: Reset is not there or has nothing to reset");
+      await p.touchscreen.tap(r[0], r[1]); await sleep(250);
+      const rs = await p.evaluate(() => ({ glass: [...liquidSessions].some(s => s.box.id === "btnReset"), dlg: $("dlg").classList.contains("open") }));
+      ok(rs.dlg, `setup: Reset did not open its popup: ${JSON.stringify(rs)}`);
+      ok(rs.glass, "the Reset button's glass was cut off as its popup opened (its press looked too quick)");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "new-settings-are-pinned-on-top-of-their-screen",
     report: "Dec 2 (Max, round 11): the \"new\" tag is now permanent part of the code ... Instead of going at the end as \"more settings\" (this is more reserved for settings reviewed without animations), new settings get pinned to the top of the page under a \"New settings\"",
     async run() {

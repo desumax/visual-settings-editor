@@ -17,18 +17,23 @@ with no frost in the middle. For every size a displacement map is drawn once on 
 ## Pressing a control: liquid glass
 
 The two-way toggles, tabs and option pills answer a press with a glass pill, and so do Original / Morphe, the
-menu's Settings design selector and the top bar buttons. It works the same for a tap and for a hold:
+menu's Settings design selector, the top bar buttons and the dropdown pills. It works the same for a tap and for a
+hold:
 
-1. The glass swells over the picked part and slides to the finger.
+1. The glass swells over the picked part and moves to the finger from where it was, on a spring that starts at
+   rest, speeds up and settles. A long frame (the editor drawing the pick) counts as one short step, so the glass
+   never jumps ahead.
 2. The words under it grow toward its middle, and bend toward its rim with red and blue drawn apart.
 3. Its rim lights up from the top left, its fill clears a little, and the rim's colours split as strongly as the
-   press.
+   press. The tabs' white pill clears much further (to about a fifth) and its rim shows less, so it reads as clear
+   glass while it moves.
 4. When you let go, the part under your finger is picked at once: the preview, a story or the setting answers
    while the glass is still on its way.
 5. The glass travels there, shrinks back on a wobbling spring into that part's own place and look, then hands over
    in a single frame. At rest it is drawn exactly like the part, so the swap can't be seen.
 6. If the control is hidden, switched off or covered meanwhile (the search bar opening over the search button), the
-   glass is gone in that frame.
+   glass is gone in that frame. A popup the control opens (Reset, a dropdown) doesn't count: the glass plays on
+   under it.
 
 While you hold it, you can slide the glass along the control.
 
@@ -40,7 +45,8 @@ While you hold it, you can slide the glass along the control.
   - `GlassEdgeLight.java`: the 2 dp lit rim.
   
   The editor keeps its swell (1.3×), the items growing (1.15×), the fill clearing 40% and the spring, with a 150 ms
-  press, a slide of about 120 ms and a 480 ms release.
+  press, a slide of about 240 ms across a tab row and a 480 ms release. The colour split is 10% weaker than in the
+  first version. A dropdown pill spans the row, so it swells by at most 8 px.
 - How it is drawn on the web:
   - A text-only copy of the control lies exactly over it.
   - The copy is bent by one displacement map through three `feDisplacementMap` passes, one each for red,

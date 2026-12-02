@@ -67,7 +67,7 @@ const LISTED = [
   ["web/js/interactions.js", "e._flashT = setTimeout(", "motion", "a flash's CSS animation, then its class goes"],
   ["web/js/interactions.js", "el._attnT = setTimeout(", "motion", "the row's attention animation, then its class goes"],
   ["web/js/interactions.js", "setTimeout(eatEnd, 400)", "pause", "the click right after a drag is eaten, for a moment"],
-  ["web/js/list.js", "pickLater = setTimeout(paintPickerLater, pickLeaving ? 900 : 400)", "pause", "the menu is drawn later while it is away"],
+  ["web/js/list.js", "pickLater = setTimeout(paintPickerLater, pickLeaving ? 900 : PICK_QUIET)", "pause", "the menu is drawn later while it is away"],
   ["web/js/list.js", "pickLater = setTimeout(paintPickerLater, 300)", "pause", "the unseen menu waits until the screen has grown out of its card"],
   ["web/js/list.js", "setTimeout(() => afterGlides(fn, t0), 80)", "pause", "a redraw from the app waits until the controls' glides have landed"],
   ["web/js/list.js", "pickDrag = { card, x: e.clientX, y: e.clientY, on: false, t: setTimeout(", "pause", "a hold picks a card up to move it"],

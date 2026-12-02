@@ -73,8 +73,8 @@ const DEMOS = {
     swipeDemo(side, v && v !== "OFF" ? v : "BRIGHTNESS", "", false, ms);
     dT(() => label(`Finger lifted: the overlay stays ${ms} ms`, false, ms + 200), 1050);
   },
-  morphe_swipe_speed_step() { swipeDemo(speedSide(), "SPEED"); dT(() => label(`Speed changes in ${(SPEED_STEPS[V("morphe_swipe_speed_step")] || .05).toFixed(2)}x steps`), 1000); },
-  morphe_swipe_speed_sensitivity() { swipeDemo(speedSide(), "SPEED"); dT(() => label(`Sensitivity ${V("morphe_swipe_speed_sensitivity")}: this swipe reaches ${speedAt(1)}x`), 1000); },
+  morphe_swipe_speed_step() { swipeDemo(speedSide(), "SPEED", "", false, 100, true); dT(() => label(`Speed changes in ${(SPEED_STEPS[V("morphe_swipe_speed_step")] || .05).toFixed(2)}x steps`), 1000); },
+  morphe_swipe_speed_sensitivity() { swipeDemo(speedSide(), "SPEED", "", false, 100, true); dT(() => label(`Sensitivity ${V("morphe_swipe_speed_sensitivity")}: this swipe reaches ${speedAt(1)}x`), 1000); },
   morphe_swipe_overlay_background_opacity() { stillHud(); },
   morphe_swipe_text_overlay_size() { stillHud(); },
   morphe_swipe_overlay_progress_volume_color() { swipeDemo("right", "VOLUME"); },
@@ -178,7 +178,7 @@ function zonePulse() {
 // text size) can be dragged while watching it change
 // hold: how long the overlay stays after the finger lifts (the "Swipe overlay timeout" demo passes the
 // setting; the other demos keep it short so they fit their loop)
-function swipeDemo(side, action, prefix = "", still = false, hold = 100) {
+function swipeDemo(side, action, prefix = "", still = false, hold = 100, real = false) {
   const st = $("stage"), f = finger(), hud = $("hud"); if (!f || !hud) return;
   const zw = slid("morphe_swipe_zone_width") / 100;
   const W = st.clientWidth, H = st.firstElementChild.clientHeight, x = side === "top" ? W * .5 : side === "left" ? W * zw / 2 : W * (1 - zw / 2);
@@ -217,7 +217,7 @@ function swipeDemo(side, action, prefix = "", still = false, hold = 100) {
     const show = fr0 => {
       // the threshold: the first stretch of the swipe changes nothing
       const dead = swipeDead(), fr = Math.max(0, (fr0 - dead) / (1 - dead));
-      const [frac, txt] = action === "VOLUME" ? volAt(fr) : action === "BRIGHTNESS" ? brightAt(fr) : [speedFill(fr), speedAt(fr)];
+      const [frac, txt] = action === "VOLUME" ? volAt(fr) : action === "BRIGHTNESS" ? brightAt(fr) : real ? [speedFill(fr), speedAt(fr)] : speedToMax(fr);
       hud.style.setProperty("--p", (frac * 100).toFixed(2) + "%");
       if (hv) hv.textContent = txt;
     };
@@ -254,6 +254,14 @@ const speedAt = fr => speedNum(fr).toFixed(2);
 // 0.25x and 8x, so a less sensitive swipe fills less of it (Max, Dec 2: Speed swipe sensitivity changed nothing in
 // the animation; the bar went from a fifth to nine tenths whatever the speed)
 const speedFill = fr => Math.max(0, Math.min(1, (speedNum(fr) - .25) / (8 - .25)));
+// Every other swipe story (a zone set to Speed, the colours, the shared settings) swipes on up to 8x, so the bar fills
+// to its end like the volume and brightness ones (Max, Dec 2: "the animation must reach 8x...to reach the bar, like
+// on the others"); still in "Speed step" steps. Only Speed step and Speed swipe sensitivity keep Morphe's distance
+// per step (swipeDemo real), since how far the swipe gets is what they show.
+function speedToMax(fr) {
+  const step = SPEED_STEPS[V("morphe_swipe_speed_step")] || .05, v = Math.min(8, 1 + Math.floor(fr * 7 / step + 1e-6) * step);
+  return [Math.max(0, Math.min(1, (v - .25) / (8 - .25))), v.toFixed(2)];
+}
 // Volume and brightness follow their settings the same way: "Volume steps" splits the bar into that
 // many steps, a higher volume or brightness sensitivity needs more swiping per step, and "Swipe magnitude
 // threshold" is a dead stretch at the start of every swipe. Each returns [bar fill 0-1, shown value].
@@ -308,10 +316,11 @@ export { DEMOS, swipeZones, zonePulse, LIVE_HUD, startDemo, isAnimated };
 expose({ DEMOS: () => DEMOS, argb: () => argb, swipeZones: () => swipeZones, ZONE_FADE_MS: () => ZONE_FADE_MS,
   zoneOut: () => zoneOut, ZONE_PULSE: () => ZONE_PULSE, zonePulse: () => zonePulse, swipeDemo: () => swipeDemo,
   SPEED_STEPS: () => SPEED_STEPS, SPEED_SWIPE_DP: () => SPEED_SWIPE_DP, speedNum: () => speedNum,
-  speedAt: () => speedAt, speedFill: () => speedFill, VOL_STEPS: () => VOL_STEPS, volSteps: () => volSteps,
-  volAt: () => volAt, brightAt: () => brightAt, swipeDead: () => swipeDead, seekJump: () => seekJump,
-  speedSide: () => speedSide, stillHud: () => stillHud, LIVE_HUD: () => LIVE_HUD, startDemo: () => startDemo,
-  isAnimated: () => isAnimated },
+  speedAt: () => speedAt, speedFill: () => speedFill, speedToMax: () => speedToMax, VOL_STEPS: () => VOL_STEPS,
+  volSteps: () => volSteps, volAt: () => volAt, brightAt: () => brightAt, swipeDead: () => swipeDead,
+  seekJump: () => seekJump, speedSide: () => speedSide, stillHud: () => stillHud, LIVE_HUD: () => LIVE_HUD,
+  startDemo: () => startDemo, isAnimated: () => isAnimated },
   { swipeZones: v => (swipeZones = v), zoneOut: v => (zoneOut = v), zonePulse: v => (zonePulse = v),
-  swipeDemo: v => (swipeDemo = v), speedNum: v => (speedNum = v), volAt: v => (volAt = v),
-  brightAt: v => (brightAt = v), stillHud: v => (stillHud = v), startDemo: v => (startDemo = v) });
+  swipeDemo: v => (swipeDemo = v), speedNum: v => (speedNum = v), speedToMax: v => (speedToMax = v),
+  volAt: v => (volAt = v), brightAt: v => (brightAt = v), stillHud: v => (stillHud = v),
+  startDemo: v => (startDemo = v) });

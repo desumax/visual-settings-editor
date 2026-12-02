@@ -5595,6 +5595,49 @@ const CHECKS = [
     },
   },
   {
+    name: "new-settings-are-pinned-on-top-of-their-screen",
+    report: "Dec 2 (Max, round 11): the \"new\" tag is now permanent part of the code ... Instead of going at the end as \"more settings\" (this is more reserved for settings reviewed without animations), new settings get pinned to the top of the page under a \"New settings\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const out = {};
+        for (const sec of ["feed", "look", "misc"]) {
+          setPicker(false); quickSection(sec); await new Promise(r => setTimeout(r, 1100));
+          const seq = [...document.querySelectorAll("#list .sechead, #list .gtitle, #list .subhead, #list [data-row]")].filter(e => !e.closest(".kin")).map(e => e.dataset.row || "#" + (e.dataset.h || ""));
+          const want = [...MEMBERS[sec].live, ...MEMBERS[sec].misc].filter(k => isNewKey(k) && !PARENT_OF[k] && document.querySelector(`#list [data-row="${k}"]`));
+          const firstOld = seq.findIndex(x => !x.startsWith("#") && !isNewKey(x));
+          out[sec] = { head: seq[0], want: want.length, lastNew: Math.max(...want.map(k => seq.indexOf(k))), firstOld, settingsHead: seq.includes("#all") };
+        }
+        return out;
+      });
+      for (const [sec, x] of Object.entries(r)) {
+        ok(x.want > 0, `setup: ${sec} has no new settings: ${JSON.stringify(x)}`);
+        ok(x.head === "#new" && x.lastNew < x.firstOld && x.settingsHead, `${sec}: the new settings are not pinned on top under "New settings": ${JSON.stringify(x)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-screen-can-list-settings-of-other-screens-under-their-place",
+    report: "Dec 2 (Max, round 10): in our preview ONLY, allow new tab in \"App\" called \"New\" that lists all the new settings. It must mention where they are located (the editor's seams the private preview builds it on: SECTIONS keys() and byPlace)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const keys = Object.keys(PREF).filter(isNewKey), before = Object.fromEntries(keys.map(k => [k, sectionOf(k)]));
+        SECTIONS.push({ id: "t_place", icon: "list", title: "Test", scopes: [], byPlace: true, keys: () => keys });
+        buildMembers(); setPicker(false); quickSection("t_place"); await new Promise(r => setTimeout(r, 1200));
+        const heads = [...document.querySelectorAll("#list .gtitle")].map(e => e.dataset.h);
+        return { n: MEMBERS.t_place.misc.length, heads, moved: keys.filter(k => sectionOf(k) !== before[k]), rows: document.querySelectorAll("#list [data-row]").length, newHead: !!document.querySelector('#list [data-h="new"]') };
+      });
+      ok(r.n > 20 && r.rows >= r.n, `the screen did not list the settings it was given: ${JSON.stringify(r).slice(0, 300)}`);
+      ok(r.heads.length > 3 && r.heads.every(h => / › /.test(h)), `its settings are not headed by where they live: ${JSON.stringify(r.heads)}`);
+      ok(!r.moved.length && !r.newHead, `listing them there moved them off their own screen, or pinned them again: ${JSON.stringify(r).slice(0, 300)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "renamed-morphe-settings-keep-their-previews",
     report: "Dec 2 (Max): update the settings list to Morphe 2.5.0-dev.8 (14 settings were renamed upstream: their previews follow the new names)",
     async run() {

@@ -28,6 +28,8 @@ function buildMembers() {
     const s = SECTIONS.find(s => s.id === MISC_HOME[p.key]) || SECTIONS.find(s => s.scopes && inScope(p, s.scopes));
     (s ? MEMBERS[s.id].misc : MEMBERS.misc.misc).push(p.key);
   }
+  // a screen that lists settings of other screens again (a SECTIONS entry with keys(): they keep their own screen)
+  for (const s of SECTIONS) if (s.keys) MEMBERS[s.id].misc = s.keys().filter(k => PREF[k] && inVersion(k));
   buildKids();
 }
 // Sub-options: a setting that depends on another setting of the same screen sits under it,
@@ -128,7 +130,7 @@ function kidVisible(k, depth = 0, from = null) {
   return !d || !PARENT_OF[d] || depth > 6 || kidVisible(d, depth + 1, k);
 }
 const sectionKeys = () => MEMBERS[section] ? [...MEMBERS[section].live, ...MEMBERS[section].misc] : [];
-const sectionOf0 = k => SECTIONS.find(s => MEMBERS[s.id].live.includes(k) || MEMBERS[s.id].misc.includes(k))?.id || "misc";
+const sectionOf0 = k => SECTIONS.find(s => !s.keys && (MEMBERS[s.id].live.includes(k) || MEMBERS[s.id].misc.includes(k)))?.id || "misc";
 // A Morphe sub-screen (Captions, Miniplayer...) is not a row: it leads to the editor screen that
 // holds most of its settings.
 const screenSecCache = {};

@@ -1755,6 +1755,8 @@ let peekKid = null, peekPar = null, lastOpen = new Set(), lastDis = { sec: null,
 function setPeekKid(v) { return (peekKid = v); } // set from another file
 function setPeekPar(v) { return (peekPar = v); } // set from another file
 const collapsed = new Set();
+// a screen whose settings come from all over (SECTIONS entry with byPlace) lists them under where each one lives
+const byPlaceOf = id => !!SECTIONS.find(s => s.id === id)?.byPlace;
 function renderList() {
   if (searching) return renderSearch();
   const m = MEMBERS[section];
@@ -1779,11 +1781,23 @@ function renderList() {
     }
     return out;
   };
-  if (section !== "misc") {
-    const top = m.live.filter(k => !PARENT_OF[k]);
+  // Settings Morphe added that have not been reviewed for the editor yet (isNewKey, core.js) are pinned to the top
+  // of their screen under "New settings", with their sub-settings, instead of going to the end under "More
+  // settings", which holds the reviewed ones without an animation (Max, Dec 2: the New tag is part of the editor
+  // for good: whenever Morphe adds settings, they are first on their screen until reviewed).
+  const isNewTop = k => isNewKey(k) && !PARENT_OF[k];
+  const unreviewed = byPlaceOf(section) ? [] : [...m.live, ...m.misc].filter(isNewTop);
+  if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">Added by Morphe, no preview yet</span></div>`, shareCards(unreviewed.map(withKids)));
+  const notNew = k => !unreviewed.includes(k);
+  if (byPlaceOf(section)) {
+    // a screen listing settings from all over (byPlace): each group is headed by where its settings live
+    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k] || !m.misc.includes(PARENT_OF[k])), k => placeLabel(sectionOf(k)));
+    for (const g of Object.keys(groups).sort()) parts.push(`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`, shareCards(groups[g].map(withKids)));
+  } else if (section !== "misc") {
+    const top = m.live.filter(k => !PARENT_OF[k] && notNew(k));
     // in the clean design a setting whose title can't be converted keeps Morphe's look, at the end
     const ordered0 = byPosition(top), ordered = [...ordered0.filter(k => !cleanBroken(k)), ...ordered0.filter(cleanBroken)];
-    const rest = m.misc.filter(k => !PARENT_OF[k]);
+    const rest = m.misc.filter(k => !PARENT_OF[k] && notNew(k));
     relate(ordered, rest);
     gatherAreas(ordered, rest);
     // settings a screen opens with, whatever their preview (SCREEN_TOP)
@@ -1807,13 +1821,15 @@ function renderList() {
     } else live = ordered.map(withKids);
     live = [...first.map(withKids), ...live];
     if (live.length) parts.push(shareCards(live));
-    if (rest.length) { if (ordered.length) parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`); parts.push(shareCards(rest.map(withKids))); }
+    if (unreviewed.length && live.length) parts.splice(parts.length - 1, 0, `<div class="sechead" data-h="all">Settings</div>`);
+    if (rest.length) { if (ordered.length || unreviewed.length) parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`); parts.push(shareCards(rest.map(withKids))); }
   } else {
     // (the screen you are on is not named again: Max, Dec 1, "Miscellaneous › PoToken provider" on Miscellaneous;
     // its own settings lead without a heading, each of its sub-screens is headed by its own name)
     const here = placeLabel(section).split(" › ").pop();
     // (settings Morphe places on no screen go without a heading too: Max, Dec 1, remove "Unplaced · 5")
-    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k]), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
+    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
+    if (unreviewed.length && groups[""]) parts.push(`<div class="sechead" data-h="all">Settings</div>`); // (after New settings, the screen's own ones)
     for (const g of Object.keys(groups).sort()) parts.push(...(g ? [`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`] : []), shareCards(groups[g].map(withKids)));
   }
   const list = $("list");
@@ -3390,24 +3406,25 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
   foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
   lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
-  renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked,
-  optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
-  GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
-  GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp, GLIDE_MOTION: () => GLIDE_MOTION,
-  rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow,
-  GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG,
-  fillPaint: () => fillPaint, settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX,
-  glidesBusy: () => glidesBusy, afterGlides: () => afterGlides, glideStop: () => glideStop, settled: () => settled,
-  settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep,
-  inkRun: () => inkRun, inkClear: () => inkClear, GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade,
-  glideRun: () => glideRun, thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle,
-  SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide,
-  modeButtons: () => modeButtons, pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom,
-  optSnap: () => optSnap, optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME,
-  hideLocked: () => hideLocked, HEADS: () => HEADS, isOut: () => isOut, headId: () => headId,
-  shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads, syncGroups: () => syncGroups,
-  foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking,
-  ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
+  byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
+  syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills,
+  fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
+  setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
+  GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
+  glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,
+  GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint, settledPaint: () => settledPaint,
+  GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy, afterGlides: () => afterGlides,
+  glideStop: () => glideStop, settled: () => settled, settledBg: () => settledBg, settledRim: () => settledRim,
+  INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear,
+  GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade, glideRun: () => glideRun,
+  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
+  SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
+  pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
+  optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked,
+  HEADS: () => HEADS, isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
+  syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
+  mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
+  unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
   carryUnlocks: () => carryUnlocks, LOCK_SVG: () => LOCK_SVG, LOCK_COVER: () => LOCK_COVER, withLock: () => withLock,
   lockHost: () => lockHost, lockOpening: () => lockOpening, lockClosed: () => lockClosed, ulkLens: () => ulkLens,
   ULK_LENS: () => ULK_LENS, ulkLensRaf: () => ulkLensRaf, lockLens: () => lockLens, ulkLensFrame: () => ulkLensFrame,

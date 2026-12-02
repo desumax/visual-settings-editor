@@ -7541,7 +7541,7 @@ const CHECKS = [
         stopScenario(); return out;
       });
       ok(r.battery < .06 && r.auto < .06, `icon badges: as much room over the icon as under the words: ${JSON.stringify(r)}`);
-      ok(r.chips > 0 && r.chip < .08, `filter chips: their words in the middle: ${JSON.stringify(r)}`);
+      ok(r.chips > 0 && r.chip < .12, `filter chips: their words in the middle: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

@@ -8280,7 +8280,7 @@ const CHECKS = [
         const out = {};
         for (const k of ["morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button"]) {
           await play(k); let held = false, t0 = performance.now();
-          while (performance.now() - t0 < 3500 * scStretch) { const f = side(1) && side(1).querySelector(".finger"); if (f && f.classList.contains("hold")) held = true; await wait(50); }
+          while (performance.now() - t0 < (SCN_HOLD[k] || 3500) * scStretch) { const f = side(1) && side(1).querySelector(".finger"); if (f && f.classList.contains("hold")) held = true; await wait(50); }
           out[k] = { held, menu: !!(side(1) && /Timed Ghost mode/.test(side(1).textContent)), offMenu: !!(side(0) && side(0).querySelector(".dlg7")) };
         }
         await play("morphe_miniplayer_restore_session"); await wait(1900);

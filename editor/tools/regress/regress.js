@@ -7938,6 +7938,28 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "video-delay-button-shows-in-the-playback-preview",
+    report: "Dec 3 (Max, engine+ round 2): Video delay is in the Playback tab, whose preview drew nothing for it; approved: while its card is open the player shows Morphe's Video delay button with the delay as its text, in the bottom row.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const part = () => { const e = document.querySelector('#stage [data-k="morphe_video_delay"]'), v = e && e.closest(".video"); if (!e || !v || !e.offsetWidth) return null; const b = e.getBoundingClientRect(), q = v.getBoundingClientRect(); return { text: e.textContent.trim(), at: Math.round(((b.top + b.bottom) / 2 - q.top) / q.height * 100), right: Math.round(q.right - b.right) }; };
+        const out = {};
+        goToSetting("morphe_video_delay"); await wait(600); out.sec = section; out.open = part();
+        setPref("morphe_video_delay", 250); commit(); await wait(400); out.changed = part();
+        goToSetting("morphe_playback_speed_default"); await wait(600); out.other = part();
+        return out;
+      });
+      ok(r.sec === "playback", `Video delay's card is in the Playback tab: ${r.sec}`);
+      ok(r.open && r.open.text === "0" && r.open.at > 50 && r.open.right < 40, `with its card open, the player shows the Video delay button at the bottom right, reading 0: ${JSON.stringify(r.open)}`);
+      ok(r.changed && r.changed.text === "250", `the button reads the new delay: ${JSON.stringify(r.changed)}`);
+      ok(r.other === null, `another card open: no Video delay button: ${JSON.stringify(r.other)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

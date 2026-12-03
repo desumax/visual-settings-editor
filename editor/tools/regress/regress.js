@@ -2284,11 +2284,14 @@ const CHECKS = [
           await p.touchscreen.tap(c.x, c.y); await sleep(20);
           // the growth's first frame (it waits there for the new screen to be drawn)
           const g = await p.evaluate(() => { const ed = document.querySelector(".editor"), a = ed.getAnimations().find(x => x === ed._grow); if (!a) return null;
-            // (the card's shape is cut on the content, #scroller, by the growth's twin animation a._clip)
-            const cl = a._clip; a.pause(); a.currentTime = 0; if (cl) { cl.pause(); cl.currentTime = 0; }
-            const b = ed.getBoundingClientRect(), k = b.height / ed.offsetHeight, cs = cl ? getComputedStyle($("scroller")).clipPath : getComputedStyle(ed).clipPath;
-            const v = ((/inset\(([^)]*?)(?: round|\))/.exec(cs) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
-            a.play(); if (cl) cl.play(); return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; });
+            // (the card's shape: the screen's own box, cut by its content's clip, #scroller, which moves with the growth's
+            // twin animations a._clip and a._inner; the window is where the two meet, less any clip-path on either)
+            const tw = [a, a._clip, a._inner].filter(Boolean); tw.forEach(x => { x.pause(); x.currentTime = 0; });
+            const inset = (el, b) => { const k = b.height / el.offsetHeight || 1, cs = getComputedStyle(el).clipPath;
+              const v = ((/inset\(([^)]*?)(?: round|\))/.exec(cs) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
+              return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; };
+            const e1 = inset(ed, ed.getBoundingClientRect()), e2 = inset($("scroller"), $("scroller").getBoundingClientRect());
+            tw.forEach(x => x.play()); return [Math.max(e1[0], e2[0]), Math.max(e1[1], e2[1]), Math.min(e1[2], e2[2]), Math.min(e1[3], e2[3])]; });
           await sleep(900);
           if (!g) { bad.push(`${c.name}: no growth`); continue; }
           const off = Math.max(...g.map((v, j) => Math.abs(v - c.r[j])));
@@ -3054,8 +3057,11 @@ const CHECKS = [
             if (root.classList.contains("peekback")) { const q = /matrix\(([^)]+)\)/.exec(es.transform); out.x = q ? Math.abs(+q[1].split(",")[4]) / ed.offsetWidth : 0; } // how far the old screen has slid
             if (!out.first && ed._grow && out.tap >= 0) { out.gone = out.x; out.bar = +getComputedStyle($("secPill")).opacity; out.kept = !!window.__card && window.__card.isConnected; }
             if (!out.first && ed._grow && out.tap >= 0) { // the growth's first frame: it waits there, as the card
-              const b = ed.getBoundingClientRect(), k = b.height / ed.offsetHeight, v = ((/inset\(([^)]*?)(?: round|\))/.exec(ed._grow._clip ? getComputedStyle($("scroller")).clipPath : es.clipPath) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
-              out.first = [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k];
+              // (the window: the screen's box where it meets its content's clip, #scroller, less any clip-path on either)
+              const win = el => { const b = el.getBoundingClientRect(), k = b.height / el.offsetHeight || 1, v = ((/inset\(([^)]*?)(?: round|\))/.exec(getComputedStyle(el).clipPath) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
+                return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; };
+              const e1 = win(ed), e2 = win($("scroller"));
+              out.first = [Math.max(e1[0], e2[0]), Math.max(e1[1], e2[1]), Math.min(e1[2], e2[2]), Math.min(e1[3], e2[3])];
             }
             out.fr.push({ x: root.classList.contains("peekback") ? out.x : root.classList.contains("menupage") ? 1 : 0, grow: root.classList.contains("cardgrow"), page: root.classList.contains("menupage"), menu: root.classList.contains("menupage") || root.classList.contains("peekback"), op: +es.opacity, sc: m ? +m[1] : 1, pk: +getComputedStyle(pk).opacity });
             requestAnimationFrame(f);
@@ -4520,6 +4526,34 @@ const CHECKS = [
         if (w.full) bad.push(`${g}: the screen kept its round corners for ${w.full} frames at the page's full width`);
         if (w.grown) bad.push(`${g}: the screen kept its round corners for ${w.grown} frames after the menu behind it was put away`);
         await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-growth-scales-evenly-and-stretches-nothing",
+    report: "Dec 3 (Max): card opens still hitch, most of all App on its Snackbar tab after other cards; the emulator: the long frames were GPU work, and the same App screen made 2.5 times more GPU images on a later open (headless: the content stretched back by up to twice its size, #scroller scaleY, made the WebView draw it again at new sizes all through the growth, about twice the raster work)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(60);
+        const r = await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), a = ed._grow; if (!a) return null;
+          const out = [];
+          for (const x of document.getAnimations()) { const t = x.effect?.target; if (!t || !(t === ed || ed.contains(t))) continue; if (x.playState !== "running" && x.playState !== "paused") continue;
+            for (const k of x.effect.getKeyframes()) { const tf = String(k.transform || "");
+              // a scale on one axis, or two different scales, stretches what it moves
+              for (const m of tf.matchAll(/scale([XYZ]?)\(([^)]*)\)/g)) { const v = m[2].split(",").map(parseFloat);
+                if (m[1] && Math.abs(v[0] - 1) > .001 || v.length > 1 && Math.abs(v[0] - v[1]) > .001) out.push(`${t.id || t.className}: ${m[0]}`); } } }
+          return out;
+        });
+        if (!r) bad.push(`${g}: no growth`); else if (r.length) bad.push(`${g}: the growth stretches ${[...new Set(r)].slice(0, 2).join(", ")}`);
+        await sleep(1000); await p.evaluate(() => morpheBack()); await sleep(1300);
       }
       ok(!bad.length, bad.join("; "));
       ok(!errors.length, errors.join("; "));

@@ -508,10 +508,75 @@ scen("player", "replay_video_speed", (box, v) => replay7(box, { rewind: +V("morp
 // Off: the same swipe left on the video does nothing (the button still works)
 scen("player", "replay_video_swipe", (box, on) => { const r = replay7(box, { swipe: true, rewind: on ? 5 : 0, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 }); return r; });
 
+// Hold gesture (holdgesture/HoldGestureController, HoldGesture, HoldGestureOverlayView; Morphe 2.5; Max, Dec 3: New tab
+// batch 2, from Morphe's code). Tap and hold the video: it plays at the tap and hold speed, shown in a pill at the top.
+// Then, while still holding: drag sideways to change the speed one step per "Drag sensitivity" distance (Low 26 dp, Normal
+// 18, High 12), between "Slowest speed" and "Fastest speed"; drag down (Pull down to lock, Release to lock N) to keep the
+// speed after lifting, shown in a lock badge at the top centre of the player; drag up to open the launcher, the actions
+// around the finger ("Number of actions"), run by lifting on one. Haptics buzz on each speed change and on the lock.
+// Without the hold gesture, YouTube's own hold just plays at 2x while held. The phone is about 400 dp wide, drawn 184 px.
+const HG_PX = 184 / 400;
+const hgFmt = s => (Math.round(s * 100) / 100).toFixed(2) + "x";
+function holdg7(box, c) {
+  const o = { on: true, swipe: true, lock: true, launcher: true, haptic: true, slots: 4, max: 4, min: .25, step: .25, dist: 18, badgeAlways: false, unlockOnChange: true, plan: "swipe", drag: 1, ...c };
+  const hold = +V("morphe_speed_tap_and_hold") || 2;
+  box.innerHTML = device("land", `<div class="vid7" style="position:absolute;inset:0;background:${ART[3]};transition:background .3s"></div><div class="ctl7" style="position:absolute;inset:0;transition:opacity .3s">${miniSeek(35)}${miniTime("2:41 / 12:07")}</div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, x0 = W * .42, y0 = H * .5;
+  const pill = t => { let p = dev.querySelector(".hg7"); if (!t) { p?.remove(); return; } if (!p) { dev.insertAdjacentHTML("beforeend", `<div class="toastin hg7" style="top:8%"></div>`); p = dev.querySelector(".hg7"); } p.textContent = t; };
+  const badge = (t) => { let b = dev.querySelector(".hb7"); if (!t) { b?.remove(); return; } if (!b) { dev.insertAdjacentHTML("beforeend", `<div class="hb7 new7" style="position:absolute;left:50%;top:6%;translate:-50% 0;display:flex;gap:2px;align-items:center;padding:1px 5px;border-radius:7px;background:rgba(0,0,0,.6);font-size:7px;z-index:3;transition:opacity .3s">${ico7("lock", 7)}<span></span></div>`); b = dev.querySelector(".hb7"); } b.querySelector("span").textContent = t; };
+  at(150, () => fingerTo(f, x0, y0));
+  at(400, () => { f.classList.add("hold"); pill(o.on ? hgFmt(hold) : `${hold}x ▶▶`); });
+  let speed = hold;
+  if (!o.on) { at(700, () => fingerTo(f, x0 + 60, y0, 900)); at(2000, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+  // a sideways drag: one step per sensitivity distance, clamped to the range; the pill follows, haptics buzz
+  const drag = (t0, dx, ms) => {
+    at(t0, () => fingerTo(f, x0 + dx, y0, ms));
+    if (!o.swipe) return;
+    const steps = Math.trunc(Math.abs(dx) / (o.dist * HG_PX)), n = Math.min(steps, 24);
+    for (let i = 1; i <= n; i++) at(t0 + ms * i / n, () => { const s = Math.min(o.max, Math.max(o.min, speed + Math.sign(dx) * o.step)); if (s !== speed) { speed = s; pill(hgFmt(s)); buzz(dev, o.haptic); } });
+  };
+  if (o.plan === "swipe") { drag(650, 70 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+  if (o.plan === "left") { drag(650, -60 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+  if (o.plan === "launcher") {
+    at(650, () => fingerTo(f, x0, y0 - 18, 300));
+    if (!o.launcher) { at(1600, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+    const ACTS = [["lock", "Lock screen"], ["loop", "Loop video"], ["image", "Save frame"], ["clock", "Save to Watch later"], ["link", "Copy link at current time"]].slice(0, o.slots);
+    at(950, () => { pill(""); const R = 22; dev.insertAdjacentHTML("beforeend", `<div class="hl7 new7" style="position:absolute;inset:0;z-index:3">${ACTS.map(([ic], i) => { const a = Math.PI * (1 + (i + .5) / ACTS.length); return `<span class="hla7" style="position:absolute;left:${x0 + R * Math.cos(a) - 6}px;top:${y0 - 18 + R * Math.sin(a) - 6}px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;animation:ghostin .2s">${ico7(ic, 7)}</span>`; }).join("")}</div>`); });
+    at(1300, () => { const a = dev.querySelectorAll(".hla7")[1]; const [x, y] = midOf(dev, a); fingerTo(f, x, y, 300); a.style.background = "#f1f1f1"; a.querySelector("svg").style.fill = "#0f0f0f"; dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:8%">Loop video</div>`); });
+    at(1900, () => { f.classList.remove("hold", "show"); dev.querySelector(".hl7")?.remove(); });
+    at(2500, () => dev.querySelector(".toastin")?.remove());
+    return "";
+  }
+  // lock plans: drag right a little, then down to lock
+  drag(650, 30, 600);
+  at(1350, () => { fingerTo(f, x0 + 30, y0 + 22, 400); if (o.lock) pill(`Release to lock ${hgFmt(speed)}`); });
+  at(1900, () => { f.classList.remove("hold", "show"); pill(""); if (o.lock) { badge(hgFmt(speed)); buzz(dev, o.haptic); } });
+  if (o.plan === "badge") at(2700, () => { dev.querySelector(".ctl7").style.opacity = 0; const b = dev.querySelector(".hb7"); if (b && !o.badgeAlways) b.style.opacity = 0; });
+  if (o.plan === "change") at(2700, () => { dev.querySelector(".vid7").style.background = ART[5]; dev.querySelector(".mtm7").textContent = "0:00 / 8:15"; dev.querySelector(".mp").style.width = "0"; if (o.unlockOnChange) badge(""); });
+  return "";
+}
+const HG_SENS = { LOW: 26, NORMAL: 18, HIGH: 12 }, HG_STEP = { STEP_005: .05, STEP_010: .1, STEP_025: .25, STEP_050: .5 };
+const hgNow = () => ({ swipe: !!V("morphe_hold_gesture_speed_swipe"), lock: !!V("morphe_hold_gesture_lock"), launcher: !!V("morphe_hold_gesture_launcher"), haptic: !!V("morphe_hold_gesture_haptic_feedback"),
+  slots: +V("morphe_hold_gesture_launcher_slot_count") || 4, max: +V("morphe_hold_gesture_speed_max") || 4, min: +V("morphe_hold_gesture_speed_min") || .25,
+  step: HG_STEP[V("morphe_hold_gesture_speed_step")] || .25, dist: HG_SENS[V("morphe_hold_gesture_speed_sensitivity")] || 18, badgeAlways: !!V("morphe_hold_gesture_lock_badge_always"), unlockOnChange: !!V("morphe_hold_gesture_unlock_on_video_change") });
+scen("seekbar", "hold_gesture", (box, on) => (situation("Holding the video, then dragging right"), holdg7(box, { ...hgNow(), on: !!on, plan: "swipe" })));
+scen("seekbar", "hold_gesture_speed_swipe", (box, on) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), swipe: !!on, plan: "swipe" })));
+scen("seekbar", "hold_gesture_haptic_feedback", (box, on) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), haptic: !!on, plan: "swipe", drag: .6 })));
+scen("seekbar", "hold_gesture_speed_max", (box, v) => (situation("Holding, then dragging far right"), holdg7(box, { ...hgNow(), max: +v || 4, step: .5, plan: "swipe", drag: 1.6 })));
+scen("seekbar", "hold_gesture_speed_min", (box, v) => (situation("Holding, then dragging far left"), holdg7(box, { ...hgNow(), min: +v || .25, step: .5, plan: "left", drag: 1.6 })));
+scen("seekbar", "hold_gesture_speed_sensitivity", (box, v) => (situation("The same drag right"), holdg7(box, { ...hgNow(), dist: HG_SENS[v] || 18, plan: "swipe" })));
+scen("seekbar", "hold_gesture_speed_step", (box, v) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), step: HG_STEP[v] || .25, plan: "swipe", drag: .7 })));
+scen("seekbar", "hold_gesture_lock", (box, on) => (situation("Holding, then dragging down"), holdg7(box, { ...hgNow(), lock: !!on, plan: "lock" })));
+scen("seekbar", "hold_gesture_lock_badge_always", (box, on) => (situation("A locked speed, then the controls hide"), holdg7(box, { ...hgNow(), lock: true, badgeAlways: !!on, plan: "badge" })));
+scen("seekbar", "hold_gesture_unlock_on_video_change", (box, on) => (situation("A locked speed, then the next video"), holdg7(box, { ...hgNow(), lock: true, unlockOnChange: !!on, plan: "change" })));
+scen("seekbar", "hold_gesture_launcher", (box, on) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), launcher: !!on, plan: "launcher" })));
+scen("seekbar", "hold_gesture_launcher_slot_count", (box, v) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), slots: +v || 4, plan: "launcher" })));
+
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { watch7 };
 expose({ watch7: () => watch7, panel7: () => panel7, seek7: () => seek7, dlMenu7: () => dlMenu7, LC_MSGS: () => LC_MSGS,
   cssColor: () => cssColor, lcChat: () => lcChat, lcPage: () => lcPage, STILL_AT: () => STILL_AT,
-  replay7: () => replay7 },
-  { lcChat: v => (lcChat = v), replay7: v => (replay7 = v) });
+  replay7: () => replay7, HG_PX: () => HG_PX, hgFmt: () => hgFmt, holdg7: () => holdg7, HG_SENS: () => HG_SENS,
+  HG_STEP: () => HG_STEP, hgNow: () => hgNow },
+  { lcChat: v => (lcChat = v), replay7: v => (replay7 = v), holdg7: v => (holdg7 = v) });

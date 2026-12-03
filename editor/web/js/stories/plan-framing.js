@@ -187,6 +187,8 @@ const PLAN_FRAMING = {
 const PLAN_PILLS = {
   "morphe_bypass_ambient_mode_restrictions":["The glow is switched off","The glow stays on"],
   "morphe_copy_select_text":["Nothing to select","“reclaimed pine” copied"],
+  "morphe_hold_gesture_launcher":["Loop video"],
+  "morphe_hold_gesture_launcher_slot_count":["Loop video"],
   "morphe_live_chat_translate_copy_button":["Copied"],
   "morphe_live_stream_dvr":["This stream can't be rewound"],
   "morphe_miniplayer_disable_horizontal_drag":["Stays open","Closed"],

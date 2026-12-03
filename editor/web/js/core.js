@@ -13,6 +13,7 @@
  */
 import "./motion.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
+import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { lifetime } from "./motion.js";
 import { SCN } from "./stories/kit.js";
@@ -453,7 +454,14 @@ let design = "clean";
 function setDesign(v) { return (design = v); } // set from another file
 const CLEAN_RE = /^(hide|show|enable|disable)\s+(.+)$/i;
 const CLEAN_MODE = new Set(["morphe_native_snackbar"]);
+// The engine's clean-design words (text-plan.js, written by engine/textcheck.js): a title or toggle words rewritten
+// where Morphe's read wrong under the clean toggle (Max, Dec 3, engine+: redundancies, contradictions, an Off / On
+// tag shown in both states, unclear descriptions). The story's Off / On labels and "Needs ..." lines follow.
 function cleanOf(k) {
+  const c = cleanOf0(k), t = c && textOf(k);
+  return t && (t.title || t.labels) ? { title: t.title || c.title, labels: t.labels || c.labels } : c;
+}
+function cleanOf0(k) {
   const p = PREF[k]; if (!p || p.type !== "boolean" || OFF_LIST.has(k)) return null;
   const t = p.title && p.title.trim(); if (!t) return null;
   const a = A[k], visual = !!a && (a.kind === "vis" || a.kind === "overlay");

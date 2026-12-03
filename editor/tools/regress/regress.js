@@ -7986,6 +7986,33 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "clean-design-words-follow-the-text-plan",
+    report: "Dec 3 (Max, engine+ text check): in the clean design the card under a \"Disable X\" title showed \"Off:\" in front of its description in both states, and many descriptions repeated the title or the toggle word. The engine's text plan rewrites them; it applies only in the clean design, and a rewrite shows only once approved (TEXT.proposed shows the proposals for review).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const k = "morphe_disable_layout_updates", a = "morphe_hide_album_cards";
+        const read = key => [false, true].map(v => { setPref(key, v); return summaryFor(key); });
+        const row = key => { const e = document.querySelector(`#list [data-row="${key}"] .sum`); return e && e.textContent.trim(); };
+        const out = { planned: !!TEXT_PLAN[k] && !!TEXT_PLAN[a] };
+        TEXT.proposed = false; out.unapproved = read(k);
+        TEXT.proposed = true; out.clean = read(k); out.album = read(a)[0]; out.albumTitle = shownTitle(a);
+        goToSetting(k); await wait(500); out.row = row(k);
+        setDesign("classic"); out.classic = read(k); setDesign("clean");
+        TEXT.proposed = false; return out;
+      });
+      ok(r.planned, "the text plan has entries for Disable layout updates and Hide album cards");
+      ok(r.unapproved.every(t => /^Off:/.test(t)), `a proposed rewrite does not show until approved: ${JSON.stringify(r.unapproved)}`);
+      ok(r.clean[0] !== r.clean[1] && r.clean.every(t => t && !/^(Off|On):/.test(t)), `Disable layout updates: each state has its own description and no Off: tag: ${JSON.stringify(r.clean)}`);
+      ok(r.row && !/^Off:/.test(r.row) && r.clean.includes(r.row), `the card in the list shows the rewritten description: ${JSON.stringify(r.row)}`);
+      ok(r.album && !r.album.toLowerCase().includes(r.albumTitle.toLowerCase()), `Hide album cards: the description no longer repeats the title: ${JSON.stringify([r.albumTitle, r.album])}`);
+      ok(r.classic.every(t => !r.clean.includes(t)), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

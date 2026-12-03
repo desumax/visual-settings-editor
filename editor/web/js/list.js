@@ -2,6 +2,7 @@
 // Rendering the settings list and tabs, search, and the restart prompt.
 import "./stories/ryd.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
+import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { $, textSwap, rowTexts, swapRowTexts, paint } from "./dom.js";
 import { motion } from "./motion.js";
@@ -637,6 +638,11 @@ const DYN_SUMMARY = {
   },
 };
 function summaryFor(k) { const p = PREF[k]; const v = V(k);
+  // the engine's words for the clean design (text-plan.js): a description for each state of a switch, or one in place
+  // of Morphe's; they already say which state they describe, so no "Off:" goes in front (cleanSum)
+  const tp = design === "clean" && textOf(k);
+  if (tp && p.type === "boolean" && (tp.on != null || tp.off != null)) return fmtSum(k, (v ? tp.on : tp.off) ?? tp.on ?? tp.off);
+  if (tp && tp.summary != null) return fmtSum(k, tp.summary);
   if (DYN_SUMMARY[k] && !p.summary) return DYN_SUMMARY[k]();
   // a list drawn as toggles (listChoices): Morphe's "Enter ... separated by new lines" would ask for typing
   if (p.type === "string" && isListBox(k) && !listJSON(k) && !listNumeric(k) && listNames(k)) return ""; // name lists carry no explanation line (Max, Nov 29: menu items, then the carousel filter)
@@ -2965,7 +2971,7 @@ function renderSearch() {
   for (const p of all) {
     const sec = SECTIONS.find(s => s.id === resSection(p.key));
     const tHay = searchStems(`${title(p.key)} ${shownTitle(p.key)}`);
-    const hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
+    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
     let near = 0, ok = true;
     for (const alts of terms) {
       const inTitle = searchBest(alts, tHay), inRest = searchBest(alts, hay);

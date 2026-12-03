@@ -7491,6 +7491,22 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "info-rows-are-not-new-settings",
+    report: "Dec 3 (Max): the New tab listed \"About Duration filter\" and \"About View count filter\" as new settings; info sections belong with the settings they explain",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(() => {
+        const notes = (CAT.newSince?.keys || []).filter(k => PREF[k] && isNote(k));
+        return { notes, tagged: notes.filter(isNewKey), settings: (CAT.newSince?.keys || []).filter(k => PREF[k] && !isNote(k) && !isNewKey(k)) };
+      });
+      ok(r.notes.length >= 2, `setup: only ${r.notes.length} new info rows in the catalogue: ${r.notes}`);
+      ok(!r.tagged.length, `info rows still count as new settings: ${r.tagged}`);
+      ok(!r.settings.length, `new settings no longer count as new: ${r.settings.slice(0, 5)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

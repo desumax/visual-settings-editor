@@ -18,6 +18,7 @@ import { lifetime } from "./motion.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion, availOk, OFF_LIST } from "./stories/version.js";
 import { DEMOS } from "./demos/gestures.js";
+import { isNote } from "./list.js";
 "use strict";
 // Data, state and shared helpers: icons, screens, adapters, list designs, the component helper and the animation clock.
 // The editor is split into plain scripts loaded in order (see index.html); they share one global scope.
@@ -209,7 +210,9 @@ const STALE_VALUES = {}; // key -> Set of values (as strings) the hints don't kn
 let newOf = null;
 const newSince = () => newOf && newOf.cat === CAT ? newOf
   : (newOf = { cat: CAT, keys: new Set(CAT?.newSince?.keys || []), vals: Object.fromEntries(Object.entries(CAT?.newSince?.values || {}).map(([k, v]) => [k, new Set(v)])) });
-const isNewKey = k => newSince().keys.has(k);
+// (an info row Morphe added with a new screen, "About Duration filter", is no setting to review: it is drawn as a plain
+// note with the settings it explains, never listed or tagged on its own; Max, Dec 3)
+const isNewKey = k => newSince().keys.has(k) && !isNote(k);
 const isNewVal = (k, v) => !!newSince().vals[k]?.has(String(v));
 const NEW_TAG = '<span class="tag new">New</span>';
 const BROKEN = new Set(); // keys whose story threw

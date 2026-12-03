@@ -5,7 +5,7 @@ import { expose } from "../env.js";
 import { P, ART, AV, def, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, playerArea, devScale, scStretch, situation, buzz, later, at, fingerTo, tapF,
   miniSeek, miniTime, miniVideo } from "./kit.js";
-import { devContent, turnTo } from "./fullscreen.js";
+import { keepPillIn, devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, sheetRows, x7, check7, fingerOn, hidePage, feed7, search7,
@@ -462,7 +462,7 @@ const ghostIco7 = (on, s = 8) => on ? ico7("ghost", s) : ghostOff7(s);
 // All settings / Close. Max, Dec 3: the hold must be animated; then: the tap too, and the icon seen from the start (it was
 // a 7 px icon in a dark dot: now the row's size, marked from the first frame). Off: no button.
 // Max, Dec 3 (review 3): a wait, the press, a wait, then the press and hold, each in clear view; the snackbar at the bottom
-// (it covered the button, so the hold was hidden under it)
+// (it covered the button, so the hold was hidden under it). Review 4: the snackbar lower still, and the hold's own pill.
 SCN_HOLD.morphe_ghost_play_player_button = 4600;
 scen("player", "ghost_play_player_button", (box, on) => {
   situation("Tapping, then holding the player's ghost button");
@@ -473,11 +473,13 @@ scen("player", "ghost_play_player_button", (box, on) => {
   at(0, () => {}); // the opening wait is part of the story (LEAD_MS trims a late first step)
   at(800, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
   at(1300, () => tapF(f));
-  at(1400, () => { b.innerHTML = ghostIco7(true, 9); b.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px) rotate(-6deg)", offset: .35 }, { transform: "translateY(.5px)", offset: .7 }, { transform: "none" }], { duration: 400 * scStretch }); toast7(dev, "Ghost mode ON — videos will not affect history or recommendations", "57%"); const t = dev.querySelector(".toastin.t7"); if (t) { t.dataset.stay = ""; t.style.maxWidth = "96%"; t.style.fontSize = "calc(var(--pill7) / var(--dsc, 1.7) * .85)"; } });
+  at(1400, () => { b.innerHTML = ghostIco7(true, 9); b.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px) rotate(-6deg)", offset: .35 }, { transform: "translateY(.5px)", offset: .7 }, { transform: "none" }], { duration: 400 * scStretch }); toast7(dev, "Ghost mode ON — videos will not affect history or recommendations", "90%"); const t = dev.querySelector(".toastin.t7"); if (t) { t.dataset.stay = ""; t.style.maxWidth = "96%"; t.style.fontSize = "calc(var(--pill7) / var(--dsc, 1.7) * .85)"; t.style.top = "90%"; keepPillIn(t); } }); // placed again at its own size
   at(1700, () => f.classList.remove("show"));
   at(2700, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
   at(3100, () => f.classList.add("hold"));
-  at(3900, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.querySelectorAll(".toastin").forEach(t => t.remove()); dev.insertAdjacentHTML("beforeend", ghostQuick7("On")); dev.querySelector(".dlg7").style.top = "2%"; }); // high, in the kept top of the phone
+  at(3900, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.querySelectorAll(".toastin").forEach(t => t.remove()); dev.insertAdjacentHTML("beforeend", ghostQuick7("On")); dev.querySelector(".dlg7").style.top = "2%"; // high, in the kept top of the phone
+    // the hold gets its black info pill too, under the quick controls (Max, Dec 3, review 4)
+    dev.insertAdjacentHTML("beforeend", `<div class="toastin qc8" data-stay style="top:90%;z-index:7">Quick controls</div>`); keepPillIn(dev.querySelector(".qc8")); });
   return "";
 });
 

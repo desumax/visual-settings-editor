@@ -271,15 +271,16 @@
 .sf7 > .fp7 { display: inline-block; max-width: 100%; box-sizing: border-box; font-size: .74em; line-height: 1.25; font-weight: 500; color: #fff; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); border-radius: .75em; padding: .42em .8em; text-wrap: balance; } /* no caption: the phones get its room */
 .dev.buzz { animation: buzz 40ms linear 3; } /* 120 ms, the same as navigator.vibrate(120) */
 @keyframes buzz { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-3.5px,1px) rotate(-1.2deg); } 50% { transform: translate(3px,-1px) rotate(1deg); } 75% { transform: translate(-2px,-.8px) rotate(-.6deg); } }
-/* the vibrate icon keeps one size on screen, as the message pills do (--dsc): a larger phone does not make it larger
-   (Max, Dec 3, Show Ghost mode button: "the vibration icon is now gigantic") */
-.vib7 { position: absolute; left: calc(10px / var(--dsc, 1.7)); top: calc(10px / var(--dsc, 1.7)); width: calc(30px / var(--dsc, 1.7)); height: calc(30px / var(--dsc, 1.7)); border-radius: 50%; display: grid; place-items: center; z-index: 40; pointer-events: none; animation: vibin .18s var(--ease); transition: opacity .3s; }
-.vib7 svg { width: calc(20px / var(--dsc, 1.7)); height: calc(20px / var(--dsc, 1.7)); fill: #fff; }
+/* the vibrate icon is a small mark at the phone's corner, about a seventh of the phone's width: at a quarter or more it
+   read as huge, and more so in the larger zoomed phones (Max, Dec 3, Show Ghost mode button: "the vibration icon is now
+   gigantic", then "continues being huge") */
+.vib7 { position: absolute; left: 5px; top: 5px; width: 13px; height: 13px; border-radius: 50%; display: grid; place-items: center; z-index: 40; pointer-events: none; animation: vibin .18s var(--ease); transition: opacity .3s; }
+.vib7 svg { width: 9px; height: 9px; fill: #fff; }
 .vib7.on { background: var(--m-primary, #3ea6ff); }
 .vib7.on svg { fill: #062e6f; animation: buzz 40ms linear 3; }
 .vib7.off { background: #3a3a3a; }
 .vib7.off svg { fill: #aaa; }
-.vib7.off::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: #ff6b6b; rotate: -45deg; border-radius: 1px; }
+.vib7.off::after { content: ""; position: absolute; left: 2px; right: 2px; top: 50%; height: 1.2px; background: #ff6b6b; rotate: -45deg; border-radius: 1px; }
 .vib7.out { opacity: 0; }
 @keyframes vibin { from { scale: .4; opacity: 0; } to { scale: 1; opacity: 1; } }
 .waves { position: absolute; top: 50%; width: 14px; height: 40px; transform: translateY(-50%); opacity: 0; }

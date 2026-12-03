@@ -8149,6 +8149,30 @@ const CHECKS = [
     },
   },
   {
+    name: "new-tab-review-4-ghost-button-small-buzz-low-snackbar-hold-pill",
+    report: "Dec 3 (Max, New tab review 4): Show Ghost mode button \"Blue vibration icon on the right phone continues being huge/unchanged. the press action after should also have a black info pill. the first black info pill should go even lower.\"",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        setPicker(false); goToSetting("morphe_ghost_play_player_button"); await new Promise(r => setTimeout(r, 300)); select("morphe_ghost_play_player_button", "list");
+        const on = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")][1];
+        const out = { vibShare: 0, snack: null, holdPill: false };
+        for (let i = 0; i < 70; i++) { await wait(80); const d = on(); if (!d) continue; const D = d.getBoundingClientRect(), k = D.width / d.offsetWidth;
+          const v = d.querySelector(".vib7"); if (v) out.vibShare = Math.max(out.vibShare, v.getBoundingClientRect().width / D.width);
+          const t = d.querySelector(".toastin.t7"); if (t) { /* its place at rest: the last sample before it goes */ const R = t.getBoundingClientRect(), [, B1] = devBand(d); out.snack = { bottom: (R.bottom - D.top) / k, band: B1 }; }
+          if (d.querySelector(".dlg7") && [...d.querySelectorAll(".toastin")].some(x => x.textContent.trim() && getComputedStyle(x).opacity > .5)) out.holdPill = true; }
+        stopScenario(); return out;
+      });
+      ok(r.vibShare > 0 && r.vibShare <= .18, `Show Ghost mode button: the vibrate icon is a small mark, at most 18 % of the phone's width: ${JSON.stringify(r)}`);
+      ok(r.snack && r.snack.band - r.snack.bottom <= 6, `Show Ghost mode button: the snackbar sits at the very bottom of what the phone shows: ${JSON.stringify(r)}`);
+      ok(r.holdPill, `Show Ghost mode button: the press and hold has its black info pill too: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "new-tab-review-3-ghost-button-sequence-and-even-speed-drag",
     report: "Dec 3 (Max, New tab review 3): Show Ghost mode button \"a) the black pill spawns at the top ... should be at the bottom. b) the vibration icon is now gigantic. c) the initial wait and press, then wait and press and hold still doesn't happen\"; Drag sideways to change the speed \"drag to the left animation is shorter than to the right in duration\"",
     limit: 150000,

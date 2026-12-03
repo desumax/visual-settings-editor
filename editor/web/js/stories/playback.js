@@ -4,7 +4,7 @@ import "./screens.js"; // runs first: the files keep their old order (tools/esm/
 import { expose } from "../env.js";
 import { P, ART, AV, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, playerArea, devScale, scStretch, situation, buzz, later, at, fingerTo, tapF,
-  miniVideo } from "./kit.js";
+  miniSeek, miniTime, miniVideo } from "./kit.js";
 import { devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
@@ -470,9 +470,48 @@ scen("player", "ghost_play_player_button", (box, on) => {
   return "";
 });
 
+// Replay slower (ReplayVideoButton, Morphe 2.5; Max, Dec 3: New tab batch 2, from Morphe's code). A button in the player's
+// bottom row (PlayerOverlayButton.addButton): a tap rewinds the video by "Rewind duration" seconds and plays the next
+// "Slow playback duration" seconds at "Replay speed" (never faster than the speed already playing), then the normal speed
+// comes back; the button shows its active icon meanwhile, and a second tap cancels. "Swipe left to replay slower": a swipe
+// left on the video rewinds 1-10 s by the swipe's length, previewed as "Replay N s". No toast on a normal replay (only an
+// invalid speed or an unavailable video gets one). A 60 s video so a few seconds show on the seekbar; the story's clock
+// runs 4x faster than the video's.
+function replay7(box, { button = true, rewind = 4, slow = 3, speed = .5, swipe = false }) {
+  const LEN = 60, T0 = 20, TICK = 100, PER = .25; // video seconds per tick at 1x
+  const rb = button ? `<span class="rb7" style="width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;transition:background .2s">${ico7("restart", 8)}</span>` : "";
+  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(T0 / LEN * 100)}${miniTime("0:20 / 1:00")}<span style="position:absolute;right:8%;bottom:calc(16% + 6px);display:flex;gap:4px;align-items:center">${rb}${ico7("full", 9)}</span>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), mp = dev.querySelector(".mp"), tm = dev.querySelector(".mtm7"), b = dev.querySelector(".rb7");
+  const W = dev.clientWidth, H = dev.clientHeight;
+  mp.style.transition = "none";
+  let t = T0, rate = 1, slowLeft = 0;
+  const show = () => { const s = Math.max(0, Math.round(t)); tm.textContent = `0:${String(s).padStart(2, "0")} / 1:00`; mp.style.width = (t / LEN * 100) + "%"; };
+  const start = () => { t = Math.max(0, t - rewind); rate = speed; slowLeft = slow; if (b) { b.style.background = "#f1f1f1"; b.querySelector("svg").style.fill = "#0f0f0f"; } show(); };
+  for (let i = 0; i < 52; i++) at(i * TICK, () => { if (slowLeft > 0) { slowLeft -= PER * rate; if (slowLeft <= 0) { rate = 1; if (b) { b.style.background = "rgba(0,0,0,.45)"; b.querySelector("svg").style.fill = ""; } } } t += PER * rate; show(); });
+  if (swipe) {
+    // the swipe's length picks the seconds: about a tenth of the screen's width per second, 1 to 10
+    const len = Math.min(10, Math.max(1, rewind || 5)) * W * .07;
+    at(500, () => fingerTo(f, W * .75, H * .45));
+    at(750, () => { f.classList.add("hold"); fingerTo(f, W * .75 - len, H * .45, 450); if (rewind) dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:10%">Replay ${rewind} s</div>`); });
+    at(1250, () => { f.classList.remove("hold", "show"); dev.querySelector(".toastin")?.remove(); if (rewind) start(); });
+  } else if (b) {
+    at(500, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
+    at(800, () => tapF(f));
+    at(950, () => { f.classList.remove("show"); start(); });
+  }
+  return "";
+}
+scen("player", "replay_video_button", (box, on) => (situation(on ? "Tapping Replay slower" : "Watching a video"), replay7(box, { button: on, rewind: on ? +V("morphe_replay_video_seconds") || 4 : 0, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 })));
+scen("player", "replay_video_seconds", (box, v) => replay7(box, { rewind: +v || 4, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 }));
+scen("player", "replay_video_slow_seconds", (box, v) => replay7(box, { rewind: +V("morphe_replay_video_seconds") || 4, slow: +v || 3, speed: +V("morphe_replay_video_speed") || .5 }));
+scen("player", "replay_video_speed", (box, v) => replay7(box, { rewind: +V("morphe_replay_video_seconds") || 4, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: Math.min(1, +v || .5) }));
+// Off: the same swipe left on the video does nothing (the button still works)
+scen("player", "replay_video_swipe", (box, on) => { const r = replay7(box, { swipe: true, rewind: on ? 5 : 0, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 }); return r; });
+
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { watch7 };
 expose({ watch7: () => watch7, panel7: () => panel7, seek7: () => seek7, dlMenu7: () => dlMenu7, LC_MSGS: () => LC_MSGS,
-  cssColor: () => cssColor, lcChat: () => lcChat, lcPage: () => lcPage, STILL_AT: () => STILL_AT },
-  { lcChat: v => (lcChat = v) });
+  cssColor: () => cssColor, lcChat: () => lcChat, lcPage: () => lcPage, STILL_AT: () => STILL_AT,
+  replay7: () => replay7 },
+  { lcChat: v => (lcChat = v), replay7: v => (replay7 = v) });

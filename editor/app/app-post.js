@@ -348,7 +348,7 @@ if (INAPP) {
     const square = () => { if (ed.style.borderRadius) { ed.style.borderRadius = ""; __trace.mark("grow", "corners go square"); } };
     const covered = () => {
       if (ed._grow !== a) return;
-      if (a.playState === "running" && ed.style.borderRadius) { const wd = ed.getBoundingClientRect().width; if (wd + Math.max(0, wd - (covered.w || wd)) >= b.width - 1) square(); covered.w = wd; } // (a frame ahead: square on the frame it gets there)
+      if (a.playState === "running" && ed.style.borderRadius) { const wd = ed.getBoundingClientRect().width; if (wd + 2 * Math.max(0, wd - (covered.w || wd)) >= b.width - 1) square(); covered.w = wd; } // (ahead of it, even over a slow frame: square on the frame it gets there)
       if (a.playState === "running" && a.currentTime >= GROWN_AT * (DLG_OPEN_MS + 30)) { square(); nav.go("grown", "covers the menu"); __trace.mark("grow", "covers the menu, which is put away"); } else if (a.playState === "running" || a.playState === "paused") requestAnimationFrame(covered);
     };
     // And at the end the menu under it (closed, but held in place while the screen grew) faded out over

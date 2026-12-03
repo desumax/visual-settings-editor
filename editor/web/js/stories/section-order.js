@@ -6,7 +6,7 @@ import { $ } from "../dom.js";
 import { esc, SECTIONS, grouped, hintOk, hintFailed, PREF, selected, section, defaults, V, design, cleanOf, shownTitle,
   NEG_WORD, clock } from "../core.js";
 import { SCENES } from "../scenes/shared.js";
-import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, cropCut, autoCrop, setScKey, cropOf, setScDrawing, fitDev, scSide,
+import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, labAttr, cropCut, autoCrop, setScKey, cropOf, setScDrawing, fitDev, scSide,
   setScStretch, setScSide, setScAgain, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS,
   toldInside, scCollect, setScCollect, startCollected } from "./kit.js";
 import { entriesFor } from "./version.js";
@@ -72,7 +72,10 @@ function duoValues(k, prev) {
     if (!c) return [[false, "Off"], [true, "On"]];
     const [l0, l1] = c.labels; return NEG_WORD.has(l0) ? [[false, l0], [true, l1]] : [[true, l1], [false, l0]];
   }
-  const ents = entriesFor(k), lab = v => DUO_LABEL[k]?.[v] || ents.find(e => sameVal(e.value, v))?.label || duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : ""));
+  // (a choice named "version - what it brings back" is labelled by its version, as its phone shows it: the whole name
+  // was cut off over the phone, Max, round 8, Spoof app version target)
+  const short = l => l && /^\d[\d.]*\d - /.test(l) ? l.split(" - ")[0] : l;
+  const ents = entriesFor(k), lab = v => DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : ""));
   const d = defaults[k], cur = V(k);
   // a clearer contrast than the next step up for a few settings (2x vs 4x speed)
   if (DUO_OTHER[k] !== undefined && sameVal(cur, d) && (prev === undefined || sameVal(prev, d))) return [[d, lab(d)], [DUO_OTHER[k], lab(DUO_OTHER[k])]];
@@ -157,7 +160,7 @@ function playScenario(k, prevValue) {
       const foot = fn(box, V(k), prevValue);
       if (foot && !scTold) canvas.querySelector(".foot").textContent = foot;
     } else {
-      box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span class="${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${String(l).length > 14 ? "xlong" : String(l).length > 8 ? "long" : ""}">${esc(l)}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
+      box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span ${labAttr(l, `${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${String(l).length > 14 ? "xlong" : String(l).length > 8 ? "long" : ""}`)}>${esc(l)}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
       box.querySelectorAll(".dl7").forEach((cell, i) => {
         if (i && askOnly) return askSide(cell); // waiting for a choice: an outline instead of the right phone (see below)
         const side = { i, foot: cell.querySelector(".sf7") };

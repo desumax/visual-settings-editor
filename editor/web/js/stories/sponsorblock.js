@@ -4,7 +4,7 @@ import "./miniplayer.js"; // runs first: the files keep their old order (tools/e
 import { expose } from "../env.js";
 import { P, I, SECTIONS, def, V, C } from "../core.js";
 import { SCENES, playerWith } from "../scenes/shared.js";
-import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, miniVideo } from "./kit.js";
+import { SCN_HOLD, scen, device, scStretch, at, KEEP, miniVideo } from "./kit.js";
 
 // ------------------------------------------------------------------ SponsorBlock
 SECTIONS.splice(SECTIONS.findIndex(s => s.id === "captions") + 1, 0, { id: "sponsorblock", icon: "skip", title: "SponsorBlock", scopes: [["SPONSORBLOCK", null]] });
@@ -49,12 +49,13 @@ def("sponsorblock", "vis", "sb_create_new_segment sb_voting_button");
 def("sponsorblock", "style", SB_CATS.map(c => "sb_" + c[0]).join(" "));
 def("sponsorblock", "style", "sb_create_new_segment_step");
 scen("sponsorblock", "sb_toast_on_skip", (box, on) => {
-  situation("A sponsor segment starts");
   box.innerHTML = device("land", `${miniVideo(2)}<div class="msk" style="position:absolute;left:8%;right:8%;bottom:16%;height:3px;background:rgba(255,255,255,.3)"><i style="position:absolute;left:30%;width:25%;top:0;bottom:0;background:#00d400"></i><div class="mp" style="position:absolute;left:0;top:0;bottom:0;width:20%;background:#ff0033;transition:width .9s linear"></div></div>`);
   const dev = box.querySelector(".dev"), mp = dev.querySelector(".mp");
   at(200, () => { mp.style.width = "30%"; });
-  at(1100, () => { mp.style.transition = "width .15s"; mp.style.width = "55%"; if (on) dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="bottom:8px;top:auto">Skipped sponsor</div>`); });
-  return on ? "The segment is skipped and a notice appears" : "The segment is skipped silently";
+  at(1100, () => { mp.style.transition = "width .15s"; mp.style.width = "55%"; if (on) dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="bottom:calc(16% + 7px);top:auto">Skipped sponsor</div>`); });
+  // the notice sits above the seekbar, never on it (Max, round 4; the engine's pill-on-seekbar check), and no sentence
+  // under the phones (Max, Nov 25, permanent)
+  return "";
 });
 scen("sponsorblock", "sb_auto_hide_skip_button", (box, on) => {
   box.innerHTML = device("land", `${miniVideo(2)}<div class="sk" style="position:absolute;right:8px;bottom:22px;font-size:9px;background:rgba(0,0,0,.75);border:1px solid #666;border-radius:9px;padding:2px 7px;transition:opacity .4s">Skip sponsor ▸</div>`);

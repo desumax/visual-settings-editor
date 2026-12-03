@@ -4,8 +4,8 @@ import "./feed.js"; // runs first: the files keep their old order (tools/esm/con
 import { expose } from "../env.js";
 import { I, esc, ART, AV, state, slid, defaults, V } from "../core.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
-import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, fingerTo,
-  tapF } from "./kit.js";
+import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, KEEP,
+  fingerTo, tapF } from "./kit.js";
 import { ytVersion, VE, entriesFor } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
@@ -45,8 +45,11 @@ scen("look", "disable_layout_updates", (box, on) => {
   situation("YouTube tests a new layout on you"); // no blue line (Max, Nov 20)
   box.innerHTML = device("port", pageRows(feed7(`<div class="ly7" style="display:grid;gap:5px;transition:opacity .3s">${big7(3, "Building a tiny cabin")}${row7(4, "Night train to Bodø")}</div>`)));
   const dev = box.querySelector(".dev"), ly = dev.querySelector(".ly7");
+  // the server's message stays to be read before the outcome (Max, round 9: it showed for 1/20 s, as a flash, because
+  // the lead-in trim moved the outcome to the start: at(0, KEEP) keeps the wait)
   toast7(dev, "Server: try layout B", "50%");
-  at(1200, () => { dev.querySelector(".t7")?.remove(); if (on) { x7(dev, ly); later(() => { dev.querySelector(".x7")?.remove(); check7(dev, "Layout stays the same"); }, 600); } else { ly.style.opacity = 0; later(() => { ly.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${[3, 4, 5, 6].map(i => `<div style="height:22px;border-radius:3px;background:${ART[i]}"></div>`).join("")}</div>`; ly.style.opacity = 1; }, 300); } });
+  at(0, KEEP);
+  at(1000, () => { dev.querySelector(".t7")?.remove(); if (on) { x7(dev, ly); later(() => { dev.querySelector(".x7")?.remove(); check7(dev, "Layout stays the same"); }, 600); } else { ly.style.opacity = 0; later(() => { ly.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${[3, 4, 5, 6].map(i => `<div style="height:22px;border-radius:3px;background:${ART[i]}"></div>`).join("")}</div>`; ly.style.opacity = 1; }, 300); } });
   return on ? "Server-side layout experiments are ignored" : "YouTube can switch your layout at any time (stock)";
 });
 // A phone's status bar in the stories: the clock left, wifi and battery right, on black (YouTube's status bar over its
@@ -382,12 +385,14 @@ const CAR_BEZEL = "border-radius:8px;border:4px solid #262626;box-shadow:0 2px 0
 const MON_BEZEL = "border-radius:3px;border:3px solid #3a3a3a;border-bottom-width:6px;background:#000";
 const CAR_TITLES = ["Building a tiny cabin", "Night train to Bodø", "Rain on a tin roof", "Lo-fi beats", "Why ice is slippery", "Fjord timelapse"];
 const carNav = () => `<div class="cn7" style="position:absolute;left:0;right:0;bottom:0;height:14px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:space-around;align-items:center;overflow:hidden">${["home", "shorts", "subs", "you"].map(n => ico7(n, 7)).join("")}<i class="cnt7" style="position:absolute;left:0;top:0;height:1px;width:0;background:#3ea6ff"></i></div>`;
-const carPhoneUI = () => `<div class="cpg7" style="position:absolute;left:0;right:0;top:0;bottom:14px;background:#0f0f0f;padding:4px 10px;font-size:6px;color:#ddd;display:grid;grid-auto-rows:max-content;gap:3px;overflow:hidden">${top7()}<div style="height:60px;border-radius:3px;background:${ART[3]}"></div><div>${CAR_TITLES[0]}</div><div style="height:60px;border-radius:3px;background:${ART[4]}"></div></div>`;
+// fit: the first video a little shorter so the title under it is whole (Automotive layout on car displays; Max, Dec 2).
+// The auto-hide stories keep it cut by the bar on purpose: hiding the bar is what brings it into view.
+const carPhoneUI = (fit) => `<div class="cpg7" style="position:absolute;left:0;right:0;top:0;bottom:14px;background:#0f0f0f;padding:4px 10px;font-size:6px;color:#ddd;display:grid;grid-auto-rows:max-content;gap:3px;overflow:hidden">${top7()}<div style="height:${fit ? 52 : 60}px;border-radius:3px;background:${ART[3]}"></div><div>${CAR_TITLES[0]}</div><div style="height:60px;border-radius:3px;background:${ART[4]}"></div></div>`;
 const carAutoUI = () => `<div class="cpg7" style="position:absolute;left:0;right:0;top:0;bottom:14px;background:#0f0f0f;padding:5px 8px;font-size:6.5px;color:#ddd;display:grid;grid-auto-rows:max-content;gap:4px;overflow:hidden"><b style="font-size:8px">Home</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">${[3, 4, 6, 2, 5, 1].map((a, i) => `<div><div style="height:25px;border-radius:3px;background:${ART[a]}"></div><div style="margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${CAR_TITLES[i]}</div></div>`).join("")}</div></div>`;
 // the screen comes on with YouTube in the layout it gets there
-function carOpen(box, bezel, auto, asCar = false) {
+function carOpen(box, bezel, auto, asCar = false, fit = false) {
   if (bezel === MON_BEZEL) return monOpen(box, auto, asCar);
-  box.innerHTML = device("land", `<div class="cs7" style="position:absolute;inset:0;opacity:0">${auto ? carAutoUI() : carPhoneUI()}${carNav()}</div>`, bezel);
+  box.innerHTML = device("land", `<div class="cs7" style="position:absolute;inset:0;opacity:0">${auto ? carAutoUI() : carPhoneUI(fit)}${carNav()}</div>`, bezel);
   const dev = box.querySelector(".dev");
   at(300, () => dev.querySelector(".cs7").animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 420 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
   return dev;
@@ -416,7 +421,7 @@ function monOpen(box, auto, asCar = false) {
   return dev;
 }
 // Automotive layout on car displays: On, the car display gets the automotive layout; Off, the phone layout
-scen("look", "change_form_factor_car_display", (box, on) => { carOpen(box, CAR_BEZEL, on); return ""; });
+scen("look", "change_form_factor_car_display", (box, on) => { carOpen(box, CAR_BEZEL, on, false, true); return ""; });
 // Use on any external display: a monitor counts as a car display, so it gets the automotive layout (with Automotive
 // layout on car displays on) and the bar that hides; Off, a monitor is no car display and keeps the phone layout
 // (it needs one of the two: with only the auto-hide on, the monitor gets the bar that hides; with neither on yet, the
@@ -1026,7 +1031,8 @@ function homeAppScreen(box, icon, name, cols = 4) {
 }
 function appIconStory(box, v, other) {
   const was = other != null && !sameVal(other, v) ? String(other) : String(v) === "ORIGINAL" ? "LIGHT" : "ORIGINAL";
-  const dev = homeAppScreen(box, was, appNameOf(V("morphe_custom_branding_name")).name);
+  // three columns, as App name has (Max, round 8, App icon: "3 columns of icons instead of 4?")
+  const dev = homeAppScreen(box, was, appNameOf(V("morphe_custom_branding_name")).name, 3);
   if (was === String(v)) return "";
   at(650, () => dev.querySelectorAll(".aic7").forEach(host => {
     const old = host.querySelector(".old7"), size = old.offsetWidth;

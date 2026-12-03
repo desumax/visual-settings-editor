@@ -15,9 +15,11 @@ import { ico7, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fing
 const watch7 = (inner = "") => pageRows(player7(3, inner) + `<b style="font-size:7px">Building a tiny cabin</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
 scen("playback", "autoplay_control", (box, on) => {
   situation("A video ends");
-  box.innerHTML = device("port", watch7(`<div class="ap7" style="position:absolute;right:3px;top:3px;display:flex;gap:2px;align-items:center;font-size:5.5px">${on ? `<span class="new7" style="padding:0 3px;border-radius:5px;background:rgba(0,0,0,.6)">${ico7("play", 6)} Auto</span>` : ""}</div>`));
+  // the button is a text button in the player's bottom row, beside fullscreen (Morphe: AutoplayControlPatch adds it with
+  // addPlayerBottomButton, AutoplayButton shows the mode as text; Max, round 10: found by reading Morphe's code)
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><div class="ap7" style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center;font-size:5.5px">${on ? `<span class="new7 pl7" style="padding:1px 3px;border-radius:5px;background:rgba(0,0,0,.6)">Auto</span>` : ""}${ico7("full", 8)}</div>`));
   const dev = box.querySelector(".dev");
-  toast7(dev, on ? "Autoplay follows your rule: next in playlist only" : "Next video starts automatically", "86%");
+  toast7(dev, on ? "No suggested video starts" : "Next video starts automatically", "86%"); // (a suggested video never plays: Morphe's rule; two lines at most, the engine's pill-lines check)
   return on ? "A player button and a rule decide what plays next" : "YouTube decides (stock)";
 });
 scen("playback", "disable_playlist_autoplay", (box, on) => {
@@ -51,8 +53,9 @@ scen("playback", "disable_player_popup_panels", (box) => {
         at(t0 + 1250, () => { dev.querySelectorAll(".pb7").forEach(e => e.remove()); dev.insertAdjacentHTML("beforeend", panel(title, rows)); });
         at(t0 + 1750, () => { dev.insertAdjacentHTML("beforeend", `<div class="cv7" style="position:absolute;left:3px;right:3px;top:54px;bottom:3px;border:1.5px dashed #ff0033;border-radius:5px;z-index:5;animation:ghostin .2s"></div>`); toast7(dev, `${ico7("spark", 7, "#ffcc00")} Opened by itself`, "13%"); });
       } else {
-        // the bar stays put with a lock; only the finger's tap opens it
-        at(t0 + 700, () => { const b = dev.querySelector(".pb7"); b.style.boxShadow = "0 0 0 1.5px #4caf50"; b.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:-3px;top:-6px;width:11px;height:11px;border-radius:50%;background:#4caf50;display:grid;place-items:center;animation:pop .2s">${ico7("lock", 7, "#000")}</span>`); toast7(dev, "Stays a small bar", "13%"); });
+        // the bar stays put with a lock; only the finger's tap opens it (its pill has an icon, as the pill after it does,
+        // so the pill keeps its size through the story: Max, round 7.5, "the pill grows ... cannot happen")
+        at(t0 + 700, () => { const b = dev.querySelector(".pb7"); b.style.boxShadow = "0 0 0 1.5px #4caf50"; b.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:-3px;top:-6px;width:11px;height:11px;border-radius:50%;background:#4caf50;display:grid;place-items:center;animation:pop .2s">${ico7("lock", 7, "#000")}</span>`); toast7(dev, `${ico7("lock", 7, "#4caf50")} Stays a small bar`, "13%"); });
         at(t0 + 1500, () => { dev.querySelectorAll(".t7").forEach(e => e.remove()); fingerTo(f, W * .5, H - 12, 0); f.style.opacity = 0; requestAnimationFrame(() => { f.style.opacity = ""; fingerTo(f, W * .5, H - 12); }); });
         at(t0 + 1900, () => tapF(f));
         at(t0 + 2100, () => { f.classList.remove("show"); dev.querySelectorAll(".pb7").forEach(e => e.remove()); dev.insertAdjacentHTML("beforeend", panel(title, rows)); toast7(dev, `${ico7("toggle", 7, "#4caf50")} Opens on your tap`, "13%"); });
@@ -107,16 +110,26 @@ scen("playback", "continue_watching_prompt", (box, v) => {
   }
   return v === "DEFAULT" ? "YouTube pauses and asks 'Continue watching?' (stock)" : v === "ALWAYS_COUNTDOWN" ? "No pause prompt; the autoplay countdown shows before every next video" : "No prompt at all: playback just keeps going";
 });
+SCN_HOLD.morphe_do_not_remember_loop_video = 3800;
 scen("playback", "do_not_remember_loop_video", (box, on) => {
-  situation("Loop was on, then you open the next video"); // (not shown: the badge and pills say it; Max, Dec 2)
-  box.innerHTML = device("port", watch7(`<span class="lp7" style="position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:rgba(62,166,255,.9);display:grid;place-items:center">${ico7("loop", 8, "#000")}</span>`));
+  box.innerHTML = device("port", watch7(`<span class="lp7" style="position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:rgba(62,166,255,.9);display:grid;place-items:center">${ico7("loop", 8, "#000")}</span><i class="lb7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="le7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;opacity:0"></span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  const bar = dev.querySelector(".lb7"), mid = dev.querySelector(".le7"), run = (to, ms) => { bar.style.transition = `width ${ms * scStretch}ms linear`; bar.style.width = to; };
   at(300, () => fingerTo(f, W * .5, H * .45)); at(600, () => tapF(f));
-  // the next video fades in (it used to replace the picture in one frame)
   at(850, () => { f.classList.remove("show"); const v = dev.querySelector(".pg7 > div"); v.style.background = ART[2]; v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "cubic-bezier(.4,0,.2,1)" }); const l = dev.querySelector(".lp7"); if (on) l.style.background = "rgba(0,0,0,.5)"; toast7(dev, on ? "Loop is off again" : "Still looping", "80%"); });
+  // the next video plays to its end (Max, round 4: the engine's weak check; only the pills told the sides apart): Off
+  // loops it, back to the start with the loop sign; On lets it end, the replay button over the last frame
+  at(900, () => run("100%", 1000));
+  at(1950, () => {
+    mid.innerHTML = ico7(on ? "play" : "loop", 12); mid.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.1)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 320 * scStretch, easing: "ease-out", fill: "forwards" });
+    if (on) { dev.querySelector(".pg7 > div").style.filter = "brightness(.6)"; return; }
+    bar.style.transition = "none"; bar.style.width = "0"; void bar.offsetWidth; run("40%", 900);
+    dev.querySelector(".lp7").animate([{ transform: "scale(1)" }, { transform: "scale(1.35)" }, { transform: "scale(1)" }], { duration: 360 * scStretch, easing: "ease-out" });
+    at(600, () => mid.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250 * scStretch, fill: "forwards" }));
+  });
   // Morphe (LoopVideoButton.resetLoopButton, run as each video starts): On saves loop as off for the new video;
   // Off leaves Morphe's saved loop state alone, so it stays on (not YouTube's stock behaviour: the loop is Morphe's)
-  return on ? "Loop switches off for each new video" : "Loop stays on for the next videos";
+  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
 });
 // Morphe (ForceFullscreenLandscapePatch): on tablets and other large screens only (phones already open
 // fullscreen in landscape), entering fullscreen turns the screen to landscape, and leaving it brings back
@@ -168,14 +181,15 @@ hidePage("seekbar", "hide_tap_and_hold_gradient", "Holding the video for 2× spe
 // a handle, "On-the-go" and ✕, the thumbnail, title and channel, a time bar, big previous / −10 /
 // play-pause / +10 / next buttons, then audio mode (headset) and speed. Audio mode slides the panel up
 // over the video. Stock: On-the-go is a Premium feature, so the item opens YouTube's Premium offer.
+// The story: gear, the menu, On-the-go; Off opens the Premium offer, On opens the panel and stays on it. The
+// panel fits the phone under the video, its big play button whole (the title on one line, a shorter thumbnail).
 P.seekb = "M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z";
 P.seekf = "M12 5V1l5 5-5 5V7c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6h2c0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8z";
 P.headset = "M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h3v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h3a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9z";
 P.copy = "M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z";
 const seek7 = (dir, sz) => `<span style="position:relative;display:grid;place-items:center;width:${sz}px;height:${sz}px">${ico7(dir, sz)}<b style="position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);font-size:${(sz * .3).toFixed(1)}px">10</b></span>`;
-SCN_HOLD.morphe_on_the_go = 5600;
+SCN_HOLD.morphe_on_the_go = 3200;
 scen("playback", "on_the_go", (box, on) => {
-  situation("Player menu › On-the-go");
   box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px">${ico7("gear", 9)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
   const menu = `<div class="fm7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:6px 7px;display:grid;gap:6px;font-size:7.5px;z-index:4;animation:sheetup .25s var(--ease)">${item7("tune", "Quality")}${item7("speed", "Playback speed")}${item7("gesture", "On-the-go", "og7")}${item7("cc", "Captions")}</div>`;
@@ -187,26 +201,22 @@ scen("playback", "on_the_go", (box, on) => {
       f.classList.remove("show"); dev.querySelector(".fm7")?.remove();
       dev.insertAdjacentHTML("beforeend", `<div style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:8px 7px;display:grid;gap:5px;justify-items:center;text-align:center;z-index:4;animation:sheetup .3s var(--ease)"><b style="font-size:8.5px"><span style="color:#ff0033">▶</span> Premium</b><div style="font-size:7px;color:#ccc">On-the-go is part of YouTube Premium</div><span style="font-size:7px;font-weight:600;background:#3ea6ff;color:#000;border-radius:8px;padding:2px 9px">Try it free</span></div>`);
     });
-    return "A Premium offer opens instead (stock)";
+    return "";
   }
   const pnl = `<div class="og8" style="position:absolute;left:0;right:0;top:46px;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 7px 6px;display:flex;flex-direction:column;gap:3px;z-index:4;transition:top .4s var(--ease);animation:sheetup .3s var(--ease)">
     <i style="width:14px;height:2px;border-radius:1px;background:#666;align-self:center"></i>
     <div style="display:flex;align-items:center"><b style="flex:1;font-size:8.5px">On-the-go</b>${ico7("close", 8)}</div>
     <i style="height:1px;background:#3a3a3a;margin:0 -7px"></i>
-    <div class="th8" style="height:22px;border-radius:3px;background:${ART[3]};flex:none;transition:height .4s var(--ease)"></div>
-    <div><b style="font-size:7.5px">Building a tiny cabin</b><div style="font-size:6px;color:#aaa">Fjord &amp; Timber</div></div>
+    <div class="th8" style="height:18px;border-radius:3px;background:${ART[3]};flex:none;transition:height .4s var(--ease)"></div>
+    <div style="flex:none;min-width:0"><b style="display:block;font-size:7.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Building a tiny cabin</b><div style="font-size:6px;color:#aaa">Fjord &amp; Timber</div></div>
     <div style="margin-top:auto;font-size:6px">3:12 / 18:42</div>
     <div style="position:relative;height:2px;border-radius:1px;background:#555"><i style="position:absolute;left:0;top:0;bottom:0;width:17%;background:#ff0033"></i><i style="position:absolute;left:17%;top:50%;width:5px;height:5px;border-radius:50%;background:#ff0033;transform:translate(-50%,-50%)"></i></div>
     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:3px">${ico7("prev", 9)}${seek7("seekb", 11)}<span class="pp8" style="width:21px;height:21px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center">${ico7("pause", 11)}</span>${seek7("seekf", 11)}${ico7("next", 9)}</div>
     <div style="display:flex;align-items:center;justify-content:center;gap:12px">${ico7("dl", 8)}<span class="am8 chg7">${ico7("headset", 8)}</span><b style="font-size:7px">1×</b>${ico7("queue", 8)}</div>
   </div>`;
-  at(1700, () => { f.classList.remove("show"); dev.querySelector(".fm7")?.remove(); dev.insertAdjacentHTML("beforeend", pnl); toast7(dev, "Big controls under the video", "6%"); });
-  // the big play button
-  at(2700, () => { dev.querySelectorAll(".t7").forEach(e => e.remove()); fingerTo(f, W / 2, H - 31); }); at(3000, () => { tapF(f); const b = dev.querySelector(".pp8"); if (b) b.innerHTML = ico7("play", 11); });
-  // audio mode: the panel covers the video and the thumbnail takes its place
-  at(3500, () => fingerTo(f, W / 2 - 8, H - 12)); at(3800, () => { tapF(f); const pn = dev.querySelector(".og8"); if (!pn) return; pn.style.top = "0px"; pn.querySelector(".th8").style.height = "46px"; pn.querySelector(".am8").innerHTML = ico7("tv", 8); });
-  at(4100, () => { f.classList.remove("show"); toast7(dev, `${ico7("headset", 7)} Audio mode`, "40%"); });
-  return "Morphe's panel";
+  // the story ends on the panel (Max, Dec 2: "not sure what's being shown": no taps on its buttons, no toasts)
+  at(1700, () => { f.classList.remove("show"); dev.querySelector(".fm7")?.remove(); dev.insertAdjacentHTML("beforeend", pnl); });
+  return "";
 });
 // Sanitize video subtitle: no animation (Max, 2026-11-19)
 // Morphe's download item in the ⋮ menu of a video in the feed
@@ -346,15 +356,20 @@ scen("playback", "loop_count", (box, on) => {
   if (!on) play(3800, 3);
   return "";
 });
-// VoiceOverTranslationButton: the setting adds a button to the player's overlay buttons; tapping it switches the
-// spoken translation on (the button lights up), tap and hold opens its quick settings
+// VoiceOverTranslationButton (checked against Morphe's code, Max, round 8: "verify the animation shows elements in
+// accordance to morphe code"): the setting adds a button to the player's BOTTOM button row (addPlayerBottomButton, the
+// row of Copy video link and the other Morphe buttons, left of fullscreen), drawn like those buttons; its icon is at half
+// strength while no translation plays (setImageAlpha 128) and full once a tap turns the spoken translation on (255).
+// Tap and hold opens its quick settings (VOTBottomSheet), not shown here. Off: no button. CC and settings stay stock.
 scen("playback", "vot_enabled", (box, on) => {
-  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${on ? `<span class="vb7" style="width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;opacity:.5;transition:opacity .25s">${ico7("translate", 7)}</span>` : ""}${ico7("cc", 8)}${ico7("gear", 8)}</span>`));
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vb = dev.querySelector(".vb7");
+  const vb = on ? `<span class="vb7" style="width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;transition:transform .2s">${ico7("translate", 7)}</span>` : "";
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center">${vb}${ico7("full", 8)}</span>`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".vb7");
   if (!on) return "";
-  vb.classList.add("new7");
-  at(900, () => fingerOn(dev, f, vb, .3)); at(1250, () => tapF(f));
-  at(1450, () => { f.classList.remove("show"); vb.style.opacity = 1; vb.style.background = "rgba(62,166,255,.85)"; });
+  const ic = b.querySelector("svg"); ic.style.opacity = .5; ic.style.transition = "opacity .25s";
+  b.classList.add("new7");
+  at(900, () => fingerOn(dev, f, b, .3)); at(1250, () => { tapF(f); b.style.transform = "scale(.88)"; });
+  at(1450, () => { f.classList.remove("show"); b.style.transform = ""; ic.style.opacity = 1; });
   return "";
 });
 // Time adjustment step (DeArrow). As Morphe draws it (DeArrowVoteDialog.showNewThumbnailDialog, checked Dec 1 when

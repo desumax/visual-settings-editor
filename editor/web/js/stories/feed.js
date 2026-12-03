@@ -52,12 +52,15 @@ scen("feed", "feed_long_press_menu", (box, on) => {
 // Nothing is tapped (Max, Dec 1: it sat under "Tapping a video" and the story was confusing). The finger scrolls
 // one video into view on Wi-Fi, the phone moves to mobile data, and it scrolls the next one in: the three values
 // end differently, the same way on both phones.
+// The network badge sits in a strip of its own at the bottom of the phone (like the gesture bar's), which the feed
+// scrolls behind: it never covers a title (Max, round 7.5: a pill over words "cannot happen"; the engine found the
+// badge on "Northern lights timelapse").
 SCN_HOLD.morphe_playback_in_feeds = 3600;
 scen("feed", "playback_in_feeds", (box, v) => {
   const n = Number(v), plays = wifi => n === 2 || (n === 1 && wifi);
   const art = `<span class="pz7" style="position:absolute;inset:0;border-radius:3px;background:inherit;transition:scale 2.4s linear"></span><span class="badge7 mu7" style="left:3px;top:3px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s">${ico7("mute", 6)} Muted</span><i class="pp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="badge7 du7" style="left:auto;right:3px;top:auto;bottom:3px;transition:opacity .2s">12:04</span>`;
   box.innerHTML = device("port", pageRows(feed7(`<div style="overflow:hidden;margin:0 -6px;padding:0 6px"><div class="fd7" style="display:grid;gap:5px;transition:transform .55s var(--ease)">${row7(4, "Night train to Bodø")}<div class="v7">${big7(3, "Building a tiny cabin", art)}</div><div class="v7">${big7(5, "Northern lights timelapse", art)}</div>${row7(2, "Lo-fi beats")}</div></div>`))
-    + `<span class="badge7 net7" style="left:4px;top:auto;bottom:6px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`);
+    + `<i class="nst7" style="position:absolute;left:0;right:0;bottom:0;height:19px;background:var(--yt-bg,#0f0f0f);z-index:30"></i><span class="badge7 net7" style="left:4px;top:auto;bottom:4px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), fd = dev.querySelector(".fd7"), vids = [...dev.querySelectorAll(".v7")], net = dev.querySelector(".net7");
   const W = dev.clientWidth, H = dev.clientHeight;
   const play = (el, on) => {

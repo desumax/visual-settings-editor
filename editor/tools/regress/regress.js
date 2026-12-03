@@ -7727,6 +7727,62 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "round-7-5-pills-read-well-and-hold-still",
+    report: "Dec 3 (Max, round 7.5): most \"after\" films showed nothing moved (the review switch never ran); Don't remember loop video: \"make it the same size as the title of the video\"; Hide comments that would overlap: 2 lines is better than 1 or 3; Show on ended Premieres: \"Premiered 2 days ago\" larger; Disable pinch-to-zoom gesture: the pill overlaps the words under the phone, \"cannot happen\"; Remove viewer discretion dialog: the Off pill grows to two lines as the story plays; Widen playlist drag handles: use the empty faded bottom, with the outline. The engine's record then found more pills over words (Select text of descriptions and posts, Show copy message button, Playback in feeds).",
+    limit: 240000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const lines = e => new Set([...(() => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects(); })()].filter(x => x.width > .5).map(x => Math.round(x.top / 2))).size;
+        // every 150 ms for ms: what fn sees
+        const watch = async (k, ms, fn) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
+        const under = () => [...document.querySelectorAll("#canvas .duo7.gen .side > .t7u:not([data-probe])")];
+        const out = {};
+        // the review switch moves every pill (it never ran: only ENGINE.pills opened the way)
+        ENGINE.pillsAll = true;
+        out.all = (await watch("morphe_autoplay_control", 2600, () => under().filter(e => e.classList.contains("pu7m")).length || 0)).reduce((a, b) => Math.max(a, b), 0);
+        ENGINE.pillsAll = false; ENGINE.pills = true;
+        // as large as the video title
+        out.loop = (await watch("morphe_do_not_remember_loop_video", 4200, () => { const u = under()[0]; if (!u) return null; const g = u.closest(".duo7.gen");
+          const t = Math.max(...[...g.querySelectorAll(".dev *")].filter(e => !e.closest(".toastin, .t7u, .badge7, .nc7, .finger") && [...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim().length > 3) && +getComputedStyle(e).fontWeight >= 600).map(e => parseFloat(getComputedStyle(e).fontSize)), 7);
+          return [parseFloat(getComputedStyle(u).fontSize), t]; })).pop();
+        // the fewest lines, in proportion: never 3
+        out.crowded = (await watch("morphe_niconico_comments_hide_crowded", 5200, () => { const u = under(); return u.length ? u.map(lines) : null; })).reduce((a, b) => a.concat(b), []);
+        // the readouts in the corner are larger
+        out.badge = (await watch("morphe_niconico_comments_ended_premieres", 2400, () => { const b = document.querySelector("#canvas .dev .nb7"); return b ? parseFloat(getComputedStyle(b).fontSize) : null; })).pop();
+        // one box per place while the story plays, kept in the empty faded bottom
+        out.vd = await watch("morphe_remove_viewer_discretion_dialog", 5200, () => { const f = [...document.querySelectorAll("#canvas .dev .toastin.pf7:not([data-probe])")].filter(e => getComputedStyle(e).visibility !== "hidden"); return f.length ? f.map(e => e.offsetWidth + "x" + e.offsetHeight + ":" + getComputedStyle(e).backgroundColor) : null; });
+        out.vdUnder = under().length;
+        out.wd = (await watch("morphe_playlist_wide_drag_handles", 2600, () => { const f = [...document.querySelectorAll("#canvas .dev .toastin.pf7:not([data-probe])")]; return f.length === 2 ? f.map(e => [e.offsetWidth, e.offsetHeight, lines(e)]) : null; })).pop();
+        // a pill in a phone never covers its words: one that would goes under a faded phone, or slides to free room
+        const covered = () => [...document.querySelectorAll("#canvas .duo7.gen .dev")].flatMap(dev => [...dev.querySelectorAll(".toastin, .check7, .badge7")].filter(pl => getComputedStyle(pl).visibility !== "hidden" && +getComputedStyle(pl).opacity > .5 && !pl.dataset.probe).filter(pl => {
+          const P = pl.getBoundingClientRect(), w = document.createTreeWalker(dev, NodeFilter.SHOW_TEXT);
+          for (let n; (n = w.nextNode());) { const el = n.parentElement; if (pl.contains(el) || n.nodeValue.trim().length < 2 || el.closest(".toastin, .check7, .badge7, .t7u, .nc7, .finger")) continue;
+            let o = 1; for (let e = el; e && e !== dev; e = e.parentElement) o *= +getComputedStyle(e).opacity; if (o < .3) continue;
+            const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) { const ix = Math.min(r.right, P.right) - Math.max(r.left, P.left), iy = Math.min(r.bottom, P.bottom) - Math.max(r.top, P.top); if (ix > 1 && iy > 1 && ix * iy > r.width * r.height * .2 && !hidBehind(el, (Math.max(r.left, P.left) + Math.min(r.right, P.right)) / 2, (Math.max(r.top, P.top) + Math.min(r.bottom, P.bottom)) / 2, pl)) return true; } }
+          return false; }).map(pl => pl.textContent.trim()));
+        out.cover = [];
+        for (const [k, ms] of [["morphe_copy_select_text", 6200], ["morphe_live_chat_translate_copy_button", 1800], ["morphe_playback_in_feeds", 4200]]) out.cover.push(...(await watch(k, ms, () => { const c = covered(); return c.length ? k + ": " + c.join(", ") : null; })));
+        ENGINE.pills = false;
+        // a story's own pill under its phone never covers the words under the phone
+        out.zoom = (await watch("morphe_disable_fullscreen_zoom_gesture", 2600, () => { const u = under()[0]; if (!u) return null; const c = u.closest(".dl7").querySelector(".sf7"); return Math.round(c.getBoundingClientRect().top - u.getBoundingClientRect().bottom); })).reduce((a, b) => Math.min(a, b), 99);
+        stopScenario(); return out;
+      });
+      ok(r.all >= 1, `with the review switch (ENGINE.pillsAll) a pill goes under its phone: ${JSON.stringify(r)}`);
+      ok(r.loop && r.loop[0] >= r.loop[1] - .01, `Don't remember loop video: the pill under the phone is as large as the video title: ${JSON.stringify(r)}`);
+      ok(r.crowded.length && r.crowded.every(n => n <= 2) && r.crowded.some(n => n === 2), `Hide comments that would overlap: pills of 1 or 2 lines, never 3: ${JSON.stringify(r)}`);
+      ok(r.badge >= 9.5, `Show on ended Premieres: the "Premiered" badge is larger (9.5 px): ${JSON.stringify(r)}`);
+      ok(r.vd.length > 10 && new Set(r.vd.flat().map(v => v.split(":")[0])).size === 1 && r.vd.flat().every(v => /rgb\(0, 0, 0\)/.test(v)) && !r.vdUnder, `Remove viewer discretion dialog: the pills stay in the faded bottom, black, one box for both phones through the whole story: ${JSON.stringify(r)}`);
+      ok(r.wd && r.wd[0][0] === r.wd[1][0] && r.wd[0][1] === r.wd[1][1] && Math.max(r.wd[0][2], r.wd[1][2]) === 2, `Widen playlist drag handles: the pills stay in the faded bottom, one box, two lines at most: ${JSON.stringify(r)}`);
+      ok(!r.cover.length, `Select text of descriptions and posts, Show copy message button, Playback in feeds: no pill covers the phone's words: ${JSON.stringify(r.cover)}`);
+      ok(r.zoom >= 0, `Disable pinch-to-zoom gesture: "Nothing happens" sits above the words under the phone: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

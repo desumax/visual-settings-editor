@@ -66,7 +66,9 @@ function nicoRun(dev, list, { from = 250, gap = 330, lanes = 3, fs, ms, k, area 
 }
 // the video's corner badge, readable on any picture: a near-opaque fill, a thin light rim and a shadow (Max, Dec 2: On
 // Premieres and On ended Premieres, the badge was hard to see on the evening sky)
-const badge7n = (t, bg) => `<span style="position:absolute;left:5px;top:5px;z-index:2;padding:1.5px 4px;border-radius:3px;background:${bg};box-shadow:0 0 0 .6px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.6);color:#fff;font-size:6px;font-weight:700;letter-spacing:.2px">${t}</span>`;
+// (readable: Max, round 7.5, "make also the Premiered 2 days ago larger. remember readability is important for users";
+// the flying comments are the showcase, the badge is what a user reads)
+const badge7n = (t, bg) => `<span class="nb7" style="position:absolute;left:6px;top:6px;z-index:2;padding:2.5px 6px;border-radius:4px;background:${bg};box-shadow:0 0 0 .6px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.6);color:#fff;font-size:9.5px;font-weight:700;letter-spacing:.2px">${t}</span>`;
 // YouTubeChatSource: a video's kind decides whether its chat flies (live stream, Premiere playing, ended Premiere)
 for (const [key, badge, bg, on1, off1] of [
   ["niconico_comments_live_streams", "● LIVE", "#cc0000", "The live chat flies across the video", "No flying comments on live streams"],

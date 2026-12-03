@@ -7851,7 +7851,7 @@ const CHECKS = [
   },
   {
     name: "round-9-pills-sit-midway-and-stories-follow-the-code",
-    report: "Dec 3 (Max, round 9): Disable layout updates: pill \"further to the top, on the area where the fading ends\", \"weird flashing and some mysterious pills ... in the first frame\"; Translated text color: \"the top pills, the background should be their colour code and text in black/white\"; Widen playlist drag handles: \"in between ... not too high, not too low. adjust the engine for cases where there's so much space\"; Download post images: \"position it the same as the off before\"; Play next in queue type: \"bottom black bar margin empty space can be recovered\"; Autoplay Shorts: \"make the info pills slightly smaller and with outline\"; Voice over translation: \"difficult to see the finger icon ... side to side faded would be better\". Round 10 film: \"Layout stays the same\" smaller and on two lines under \"Server: try layout B\".",
+    report: "Dec 3 (Max, round 9): Disable layout updates: pill \"further to the top, on the area where the fading ends\", \"weird flashing and some mysterious pills ... in the first frame\"; Translated text color: \"the top pills, the background should be their colour code and text in black/white\"; Widen playlist drag handles: \"in between ... not too high, not too low. adjust the engine for cases where there's so much space\"; Download post images: \"position it the same as the off before\"; Play next in queue type: \"bottom black bar margin empty space can be recovered\"; Autoplay Shorts: \"make the info pills slightly smaller and with outline\"; Voice over translation: \"difficult to see the finger icon ... side to side faded would be better\". Round 10 film: \"Layout stays the same\" smaller and on two lines under \"Server: try layout B\". Round 10, Autoplay Shorts: \"still the issue of the bottom black bar margin empty space not being utilized\".",
     limit: 300000,
     async run() {
       const { p, ctx, errors } = await open("index.html");
@@ -7887,6 +7887,11 @@ const CHECKS = [
         // a pair as wide as the preview: no more black under it than above it
         // (as filmed: both phones drawn, the other choice picked)
         await go("morphe_queue_type", 700); { const o = [...document.querySelectorAll('#list button.opt[data-set="morphe_queue_type"]')].find(o => o.dataset.val === "DEFAULT"); if (o) o.click(); const ok = document.querySelector("#dlgBox[data-confirm] [data-dlg-ok]"); if (ok) ok.click(); } await wait(1500); out.queue = gaps();
+        // a pill under each phone is as wide as its phone, so the phones fill the height (round 10: the pair was held as wide
+        // as the preview by the caption's width and left black under it)
+        await go("morphe_shorts_autoplay", 1200); { const c = $("canvas").getBoundingClientRect(), g = document.querySelector("#canvas .duo7.gen");
+          const els = [...g.querySelectorAll(".dev, .dl7 > span, .dl7 > .sf7")].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
+          out.shortsGap = [Math.round(Math.min(...els.map(e => e.top)) - c.top), Math.round(c.bottom - Math.max(...els.map(e => e.bottom))), ...[...g.querySelectorAll(".fp7")].map(f => Math.round(f.getBoundingClientRect().height / (parseFloat(getComputedStyle(f).lineHeight) * f.getBoundingClientRect().height / f.offsetHeight) - .3))]; }
         // the hand on the Voice over translation button stays where it can be seen
         out.vot = (await watch("morphe_vot_enabled", 2200, () => { const f = [...document.querySelectorAll("#canvas .dl7 .finger.show")][0]; if (!f) return null; const dev = f.closest(".dev"), s = shown(dev), b = f.getBoundingClientRect(); return [Math.round(s.bottom - 12 * s.k - b.bottom), document.querySelector("#canvas .duo7.gen").dataset.lay]; })).pop() || null;
         ENGINE.framing = false; ENGINE.pills = false;
@@ -7899,6 +7904,7 @@ const CHECKS = [
       ok(r.mid.every(([, m]) => m && Math.abs(m[0]) <= 3 && m[1] < 0 && m[2] <= 1), `Widen playlist drag handles, Download post images, Disable layout updates: the pill sits midway in the empty faded bottom, inside the shown phone, level with its pair: ${JSON.stringify(r.mid)}`);
       ok(Object.keys(r.sizes).length >= 2 && new Set(Object.values(r.sizes)).size === 1, `Disable layout updates: "Layout stays the same" is as large as "Server: try layout B": ${JSON.stringify(r.sizes)}`);
       ok(r.queue && r.queue[1] <= r.queue[0] + 2, `Play next in queue type: no more black under the phones than above them: ${JSON.stringify(r.queue)}`);
+      ok(r.shortsGap && r.shortsGap[1] <= r.shortsGap[0] + 2, `Autoplay Shorts: no more black under the phones than above them: ${JSON.stringify(r.shortsGap)}`);
       ok(r.vot && r.vot[0] >= 0 && r.vot[1] !== "column", `Voice over translation: the phones side by side, the hand above the fade: ${JSON.stringify(r.vot)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();

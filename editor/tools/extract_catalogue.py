@@ -934,7 +934,12 @@ if SINCE:
         if k in here:
             have = vals(here[k]); keep = [v for v in vs if v in have and v not in new_vals.get(k, [])]
             if keep: new_vals[k] = new_vals.get(k, []) + keep
+    # settings whose previews Max approved since that review stay reviewed: the baseline is older than the approvals, so
+    # without this list a fresh extraction would tag them New again (Max, Dec 3: approved New tab stories lose the tag)
+    reviewed = sorted(k for k in pn.get("reviewed", []) if k in here)
+    new_keys = [k for k in new_keys if k not in reviewed]
+    for k in reviewed: new_vals.pop(k, None)
     out["newSince"] = {"source": pn["source"] if pn.get("keys") and pn.get("source") else old["source"],
-                       "keys": sorted(new_keys), "values": dict(sorted(new_vals.items()))}
+                       "keys": sorted(new_keys), "values": dict(sorted(new_vals.items())), "reviewed": reviewed}
 OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False))
 print(json.dumps(out["counts"]))

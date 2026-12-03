@@ -8149,6 +8149,20 @@ const CHECKS = [
     },
   },
   {
+    name: "approved-new-settings-lose-the-new-tag-and-stay-reviewed",
+    report: "Dec 4 (Max, New tab review: all approved): approved settings leave the New tab; catalogue newSince.reviewed keeps them reviewed when tools/extract_catalogue.py runs again from the older baseline",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => { const ns = CAT.newSince || {}, rev = ns.reviewed || [];
+        return { rev: rev.length, both: rev.filter(k => (ns.keys || []).includes(k)), tagged: rev.filter(isNewKey), ghost: rev.includes("morphe_ghost_play_player_button") }; });
+      ok(r.rev >= 57 && r.ghost && !r.both.length && !r.tagged.length, `approved New tab settings are listed as reviewed and carry no New tag: ${JSON.stringify(r)}`);
+      const src = require("fs").readFileSync(require("path").join(__dirname, "..", "extract_catalogue.py"), "utf8");
+      ok(/pn\.get\("reviewed"/.test(src) && /"reviewed": reviewed/.test(src), "extract_catalogue.py carries newSince.reviewed forward and leaves those settings out of New");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "new-tab-review-4-ghost-button-small-buzz-low-snackbar-hold-pill",
     report: "Dec 3 (Max, New tab review 4): Show Ghost mode button \"Blue vibration icon on the right phone continues being huge/unchanged. the press action after should also have a black info pill. the first black info pill should go even lower.\"",
     limit: 120000,

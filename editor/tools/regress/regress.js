@@ -7507,6 +7507,28 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "ghost-mode-has-its-tab-and-its-buttons-sit-where-they-show",
+    report: "Dec 3 (Max, decision card): Ghost mode gets its own tab; its buttons go to the tabs that show them, locked by Enable Ghost mode",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(() => {
+        const tabOf = k => Object.keys(MEMBERS).find(s => [...MEMBERS[s].live, ...MEMBERS[s].misc].includes(k));
+        const keys = CAT.preferences.filter(x => /^morphe_ghost_play_/.test(x.key) && x.type !== "screen").map(x => x.key);
+        return { tabs: Object.fromEntries(keys.map(k => [k, tabOf(k)])), inGroup: GROUPS.find(g => g.id === "g_app").tabs.some(([t]) => t === "ghost") };
+      });
+      ok(r.inGroup, "no Ghost mode tab on the App card");
+      const want = { morphe_ghost_play_flyout_button: "feed", morphe_ghost_play_toolbar_button: "nav", morphe_ghost_play_player_button: "player" };
+      for (const [k, t] of Object.entries(r.tabs)) ok(t === (want[k] || "ghost"), `${k} is in ${t}, not ${want[k] || "ghost"}`);
+      // a button's card shows Enable Ghost mode's lock while Ghost mode is off
+      await p.evaluate(() => goToSetting("morphe_ghost_play_toolbar_button")); await sleep(900);
+      const row = await p.evaluate(() => { const el = document.querySelector('#list [data-row="morphe_ghost_play_toolbar_button"]'); return el ? el.textContent : null; });
+      ok(row !== null, "the top bar button has no card in the Navigation tab");
+      ok(/Needs “Ghost mode”/.test(row), `the top bar button has no lock naming Enable Ghost mode: ${row.slice(0, 400)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

@@ -4595,6 +4595,37 @@ const CHECKS = [
     },
   },
   {
+    name: "card-opening-follows-the-glass-level",
+    report: "Dec 3 (Max): cheaper card openings on lower-end devices, tied to the automatic glass level (he chose all levels: Light rests the glass lenses while the card grows, Flat a shorter growth without overshoot, a low-end device a short fade)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const want = { 2: ["full", 380], 1: ["light", 380], 0: ["flat", 260], w: ["low", 200] }, bad = [];
+      for (const f of [2, 1, 0, "w"]) {
+        await p.evaluate(f => { uiPick("glass"); setGlassForce(f); }, f); await sleep(1200);
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.locator(`#pickGrid [data-group="g_player"]`).tap(); await sleep(150);
+        const r = await p.evaluate(() => { const a = document.querySelector(".editor")._grow; if (!a) return null;
+          const lens = [...document.querySelectorAll(".editor *, .appbar *")].filter(e => { const c = getComputedStyle(e); return c.backdropFilter && c.backdropFilter !== "none"; }).length;
+          return { lvl: $("app").dataset.grow, D: a.effect.getComputedTiming().duration, lens, first: String(a.effect.getKeyframes()[0].transform) }; });
+        await sleep(1300);
+        const after = await p.evaluate(() => ({ lvl: $("app").dataset.grow || "", lens: [...document.querySelectorAll(".editor *, .appbar *")].filter(e => { const c = getComputedStyle(e); return c.backdropFilter && c.backdropFilter !== "none"; }).length }));
+        const [lv, D] = want[f];
+        if (!r) { bad.push(`level ${f}: no opening motion`); }
+        else {
+          if (r.lvl !== lv || Math.abs(r.D - D) > 1) bad.push(`level ${f}: opened as ${r.lvl} in ${r.D} ms (want ${lv}, ${D} ms)`);
+          if (lv === "light" && r.lens) bad.push(`Light: ${r.lens} glass lenses bent the moving screen while it grew`);
+          if (lv === "light" && !after.lens) bad.push("Light: the glass lenses did not come back after the growth");
+          if (lv === "low" && /translate\(/.test(r.first)) bad.push(`low-end: the screen still grew out of its card (${r.first})`);
+        }
+        if (after.lvl) bad.push(`level ${f}: the opening's level mark stayed after it ended`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "card-growth-moves-only-transform-and-opacity",
     report: "Dec 1 (Max, 0.1.23): opening most of the cards in the main menu appears sluggish, frame times not smooth or drops (the emulator, measured: the growth's rounded clip-path was drawn again at every frame, 33 to 50 ms frames; without it nearly 60 fps)",
     async run() {

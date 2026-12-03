@@ -8149,6 +8149,48 @@ const CHECKS = [
     },
   },
   {
+    name: "new-tab-review-3-ghost-button-sequence-and-even-speed-drag",
+    report: "Dec 3 (Max, New tab review 3): Show Ghost mode button \"a) the black pill spawns at the top ... should be at the bottom. b) the vibration icon is now gigantic. c) the initial wait and press, then wait and press and hold still doesn't happen\"; Drag sideways to change the speed \"drag to the left animation is shorter than to the right in duration\"",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
+        const on = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")][1];
+        const out = { runs: [] };
+        for (const eng of [false, true]) { // today's framing, and the engine's (its pill rules moved the snackbar up)
+          ENGINE.framing = eng; ENGINE.pills = eng;
+          await play("morphe_ghost_play_player_button"); const t0 = performance.now(), run = { eng, firstFinger: 0, pill: null, holdSeen: false, holdCovered: false, vib: 0, tapBeforeHold: false };
+          let tapped = false;
+          for (let i = 0; i < 70; i++) { await wait(80); const d = on(); if (!d) continue; const f = d.querySelector("#scFinger"), b = d.querySelector(".gb7"), t = d.querySelector(".toastin.t7");
+            const ms = (performance.now() - t0) / scStretch;
+            if (!run.firstFinger && f && f.classList.contains("show")) run.firstFinger = ms;
+            if (t && !run.pill) { const D = d.getBoundingClientRect(), k = D.width / d.offsetWidth, R = t.getBoundingClientRect(), [, B1] = devBand(d); run.pill = { top: (R.top - D.top) / k, bottom: (R.bottom - D.top) / k, band: B1 }; }
+            if (b && b.innerHTML.includes("M3.5 20.5L20.5 3.5") === false) tapped = true;
+            if (f && f.classList.contains("hold") && b) { run.holdSeen = true; run.tapBeforeHold = tapped; const q = b.getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); if (e && e.closest(".toastin")) run.holdCovered = true; }
+            const v = d.querySelector(".vib7"); if (v) run.vib = Math.max(run.vib, v.getBoundingClientRect().width); }
+          stopScenario(); out.runs.push(run);
+        }
+        ENGINE.framing = false; ENGINE.pills = false;
+        await play("morphe_hold_gesture_speed_swipe"); const t0 = performance.now(), seen = [];
+        for (let i = 0; i < 90; i++) { await wait(70); const h = on() && on().querySelector(".hg7"); const v = h ? parseFloat(h.textContent) : null; if (v && (!seen.length || seen[seen.length - 1][1] !== v)) seen.push([(performance.now() - t0) / scStretch, v]); }
+        stopScenario();
+        const top = Math.max(...seen.map(x => x[1])), iTop = seen.findIndex(x => x[1] === top), first = seen.find(x => x[1] > seen[0][1]), downs = seen.slice(iTop + 1);
+        out.up = first ? seen[iTop][0] - first[0] : 0; out.down = downs.length ? downs[downs.length - 1][0] - downs[0][0] : 0; out.seen = seen.map(x => x[1]);
+        return out;
+      });
+      for (const x of r.runs) {
+        ok(x.pill && x.pill.top > x.pill.band * .4 && x.pill.bottom <= x.pill.band + 1, `Show Ghost mode button${x.eng ? " (engine)" : ""}: the snackbar sits at the bottom of what the phone shows: ${JSON.stringify(x)}`);
+        ok(x.vib > 0 && x.vib <= 34, `Show Ghost mode button${x.eng ? " (engine)" : ""}: the vibrate icon stays small on screen (at most 34 px): ${JSON.stringify(x)}`);
+        ok(x.firstFinger >= 600 && x.tapBeforeHold && x.holdSeen && !x.holdCovered, `Show Ghost mode button${x.eng ? " (engine)" : ""}: a wait, the tap, then the press and hold in view: ${JSON.stringify(x)}`);
+      }
+      ok(r.up > 0 && r.down > 0 && Math.abs(r.up - r.down) / r.up < .25, `Drag sideways to change the speed: the way left takes as long as the way right: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "new-tab-review-2-menus-fit-pills-lock-and-sideways-drag",
     report: "Dec 3 (Max, New tab review 2): Videos opened from other apps \"the menu shown is cut off\"; Keep local Ghost history \"menu elements are cut off\"; Open local Ghost history \"UI elements cut off\"; Show Ghost mode button \"the black info pill is gigantic ... empty space is not being utilized\"; Drag down to lock the speed \"make the Release to lock pill linger longer, make the small lock icon larger\"; Drag sideways to change the speed \"the description does not match the animation\"; Local Ghost history limit, Minimum and Maximum video length: \"no animation needed\"",
     limit: 150000,

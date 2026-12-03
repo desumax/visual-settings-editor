@@ -461,19 +461,23 @@ const ghostIco7 = (on, s = 8) => on ? ico7("ghost", s) : ghostOff7(s);
 // .showQuickMenu, with a long-press buzz): titled Ghost mode, the power card (Ghost mode active · On), Timed Ghost mode, and
 // All settings / Close. Max, Dec 3: the hold must be animated; then: the tap too, and the icon seen from the start (it was
 // a 7 px icon in a dark dot: now the row's size, marked from the first frame). Off: no button.
-SCN_HOLD.morphe_ghost_play_player_button = 3600;
+// Max, Dec 3 (review 3): a wait, the press, a wait, then the press and hold, each in clear view; the snackbar at the bottom
+// (it covered the button, so the hold was hidden under it)
+SCN_HOLD.morphe_ghost_play_player_button = 4600;
 scen("player", "ghost_play_player_button", (box, on) => {
   situation("Tapping, then holding the player's ghost button");
   const gb = on ? `<span class="gb7 new7" style="display:grid;place-items:center;width:10px;height:10px">${ghostIco7(false, 9)}</span>` : "";
   box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center">${gb}${ico7("full", 8)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".gb7");
   if (!on) return "";
-  at(250, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
-  at(650, () => tapF(f));
-  at(750, () => { b.innerHTML = ghostIco7(true, 9); b.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px) rotate(-6deg)", offset: .35 }, { transform: "translateY(.5px)", offset: .7 }, { transform: "none" }], { duration: 400 * scStretch }); toast7(dev, "Ghost mode ON — videos will not affect history or recommendations", "40%"); const t = dev.querySelector(".toastin.t7"); if (t) { t.style.maxWidth = "96%"; t.style.fontSize = "calc(var(--pill7) / var(--dsc, 1.7) * .85)"; } });
-  at(2000, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
-  at(2250, () => f.classList.add("hold"));
-  at(2950, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.querySelectorAll(".toastin").forEach(t => t.remove()); dev.insertAdjacentHTML("beforeend", ghostQuick7("On")); dev.querySelector(".dlg7").style.top = "2%"; }); // high, in the kept top of the phone
+  at(0, () => {}); // the opening wait is part of the story (LEAD_MS trims a late first step)
+  at(800, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
+  at(1300, () => tapF(f));
+  at(1400, () => { b.innerHTML = ghostIco7(true, 9); b.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px) rotate(-6deg)", offset: .35 }, { transform: "translateY(.5px)", offset: .7 }, { transform: "none" }], { duration: 400 * scStretch }); toast7(dev, "Ghost mode ON — videos will not affect history or recommendations", "57%"); const t = dev.querySelector(".toastin.t7"); if (t) { t.dataset.stay = ""; t.style.maxWidth = "96%"; t.style.fontSize = "calc(var(--pill7) / var(--dsc, 1.7) * .85)"; } });
+  at(1700, () => f.classList.remove("show"));
+  at(2700, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
+  at(3100, () => f.classList.add("hold"));
+  at(3900, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.querySelectorAll(".toastin").forEach(t => t.remove()); dev.insertAdjacentHTML("beforeend", ghostQuick7("On")); dev.querySelector(".dlg7").style.top = "2%"; }); // high, in the kept top of the phone
   return "";
 });
 
@@ -701,14 +705,19 @@ function holdg7(box, c) {
   // a little, one step per sensitivity distance; farther out (past 48 dp) the finger rests and the speed keeps rising by
   // itself, a step every 210 ms, up to Fastest speed (a stronger buzz there); then back and left of the press: slower.
   if (o.plan === "full") {
+    // the way left mirrors the way right, the same steps and the same run by itself, so both take as long (Max, Dec 3:
+    // "drag to the left animation is shorter than to the right in duration. makes no sense")
     const dp = d => x0 + d * HG_PX, set = s => { if (!o.swipe || s === speed) return; speed = s; pill(hgFmt(s)); buzz(dev, o.haptic); };
-    const up = n => Math.min(o.max, Math.max(o.min, hold + n * o.step));
-    at(650, () => fingerTo(f, dp(36), y0, 500)); at(900, () => set(up(1))); at(1150, () => set(up(2)));
-    at(1200, () => fingerTo(f, dp(66), y0, 300)); at(1450, () => set(up(3)));
-    for (let i = 1; 1450 + 210 * i < 2650; i++) at(1450 + 210 * i, () => set(up(3 + i)));
-    at(2700, () => fingerTo(f, dp(-36), y0, 600));
-    at(3000, () => set(Math.max(o.min, speed - o.step))); at(3250, () => set(Math.max(o.min, speed - o.step)));
-    at(3600, () => { f.classList.remove("hold", "show"); pill(""); });
+    const way = (t0, dir) => {
+      const go = n => set(Math.min(o.max, Math.max(o.min, speed + dir * o.step * n)));
+      at(t0, () => fingerTo(f, dp(36 * dir), y0, 500)); at(t0 + 250, () => go(1)); at(t0 + 500, () => go(1));
+      at(t0 + 550, () => fingerTo(f, dp(66 * dir), y0, 300)); at(t0 + 800, () => go(1));
+      for (let i = 1; i <= 5; i++) at(t0 + 800 + 210 * i, () => go(1));
+    };
+    way(650, 1);                                        // right: faster, 650 to 2500
+    at(2700, () => fingerTo(f, x0, y0, 300));           // back to the press: the speed stays (HoldGesture coasting)
+    way(3000, -1);                                      // left: slower, 3000 to 4850
+    at(5000, () => { f.classList.remove("hold", "show"); pill(""); });
     return "";
   }
   if (o.plan === "swipe") { drag(650, 70 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
@@ -737,7 +746,7 @@ const hgNow = () => ({ swipe: !!V("morphe_hold_gesture_speed_swipe"), lock: !!V(
   slots: +V("morphe_hold_gesture_launcher_slot_count") || 4, max: +V("morphe_hold_gesture_speed_max") || 4, min: +V("morphe_hold_gesture_speed_min") || .25,
   step: HG_STEP[V("morphe_hold_gesture_speed_step")] || .25, dist: HG_SENS[V("morphe_hold_gesture_speed_sensitivity")] || 18, badgeAlways: !!V("morphe_hold_gesture_lock_badge_always"), unlockOnChange: !!V("morphe_hold_gesture_unlock_on_video_change") });
 scen("seekbar", "hold_gesture", (box, on) => (situation("Holding the video, then dragging right"), holdg7(box, { ...hgNow(), on: !!on, plan: "swipe" })));
-SCN_HOLD.morphe_hold_gesture_speed_swipe = 3900;
+SCN_HOLD.morphe_hold_gesture_speed_swipe = 5300;
 scen("seekbar", "hold_gesture_speed_swipe", (box, on) => (situation("Holding, then dragging right and back left"), holdg7(box, { ...hgNow(), swipe: !!on, plan: "full" })));
 scen("seekbar", "hold_gesture_haptic_feedback", (box, on) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), haptic: !!on, plan: "swipe", drag: .6 })));
 scen("seekbar", "hold_gesture_speed_max", (box, v) => (situation("Holding, then dragging far right"), holdg7(box, { ...hgNow(), max: +v || 4, step: .5, plan: "swipe", drag: 1.6 })));

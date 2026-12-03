@@ -106,7 +106,7 @@ const CROP7 = {};
 // there (a pull up to the thumbnails or a pill at the top would be cut away).
 // Show Ghost mode button: the player and its quick controls are at the top; the lower half (Up next) fades, so the phones
 // are drawn larger and the black above and below them is used (Max, Dec 3, New tab review)
-CROP7.morphe_ghost_play_player_button = "top"; CROP_CUT_OF.morphe_ghost_play_player_button = 40;
+CROP7.morphe_ghost_play_player_button = "top"; CROP_CUT_OF.morphe_ghost_play_player_button = 36;
 const SEEK_ZOOM_CUT = 50;
 ("replay_video_button replay_video_seconds replay_video_slow_seconds replay_video_speed replay_video_swipe hide_in_this_video_button "
   + "hide_auto_generated_chapters disable_haptic_feedback_chapters").split(" ").forEach(k => { CROP7["morphe_" + k] = "bot"; CROP_CUT_OF["morphe_" + k] = SEEK_ZOOM_CUT; });
@@ -301,7 +301,9 @@ function hidBehind(el, x, y, pill) {
   return false;
 }
 function pillClear(p) {
-  const dev = p.closest(".dev"); if (!dev || p.dataset.probe || p._under || getComputedStyle(p).position !== "absolute") return;
+  // data-stay keeps a pill where its story put it, here as in pillOffText (Max, Dec 3, Show Ghost mode button: the
+  // snackbar belongs at the bottom; moved off the words it went up over the button the story then holds)
+  const dev = p.closest(".dev"); if (!dev || p.dataset.probe || p._under || p.dataset.stay !== undefined || getComputedStyle(p).position !== "absolute") return;
   const D = dev.getBoundingClientRect(), k = D.width / dev.offsetWidth || 1, H = dev.offsetHeight, cut = +dev.dataset.cut || 0;
   const lo = dev.matches(".cbot7") ? cut : 0, hi = H - (dev.matches(".ctop7") ? cut : 0);
   const words = [], w = document.createTreeWalker(dev, NodeFilter.SHOW_TEXT);

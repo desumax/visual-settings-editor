@@ -271,8 +271,10 @@
 .sf7 > .fp7 { display: inline-block; max-width: 100%; box-sizing: border-box; font-size: .74em; line-height: 1.25; font-weight: 500; color: #fff; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); border-radius: .75em; padding: .42em .8em; text-wrap: balance; } /* no caption: the phones get its room */
 .dev.buzz { animation: buzz 40ms linear 3; } /* 120 ms, the same as navigator.vibrate(120) */
 @keyframes buzz { 0%,100% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-3.5px,1px) rotate(-1.2deg); } 50% { transform: translate(3px,-1px) rotate(1deg); } 75% { transform: translate(-2px,-.8px) rotate(-.6deg); } }
-.vib7 { position: absolute; left: 7px; top: 7px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; z-index: 40; pointer-events: none; animation: vibin .18s var(--ease); transition: opacity .3s; }
-.vib7 svg { width: 18px; height: 18px; fill: #fff; }
+/* the vibrate icon keeps one size on screen, as the message pills do (--dsc): a larger phone does not make it larger
+   (Max, Dec 3, Show Ghost mode button: "the vibration icon is now gigantic") */
+.vib7 { position: absolute; left: calc(10px / var(--dsc, 1.7)); top: calc(10px / var(--dsc, 1.7)); width: calc(30px / var(--dsc, 1.7)); height: calc(30px / var(--dsc, 1.7)); border-radius: 50%; display: grid; place-items: center; z-index: 40; pointer-events: none; animation: vibin .18s var(--ease); transition: opacity .3s; }
+.vib7 svg { width: calc(20px / var(--dsc, 1.7)); height: calc(20px / var(--dsc, 1.7)); fill: #fff; }
 .vib7.on { background: var(--m-primary, #3ea6ff); }
 .vib7.on svg { fill: #062e6f; animation: buzz 40ms linear 3; }
 .vib7.off { background: #3a3a3a; }

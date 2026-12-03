@@ -793,6 +793,12 @@
    "category": "morphe_dearrow_submitting_category",
    "patch": "DeArrow",
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "onChange": {
+    "check": "DeArrowTimeStepPreference",
+    "messages": {
+     "morphe_positive_number_invalid": "Value must be a positive number"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
    "locationConfidence": "exact"
   },
@@ -5888,6 +5894,12 @@
    "category": null,
    "patch": "Custom font",
    "patchDescription": "Adds an option to show the app with the device system font or a custom TTF or OTF font file instead of YouTube Sans.",
+   "onChange": {
+    "check": "CustomFontFilePreference",
+    "messages": {
+     "morphe_custom_font_file_invalid": "The picked file is not a TTF or OTF font"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/font/BaseCustomFontPatch.kt",
    "locationConfidence": "factory",
    "availability": "(S(\"morphe_custom_font_type\") === \"CUSTOM\")",
@@ -7451,6 +7463,12 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "onChange": {
+    "check": "ColorPickerPreference",
+    "messages": {
+     "morphe_settings_color_invalid": "Invalid color"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/theme/ThemePatch.kt",
    "locationConfidence": "variable",
    "availability": "((S(\"morphe_theme_color_dark\") === \"CUSTOM\"))",
@@ -7575,6 +7593,12 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "onChange": {
+    "check": "ColorPickerPreference",
+    "messages": {
+     "morphe_settings_color_invalid": "Invalid color"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/theme/ThemePatch.kt",
    "locationConfidence": "variable",
    "availability": "((S(\"morphe_theme_color_light\") === \"CUSTOM\"))",
@@ -9964,6 +9988,13 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "onChange": {
+    "check": "SavedPushNotificationsPreference",
+    "messages": {
+     "morphe_debug_saved_push_notifications_none_found": "No saved push notifications found",
+     "morphe_debug_saved_push_notifications_cleared": "Saved push notifications cleared"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/debugging/EnableDebuggingPatch.kt",
    "locationConfidence": "file-screen"
   },
@@ -13347,6 +13378,12 @@
    "category": null,
    "patch": "Save to Watch later",
    "patchDescription": "Adds an option to display save to Watch later button in the video player, and adds a setting to redirect Watch later saves to a playlist of your choice.",
+   "onChange": {
+    "check": "WatchLaterPlaylistPreference",
+    "messages": {
+     "morphe_queue_manager_check_failed_auth": "Not logged in"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/savetowatchlater/SaveToWatchLaterButtonPatch.kt",
    "locationConfidence": "exact"
   },
@@ -15118,6 +15155,14 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "onChange": {
+    "check": "GetCaptionCookiesPreference",
+    "messages": {
+     "morphe_get_caption_cookies_success": "Cookies were successfully updated",
+     "morphe_get_caption_cookies_duplicate": "Cookies already exist",
+     "morphe_get_caption_cookies_failed": "Failed to fetch cookies"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionCookiesPatch.kt",
    "locationConfidence": "variable",
    "morpheScreen": {
@@ -18832,6 +18877,12 @@
    "category": null,
    "patch": "Translate live chat",
    "patchDescription": "Adds an option to translate live chat and live chat replay messages.",
+   "onChange": {
+    "check": "ColorPickerPreference",
+    "messages": {
+     "morphe_settings_color_invalid": "Invalid color"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/livechat/LiveChatTranslatePatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19498,6 +19549,12 @@
    "category": null,
    "patch": "Loop count",
    "patchDescription": "Adds a player settings menu item to choose how many times the app loops a video, before it plays the next video. In a playlist, the loop count is remembered for each video.",
+   "onChange": {
+    "check": "LoopCountClearPreference",
+    "messages": {
+     "morphe_loop_count_clear_done": "Saved loop counts cleared"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/loop/LoopCountPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -22197,6 +22254,12 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "onChange": {
+    "check": "CustomSeekbarThumbPreference",
+    "messages": {
+     "morphe_custom_seekbar_thumb_file_invalid": "The selected file is not a supported image"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/seekbar/CustomSeekbarThumbPatch.kt",
    "locationConfidence": "exact"
   },
@@ -22453,6 +22516,12 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "onChange": {
+    "check": "ColorPickerPreference",
+    "messages": {
+     "morphe_settings_color_invalid": "Invalid color"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/theme/ThemePatch.kt",
    "locationConfidence": "variable"
   },
@@ -22481,6 +22550,12 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "onChange": {
+    "check": "ColorPickerPreference",
+    "messages": {
+     "morphe_settings_color_invalid": "Invalid color"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/theme/ThemePatch.kt",
    "locationConfidence": "variable"
   },
@@ -24233,6 +24308,14 @@
    "category": "morphe_sb_general",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
+   "onChange": {
+    "check": "SponsorBlockApiUrlPreference",
+    "messages": {
+     "morphe_sb_api_url_invalid": "API URL is invalid",
+     "morphe_sb_api_url_changed": "API URL changed",
+     "morphe_sb_api_url_reset": "API URL reset"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
    "locationConfidence": "exact"
   },
@@ -24491,6 +24574,12 @@
    "categoryTitle": "Creating new segments",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
+   "onChange": {
+    "check": "SponsorBlockSegmentStepPreference",
+    "messages": {
+     "morphe_positive_number_invalid": "Value must be a positive number"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
    "locationConfidence": "exact"
   },
@@ -24626,6 +24715,12 @@
    "category": "morphe_sb_general",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
+   "onChange": {
+    "check": "SponsorBlockPrivateUserIdPreference",
+    "messages": {
+     "morphe_private_user_id_invalid": "Private user ID must be at least 30 characters long"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
    "locationConfidence": "exact"
   },

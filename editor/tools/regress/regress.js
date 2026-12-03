@@ -8191,28 +8191,30 @@ const CHECKS = [
   },
   {
     name: "clean-design-words-follow-the-text-plan",
-    report: "Dec 3 (Max, engine+ text check): in the clean design the card under a \"Disable X\" title showed \"Off:\" in front of its description in both states, and many descriptions repeated the title or the toggle word. The engine's text plan rewrites them (each state its own words, by the setting's value, not the toggle word); it applies only in the clean design, and a rewrite shows only once approved (TEXT.proposed shows the proposals for review).",
+    report: "Dec 4 (Max, engine+ text check): in the clean design \"Layout updates\" (Disable layout updates) read \"Off: prevents the server from updating the app layout\" under its On | Off toggle, a double negative with an Off tag in both states. Every card gets ONE description that reads true under both positions, by one shared form per class (Hide/Show: the part and where; Disable: what On keeps, no negation; others: what On does), never one per state. The plan applies only in the clean design, and a rewrite shows only once approved (TEXT.proposed shows the proposals for review).",
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms));
-        const k = "morphe_disable_layout_updates", a = "morphe_hide_album_cards";
+        const k = "morphe_disable_layout_updates";
         const read = key => [false, true].map(v => { setPref(key, v); return summaryFor(key); });
         const row = key => { const e = document.querySelector(`#list [data-row="${key}"] .sum`); return e && e.textContent.trim(); };
-        const out = { planned: !!TEXT_PLAN[k] && !!TEXT_PLAN[a] };
+        const out = { planned: !!TEXT_PLAN[k] };
+        out.perState = Object.keys(TEXT_PLAN).filter(x => TEXT_PLAN[x].on != null || TEXT_PLAN[x].off != null);
         TEXT.proposed = false; out.unapproved = read(k);
-        TEXT.proposed = true; out.clean = read(k); out.album = read(a)[0]; out.albumTitle = shownTitle(a);
+        TEXT.proposed = true; out.clean = read(k);
+        out.bad = Object.keys(TEXT_PLAN).filter(x => PREF[x] && PREF[x].type === "boolean").map(x => [x, summaryFor(x)]).filter(([x, t]) => /^(On|Off|Hide|Show):/.test(t || "") || (stateWord(x, false) === "On" && /^(prevents?|disables?|stops?|keeps?|allows?)\b|\b(not|never)\b/i.test(t || "")));
         goToSetting(k); await wait(500); out.row = row(k);
         setDesign("classic"); out.classic = read(k); setDesign("clean");
         TEXT.proposed = false; return out;
       });
-      ok(r.planned, "the text plan has entries for Disable layout updates and Hide album cards");
+      ok(r.planned, "the text plan has an entry for Disable layout updates");
+      ok(!r.perState.length, `no card gets one description per state: ${JSON.stringify(r.perState)}`);
       ok(r.unapproved.every(t => /^Off:/.test(t)), `a proposed rewrite does not show until approved: ${JSON.stringify(r.unapproved)}`);
-      ok(r.clean[0] !== r.clean[1] && r.clean.every(t => t && !/^(Off|On):/.test(t)), `Disable layout updates: each state has its own description and no Off: tag: ${JSON.stringify(r.clean)}`);
-      ok(r.row && !/^Off:/.test(r.row) && r.clean.includes(r.row), `the card in the list shows the rewritten description: ${JSON.stringify(r.row)}`);
-      ok(/\(YouTube\)/.test(r.clean[0]) && !/\(YouTube\)/.test(r.clean[1]), `Disable layout updates: switched off (value false, toggle shows On) it describes YouTube's own behaviour, switched on it describes the disabled state: ${JSON.stringify(r.clean)}`);
-      ok(r.album && !r.album.toLowerCase().includes(r.albumTitle.toLowerCase()), `Hide album cards: the description no longer repeats the title: ${JSON.stringify([r.albumTitle, r.album])}`);
-      ok(r.classic.every(t => !r.clean.includes(t)), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
+      ok(r.clean[0] === r.clean[1] && r.clean[0] === "App layout updates from the server", `Layout updates: one description in both states, no Off: tag, no double negative: ${JSON.stringify(r.clean)}`);
+      ok(r.row === r.clean[0], `the card in the list shows it: ${JSON.stringify(r.row)}`);
+      ok(!r.bad.length, `no planned card shows a state tag, or a negation under a Disable card's On: ${JSON.stringify(r.bad)}`);
+      ok(r.classic.every(t => t !== r.clean[0]), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

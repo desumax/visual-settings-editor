@@ -28,6 +28,7 @@ const ALLOW = [
   ["morphe_navigation_bar_animations", "picture-swap", "Off shows the tab changing with no animation: that is the setting"],
   ["morphe_disable_resuming_shorts_player", "picture-swap", "the app restarting is a cut"],
   ["morphe_playback_buffer_size", "slow-start", "the first size is the first drawing and stays a full step, like the others"],
+  ["morphe_disable_layout_updates", "slow-start", "the server's message is held 1 s to be read before the outcome (Max, round 9: it flashed for 1/20 s)"],
   ["morphe_swipe_press_to_engage", "sides-end-same", "both phones end on the volume overlay: the difference is the press before the swipe"],
 ];
 const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };

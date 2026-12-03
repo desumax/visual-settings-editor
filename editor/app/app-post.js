@@ -16,7 +16,7 @@ import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlide
   pendingDialog, placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list.js";
 import { snack } from "./interactions.js";
 import { select, quickSection } from "./select.js";
-import { liquidSync } from "./layout.js";
+import { layoutPos, liquidSync } from "./layout.js";
 import { LIVE } from "./app-pre.js";
 import { nav } from "./nav.js";
 if (INAPP) {
@@ -287,6 +287,14 @@ if (INAPP) {
   // have a pop-in animation with the appropriate morph effect"): the screen starts as the card, in its
   // place and with its round corners, and grows to the whole page with the soft spring while the menu stays
   // still underneath. Going back stays the Back swipe (or the arrow).
+  // The list's parts that start below the first screen (top-level rows and group parts, one level into a group that
+  // runs past it): marked growlater (app.css: not drawn) while a card grows, given back when it ends.
+  function growLater(limit) {
+    const ct = $("content"), out = [];
+    const walk = (box, depth) => { for (const el of box.children) { const p = layoutPos(el, ct); if (!p || !el.offsetHeight) continue;
+      if (p.y >= limit) { el.classList.add("growlater"); out.push(el); } else if (depth < 2 && p.y + el.offsetHeight > limit) walk(el, depth + 1); } };
+    walk($("list"), 0); return out;
+  }
   function cardGrow(r, radius, bar = []) {
     const ed = document.querySelector(".editor");
     if (GLIDE_REDUCED.matches || !r || r.width < 8 || __trace.flag("nogrow")) { quiet(); __trace.mark("grow", "none (reduced motion, no card, or switched off): the screen is in place at once"); return; }
@@ -328,6 +336,11 @@ if (INAPP) {
     // again at every frame, about 200 ms of GPU work per open, 33 to 117 ms frames). They go when it ends. (The top
     // two on the content's clip, the bottom two on the screen.)
     ed.style.borderRadius = sc.style.borderRadius = rad + "px";
+    // Max, Dec 3 ("229 drawings per open sounds extreme ... animation/smoothness has priority, other things can load
+    // immediately after it ends"): the list below the first screen was drawn too, while the screen grew (headless:
+    // the list's layer was most of each open's raster work, Watch page 176 of 261 tiles, though the growth shows the
+    // top of the screen only). The parts of the list that start below the screen are left undrawn until it ends.
+    const later = growLater(sc.clientHeight || h);
     const a = ed._grow = motion.play(ed, "grow", kfEd, timing);
     const clip = motion.play(sc, "clip", kfSc, timing);
     a._clip = clip;
@@ -357,7 +370,7 @@ if (INAPP) {
     // And at the end the menu under it (closed, but held in place while the screen grew) faded out over
     // the screen for 200 ms. It goes at once instead, the way the Back swipe puts it away (peekreset).
     const end = () => {
-      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel();
+      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel(); later.forEach(x => x.classList.remove("growlater"));
       __trace.mark("grow", a.playState === "finished" ? "ended" : "stopped early at " + Math.round(a.currentTime || 0) + " ms");
       quiet(); if (nav.is("growing", "grown")) nav.go("screen", "in place");
     };

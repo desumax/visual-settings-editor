@@ -4499,6 +4499,34 @@ const CHECKS = [
     },
   },
   {
+    name: "growing-screen-shows-no-round-corners-at-the-page-edges",
+    report: "Dec 3 (Max): the top two corners of the live preview flash twice or so, right next to where the window is rounded at the top (the emulator, recorded: the soft spring takes the growing screen past the page and back, so its round corners came into view twice at the top bar, and after the menu was put away they showed the black page under it; squared corners, no flash)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player", "g_app"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), w = window.__cw = { full: 0, grown: 0, seen: 0 }; let b0 = null;
+          const f = () => { const a = ed._grow; if (a) { w.seen++; if (!b0) b0 = { w: ed.offsetWidth }; const r = ed.getBoundingClientRect(), round = parseFloat(getComputedStyle(ed).borderTopLeftRadius) > 0;
+            if (round && r.width >= b0.w - 1) w.full++; if (round && document.documentElement.classList.contains("grown")) w.grown++; }
+            if (a || !w.seen) requestAnimationFrame(f); };
+          requestAnimationFrame(f);
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1300);
+        const w = await p.evaluate(() => window.__cw);
+        if (!w.seen) bad.push(`${g}: no growth seen`);
+        if (w.full) bad.push(`${g}: the screen kept its round corners for ${w.full} frames at the page's full width`);
+        if (w.grown) bad.push(`${g}: the screen kept its round corners for ${w.grown} frames after the menu behind it was put away`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "card-growth-moves-only-transform-and-opacity",
     report: "Dec 1 (Max, 0.1.23): opening most of the cards in the main menu appears sluggish, frame times not smooth or drops (the emulator, measured: the growth's rounded clip-path was drawn again at every frame, 33 to 50 ms frames; without it nearly 60 fps)",
     async run() {

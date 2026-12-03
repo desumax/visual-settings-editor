@@ -331,7 +331,16 @@ function liquidSync(t, menuToo) {
   want.forEach(([e, w, h, r, L, prop]) => { const v = `url(#${lensFilter(w, h, r, L)})`; if (prop) { if (e.style.getPropertyValue(prop) !== v) e.style.setProperty(prop, v); } else if (e.style.backdropFilter !== v) { e.style.backdropFilter = v; e.style.webkitBackdropFilter = v; } next.add(e); });
   lensOn.difference(next).forEach(e => lensClear(e)); lensOn = next;
 }
-function liquidSoon() { if (!lensRaf && theme === "glass") lensRaf = requestAnimationFrame(() => requestAnimationFrame(liquidSync)); }
+// Never while a screen grows out of its card (Max, Dec 3: card opens hitch, most of all App on its Snackbar tab):
+// the class changes of the open asked for a deal that then ran in the middle of the growth, 20 to 60 ms of
+// layout reads and lens maps on the main thread (headless, CPU / 4). The growth deals the new screen once
+// before it plays (app-post.js cardGrow); anything asked meanwhile waits for its end.
+function liquidSoon() {
+  if (lensRaf || theme !== "glass") return;
+  const g = document.querySelector(".editor")?._grow;
+  if (g && g.playState !== "finished") { lensRaf = -1; const go = () => { lensRaf = 0; liquidSoon(); }; g.finished.then(go, go); return; }
+  lensRaf = requestAnimationFrame(() => requestAnimationFrame(liquidSync));
+}
 // what can change which glass is on screen asks for one sync on the next frames: choices and redraws in the
 // list and the tabs, the top bar, and dialogs, the menu and the snackbar opening. The live preview is left
 // out on purpose: its animations change the page many times a second and never hold glass.

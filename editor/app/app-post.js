@@ -340,7 +340,17 @@ if (INAPP) {
     // the screen's card-shaped clip, and after a Back it was sometimes drawn before it was ready: for that
     // frame the screen was not drawn and the menu under it showed through. By GROWN_AT the screen covers the
     // menu, which then is put away (html.grown, app.css), so nothing is left to show through.
-    const covered = () => { if (ed._grow !== a) return; if (a.playState === "running" && a.currentTime >= GROWN_AT * (DLG_OPEN_MS + 30)) { nav.go("grown", "covers the menu"); __trace.mark("grow", "covers the menu, which is put away"); } else if (a.playState === "running" || a.playState === "paused") requestAnimationFrame(covered); };
+    // Max, Dec 3 (the preview's top two corners flashed twice next to its rounded top): the soft spring takes the
+    // screen past the whole page and back, so its round corners came into view once on the way out and once on the
+    // way back, and after GROWN_AT the menu behind them is put away, so they showed the black page under it. The
+    // corners now go square as soon as the screen first reaches the page's whole width (it is the page's size then,
+    // its top at the top bar), and at the latest when the menu is put away.
+    const square = () => { if (ed.style.borderRadius) { ed.style.borderRadius = ""; __trace.mark("grow", "corners go square"); } };
+    const covered = () => {
+      if (ed._grow !== a) return;
+      if (a.playState === "running" && ed.style.borderRadius) { const wd = ed.getBoundingClientRect().width; if (wd + Math.max(0, wd - (covered.w || wd)) >= b.width - 1) square(); covered.w = wd; } // (a frame ahead: square on the frame it gets there)
+      if (a.playState === "running" && a.currentTime >= GROWN_AT * (DLG_OPEN_MS + 30)) { square(); nav.go("grown", "covers the menu"); __trace.mark("grow", "covers the menu, which is put away"); } else if (a.playState === "running" || a.playState === "paused") requestAnimationFrame(covered);
+    };
     // And at the end the menu under it (closed, but held in place while the screen grew) faded out over
     // the screen for 200 ms. It goes at once instead, the way the Back swipe puts it away (peekreset).
     const end = () => {

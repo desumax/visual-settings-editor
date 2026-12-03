@@ -86,6 +86,11 @@ jobs:
       - name: Changelog check (each release its own entry in Manager)
         run: python editor/tools/check_changelog.py
 
+      # which glass level real phones start at (web/js/glassclass.js against a table of phones)
+      - name: Glass device check
+        working-directory: editor
+        run: node tools/glassperf/classcheck.mjs
+
       # the files are ES modules: every import and export is generated from what the files use
       - name: Module imports and exports up to date, one owner for the navigation state, every timer listed
         working-directory: editor

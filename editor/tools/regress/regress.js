@@ -7625,6 +7625,51 @@ const CHECKS = [
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
+  },,
+  {
+    name: "glass-frame-watch-keeps-flagships-full-and-drops-slow-phones",
+    report: "Dec 3 (Max): I don't want reports from low end devices complaining on performance or high end devices on not having a strong enough glass effect, as well as how it behaves with all the different webviews it must support",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      const r = await p.evaluate(() => {
+        const K = LS, keys = ["-glasscap", "-glasswin", "-glassup"].map(x => K + x), clear = () => keys.forEach(k => localStorage.removeItem(k));
+        const real = glassDevice, fake = d => { window.glassDevice = () => ({ tier: 2, cls: "", flagship: false, noWarn: false, low: false, why: [], ...d }); };
+        const win = ms => Array.from({ length: 90 }, () => ms), out = {};
+        theme = "glass"; applyTheme();
+        const at = (t, c = 2) => { glassTier = t; glassCap = c; $("phone").dataset.gt = t; };
+        // a flagship that falls behind (battery saver, a hot phone): down for this visit only, nothing kept
+        clear(); fake({ cls: "high", flagship: true, noWarn: true }); at(2);
+        glassJudge(win(30)); glassJudge(win(30)); out.flagAfter2 = glassTier;
+        glassJudge(win(30)); glassJudge(win(30)); out.flagAfter4 = glassTier; out.flagKept = keys.map(k => localStorage.getItem(k)).filter(Boolean).length;
+        // a mid phone that crawls from the start: down after two windows, and kept
+        clear(); fake({ cls: "mid", tier: 1 }); at(1);
+        glassJudge(win(40)); out.crawl1 = glassTier; glassJudge(win(40)); out.crawl2 = glassTier; out.crawlCap = JSON.parse(localStorage.getItem(K + "-glasscap") || "null")?.cap;
+        // a phone only somewhat slow: eight windows decide, as before (six of them slow)
+        clear(); fake({ cls: "mid", tier: 1 }); at(1);
+        for (let i = 0; i < 2; i++) glassJudge(win(25)); out.some2 = glassTier;
+        for (let i = 0; i < 4; i++) glassJudge(win(25)); glassJudge(win(14)); out.some7 = glassTier; glassJudge(win(25)); out.some8 = glassTier;
+        // an unknown GPU at Light, smooth for eight windows: Full from the next visit
+        clear(); fake({ cls: "", tier: 1 }); at(1);
+        for (let i = 0; i < 8; i++) glassJudge(win(16.6)); out.up = !!localStorage.getItem(K + "-glassup"); out.upTier = glassTierDetect();
+        // battery saver: the window is not counted
+        const mp = window.MorpheApp; window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: true, thermal: 0 }) }; out.busy = glassBusyPhone();
+        window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: false, thermal: 4 }) }; out.hot = glassBusyPhone();
+        window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: false, thermal: 1 }) }; out.cool = glassBusyPhone();
+        window.MorpheApp = mp; window.glassDevice = real; clear();
+        // the probe runs once (at the first look at the device) and is kept
+        real(); out.probe = JSON.parse(localStorage.getItem(K + "-glassprobe") || "null");
+        return out;
+      });
+      ok(r.flagAfter2 === 2 && r.flagAfter4 === 1, `a flagship dropped too soon or never (after 2 slow windows: ${r.flagAfter2}, after 4: ${r.flagAfter4})`);
+      ok(r.flagKept === 0, "a flagship's drop was kept for later visits");
+      ok(r.crawl1 === 1 && r.crawl2 === 0 && r.crawlCap === 0, `a phone crawling from the start did not drop at once (${r.crawl1}, ${r.crawl2}, cap ${r.crawlCap})`);
+      ok(r.some2 === 1 && r.some7 === 1 && r.some8 === 0, `a somewhat slow phone: ${r.some2}, ${r.some7}, ${r.some8} (2 windows: no drop, 7 windows: no drop, 8 with 7 slow: drop)`);
+      ok(r.up && r.upTier === 2, `an unknown GPU smooth at Light did not get Full next time (${r.up}, ${r.upTier})`);
+      ok(r.busy && r.hot && !r.cool, `battery saver or a hot phone was counted (${r.busy}, ${r.hot}, ${r.cool})`);
+      ok(r.probe && typeof r.probe.gpu === "string", `the GPU probe was not kept: ${JSON.stringify(r.probe)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
   },
 ];
 

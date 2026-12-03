@@ -155,7 +155,7 @@ const PLAN_FRAMING = {
   "morphe_series_tracker_record_followed_progress":{"end":"","max":0,"stops":[]},
   "morphe_series_tracker_show_button":{"end":"","max":0,"stops":[]},
   "morphe_series_tracker_show_navigation_button":{"end":"","max":0,"stops":[]},
-  "morphe_series_tracker_youtube_progress":{"end":"top","max":93,"stops":[[16,70],[86,93]]},
+  "morphe_series_tracker_youtube_progress":{"end":"top","max":93,"stops":[[16,69],[86,93]]},
   "morphe_settings_search_history":{"end":"top","max":81,"stops":[[16,81]]},
   "morphe_shorts_autoplay":{"end":"","max":0,"stops":[]},
   "morphe_shorts_autoplay_background":{"end":"","max":0,"stops":[]},
@@ -176,7 +176,7 @@ const PLAN_PILLS = {
   "morphe_autoplay_control":["Next video starts automatically","No suggested video starts"],
   "morphe_bypass_ambient_mode_restrictions":["The glow is switched off","The glow stays on"],
   "morphe_copy_select_text":["Nothing to select","“reclaimed pine” copied"],
-  "morphe_disable_layout_updates":["Server: try layout B"],
+  "morphe_disable_layout_updates":["Server: try layout B","Layout stays the same"],
   "morphe_do_not_remember_loop_video":["Still looping","Loop is off again"],
   "morphe_live_chat_translate_copy_button":["Copied"],
   "morphe_live_stream_dvr":["This stream can't be rewound"],
@@ -198,7 +198,7 @@ const PLAN_UNDER = {
 // Per story: the texts of the pills that stay in the empty faded bottom of their phone, black with an edge, while ENGINE.pills is on.
 const PLAN_FADE = {
   "morphe_playlist_wide_drag_handles":["Small target, often missed","Easy to grab"],
-  "morphe_post_image_download":["No way to save the image"],
+  "morphe_post_image_download":["No way to save the image","Saved to Pictures"],
   "morphe_remove_viewer_discretion_dialog":["Playback waits for you","Every time you open one","Accepted for you"]
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

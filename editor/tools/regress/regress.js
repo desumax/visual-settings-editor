@@ -241,7 +241,7 @@ const CHECKS = [
         const r = await p.evaluate(() => {
           const g = document.querySelector("#canvas .scbox .duo7.gen"); if (!g || !g.dataset.lay) return null;
           // the layout a pair with these contents gets (fitDev's rule), against the one it is drawn in
-          g._measured = null; const m = measurePair(g), f = wh => wh ? fitScale(wh[0], wh[1]) : 0;
+          g._measured = null; const m = measurePair(g), f = wh => wh ? fitScale(wh[0], wh[1], true) : 0;
           const S = { side: f(m.sideWH), row: f(m.rowWH), column: f(m.colWH), top: f(m.topWH) };
           let best = S.side >= Math.max(S.row, S.column) * 1.04 ? "side" : S.row >= S.column || scTurns ? "row" : "column";
           if (S.top >= S[best] * 1.06) best = "top";
@@ -7739,7 +7739,7 @@ const CHECKS = [
         const lines = e => new Set([...(() => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects(); })()].filter(x => x.width > .5).map(x => Math.round(x.top / 2))).size;
         // every 150 ms for ms: what fn sees
         const watch = async (k, ms, fn) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
-        const under = () => [...document.querySelectorAll("#canvas .duo7.gen .side > .t7u:not([data-probe])")];
+        const under = () => [...document.querySelectorAll("#canvas .duo7.gen .side > .t7u:not([data-probe], .pf7m)")];
         const out = {};
         // the review switch moves every pill (it never ran: only ENGINE.pills opened the way)
         ENGINE.pillsAll = true;
@@ -7754,9 +7754,9 @@ const CHECKS = [
         // the readouts in the corner are larger
         out.badge = (await watch("morphe_niconico_comments_ended_premieres", 2400, () => { const b = document.querySelector("#canvas .dev .nb7"); return b ? parseFloat(getComputedStyle(b).fontSize) : null; })).pop();
         // one box per place while the story plays, kept in the empty faded bottom
-        out.vd = await watch("morphe_remove_viewer_discretion_dialog", 5200, () => { const f = [...document.querySelectorAll("#canvas .dev .toastin.pf7:not([data-probe])")].filter(e => getComputedStyle(e).visibility !== "hidden"); return f.length ? f.map(e => e.offsetWidth + "x" + e.offsetHeight + ":" + getComputedStyle(e).backgroundColor) : null; });
+        out.vd = await watch("morphe_remove_viewer_discretion_dialog", 5200, () => { const f = [...document.querySelectorAll("#canvas .side > .t7u.pf7m:not([data-probe])")].filter(e => getComputedStyle(e).visibility !== "hidden"); return f.length ? f.map(e => e.offsetWidth + "x" + e.offsetHeight + ":" + getComputedStyle(e).backgroundColor) : null; });
         out.vdUnder = under().length;
-        out.wd = (await watch("morphe_playlist_wide_drag_handles", 2600, () => { const f = [...document.querySelectorAll("#canvas .dev .toastin.pf7:not([data-probe])")]; return f.length === 2 ? f.map(e => [e.offsetWidth, e.offsetHeight, lines(e)]) : null; })).pop();
+        out.wd = (await watch("morphe_playlist_wide_drag_handles", 2600, () => { const f = [...document.querySelectorAll("#canvas .side > .t7u.pf7m:not([data-probe])")]; return f.length === 2 ? f.map(e => [e.offsetWidth, e.offsetHeight, lines(e)]) : null; })).pop();
         // a pill in a phone never covers its words: one that would goes under a faded phone, or slides to free room
         const covered = () => [...document.querySelectorAll("#canvas .duo7.gen .dev")].flatMap(dev => [...dev.querySelectorAll(".toastin, .check7, .badge7")].filter(pl => getComputedStyle(pl).visibility !== "hidden" && +getComputedStyle(pl).opacity > .5 && !pl.dataset.probe).filter(pl => {
           const P = pl.getBoundingClientRect(), w = document.createTreeWalker(dev, NodeFilter.SHOW_TEXT);
@@ -7779,6 +7779,71 @@ const CHECKS = [
       ok(r.wd && r.wd[0][0] === r.wd[1][0] && r.wd[0][1] === r.wd[1][1] && Math.max(r.wd[0][2], r.wd[1][2]) === 2, `Widen playlist drag handles: the pills stay in the faded bottom, one box, two lines at most: ${JSON.stringify(r)}`);
       ok(!r.cover.length, `Select text of descriptions and posts, Show copy message button, Playback in feeds: no pill covers the phone's words: ${JSON.stringify(r.cover)}`);
       ok(r.zoom >= 0, `Disable pinch-to-zoom gesture: "Nothing happens" sits above the words under the phone: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-8-phones-fill-the-preview-and-pills-read-well",
+    report: "Dec 3 (Max, round 8): Show in picture-in-picture / Show connection error alerts / Search within channel: smaller phones are forbidden; Copy comments, Auto captions style, Docked miniplayer and others: use the bottom black margin; Copy video title: \"title copied\" should have an outline; Disable horizontal drag gesture: single line for the left side; Download post images: \"saved to pictures\" not converted to a pill; Widen playlist drag handles: \"in between\"; Disable layout updates: \"I can't see the pills\"; Autoplay Shorts: \"repeats\" too small and confusing; App icon: 3 columns, less fade; like count / percentage: centring; Voice over translation: as Morphe's code; Spoof app version target: top pills cut off.",
+    limit: 300000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const go = async (k, ms) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const watch = async (k, ms, fn) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
+        const lines = e => new Set([...(() => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects(); })()].filter(x => x.width > .5).map(x => Math.round(x.top / 2))).size;
+        const scale = () => { const g = document.querySelector("#canvas .duo7.gen"); return g ? +g.style.scale : 0; };
+        // black under the pair against black above it
+        const gaps = () => { const c = $("canvas").getBoundingClientRect(), g = document.querySelector("#canvas .duo7.gen"); if (!g) return null;
+          const els = [...g.querySelectorAll(".dev, .ask7, .side > .t7u, .dl7 > span")].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== "hidden").map(e => e.getBoundingClientRect());
+          return [Math.round(Math.min(...els.map(e => e.top)) - c.top), Math.round(c.bottom - Math.max(...els.map(e => e.bottom)))]; };
+        const out = {};
+        // smaller phones are never the price of the engine's framing
+        out.size = [];
+        for (const k of ["morphe_niconico_comments_pip", "morphe_sb_toast_on_connection_error", "morphe_channel_search"]) {
+          ENGINE.framing = false; await go(k, 1500); const a = scale(); ENGINE.framing = true; await go(k, 1500); const b = scale(); ENGINE.framing = false;
+          out.size.push([k, a, b]); }
+        // the pair reaches as close to the bottom as to the top
+        out.gaps = [];
+        for (const k of ["morphe_copy_comments", "morphe_auto_captions_style", "morphe_miniplayer_docked", "morphe_continue_watching_prompt"]) { await go(k, 1500); out.gaps.push([k, gaps()]); }
+        ENGINE.pills = true;
+        out.title = (await watch("morphe_copy_video_title", 3000, () => { const t = [...document.querySelectorAll("#canvas .dev .toastin")].find(e => /Title copied/.test(e.textContent)); return t ? getComputedStyle(t).boxShadow : null; })).pop();
+        out.drag = (await watch("morphe_miniplayer_disable_horizontal_drag", 3000, () => { const u = [...document.querySelectorAll("#canvas .side > .t7u")].find(e => /Stays open/.test(e.textContent)); return u ? lines(u) : null; })).pop();
+        out.post = (await watch("morphe_post_image_download", 3600, () => { const f = [...document.querySelectorAll("#canvas .side > .t7u.pf7m")].map(e => e.textContent.trim()); return f.length === 2 ? f : null; })).pop() || null;
+        // low in the faded part: below where the fade starts, above the phone's cut edge
+        out.handles = (await watch("morphe_playlist_wide_drag_handles", 2600, () => { const f = document.querySelector("#canvas .side > .t7u.pf7m"); if (!f) return null; const dev = f.parentElement.querySelector(".dev"), k = devScale(dev), d = dev.getBoundingClientRect(), b = f.getBoundingClientRect(), [, B1] = devBand(dev);
+          const y0 = d.top + dev.clientTop * k; return [Math.round(b.bottom - (y0 + B1 * k)), Math.round(y0 + (dev.clientHeight - cropCut(dev)) * k - b.bottom)]; })).pop();
+        out.layout = (await watch("morphe_disable_layout_updates", 3000, () => { const u = [...document.querySelectorAll("#canvas .side > .t7u")].find(e => /Layout stays the same/.test(e.textContent)); if (!u) return null; return Math.round($("canvas").getBoundingClientRect().bottom - u.getBoundingClientRect().bottom); })).pop();
+        ENGINE.pills = false;
+        out.shorts = (await watch("morphe_shorts_autoplay", 2400, () => { const d = document.querySelector("#canvas .dl7 .dev"); return d ? [!!d.querySelector(".lp7"), [...d.querySelectorAll(".toastin")].map(e => e.textContent)] : null; })).find(v => v[0]) || null;
+        await go("morphe_custom_branding_icon", 900);
+        { const d = document.querySelector("#canvas .dl7 .dev"), gr = d && [...d.querySelectorAll("div")].find(e => getComputedStyle(e).display === "grid" && /repeat|px/.test(e.style.gridTemplateColumns)); out.icon = d ? [gr ? getComputedStyle(gr).gridTemplateColumns.split(" ").length : 0, cropCut(d)] : null; }
+        // the badge's words in its middle: as far from its top as from what is under them (its bottom, or the like bar)
+        out.badge = [];
+        for (const k of ["morphe_ryd_feed_like_count", "morphe_ryd_feed_like_ratio"]) { const seen = await watch(k, 1500, () => { const b = document.querySelector("#canvas .fb7"); if (!b) return null; const B = b.getBoundingClientRect(), w = [...b.querySelectorAll("span")].filter(s => !s.children.length && s.textContent.trim()).map(s => s.getBoundingClientRect()), bar = b.querySelector("i"), lo = bar ? bar.getBoundingClientRect().top : B.bottom;
+          // (measured on the words' capitals: their boxes trimmed to cap height and baseline, or the line's empty room above the capitals reads as centred)
+          const trimmed = [...b.querySelectorAll("span")].filter(s => !s.children.length && s.textContent.trim()).every(s => getComputedStyle(s).textBoxTrim === "trim-both");
+          return trimmed ? Math.max(...w.map(r => Math.abs((r.top - B.top) - (lo - r.bottom)))) / devScale(b.closest(".dev")) : 99; }); out.badge.push([k, seen.length ? +seen.pop().toFixed(2) : null]); }
+        out.vot = await (async () => { await go("morphe_vot_enabled", 600); const d = [...document.querySelectorAll("#canvas .dl7 .dev")].find(x => x.querySelector(".vb7")); if (!d) return null; const b = d.querySelector(".vb7"), ic = b.querySelector("svg"), th = b.closest("[style*='aspect-ratio'], .th7") || d;
+          const a = +getComputedStyle(ic).opacity; await wait(1400); return { below: b.getBoundingClientRect().top > d.getBoundingClientRect().top + 30, before: a, after: +getComputedStyle(ic).opacity, bg: getComputedStyle(b).backgroundColor }; })();
+        await go("morphe_spoof_app_version_target", 900);
+        out.spoof = [...document.querySelectorAll("#canvas .dl7 > span")].map(s => [s.textContent, s.scrollWidth > s.clientWidth + 1]);
+        stopScenario(); return out;
+      });
+      ok(r.size.every(([, a, b]) => b >= a - .005), `Show in picture-in-picture, Show connection error alerts, Search within channel: the engine's framing never draws the phones smaller: ${JSON.stringify(r.size)}`);
+      ok(r.gaps.every(([, g]) => g && g[1] <= g[0] + 1), `Copy comments, Auto captions style, Docked miniplayer, Continue watching prompt: no more black under the phones than above them: ${JSON.stringify(r.gaps)}`);
+      ok(r.title && r.title !== "none", `Copy video title: "Title copied" has the outline: ${JSON.stringify(r)}`);
+      ok(r.drag === 1, `Disable horizontal drag gesture: "Stays open" on one line: ${JSON.stringify(r)}`);
+      ok(r.post && r.post.length === 2 && r.post.some(t => /Saved to Pictures/.test(t)), `Download post images: "Saved to Pictures" is drawn as the faded-bottom pill like its pair: ${JSON.stringify(r)}`);
+      ok(r.handles && r.handles[0] > 0 && r.handles[1] >= 0, `Widen playlist drag handles: the pills sit low in the faded part, at the phone's edge: ${JSON.stringify(r)}`);
+      ok(r.layout !== undefined && r.layout >= 0, `Disable layout updates: "Layout stays the same" goes under the phone and is whole inside the preview: ${JSON.stringify(r)}`);
+      ok(r.shorts && r.shorts[0] && !r.shorts[1].some(t => /Repeats/.test(t)), `Autoplay Shorts: Off shows the Short replaying (the loop sign), no small "Repeats" pill: ${JSON.stringify(r)}`);
+      ok(r.icon && r.icon[0] === 3 && r.icon[1] <= 16, `App icon: 3 columns, a shallow fade: ${JSON.stringify(r)}`);
+      ok(r.badge.every(([, d]) => d !== null && d < .6), `Show feed thumbnail like count / like percentage: the words sit in the middle of the badge: ${JSON.stringify(r.badge)}`);
+      ok(r.vot && r.vot.below && r.vot.before < .6 && r.vot.after > .95 && !/62, 166, 255/.test(r.vot.bg), `Voice over translation: the button sits in the bottom row, its icon at half strength until the tap (Morphe's setImageAlpha), no blue: ${JSON.stringify(r)}`);
+      ok(r.spoof.length && r.spoof.every(([t, cut]) => !/ - /.test(t) && !cut), `Spoof app version target: the labels name the version and are never cut off: ${JSON.stringify(r.spoof)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

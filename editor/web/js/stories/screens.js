@@ -1028,7 +1028,8 @@ function homeAppScreen(box, icon, name, cols = 4) {
 }
 function appIconStory(box, v, other) {
   const was = other != null && !sameVal(other, v) ? String(other) : String(v) === "ORIGINAL" ? "LIGHT" : "ORIGINAL";
-  const dev = homeAppScreen(box, was, appNameOf(V("morphe_custom_branding_name")).name);
+  // three columns, as App name has (Max, round 8, App icon: "3 columns of icons instead of 4?")
+  const dev = homeAppScreen(box, was, appNameOf(V("morphe_custom_branding_name")).name, 3);
   if (was === String(v)) return "";
   at(650, () => dev.querySelectorAll(".aic7").forEach(host => {
     const old = host.querySelector(".old7"), size = old.offsetWidth;

@@ -3,9 +3,10 @@
 import "./kit.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, ART } from "../core.js";
-import { SCN_HOLD, scen, device, playerArea, rotate, scStretch, situation, buzz, at, KEEP, fingerTo, tapF, miniSeek,
-  miniTime, miniVideo, haptic } from "./kit.js";
+import { SCN_HOLD, scen, device, playerArea, rotate, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF,
+  miniSeek, miniTime, miniVideo, haptic } from "./kit.js";
 import { keepPillIn, flash7 } from "./fullscreen.js";
+import { ico7 } from "./kit-more.js";
 
 scen("seekbar", "disable_haptic_feedback_chapters", haptic("Crossing a chapter", { run(dev, f, b) {
   // the finger drags the seekbar; at each chapter mark the thumb sticks for a moment (as in the app)
@@ -137,7 +138,13 @@ scen("shorts", "shorts_autoplay", (box, on) => {
   box.innerHTML = device("port", `<div class="sh" style="position:absolute;left:0;right:0;top:0;height:200%;transition:transform .5s var(--ease)"><div style="height:50%;background:${ART[5]}"></div><div style="height:50%;background:${ART[7]}"></div></div>${miniSeek(70)}`);
   const dev = box.querySelector(".dev"); const mp = dev.querySelector(".mp");
   at(100, () => { mp.style.width = "100%"; });
-  at(1100, () => { mp.style.transition = "none"; mp.style.width = "0%"; if (on) dev.querySelector(".sh").style.transform = "translateY(-50%)"; else dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">⟲ Repeats</div>`); });
+  // Off: the same Short plays again from the start (Morphe: "Advances to the next Short automatically instead of repeating
+  // the current one"), shown by the Short itself, not a small "Repeats" pill (Max, round 8: too small, and it read as if
+  // the option repeated): the loop sign large in the middle, the progress line back at the start and running again
+  at(1100, () => { mp.style.transition = "none"; mp.style.width = "0%"; if (on) { dev.querySelector(".sh").style.transform = "translateY(-50%)"; return; }
+    dev.insertAdjacentHTML("beforeend", `<div class="lp7" style="position:absolute;left:50%;top:42%;translate:-50% -50%;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;animation:pop .25s var(--ease);transition:opacity .4s">${ico7("loop", 22, "#fff")}</div>`);
+    void mp.offsetWidth; mp.style.transition = `width ${2400 * scStretch}ms linear`; mp.style.width = "60%";
+    later(() => { const l = dev.querySelector(".lp7"); if (l) l.style.opacity = 0; }, 1100); });
   return on ? "When a Short ends, the next one starts" : "When a Short ends, it repeats";
 });
 // DisableDoubleTapActionsPatch: the TWO-finger double tap skips to the next chapter; disabled, it seeks by the

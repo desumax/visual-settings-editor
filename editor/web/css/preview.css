@@ -194,7 +194,9 @@
 .probe7, .probe7 * { transition: none !important; animation: none !important; }
 .duo7.gen { width: max-content; height: auto; align-items: flex-start; justify-content: center; gap: 6px; }
 .duo7.gen .dl7 { width: min-content; }
-.duo7.gen .dl7 > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a label longer than its phone is wide takes a second line, balanced and centred, instead of being cut off (Max, round 8,
+   Spoof app version target: "the top grey/green pills ... too long and get cut off") */
+.duo7.gen .dl7 > span { max-width: 100%; box-sizing: border-box; white-space: normal; text-wrap: balance; text-align: center; overflow-wrap: anywhere; }
 .duo7.gen .side { position: relative; z-index: 1; } /* a gliding caption passes behind the phones */
 .duo7.gen .side > .dev { position: relative; }
 /* on the way into the side layout: captions out of the flow, phones placed as they will be */
@@ -220,6 +222,9 @@
 .duo7.gen.labout .dl7 > span.xlong, .duo7.gen.labright .dl7 > span.xlong { max-width: 9em; }
 .duo7.gen.labout .dl7 > .side, .duo7.gen.labright .dl7 > .side { grid-area: dev; }
 .duo7.gen.labout .dl7 > .sf7, .duo7.gen.labright .dl7 > .sf7 { grid-area: cap; }
+/* no caption: its row takes no gap either, so the phones reach as close to the bottom as to the top (Max, round 8,
+   Auto captions style: "the spacing there is larger than for example the top margin") */
+.duo7.gen.labout .dl7:not(:has(> .sf7:not(:empty))), .duo7.gen.labright .dl7:not(:has(> .sf7:not(:empty))) { row-gap: 0; }
 /* captions beside the phones (portrait pairs): on the outer side, under the label, both centred on the phone */
 .duo7.gen.capside { flex-direction: row !important; align-items: stretch; gap: 6px; }
 /* the label sits on the phone's middle line and its caption hangs under it, so the Off and On labels line

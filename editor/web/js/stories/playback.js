@@ -354,15 +354,20 @@ scen("playback", "loop_count", (box, on) => {
   if (!on) play(3800, 3);
   return "";
 });
-// VoiceOverTranslationButton: the setting adds a button to the player's overlay buttons; tapping it switches the
-// spoken translation on (the button lights up), tap and hold opens its quick settings
+// VoiceOverTranslationButton (checked against Morphe's code, Max, round 8: "verify the animation shows elements in
+// accordance to morphe code"): the setting adds a button to the player's BOTTOM button row (addPlayerBottomButton, the
+// row of Copy video link and the other Morphe buttons, left of fullscreen), drawn like those buttons; its icon is at half
+// strength while no translation plays (setImageAlpha 128) and full once a tap turns the spoken translation on (255).
+// Tap and hold opens its quick settings (VOTBottomSheet), not shown here. Off: no button. CC and settings stay stock.
 scen("playback", "vot_enabled", (box, on) => {
-  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${on ? `<span class="vb7" style="width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;opacity:.5;transition:opacity .25s">${ico7("translate", 7)}</span>` : ""}${ico7("cc", 8)}${ico7("gear", 8)}</span>`));
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vb = dev.querySelector(".vb7");
+  const vb = on ? `<span class="vb7" style="width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;transition:transform .2s">${ico7("translate", 7)}</span>` : "";
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center">${vb}${ico7("full", 8)}</span>`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".vb7");
   if (!on) return "";
-  vb.classList.add("new7");
-  at(900, () => fingerOn(dev, f, vb, .3)); at(1250, () => tapF(f));
-  at(1450, () => { f.classList.remove("show"); vb.style.opacity = 1; vb.style.background = "rgba(62,166,255,.85)"; });
+  const ic = b.querySelector("svg"); ic.style.opacity = .5; ic.style.transition = "opacity .25s";
+  b.classList.add("new7");
+  at(900, () => fingerOn(dev, f, b, .3)); at(1250, () => { tapF(f); b.style.transform = "scale(.88)"; });
+  at(1450, () => { f.classList.remove("show"); b.style.transform = ""; ic.style.opacity = 1; });
   return "";
 });
 // Time adjustment step (DeArrow). As Morphe draws it (DeArrowVoteDialog.showNewThumbnailDialog, checked Dec 1 when

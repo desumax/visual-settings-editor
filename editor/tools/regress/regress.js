@@ -4561,6 +4561,40 @@ const CHECKS = [
     },
   },
   {
+    name: "card-open-draws-its-screen-once-while-it-grows",
+    report: "Dec 3 (Max): \"229 drawings per open sounds extreme ... animation/smoothness has priority, other things can load immediately after it ends\" (headless: a new screen's open sub-options unfolded from nothing while the card grew, the list changing height at every frame, Watch page 1900 to 3600 px, and the list below the first screen was drawn too)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_watch", "g_player", "g_feed"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), w = window.__dw = { hs: new Set(), moving: new Set(), shownBelow: 0, frames: 0, later: 0 }; let seen = false;
+          const f = () => { const a = ed._grow; if (a && a.playState === "running") { seen = true; w.frames++; w.hs.add($("content").offsetHeight);
+              for (const x of document.getAnimations()) { const t = x.effect?.target; if (t && $("list").contains(t) && x.playState === "running") w.moving.add((t.className || t.tagName) + ":" + (x.transitionProperty || x.animationName || "animation")); }
+              const lim = $("scroller").clientHeight, ct = $("content");
+              for (const el of $("list").querySelectorAll(":scope > *, :scope > .group > *")) { const pos = layoutPos(el, ct); if (pos && el.offsetHeight && pos.y >= lim && getComputedStyle(el).visibility !== "hidden") w.shownBelow++; } }
+            if (!seen || a) requestAnimationFrame(f); else w.later = document.querySelectorAll("#list .growlater").length; };
+          requestAnimationFrame(f);
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1300);
+        const w = await p.evaluate(() => ({ ...window.__dw, hs: [...window.__dw.hs], moving: [...window.__dw.moving] }));
+        if (!w.frames) { bad.push(`${g}: no growth seen`); }
+        else {
+          if (w.hs.length > 1) bad.push(`${g}: the screen changed height ${w.hs.length - 1} times while it grew (${Math.min(...w.hs)} to ${Math.max(...w.hs)} px)`);
+          if (w.moving.length) bad.push(`${g}: parts of the list moved while it grew: ${w.moving.slice(0, 3).join(", ")}`);
+          if (w.shownBelow) bad.push(`${g}: parts of the list below the screen were drawn while it grew (${w.shownBelow} part-frames)`);
+          if (w.later) bad.push(`${g}: ${w.later} parts of the list stayed hidden after the growth`);
+        }
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "card-growth-moves-only-transform-and-opacity",
     report: "Dec 1 (Max, 0.1.23): opening most of the cards in the main menu appears sluggish, frame times not smooth or drops (the emulator, measured: the growth's rounded clip-path was drawn again at every frame, 33 to 50 ms frames; without it nearly 60 fps)",
     async run() {

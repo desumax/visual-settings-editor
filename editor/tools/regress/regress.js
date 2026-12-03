@@ -7746,7 +7746,8 @@ const CHECKS = [
         out.all = (await watch("morphe_autoplay_control", 2600, () => under().filter(e => e.classList.contains("pu7m")).length || 0)).reduce((a, b) => Math.max(a, b), 0);
         ENGINE.pillsAll = false; ENGINE.pills = true;
         // as large as the video title
-        out.loop = (await watch("morphe_do_not_remember_loop_video", 4200, () => { const u = under()[0]; if (!u) return null; const g = u.closest(".duo7.gen");
+        // (under the phone or in its empty faded bottom: round 9 keeps a pill there when the faded bottom has room)
+        out.loop = (await watch("morphe_do_not_remember_loop_video", 4200, () => { const u = document.querySelector("#canvas .duo7.gen .side > .t7u:not([data-probe])"); if (!u) return null; const g = u.closest(".duo7.gen");
           const t = Math.max(...[...g.querySelectorAll(".dev *")].filter(e => !e.closest(".toastin, .t7u, .badge7, .nc7, .finger") && [...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim().length > 3) && +getComputedStyle(e).fontWeight >= 600).map(e => parseFloat(getComputedStyle(e).fontSize)), 7);
           return [parseFloat(getComputedStyle(u).fontSize), t]; })).pop();
         // the fewest lines, in proportion: never 3

@@ -171,7 +171,7 @@ function pillUnder(p) {
   // between where the story put it (inside, above the fade) and under the phone (Max, round 8, Widen playlist drag
   // handles: "Before it showed under the device under the faded area, now its inside the device. I want in between").
   // The fade is a mask on the whole phone, so the pill is drawn beside the phone (.pf7m), over its faded part.
-  const fadeKept = dev.matches(".crop7") && (PLAN_FADE[dev.dataset.pills] || []).includes(pillText(p.textContent));
+  const fadeKept = !ENGINE.pillsAll && dev.matches(".crop7") && (PLAN_FADE[dev.dataset.pills] || []).includes(pillText(p.textContent));
   if (!fadeKept && !ENGINE.pillsAll && (!dev.matches(".land, .crop7") || !(PLAN_PILLS[dev.dataset.pills] || []).includes(pillText(p.textContent)))) return;
   const cls = fadeKept ? "pf7m" : "pu7m";
   side.querySelectorAll(":scope > ." + cls).forEach(n => n.remove());
@@ -502,7 +502,10 @@ function planCut(gen) {
   let need = pf.max; // the shallowest cut that gives the pair its largest size
   // (from 1 px: a pair as wide as the preview may need less than MIN_CUT to fill the height; the rule below keeps
   // MIN_CUT's boundary unless that leaves black under the phones)
-  for (let c = 0; c <= pf.max; c++) if (best(c) >= most) { need = c; break; }
+  // (phones with room kept under them for pills keep the old steps: that room grows once the pills are sized, into
+  // the black a deeper cut leaves, and the phones would shrink instead)
+  const room = devs.some(d => d.matches(".pu7, .pr7"));
+  for (let c = 0; c <= pf.max; c = c || !room ? c + 1 : MIN_CUT) if (best(c) >= most) { need = c; break; }
   // then a cut where the fade starts between parts: a little deeper, or a little shallower when the pair
   // stays nearly as large; else the fade goes through a part rather than take away much more of the phone
   let cut = need;
@@ -517,7 +520,7 @@ function planCut(gen) {
     // phones (Max, round 9, Play next in queue type: "bottom black bar margin empty space can be recovered": cut 24
     // for a part boundary left 9 px of black under the pair, against 4 above). Then the fade starts where the phones
     // fill the height, even through a part (a fade's start is soft: 12 px)
-    if (cut > need) { const top = best(cut) * .999; let full = need; while (full < cut && best(full) < top) full++;
+    if (cut > need && !room) { const top = best(cut) * .999; let full = need; while (full < cut && best(full) < top) full++;
       if ((cut - full) * best(cut) > SLACK_PX) cut = full; }
   }
   // a fade deeper than today's must draw the pair clearly larger, or today's depth stays (Max's verdicts, Dec 2:
@@ -581,7 +584,7 @@ function fitDev(orient) {
       // scale, the pair measured taller than it is drawn, and the fade went deeper than the phones needed (Max,
       // round 9, Play next in queue type: 9 px of black under the pair)
       const cuts = () => [...gen.querySelectorAll(".side > .dev")].map(d => d.dataset.cut || "").join();
-      planCut(gen); settle(); const c1 = cuts(); planCut(gen); if (cuts() !== c1) settle();
+      planCut(gen); settle(); const c1 = cuts(); if (!gen.querySelector(".dev.pu7, .dev.pr7")) { planCut(gen); if (cuts() !== c1) settle(); }
     }
     const { rowWH, colWH, sideWH, topWH } = measurePair(gen);
     const row = fitScale(rowWH[0], rowWH[1], true), col = fitScale(colWH[0], colWH[1], true), side = sideWH ? fitScale(sideWH[0], sideWH[1], true) : 0, top = fitScale(topWH[0], topWH[1], true);

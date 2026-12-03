@@ -11,12 +11,13 @@ import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store,
 import { baseline } from "./scenes/sections.js";
 import { evalRule } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
-import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching, openResult, commit,
-  commitAnswer, pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
-  pendingDialog, placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list.js";
+import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching,
+  openResult, commit, commitAnswer, pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog,
+  leaveHost, restartDialog, pendingDialog, placeSeg3, dialogBody, confirmedKeys, heldKeys,
+  flushWarning } from "./list.js";
 import { snack } from "./interactions.js";
 import { select, quickSection } from "./select.js";
-import { liquidSync } from "./layout.js";
+import { glassTier, glassLowEnd, layoutPos, liquidSync } from "./layout.js";
 import { LIVE } from "./app-pre.js";
 import { nav } from "./nav.js";
 if (INAPP) {
@@ -232,6 +233,7 @@ if (INAPP) {
     }
     const c = nav.menu && e.target.closest && e.target.closest("#picker .pick");
     opened = c ? { rect: stillRect(c), radius: getComputedStyle(c).borderRadius, t: performance.now() } : null;
+    if (c) growWaitArm($("scroller").clientHeight || innerHeight); // (its screen is drawn as far as its first page: list.js growHold)
   }, true);
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
   function setMenu(on, src) {
@@ -279,7 +281,7 @@ if (INAPP) {
     // (after a Back slide or the arrow the menu's bar is already in place: src null, or the morph above)
     const bar = GLIDE_REDUCED.matches || same || (on && (src === null || arrow)) ? [] : [...document.querySelectorAll(on ? ".appbar .menutitle, .appbar > .barord, .appbar > .baroff" : ".appbar .secpill, .appbar #btnReset, .appbar .seg")].filter(x => x.offsetWidth)
       .map(x => motion.play(x, "fade", [{ opacity: 0, offset: 0 }], { duration: tap ? BAR_IN_MS + 40 : BAR_IN_MS, easing: "ease-out", fill: "backwards" }));
-    if (tap) cardGrow(tap.rect, tap.radius, bar);
+    if (tap) cardGrow(tap.rect, tap.radius, bar); else growRelease();
   }
   const BAR_IN_MS = 140, BAR_ARROW_MS = 260, GROWN_AT = .7, GROW_STEPS = 24, CUT_END = .94;
   let barArrowN = 0, growPop = null; // (share of the growth's time after which the screen covers the menu; the menu's growth out of the arrow)
@@ -287,11 +289,37 @@ if (INAPP) {
   // have a pop-in animation with the appropriate morph effect"): the screen starts as the card, in its
   // place and with its round corners, and grows to the whole page with the soft spring while the menu stays
   // still underneath. Going back stays the Back swipe (or the arrow).
+  // The list's parts that start below the first screen (top-level rows and group parts, one level into a group that
+  // runs past it): marked growlater (app.css: not drawn) while a card grows, given back when it ends.
+  // (all places are read first and the marks written after: a mark written between two reads made the next read lay
+  // the page out again, 30 to 40 ms on a slow emulator's Feed and Player opens, Dec 3)
+  function growLater(limit) {
+    const ct = $("content"), out = [];
+    const walk = (box, depth) => { for (const el of box.children) { const p = layoutPos(el, ct), hh = el.offsetHeight; if (!p || !hh) continue;
+      if (p.y >= limit) out.push(el); else if (depth < 2 && p.y + hh > limit) walk(el, depth + 1); } };
+    walk($("list"), 0); out.forEach(el => el.classList.add("growlater")); return out;
+  }
+  // How a card opens on this device (Max, Dec 3: "the glass intensity gets automatically adjusted ... the output of
+  // this decision can also influence this part of the drawing work by performing cheapening tricks on lower end
+  // devices"; he chose all levels). It follows the glass level the page already picked for the device (layout.js,
+  // glassTier, lowered when frames are slow) in every design, and the low-end device check:
+  //   full   Full glass: the growth as it is
+  //   light  Light glass: the same growth, but the glass lenses of the moving screen and the top bar rest while it
+  //          grows (they bend what is under them again at every frame); they come back as it lands
+  //   flat   Flat glass: a shorter growth without the spring's overshoot (260 ms against 380 ms): fewer frames
+  //   low    a low-end device: no growth; the screen fades in from 96% in 200 ms
+  const GROW_LEVEL_MS = { flat: 260, low: 200 };
+  function growLevel() {
+    if (glassLowEnd()) return "low";
+    const t = typeof glassTier === "number" ? glassTier : 2;
+    return t >= 2 ? "full" : t === 1 ? "light" : "flat";
+  }
   function cardGrow(r, radius, bar = []) {
     const ed = document.querySelector(".editor");
-    if (GLIDE_REDUCED.matches || !r || r.width < 8 || __trace.flag("nogrow")) { quiet(); __trace.mark("grow", "none (reduced motion, no card, or switched off): the screen is in place at once"); return; }
+    if (GLIDE_REDUCED.matches || !r || r.width < 8 || __trace.flag("nogrow")) { growRelease(); quiet(); __trace.mark("grow", "none (reduced motion, no card, or switched off): the screen is in place at once"); return; }
     if (ed._grow) ed._grow.cancel();
     nav.go("growing", "out of its card");
+    const lvl = growLevel(), app = $("app"); app.dataset.grow = lvl; // (app.css: what rests while it grows)
     // Max, Nov 26 evening: the top two cards began their growth at the top edge of the menu, not at their
     // own. The screen started at the card's width but at its own tall shape, centred on the card: far taller
     // than the card, so over the top cards it ran past the menu's top (and past the bottom over the lowest).
@@ -315,9 +343,11 @@ if (INAPP) {
     // Nothing is stretched: the screen scales evenly (scale(sx)) and the content moves with #scroller in one piece,
     // so every moving part keeps one shape and is drawn once (headless: App 199 -> 141 raster tasks per open, Feed
     // 216 -> 112, Player 220 -> 191, Watch 332 -> 229).
-    const sc = $("scroller"), timing = { duration: DLG_OPEN_MS + 30, easing: cssVar("--spring-soft") || "ease-out" };
+    const sc = $("scroller"), D = GROW_LEVEL_MS[lvl] || DLG_OPEN_MS + 30;
+    const timing = { duration: D, easing: lvl === "flat" ? "cubic-bezier(.2, .8, .25, 1)" : lvl === "low" ? "ease-out" : cssVar("--spring-soft") || "ease-out" };
     const kfEd = [], kfSc = [];
-    for (let i = 0; i <= GROW_STEPS; i++) {
+    if (lvl === "low") { kfEd.push({ transform: "scale(.96)", opacity: 0 }, { transform: "none", opacity: 1 }); kfSc.push({ transform: "none" }, { transform: "none" }); }
+    else for (let i = 0; i <= GROW_STEPS; i++) {
       const p = i / GROW_STEPS, q = Math.min(1, p / CUT_END), sx = s0 + (1 - s0) * p, t = Math.round(cut * h * (1 - q) * 10) / 10;
       kfEd.push({ offset: p, transform: `translate(${(dx * (1 - p)).toFixed(1)}px, ${(dy * (1 - p)).toFixed(1)}px) scale(${sx.toFixed(4)}) translateY(${-t}px)`,
         opacity: Math.min(1, p / .22) });
@@ -327,7 +357,12 @@ if (INAPP) {
     // the emulator, measured: the corners opening out frame by frame made the WebView paint and raster the screen
     // again at every frame, about 200 ms of GPU work per open, 33 to 117 ms frames). They go when it ends. (The top
     // two on the content's clip, the bottom two on the screen.)
-    ed.style.borderRadius = sc.style.borderRadius = rad + "px";
+    if (lvl !== "low") ed.style.borderRadius = sc.style.borderRadius = rad + "px";
+    // Max, Dec 3 ("229 drawings per open sounds extreme ... animation/smoothness has priority, other things can load
+    // immediately after it ends"): the list below the first screen was drawn too, while the screen grew (headless:
+    // the list's layer was most of each open's raster work, Watch page 176 of 261 tiles, though the growth shows the
+    // top of the screen only). The parts of the list that start below the screen are left undrawn until it ends.
+    const later = growLater(sc.clientHeight || h);
     const a = ed._grow = motion.play(ed, "grow", kfEd, timing);
     const clip = motion.play(sc, "clip", kfSc, timing);
     a._clip = clip;
@@ -352,12 +387,12 @@ if (INAPP) {
     const covered = () => {
       if (ed._grow !== a) return;
       if (a.playState === "running" && ed.style.borderRadius) { const wd = ed.getBoundingClientRect().width; if (wd + 2 * Math.max(0, wd - (covered.w || wd)) >= b.width - 1) square(); covered.w = wd; } // (ahead of it, even over a slow frame: square on the frame it gets there)
-      if (a.playState === "running" && a.currentTime >= GROWN_AT * (DLG_OPEN_MS + 30)) { square(); nav.go("grown", "covers the menu"); __trace.mark("grow", "covers the menu, which is put away"); } else if (a.playState === "running" || a.playState === "paused") requestAnimationFrame(covered);
+      if (a.playState === "running" && a.currentTime >= (lvl === "low" ? 2 : GROWN_AT) * D) { square(); nav.go("grown", "covers the menu"); __trace.mark("grow", "covers the menu, which is put away"); } else if (a.playState === "running" || a.playState === "paused") requestAnimationFrame(covered);
     };
     // And at the end the menu under it (closed, but held in place while the screen grew) faded out over
     // the screen for 200 ms. It goes at once instead, the way the Back swipe puts it away (peekreset).
     const end = () => {
-      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel();
+      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel(); later.forEach(x => x.classList.remove("growlater")); delete app.dataset.grow; growRelease();
       __trace.mark("grow", a.playState === "finished" ? "ended" : "stopped early at " + Math.round(a.currentTime || 0) + " ms");
       quiet(); if (nav.is("growing", "grown")) nav.go("screen", "in place");
     };

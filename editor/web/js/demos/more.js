@@ -3,7 +3,7 @@
 import "./seekbar.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { $ } from "../dom.js";
-import { P, I, esc, ART, AV, VIDEOS, thumb, av, def, V, entryLabel, C, selected } from "../core.js";
+import { P, I, esc, ART, AV, VIDEOS, thumb, av, def, selected, V, entryLabel, C } from "../core.js";
 import { ICON_STYLES } from "../iconstyles.js";
 import { SCENES, videoFrame } from "../scenes/shared.js";
 import { SCN_HOLD, scen, devBand, device, playerArea, scStretch, situation, later, at, fingerTo,

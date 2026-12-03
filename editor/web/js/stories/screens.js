@@ -7,10 +7,10 @@ import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
 import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, KEEP,
   fingerTo, tapF } from "./kit.js";
 import { ytVersion, VE, entriesFor } from "./version.js";
-import { flash7, keepPillIn } from "./fullscreen.js";
+import { keepPillIn, flash7 } from "./fullscreen.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
-import { pageRows, bar7, cmt7, toast7, sheet7, midOf, DLG7_BOX } from "../demos/more.js";
+import { pageRows, bar7, cmt7, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, short7, nav7, x7, flashX7, check7, fingerOn, markGone,
   hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
 import { youFilter, menuFocus, menuMarks, wholeHit } from "./feed.js";
@@ -1233,11 +1233,12 @@ expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOO
   YT_ICON_ART: () => YT_ICON_ART, appIconTile: () => appIconTile, APP_TILE: () => APP_TILE,
   CUSTOM_NAME_SAMPLE: () => CUSTOM_NAME_SAMPLE, appNameOf: () => appNameOf, homeAppScreen: () => homeAppScreen,
   appIconStory: () => appIconStory, appNameStory: () => appNameStory, NOTIF_GLYPH: () => NOTIF_GLYPH,
-  notifGlyphOf: () => notifGlyphOf, notifGlyph: () => notifGlyph },
+  notifGlyphOf: () => notifGlyphOf, notifGlyph: () => notifGlyph, openYouTube7: () => openYouTube7,
+  PUN_VER: () => PUN_VER, PUN_NOW: () => PUN_NOW },
   { spoofStory: v => (spoofStory = v), homeScreen7: v => (homeScreen7 = v), markN: v => (markN = v),
   morpheMark: v => (morpheMark = v), playMorpheMark: v => (playMorpheMark = v), splashStory: v => (splashStory = v),
   carOpen: v => (carOpen = v), monOpen: v => (monOpen = v), carAutoHide: v => (carAutoHide = v),
   serMove: v => (serMove = v), ambFilm: v => (ambFilm = v), morpheIconArt: v => (morpheIconArt = v),
   appIconTile: v => (appIconTile = v), appNameOf: v => (appNameOf = v), homeAppScreen: v => (homeAppScreen = v),
   appIconStory: v => (appIconStory = v), appNameStory: v => (appNameStory = v), notifGlyphOf: v => (notifGlyphOf = v),
-  notifGlyph: v => (notifGlyph = v) });
+  notifGlyph: v => (notifGlyph = v), openYouTube7: v => (openYouTube7 = v) });

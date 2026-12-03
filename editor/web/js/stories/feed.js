@@ -503,6 +503,38 @@ scen("feed", "hide_keyword_content_about_whole_words", box => {
   return "";
 });
 
+// Duration filter (VideoDurationFilter, Morphe 2.5; Max, Dec 3: New tab batch 2c, from Morphe's code). The duration is the
+// thumbnail's length badge ("45:41"); a video shorter than Minimum or longer than Maximum (minutes, 0 = none) is removed
+// where its switch is on: Home (and the videos under a playing one), Search, Subscriptions. Live streams, Shorts, playlists
+// and mixes have no duration and stay. With both at 0 nothing is hidden, so the switches' stories use 5 minutes as their
+// example minimum then (as the keyword filter uses "minecraft" while its list is empty). When nearly every video would go,
+// Morphe pauses the filter and says "Duration filter will hide all videos" (BufferPhraseFilter, onBroadFilterDetected).
+const DUR_VIDS = [[3, "Building a tiny cabin", "12:07"], [1, "Quick knot tip", "0:48"], [4, "Night train to Bodø", "1:12:30"], [2, "Rain on a tin roof", "3:12"], [6, "Fjord timelapse", "LIVE"]];
+const durSec = t => { const p = String(t).split(/[:.]/); return p.length < 2 || p.some(x => !/^\d+$/.test(x)) ? 0 : p.reduce((a, x) => a * 60 + +x, 0); };
+const durOut = (sec, min, max) => sec > 0 && ((min > 0 && sec < min * 60) || (max > 0 && sec > max * 60)); // isOutsideRange
+const durRange = () => { const min = +V("morphe_hide_videos_by_duration_minimum") || 0, max = +V("morphe_hide_videos_by_duration_maximum") || 0; return min <= 0 && max <= 0 ? [5, 0] : [min, max]; };
+const durBadge = t => `<span style="position:absolute;right:1px;bottom:1px;padding:0 1.5px;border-radius:1.5px;background:${t === "LIVE" ? "#cc0000" : "rgba(0,0,0,.8)"};font-size:4.5px;line-height:1.3;font-weight:600">${t}</span>`;
+const durRows = (min, max) => DUR_VIDS.map(([i, t, d]) => { const r = row7(i, t, durBadge(d), d === "LIVE" ? "Fjord & Timber · watching now" : ""); return durOut(durSec(d), min, max) ? tgt7(r) : r; }).join("");
+for (const [k, page] of Object.entries({
+  home: rows => feed7(rows),
+  search: rows => search7("cabin", rows),
+  subscriptions: rows => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + rows,
+})) hidePage("feed", "hide_videos_by_duration_" + k, "", () => page(durRows(...durRange())));
+// Minimum and Maximum: the Home feed with the value compared; a video goes when it is outside the range (the other limit as
+// set now). When every video with a length would go, the filter pauses and Morphe's snackbar says so.
+// (their comparison: 0 against 5 and 20 minutes, section-order.js DUO_OTHER)
+for (const side of ["minimum", "maximum"]) scen("feed", "hide_videos_by_duration_" + side, (box, v) => {
+  situation("The Home feed");
+  const n = Math.max(0, +v || 0), other = Math.max(0, +V("morphe_hide_videos_by_duration_" + (side === "minimum" ? "maximum" : "minimum")) || 0);
+  const [min, max] = side === "minimum" ? [n, other] : [other, n];
+  const timed = DUR_VIDS.filter(x => durSec(x[2]) > 0), all = timed.every(x => durOut(durSec(x[2]), min, max));
+  box.innerHTML = device("port", pageRows(feed7(all ? DUR_VIDS.map(([i, t, d]) => row7(i, t, durBadge(d), d === "LIVE" ? "Fjord & Timber · watching now" : "")).join("") : durRows(min, max))));
+  const dev = box.querySelector(".dev");
+  if (all) at(700, () => toast7(dev, "Duration filter will hide all videos", "86%"));
+  else markGone(dev.querySelectorAll(".tgt7"), true);
+  return "";
+});
+
 // Expandable cards under videos (LayoutComponentsFilter, expandable_metadata / inline_expander): the cards
 // that fold open under a video's title, such as the AI summary ("PAfeedback_genai") and the chapter or
 // music card. Hide summary card only removes the summary; Hide all removes every one of them. A card that
@@ -531,6 +563,8 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   carouselScen: () => carouselScen, carouselNames: () => carouselNames, FLYOUT_MENU: () => FLYOUT_MENU,
   FLYOUT_EX: () => FLYOUT_EX, wholeHit: () => wholeHit, flyoutScen: () => flyoutScen, flyNames: () => flyNames,
   rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare,
-  kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES },
+  kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES,
+  DUR_VIDS: () => DUR_VIDS, durSec: () => durSec, durOut: () => durOut, durRange: () => durRange,
+  durBadge: () => durBadge, durRows: () => durRows },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
   youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });

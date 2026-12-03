@@ -8,9 +8,9 @@ import { SCN_HOLD, scen, duo7, device, playerArea, devScale, scStretch, situatio
 import { devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fingerOn, hidePage, feed7, player7,
-  chat7 } from "./kit-more.js";
-import { ghostQuick7 } from "./screens.js";
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, sheetRows, x7, check7, fingerOn, hidePage, feed7, search7,
+  player7, chat7 } from "./kit-more.js";
+import { homeScreen7, ghostQuick7 } from "./screens.js";
 
 // ---------- Playback
 const watch7 = (inner = "") => pageRows(player7(3, inner) + `<b style="font-size:7px">Building a tiny cabin</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
@@ -450,23 +450,184 @@ scen("nav", "narrow_navigation_buttons", (box, on) => {
   if (on) at(320, () => box.querySelectorAll(".nb7").forEach(e => { e.style.flex = "0 0 14px"; }));
   return ""; // no sentences (Max, Nov 25): the bars say it
 });
+// Ghost mode's two icons (ghostplay/drawable): off, an outlined ghost crossed out (morphe_ghost_play_button_off); on, the
+// filled ghost with its eyes cut out (morphe_ghost_play_button_on, ico7("ghost"))
+const ghostOff7 = (s = 8) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="#fff" stroke-linecap="round" style="display:block"><path stroke-width="1.65" d="M12 3.2C7.8 3.2 4.4 6.6 4.4 10.8v8c0 .56.64.88 1.08.54L7.5 17.8c.33-.26.8-.26 1.13 0l1.8 1.42c.33.26.8.26 1.14 0l1.8-1.42c.33-.26.8-.26 1.13 0l2.02 1.54c.44.34 1.08.02 1.08-.54v-8C19.6 6.6 16.2 3.2 12 3.2z"/><path stroke-width="1.5" d="M8.5 11.2c.45.6 1.35.6 1.8 0M13.7 11.2c.45.6 1.35.6 1.8 0"/><path stroke-width="1.8" d="M3.5 20.5L20.5 3.5"/></svg>`;
+const ghostIco7 = (on, s = 8) => on ? ico7("ghost", s) : ghostOff7(s);
 // GhostPlayButton (PlayerOverlayButton.addButton): a ghost toggle in the player's bottom button row, beside the other
-// Morphe buttons and left of fullscreen. Tap switches Ghost mode; HOLD opens its quick controls (GhostHistoryDialog
-// .showQuickMenu, with a long-press buzz): titled Ghost mode, a power card (Ghost mode active · Off, "Tap to toggle Ghost
-// mode"), Timed Ghost mode ("Tap to choose duration"), and Close / All settings (Max, Dec 3: the summary's hold action
-// must be animated). Off: no button, the hold lands on the video.
+// Morphe buttons and left of fullscreen, its icon showing whether this video is in Ghost mode. A TAP switches it
+// (GhostPlayPatch.toggleFromPlayerButton: Ghost mode on, the icon turns to the filled ghost and the snackbar says "Ghost
+// mode ON — videos will not affect history or recommendations"); a HOLD opens its quick controls (GhostHistoryDialog
+// .showQuickMenu, with a long-press buzz): titled Ghost mode, the power card (Ghost mode active · On), Timed Ghost mode, and
+// All settings / Close. Max, Dec 3: the hold must be animated; then: the tap too, and the icon seen from the start (it was
+// a 7 px icon in a dark dot: now the row's size, marked from the first frame). Off: no button.
+SCN_HOLD.morphe_ghost_play_player_button = 3600;
 scen("player", "ghost_play_player_button", (box, on) => {
-  situation("Holding the player's ghost button");
-  const gb = on ? `<span class="gb7" style="width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center">${ico7("ghost", 7)}</span>` : "";
-  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center">${gb}${ico7("full", 8)}</span>`));
+  situation("Tapping, then holding the player's ghost button");
+  const gb = on ? `<span class="gb7 new7" style="display:grid;place-items:center;width:10px;height:10px">${ghostIco7(false, 9)}</span>` : "";
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center">${gb}${ico7("full", 8)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".gb7");
   if (!on) return "";
-  at(200, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
-  at(500, () => f.classList.add("hold"));
-  at(1200, () => {
-    buzz(dev, true); f.classList.remove("hold", "show");
-    dev.insertAdjacentHTML("beforeend", ghostQuick7());
+  at(250, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
+  at(650, () => tapF(f));
+  at(750, () => { b.innerHTML = ghostIco7(true, 9); b.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px) rotate(-6deg)", offset: .35 }, { transform: "translateY(.5px)", offset: .7 }, { transform: "none" }], { duration: 400 * scStretch }); toast7(dev, "Ghost mode ON — videos will not affect history or recommendations", "86%"); });
+  at(2000, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
+  at(2250, () => f.classList.add("hold"));
+  at(2950, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.querySelectorAll(".toastin").forEach(t => t.remove()); dev.insertAdjacentHTML("beforeend", ghostQuick7("On")); });
+  return "";
+});
+
+// ---------- Ghost mode tab (GhostPlayPatch and its dialogs, Morphe 2.5; Max, Dec 3: New tab batch 2c, from Morphe's code).
+// A video in Ghost mode sends no watch-time or history stats (shouldBlockStats); on screen that is the player button's
+// filled ghost, the top bar toggle drawn full strength (72 % while off), and the video missing from History later.
+const ghTop7 = (active, mark = false) => top7("YouTube", ["cast", "ghost", "bell", "search"]).replace(ico7("ghost"), `<span class="gt7${mark ? " new7" : ""}" style="display:grid;opacity:${active ? 1 : .72}">${ghostIco7(active)}</span>`);
+const ghWatch7 = (active, title = "Building a tiny cabin") => pageRows(player7(3, `<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center"><span class="gb7" style="display:grid">${ghostIco7(active, 9)}</span>${ico7("full", 8)}</span><i style="position:absolute;left:0;bottom:0;height:1.5px;width:12%;background:#f03"></i>`) + `<b style="font-size:7px">${title}</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
+// a page slides in over the phone (a video opened, History opened)
+const ghGo = (dev, html, cls = "gp7") => { dev.insertAdjacentHTML("beforeend", `<div class="${cls}" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${html}</div>`); return dev.querySelector("." + cls); };
+const ghTap = (dev, f, el, t, then) => { at(t, () => { const [x, y] = midOf(dev, el()); fingerTo(f, x, y); }); at(t + 350, () => tapF(f)); at(t + 500, () => { f.classList.remove("show"); then(); }); };
+const GH_ON_MSG = "Ghost mode ON — videos will not affect history or recommendations";
+// Enable Ghost mode: off, Morphe adds nothing (isEnabled guards every part); on, its parts appear, here the top bar toggle,
+// and a tap on it turns Ghost mode on (toggleSessionGhostMode: the filled ghost and its snackbar)
+scen("ghost", "ghost_play_enabled", (box, on) => {
+  situation("The top bar");
+  box.innerHTML = device("port", pageRows((on ? ghTop7(false, true) : top7("YouTube", ["cast", "bell", "search"])) + chips7(["All", "Music", "Live", "Gaming"]) + big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø")));
+  if (!on) return "";
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), g = () => dev.querySelector(".gt7");
+  ghTap(dev, f, g, 600, () => { g().style.opacity = 1; g().innerHTML = ghostIco7(true); toast7(dev, GH_ON_MSG, "86%"); });
+  return "";
+});
+// Ghost mode active: every video opened normally plays in Ghost mode (isSessionGhostActive); the top bar toggle is drawn
+// full strength and the opened video's ghost button is filled. Off: the video plays as usual (the crossed-out ghost).
+scen("ghost", "ghost_play_mode_active", (box, on) => {
+  situation("Opening a video from Home");
+  box.innerHTML = device("port", pageRows(ghTop7(!!on) + chips7(["All", "Music", "Live", "Gaming"]) + `<div class="v1">${big7(3, "Building a tiny cabin")}</div>` + row7(4, "Night train to Bodø")));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  ghTap(dev, f, () => dev.querySelector(".v1 .th7"), 400, () => { const p = ghGo(dev, ghWatch7(!!on)); if (on) p.querySelector(".gb7").classList.add("new7"); });
+  return "";
+});
+// Remember Ghost mode across restarts: Ghost mode is on, YouTube is closed and opened again. Off, Morphe switches it off at
+// start (ensureRuntimeInitialized: GHOST_PLAY_MODE_ACTIVE saved false); on, it stays on.
+SCN_HOLD.morphe_ghost_play_persist_mode = 3400;
+scen("ghost", "ghost_play_persist_mode", (box, on) => {
+  situation("Ghost mode on, then YouTube closed and opened again");
+  const app = active => `<div class="app7" style="position:absolute;inset:0;transition:transform .35s var(--ease),opacity .35s">${pageRows(ghTop7(active) + chips7(["All", "Music", "Live", "Gaming"]) + big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))}</div>`;
+  box.innerHTML = device("port", `<div style="position:absolute;inset:0">${homeScreen7()}</div>${app(true)}`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(700, () => { const a = dev.querySelector(".app7"); a.style.transform = "translateY(-30%) scale(.6)"; a.style.opacity = 0; });
+  at(1100, () => dev.querySelector(".app7").remove());
+  ghTap(dev, f, () => dev.querySelector(".ic7"), 1300, () => {
+    dev.insertAdjacentHTML("beforeend", app(!!on)); const a = dev.querySelector(".app7");
+    a.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both" });
+    if (on) a.querySelector(".gt7").classList.add("new7");
   });
+  return "";
+});
+// Auto-ghost videos from Search: a video opened while search is showing is marked a ghost video (onVideoResponse,
+// NavigationBar.isSearchBarActive): its ghost button is filled. Off: it plays as usual.
+scen("ghost", "ghost_play_auto_search", (box, on) => {
+  situation("Opening a search result");
+  box.innerHTML = device("port", pageRows(search7("cabin", `<div class="v1">${row7(3, "Building a tiny cabin")}</div>` + row7(4, "A cabin in the snow") + row7(2, "Cabin tour 2026"))));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  ghTap(dev, f, () => dev.querySelector(".v1"), 400, () => { const p = ghGo(dev, ghWatch7(!!on)); if (on) p.querySelector(".gb7").classList.add("new7"); });
+  return "";
+});
+// Auto-ghost Shorts: a Short that opens or plays is marked a ghost video, so it sends no watch history (and does not shape
+// the home feed). Shown by History afterwards: off, the Short is there; on, it is not.
+SCN_HOLD.morphe_ghost_play_auto_shorts = 3200;
+scen("ghost", "ghost_play_auto_shorts", (box, on) => {
+  situation("Watching a Short, then opening History");
+  box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:${ART[5]}"></div><div style="position:absolute;left:5px;right:22px;bottom:12px;font-size:6.5px;color:#fff"><b>@pocketscience</b><div>Why ice is slippery #shorts</div></div><div style="position:absolute;right:4px;bottom:14px;display:grid;gap:6px">${ico7("like", 9)}${ico7("chat", 9)}${ico7("share", 9)}</div><i class="spr7" style="position:absolute;left:0;bottom:2px;height:1.5px;width:0;background:#fff;transition:width 1.2s linear"></i>`);
+  const dev = box.querySelector(".dev");
+  at(100, () => { dev.querySelector(".spr7").style.width = "90%"; });
+  const shortRow = `<div class="sh8${on ? "" : " new7"}" style="display:flex;gap:4px;align-items:center"><div style="width:13px;height:22px;border-radius:2px;background:${ART[5]};flex:none"></div><div style="font-size:6.5px">Why ice is slippery #shorts<div style="font-size:5.5px;color:#aaa">Shorts · Pocket Science</div></div></div>`;
+  at(1500, () => ghGo(dev, pageRows(top7("History", ["search", "more"]) + `<div style="font-size:6px;color:#aaa">Today</div>` + (on ? "" : shortRow) + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats"))));
+  return "";
+});
+// Videos opened from other apps (GhostExternalLinks, GhostLinkActivity): a YouTube link tapped in another app. Open normally:
+// YouTube plays it as usual. Always open in Ghost mode: it opens as a ghost video (prepareGhostLaunch). Ask every time: a
+// sheet with the video (thumbnail, title, channel), "Open in Ghost mode" (Does not affect watch history or recommendations)
+// and "Open normally" (Saved to your watch history as usual), and "Remember my choice"; ticked, the choice is saved with the
+// toast "Saved. You can change this in the Ghost mode settings".
+SCN_HOLD.morphe_ghost_play_external_links = 4200;
+scen("ghost", "ghost_play_external_links", (box, v) => {
+  situation("A YouTube link tapped in a chat app");
+  const mode = String(v || "NORMAL");
+  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center;font-size:7px;font-weight:700">${ico7("back", 7)}<span style="width:11px;height:11px;border-radius:50%;background:${AV[2]}"></span>Ola</div><div style="justify-self:start;max-width:80%;background:#2b2b2b;border-radius:6px;padding:3px 5px;font-size:6.5px">you have to see this cabin 😍</div><div class="lk7" style="justify-self:start;max-width:80%;background:#2b2b2b;border-radius:6px;padding:3px 5px;font-size:6.5px;color:#8ab4f8;text-decoration:underline">youtu.be/8kT3cabin</div>`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  const open = ghost => { const p = ghGo(dev, ghWatch7(ghost), "gw7"); if (ghost) p.querySelector(".gb7").classList.add("new7"); };
+  if (mode !== "ASK") { ghTap(dev, f, () => dev.querySelector(".lk7"), 400, () => open(mode === "GHOST")); return ""; }
+  const choice = (cls, ic, t, h, ghost) => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:4px;border-radius:6px;background:${ghost ? "rgba(25,198,196,.2)" : "rgba(255,255,255,.07)"};${ghost ? "box-shadow:inset 0 0 0 1px rgba(25,198,196,.52)" : ""}"><span style="width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:${ghost ? "#19c6c4" : "rgba(255,255,255,.11)"};flex:none">${ic}</span><div style="min-width:0;display:grid;gap:1px"><b style="font-size:6px;white-space:nowrap">${t}</b><span style="font-size:5px;color:#aaa;line-height:1.2">${h}</span></div></div>`;
+  ghTap(dev, f, () => dev.querySelector(".lk7"), 400, () => {
+    dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5;animation:ghostin .25s var(--ease)"></div><div class="sh7 new7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;gap:4px;color:#fff;z-index:5;animation:sheetup .25s var(--ease)"><div style="display:flex;gap:4px;align-items:center"><div style="width:28px;height:16px;border-radius:3px;background:${ART[3]};flex:none"></div><div style="min-width:0"><b style="font-size:6.5px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">Fjord &amp; Timber</div></div></div>${choice("cg7", ghostIco7(true, 8).replace(/#fff|currentColor/g, "#000"), "Open in Ghost mode", "Does not affect watch history or recommendations", true)}${choice("cn7", ico7("play", 7), "Open normally", "Saved to your watch history as usual", false)}<div class="rm7" style="display:flex;gap:4px;align-items:center;font-size:6.5px"><span class="cb7" style="width:7px;height:7px;border:1px solid #aaa;border-radius:1.5px;display:grid;place-items:center;font-size:6px;line-height:1"></span>Remember my choice</div></div>`);
+  });
+  ghTap(dev, f, () => dev.querySelector(".cb7"), 1500, () => { const c = dev.querySelector(".cb7"); c.style.background = "#19c6c4"; c.style.borderColor = "#19c6c4"; c.textContent = "✓"; });
+  ghTap(dev, f, () => dev.querySelector(".cg7"), 2300, () => { dev.querySelectorAll(".shs7,.sh7").forEach(e => e.remove()); open(true); toast7(dev, "Saved. You can change this in the Ghost mode settings", "86%"); });
+  return "";
+});
+// Local Ghost history (GhostHistoryDialog.showHistoryDialog, GhostHistoryStore): titled "Local Ghost history", the subtitle
+// "N videos (size) · tap to resume in Ghost mode, hold to remove", a filter field, and a card per video: title, channel ·
+// position / length, and a teal line for how far it was watched; Clear all and Close. Empty: "No local Ghost history yet".
+const GH_HIST = [["Building a tiny cabin", "Fjord & Timber", "4:12", "12:07", 35], ["Night train to Bodø", "Rail Diaries", "38:40", "1:12:30", 53], ["Why ice is slippery", "Pocket Science", "2:05", "9:58", 21], ["Lo-fi beats to study to", "Chillhop", "1:02:11", "2:00:00", 52]];
+const ghCard = ([t, c, pos, len, pct], cls = "") => `<div class="${cls}" style="padding:3px 4px;border-radius:4px;background:rgba(255,255,255,.07);display:grid;gap:1px"><b style="font-size:6.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</b><span style="font-size:5.5px;color:#aaa">${c} · ${pos} / ${len}</span><i style="height:1.5px;background:rgba(255,255,255,.16);display:block"><i style="display:block;height:100%;width:${pct}%;background:#19c6c4"></i></i></div>`;
+const ghHist7 = (rows, sub, o = {}) => `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:5;animation:ghostin .2s var(--ease)"></div><div class="dlg7${o.mark ? " new7" : ""}" style="${DLG7_BOX};top:9%"><b style="font-size:7.5px">Local Ghost history</b><span class="hs8" style="font-size:5.5px;color:#aaa">${sub}</span>${rows && !o.noFilter ? `<div style="height:10px;border-radius:5px;background:rgba(255,255,255,.11);font-size:5.5px;line-height:10px;padding:0 5px;color:#aaa">Filter by video title or channel…</div>` : ""}${rows ? `<div class="hl8" style="display:grid;gap:3px">${rows}</div>` : ""}<div style="display:flex;justify-content:space-between;color:#3ea6ff;font-size:6.5px"><span>${rows ? "Clear all" : ""}</span><span>Close</span></div></div>`;
+const ghSettings7 = (rows) => pageRows(top7("Ghost mode", ["search"]) + rows.map(([t, s, c]) => `<div class="${c || ""}" style="display:grid;gap:1px;padding:2px 0"><span style="font-size:7px">${t}</span><span style="font-size:5.5px;color:#aaa">${s}</span></div>`).join(""));
+const GH_HROW = ["Open local Ghost history", "4 videos stored on device (3 KB) — tap to view or resume", "oh7"];
+// Keep local Ghost history: off, nothing is saved (captureAndSaveCurrentVideo returns early), so the history is empty
+scen("ghost", "ghost_play_local_history", (box, on) => {
+  situation("Opening the local Ghost history");
+  box.innerHTML = device("port", ghSettings7([on ? GH_HROW : ["Open local Ghost history", "No videos recorded yet (stored on this device only)", "oh7"], ["Keep local Ghost history", "Remembers Ghost mode videos and playback positions on this device only (never sent to YouTube)"]]));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  ghTap(dev, f, () => dev.querySelector(".oh7"), 400, () => dev.insertAdjacentHTML("beforeend", on ? ghHist7(GH_HIST.slice(0, 3).map(r => ghCard(r)).join(""), "4 videos (3 KB) · tap to resume in Ghost mode, hold to remove", { mark: true }) : ghHist7("", "No local Ghost history yet")));
+  return "";
+});
+// Local Ghost history limit (GhostHistoryStore.trimToLimit): at the limit, a new ghost video goes to the top and the oldest
+// entry is removed, so the count stays; Unlimited keeps them all and the count grows
+SCN_HOLD.morphe_ghost_play_history_limit = 3200;
+scen("ghost", "ghost_play_history_limit", (box, v) => {
+  situation("A new video watched in Ghost mode, the history full");
+  const lim = +v || 0, n = lim || 500, fmt = x => x.toLocaleString("en-US"), kb = x => Math.max(1, Math.round(x * .7)) + " KB";
+  const sub = c => `${fmt(c)} videos (${kb(c)}) · tap to resume in Ghost mode, hold to remove`;
+  const oldest = ["Quick knot tip", "Pocket Science", "0:30", "0:48", 62];
+  box.innerHTML = device("port", ghSettings7([GH_HROW]) + ghHist7(ghCard(GH_HIST[1]) + `<div style="text-align:center;font-size:6px;color:#aaa;line-height:.6">⋮</div>` + ghCard(oldest, "od8"), sub(n), { noFilter: true }));
+  const dev = box.querySelector(".dev");
+  at(900, () => { const l = dev.querySelector(".hl8"); l.insertAdjacentHTML("afterbegin", ghCard(GH_HIST[0], "nw8 new7")); l.querySelector(".nw8").animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 350 * scStretch, fill: "both" }); });
+  at(1400, () => { const s = dev.querySelector(".hs8"); if (lim) { const o = dev.querySelector(".od8"); o.style.transition = "opacity .4s, transform .4s"; o.style.opacity = 0; o.style.transform = "translateX(30%)"; } else s.textContent = sub(n + 1); });
+  return "";
+});
+// Open local Ghost history: the row opens the history; a tap on a video resumes it in Ghost mode where it was left
+SCN_HOLD.morphe_ghost_play_view_history = 3200;
+scen("ghost", "ghost_play_view_history", (box) => {
+  situation("Opening the local Ghost history, then a video");
+  box.innerHTML = device("port", ghSettings7([GH_HROW, ["Keep local Ghost history", "Remembers Ghost mode videos and playback positions on this device only (never sent to YouTube)"]]));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  ghTap(dev, f, () => dev.querySelector(".oh7"), 300, () => dev.insertAdjacentHTML("beforeend", ghHist7(GH_HIST.slice(0, 3).map((r, i) => ghCard(r, i ? "" : "h1")).join(""), "4 videos (3 KB) · tap to resume in Ghost mode, hold to remove", { mark: true })));
+  ghTap(dev, f, () => dev.querySelector(".h1"), 1500, () => { dev.querySelectorAll(".dim7,.dlg7").forEach(e => e.remove()); const p = ghGo(dev, ghWatch7(true)); p.querySelector(".gb7").classList.add("new7"); p.querySelector("i[style*='width:12%']").style.width = "35%"; });
+  return "";
+});
+// Auto-ghost channels (GhostChannelManagerDialog): tabs "Added (N)" and "Search & Add"; while a video plays, its channel is
+// offered ("Playing: <channel>", Add); added, the snackbar says Added "<channel>" to auto-ghost channels, and from then on
+// that channel's videos play in Ghost mode (onVideoStarted, GhostChannelStore.contains)
+SCN_HOLD.morphe_ghost_play_manage_channels = 3400;
+scen("ghost", "ghost_play_manage_channels", (box) => {
+  situation("Adding the playing video's channel");
+  const tab = (t, sel, cls = "") => `<span class="${cls}" style="flex:1;text-align:center;padding:2px;border-radius:5px;${sel ? "background:#19c6c4;color:#000;font-weight:700" : "background:rgba(255,255,255,.07)"}">${t}</span>`;
+  box.innerHTML = device("port", ghWatch7(false) + `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:5"></div><div class="dlg7 new7" style="${DLG7_BOX};top:14%;animation:none"><b style="font-size:7.5px">Auto-ghost channels</b><div style="display:flex;gap:3px;font-size:6px">${tab("Added (0)", true, "ta8")}${tab("Search &amp; Add", false)}</div><div style="display:flex;gap:4px;align-items:center;padding:3px 4px;border-radius:4px;background:rgba(255,255,255,.07);font-size:6px"><span style="flex:1;min-width:0">Playing: Fjord &amp; Timber</span><span class="ad8" style="padding:1px 5px;border-radius:5px;background:#19c6c4;color:#000;font-weight:700">Add</span></div><div class="em8" style="font-size:5.5px;color:#aaa;line-height:1.3">No channels added yet. Switch to "Search &amp; Add" to find channels by name, @handle, or URL.</div><div style="text-align:right;color:#3ea6ff;font-size:6.5px">Close</div></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  ghTap(dev, f, () => dev.querySelector(".ad8"), 500, () => {
+    dev.querySelector(".ta8").textContent = "Added (1)"; dev.querySelector(".ad8").textContent = "Added"; dev.querySelector(".ad8").style.background = "rgba(255,255,255,.11)"; dev.querySelector(".ad8").style.color = "#fff";
+    dev.querySelector(".em8").outerHTML = `<div style="display:flex;gap:4px;align-items:center;font-size:6.5px"><span style="width:11px;height:11px;border-radius:50%;background:${AV[3]}"></span><b>Fjord &amp; Timber</b></div>`;
+    toast7(dev, 'Added "Fjord & Timber" to auto-ghost channels', "86%");
+  });
+  at(2300, () => { dev.querySelectorAll(".dim7,.dlg7,.toastin").forEach(e => e.remove()); const g = dev.querySelector(".gb7"); g.innerHTML = ghostIco7(true, 9); g.classList.add("new7"); });
+  return "";
+});
+// Anonymize playback requests: a ghost video's requests are sent without the account (stripped headers), so YouTube treats
+// the viewer as signed out: an age-restricted video plays off, and asks to sign in on
+scen("ghost", "ghost_play_anonymize_requests", (box, on) => {
+  situation("An age-restricted video in Ghost mode");
+  box.innerHTML = device("port", ghWatch7(true, "Night train to Bodø (uncut)"));
+  const dev = box.querySelector(".dev");
+  if (on) at(500, () => { dev.querySelector(".plv7").insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;background:#000;display:grid;place-content:center;justify-items:center;gap:2px;text-align:center;font-size:6px;padding:0 10px;animation:ghostin .25s var(--ease)">${ico7("warning", 9)}<b>Sign in to confirm your age</b><span style="color:#aaa;font-size:5.5px">This video may be inappropriate for some users.</span></div>`); });
   return "";
 });
 
@@ -577,6 +738,9 @@ scen("seekbar", "hold_gesture_launcher_slot_count", (box, v) => (situation("Hold
 export { watch7 };
 expose({ watch7: () => watch7, panel7: () => panel7, seek7: () => seek7, dlMenu7: () => dlMenu7, LC_MSGS: () => LC_MSGS,
   cssColor: () => cssColor, lcChat: () => lcChat, lcPage: () => lcPage, STILL_AT: () => STILL_AT,
-  replay7: () => replay7, HG_PX: () => HG_PX, hgFmt: () => hgFmt, holdg7: () => holdg7, HG_SENS: () => HG_SENS,
-  HG_STEP: () => HG_STEP, hgNow: () => hgNow },
+  ghostOff7: () => ghostOff7, ghostIco7: () => ghostIco7, ghTop7: () => ghTop7, ghWatch7: () => ghWatch7,
+  ghGo: () => ghGo, ghTap: () => ghTap, GH_ON_MSG: () => GH_ON_MSG, GH_HIST: () => GH_HIST, ghCard: () => ghCard,
+  ghHist7: () => ghHist7, ghSettings7: () => ghSettings7, GH_HROW: () => GH_HROW, replay7: () => replay7,
+  HG_PX: () => HG_PX, hgFmt: () => hgFmt, holdg7: () => holdg7, HG_SENS: () => HG_SENS, HG_STEP: () => HG_STEP,
+  hgNow: () => hgNow },
   { lcChat: v => (lcChat = v), replay7: v => (replay7 = v), holdg7: v => (holdg7 = v) });

@@ -8118,6 +8118,37 @@ const CHECKS = [
     },
   },
   {
+    name: "ghost-tab-option-pick-keeps-comparison-and-player-button-tap",
+    report: "Dec 3 (Max, New tab review): Show Ghost mode button: \"not only the hold action is shown... not the press action. also in the begining you can't even see the ghost icon\"; and picking an option of Videos opened from other apps (a tab without a preview) folded the comparison to 0 px",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const out = {};
+        await play("morphe_ghost_play_player_button"); await wait(120);
+        const b = () => side(1) && side(1).querySelector(".gb7");
+        out.marked = !!(b() && b().classList.contains("new7")); out.iconW = b() ? b().getBoundingClientRect().width : 0; out.iconW0 = b() ? b().offsetWidth : 0;
+        out.offAtStart = b() ? b().innerHTML.includes("M3.5 20.5L20.5 3.5") : false;
+        await wait(1100); out.tapped = !!(side(1) && /Ghost mode ON/.test(side(1).textContent)); out.onAfterTap = b() ? !b().innerHTML.includes("M3.5 20.5L20.5 3.5") : false;
+        stopScenario();
+        // the preview redrawn while the comparison plays (a picked option redraws it; the engine's films caught it folding
+        // the comparison away in a tab without a preview)
+        await play("morphe_ghost_play_external_links"); await wait(400);
+        out.opt = true; renderStage(); await wait(300);
+        out.canvasH = document.getElementById("canvas").getBoundingClientRect().height; out.noscene = document.getElementById("stick").classList.contains("noscene");
+        stopScenario(); return out;
+      });
+      ok(r.marked && r.iconW0 >= 10 && r.offAtStart, `Show Ghost mode button: the button is marked and drawn at the row's size from the first frame, crossed out (off): ${JSON.stringify(r)}`);
+      ok(r.tapped && r.onAfterTap, `Show Ghost mode button: a tap turns Ghost mode on (filled ghost, its snackbar) before the hold: ${JSON.stringify(r)}`);
+      ok(r.opt && r.canvasH > 100 && !r.noscene, `Videos opened from other apps: a preview redraw while the comparison plays keeps it on screen: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "new-tab-batch-1-holds-and-paused-restore",
     report: "Dec 3 (Max, New tab review): Show Ghost mode button: \"the settings describes also a hold action to open quick controls which is not animated\"; Continue watching on startup: \"comes back in the miniplayer but paused or playing?\"",
     limit: 120000,
@@ -8130,7 +8161,7 @@ const CHECKS = [
         const out = {};
         for (const k of ["morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button"]) {
           await play(k); let held = false, t0 = performance.now();
-          while (performance.now() - t0 < 2600 * scStretch) { const f = side(1) && side(1).querySelector(".finger"); if (f && f.classList.contains("hold")) held = true; await wait(50); }
+          while (performance.now() - t0 < 3500 * scStretch) { const f = side(1) && side(1).querySelector(".finger"); if (f && f.classList.contains("hold")) held = true; await wait(50); }
           out[k] = { held, menu: !!(side(1) && /Timed Ghost mode/.test(side(1).textContent)), offMenu: !!(side(0) && side(0).querySelector(".dlg7")) };
         }
         await play("morphe_miniplayer_restore_session"); await wait(1900);

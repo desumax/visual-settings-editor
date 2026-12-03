@@ -511,6 +511,10 @@ function renderStage() {
   stageStale = false;
   const st = $("stage");
   const scene = SCENES[section];
+  // a tab without a preview (Ghost mode) shows its stage only while a comparison plays in it: a value picked then
+  // (a list setting's option) must not fold the stage away under the comparison (Dec 3: the comparison of Videos opened
+  // from other apps went to 0 px on picking Ask every time); the redraw waits for the comparison to close
+  if (!scene && $("canvas").classList.contains("show")) { stageStale = true; return; }
   $("stick").hidden = !scene && !grouped;
   $("stick").classList.toggle("noscene", !scene);
   if (!scene) { st.innerHTML = ""; return; }

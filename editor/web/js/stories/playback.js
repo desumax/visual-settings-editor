@@ -473,7 +473,7 @@ scen("player", "ghost_play_player_button", (box, on) => {
   at(750, () => { b.innerHTML = ghostIco7(true, 9); b.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px) rotate(-6deg)", offset: .35 }, { transform: "translateY(.5px)", offset: .7 }, { transform: "none" }], { duration: 400 * scStretch }); toast7(dev, "Ghost mode ON — videos will not affect history or recommendations", "40%"); const t = dev.querySelector(".toastin.t7"); if (t) { t.style.maxWidth = "96%"; t.style.fontSize = "calc(var(--pill7) / var(--dsc, 1.7) * .85)"; } });
   at(2000, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
   at(2250, () => f.classList.add("hold"));
-  at(2950, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.querySelectorAll(".toastin").forEach(t => t.remove()); dev.insertAdjacentHTML("beforeend", ghostQuick7("On")); dev.querySelector(".dlg7").style.top = "3%"; }); // high, in the kept top of the phone
+  at(2950, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.querySelectorAll(".toastin").forEach(t => t.remove()); dev.insertAdjacentHTML("beforeend", ghostQuick7("On")); dev.querySelector(".dlg7").style.top = "2%"; }); // high, in the kept top of the phone
   return "";
 });
 

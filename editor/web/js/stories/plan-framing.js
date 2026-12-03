@@ -50,7 +50,6 @@ const PLAN_FRAMING = {
   "morphe_ghost_play_local_history":{"end":"","max":0,"stops":[]},
   "morphe_ghost_play_mode_active":{"end":"","max":0,"stops":[]},
   "morphe_ghost_play_persist_mode":{"end":"","max":0,"stops":[]},
-  "morphe_ghost_play_player_button":{"end":"top","max":27,"stops":[[16,27]]},
   "morphe_ghost_play_toolbar_button":{"end":"","max":0,"stops":[]},
   "morphe_gradient_loading_screen":{"end":"","max":0,"stops":[]},
   "morphe_hide_account_menu":{"end":"","max":0,"stops":[]},
@@ -198,7 +197,6 @@ const PLAN_FRAMING = {
 const PLAN_PILLS = {
   "morphe_bypass_ambient_mode_restrictions":["The glow is switched off","The glow stays on"],
   "morphe_copy_select_text":["Nothing to select","“reclaimed pine” copied"],
-  "morphe_ghost_play_player_button":["Ghost mode ON — videos will not affect h"],
   "morphe_hold_gesture_launcher":["Loop video"],
   "morphe_hold_gesture_launcher_slot_count":["Loop video"],
   "morphe_live_chat_translate_copy_button":["Copied"],

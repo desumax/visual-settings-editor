@@ -51,8 +51,10 @@ const SCN_SELF_DUO = new Set(["morphe_disable_player_popup_panels", "morphe_play
 // a picture drawn for both sides at once that still plays its story more than once a round (Max, Dec 1: Match whole
 // words played once and then stood still; it loops 3 times)
 const SCN_RUNS = { morphe_hide_keyword_content_about_whole_words: 3 };
-const DUO_OTHER = { morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0, morphe_hide_videos_by_duration_minimum: 5, morphe_hide_videos_by_duration_maximum: 20 };
-const DUO_UNIT = { morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_hide_videos_by_duration_minimum: " min", morphe_hide_videos_by_duration_maximum: " min" }; // the slider's unit on its Off / On labels
+const DUO_OTHER = { morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0, morphe_hide_videos_by_duration_minimum: 5, morphe_hide_videos_by_duration_maximum: 20,
+  // far apart until the slider is moved (Max, Dec 3: seekbar stories need "more difference on the comparison")
+  morphe_replay_video_seconds: 15, morphe_replay_video_slow_seconds: 6, morphe_replay_video_speed: .25 };
+const DUO_UNIT = { morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_hide_videos_by_duration_minimum: " min", morphe_hide_videos_by_duration_maximum: " min", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
 // a slider Morphe shows divided (Light smoothing: 0 to 30 stored, 0.0 to 3.0 s shown, its SeekBarConfig divisor)
 const duoShown = (k, v) => { const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
 // Short words beside the phones where Morphe's option names don't read as a contrast on their own

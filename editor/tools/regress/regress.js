@@ -8149,6 +8149,36 @@ const CHECKS = [
     },
   },
   {
+    name: "seekbar-stories-zoomed-with-jump-and-speed-readouts",
+    report: "Dec 3 (Max, New tab review): seekbar stories \"hard to see the difference\", Replay slower stories \"appear almost the same\"; Max chose all three: zoom in on the seekbar (all seekbar settings), far-apart values, large readouts of the jump and the speed",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
+        const devs = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")];
+        const out = {};
+        await play("morphe_replay_video_seconds"); await wait(150);
+        out.zoom = devs().map(d => d.classList.contains("crop7") && d.classList.contains("cbot7"));
+        out.jumps = []; out.speed = [];
+        for (let i = 0; i < 40 && out.jumps.filter(Boolean).length < 2; i++) { await wait(100);
+          out.jumps = devs().map(d => (d.querySelector(".jr7") || {}).textContent || "");
+        }
+        await wait(400); out.speed = devs().map(d => { const e = d.querySelector(".sr7"); return e && getComputedStyle(e).opacity > .5 ? e.textContent : ""; });
+        stopScenario();
+        await play("morphe_hide_in_this_video_button"); await wait(150);
+        out.zoomChip = devs().map(d => d.classList.contains("crop7") && d.classList.contains("cbot7"));
+        stopScenario(); return out;
+      });
+      ok(r.zoom.length === 2 && r.zoom.every(Boolean) && r.zoomChip.length === 2 && r.zoomChip.every(Boolean), `seekbar stories (Rewind duration, Hide "In this video" button) zoom in on the seekbar: ${JSON.stringify(r)}`);
+      ok(r.jumps.length === 2 && r.jumps.every(Boolean) && r.jumps[0] !== r.jumps[1], `Rewind duration: each phone shows its own jump readout, far apart: ${JSON.stringify(r)}`);
+      ok(r.speed.some(t => /x$/.test(t)), `Rewind duration: the slowed speed shows as a readout: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "new-tab-batch-1-holds-and-paused-restore",
     report: "Dec 3 (Max, New tab review): Show Ghost mode button: \"the settings describes also a hold action to open quick controls which is not animated\"; Continue watching on startup: \"comes back in the miniplayer but paused or playing?\"",
     limit: 120000,

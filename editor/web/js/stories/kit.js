@@ -100,6 +100,13 @@ const CROP7 = {};
   + "hide_live_chat_scroll_to_bottom_button hide_live_chat_tooltips hide_shorts_video_description "
   + "hide_shorts_search_suggestions narrow_navigation_buttons navigation_bar_animations miniplayer_disable_horizontal_drag "
   + "miniplayer_disable_horizontal_drag_playback").split(" ").forEach(k => CROP7["morphe_" + k] = "bot");
+// Seekbar actions are drawn zoomed in on the player's lower half, where the seekbar, the time and the player's buttons are
+// (Max, Dec 3: "a more zoomed in perspective when it's seekbar actions (global, not just new settings)"): the landscape
+// phone's top half is faded away, so the pair is drawn about twice as large. Only stories whose whole action happens down
+// there (a pull up to the thumbnails or a pill at the top would be cut away).
+const SEEK_ZOOM_CUT = 50;
+("replay_video_button replay_video_seconds replay_video_slow_seconds replay_video_speed replay_video_swipe hide_in_this_video_button "
+  + "hide_auto_generated_chapters disable_haptic_feedback_chapters").split(" ").forEach(k => { CROP7["morphe_" + k] = "bot"; CROP_CUT_OF["morphe_" + k] = SEEK_ZOOM_CUT; });
 // A portrait phone that shows only its player (under it, nothing but the plain grey rows of playerArea) has nothing
 // to show below the video: it is cut under the player and fades out there, as the hand-picked crops above are (Max,
 // Dec 2: Comment font size and Display area in portrait; asked that this be decided from what the story draws, so a
@@ -810,28 +817,28 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   labAttr: () => labAttr, footPill: () => footPill, duo7: () => duo7, CROP_CUT: () => CROP_CUT,
   CROP_FADE: () => CROP_FADE, CROP_CUT_OF: () => CROP_CUT_OF, cropCut: () => cropCut, ENGINE: () => ENGINE,
   MIN_CUT: () => MIN_CUT, DEEP_GAIN: () => DEEP_GAIN, TOP_COST: () => TOP_COST, planOf: () => planOf,
-  CROP7: () => CROP7, PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP, autoCrop: () => autoCrop, scKey: () => scKey,
-  setScKey: () => setScKey, cropOf: () => cropOf, devBand: () => devBand, FINGER_K: () => FINGER_K,
-  FINGER_SCALE: () => FINGER_SCALE, fingerSize: () => fingerSize, device: () => device, PILL_LINE: () => PILL_LINE,
-  PILL_SEL: () => PILL_SEL, pillText: () => pillText, pillUnder: () => pillUnder, pfPlace: () => pfPlace,
-  TITLE_PX: () => TITLE_PX, pillProbe: () => pillProbe, pillsMatch: () => pillsMatch, pillSet: () => pillSet,
-  CLEAR_SEL: () => CLEAR_SEL, hidBehind: () => hidBehind, pillClear: () => pillClear, playerArea: () => playerArea,
-  setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing,
-  setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO,
-  measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS, pairMs: () => pairMs,
-  setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces, glideCap: () => glideCap,
-  pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets,
-  pairGlide: () => pairGlide, SLACK_PX: () => SLACK_PX, planCut: () => planCut, keepToday: () => keepToday,
-  fitDev: () => fitDev, canvasResized: () => canvasResized, devScale: () => devScale, scSide: () => scSide,
-  scStretch: () => scStretch, setScStretch: () => setScStretch, setScSide: () => setScSide, scAgain: () => scAgain,
-  setScAgain: () => setScAgain, scTold: () => scTold, setScTold: () => setScTold, scTurns: () => scTurns,
-  setScTurns: () => setScTurns, scPlaying: () => scPlaying, pairMemo: () => pairMemo, setScPlaying: () => setScPlaying,
-  turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS, toldInside: () => toldInside, situation: () => situation,
-  setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS, buzz: () => buzz, later: () => later, atNow: () => atNow,
-  LEAD_MS: () => LEAD_MS, scCollect: () => scCollect, setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP,
-  startCollected: () => startCollected, FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow,
-  fingerTo: () => fingerTo, tapF: () => tapF, miniSeek: () => miniSeek, miniTime: () => miniTime,
-  miniVideo: () => miniVideo, haptic: () => haptic },
+  CROP7: () => CROP7, SEEK_ZOOM_CUT: () => SEEK_ZOOM_CUT, PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP,
+  autoCrop: () => autoCrop, scKey: () => scKey, setScKey: () => setScKey, cropOf: () => cropOf, devBand: () => devBand,
+  FINGER_K: () => FINGER_K, FINGER_SCALE: () => FINGER_SCALE, fingerSize: () => fingerSize, device: () => device,
+  PILL_LINE: () => PILL_LINE, PILL_SEL: () => PILL_SEL, pillText: () => pillText, pillUnder: () => pillUnder,
+  pfPlace: () => pfPlace, TITLE_PX: () => TITLE_PX, pillProbe: () => pillProbe, pillsMatch: () => pillsMatch,
+  pillSet: () => pillSet, CLEAR_SEL: () => CLEAR_SEL, hidBehind: () => hidBehind, pillClear: () => pillClear,
+  playerArea: () => playerArea, setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue,
+  scDrawing: () => scDrawing, setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale,
+  PAIR_MEMO: () => PAIR_MEMO, measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS,
+  pairMs: () => pairMs, setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces,
+  glideCap: () => glideCap, pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff,
+  pairTargets: () => pairTargets, pairGlide: () => pairGlide, SLACK_PX: () => SLACK_PX, planCut: () => planCut,
+  keepToday: () => keepToday, fitDev: () => fitDev, canvasResized: () => canvasResized, devScale: () => devScale,
+  scSide: () => scSide, scStretch: () => scStretch, setScStretch: () => setScStretch, setScSide: () => setScSide,
+  scAgain: () => scAgain, setScAgain: () => setScAgain, scTold: () => scTold, setScTold: () => setScTold,
+  scTurns: () => scTurns, setScTurns: () => setScTurns, scPlaying: () => scPlaying, pairMemo: () => pairMemo,
+  setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS,
+  toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS,
+  buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS, scCollect: () => scCollect,
+  setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP, startCollected: () => startCollected,
+  FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow, fingerTo: () => fingerTo, tapF: () => tapF,
+  miniSeek: () => miniSeek, miniTime: () => miniTime, miniVideo: () => miniVideo, haptic: () => haptic },
   { autoCrop: v => (autoCrop = v), scKey: v => (scKey = v), setScKey: v => (setScKey = v), devBand: v => (devBand = v),
   device: v => (device = v), pillUnder: v => (pillUnder = v), pfPlace: v => (pfPlace = v),
   pillProbe: v => (pillProbe = v), pillsMatch: v => (pillsMatch = v), pillSet: v => (pillSet = v),

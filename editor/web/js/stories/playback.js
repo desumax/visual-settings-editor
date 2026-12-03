@@ -639,22 +639,35 @@ scen("ghost", "ghost_play_anonymize_requests", (box, on) => {
 // invalid speed or an unavailable video gets one). A 60 s video so a few seconds show on the seekbar; the story's clock
 // runs 4x faster than the video's.
 function replay7(box, { button = true, rewind = 4, slow = 3, speed = .5, swipe = false }) {
-  const LEN = 60, T0 = 20, TICK = 100, PER = .25; // video seconds per tick at 1x
+  // (drawn zoomed in on the player's lower half, CROP7 "bot" in kit.js: SEEK_ZOOM; Max, Dec 3: the five Replay stories
+  // "appear almost the same ... hard to tell what they do": now the jump shows as a large "−N s" over the seekbar with a
+  // mark where the video was, and the slow part as a large speed readout beside the time, back to 1x when it ends)
+  const LEN = 60, T0 = 30, TICK = 100, PER = .4; // video seconds per tick at 1x
   const rb = button ? `<span class="rb7" style="width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;transition:background .2s">${ico7("restart", 8)}</span>` : "";
-  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(T0 / LEN * 100)}${miniTime("0:20 / 1:00")}<span style="position:absolute;right:8%;bottom:calc(16% + 6px);display:flex;gap:4px;align-items:center">${rb}${ico7("full", 9)}</span>`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), mp = dev.querySelector(".mp"), tm = dev.querySelector(".mtm7"), b = dev.querySelector(".rb7");
+  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(T0 / LEN * 100)}${miniTime("0:30 / 1:00")}<span class="sr7" style="position:absolute;left:34%;bottom:calc(16% + 4px);padding:0 4px;border-radius:4px;font-size:9px;font-weight:700;line-height:1.3;background:rgba(0,0,0,.6);opacity:0;transition:opacity .25s"></span><span style="position:absolute;right:8%;bottom:calc(16% + 6px);display:flex;gap:4px;align-items:center">${rb}${ico7("full", 9)}</span>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), mp = dev.querySelector(".mp"), tm = dev.querySelector(".mtm7"), b = dev.querySelector(".rb7"), sr = dev.querySelector(".sr7"), sk = dev.querySelector(".msk");
   const W = dev.clientWidth, H = dev.clientHeight;
   mp.style.transition = "none";
   let t = T0, rate = 1, slowLeft = 0;
+  const fmt = x => `${x}`.replace(/^0\./, "0.") + "x";
   const show = () => { const s = Math.max(0, Math.round(t)); tm.textContent = `0:${String(s).padStart(2, "0")} / 1:00`; mp.style.width = (t / LEN * 100) + "%"; };
-  const start = () => { t = Math.max(0, t - rewind); rate = speed; slowLeft = slow; if (b) { b.style.background = "#f1f1f1"; b.querySelector("svg").style.fill = "#0f0f0f"; } show(); };
-  for (let i = 0; i < 52; i++) at(i * TICK, () => { if (slowLeft > 0) { slowLeft -= PER * rate; if (slowLeft <= 0) { rate = 1; if (b) { b.style.background = "rgba(0,0,0,.45)"; b.querySelector("svg").style.fill = ""; } } } t += PER * rate; show(); });
+  const start = () => {
+    const from = t; t = Math.max(0, t - rewind); rate = speed; slowLeft = slow;
+    // where the video was, a white mark on the seekbar, and the jump back over it in large type
+    sk.insertAdjacentHTML("beforeend", `<i class="jm7" style="position:absolute;left:calc(${from / LEN * 100}% - 1px);top:-3px;width:2px;height:9px;background:#fff;transition:opacity .4s"></i><i style="position:absolute;left:${t / LEN * 100}%;width:${(from - t) / LEN * 100}%;top:-1px;height:5px;background:rgba(255,255,255,.55);border-radius:1px;transition:opacity .4s" class="jm7"></i>`);
+    dev.insertAdjacentHTML("beforeend", `<div class="toastin jr7" style="top:auto;bottom:calc(16% + 18px);left:${(8 + 84 * ((from + t) / 2) / LEN)}%;translate:-50% 0;font-size:11px;font-weight:700">−${rewind} s</div>`);
+    if (b) { b.style.background = "#f1f1f1"; b.querySelector("svg").style.fill = "#0f0f0f"; }
+    sr.textContent = fmt(speed); sr.style.opacity = 1; show();
+    later(() => { dev.querySelector(".jr7")?.remove(); dev.querySelectorAll(".jm7").forEach(e => { e.style.opacity = 0; }); }, 1400);
+  };
+  for (let i = 0; i < 52; i++) at(i * TICK, () => { if (slowLeft > 0) { slowLeft -= PER * rate; if (slowLeft <= 0) { rate = 1; sr.textContent = "1x"; later(() => { sr.style.opacity = 0; }, 700); if (b) { b.style.background = "rgba(0,0,0,.45)"; b.querySelector("svg").style.fill = ""; } } } t += PER * rate; show(); });
   if (swipe) {
-    // the swipe's length picks the seconds: about a tenth of the screen's width per second, 1 to 10
-    const len = Math.min(10, Math.max(1, rewind || 5)) * W * .07;
-    at(500, () => fingerTo(f, W * .75, H * .45));
-    at(750, () => { f.classList.add("hold"); fingerTo(f, W * .75 - len, H * .45, 450); if (rewind) dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:10%">Replay ${rewind} s</div>`); });
-    at(1250, () => { f.classList.remove("hold", "show"); dev.querySelector(".toastin")?.remove(); if (rewind) start(); });
+    // the swipe's length picks the seconds: about a tenth of the screen's width per second, 1 to 10 (low on the video, so
+    // it stays in the zoomed-in half)
+    const len = Math.min(10, Math.max(1, rewind || 5)) * W * .07, y = H * .62;
+    at(500, () => fingerTo(f, W * .75, y));
+    at(750, () => { f.classList.add("hold"); fingerTo(f, W * .75 - len, y, 450); if (rewind) dev.insertAdjacentHTML("beforeend", `<div class="toastin rs8" style="top:54%">Replay ${rewind} s</div>`); });
+    at(1250, () => { f.classList.remove("hold", "show"); dev.querySelector(".rs8")?.remove(); if (rewind) start(); });
   } else if (b) {
     at(500, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
     at(800, () => tapF(f));

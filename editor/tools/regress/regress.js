@@ -7434,6 +7434,37 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "settings-done-partly-by-a-missing-patch-say-so",
+    report: "Dec 3 (Max): \"Movies section\" in Feed > Home was set to hide, but movies still showed on Home (YouTube 21.47.483). Most of that hiding runs in the \"Hide ads\" patch; a build without it showed the switch as if it did everything",
+    async run() {
+      const movies = "morphe_hide_movies_section";
+      const once = async withAds => {
+        const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
+        const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
+        await p.addInitScript(withAds => {
+          try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
+          const rows = { morphe_hide_movies_section: true, morphe_hide_youtube_doodles: false, morphe_hide_surveys: true, morphe_hide_horizontal_shelves: true };
+          if (withAds) rows.morphe_hide_general_ads = true;
+          const meta = {}; for (const k in rows) meta[k] = { type: "boolean", default: rows[k] };
+          let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values: rows, version: "21.47.483", meta }); } });
+        }, withAds);
+        await p.goto(BASE + "app/index.html"); await sleep(1500);
+        const r = await p.evaluate(async k => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1400));
+          const row = document.querySelector(`.row[data-row="${k}"]`), line = row && row.querySelector(".sum.part");
+          return { row: !!row, miss: PREF[k] && PREF[k].partMissing, line: line ? line.textContent : "", surveys: PREF.morphe_hide_surveys && PREF.morphe_hide_surveys.partMissing }; }, movies);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+        return r;
+      };
+      const no = await once(false);
+      ok(no.row, "setup: the Movies section card is not drawn in the app");
+      ok(/Hide ads/.test(no.line), `without the Hide ads patch the Movies section card does not say it works only in part: ${JSON.stringify(no)}`);
+      ok(JSON.stringify(no.surveys) === JSON.stringify(["Hide Shorts components"]), `Surveys should name the missing Hide Shorts components patch: ${JSON.stringify(no.surveys)}`);
+      const yes = await once(true);
+      ok(yes.row && !yes.line && !yes.miss, `with the Hide ads patch in the build the Movies section card still warns: ${JSON.stringify(yes)}`);
+    },
+  },
 ];
 
 (async () => {

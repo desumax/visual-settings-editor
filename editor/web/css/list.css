@@ -57,6 +57,8 @@
 .kidbtn.kidin { cursor: default; } /* a sub-option's own sub-options: shown under it, no folding */
 .kidbtn.kidoff svg { width: 12px; height: 12px; }
 .row .sum.need { color: var(--m-warning); display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; -webkit-line-clamp: unset; }
+.row .sum.part { max-height: none; flex-wrap: nowrap; align-items: flex-start; gap: 6px; }
+.row .sum.part .ico { width: 16px; height: 16px; flex: none; fill: currentColor; margin-top: 1px; }
 .goto { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 12px; border-radius: 999px; border: 0; background: var(--m-primary-c); color: var(--m-on-primary-c); font-size: calc(12px * var(--tx, 1)); font-weight: 600; cursor: pointer; }
 .goto svg { width: 14px; height: 14px; fill: currentColor; }
 html:not(.touchwait) .goto:active { transform: scale(.96); }

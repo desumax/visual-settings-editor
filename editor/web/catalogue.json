@@ -1758,6 +1758,11 @@
    "category": null,
    "patch": "Hide layout components",
    "patchDescription": "Adds options to hide general layout components.",
+   "alsoIn": [
+    [
+     "Hide ads"
+    ]
+   ],
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -1947,6 +1952,11 @@
    "category": null,
    "patch": "Hide layout components",
    "patchDescription": "Adds options to hide general layout components.",
+   "alsoIn": [
+    [
+     "Hide Shorts components"
+    ]
+   ],
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -2200,6 +2210,11 @@
    "category": null,
    "patch": "Hide layout components",
    "patchDescription": "Adds options to hide general layout components.",
+   "alsoIn": [
+    [
+     "Hide ads"
+    ]
+   ],
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -8806,6 +8821,11 @@
    "category": null,
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "alsoIn": [
+    [
+     "Hide layout components"
+    ]
+   ],
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
    "locationConfidence": "variable"
   },
@@ -19568,6 +19588,11 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "alsoIn": [
+    [
+     "Hide player flyout menu components"
+    ]
+   ],
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/loop/LoopVideoButtonPatch.kt",
    "locationConfidence": "exact"
   },

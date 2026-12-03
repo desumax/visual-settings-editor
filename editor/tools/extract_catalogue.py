@@ -572,6 +572,81 @@ def load_prefs():
 
 PREFS = load_prefs()
 
+# --------------------------------------------------------------- effects that live in another patch
+def load_also_in():
+    """Settings whose hiding is partly done by another patch the user picks separately.
+
+    Max, Dec 3: "Hide movies section" was On but movies stayed on Home. The row comes from "Hide layout
+    components", while most of its hiding runs in the ads filter, which only "Hide ads" installs. A build
+    without that patch shows the switch and saves it, and the switch then does only part of its job.
+    For each setting this finds the extension code that does its hiding (a litho filter group enabled by it,
+    a view hidden under it, or a read of it inside a litho filter outside its availability classes) and the
+    patches that install that code. Code installed by the setting's own patch or by anything that patch
+    depends on is left out. The result per key is a list of groups: any one patch of a group is enough.
+    """
+    kts = sorted((ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube").rglob("*.kt"))
+    ktxt = {f: f.read_text(errors="ignore") for f in kts}
+    pv = {}  # patch val -> (file, name or None, deps)
+    for f, t in ktxt.items():
+        for m in re.finditer(r'\bval\s+(\w+)\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(', t):
+            head = t[m.end():m.end() + 400]
+            nm = re.match(r'\s*name\s*=\s*"([^"]+)"', head)
+            dm = re.search(r'dependsOn\(([^)]*)\)', t[m.end():m.end() + 6000])
+            pv[m.group(1)] = (f, nm.group(1) if nm else None, re.findall(r'\b(\w+Patch)\b', dm.group(1)) if dm else [])
+    vals_of = {}
+    for v, (f, _, _) in pv.items(): vals_of.setdefault(f, []).append(v)
+    def closure(vs):
+        seen, st = set(), list(vs)
+        while st:
+            v = st.pop()
+            if v in seen or v not in pv: continue
+            seen.add(v); st += pv[v][2]
+        return seen
+    users = {}  # patch val -> named patches that bring it in
+    for v, (_, nm, _) in pv.items():
+        if nm:
+            for d in closure([v]): users.setdefault(d, set()).add(nm)
+    name_vals = {}
+    for v, (_, nm, _) in pv.items():
+        if nm: name_vals.setdefault(nm, []).append(v)
+    out = {}
+    for jf in sorted((ROOT / "extensions/youtube/src/main/java").rglob("*.java")):
+        t = jf.read_text(errors="ignore")
+        cls = str(jf.relative_to(ROOT / "extensions/youtube/src/main/java"))[:-5]
+        desc = "L" + cls + ";"
+        installers = {v for f, kt in ktxt.items() if desc in kt for v in vals_of.get(f, [])}
+        if not installers: continue
+        is_filter = re.search(r'\bextends\s+Filter\b', t)
+        # the availability classes only say when a row is greyed out; they hide nothing
+        quiet = []
+        for m in re.finditer(r'class\s+\w+\s+implements\s+Setting\.Availability', t):
+            o = t.index("{", m.end()); quiet.append((m.start(), o + len(_block(t, o)) + 1))
+        hits = set(re.findall(r'FilterGroup\(\s*Settings\.([A-Z0-9_]+)', t)) | set(re.findall(r'UnderCondition\(\s*Settings\.([A-Z0-9_]+)', t))
+        if is_filter:
+            for m in re.finditer(r'Settings\.([A-Z0-9_]+)\.get\(\)', t):
+                if not any(a <= m.start() <= b for a, b in quiet): hits.add(m.group(1))
+        for field in hits:
+            key = FIELD_TO_KEY.get(field)
+            if key: out.setdefault(key, []).append(installers)
+    result = {}
+    for key, groups in out.items():
+        pref = PREFS.get(key)
+        if not pref or not pref.get("occurrences"): continue
+        own_names = {x.get("patch") for x in pref["occurrences"] if x.get("patch")}
+        # a row declared by a patch without a name (Custom playback speed) is there whenever a patch that brings
+        # that one in is: those count as its own
+        decl = [v for x in pref["occurrences"] for v in vals_of.get(ROOT / x["file"], []) if not pv[v][1]]
+        own_names |= {n for v in decl for n in users.get(v, set())}
+        own = closure([v for n in own_names for v in name_vals.get(n, [])] + decl)
+        need = []
+        for inst in groups:
+            if inst & own: continue
+            names = sorted({n for v in inst for n in ([pv[v][1]] if pv[v][1] else users.get(v, set()))})
+            if names and not set(names) & own_names and names not in need: need.append(names)
+        if need: result[key] = need
+    return result
+ALSO_IN = load_also_in()
+
 # --------------------------------------------------------------- merge
 SCREEN_TITLES = {
     "ADS": "Ads", "DEARROW": "DeArrow", "FEED": "Feed", "GENERAL": "General", "MISC": "Miscellaneous",
@@ -667,6 +742,7 @@ for key, p in PREFS.items():
         **({"categoryTitle": STRINGS[o["category"] + "_title"]} if o["category"] and STRINGS.get(o["category"] + "_title") else {}),
         "patch": o["patch"],
         "patchDescription": o["patchDescription"],
+        **({"alsoIn": ALSO_IN[key]} if key in ALSO_IN else {}),
         "sourceFile": o["file"],
         "locationConfidence": o["confidence"],
     }

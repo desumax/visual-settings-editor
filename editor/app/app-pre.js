@@ -176,6 +176,20 @@ if (INAPP) {
   //   - Rows Morphe has that the catalogue doesn't know are added as plain rows.
   // Elsewhere the editor only leaves out rows that do nothing on this device (offDevice, a design
   // rule). The App view's stand-in (MorpheApp.preview) keeps the preview's catalogue.
+  // A setting whose hiding is partly done by another patch (catalogue "alsoIn", extract_catalogue.py load_also_in;
+  // Max, Dec 3: "Hide movies section" was On and movies stayed on Home, because most of that hiding runs in the
+  // "Hide ads" patch, which his build may not have). A patch is in this build when one of its rows is; a patch the
+  // catalogue has no row of can't be told, so it is never named. "partMissing" lists the patches to name on the card.
+  const markPartPatches = (cat, exists) => {
+    const known = new Set(), here = new Set();
+    for (const p of cat.preferences) if (p.patch) { known.add(p.patch); if (exists(p.key)) here.add(p.patch); }
+    for (const p of cat.preferences) {
+      delete p.partMissing;
+      const miss = (p.alsoIn || []).filter(g => g.every(n => known.has(n)) && !g.some(n => here.has(n)));
+      if (miss.length) p.partMissing = miss.map(g => g.join(" or "));
+    }
+  };
+  ext.markPartPatches = markPartPatches;
   ext.adaptCatalogue = cat => {
     if (MorpheApp.preview && !window.MORPHE_STOP) { simulateAvailability(cat); return; }
     if (MorpheApp.preview || window.MORPHE_STOP) return;
@@ -184,6 +198,7 @@ if (INAPP) {
     const sbKeys = new Set(SB_CATS.map(([c]) => "morphe_sb_" + c));
     bridgeRenames(cat, k => sbKeys.has(k));
     const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values);
+    markPartPatches(cat, exists);
     cat.preferences = cat.preferences.filter(p => exists(p.key));
     // the SponsorBlock scene draws only the categories this build has
     for (let i = SB_CATS.length - 1; i >= 0; i--) if (!exists("morphe_sb_" + SB_CATS[i][0])) SB_CATS.splice(i, 1);

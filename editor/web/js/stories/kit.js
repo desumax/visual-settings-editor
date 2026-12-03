@@ -318,7 +318,8 @@ function fitScale(w, h, pair) {
   // (the situation line's room only while it shows: an empty one is not drawn, and its 4 px left a black strip under every
   // pair; Max, round 8, Copy comments / Auto captions style: "you can still utilize more of the bottom bar/margin")
   // a pair reaches as close to the bottom as the labels sit to the top (4 px; the canvas padding), nothing more under it
-  const availW = canvas.clientWidth - 6 - t, availH = canvas.clientHeight - (canvas.querySelector(".cap") ? 30 : 6) - (foot && foot.textContent.trim() ? 24 : 0) - (sit && sit.offsetHeight ? sit.offsetHeight + 4 : 0) - 2 - t;
+  // (a phone on its own keeps its old room: its box is drawn 6 px taller than the phone, and reached the progress line)
+  const availW = canvas.clientWidth - 6 - t, availH = canvas.clientHeight - (canvas.querySelector(".cap") ? 30 : 6) - (foot && foot.textContent.trim() ? 24 : 0) - (sit && (sit.offsetHeight || !pair) ? sit.offsetHeight + 4 : 0) - 2 - t;
   return Math.max(.35, Math.min(3, availW / (w + 2 + t), availH / (h + (pair ? 0 : 2) + t)));
 }
 // The pair is measured, not estimated: an invisible copy with every transition switched off shows

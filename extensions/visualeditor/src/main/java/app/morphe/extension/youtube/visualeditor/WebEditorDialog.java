@@ -9,11 +9,13 @@ package app.morphe.extension.youtube.visualeditor;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -397,6 +399,8 @@ final class WebEditorDialog extends Dialog {
                 out.put("ytDark", ytDark);
                 String accent = systemAccent(activity);
                 if (accent != null) out.put("accent", accent);
+                JSONObject device = deviceInfo(activity);
+                if (device != null) out.put("device", device);
                 return out.toString();
             } catch (Exception ex) {
                 Logger.printException(() -> "Visual editor: state failed", ex);
@@ -649,6 +653,25 @@ final class WebEditorDialog extends Dialog {
             });
         }
 
+        /**
+         * Battery saver and how hot the phone is, for the glass design's frame watch (layout.js glassBusyPhone):
+         * frames timed while either holds back the phone say nothing about the glass, so they are not counted.
+         * thermal: PowerManager.THERMAL_STATUS_* (0 none .. 6 shutdown), -1 when Android can't say (before 10).
+         */
+        @JavascriptInterface
+        public String power() {
+            try {
+                PowerManager pm = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+                if (pm == null) return "{}";
+                JSONObject o = new JSONObject();
+                o.put("save", pm.isPowerSaveMode());
+                o.put("thermal", Build.VERSION.SDK_INT >= 29 ? pm.getCurrentThermalStatus() : -1);
+                return o.toString();
+            } catch (Throwable ex) {
+                return "{}";
+            }
+        }
+
         @JavascriptInterface
         public void vibrate(int ms) {
             try {
@@ -702,6 +725,36 @@ final class WebEditorDialog extends Dialog {
             web.evaluateJavascript("window.morpheSetValue && morpheSetValue(" + JSONObject.quote(s.key) + "," + JSONObject.quote(json) + ")", null);
         } catch (Exception ex) {
             Logger.printException(() -> "Visual editor: sendBack failed", ex);
+        }
+    }
+
+    /**
+     * What the glass design's device check (web/js/glassclass.js) can't read in a WebView: the exact RAM (the page only
+     * gets a rounded power of two), Android's low-RAM flag, the media performance class a flagship declares (Android 12
+     * and up, 0 otherwise) and the chip's name. Any part that can't be read is left out.
+     */
+    @Nullable
+    private static JSONObject deviceInfo(Context c) {
+        try {
+            JSONObject o = new JSONObject();
+            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null) {
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                if (mi.totalMem > 0) o.put("ram", mi.totalMem / (1024 * 1024));
+                o.put("lowRam", am.isLowRamDevice());
+            }
+            if (Build.VERSION.SDK_INT >= 31) {
+                o.put("mpc", Build.VERSION.MEDIA_PERFORMANCE_CLASS);
+                o.put("soc", Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL);
+            } else {
+                o.put("soc", Build.HARDWARE);
+            }
+            o.put("sdk", Build.VERSION.SDK_INT);
+            return o;
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Visual editor: device info failed", ex);
+            return null;
         }
     }
 

@@ -28,8 +28,8 @@ import { snack, PROXY_K, touchSel, afterBusy, fitSums, fitRing, watchRing, wakeR
 import { select, sizeAnim, afterChange, ensureMod, coerce, goToSetting } from "./select.js";
 import { press, LONG, kbPredict, typeNow, liveDrop, colorLive, askEditorOff, askOrderReset,
   wheelHTML } from "./press.js";
-import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, lensMap, lensInstance, LENS_MOTION,
-  motionLensOK, glassSample, applyAppColors, applyLayout } from "./layout.js";
+import { theme, UI_DESIGNS, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, layoutPos, lensMap, lensInstance,
+  LENS_MOTION, motionLensOK, glassSample, applyAppColors, applyLayout } from "./layout.js";
 import { liquidGlide } from "./liquid.js";
 
 // ------------------------------------------------------------------ rendering
@@ -81,8 +81,53 @@ function listQuiet(fn) { listNote(listSeen.takeRecords()); const r = fn(); listS
 const cardKey = e => e.matches(".unit") ? "u:" + (e.firstElementChild?.dataset.row || "") : e.matches(".shared") ? "s:" + (e.querySelector(".row")?.dataset.row || "") : e.dataset.row ? "r:" + e.dataset.row : e.dataset.h !== undefined ? "h:" + e.dataset.h : e.className;
 const srcKey = t => { const r = /data-row="([^"]+)"/.exec(t); if (r) return (t.startsWith('<div class="unit"') ? "u:" : t.startsWith('<div class="shared"') ? "s:" : "r:") + r[1]; const h = /data-h="([^"]*)"/.exec(t); return h ? "h:" + h[1] : t.slice(0, 48); };
 const lockedCard = c => c.matches(".row.dis") || (c.matches(".unit") && !!c.firstElementChild?.matches(".dis"));
+// Max, Dec 3 ("I don't understand why there are dropped frames at all", even on the low-end opening): a card tapped
+// in the menu drew its whole screen in the tap, and the page laid out the whole list several times (the draw, fitting
+// the pills, the descriptions, the growth's first measure) before the growth's first frame: Feed about 250 ms of
+// script and layout in the tap at a quarter of the speed (headless, CPU 4x: over 1 s), every frame in it dropped,
+// whatever the opening level. The growth shows only the screen's first page, so the screen is drawn only that far
+// in the tap: the parts below wait undrawn (growwait: no layout, no paint) and are drawn when the growth ends.
+let growArm = 0, growHeld = null;
+// the next draw of a new screen (a card's tap, in this task) lays out only parts that start above limit px
+// The screen already drawn (the card of the screen shown last: it is not drawn again) waits below its first page too:
+// laid out already, its places are all read first, then the parts below are marked (one layout, none after).
+function growWaitArm(limit) {
+  growArm = limit; setTimeout(() => { growArm = 0; }, 0);
+  const list = $("list"), ct = $("content"); if (growHeld || !list.firstElementChild) return;
+  const out = [], walk = box => { for (const el of box.children) { const p = layoutPos(el, ct), hh = el.offsetHeight; if (!p || !hh) continue;
+    if (p.y >= limit) out.push(el); else if (el.classList.contains("group") && p.y + hh > limit) walk(el); } };
+  walk(list); out.forEach(el => el.classList.add("growwait"));
+  if (out.length) growKeep(out);
+}
+function growHold(list, limit) {
+  const ct = $("content"), top = el => (layoutPos(el, ct) || { y: 0 }).y;
+  const wait = el => el.classList.add("growwait"), go = el => el.classList.remove("growwait");
+  // in order, one part at a time: each part is laid out alone (the ones after it wait), until one starts past limit;
+  // a group running past it is filled the same way, card by card
+  const fill = items => {
+    items.forEach(wait);
+    for (let i = 0; i < items.length; i++) {
+      const el = items[i], grp = el.classList.contains("group"), kids = grp ? [...el.children] : null;
+      if (grp) kids.forEach(wait);
+      go(el);
+      if (top(el) >= limit) { wait(el); if (grp) kids.forEach(go); return true; }
+      if (grp && fill(kids)) return true;
+    }
+    return false;
+  };
+  fill([...list.children]);
+  const out = [...list.querySelectorAll(".growwait")]; if (out.length) growKeep(out);
+}
+function growKeep(els) { growHeld = els; setTimeout(() => { if (growHeld === els) growRelease(); }, 2000); } // (drawn at the latest then)
+// the parts that waited are drawn, and fitted as every drawn card is (pills, descriptions, title lines)
+function growRelease() {
+  const els = growHeld; growHeld = null; if (!els) return;
+  els.forEach(el => el.classList.remove("growwait"));
+  listQuiet(() => { fitOpts(els); fitSums(els); fitLines($("list")); });
+}
 function paintList(list, parts, ...marks) {
   const same = list.__cards === true && list.dataset.view === section;
+  if (same) growRelease(); else growHeld = null; // (a draw while parts still wait: they are drawn first, unless all goes)
   listNote(listSeen.takeRecords());
   if (same) list.getAnimations({ subtree: true }).forEach(a => { const t = a.effect && a.effect.target, c = t && cardOf(t); if (c) listTouched.add(c); });
   else list.textContent = "";
@@ -111,6 +156,8 @@ function paintList(list, parts, ...marks) {
     while (cur) { const nx = cur.nextElementSibling; cur.remove(); cur = nx; }
   };
   walk(list, parts, false);
+  if (growArm && !same) growHold(list, growArm);
+  growArm = 0;
   for (const m of marks) m(list);
   void list.offsetHeight;
   fresh.forEach(n => n.classList.remove("painting"));
@@ -160,13 +207,22 @@ function paintPicker() {
   // the group's name and one line per tab on the right
   const gpick = (x, i) => { const n = tabsOf(x).reduce((a, [t]) => a + MEMBERS[t].live.length + MEMBERS[t].misc.length, 0);
     return `<button class="pick gcard" role="menuitem" data-group="${x.id}" aria-current="${x === g}" style="transition-delay:${i * 12}ms"><span class="gc-rail"><span class="pi">${I(x.icon)}</span><span class="gc-n"><b>${n}</b><small>settings</small></span></span><span class="gc-body"><span class="gc-t">${esc(x.title)}${screenMark(x.id)}</span><span class="gc-tabs">${tabsOf(x).map(([id, t]) => `<span data-tab="${id}">${esc(t)}</span>`).join("")}</span></span></button>`; };
-  paint($("pickGrid"), (grouped ? `<div class="pg pvis pgroups">${GROUPS.map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
+  const html = (grouped ? `<div class="pg pvis pgroups">${GROUPS.map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
     // Settings design (Max, Nov 30): the UI design and the list design, two rows of one look together, then
     // Group screens into tabs with the Off / On toggle used everywhere else, no description; Disable redesign
     // moved to the top bar (#barOff)
     + `<div class="themerow uirow"><span class="pi">${I("palette")}</span><div class="tt">UI design${theme === "glass" && glassTier !== null ? `<small>${GLASS_TIER_NAMES[glassTier]}${typeof glassForced === "number" ? " (forced)" : ""}</small>` : ""}</div>${seg3("UI design", "ui", UI_DESIGNS, theme, uiOff())}</div>`
     + `<div class="themerow uirow"><span class="pi">${I("list")}</span><div class="tt">Settings design</div>${seg3("Settings design", "design", LIST_DESIGNS, design)}</div>`
-    + `<div class="themerow simrow"><div class="themetog" data-group-toggle role="menuitemcheckbox" aria-checked="${grouped}"><span class="pi">${I("layers")}</span><div class="tt">Group screens into tabs</div>${groupToggle(grouped)}</div></div>`);
+    + `<div class="themerow simrow"><div class="themetog" data-group-toggle role="menuitemcheckbox" aria-checked="${grouped}"><span class="pi">${I("layers")}</span><div class="tt">Group screens into tabs</div>${groupToggle(grouped)}</div></div>`;
+  // Drawn again only when something in it changed (Max, Dec 3: card opens hitch, more after visiting other cards;
+  // headless: every screen change drew the whole unseen menu again a moment after the growth, 55 to 70 ms, then
+  // fitted it, 26 ms, often right when Back began). The same menu with another current card only moves its mark.
+  const grid = $("pickGrid"), norm = h => h.replace(/ aria-current="(?:true|false)"/g, "");
+  if (grid.firstChild && grid.__pickHtml && norm(grid.__pickHtml) === norm(html)) {
+    if (grid.__pickHtml !== html) grid.querySelectorAll(".pick").forEach(b => b.setAttribute("aria-current", String(b.dataset.group ? b.dataset.group === g?.id : b.dataset.sec === cur)));
+    grid.__pickHtml = html; $("barOrd").disabled = !customOrder; return;
+  }
+  paint(grid, html); grid.__pickHtml = html;
   placeSeg3(); centreIcons($("pickGrid"));
   $("barOrd").disabled = !customOrder;
   fitMenuSoon();
@@ -946,6 +1002,10 @@ function shortNeed(k) {
   }
   return /S\("/.test(String(PREF[k].availability || "")) ? "Parent setting must be enabled" : "Not available with the current settings";
 }
+// Part of what the setting does is done by a patch this build doesn't have (app-pre.js markPartPatches; Max, Dec 3:
+// "Hide movies section" On, movies still on Home without "Hide ads"): the card says so in the warning colour,
+// so the switch doesn't promise more than it does. Only in the app, where Morphe says which rows exist.
+const partLine = k => { const m = PREF[k] && PREF[k].partMissing; return m && m.length ? `<div class="sum need part">${I("info")}<span>Works only in part: needs the ${m.map(n => `“${esc(n)}”`).join(" and ")} patch${m.length > 1 ? "es" : ""}, which this build doesn't have</span></div>` : ""; };
 function needText(k) {
   if (!classicParentsOk(k)) { const any = PREF[k].parents.filter(x => x.mode === "any"), all = PREF[k].parents.filter(x => x.mode !== "any"), say = x => `“${esc(shownTitle(x.key))}” set to ${stateWord(x.key, x.mode !== "not")}${whereOf(x.key)}`;
     return "Needs " + [...all.map(say), ...(any.length ? [any.map(say).join(" or ")] : [])].join(", "); } // Morphe's "any of these": one of them is enough
@@ -1668,7 +1728,7 @@ function rowHTML(k, live) {
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
     <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k), (dis ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
-      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${ctl}</div>${right || goto || need ? `<div class="side">${right}${need}${goto}</div>` : ""}</div>`;
+      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${partLine(k)}${ctl}</div>${right || goto || need ? `<div class="side">${right}${need}${goto}</div>` : ""}</div>`;
 }
 // "Hide in comments" alone does not say what is hidden: the row carries its Morphe sub-screen's title
 // ("Filter bar") above its own. Rows of one such family that end up next to each other share one card
@@ -2037,11 +2097,18 @@ function renderList() {
   });
   // (a card just drawn takes the open state into the markup it is kept by: the next draw writes it open from the
   // start, and the card is the same one, not drawn new)
-  const drawnNow = new Set(fresh);
+  // Max, Dec 3 (card opens hitch): a screen drawn new (another screen, a card opened) had its open sub-options
+  // unfold from nothing, 280 ms of the list changing height at every frame while the card grew out of the menu
+  // (layout and a repaint of the whole list each frame; Watch page from 1900 to 3600 px). A new screen shows them
+  // open at once; only a change on the same screen unfolds them.
+  const drawnNow = new Set(fresh), still = [];
   list.querySelectorAll(".kids").forEach(e => {
-    const k = e.dataset.kidsOf, on = wantOpen.has(k); e.classList.toggle("open", on);
+    const k = e.dataset.kidsOf, on = wantOpen.has(k);
+    if (!sameSec && on !== e.classList.contains("open")) { e.style.transition = "none"; still.push(e); }
+    e.classList.toggle("open", on);
     const c = cardOf(e); if (c && drawnNow.has(c)) c.__src = c.__src.replace(`<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"`, `<div class="kids ${on ? "open" : ""}" data-kids-of="${k}"`);
   });
+  if (still.length) { void list.offsetHeight; still.forEach(e => (e.style.transition = "")); } // (in place before the transition comes back)
   lastOpen = wantOpen; lastVis = { sec: section, keys: nowVis };
   // locked settings that came or went fold in and out like sub-options
   if (lastGone.sec === section) {
@@ -3501,27 +3568,28 @@ window.addEventListener("resize", () => { if (barStays()) $("app").classList.rem
 $("dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDialog(); });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { listQuiet, renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut, paintPicker, markTab, customOrder,
-  setCustomOrder, applyOrder, pickSuppress, setPicker, stageHold, setStageHold, renderCount, stageStale, setStageStale,
-  renderStage, hugWidth, sameVal, listNumeric, listJSON, listItems, lchPeek, setLchPeek, inlineSwOf, listChoose,
-  listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog, textDialog,
-  orderDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar,
-  setPeekKid, setPeekPar, collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle,
-  GLIDE_REDUCED, afterGlides, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx,
-  searching, setQuery, setSearch, openResult, renderInspector, renderAll, commit, commitAnswer, pendingRestart,
-  setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit, closeDialog, popFrom, leaveHost,
-  restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, heldKeys,
-  holdWarning, flushWarning, warnCard, heldWarnKey, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil,
-  barStays };
+export { listQuiet, growWaitArm, growRelease, renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut,
+  paintPicker, markTab, customOrder, setCustomOrder, applyOrder, pickSuppress, setPicker, stageHold, setStageHold,
+  renderCount, stageStale, setStageStale, renderStage, hugWidth, sameVal, listNumeric, listJSON, listItems, lchPeek,
+  setLchPeek, inlineSwOf, listChoose, listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys,
+  dependsOn, choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles,
+  lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES,
+  glideStyle, setGlideStyle, GLIDE_REDUCED, afterGlides, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide,
+  optSnap, optGlide, unlockFx, searching, setQuery, setSearch, openResult, renderInspector, renderAll, commit,
+  commitAnswer, pendingRestart, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit,
+  closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody,
+  confirmedKeys, heldKeys, holdWarning, flushWarning, warnCard, heldWarnKey, borrowed, borrowPopup, progScrollUntil,
+  setProgScrollUntil, barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
   listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
-  paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty,
-  pickLater: () => pickLater, pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET,
-  paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen,
-  chooseCard: () => chooseCard, markCurrent: () => markCurrent, groupToggle: () => groupToggle,
-  groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker, ICON_INK: () => ICON_INK,
-  inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
+  growArm: () => growArm, growHeld: () => growHeld, growWaitArm: () => growWaitArm, growHold: () => growHold,
+  growKeep: () => growKeep, growRelease: () => growRelease, paintList: () => paintList, secInfo: () => secInfo,
+  renderBar: () => renderBar, pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving,
+  PICK_QUIET: () => PICK_QUIET, paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving,
+  menuChosen: () => menuChosen, chooseCard: () => chooseCard, markCurrent: () => markCurrent,
+  groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker,
+  ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
   NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
   tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
   tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder,
@@ -3547,17 +3615,18 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   wwWanted: () => wwWanted, wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn,
   setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
   listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
-  whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, needText: () => needText,
-  editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
-  clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
-  namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
-  ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
-  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
-  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
-  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
-  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
-  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
-  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, partLine: () => partLine,
+  needText: () => needText, editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd,
+  unmetClauses: () => unmetClauses, clauseText: () => clauseText, blockerOf: () => blockerOf,
+  NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys,
+  dependsOn: () => dependsOn, borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS,
+  NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS,
+  ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
+  choiceDialog: () => choiceDialog, resetGuard: () => resetGuard, drawsPicture: () => drawsPicture,
+  textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE,
+  menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog,
+  slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
+  hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
   importExportDialog: () => importExportDialog, SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting,
   seriesBackupDialog: () => seriesBackupDialog, seriesCompletionDialog: () => seriesCompletionDialog,
   actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
@@ -3627,6 +3696,8 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   doReset: () => doReset, progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil,
   barStays: () => barStays },
   { fitLinesRaf: v => (fitLinesRaf = v), selOut: v => (selOut = v), listQuiet: v => (listQuiet = v),
+  growArm: v => (growArm = v), growHeld: v => (growHeld = v), growWaitArm: v => (growWaitArm = v),
+  growHold: v => (growHold = v), growKeep: v => (growKeep = v), growRelease: v => (growRelease = v),
   paintList: v => (paintList = v), renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v),
   pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v), paintPickerLater: v => (paintPickerLater = v),
   setPickLeaving: v => (setPickLeaving = v), menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v),

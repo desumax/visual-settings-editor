@@ -4,8 +4,8 @@ import "./interactions.js"; // runs first: the files keep their old order (tools
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { esc, SECTIONS, lastTab, groupOf, A, selected, section, mode, PREF, CAT, setSelected, setModeValue, setSection,
-  state, setPref, ghosts, NEEDS, lentTo, isHideKey, shown, parentsOk, title, shownTitle, ROW_TOGGLES, clock,
-  tapFeel } from "./core.js";
+  changedPrefs, state, setPref, ghosts, NEEDS, lentTo, defaults, isHideKey, shown, parentsOk, title, shownTitle,
+  ROW_TOGGLES, clock, tapFeel } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
 import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
@@ -18,10 +18,10 @@ import { playScenario, stopScenario } from "./stories/section-order.js";
 import { stopDemo, label, ENDSCREEN_SEL } from "./demos/engine.js";
 import { DEMOS, startDemo } from "./demos/gestures.js";
 import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectionOf } from "./stories/members.js";
-import { setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, renderStage, hugWidth, inlineSwOf,
-  needText, dependsOn, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, modeButtons, unlockFx,
-  searching, renderInspector, renderAll, commit, holdWarning, flushWarning, warnCard, heldWarnKey, progScrollUntil,
-  setProgScrollUntil } from "./list.js";
+import { setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, renderStage, hugWidth, sameVal,
+  inlineSwOf, needText, dependsOn, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList,
+  modeButtons, unlockFx, searching, renderInspector, renderAll, commit, holdWarning, flushWarning, warnCard,
+  heldWarnKey, progScrollUntil, setProgScrollUntil } from "./list.js";
 import { snack, unsupported, previewToast, previewToastOff, proxyEls, highlight, setSkipReveal, lastFlash,
   parentFlashFor, setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget, flashParents, revealInStage,
   fitRing, wakeRings, guideLock, scrollRowIntoView } from "./interactions.js";
@@ -244,6 +244,17 @@ function sizeAnim(el, show, ms = SIZE_MS) {
 // A card changed through its own control stays where it is on screen: whatever else moves (the preview
 // above changing height, the list redrawn), the scroll follows it, and if the card itself grows or
 // shrinks (a list gaining a line of chips) it does so smoothly instead of jumping.
+function unfoldedHeight(row) {
+  const folds = row.classList.contains("sel") ? [...row.querySelectorAll(":scope > .txt > .sum.long:not(.open)")] : [];
+  if (!folds.length) return [row.offsetHeight, 0];
+  folds.forEach(e => { e.style.transition = "none"; e.classList.add("open"); });
+  const h = row.offsetHeight;
+  folds.forEach(e => e.classList.remove("open")); void row.offsetHeight; folds.forEach(e => { e.style.transition = ""; });
+  return [h, SUM_UNFOLD_MS];
+}
+// the description's own unfold (list.css .sum: 280 ms) plus the two frames unfold waits: the card's growth lasts
+// until the description is whole, or the card let go of its height a moment early and dipped a pixel
+const SUM_UNFOLD_MS = 330;
 function holdRow(k) {
   // Rebuilding the list can clamp or nudge the scroll position for a moment. That must not read as
   // the user scrolling, or the hidden top bar slides back in and pushes the whole list down.
@@ -252,7 +263,10 @@ function holdRow(k) {
   const top = row.getBoundingClientRect().top, h = row.offsetHeight;
   return () => {
     const r0 = document.querySelector(`#list [data-row="${k}"]`); if (!r0) return;
-    const h2 = r0.offsetHeight; if (Math.abs(h2 - h) > .5) r0.animate([{ height: h + "px", overflow: "hidden" }, { height: h2 + "px", overflow: "hidden" }], { duration: 220, easing: "cubic-bezier(.2,0,0,1)" });
+    // the height it grows to is the one it ends at: a description the change made long unfolds two frames later
+    // (unfold), so it is measured unfolded here; measured folded, the card grew to the short height and then
+    // jumped the rest at the end (Max, Dec 2: App name's Custom adds a line to the description)
+    const [h2, unfoldMs] = unfoldedHeight(r0); if (Math.abs(h2 - h) > .5) r0.animate([{ height: h + "px", overflow: "hidden" }, { height: h2 + "px", overflow: "hidden" }], { duration: Math.max(220, unfoldMs), easing: "cubic-bezier(.2,0,0,1)" });
     // held for a moment, frame by frame: the preview resizing, a demo or comparison starting and late
     // redraws all land after this call; a finger or wheel on the list lets go at once
     const until = performance.now() + 900; let stop = false;
@@ -266,7 +280,45 @@ function holdRow(k) {
     hold();
   };
 }
+// Morphe's own rows check some values and say why they refuse one, or that they took it (Max, Dec 3: "All toasts
+// morphe settings natively shows should show in our redesign menus too"). The catalogue names the row's class and
+// its messages (extract_catalogue.py change_messages, "onChange"); each class's check is ported here from its Java.
+// A refused value goes back to what it was, as Morphe's row keeps the old one; the message is Morphe's own text.
+// Rows that run in Morphe itself in the app (file pickers, actions) show their messages there and need no port.
+const CHANGE_CHECKS = {
+  // DeArrowTimeStepPreference: Integer.parseInt(v) > 0
+  DeArrowTimeStepPreference: { ok: v => /^[+-]?\d+$/.test(String(v).trim()) && parseInt(v, 10) > 0, bad: "morphe_positive_number_invalid" },
+  // SponsorBlockSegmentStepPreference: Integer.parseInt(v) != 0 (a negative step is taken)
+  SponsorBlockSegmentStepPreference: { ok: v => /^[+-]?\d+$/.test(String(v).trim()) && parseInt(v, 10) !== 0, bad: "morphe_positive_number_invalid" },
+  // SponsorBlockPrivateUserIdPreference: SponsorBlockHelpers.isValidSBUserID, at least 30 characters
+  SponsorBlockPrivateUserIdPreference: { ok: v => String(v).length >= 30, bad: "morphe_private_user_id_invalid" },
+  // SponsorBlockApiUrlPreference: SponsorBlockHelpers.isValidSBServerAddress (a web address with nothing after its
+  // last dot's part but a port: "https://sponsor.ajay.app", not ".../api/"); then "changed", or "reset" for the default
+  SponsorBlockApiUrlPreference: {
+    ok: v => /^(https?:\/\/)?(([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,}|\d{1,3}(\.\d{1,3}){3})(:\d{1,5})?$/i.test(String(v).trim()),
+    bad: "morphe_sb_api_url_invalid", done: (k, v) => sameVal(v, defaults[k]) ? "morphe_sb_api_url_reset" : "morphe_sb_api_url_changed" },
+  // ColorPickerPreference: Color.parseColor fails -> "Invalid color" and the default comes back
+  ColorPickerPreference: { ok: v => /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(v)), bad: "morphe_settings_color_invalid", toDefault: true },
+  // the file pickers run in Morphe in the app; the web preview checks the picked name as Morphe's import would fail
+  CustomFontFilePreference: { ok: v => !v || /\.(ttf|otf)$/i.test(String(v)), bad: "morphe_custom_font_file_invalid" },
+  CustomSeekbarThumbPreference: { ok: v => !v || /\.(png|jpe?g|webp|gif|bmp)$/i.test(String(v)), bad: "morphe_custom_seekbar_thumb_file_invalid" },
+};
+// the classes whose messages come from rows that run in Morphe (the app) or the editor's copy of them (the web)
+const CHANGE_NATIVE = new Set(["SavedPushNotificationsPreference", "WatchLaterPlaylistPreference", "GetCaptionCookiesPreference", "LoopCountClearPreference"]);
+// a change Morphe's row refuses: put the value back (or Morphe's default), say why; true when refused
+function changeRefused(k, before) {
+  const oc = PREF[k] && PREF[k].onChange, chk = oc && CHANGE_CHECKS[oc.check];
+  if (!chk || sameVal(state[k], before)) return false;
+  const say = key => (oc.messages && oc.messages[key]) || "";
+  if (chk.ok(state[k])) { const m = chk.done && say(chk.done(k, state[k])); if (m) setTimeout(() => snack(esc(m)), 0); return false; }
+  setPref(k, chk.toDefault ? defaults[k] : before);
+  if (sameVal(state[k], before)) changedPrefs.delete(k);
+  commit(); renderList();
+  tapFeel("lock"); snack(esc(say(chk.bad)));
+  return true;
+}
 function afterChange(k, before, sure) {
+  if (changeRefused(k, before)) return;
   // a setting Morphe asks about before it leaves its default: the editor asks in its own dialog once the card is
   // left (holdWarning, list.js)
   if (sure !== true) holdWarning(k, before, inlineSwOf(k) || k);
@@ -403,15 +455,18 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   ghostTimers: () => ghostTimers, stageEls: () => stageEls, clearGhost: () => clearGhost, ghost: () => ghost,
   unghost: () => unghost, focusControl: () => focusControl, canToggle: () => canToggle, toggle: () => toggle,
   SIZE_MS: () => SIZE_MS, axisOf: () => axisOf, sizeSnap: () => sizeSnap, sizeAnim: () => sizeAnim,
-  holdRow: () => holdRow, afterChange: () => afterChange, fromColor: () => fromColor, ensureMod: () => ensureMod,
-  coerce: () => coerce, quickSection: () => quickSection, menuCovers: () => menuCovers, parts0: () => parts0,
-  switching: () => switching, switchSection: () => switchSection, screenKids: () => screenKids,
-  screenLead: () => screenLead, goToSetting: () => goToSetting },
+  unfoldedHeight: () => unfoldedHeight, SUM_UNFOLD_MS: () => SUM_UNFOLD_MS, holdRow: () => holdRow,
+  CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE, changeRefused: () => changeRefused,
+  afterChange: () => afterChange, fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce,
+  quickSection: () => quickSection, menuCovers: () => menuCovers, parts0: () => parts0, switching: () => switching,
+  switchSection: () => switchSection, screenKids: () => screenKids, screenLead: () => screenLead,
+  goToSetting: () => goToSetting },
   { openFor: v => (openFor = v), selQuiet: v => (selQuiet = v), selectQuiet: v => (selectQuiet = v),
   focusSetting: v => (focusSetting = v), select: v => (select = v), pointToParents: v => (pointToParents = v),
   lend: v => (lend = v), clearGhost: v => (clearGhost = v), ghost: v => (ghost = v), unghost: v => (unghost = v),
   focusControl: v => (focusControl = v), toggle: v => (toggle = v), axisOf: v => (axisOf = v),
-  sizeSnap: v => (sizeSnap = v), sizeAnim: v => (sizeAnim = v), holdRow: v => (holdRow = v),
-  afterChange: v => (afterChange = v), fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v),
-  coerce: v => (coerce = v), quickSection: v => (quickSection = v), switching: v => (switching = v),
-  switchSection: v => (switchSection = v), screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });
+  sizeSnap: v => (sizeSnap = v), sizeAnim: v => (sizeAnim = v), unfoldedHeight: v => (unfoldedHeight = v),
+  holdRow: v => (holdRow = v), changeRefused: v => (changeRefused = v), afterChange: v => (afterChange = v),
+  fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v), coerce: v => (coerce = v),
+  quickSection: v => (quickSection = v), switching: v => (switching = v), switchSection: v => (switchSection = v),
+  screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });

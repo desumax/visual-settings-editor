@@ -29,7 +29,7 @@ import { GLIDE_REDUCED } from "./list.js";
 import { theme, lensCopyOf, glassSample } from "./layout.js";
 
 const SWELL = .3, BTN_SWELL = .22, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
-  WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 7.5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200;
+  WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 7.5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200, BTN_DRAG = .22;
 const LIQUID_CTL = ".lt7, .tabs7, .ctl.optgrid, .appbar .seg, .seg3, .appbar .iconbtn, #secPill, .selbtn, .kidbtn:not(.kidin)";
 const LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"];
 // the device level the glass runs at: 2 Full, 1 Light, 0 Flat; -1 no liquid glass (another design, reduced motion)
@@ -231,7 +231,7 @@ function liquidStart(box, kind, from) {
   s.inset = kind.inset ? lqWordInset(its) : 0;
   const mids = its.map(e => lmid(lrel(box, e))); s.minX = Math.min(...mids); s.maxX = Math.max(...mids);
   if (kind.name === "switch") { const inset = Math.min(rest.x, box.clientWidth - rest.x - rest.w); s.minX = inset + rest.w / 2; s.maxX = box.clientWidth - inset - rest.w / 2; }
-  if (kind.single) s.minX = s.maxX = lmid(rest);
+  if (kind.single) { s.minX = s.maxX = s.restX = lmid(rest); s.restY = rest.y + rest.h / 2; }
   s.downAt = performance.now(); s.moved = false;
   liquidSessions.add(s); if (!liquidRaf) liquidRaf = requestAnimationFrame(liquidFrame);
   glassSample(); // the frame watch times the press too: a device that can't keep up drops a level (layout.js)
@@ -241,16 +241,24 @@ function liquidStart(box, kind, from) {
 function liquidMove(s, fx, fy) {
   const b = s.box, br = b.getBoundingClientRect(), k = lzoom(b); s.px = fx; s.py = fy;
   if (s.downX != null && Math.abs(fx - s.downX) > 6) s.moved = true;
-  s.tx = Math.max(s.minX, Math.min(s.maxX, (fx - br.left) / k - b.clientLeft + b.scrollLeft));
+  const lx = (fx - br.left) / k - b.clientLeft + b.scrollLeft;
+  s.tx = Math.max(s.minX, Math.min(s.maxX, lx));
   if (fy != null) s.fy = (fy - br.top) / k - b.clientTop + b.scrollTop;
+  // a button's glass leans after a dragging finger, held back like a rubber band (at most BTN_DRAG of its size), and
+  // springs home on letting go (Max, Dec 2: "enable for toggles, buttons too")
+  if (s.kind.single && s.restX != null && !s.letGo && !s.cancel) {
+    const rub = (d, m) => Math.sign(d) * m * (1 - Math.exp(-Math.abs(d) / m));
+    s.tx = s.restX + rub(lx - s.restX, Math.max(4, s.mw * BTN_DRAG)); if (fy != null) s.ty = s.restY + rub(s.fy - s.restY, Math.max(3, s.mh * BTN_DRAG));
+  }
 }
+function lqHome(s) { if (s.kind.single && s.restX != null) { s.tx = s.restX; s.ty = s.restY; } }
 function liquidUp(s) {
   if (!s.held || s.letGo) return;
   if (s.kind.flip && !s.moved) { // a tap anywhere on a two-way toggle flips it
     const wasRight = lqRightNow(s);
     s.tx = wasRight ? s.minX : s.maxX; // (a tap right on the middle counts too)
   }
-  s.letGo = true;
+  s.letGo = true; lqHome(s);
   lqPick(s); // the choice is made as the finger lifts: the preview, a story or the setting answer with the glass, not after it
 }
 // the part where the finger let go is picked, as a tap on it does (the editor's click; its glide is this glass, which
@@ -468,7 +476,7 @@ addEventListener("pointermove", e => {
   if (Math.abs(e.clientY - lqPressed.y) > 10 && Math.abs(e.clientY - lqPressed.y) > Math.abs(e.clientX - lqPressed.x) * 1.2) { liquidCancel(); return; }
   liquidMove(s, e.clientX, e.clientY);
 }, true);
-function liquidCancel() { if (!lqPressed) return; const s = lqPressed.s; lqPressed = null; s.cancel = true; s.letGo = false; lqRelease(s); }
+function liquidCancel() { if (!lqPressed) return; const s = lqPressed.s; lqPressed = null; s.cancel = true; s.letGo = false; lqHome(s); lqRelease(s); }
 addEventListener("pointerup", e => { if (!lqPressed || e.pointerId !== lqPressed.id) return; const s = lqPressed.s; liquidUp(s); if (!s.kind.single) liquidHold = { s, t: performance.now() }; lqPressed = null; }, true);
 addEventListener("pointercancel", e => { if (lqPressed && e.pointerId === lqPressed.id) liquidCancel(); }, true);
 // the press's own click: held back for a choice (the glass makes it on letting go)
@@ -485,18 +493,25 @@ addEventListener("click", e => {
 let liquidWarmT = 0;
 function liquidWarm() {
   if (liquidWarmT || liquidTier() < 1 || !liquidWarmOn() || !window.requestIdleCallback) return;
-  liquidWarmT = requestIdleCallback(() => {
+  // (a few controls at a time, only while the page is really idle: done in one go it took 50 ms or more right
+  // after a card opened, often as Back began; Max, Dec 3)
+  const ph = $("phone"), seen = new Set(); let todo = null;
+  const step = dl => {
     liquidWarmT = 0; if (liquidTier() < 1) return;
-    const ph = $("phone"), seen = new Set();
-    ph.querySelectorAll(LIQUID_CTL).forEach(box => {
-      if (!box.offsetWidth || box.closest(".lenscopy")) return;
-      const kind = liquidKind(box); if (!kind || kind.single && seen.has("b" + box.offsetWidth)) return;
-      const fill = kind.fill(box); if (!fill) return;
+    if (document.querySelector(".editor")?._grow || document.documentElement.matches(".peekback, .cardgrow")) { liquidWarmT = requestIdleCallback(step, { timeout: 2000 }); return; }
+    if (!todo) todo = [...ph.querySelectorAll(LIQUID_CTL)];
+    while (todo.length && (dl.didTimeout || dl.timeRemaining() > 4)) {
+      const box = todo.shift(); if (!box.isConnected || !box.offsetWidth || box.closest(".lenscopy")) continue;
+      const kind = liquidKind(box); if (!kind || kind.single && seen.has("b" + box.offsetWidth)) continue;
+      const fill = kind.fill(box); if (!fill) continue;
       const s = { box, kind }, r = lqFillRect(s, fill), rad = Math.min(parseFloat(getComputedStyle(kind.pseudo ? box : fill, kind.pseudo || null).borderTopLeftRadius) || 0, r.w / 2, r.h / 2);
-      const key = [kind.name, Math.round(r.w), Math.round(r.h)].join(); if (seen.has(key)) return; seen.add(key); seen.add("b" + box.offsetWidth);
+      const key = [kind.name, Math.round(r.w), Math.round(r.h)].join(); if (seen.has(key)) continue; seen.add(key); seen.add("b" + box.offsetWidth);
       if (kind.inset) lqCapMaps(r.h, rad, lqWordInset(kind.items(box))); else lqBendMap(r.w, r.h, rad, 0);
-    });
-  }, { timeout: 2000 });
+      if (dl.didTimeout) break; // (a timeout gives no idle time: one control, then wait again)
+    }
+    if (todo.length) liquidWarmT = requestIdleCallback(step, { timeout: 2000 });
+  };
+  liquidWarmT = requestIdleCallback(step, { timeout: 2000 });
 }
 {
   const mo = new MutationObserver(liquidWarm);
@@ -512,19 +527,20 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_SWELL: () => TAB_SW
   RIM_BAND: () => RIM_BAND, WORD_GAP: () => WORD_GAP, CLEAR: () => CLEAR, TAB_CLEAR: () => TAB_CLEAR,
   TAB_RIM: () => TAB_RIM, SLIDE_W: () => SLIDE_W, ARRIVE_HOLD: () => ARRIVE_HOLD, STEP_MAX: () => STEP_MAX,
   GROW_PX: () => GROW_PX, ABERR: () => ABERR, EDGE_ZONE: () => EDGE_ZONE, EDGE_SPEED: () => EDGE_SPEED,
-  EDGE_HOLD: () => EDGE_HOLD, LIQUID_CTL: () => LIQUID_CTL, LOOK_PROPS: () => LOOK_PROPS, liquidTier: () => liquidTier,
-  liquidWarmOn: () => liquidWarmOn, LR: () => LR, lsdf: () => lsdf, liquidMaps: () => liquidMaps,
-  lqBendMap: () => lqBendMap, lqCapMaps: () => lqCapMaps, lqDecoded: () => lqDecoded, liquidKind: () => liquidKind,
-  lrgb: () => lrgb, lmix: () => lmix, lzCache: () => lzCache, lzoom: () => lzoom, lrel: () => lrel, lmid: () => lmid,
-  ltxt: () => ltxt, lqWordInset: () => lqWordInset, lqFillRect: () => lqFillRect, lqRects: () => lqRects,
-  lqRightNow: () => lqRightNow, lqPicked: () => lqPicked, liquidN: () => liquidN, liquidFilter: () => liquidFilter,
-  lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle,
-  lqPlace: () => lqPlace, lqBind: () => lqBind, liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf,
-  lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart, liquidMove: () => liquidMove,
-  liquidUp: () => liquidUp, lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind,
-  lqSettle: () => lqSettle, lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring,
-  lqEdgeScroll: () => lqEdgeScroll, liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, liquidLand: () => liquidLand,
-  lqFinish: () => lqFinish, liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide, lqPressed: () => lqPressed,
+  EDGE_HOLD: () => EDGE_HOLD, BTN_DRAG: () => BTN_DRAG, LIQUID_CTL: () => LIQUID_CTL, LOOK_PROPS: () => LOOK_PROPS,
+  liquidTier: () => liquidTier, liquidWarmOn: () => liquidWarmOn, LR: () => LR, lsdf: () => lsdf,
+  liquidMaps: () => liquidMaps, lqBendMap: () => lqBendMap, lqCapMaps: () => lqCapMaps, lqDecoded: () => lqDecoded,
+  liquidKind: () => liquidKind, lrgb: () => lrgb, lmix: () => lmix, lzCache: () => lzCache, lzoom: () => lzoom,
+  lrel: () => lrel, lmid: () => lmid, ltxt: () => ltxt, lqWordInset: () => lqWordInset, lqFillRect: () => lqFillRect,
+  lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked, liquidN: () => liquidN,
+  liquidFilter: () => liquidFilter, lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqRealLook: () => lqRealLook,
+  lqStyle: () => lqStyle, lqPlace: () => lqPlace, lqBind: () => lqBind, liquidSessions: () => liquidSessions,
+  liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart,
+  liquidMove: () => liquidMove, lqHome: () => lqHome, liquidUp: () => liquidUp, lqPick: () => lqPick,
+  lqRelease: () => lqRelease, lqRebind: () => lqRebind, lqSettle: () => lqSettle, lqGone: () => lqGone,
+  liquidPress: () => liquidPress, lqSpring: () => lqSpring, lqEdgeScroll: () => lqEdgeScroll,
+  liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, liquidLand: () => liquidLand, lqFinish: () => lqFinish,
+  liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide, lqPressed: () => lqPressed,
   liquidClickOk: () => liquidClickOk, liquidCancel: () => liquidCancel, liquidHold: () => liquidHold,
   liquidWarmT: () => liquidWarmT, liquidWarm: () => liquidWarm },
   { lqBendMap: v => (lqBendMap = v), lqCapMaps: v => (lqCapMaps = v), lqDecoded: v => (lqDecoded = v),
@@ -533,7 +549,7 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_SWELL: () => TAB_SW
   lqUnpick: v => (lqUnpick = v), lqRestore: v => (lqRestore = v), lqRealLook: v => (lqRealLook = v),
   lqStyle: v => (lqStyle = v), lqPlace: v => (lqPlace = v), lqBind: v => (lqBind = v), liquidRaf: v => (liquidRaf = v),
   lqSessionOf: v => (lqSessionOf = v), liquidStart: v => (liquidStart = v), liquidMove: v => (liquidMove = v),
-  liquidUp: v => (liquidUp = v), lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v),
+  lqHome: v => (lqHome = v), liquidUp: v => (liquidUp = v), lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v),
   lqRebind: v => (lqRebind = v), lqSettle: v => (lqSettle = v), lqGone: v => (lqGone = v),
   liquidPress: v => (liquidPress = v), lqSpring: v => (lqSpring = v), lqEdgeScroll: v => (lqEdgeScroll = v),
   liquidFrame: v => (liquidFrame = v), lqDraw: v => (lqDraw = v), liquidLand: v => (liquidLand = v),

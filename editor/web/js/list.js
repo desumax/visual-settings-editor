@@ -160,13 +160,22 @@ function paintPicker() {
   // the group's name and one line per tab on the right
   const gpick = (x, i) => { const n = tabsOf(x).reduce((a, [t]) => a + MEMBERS[t].live.length + MEMBERS[t].misc.length, 0);
     return `<button class="pick gcard" role="menuitem" data-group="${x.id}" aria-current="${x === g}" style="transition-delay:${i * 12}ms"><span class="gc-rail"><span class="pi">${I(x.icon)}</span><span class="gc-n"><b>${n}</b><small>settings</small></span></span><span class="gc-body"><span class="gc-t">${esc(x.title)}${screenMark(x.id)}</span><span class="gc-tabs">${tabsOf(x).map(([id, t]) => `<span data-tab="${id}">${esc(t)}</span>`).join("")}</span></span></button>`; };
-  paint($("pickGrid"), (grouped ? `<div class="pg pvis pgroups">${GROUPS.map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
+  const html = (grouped ? `<div class="pg pvis pgroups">${GROUPS.map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
     // Settings design (Max, Nov 30): the UI design and the list design, two rows of one look together, then
     // Group screens into tabs with the Off / On toggle used everywhere else, no description; Disable redesign
     // moved to the top bar (#barOff)
     + `<div class="themerow uirow"><span class="pi">${I("palette")}</span><div class="tt">UI design${theme === "glass" && glassTier !== null ? `<small>${GLASS_TIER_NAMES[glassTier]}${typeof glassForced === "number" ? " (forced)" : ""}</small>` : ""}</div>${seg3("UI design", "ui", UI_DESIGNS, theme, uiOff())}</div>`
     + `<div class="themerow uirow"><span class="pi">${I("list")}</span><div class="tt">Settings design</div>${seg3("Settings design", "design", LIST_DESIGNS, design)}</div>`
-    + `<div class="themerow simrow"><div class="themetog" data-group-toggle role="menuitemcheckbox" aria-checked="${grouped}"><span class="pi">${I("layers")}</span><div class="tt">Group screens into tabs</div>${groupToggle(grouped)}</div></div>`);
+    + `<div class="themerow simrow"><div class="themetog" data-group-toggle role="menuitemcheckbox" aria-checked="${grouped}"><span class="pi">${I("layers")}</span><div class="tt">Group screens into tabs</div>${groupToggle(grouped)}</div></div>`;
+  // Drawn again only when something in it changed (Max, Dec 3: card opens hitch, more after visiting other cards;
+  // headless: every screen change drew the whole unseen menu again a moment after the growth, 55 to 70 ms, then
+  // fitted it, 26 ms, often right when Back began). The same menu with another current card only moves its mark.
+  const grid = $("pickGrid"), norm = h => h.replace(/ aria-current="(?:true|false)"/g, "");
+  if (grid.firstChild && grid.__pickHtml && norm(grid.__pickHtml) === norm(html)) {
+    if (grid.__pickHtml !== html) grid.querySelectorAll(".pick").forEach(b => b.setAttribute("aria-current", String(b.dataset.group ? b.dataset.group === g?.id : b.dataset.sec === cur)));
+    grid.__pickHtml = html; $("barOrd").disabled = !customOrder; return;
+  }
+  paint(grid, html); grid.__pickHtml = html;
   placeSeg3(); centreIcons($("pickGrid"));
   $("barOrd").disabled = !customOrder;
   fitMenuSoon();

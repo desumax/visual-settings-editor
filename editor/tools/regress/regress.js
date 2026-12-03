@@ -2284,11 +2284,14 @@ const CHECKS = [
           await p.touchscreen.tap(c.x, c.y); await sleep(20);
           // the growth's first frame (it waits there for the new screen to be drawn)
           const g = await p.evaluate(() => { const ed = document.querySelector(".editor"), a = ed.getAnimations().find(x => x === ed._grow); if (!a) return null;
-            // (the card's shape is cut on the content, #scroller, by the growth's twin animation a._clip)
-            const cl = a._clip; a.pause(); a.currentTime = 0; if (cl) { cl.pause(); cl.currentTime = 0; }
-            const b = ed.getBoundingClientRect(), k = b.height / ed.offsetHeight, cs = cl ? getComputedStyle($("scroller")).clipPath : getComputedStyle(ed).clipPath;
-            const v = ((/inset\(([^)]*?)(?: round|\))/.exec(cs) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
-            a.play(); if (cl) cl.play(); return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; });
+            // (the card's shape: the screen's own box, cut by its content's clip, #scroller, which moves with the growth's
+            // twin animations a._clip and a._inner; the window is where the two meet, less any clip-path on either)
+            const tw = [a, a._clip, a._inner].filter(Boolean); tw.forEach(x => { x.pause(); x.currentTime = 0; });
+            const inset = (el, b) => { const k = b.height / el.offsetHeight || 1, cs = getComputedStyle(el).clipPath;
+              const v = ((/inset\(([^)]*?)(?: round|\))/.exec(cs) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
+              return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; };
+            const e1 = inset(ed, ed.getBoundingClientRect()), e2 = inset($("scroller"), $("scroller").getBoundingClientRect());
+            tw.forEach(x => x.play()); return [Math.max(e1[0], e2[0]), Math.max(e1[1], e2[1]), Math.min(e1[2], e2[2]), Math.min(e1[3], e2[3])]; });
           await sleep(900);
           if (!g) { bad.push(`${c.name}: no growth`); continue; }
           const off = Math.max(...g.map((v, j) => Math.abs(v - c.r[j])));
@@ -3054,8 +3057,11 @@ const CHECKS = [
             if (root.classList.contains("peekback")) { const q = /matrix\(([^)]+)\)/.exec(es.transform); out.x = q ? Math.abs(+q[1].split(",")[4]) / ed.offsetWidth : 0; } // how far the old screen has slid
             if (!out.first && ed._grow && out.tap >= 0) { out.gone = out.x; out.bar = +getComputedStyle($("secPill")).opacity; out.kept = !!window.__card && window.__card.isConnected; }
             if (!out.first && ed._grow && out.tap >= 0) { // the growth's first frame: it waits there, as the card
-              const b = ed.getBoundingClientRect(), k = b.height / ed.offsetHeight, v = ((/inset\(([^)]*?)(?: round|\))/.exec(ed._grow._clip ? getComputedStyle($("scroller")).clipPath : es.clipPath) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
-              out.first = [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k];
+              // (the window: the screen's box where it meets its content's clip, #scroller, less any clip-path on either)
+              const win = el => { const b = el.getBoundingClientRect(), k = b.height / el.offsetHeight || 1, v = ((/inset\(([^)]*?)(?: round|\))/.exec(getComputedStyle(el).clipPath) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
+                return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; };
+              const e1 = win(ed), e2 = win($("scroller"));
+              out.first = [Math.max(e1[0], e2[0]), Math.max(e1[1], e2[1]), Math.min(e1[2], e2[2]), Math.min(e1[3], e2[3])];
             }
             out.fr.push({ x: root.classList.contains("peekback") ? out.x : root.classList.contains("menupage") ? 1 : 0, grow: root.classList.contains("cardgrow"), page: root.classList.contains("menupage"), menu: root.classList.contains("menupage") || root.classList.contains("peekback"), op: +es.opacity, sc: m ? +m[1] : 1, pk: +getComputedStyle(pk).opacity });
             requestAnimationFrame(f);
@@ -4471,6 +4477,87 @@ const CHECKS = [
         ok(!errors.length, errors.join("; "));
         await ctx.close();
       }
+    },
+  },
+  {
+    name: "card-open-does-no-glass-or-menu-work-while-it-grows",
+    report: "Dec 3 (Max): card opens still hitch, most of all in and out of App on its Snackbar tab, more after other cards were opened in between (headless, CPU / 4: the glass was dealt in the middle of the growth, 20 to 60 ms, and the unseen menu was drawn whole again after every open, 55 to 70 ms plus 26 ms fitting it, often as Back began)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); setGlassForce(2); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player", "g_app", "g_watch", "g_app"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), real = liquidSync, grid = $("pickGrid"); window.__w = { mid: 0, menu: 0 };
+          window.liquidSync = (...a) => { const gr = ed._grow; if (gr && gr.playState === "running") window.__w.mid++; return real(...a); }; window.__real = real;
+          window.__mo = new MutationObserver(l => { if (l.some(m => m.type === "childList")) window.__w.menu++; }); window.__mo.observe(grid, { childList: true });
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(2600); // the growth, then the quiet time the menu used to be drawn in
+        const w = await p.evaluate(() => { window.liquidSync = window.__real; window.__mo.disconnect(); return window.__w; });
+        if (w.mid) bad.push(`${g}: the glass was dealt ${w.mid} times while the screen grew`);
+        if (w.menu) bad.push(`${g}: the unseen menu was drawn again after the open (only its current card changed)`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "growing-screen-shows-no-round-corners-at-the-page-edges",
+    report: "Dec 3 (Max): the top two corners of the live preview flash twice or so, right next to where the window is rounded at the top (the emulator, recorded: the soft spring takes the growing screen past the page and back, so its round corners came into view twice at the top bar, and after the menu was put away they showed the black page under it; squared corners, no flash)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player", "g_app"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), w = window.__cw = { full: 0, grown: 0, seen: 0 }; let b0 = null;
+          const f = () => { const a = ed._grow; if (a) { w.seen++; if (!b0) b0 = { w: ed.offsetWidth }; const r = ed.getBoundingClientRect(), round = parseFloat(getComputedStyle(ed).borderTopLeftRadius) > 0;
+            if (round && r.width >= b0.w - 1) w.full++; if (round && document.documentElement.classList.contains("grown")) w.grown++; }
+            if (a || !w.seen) requestAnimationFrame(f); };
+          requestAnimationFrame(f);
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1300);
+        const w = await p.evaluate(() => window.__cw);
+        if (!w.seen) bad.push(`${g}: no growth seen`);
+        if (w.full) bad.push(`${g}: the screen kept its round corners for ${w.full} frames at the page's full width`);
+        if (w.grown) bad.push(`${g}: the screen kept its round corners for ${w.grown} frames after the menu behind it was put away`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-growth-scales-evenly-and-stretches-nothing",
+    report: "Dec 3 (Max): card opens still hitch, most of all App on its Snackbar tab after other cards; the emulator: the long frames were GPU work, and the same App screen made 2.5 times more GPU images on a later open (headless: the content stretched back by up to twice its size, #scroller scaleY, made the WebView draw it again at new sizes all through the growth, about twice the raster work)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(60);
+        const r = await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), a = ed._grow; if (!a) return null;
+          const out = [];
+          for (const x of document.getAnimations()) { const t = x.effect?.target; if (!t || !(t === ed || ed.contains(t))) continue; if (x.playState !== "running" && x.playState !== "paused") continue;
+            for (const k of x.effect.getKeyframes()) { const tf = String(k.transform || "");
+              // a scale on one axis, or two different scales, stretches what it moves
+              for (const m of tf.matchAll(/scale([XYZ]?)\(([^)]*)\)/g)) { const v = m[2].split(",").map(parseFloat);
+                if (m[1] && Math.abs(v[0] - 1) > .001 || v.length > 1 && Math.abs(v[0] - v[1]) > .001) out.push(`${t.id || t.className}: ${m[0]}`); } } }
+          return out;
+        });
+        if (!r) bad.push(`${g}: no growth`); else if (r.length) bad.push(`${g}: the growth stretches ${[...new Set(r)].slice(0, 2).join(", ")}`);
+        await sleep(1000); await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
     },
   },
   {
@@ -5907,6 +5994,33 @@ const CHECKS = [
     },
   },
   {
+    name: "glass-held-glass-follows-a-finger-on-toggles-pills-and-buttons",
+    report: "Dec 2 (Max, liquid glass round 6): only the tabs could be pressed and dragged; toggles and buttons must follow too (on a finger a sideways drag let the glass go, and a button's glass stayed put)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const cdp = await ctx.newCDPSession(p);
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1500)); });
+      const samp = () => p.evaluate(() => { const s = [...liquidSessions][0]; return s ? { tx: s.tx, cx: s.cx, held: s.held, cancel: !!s.cancel } : null; });
+      const out = {};
+      for (const [name, sel, extra] of [["toggle", "#list .lt7", 0], ["pills", "#list .ctl.optgrid", 0], ["button", "#btnSearch", 30]]) {
+        const r = await p.evaluate(async sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetWidth && !x.closest(".dis")); if (!e) return null; if (e.closest("#list")) { $("scroller").scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); } const q = e.getBoundingClientRect(); return [q.left + 12, q.y + q.height / 2, q.right - 12]; }, sel);
+        ok(r, `setup: no ${name} (${sel})`);
+        const x1 = r[2] + extra;
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r[0], y: r[1] }] }); await sleep(250);
+        const a = await samp();
+        for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: r[0] + (x1 - r[0]) * i / 8, y: r[1] }] }); await sleep(40); }
+        await sleep(250); const b = await samp();
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1300);
+        out[name] = { a, b };
+        if (name === "button") await p.evaluate(async () => { if ($("searchBar").classList.contains("open") || document.body.classList.contains("searching")) $("qClose").click(); await new Promise(r => setTimeout(r, 600)); });
+      }
+      for (const n of ["toggle", "pills"]) ok(out[n].b && out[n].b.held && !out[n].b.cancel && out[n].b.cx - out[n].a.cx > 30, `a finger dragging the held ${n} glass let it go or it did not follow: ${JSON.stringify(out[n])}`);
+      ok(out.button.b && out.button.b.held && out.button.b.cx - out.button.a.cx > 6, `a button's held glass does not lean after a dragging finger: ${JSON.stringify(out.button)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "new-settings-are-pinned-on-top-of-their-screen",
     report: "Dec 2 (Max, round 11): the \"new\" tag is now permanent part of the code ... Instead of going at the end as \"more settings\" (this is more reserved for settings reviewed without animations), new settings get pinned to the top of the page under a \"New settings\"",
     async run() {
@@ -7190,6 +7304,27 @@ const CHECKS = [
       });
       ok(r.ok && r.sel === "morphe_miniplayer_docked" && r.mid >= 40 && r.mid <= 60, `the way back should end on the unlocked card, centred, whatever the user does on the way: ${JSON.stringify(r)}`);
       ok(r.free, `input should be let through again once the card is in place: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "a-card-whose-description-grows-grows-once-without-a-jump",
+    report: "Dec 2 (Max, round 17 then 'not fixed'): App name: picking Custom opens the card with a hitch at the end (the card grew to its folded height, then jumped the rest when the longer description had unfolded)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", e = entriesFor(k), cust = e[e.length - 1];
+        setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1500));
+        const opt = [...document.querySelector(`#list [data-row="${k}"]`).querySelectorAll(".opt")].find(o => o.textContent.trim() === cust.label);
+        const hs = []; const t0 = performance.now();
+        await new Promise(done => { const f = () => { const row = document.querySelector(`#list [data-row="${k}"]`); hs.push(row ? row.getBoundingClientRect().height : 0); if (performance.now() - t0 < 900) requestAnimationFrame(f); else done(); }; opt.click(); requestAnimationFrame(f); });
+        const steps = hs.slice(1).map((h, i) => h - hs[i]);
+        return { first: hs[0], last: hs[hs.length - 1], maxStep: Math.max(...steps), dips: steps.filter(d => d < -.5).length, hs: hs.map(Math.round).join(",") };
+      });
+      ok(r.last - r.first > 20, `the card should grow (its description gets longer): ${JSON.stringify(r)}`);
+      ok(r.maxStep < 25, `the card jumps ${Math.round(r.maxStep)} px in one frame: ${r.hs}`);
+      ok(!r.dips, `the card shrinks back on the way: ${r.hs}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

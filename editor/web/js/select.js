@@ -244,6 +244,17 @@ function sizeAnim(el, show, ms = SIZE_MS) {
 // A card changed through its own control stays where it is on screen: whatever else moves (the preview
 // above changing height, the list redrawn), the scroll follows it, and if the card itself grows or
 // shrinks (a list gaining a line of chips) it does so smoothly instead of jumping.
+function unfoldedHeight(row) {
+  const folds = row.classList.contains("sel") ? [...row.querySelectorAll(":scope > .txt > .sum.long:not(.open)")] : [];
+  if (!folds.length) return [row.offsetHeight, 0];
+  folds.forEach(e => { e.style.transition = "none"; e.classList.add("open"); });
+  const h = row.offsetHeight;
+  folds.forEach(e => e.classList.remove("open")); void row.offsetHeight; folds.forEach(e => { e.style.transition = ""; });
+  return [h, SUM_UNFOLD_MS];
+}
+// the description's own unfold (list.css .sum: 280 ms) plus the two frames unfold waits: the card's growth lasts
+// until the description is whole, or the card let go of its height a moment early and dipped a pixel
+const SUM_UNFOLD_MS = 330;
 function holdRow(k) {
   // Rebuilding the list can clamp or nudge the scroll position for a moment. That must not read as
   // the user scrolling, or the hidden top bar slides back in and pushes the whole list down.
@@ -252,7 +263,10 @@ function holdRow(k) {
   const top = row.getBoundingClientRect().top, h = row.offsetHeight;
   return () => {
     const r0 = document.querySelector(`#list [data-row="${k}"]`); if (!r0) return;
-    const h2 = r0.offsetHeight; if (Math.abs(h2 - h) > .5) r0.animate([{ height: h + "px", overflow: "hidden" }, { height: h2 + "px", overflow: "hidden" }], { duration: 220, easing: "cubic-bezier(.2,0,0,1)" });
+    // the height it grows to is the one it ends at: a description the change made long unfolds two frames later
+    // (unfold), so it is measured unfolded here; measured folded, the card grew to the short height and then
+    // jumped the rest at the end (Max, Dec 2: App name's Custom adds a line to the description)
+    const [h2, unfoldMs] = unfoldedHeight(r0); if (Math.abs(h2 - h) > .5) r0.animate([{ height: h + "px", overflow: "hidden" }, { height: h2 + "px", overflow: "hidden" }], { duration: Math.max(220, unfoldMs), easing: "cubic-bezier(.2,0,0,1)" });
     // held for a moment, frame by frame: the preview resizing, a demo or comparison starting and late
     // redraws all land after this call; a finger or wheel on the list lets go at once
     const until = performance.now() + 900; let stop = false;
@@ -441,17 +455,18 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   ghostTimers: () => ghostTimers, stageEls: () => stageEls, clearGhost: () => clearGhost, ghost: () => ghost,
   unghost: () => unghost, focusControl: () => focusControl, canToggle: () => canToggle, toggle: () => toggle,
   SIZE_MS: () => SIZE_MS, axisOf: () => axisOf, sizeSnap: () => sizeSnap, sizeAnim: () => sizeAnim,
-  holdRow: () => holdRow, CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE,
-  changeRefused: () => changeRefused, afterChange: () => afterChange, fromColor: () => fromColor,
-  ensureMod: () => ensureMod, coerce: () => coerce, quickSection: () => quickSection, menuCovers: () => menuCovers,
-  parts0: () => parts0, switching: () => switching, switchSection: () => switchSection, screenKids: () => screenKids,
-  screenLead: () => screenLead, goToSetting: () => goToSetting },
+  unfoldedHeight: () => unfoldedHeight, SUM_UNFOLD_MS: () => SUM_UNFOLD_MS, holdRow: () => holdRow,
+  CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE, changeRefused: () => changeRefused,
+  afterChange: () => afterChange, fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce,
+  quickSection: () => quickSection, menuCovers: () => menuCovers, parts0: () => parts0, switching: () => switching,
+  switchSection: () => switchSection, screenKids: () => screenKids, screenLead: () => screenLead,
+  goToSetting: () => goToSetting },
   { openFor: v => (openFor = v), selQuiet: v => (selQuiet = v), selectQuiet: v => (selectQuiet = v),
   focusSetting: v => (focusSetting = v), select: v => (select = v), pointToParents: v => (pointToParents = v),
   lend: v => (lend = v), clearGhost: v => (clearGhost = v), ghost: v => (ghost = v), unghost: v => (unghost = v),
   focusControl: v => (focusControl = v), toggle: v => (toggle = v), axisOf: v => (axisOf = v),
-  sizeSnap: v => (sizeSnap = v), sizeAnim: v => (sizeAnim = v), holdRow: v => (holdRow = v),
-  changeRefused: v => (changeRefused = v), afterChange: v => (afterChange = v), fromColor: v => (fromColor = v),
-  ensureMod: v => (ensureMod = v), coerce: v => (coerce = v), quickSection: v => (quickSection = v),
-  switching: v => (switching = v), switchSection: v => (switchSection = v), screenLead: v => (screenLead = v),
-  goToSetting: v => (goToSetting = v) });
+  sizeSnap: v => (sizeSnap = v), sizeAnim: v => (sizeAnim = v), unfoldedHeight: v => (unfoldedHeight = v),
+  holdRow: v => (holdRow = v), changeRefused: v => (changeRefused = v), afterChange: v => (afterChange = v),
+  fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v), coerce: v => (coerce = v),
+  quickSection: v => (quickSection = v), switching: v => (switching = v), switchSection: v => (switchSection = v),
+  screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });

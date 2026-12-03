@@ -4,7 +4,7 @@ import "./plan-framing.js"; // runs first: the files keep their old order (tools
 import { expose } from "../env.js";
 import { $ } from "../dom.js";
 import { I, esc, ART, A, selected, V, NEG_WORD, clock } from "../core.js";
-import { PLAN_FRAMING, PLAN_PILLS, PLAN_UNDER, PLAN_FADE } from "./plan-framing.js";
+import { PLAN_FRAMING, PLAN_PILLS, PLAN_UNDER, PLAN_FADE, PLAN_FADE_LOW } from "./plan-framing.js";
 
 // ------------------------------------------------------------------ scenario animations (standard canvas)
 // Every scenario uses the same frame: fade the preview to black (220 ms), caption top-left with the
@@ -27,7 +27,21 @@ const DEV_SIZE = { port: [92, 172], land: [190, 108], duo: [206, 186] };
 // Two phones side by side (stock on the left, the setting on the right), scaled together as one.
 // sides: [[value, label], [value, label]] from duoValues, so the words and sides match the card's toggle
 // a hand-built pair: the same markup as a generated one, so it is laid out the same way (labels beside it)
-const duo7 = (left, right, sides = [[false, "Off"], [true, "On"]]) => `<div class="duo7 gen">${[left, right].map((html, i) => `<div class="dl7"><span class="${NEG_WORD.has(sides[i][1]) ? "neg" : i ? "on" : ""}">${esc(sides[i][1])}</span><div class="side">${device("port", html)}</div><div class="sf7"></div></div>`).join("")}</div>`;
+// A pair label that is a colour code (Translated text color: "#38BDF8") is drawn in that colour, its words black or
+// white, whichever reads (Max, round 9: "the background should be their colour code and text in black/white").
+// Morphe reads it with Color.parseColor: #RRGGBB or #AARRGGBB.
+const labLook = l => {
+  const m = /^#(?:([0-9a-f]{2}))?([0-9a-f]{6})$/i.exec(String(l).trim()); if (!m) return null;
+  const n = parseInt(m[2], 16), lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  const lum = .2126 * lin(n >> 16) + .7152 * lin(n >> 8 & 255) + .0722 * lin(n & 255);
+  return { bg: "#" + m[2], ink: lum > .179 ? "#000" : "#fff" };
+};
+const labAttr = (l, cls) => { const c = labLook(l); return c ? `class="hex7" style="background:${c.bg};color:${c.ink}"` : `class="${cls}"`; };
+// An outcome told under its phone as an info pill (black, with the edge of the pills under phones), not as a white
+// sentence (Max, round 9, Autoplay Shorts: "make the info pills slightly smaller and with outline of the pill box").
+// A story returns footPill(words) instead of the words.
+const footPill = t => { if (scSide && scSide.foot) scSide.foot.innerHTML = `<span class="fp7">${esc(t)}</span>`; return ""; };
+const duo7 = (left, right, sides = [[false, "Off"], [true, "On"]]) => `<div class="duo7 gen">${[left, right].map((html, i) => `<div class="dl7"><span ${labAttr(sides[i][1], NEG_WORD.has(sides[i][1]) ? "neg" : i ? "on" : "")}>${esc(sides[i][1])}</span><div class="side">${device("port", html)}</div><div class="sf7"></div></div>`).join("")}</div>`;
 // The faded half phone (Max, rounds 140 to 142). Two whole upright phones side by side are narrow and
 // tall: the preview's height limits them and most of its width stays black. A story whose point sits
 // in the top part of the screen (or the bottom part) shows only that part: the rest of the phone fades
@@ -167,9 +181,23 @@ function pillUnder(p) {
     if (!p.isConnected || !m.isConnected || p.closest(".dev") !== dev) { m.remove(); p._under = null; pillsMatch(g); return; }
     // (matched again now and then: the pair's other pill can arrive, or the phones settle in their layout, later)
     if (m.innerHTML !== p.innerHTML) { m.innerHTML = p.innerHTML; pillsMatch(g); } else if (++frames % 8 === 0) pillsMatch(g);
-    m.style.opacity = getComputedStyle(p).opacity; requestAnimationFrame(tick);
+    m.style.opacity = getComputedStyle(p).opacity; if (fadeKept) pfPlace(m, dev); requestAnimationFrame(tick);
   };
   let frames = 0; pillsMatch(g); tick();
+}
+// A pill kept in the empty faded bottom sits midway between the lowest thing the pair draws (PLAN_FADE_LOW, phone px)
+// and the end of what is shown, the same height on both phones (Max, round 9, Widen playlist drag handles: "in between
+// ... not too high, not too low"; Download post images: where round 8 drew "No way to save the image"; Disable layout
+// updates: "further to the top, on the area where the fading ends"). Followed each frame: the fade's depth and the
+// phone's size glide.
+function pfPlace(m, dev) {
+  const low = PLAN_FADE_LOW[dev.dataset.pills], side = m.parentElement; if (low == null || !side) return;
+  const h = dev.offsetHeight, cut = parseFloat(getComputedStyle(dev).getPropertyValue("--cut7")) || 0;
+  const dr = dev.getBoundingClientRect(), sr = side.getBoundingClientRect(), k = h ? dr.height / h : 1, sk = side.offsetHeight ? sr.height / side.offsetHeight : 1;
+  // (never above the lowest drawn part: with less room the pill reaches into the fade and the black under it)
+  const mid = dr.top + (low + Math.max(low, h - cut)) / 2 * k, floor = (dr.top + low * k - sr.top) / (sk || 1) + 2;
+  const top = Math.round(Math.max(floor, (mid - sr.top) / (sk || 1) - m.offsetHeight / 2) * 2) / 2;
+  if (m.style.top !== top + "px") { m.style.top = top + "px"; m.style.bottom = "auto"; }
 }
 // The pills under a pair's phones are one size, the larger one's, with the shorter words in the middle (Max, round 5,
 // Autoplay control: "it would be nice if the box on the right was the same size, even if it has less text. just for
@@ -454,6 +482,7 @@ function pairGlide(gen, was) {
 // the phone shows. So the cut is the shallowest at which the pair is drawn as large as it gets (with any of
 // its layouts), at a place where the fade starts between parts, never deeper than the story's point allows.
 // A pair the width limits stays whole.
+const SLACK_PX = 3; // black (screen px) a deeper cut may leave under a pair that is as wide as the preview
 function planCut(gen) {
   // (the story's key is on its phones: the pair is laid out after the story has been drawn)
   const devs = [...gen.querySelectorAll(":scope > .dl7 > .side > .dev.port[data-plan]")], pf = ENGINE.framing && devs[0] && PLAN_FRAMING[devs[0].dataset.plan];
@@ -471,7 +500,9 @@ function planCut(gen) {
   const stack = !scTurns && stacked(pf.max) > beside(pf.max) * 1.15, best = c => stack ? Math.max(beside(c), stacked(c)) : beside(c);
   const most = best(pf.max) * .99, ok = c => c === 0 || pf.stops.some(([a, b]) => c >= a && c <= b);
   let need = pf.max; // the shallowest cut that gives the pair its largest size
-  for (let c = 0; c <= pf.max; c = c ? c + 1 : MIN_CUT) if (best(c) >= most) { need = c; break; }
+  // (from 1 px: a pair as wide as the preview may need less than MIN_CUT to fill the height; the rule below keeps
+  // MIN_CUT's boundary unless that leaves black under the phones)
+  for (let c = 0; c <= pf.max; c++) if (best(c) >= most) { need = c; break; }
   // then a cut where the fade starts between parts: a little deeper, or a little shallower when the pair
   // stays nearly as large; else the fade goes through a part rather than take away much more of the phone
   let cut = need;
@@ -480,7 +511,14 @@ function planCut(gen) {
   else if (!ok(need)) {
     let up = need; while (up <= pf.max && !ok(up)) up++;
     let down = need; while (down > 0 && !ok(down)) down = down - 1 < MIN_CUT ? 0 : down - 1;
-    cut = up <= pf.max && up - need <= 12 ? up : best(down) >= most * .96 ? down : need;
+    if (need < MIN_CUT && best(0) < most * .96) down = -1; // (whole is no option when it draws the pair much smaller)
+    cut = up <= pf.max && up - need <= 12 ? up : down >= 0 && best(down) >= most * .96 ? down : need;
+    // a pair as wide as the preview gains nothing from a deeper cut: the depth past need only leaves black under the
+    // phones (Max, round 9, Play next in queue type: "bottom black bar margin empty space can be recovered": cut 24
+    // for a part boundary left 9 px of black under the pair, against 4 above). Then the fade starts where the phones
+    // fill the height, even through a part (a fade's start is soft: 12 px)
+    if (cut > need) { const top = best(cut) * .999; let full = need; while (full < cut && best(full) < top) full++;
+      if ((cut - full) * best(cut) > SLACK_PX) cut = full; }
   }
   // a fade deeper than today's must draw the pair clearly larger, or today's depth stays (Max's verdicts, Dec 2:
   // Enable navigation bar animations kept only its navigation bar for no real gain)
@@ -505,7 +543,7 @@ function keepToday(gen, devs, tEnd, tCut, cut, best) {
   // as shallow as draws them that large: a pair as wide as the preview takes no more off its phones than it must, and
   // the rest of the height shows more of them (Max, round 8, Change foreground color, Dim while scrolling and others:
   // "the bottom black bar margin could be used to make the phones larger"; today's fade left 55 px of black under them)
-  const most = best(tCut) * .995; let c = cut; while (c < tCut && best(c) < most) c = c ? c + 1 : MIN_CUT;
+  const most = best(tCut) * .999; let c = cut; while (c < tCut && best(c) < most) c = c ? c + 1 : MIN_CUT;
   c = Math.min(c, tCut);
   devs.forEach(d => { d.style.transition = "none"; d.classList.remove("ctop7", "cbot7"); d.classList.add("crop7", "c" + tEnd + "7"); d.style.setProperty("--cut7", c + "px"); d.dataset.cut = c; });
   getComputedStyle(devs[0]).getPropertyValue("--cut7");
@@ -533,13 +571,17 @@ function fitDev(orient) {
     const memoLay = first && !resized && pairMemo && pairMemo.gen !== gen && pairMemo.k === scPlaying && pairMemo.size === canvas.clientWidth + "x" + canvas.clientHeight ? pairMemo.lay : null;
     const LAY_WH = { side: "sideWH", row: "rowWH", column: "colWH", top: "topWH" };
     if (first || resized) {
-      planCut(gen);
       const f = (wh) => wh ? fitScale(wh[0], wh[1], true) : 0;
-      for (let n = 0, m = measurePair(gen); n < 4; n++) {
+      const settle = () => { for (let n = 0, m = measurePair(gen); n < 4; n++) {
         const best = memoLay && m[LAY_WH[memoLay]] ? f(m[LAY_WH[memoLay]]) : scTurns ? Math.max(f(m.rowWH), f(m.sideWH), f(m.topWH)) : Math.max(f(m.rowWH), f(m.colWH), f(m.sideWH), f(m.topWH)), was = parseFloat(gen.style.getPropertyValue("--dsc")) || 0;
         gen.style.setProperty("--dsc", best.toFixed(3)); if (Math.abs(best - was) < .005) break;
         m = measurePair(gen);
-      }
+      } };
+      // the cut is planned again once the labels have their real size: planned with the labels at the starting
+      // scale, the pair measured taller than it is drawn, and the fade went deeper than the phones needed (Max,
+      // round 9, Play next in queue type: 9 px of black under the pair)
+      const cuts = () => [...gen.querySelectorAll(".side > .dev")].map(d => d.dataset.cut || "").join();
+      planCut(gen); settle(); const c1 = cuts(); planCut(gen); if (cuts() !== c1) settle();
     }
     const { rowWH, colWH, sideWH, topWH } = measurePair(gen);
     const row = fitScale(rowWH[0], rowWH[1], true), col = fitScale(colWH[0], colWH[1], true), side = sideWH ? fitScale(sideWH[0], sideWH[1], true) : 0, top = fitScale(topWH[0], topWH[1], true);
@@ -751,51 +793,54 @@ function haptic(eventLabel, script) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { SC_HOLD, SC_FADE, SCN_HOLD, AWAY, SCN, SCN_KNOWS, scen, DEV_SIZE, duo7, cropCut, autoCrop, scKey, setScKey,
-  cropOf, devBand, device, playerArea, setOrient, rotate, setScDrawing, fitScale, inPair, MOVE_MS, setPairMs, moveEase,
-  pairSnap, fitDev, devScale, scStretch, scSide, setScStretch, setScSide, scAgain, setScAgain, scTold, setScTold,
-  scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS, toldInside, situation, buzz, later, scCollect, setScCollect,
-  at, KEEP, startCollected, fingerShow, fingerTo, tapF, miniSeek, miniTime, miniVideo, haptic };
+export { SC_HOLD, SC_FADE, SCN_HOLD, AWAY, SCN, SCN_KNOWS, scen, DEV_SIZE, labAttr, footPill, duo7, cropCut, autoCrop,
+  scKey, setScKey, cropOf, devBand, device, playerArea, setOrient, rotate, setScDrawing, fitScale, inPair, MOVE_MS,
+  setPairMs, moveEase, pairSnap, fitDev, devScale, scStretch, scSide, setScStretch, setScSide, scAgain, setScAgain,
+  scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS, toldInside, situation, buzz, later,
+  scCollect, setScCollect, at, KEEP, startCollected, fingerShow, fingerTo, tapF, miniSeek, miniTime, miniVideo,
+  haptic };
 expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOLD, AWAY: () => AWAY, SCN: () => SCN,
-  SCN_KNOWS: () => SCN_KNOWS, scen: () => scen, DEV_SIZE: () => DEV_SIZE, duo7: () => duo7, CROP_CUT: () => CROP_CUT,
+  SCN_KNOWS: () => SCN_KNOWS, scen: () => scen, DEV_SIZE: () => DEV_SIZE, labLook: () => labLook,
+  labAttr: () => labAttr, footPill: () => footPill, duo7: () => duo7, CROP_CUT: () => CROP_CUT,
   CROP_FADE: () => CROP_FADE, CROP_CUT_OF: () => CROP_CUT_OF, cropCut: () => cropCut, ENGINE: () => ENGINE,
   MIN_CUT: () => MIN_CUT, DEEP_GAIN: () => DEEP_GAIN, TOP_COST: () => TOP_COST, planOf: () => planOf,
   CROP7: () => CROP7, PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP, autoCrop: () => autoCrop, scKey: () => scKey,
   setScKey: () => setScKey, cropOf: () => cropOf, devBand: () => devBand, FINGER_K: () => FINGER_K,
   FINGER_SCALE: () => FINGER_SCALE, fingerSize: () => fingerSize, device: () => device, PILL_LINE: () => PILL_LINE,
-  PILL_SEL: () => PILL_SEL, pillText: () => pillText, pillUnder: () => pillUnder, TITLE_PX: () => TITLE_PX,
-  pillProbe: () => pillProbe, pillsMatch: () => pillsMatch, pillSet: () => pillSet, CLEAR_SEL: () => CLEAR_SEL,
-  hidBehind: () => hidBehind, pillClear: () => pillClear, playerArea: () => playerArea, setOrient: () => setOrient,
-  rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing, setScDrawing: () => setScDrawing,
-  fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO, measurePair: () => measurePair,
-  inPair: () => inPair, MOVE_MS: () => MOVE_MS, pairMs: () => pairMs, setPairMs: () => setPairMs,
-  moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces, glideCap: () => glideCap, pairParts: () => pairParts,
-  pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets, pairGlide: () => pairGlide,
-  planCut: () => planCut, keepToday: () => keepToday, fitDev: () => fitDev, canvasResized: () => canvasResized,
-  devScale: () => devScale, scSide: () => scSide, scStretch: () => scStretch, setScStretch: () => setScStretch,
-  setScSide: () => setScSide, scAgain: () => scAgain, setScAgain: () => setScAgain, scTold: () => scTold,
-  setScTold: () => setScTold, scTurns: () => scTurns, setScTurns: () => setScTurns, scPlaying: () => scPlaying,
-  pairMemo: () => pairMemo, setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS,
-  toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS,
-  buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS, scCollect: () => scCollect,
-  setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP, startCollected: () => startCollected,
-  FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow, fingerTo: () => fingerTo, tapF: () => tapF,
-  miniSeek: () => miniSeek, miniTime: () => miniTime, miniVideo: () => miniVideo, haptic: () => haptic },
+  PILL_SEL: () => PILL_SEL, pillText: () => pillText, pillUnder: () => pillUnder, pfPlace: () => pfPlace,
+  TITLE_PX: () => TITLE_PX, pillProbe: () => pillProbe, pillsMatch: () => pillsMatch, pillSet: () => pillSet,
+  CLEAR_SEL: () => CLEAR_SEL, hidBehind: () => hidBehind, pillClear: () => pillClear, playerArea: () => playerArea,
+  setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing,
+  setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO,
+  measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS, pairMs: () => pairMs,
+  setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces, glideCap: () => glideCap,
+  pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets,
+  pairGlide: () => pairGlide, SLACK_PX: () => SLACK_PX, planCut: () => planCut, keepToday: () => keepToday,
+  fitDev: () => fitDev, canvasResized: () => canvasResized, devScale: () => devScale, scSide: () => scSide,
+  scStretch: () => scStretch, setScStretch: () => setScStretch, setScSide: () => setScSide, scAgain: () => scAgain,
+  setScAgain: () => setScAgain, scTold: () => scTold, setScTold: () => setScTold, scTurns: () => scTurns,
+  setScTurns: () => setScTurns, scPlaying: () => scPlaying, pairMemo: () => pairMemo, setScPlaying: () => setScPlaying,
+  turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS, toldInside: () => toldInside, situation: () => situation,
+  setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS, buzz: () => buzz, later: () => later, atNow: () => atNow,
+  LEAD_MS: () => LEAD_MS, scCollect: () => scCollect, setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP,
+  startCollected: () => startCollected, FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow,
+  fingerTo: () => fingerTo, tapF: () => tapF, miniSeek: () => miniSeek, miniTime: () => miniTime,
+  miniVideo: () => miniVideo, haptic: () => haptic },
   { autoCrop: v => (autoCrop = v), scKey: v => (scKey = v), setScKey: v => (setScKey = v), devBand: v => (devBand = v),
-  device: v => (device = v), pillUnder: v => (pillUnder = v), pillProbe: v => (pillProbe = v),
-  pillsMatch: v => (pillsMatch = v), pillSet: v => (pillSet = v), hidBehind: v => (hidBehind = v),
-  pillClear: v => (pillClear = v), setOrient: v => (setOrient = v), rotate: v => (rotate = v),
-  fitQueue: v => (fitQueue = v), scDrawing: v => (scDrawing = v), setScDrawing: v => (setScDrawing = v),
-  fitDevSoon: v => (fitDevSoon = v), fitScale: v => (fitScale = v), measurePair: v => (measurePair = v),
-  inPair: v => (inPair = v), pairMs: v => (pairMs = v), setPairMs: v => (setPairMs = v),
-  finalCapPlaces: v => (finalCapPlaces = v), glideCap: v => (glideCap = v), pairSnap: v => (pairSnap = v),
-  pairTargets: v => (pairTargets = v), pairGlide: v => (pairGlide = v), planCut: v => (planCut = v),
-  keepToday: v => (keepToday = v), fitDev: v => (fitDev = v), canvasResized: v => (canvasResized = v),
-  scSide: v => (scSide = v), scStretch: v => (scStretch = v), setScStretch: v => (setScStretch = v),
-  setScSide: v => (setScSide = v), scAgain: v => (scAgain = v), setScAgain: v => (setScAgain = v),
-  scTold: v => (scTold = v), setScTold: v => (setScTold = v), scTurns: v => (scTurns = v),
-  setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v), pairMemo: v => (pairMemo = v),
-  setScPlaying: v => (setScPlaying = v), situation: v => (situation = v), setFoot: v => (setFoot = v),
-  buzz: v => (buzz = v), scCollect: v => (scCollect = v), setScCollect: v => (setScCollect = v),
-  startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v), fingerTo: v => (fingerTo = v),
-  tapF: v => (tapF = v), haptic: v => (haptic = v) });
+  device: v => (device = v), pillUnder: v => (pillUnder = v), pfPlace: v => (pfPlace = v),
+  pillProbe: v => (pillProbe = v), pillsMatch: v => (pillsMatch = v), pillSet: v => (pillSet = v),
+  hidBehind: v => (hidBehind = v), pillClear: v => (pillClear = v), setOrient: v => (setOrient = v),
+  rotate: v => (rotate = v), fitQueue: v => (fitQueue = v), scDrawing: v => (scDrawing = v),
+  setScDrawing: v => (setScDrawing = v), fitDevSoon: v => (fitDevSoon = v), fitScale: v => (fitScale = v),
+  measurePair: v => (measurePair = v), inPair: v => (inPair = v), pairMs: v => (pairMs = v),
+  setPairMs: v => (setPairMs = v), finalCapPlaces: v => (finalCapPlaces = v), glideCap: v => (glideCap = v),
+  pairSnap: v => (pairSnap = v), pairTargets: v => (pairTargets = v), pairGlide: v => (pairGlide = v),
+  planCut: v => (planCut = v), keepToday: v => (keepToday = v), fitDev: v => (fitDev = v),
+  canvasResized: v => (canvasResized = v), scSide: v => (scSide = v), scStretch: v => (scStretch = v),
+  setScStretch: v => (setScStretch = v), setScSide: v => (setScSide = v), scAgain: v => (scAgain = v),
+  setScAgain: v => (setScAgain = v), scTold: v => (scTold = v), setScTold: v => (setScTold = v),
+  scTurns: v => (scTurns = v), setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v),
+  pairMemo: v => (pairMemo = v), setScPlaying: v => (setScPlaying = v), situation: v => (situation = v),
+  setFoot: v => (setFoot = v), buzz: v => (buzz = v), scCollect: v => (scCollect = v),
+  setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v),
+  fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });

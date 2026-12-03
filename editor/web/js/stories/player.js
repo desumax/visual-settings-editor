@@ -3,8 +3,8 @@
 import "./kit.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, ART } from "../core.js";
-import { SCN_HOLD, scen, device, playerArea, rotate, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF,
-  miniSeek, miniTime, miniVideo, haptic } from "./kit.js";
+import { SCN_HOLD, scen, footPill, device, playerArea, rotate, scStretch, situation, buzz, later, at, KEEP, fingerTo,
+  tapF, miniSeek, miniTime, miniVideo, haptic } from "./kit.js";
 import { keepPillIn, flash7 } from "./fullscreen.js";
 import { ico7 } from "./kit-more.js";
 
@@ -145,7 +145,7 @@ scen("shorts", "shorts_autoplay", (box, on) => {
     dev.insertAdjacentHTML("beforeend", `<div class="lp7" style="position:absolute;left:50%;top:42%;translate:-50% -50%;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;animation:pop .25s var(--ease);transition:opacity .4s">${ico7("loop", 22, "#fff")}</div>`);
     void mp.offsetWidth; mp.style.transition = `width ${2400 * scStretch}ms linear`; mp.style.width = "60%";
     later(() => { const l = dev.querySelector(".lp7"); if (l) l.style.opacity = 0; }, 1100); });
-  return on ? "When a Short ends, the next one starts" : "When a Short ends, it repeats";
+  return footPill(on ? "When a Short ends, the next one starts" : "When a Short ends, it repeats");
 });
 // DisableDoubleTapActionsPatch: the TWO-finger double tap skips to the next chapter; disabled, it seeks by the
 // double tap length like a one-finger double tap

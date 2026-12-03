@@ -4,8 +4,8 @@ import "./feed.js"; // runs first: the files keep their old order (tools/esm/con
 import { expose } from "../env.js";
 import { I, esc, ART, AV, state, slid, defaults, V } from "../core.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
-import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, fingerTo,
-  tapF } from "./kit.js";
+import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, KEEP,
+  fingerTo, tapF } from "./kit.js";
 import { ytVersion, VE, entriesFor } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
@@ -45,8 +45,11 @@ scen("look", "disable_layout_updates", (box, on) => {
   situation("YouTube tests a new layout on you"); // no blue line (Max, Nov 20)
   box.innerHTML = device("port", pageRows(feed7(`<div class="ly7" style="display:grid;gap:5px;transition:opacity .3s">${big7(3, "Building a tiny cabin")}${row7(4, "Night train to Bodø")}</div>`)));
   const dev = box.querySelector(".dev"), ly = dev.querySelector(".ly7");
+  // the server's message stays to be read before the outcome (Max, round 9: it showed for 1/20 s, as a flash, because
+  // the lead-in trim moved the outcome to the start: at(0, KEEP) keeps the wait)
   toast7(dev, "Server: try layout B", "50%");
-  at(1200, () => { dev.querySelector(".t7")?.remove(); if (on) { x7(dev, ly); later(() => { dev.querySelector(".x7")?.remove(); check7(dev, "Layout stays the same"); }, 600); } else { ly.style.opacity = 0; later(() => { ly.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${[3, 4, 5, 6].map(i => `<div style="height:22px;border-radius:3px;background:${ART[i]}"></div>`).join("")}</div>`; ly.style.opacity = 1; }, 300); } });
+  at(0, KEEP);
+  at(1000, () => { dev.querySelector(".t7")?.remove(); if (on) { x7(dev, ly); later(() => { dev.querySelector(".x7")?.remove(); check7(dev, "Layout stays the same"); }, 600); } else { ly.style.opacity = 0; later(() => { ly.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">${[3, 4, 5, 6].map(i => `<div style="height:22px;border-radius:3px;background:${ART[i]}"></div>`).join("")}</div>`; ly.style.opacity = 1; }, 300); } });
   return on ? "Server-side layout experiments are ignored" : "YouTube can switch your layout at any time (stock)";
 });
 // A phone's status bar in the stories: the clock left, wifi and battery right, on black (YouTube's status bar over its

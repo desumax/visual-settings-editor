@@ -72,7 +72,7 @@
 .duo7.gen .side:has(> .dev.pu7:is(.land, .crop7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 1.9 + 6px / var(--dsc, 1.7)); } /* engine pills: room under the phone (kit.js pillUnder) */
 .duo7.gen .side:has(> .dev.pu7.pu72:is(.land, .crop7, .pa7)) { padding-bottom: calc(var(--pill7) / var(--dsc, 1.7) * 3.15 + 6px / var(--dsc, 1.7)); }
 .side > .t7u.pu7m { top: auto; bottom: 0; animation: none; white-space: normal; width: max-content; max-width: 100%; box-sizing: border-box; background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); } /* black like the pills inside, with an edge to show on the black stage (Max, Dec 2: never grey) */
-.side > .t7u.pf7m { top: auto; bottom: 3px; animation: none; white-space: normal; width: max-content; max-width: 88%; box-sizing: border-box; z-index: 33; } /* low in the faded bottom, at the phone's edge (kit.js pillUnder) */
+.side > .t7u.pf7m { top: auto; bottom: 3px; animation: none; white-space: normal; width: max-content; max-width: 88%; box-sizing: border-box; z-index: 33; } /* in the empty faded bottom: kit.js pfPlace sets its top, midway between the lowest drawn part and the end of what is shown */
 /* every pill under a phone looks the same, the engine's or a story's own (round 7, Dec 3: the stories' own pills under
    their phones were still the inside pills' see-through black): black with an edge to show on the black stage */
 .side > .t7u { background: #000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }

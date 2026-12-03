@@ -7848,6 +7848,57 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "round-9-pills-sit-midway-and-stories-follow-the-code",
+    report: "Dec 3 (Max, round 9): Disable layout updates: pill \"further to the top, on the area where the fading ends\", \"weird flashing and some mysterious pills ... in the first frame\"; Translated text color: \"the top pills, the background should be their colour code and text in black/white\"; Widen playlist drag handles: \"in between ... not too high, not too low. adjust the engine for cases where there's so much space\"; Download post images: \"position it the same as the off before\"; Play next in queue type: \"bottom black bar margin empty space can be recovered\"; Autoplay Shorts: \"make the info pills slightly smaller and with outline\"; Voice over translation: \"difficult to see the finger icon ... side to side faded would be better\".",
+    limit: 300000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const go = async (k, ms) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const watch = async (k, ms, fn) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 100) { await wait(100); const v = fn(); if (v) seen.push(v); } return seen; };
+        const shown = dev => { const d = dev.getBoundingClientRect(), k = d.height / dev.offsetHeight, cut = parseFloat(getComputedStyle(dev).getPropertyValue("--cut7")) || 0; const c = dev.matches(".crop7") ? cut : 0; return dev.matches(".cbot7") ? { top: d.top + c * k, bottom: d.bottom, k, from: d.top } : { top: d.top, bottom: d.top + (dev.offsetHeight - c) * k, k, from: d.top }; };
+        const gaps = () => { const c = $("canvas").getBoundingClientRect(), g = document.querySelector("#canvas .duo7.gen"); if (!g) return null;
+          const els = [...g.querySelectorAll(".dev, .ask7, .side > .t7u, .dl7 > span")].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== "hidden").map(e => e.matches(".dev.crop7") ? shown(e) : e.getBoundingClientRect());
+          return [Math.round(Math.min(...els.map(e => e.top)) - c.top), Math.round(c.bottom - Math.max(...els.map(e => e.bottom)))]; };
+        const out = {};
+        // a colour code as a pair label is drawn in that colour, its words black or white
+        await go("morphe_live_chat_translate_color", 900);
+        out.colour = [...document.querySelectorAll("#canvas .dl7 > span")].map(s => [s.textContent.trim(), getComputedStyle(s).backgroundColor, getComputedStyle(s).color]);
+        // the outcome under each Short is an info pill: the outline, smaller than a caption's words
+        await go("morphe_shorts_autoplay", 900);
+        out.shorts = [...document.querySelectorAll("#canvas .dl7 > .sf7")].map(f => { const pl = f.querySelector(".fp7"); return pl ? [getComputedStyle(pl).boxShadow, parseFloat(getComputedStyle(pl).fontSize), parseFloat(getComputedStyle(f).fontSize)] : null; });
+        // the server's message is on screen long enough to read (it showed for 1/20 s)
+        out.server = (await watch("morphe_disable_layout_updates", 1600, () => [...document.querySelectorAll("#canvas .dev .toastin")].some(t => /try layout B/.test(t.textContent) && +getComputedStyle(t).opacity > .5 && getComputedStyle(t).visibility !== "hidden") || [...document.querySelectorAll("#canvas .side > .t7u")].some(t => /try layout B/.test(t.textContent)) ? 1 : 0)).length * 100;
+        ENGINE.framing = true; ENGINE.pills = true;
+        // a pill kept in the empty faded bottom: midway between the lowest drawn part and the end of what is shown,
+        // level with its pair
+        out.mid = [];
+        for (const [k, word] of [["morphe_playlist_wide_drag_handles", /Easy to grab/], ["morphe_post_image_download", /Saved to Pictures/], ["morphe_disable_layout_updates", /Layout stays the same/]]) {
+          const seen = await watch(k, 3600, () => { const fs = [...document.querySelectorAll("#canvas .side > .t7u.pf7m")], f = fs.find(e => word.test(e.textContent)); if (!f) return null;
+            const dev = f.parentElement.querySelector(":scope > .dev"), s = shown(dev), low = (typeof PLAN_FADE_LOW === "undefined" ? {} : PLAN_FADE_LOW)[dev.dataset.pills] ?? NaN, b = f.getBoundingClientRect();
+            return [Math.round(((b.top + b.bottom) / 2 - (s.from + low * s.k + s.bottom) / 2) * 10) / 10, Math.round(b.bottom - s.bottom), fs.length === 2 ? Math.round(Math.abs(fs[0].getBoundingClientRect().top - fs[1].getBoundingClientRect().top)) : 0]; });
+          out.mid.push([k, seen.pop() || null]); }
+        // a pair as wide as the preview: no more black under it than above it
+        // (as filmed: both phones drawn, the other choice picked)
+        await go("morphe_queue_type", 700); { const o = [...document.querySelectorAll('#list button.opt[data-set="morphe_queue_type"]')].find(o => o.dataset.val === "DEFAULT"); if (o) o.click(); const ok = document.querySelector("#dlgBox[data-confirm] [data-dlg-ok]"); if (ok) ok.click(); } await wait(1500); out.queue = gaps();
+        // the hand on the Voice over translation button stays where it can be seen
+        out.vot = (await watch("morphe_vot_enabled", 2200, () => { const f = [...document.querySelectorAll("#canvas .dl7 .finger.show")][0]; if (!f) return null; const dev = f.closest(".dev"), s = shown(dev), b = f.getBoundingClientRect(); return [Math.round(s.bottom - 12 * s.k - b.bottom), document.querySelector("#canvas .duo7.gen").dataset.lay]; })).pop() || null;
+        ENGINE.framing = false; ENGINE.pills = false;
+        stopScenario(); return out;
+      });
+      const hex = h => { const n = parseInt(h.slice(1), 16); return `rgb(${n >> 16}, ${n >> 8 & 255}, ${n & 255})`; };
+      ok(r.colour.length === 2 && r.colour.every(([t, bg, ink]) => /^#[0-9A-F]{6}$/i.test(t) && bg === hex(t) && /^rgb\((0, 0, 0|255, 255, 255)\)$/.test(ink)), `Translated text color: each label is drawn in its own colour with black or white words: ${JSON.stringify(r.colour)}`);
+      ok(r.shorts.length === 2 && r.shorts.every(x => x && x[0] !== "none" && x[1] < x[2]), `Autoplay Shorts: the outcome under each phone is a pill with the outline, smaller than a caption: ${JSON.stringify(r.shorts)}`);
+      ok(r.server >= 600, `Disable layout updates: "Server: try layout B" stays at least 0.6 s (it flashed for 1/20 s): ${r.server} ms`);
+      ok(r.mid.every(([, m]) => m && Math.abs(m[0]) <= 3 && m[1] < 0 && m[2] <= 1), `Widen playlist drag handles, Download post images, Disable layout updates: the pill sits midway in the empty faded bottom, inside the shown phone, level with its pair: ${JSON.stringify(r.mid)}`);
+      ok(r.queue && r.queue[1] <= r.queue[0] + 2, `Play next in queue type: no more black under the phones than above them: ${JSON.stringify(r.queue)}`);
+      ok(r.vot && r.vot[0] >= 0 && r.vot[1] !== "column", `Voice over translation: the phones side by side, the hand above the fade: ${JSON.stringify(r.vot)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

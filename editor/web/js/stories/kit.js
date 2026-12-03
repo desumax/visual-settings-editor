@@ -52,7 +52,7 @@ const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 // from PLAN_FRAMING (generated from what each story draws) instead of CROP7 and CROP_CUT_OF; its depth is
 // picked at the preview's own size (planCut, in fitDev). pills: in a pair of faded or landscape phones, the
 // outcome pills PLAN_PILLS names go under their phone, one per phone (pillsUnder, below).
-const ENGINE = { framing: false, pills: false };
+const ENGINE = { framing: false, pills: false, pillsAll: false };
 const MIN_CUT = 16; // a cut under this is not made (the engine uses the same)
 const DEEP_GAIN = 1.15; // how much larger a fade deeper than today's must draw the pair (planCut)
 const TOP_COST = .88; // the engine keeps the Off / On labels on top unless that draws the phones this much smaller (fitDev)
@@ -128,7 +128,8 @@ function device(orient, inner, extra = "", crop) {
   if (crop === undefined) crop = pf ? (pf.max >= MIN_CUT ? pf.end : "") : scKey && CROP7[scKey];
   const [w, h] = DEV_SIZE[orient], c = crop === true ? "top" : crop || "", cut = c && (pf ? pf.max : CROP_CUT_OF[scKey]);
   // (room for two lines when a planned pill is long: it wraps inside its phone's width)
-  const pu = ENGINE.pills && scKey && PLAN_PILLS[scKey] ? " pu7" + (PLAN_PILLS[scKey].some(t => t.length > PILL_LINE) ? " pu72" : "") : "";
+  // (ENGINE.pillsAll, for review sheets only: every pill of every story goes under its phone, whole and upright phones too)
+  const pu = ENGINE.pillsAll && scKey ? " pu7 pa7 pu72" : ENGINE.pills && scKey && PLAN_PILLS[scKey] ? " pu7" + (PLAN_PILLS[scKey].some(t => t.length > PILL_LINE) ? " pu72" : "") : "";
   return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}${pu}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scKey] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf ? ` data-plan="${scKey}"` : ""}${pu ? ` data-pills="${scKey}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
 }
 // Engine pills (ENGINE.pills): a phone drawn with .pu7 has room under it (the CSS reserves it while the phone
@@ -141,7 +142,7 @@ const PILL_SEL = ".toastin, .check7", pillText = s => s.replace(/\s+/g, " ").tri
 function pillUnder(p) {
   const dev = p.closest(".dev"), side = dev && dev.parentElement;
   if (!ENGINE.pills || p._under || !dev.classList.contains("pu7") || !side.classList.contains("side") || !side.closest(".duo7.gen")
-    || !dev.matches(".land, .crop7") || !(PLAN_PILLS[dev.dataset.pills] || []).includes(pillText(p.textContent))) return;
+    || (!ENGINE.pillsAll && (!dev.matches(".land, .crop7") || !(PLAN_PILLS[dev.dataset.pills] || []).includes(pillText(p.textContent))))) return;
   side.querySelectorAll(":scope > .pu7m").forEach(n => n.remove());
   const m = document.createElement("div"); m.className = "t7u pu7m"; m.innerHTML = p.innerHTML; p._under = m; p.style.visibility = "hidden"; side.appendChild(m);
   const g = side.closest(".duo7.gen");
@@ -174,7 +175,7 @@ new MutationObserver(ms => {
   gs.forEach(g => { if (!g) return; pillsMatch(g); requestAnimationFrame(() => pillsMatch(g)); setTimeout(() => pillsMatch(g), 400); });
 }).observe(document.getElementById("canvas") || document.body, { childList: true, subtree: true, characterData: true });
 new MutationObserver(ms => {
-  if (!ENGINE.pills) return;
+  if (!ENGINE.pills && !ENGINE.pillsAll) return;
   for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.closest(".dev.pu7")) [...(n.matches(PILL_SEL) ? [n] : []), ...n.querySelectorAll(PILL_SEL)].forEach(pillUnder);
 }).observe(document.getElementById("canvas") || document.body, { childList: true, subtree: true });
 const playerArea = (i, overlay = "") => `<div class="dv-video" style="background:${ART[i]}">${overlay}</div><div class="dv-below"><i></i><i></i><i></i></div>`;

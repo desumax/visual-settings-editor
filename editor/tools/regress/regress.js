@@ -2284,11 +2284,14 @@ const CHECKS = [
           await p.touchscreen.tap(c.x, c.y); await sleep(20);
           // the growth's first frame (it waits there for the new screen to be drawn)
           const g = await p.evaluate(() => { const ed = document.querySelector(".editor"), a = ed.getAnimations().find(x => x === ed._grow); if (!a) return null;
-            // (the card's shape is cut on the content, #scroller, by the growth's twin animation a._clip)
-            const cl = a._clip; a.pause(); a.currentTime = 0; if (cl) { cl.pause(); cl.currentTime = 0; }
-            const b = ed.getBoundingClientRect(), k = b.height / ed.offsetHeight, cs = cl ? getComputedStyle($("scroller")).clipPath : getComputedStyle(ed).clipPath;
-            const v = ((/inset\(([^)]*?)(?: round|\))/.exec(cs) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
-            a.play(); if (cl) cl.play(); return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; });
+            // (the card's shape: the screen's own box, cut by its content's clip, #scroller, which moves with the growth's
+            // twin animations a._clip and a._inner; the window is where the two meet, less any clip-path on either)
+            const tw = [a, a._clip, a._inner].filter(Boolean); tw.forEach(x => { x.pause(); x.currentTime = 0; });
+            const inset = (el, b) => { const k = b.height / el.offsetHeight || 1, cs = getComputedStyle(el).clipPath;
+              const v = ((/inset\(([^)]*?)(?: round|\))/.exec(cs) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
+              return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; };
+            const e1 = inset(ed, ed.getBoundingClientRect()), e2 = inset($("scroller"), $("scroller").getBoundingClientRect());
+            tw.forEach(x => x.play()); return [Math.max(e1[0], e2[0]), Math.max(e1[1], e2[1]), Math.min(e1[2], e2[2]), Math.min(e1[3], e2[3])]; });
           await sleep(900);
           if (!g) { bad.push(`${c.name}: no growth`); continue; }
           const off = Math.max(...g.map((v, j) => Math.abs(v - c.r[j])));
@@ -3054,8 +3057,11 @@ const CHECKS = [
             if (root.classList.contains("peekback")) { const q = /matrix\(([^)]+)\)/.exec(es.transform); out.x = q ? Math.abs(+q[1].split(",")[4]) / ed.offsetWidth : 0; } // how far the old screen has slid
             if (!out.first && ed._grow && out.tap >= 0) { out.gone = out.x; out.bar = +getComputedStyle($("secPill")).opacity; out.kept = !!window.__card && window.__card.isConnected; }
             if (!out.first && ed._grow && out.tap >= 0) { // the growth's first frame: it waits there, as the card
-              const b = ed.getBoundingClientRect(), k = b.height / ed.offsetHeight, v = ((/inset\(([^)]*?)(?: round|\))/.exec(ed._grow._clip ? getComputedStyle($("scroller")).clipPath : es.clipPath) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
-              out.first = [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k];
+              // (the window: the screen's box where it meets its content's clip, #scroller, less any clip-path on either)
+              const win = el => { const b = el.getBoundingClientRect(), k = b.height / el.offsetHeight || 1, v = ((/inset\(([^)]*?)(?: round|\))/.exec(getComputedStyle(el).clipPath) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
+                return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; };
+              const e1 = win(ed), e2 = win($("scroller"));
+              out.first = [Math.max(e1[0], e2[0]), Math.max(e1[1], e2[1]), Math.min(e1[2], e2[2]), Math.min(e1[3], e2[3])];
             }
             out.fr.push({ x: root.classList.contains("peekback") ? out.x : root.classList.contains("menupage") ? 1 : 0, grow: root.classList.contains("cardgrow"), page: root.classList.contains("menupage"), menu: root.classList.contains("menupage") || root.classList.contains("peekback"), op: +es.opacity, sc: m ? +m[1] : 1, pk: +getComputedStyle(pk).opacity });
             requestAnimationFrame(f);
@@ -4474,6 +4480,182 @@ const CHECKS = [
         ok(!errors.length, errors.join("; "));
         await ctx.close();
       }
+    },
+  },
+  {
+    name: "card-open-does-no-glass-or-menu-work-while-it-grows",
+    report: "Dec 3 (Max): card opens still hitch, most of all in and out of App on its Snackbar tab, more after other cards were opened in between (headless, CPU / 4: the glass was dealt in the middle of the growth, 20 to 60 ms, and the unseen menu was drawn whole again after every open, 55 to 70 ms plus 26 ms fitting it, often as Back began)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); setGlassForce(2); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player", "g_app", "g_watch", "g_app"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), real = liquidSync, grid = $("pickGrid"); window.__w = { mid: 0, menu: 0 };
+          window.liquidSync = (...a) => { const gr = ed._grow; if (gr && gr.playState === "running") window.__w.mid++; return real(...a); }; window.__real = real;
+          window.__mo = new MutationObserver(l => { if (l.some(m => m.type === "childList")) window.__w.menu++; }); window.__mo.observe(grid, { childList: true });
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(2600); // the growth, then the quiet time the menu used to be drawn in
+        const w = await p.evaluate(() => { window.liquidSync = window.__real; window.__mo.disconnect(); return window.__w; });
+        if (w.mid) bad.push(`${g}: the glass was dealt ${w.mid} times while the screen grew`);
+        if (w.menu) bad.push(`${g}: the unseen menu was drawn again after the open (only its current card changed)`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "growing-screen-shows-no-round-corners-at-the-page-edges",
+    report: "Dec 3 (Max): the top two corners of the live preview flash twice or so, right next to where the window is rounded at the top (the emulator, recorded: the soft spring takes the growing screen past the page and back, so its round corners came into view twice at the top bar, and after the menu was put away they showed the black page under it; squared corners, no flash)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player", "g_app"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), w = window.__cw = { full: 0, grown: 0, seen: 0 }; let b0 = null;
+          const f = () => { const a = ed._grow; if (a) { w.seen++; if (!b0) b0 = { w: ed.offsetWidth }; const r = ed.getBoundingClientRect(), round = parseFloat(getComputedStyle(ed).borderTopLeftRadius) > 0;
+            if (round && r.width >= b0.w - 1) w.full++; if (round && document.documentElement.classList.contains("grown")) w.grown++; }
+            if (a || !w.seen) requestAnimationFrame(f); };
+          requestAnimationFrame(f);
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1300);
+        const w = await p.evaluate(() => window.__cw);
+        if (!w.seen) bad.push(`${g}: no growth seen`);
+        if (w.full) bad.push(`${g}: the screen kept its round corners for ${w.full} frames at the page's full width`);
+        if (w.grown) bad.push(`${g}: the screen kept its round corners for ${w.grown} frames after the menu behind it was put away`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-growth-scales-evenly-and-stretches-nothing",
+    report: "Dec 3 (Max): card opens still hitch, most of all App on its Snackbar tab after other cards; the emulator: the long frames were GPU work, and the same App screen made 2.5 times more GPU images on a later open (headless: the content stretched back by up to twice its size, #scroller scaleY, made the WebView draw it again at new sizes all through the growth, about twice the raster work)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(60);
+        const r = await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), a = ed._grow; if (!a) return null;
+          const out = [];
+          for (const x of document.getAnimations()) { const t = x.effect?.target; if (!t || !(t === ed || ed.contains(t))) continue; if (x.playState !== "running" && x.playState !== "paused") continue;
+            for (const k of x.effect.getKeyframes()) { const tf = String(k.transform || "");
+              // a scale on one axis, or two different scales, stretches what it moves
+              for (const m of tf.matchAll(/scale([XYZ]?)\(([^)]*)\)/g)) { const v = m[2].split(",").map(parseFloat);
+                if (m[1] && Math.abs(v[0] - 1) > .001 || v.length > 1 && Math.abs(v[0] - v[1]) > .001) out.push(`${t.id || t.className}: ${m[0]}`); } } }
+          return out;
+        });
+        if (!r) bad.push(`${g}: no growth`); else if (r.length) bad.push(`${g}: the growth stretches ${[...new Set(r)].slice(0, 2).join(", ")}`);
+        await sleep(1000); await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-open-draws-its-screen-once-while-it-grows",
+    report: "Dec 3 (Max): \"229 drawings per open sounds extreme ... animation/smoothness has priority, other things can load immediately after it ends\" (headless: a new screen's open sub-options unfolded from nothing while the card grew, the list changing height at every frame, Watch page 1900 to 3600 px, and the list below the first screen was drawn too)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_watch", "g_player", "g_feed"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), w = window.__dw = { hs: new Set(), moving: new Set(), shownBelow: 0, frames: 0, later: 0 }; let seen = false;
+          const f = () => { const a = ed._grow; if (a && a.playState === "running") { seen = true; w.frames++; w.hs.add($("content").offsetHeight);
+              for (const x of document.getAnimations()) { const t = x.effect?.target; if (t && $("list").contains(t) && x.playState === "running") w.moving.add((t.className || t.tagName) + ":" + (x.transitionProperty || x.animationName || "animation")); }
+              const lim = $("scroller").clientHeight, ct = $("content");
+              for (const el of $("list").querySelectorAll(":scope > *, :scope > .group > *")) { const pos = layoutPos(el, ct); if (pos && el.offsetHeight && pos.y >= lim && getComputedStyle(el).visibility !== "hidden") w.shownBelow++; } }
+            if (!seen || a) requestAnimationFrame(f); else w.later = document.querySelectorAll("#list .growlater").length; };
+          requestAnimationFrame(f);
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1300);
+        const w = await p.evaluate(() => ({ ...window.__dw, hs: [...window.__dw.hs], moving: [...window.__dw.moving] }));
+        if (!w.frames) { bad.push(`${g}: no growth seen`); }
+        else {
+          if (w.hs.length > 1) bad.push(`${g}: the screen changed height ${w.hs.length - 1} times while it grew (${Math.min(...w.hs)} to ${Math.max(...w.hs)} px)`);
+          if (w.moving.length) bad.push(`${g}: parts of the list moved while it grew: ${w.moving.slice(0, 3).join(", ")}`);
+          if (w.shownBelow) bad.push(`${g}: parts of the list below the screen were drawn while it grew (${w.shownBelow} part-frames)`);
+          if (w.later) bad.push(`${g}: ${w.later} parts of the list stayed hidden after the growth`);
+        }
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-tap-lays-out-only-the-first-page-of-its-screen",
+    report: "Dec 3 (Max): \"I don't understand why there are dropped frames at all. you see it even at low-end normal speed\" (the tap drew and laid out the whole new screen, several times, before the growth's first frame: Feed about 1 s of script and layout at a quarter of the speed, whatever the opening level)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      const fits = () => p.evaluate(() => { const L = $("list"); return [...L.querySelectorAll(".ctl.optgrid, .ctl.lst")].map(x => x.style.gridTemplateColumns + "|" + x.className).join(";") + "#" + L.querySelectorAll(".sum.long").length + "#" + L.querySelectorAll(".ovf").length + "#" + L.querySelectorAll(".one").length; });
+      // a new screen each time (Feed, Player, App), then the screen shown last again (it is not drawn again)
+      for (const g of ["g_feed", "g_player", "g_app", "g_feed", "g_feed"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => { window.__lo = null; const f = () => { const a = document.querySelector(".editor")._grow; if (!a) return requestAnimationFrame(f);
+          const lim = $("scroller").clientHeight, ct = $("content"); let below = 0, parts = 0;
+          for (const el of $("list").querySelectorAll(":scope > *, :scope > .group > *")) { if (!el.getClientRects().length) continue; parts++; const pos = layoutPos(el, ct); if (pos && pos.y >= lim + 1) below++; }
+          window.__lo = { below, parts }; }; requestAnimationFrame(f); });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1400);
+        const r = await p.evaluate(() => window.__lo), left = await p.evaluate(() => $("list").querySelectorAll(".growwait").length);
+        if (!r) bad.push(`${g}: no growth seen`);
+        else if (r.below) bad.push(`${g}: ${r.below} of ${r.parts} laid-out list parts started below the first page while the card grew`);
+        if (left) bad.push(`${g}: ${left} list parts still waited after the growth`);
+        // the parts drawn after the growth are fitted as if drawn at once
+        const was = await fits(); await p.evaluate(() => { fitOpts($("list")); fitSums($("list")); fitLines($("list")); }); const now = await fits();
+        if (was !== now) bad.push(`${g}: the parts drawn after the growth were not fitted like the rest`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-opening-follows-the-glass-level",
+    report: "Dec 3 (Max): cheaper card openings on lower-end devices, tied to the automatic glass level (he chose all levels: Light rests the glass lenses while the card grows, Flat a shorter growth without overshoot, a low-end device a short fade)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const want = { 2: ["full", 380], 1: ["light", 380], 0: ["flat", 260], w: ["low", 200] }, bad = [];
+      for (const f of [2, 1, 0, "w"]) {
+        await p.evaluate(f => { uiPick("glass"); setGlassForce(f); }, f); await sleep(1200);
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.locator(`#pickGrid [data-group="g_player"]`).tap(); await sleep(150);
+        const r = await p.evaluate(() => { const a = document.querySelector(".editor")._grow; if (!a) return null;
+          const lens = [...document.querySelectorAll(".editor *, .appbar *")].filter(e => { const c = getComputedStyle(e); return c.backdropFilter && c.backdropFilter !== "none"; }).length;
+          return { lvl: $("app").dataset.grow, D: a.effect.getComputedTiming().duration, lens, first: String(a.effect.getKeyframes()[0].transform) }; });
+        await sleep(1300);
+        const after = await p.evaluate(() => ({ lvl: $("app").dataset.grow || "", lens: [...document.querySelectorAll(".editor *, .appbar *")].filter(e => { const c = getComputedStyle(e); return c.backdropFilter && c.backdropFilter !== "none"; }).length }));
+        const [lv, D] = want[f];
+        if (!r) { bad.push(`level ${f}: no opening motion`); }
+        else {
+          if (r.lvl !== lv || Math.abs(r.D - D) > 1) bad.push(`level ${f}: opened as ${r.lvl} in ${r.D} ms (want ${lv}, ${D} ms)`);
+          if (lv === "light" && r.lens) bad.push(`Light: ${r.lens} glass lenses bent the moving screen while it grew`);
+          if (lv === "light" && !after.lens) bad.push("Light: the glass lenses did not come back after the growth");
+          if (lv === "low" && /translate\(/.test(r.first)) bad.push(`low-end: the screen still grew out of its card (${r.first})`);
+        }
+        if (after.lvl) bad.push(`level ${f}: the opening's level mark stayed after it ended`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
     },
   },
   {
@@ -7225,6 +7407,27 @@ const CHECKS = [
     },
   },
   {
+    name: "a-card-whose-description-grows-grows-once-without-a-jump",
+    report: "Dec 2 (Max, round 17 then 'not fixed'): App name: picking Custom opens the card with a hitch at the end (the card grew to its folded height, then jumped the rest when the longer description had unfolded)",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const k = "morphe_custom_branding_name", e = entriesFor(k), cust = e[e.length - 1];
+        setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1500));
+        const opt = [...document.querySelector(`#list [data-row="${k}"]`).querySelectorAll(".opt")].find(o => o.textContent.trim() === cust.label);
+        const hs = []; const t0 = performance.now();
+        await new Promise(done => { const f = () => { const row = document.querySelector(`#list [data-row="${k}"]`); hs.push(row ? row.getBoundingClientRect().height : 0); if (performance.now() - t0 < 900) requestAnimationFrame(f); else done(); }; opt.click(); requestAnimationFrame(f); });
+        const steps = hs.slice(1).map((h, i) => h - hs[i]);
+        return { first: hs[0], last: hs[hs.length - 1], maxStep: Math.max(...steps), dips: steps.filter(d => d < -.5).length, hs: hs.map(Math.round).join(",") };
+      });
+      ok(r.last - r.first > 20, `the card should grow (its description gets longer): ${JSON.stringify(r)}`);
+      ok(r.maxStep < 25, `the card jumps ${Math.round(r.maxStep)} px in one frame: ${r.hs}`);
+      ok(!r.dips, `the card shrinks back on the way: ${r.hs}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "speed-swipe-sensitivity-changes-how-far-the-speed-bar-fills",
     report: "Dec 2 (Max, round 11): the speed swipe sensitivity does not adjust animation? possible to implement?",
     async run() {
@@ -8010,6 +8213,108 @@ const CHECKS = [
       ok(/\(YouTube\)/.test(r.clean[0]) && !/\(YouTube\)/.test(r.clean[1]), `Disable layout updates: switched off (value false, toggle shows On) it describes YouTube's own behaviour, switched on it describes the disabled state: ${JSON.stringify(r.clean)}`);
       ok(r.album && !r.album.toLowerCase().includes(r.albumTitle.toLowerCase()), `Hide album cards: the description no longer repeats the title: ${JSON.stringify([r.albumTitle, r.album])}`);
       ok(r.classic.every(t => !r.clean.includes(t)), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "settings-done-partly-by-a-missing-patch-say-so",
+    report: "Dec 3 (Max): \"Movies section\" in Feed > Home was set to hide, but movies still showed on Home (YouTube 21.47.483). Most of that hiding runs in the \"Hide ads\" patch; a build without it showed the switch as if it did everything",
+    async run() {
+      const movies = "morphe_hide_movies_section";
+      const once = async withAds => {
+        const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
+        const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
+        await p.addInitScript(withAds => {
+          try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
+          const rows = { morphe_hide_movies_section: true, morphe_hide_youtube_doodles: false, morphe_hide_surveys: true, morphe_hide_horizontal_shelves: true };
+          if (withAds) rows.morphe_hide_general_ads = true;
+          const meta = {}; for (const k in rows) meta[k] = { type: "boolean", default: rows[k] };
+          let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values: rows, version: "21.47.483", meta }); } });
+        }, withAds);
+        await p.goto(BASE + "app/index.html"); await sleep(1500);
+        const r = await p.evaluate(async k => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1400));
+          const row = document.querySelector(`.row[data-row="${k}"]`), line = row && row.querySelector(".sum.part");
+          return { row: !!row, miss: PREF[k] && PREF[k].partMissing, line: line ? line.textContent : "", surveys: PREF.morphe_hide_surveys && PREF.morphe_hide_surveys.partMissing }; }, movies);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+        return r;
+      };
+      const no = await once(false);
+      ok(no.row, "setup: the Movies section card is not drawn in the app");
+      ok(/Hide ads/.test(no.line), `without the Hide ads patch the Movies section card does not say it works only in part: ${JSON.stringify(no)}`);
+      ok(JSON.stringify(no.surveys) === JSON.stringify(["Hide Shorts components"]), `Surveys should name the missing Hide Shorts components patch: ${JSON.stringify(no.surveys)}`);
+      const yes = await once(true);
+      ok(yes.row && !yes.line && !yes.miss, `with the Hide ads patch in the build the Movies section card still warns: ${JSON.stringify(yes)}`);
+    },
+  },
+  {
+    name: "values-morphe-refuses-are-refused-with-its-message",
+    report: "Dec 3 (Max, engine review page): \"All toasts morphe settings natively shows should show in our redesign menus too\". Morphe's own rows refuse a Time adjustment step of 0 or a bad SponsorBlock API URL with a message; the redesign saved them silently",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(async () => {
+        const out = {}, snackText = () => document.getElementById("snack").classList.contains("show") ? document.getElementById("snackMsg").textContent : "";
+        const tryVal = async (k, v) => { const before = state[k]; setPref(k, v); afterChange(k, before, true); await new Promise(r => setTimeout(r, 120)); return { now: state[k], before, snack: snackText() }; };
+        out.step = await tryVal("morphe_dearrow_vote_time_step", 0);
+        out.url = await tryVal("morphe_sb_api_url", "https://sponsor.ajay.app/api/");
+        out.urlOk = await tryVal("morphe_sb_api_url", "https://sb.example.org");
+        out.id = await tryVal("morphe_sb_private_user_id_Do_Not_Share", "short");
+        out.sbStep = await tryVal("morphe_sb_create_new_segment_step", -50);
+        out.checks = Object.values(PREF).filter(p => p.onChange).length;
+        return out;
+      });
+      ok(r.checks >= 5, `setup: only ${r.checks} settings carry Morphe's row messages (catalogue onChange)`);
+      ok(String(r.step.now) === String(r.step.before) && /positive number/.test(r.step.snack), `Time adjustment step 0 was kept or said nothing: ${JSON.stringify(r.step)}`);
+      ok(r.url.now === r.url.before && /API URL is invalid/.test(r.url.snack), `a SponsorBlock API URL with a path was kept or said nothing: ${JSON.stringify(r.url)}`);
+      ok(r.urlOk.now === "https://sb.example.org" && /API URL changed/.test(r.urlOk.snack), `a good SponsorBlock API URL did not say it changed: ${JSON.stringify(r.urlOk)}`);
+      ok(r.id.now === r.id.before && /at least 30/.test(r.id.snack), `a short private user ID was kept or said nothing: ${JSON.stringify(r.id)}`);
+      ok(String(r.sbStep.now) === "-50", `a negative SponsorBlock step (Morphe takes it) was refused: ${JSON.stringify(r.sbStep)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },,
+  {
+    name: "glass-frame-watch-keeps-flagships-full-and-drops-slow-phones",
+    report: "Dec 3 (Max): I don't want reports from low end devices complaining on performance or high end devices on not having a strong enough glass effect, as well as how it behaves with all the different webviews it must support",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      const r = await p.evaluate(() => {
+        const K = LS, keys = ["-glasscap", "-glasswin", "-glassup"].map(x => K + x), clear = () => keys.forEach(k => localStorage.removeItem(k));
+        const real = glassDevice, fake = d => { window.glassDevice = () => ({ tier: 2, cls: "", flagship: false, noWarn: false, low: false, why: [], ...d }); };
+        const win = ms => Array.from({ length: 90 }, () => ms), out = {};
+        theme = "glass"; applyTheme();
+        const at = (t, c = 2) => { glassTier = t; glassCap = c; $("phone").dataset.gt = t; };
+        // a flagship that falls behind (battery saver, a hot phone): down for this visit only, nothing kept
+        clear(); fake({ cls: "high", flagship: true, noWarn: true }); at(2);
+        glassJudge(win(30)); glassJudge(win(30)); out.flagAfter2 = glassTier;
+        glassJudge(win(30)); glassJudge(win(30)); out.flagAfter4 = glassTier; out.flagKept = keys.map(k => localStorage.getItem(k)).filter(Boolean).length;
+        // a mid phone that crawls from the start: down after two windows, and kept
+        clear(); fake({ cls: "mid", tier: 1 }); at(1);
+        glassJudge(win(40)); out.crawl1 = glassTier; glassJudge(win(40)); out.crawl2 = glassTier; out.crawlCap = JSON.parse(localStorage.getItem(K + "-glasscap") || "null")?.cap;
+        // a phone only somewhat slow: eight windows decide, as before (six of them slow)
+        clear(); fake({ cls: "mid", tier: 1 }); at(1);
+        for (let i = 0; i < 2; i++) glassJudge(win(25)); out.some2 = glassTier;
+        for (let i = 0; i < 4; i++) glassJudge(win(25)); glassJudge(win(14)); out.some7 = glassTier; glassJudge(win(25)); out.some8 = glassTier;
+        // an unknown GPU at Light, smooth for eight windows: Full from the next visit
+        clear(); fake({ cls: "", tier: 1 }); at(1);
+        for (let i = 0; i < 8; i++) glassJudge(win(16.6)); out.up = !!localStorage.getItem(K + "-glassup"); out.upTier = glassTierDetect();
+        // battery saver: the window is not counted
+        const mp = window.MorpheApp; window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: true, thermal: 0 }) }; out.busy = glassBusyPhone();
+        window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: false, thermal: 4 }) }; out.hot = glassBusyPhone();
+        window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: false, thermal: 1 }) }; out.cool = glassBusyPhone();
+        window.MorpheApp = mp; window.glassDevice = real; clear();
+        // the probe runs once (at the first look at the device) and is kept
+        real(); out.probe = JSON.parse(localStorage.getItem(K + "-glassprobe") || "null");
+        return out;
+      });
+      ok(r.flagAfter2 === 2 && r.flagAfter4 === 1, `a flagship dropped too soon or never (after 2 slow windows: ${r.flagAfter2}, after 4: ${r.flagAfter4})`);
+      ok(r.flagKept === 0, "a flagship's drop was kept for later visits");
+      ok(r.crawl1 === 1 && r.crawl2 === 0 && r.crawlCap === 0, `a phone crawling from the start did not drop at once (${r.crawl1}, ${r.crawl2}, cap ${r.crawlCap})`);
+      ok(r.some2 === 1 && r.some7 === 1 && r.some8 === 0, `a somewhat slow phone: ${r.some2}, ${r.some7}, ${r.some8} (2 windows: no drop, 7 windows: no drop, 8 with 7 slow: drop)`);
+      ok(r.up && r.upTier === 2, `an unknown GPU smooth at Light did not get Full next time (${r.up}, ${r.upTier})`);
+      ok(r.busy && r.hot && !r.cool, `battery saver or a hot phone was counted (${r.busy}, ${r.hot}, ${r.cool})`);
+      ok(r.probe && typeof r.probe.gpu === "string", `the GPU probe was not kept: ${JSON.stringify(r.probe)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

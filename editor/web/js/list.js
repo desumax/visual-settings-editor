@@ -2050,11 +2050,18 @@ function renderList() {
   });
   // (a card just drawn takes the open state into the markup it is kept by: the next draw writes it open from the
   // start, and the card is the same one, not drawn new)
-  const drawnNow = new Set(fresh);
+  // Max, Dec 3 (card opens hitch): a screen drawn new (another screen, a card opened) had its open sub-options
+  // unfold from nothing, 280 ms of the list changing height at every frame while the card grew out of the menu
+  // (layout and a repaint of the whole list each frame; Watch page from 1900 to 3600 px). A new screen shows them
+  // open at once; only a change on the same screen unfolds them.
+  const drawnNow = new Set(fresh), still = [];
   list.querySelectorAll(".kids").forEach(e => {
-    const k = e.dataset.kidsOf, on = wantOpen.has(k); e.classList.toggle("open", on);
+    const k = e.dataset.kidsOf, on = wantOpen.has(k);
+    if (!sameSec && on !== e.classList.contains("open")) { e.style.transition = "none"; still.push(e); }
+    e.classList.toggle("open", on);
     const c = cardOf(e); if (c && drawnNow.has(c)) c.__src = c.__src.replace(`<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"`, `<div class="kids ${on ? "open" : ""}" data-kids-of="${k}"`);
   });
+  if (still.length) { void list.offsetHeight; still.forEach(e => (e.style.transition = "")); } // (in place before the transition comes back)
   lastOpen = wantOpen; lastVis = { sec: section, keys: nowVis };
   // locked settings that came or went fold in and out like sub-options
   if (lastGone.sec === section) {

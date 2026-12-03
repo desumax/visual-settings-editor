@@ -502,6 +502,10 @@ function renderStage() {
   stageStale = false;
   const st = $("stage");
   const scene = SCENES[section];
+  // a tab with no preview whose comparison is open keeps the area the comparison opened (playScenario): a change of
+  // value redrew the stage and closed it under the comparison (Dec 3: picking Stable releases on Show in-app
+  // notification for patch updates left the story hidden)
+  if (!scene && $("canvas").classList.contains("show")) return;
   $("stick").hidden = !scene && !grouped;
   $("stick").classList.toggle("noscene", !scene);
   if (!scene) { st.innerHTML = ""; return; }
@@ -1938,7 +1942,10 @@ function renderList() {
     // its own settings lead without a heading, each of its sub-screens is headed by its own name)
     const here = placeLabel(section).split(" › ").pop();
     // (settings Morphe places on no screen go without a heading too: Max, Dec 1, remove "Unplaced · 5")
-    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
+    // (settings with a story are on this screen too, in Morphe's order: Max, Dec 3, engine+ round 2, Show in-app
+    // notification for patch updates and Change share links to youtu.be were given stories and left the list)
+    const at = k => CAT.preferences.findIndex(p => p.key === k), mine = [...m.misc, ...m.live].sort((a, b) => at(a) - at(b));
+    const groups = Object.groupBy(mine.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
     if (unreviewed.length && groups[""]) parts.push(`<div class="sechead" data-h="all">Settings</div>`); // (after New settings, the screen's own ones)
     for (const g of Object.keys(groups).sort()) parts.push(...(g ? [`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`] : []), shareCards(groups[g].map(withKids)));
   }

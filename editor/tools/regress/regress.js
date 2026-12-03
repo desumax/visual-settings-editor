@@ -7939,6 +7939,32 @@ const CHECKS = [
     },
   },
   {
+    name: "storied-settings-stay-listed-and-their-story-stays-open",
+    report: "Dec 3 (Max, engine+ round 2): stories approved for Quick download on tap, Show in-app notification for patch updates and Change share links to youtu.be. Given a story, the two Miscellaneous ones left the list, and picking Stable releases closed the preview under the story (Miscellaneous has no live preview).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const keys = ["morphe_external_downloader_quick_menu", "morphe_patches_update_notice", "morphe_replace_links_with_shortener"];
+        const out = { stories: keys.filter(k => typeof SCN[k] === "function") };
+        goToSetting("morphe_patches_update_notice"); await wait(800);
+        out.sec = section; out.listed = ["morphe_patches_update_notice", "morphe_replace_links_with_shortener"].filter(k => document.querySelector(`#list [data-row="${k}"]`));
+        const opt = [...document.querySelectorAll('#list button.opt[data-set="morphe_patches_update_notice"]')].find(o => o.dataset.val === "STABLE");
+        if (opt) opt.click(); await wait(900);
+        const stick = document.getElementById("stick"), dlg = document.querySelector("#canvas .pun7");
+        out.open = { picked: !!opt, hidden: stick.hidden, noscene: stick.classList.contains("noscene"), shown: document.getElementById("canvas").classList.contains("show"), h: Math.round(stick.getBoundingClientRect().height) };
+        await wait(2500); out.dialog = !!document.querySelector("#canvas .pun7");
+        stopScenario(); return out;
+      });
+      ok(r.stories.length === 3, `the three approved settings have a story: ${JSON.stringify(r.stories)}`);
+      ok(r.sec === "misc" && r.listed.length === 2, `Miscellaneous still lists both storied settings: ${JSON.stringify(r)}`);
+      ok(r.open.picked && !r.open.hidden && !r.open.noscene && r.open.shown && r.open.h > 150, `picking Stable releases keeps the story's preview open: ${JSON.stringify(r.open)}`);
+      ok(r.dialog, "the New patches available dialog shows in the story");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "video-delay-button-shows-in-the-playback-preview",
     report: "Dec 3 (Max, engine+ round 2): Video delay is in the Playback tab, whose preview drew nothing for it; approved: while its card is open the player shows Morphe's Video delay button with the delay as its text, in the bottom row.",
     async run() {

@@ -4595,6 +4595,36 @@ const CHECKS = [
     },
   },
   {
+    name: "card-tap-lays-out-only-the-first-page-of-its-screen",
+    report: "Dec 3 (Max): \"I don't understand why there are dropped frames at all. you see it even at low-end normal speed\" (the tap drew and laid out the whole new screen, several times, before the growth's first frame: Feed about 1 s of script and layout at a quarter of the speed, whatever the opening level)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      const fits = () => p.evaluate(() => { const L = $("list"); return [...L.querySelectorAll(".ctl.optgrid, .ctl.lst")].map(x => x.style.gridTemplateColumns + "|" + x.className).join(";") + "#" + L.querySelectorAll(".sum.long").length + "#" + L.querySelectorAll(".ovf").length + "#" + L.querySelectorAll(".one").length; });
+      // a new screen each time (Feed, Player, App), then the screen shown last again (it is not drawn again)
+      for (const g of ["g_feed", "g_player", "g_app", "g_feed", "g_feed"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => { window.__lo = null; const f = () => { const a = document.querySelector(".editor")._grow; if (!a) return requestAnimationFrame(f);
+          const lim = $("scroller").clientHeight, ct = $("content"); let below = 0, parts = 0;
+          for (const el of $("list").querySelectorAll(":scope > *, :scope > .group > *")) { if (!el.getClientRects().length) continue; parts++; const pos = layoutPos(el, ct); if (pos && pos.y >= lim + 1) below++; }
+          window.__lo = { below, parts }; }; requestAnimationFrame(f); });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1400);
+        const r = await p.evaluate(() => window.__lo), left = await p.evaluate(() => $("list").querySelectorAll(".growwait").length);
+        if (!r) bad.push(`${g}: no growth seen`);
+        else if (r.below) bad.push(`${g}: ${r.below} of ${r.parts} laid-out list parts started below the first page while the card grew`);
+        if (left) bad.push(`${g}: ${left} list parts still waited after the growth`);
+        // the parts drawn after the growth are fitted as if drawn at once
+        const was = await fits(); await p.evaluate(() => { fitOpts($("list")); fitSums($("list")); fitLines($("list")); }); const now = await fits();
+        if (was !== now) bad.push(`${g}: the parts drawn after the growth were not fitted like the rest`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "card-opening-follows-the-glass-level",
     report: "Dec 3 (Max): cheaper card openings on lower-end devices, tied to the automatic glass level (he chose all levels: Light rests the glass lenses while the card grows, Flat a shorter growth without overshoot, a low-end device a short fade)",
     async run() {

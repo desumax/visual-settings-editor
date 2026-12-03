@@ -7988,7 +7988,7 @@ const CHECKS = [
   },
   {
     name: "clean-design-words-follow-the-text-plan",
-    report: "Dec 3 (Max, engine+ text check): in the clean design the card under a \"Disable X\" title showed \"Off:\" in front of its description in both states, and many descriptions repeated the title or the toggle word. The engine's text plan rewrites them; it applies only in the clean design, and a rewrite shows only once approved (TEXT.proposed shows the proposals for review).",
+    report: "Dec 3 (Max, engine+ text check): in the clean design the card under a \"Disable X\" title showed \"Off:\" in front of its description in both states, and many descriptions repeated the title or the toggle word. The engine's text plan rewrites them (each state its own words, by the setting's value, not the toggle word); it applies only in the clean design, and a rewrite shows only once approved (TEXT.proposed shows the proposals for review).",
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
@@ -8007,6 +8007,7 @@ const CHECKS = [
       ok(r.unapproved.every(t => /^Off:/.test(t)), `a proposed rewrite does not show until approved: ${JSON.stringify(r.unapproved)}`);
       ok(r.clean[0] !== r.clean[1] && r.clean.every(t => t && !/^(Off|On):/.test(t)), `Disable layout updates: each state has its own description and no Off: tag: ${JSON.stringify(r.clean)}`);
       ok(r.row && !/^Off:/.test(r.row) && r.clean.includes(r.row), `the card in the list shows the rewritten description: ${JSON.stringify(r.row)}`);
+      ok(/\(YouTube\)/.test(r.clean[0]) && !/\(YouTube\)/.test(r.clean[1]), `Disable layout updates: switched off (value false, toggle shows On) it describes YouTube's own behaviour, switched on it describes the disabled state: ${JSON.stringify(r.clean)}`);
       ok(r.album && !r.album.toLowerCase().includes(r.albumTitle.toLowerCase()), `Hide album cards: the description no longer repeats the title: ${JSON.stringify([r.albumTitle, r.album])}`);
       ok(r.classic.every(t => !r.clean.includes(t)), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
       ok(!errors.length, errors.join("; "));

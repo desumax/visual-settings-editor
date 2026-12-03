@@ -207,7 +207,10 @@ const TITLE_PX = 7; // a video title in the stories' phones (feed7, playerArea)
 // data-probe, so the observers below and pillUnder leave it alone.
 function pillProbe(m, t, w) {
   const c = m.cloneNode(true); c.dataset.probe = "1"; c.classList.remove("pu7m", "pf7m");
-  if (t !== undefined) { [...c.childNodes].filter(n => n.nodeType === 3).forEach(n => n.remove()); c.append(t); }
+  // (another pill's words replace all of this one's: a check pill's words sit in a span after its icon, and were measured
+  // together with the other pill's, which made the pair's box too wide and the pills small, Max, round 9, Disable layout
+  // updates: "Layout stays the same" smaller and on two lines under "Server: try layout B")
+  if (t !== undefined) c.textContent = t;
   Object.assign(c.style, { position: "absolute", visibility: "hidden", left: "0", top: "0", bottom: "auto", transform: "none", animation: "none", paddingTop: "", paddingBottom: "",
     whiteSpace: w ? "normal" : "nowrap", width: w ? w + "px" : "max-content", maxWidth: "none" });
   m.parentElement.appendChild(c); const r = w ? c.offsetHeight : c.offsetWidth; c.remove(); return r;

@@ -493,18 +493,25 @@ addEventListener("click", e => {
 let liquidWarmT = 0;
 function liquidWarm() {
   if (liquidWarmT || liquidTier() < 1 || !liquidWarmOn() || !window.requestIdleCallback) return;
-  liquidWarmT = requestIdleCallback(() => {
+  // (a few controls at a time, only while the page is really idle: done in one go it took 50 ms or more right
+  // after a card opened, often as Back began; Max, Dec 3)
+  const ph = $("phone"), seen = new Set(); let todo = null;
+  const step = dl => {
     liquidWarmT = 0; if (liquidTier() < 1) return;
-    const ph = $("phone"), seen = new Set();
-    ph.querySelectorAll(LIQUID_CTL).forEach(box => {
-      if (!box.offsetWidth || box.closest(".lenscopy")) return;
-      const kind = liquidKind(box); if (!kind || kind.single && seen.has("b" + box.offsetWidth)) return;
-      const fill = kind.fill(box); if (!fill) return;
+    if (document.querySelector(".editor")?._grow || document.documentElement.matches(".peekback, .cardgrow")) { liquidWarmT = requestIdleCallback(step, { timeout: 2000 }); return; }
+    if (!todo) todo = [...ph.querySelectorAll(LIQUID_CTL)];
+    while (todo.length && (dl.didTimeout || dl.timeRemaining() > 4)) {
+      const box = todo.shift(); if (!box.isConnected || !box.offsetWidth || box.closest(".lenscopy")) continue;
+      const kind = liquidKind(box); if (!kind || kind.single && seen.has("b" + box.offsetWidth)) continue;
+      const fill = kind.fill(box); if (!fill) continue;
       const s = { box, kind }, r = lqFillRect(s, fill), rad = Math.min(parseFloat(getComputedStyle(kind.pseudo ? box : fill, kind.pseudo || null).borderTopLeftRadius) || 0, r.w / 2, r.h / 2);
-      const key = [kind.name, Math.round(r.w), Math.round(r.h)].join(); if (seen.has(key)) return; seen.add(key); seen.add("b" + box.offsetWidth);
+      const key = [kind.name, Math.round(r.w), Math.round(r.h)].join(); if (seen.has(key)) continue; seen.add(key); seen.add("b" + box.offsetWidth);
       if (kind.inset) lqCapMaps(r.h, rad, lqWordInset(kind.items(box))); else lqBendMap(r.w, r.h, rad, 0);
-    });
-  }, { timeout: 2000 });
+      if (dl.didTimeout) break; // (a timeout gives no idle time: one control, then wait again)
+    }
+    if (todo.length) liquidWarmT = requestIdleCallback(step, { timeout: 2000 });
+  };
+  liquidWarmT = requestIdleCallback(step, { timeout: 2000 });
 }
 {
   const mo = new MutationObserver(liquidWarm);

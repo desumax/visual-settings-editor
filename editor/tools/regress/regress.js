@@ -7851,7 +7851,7 @@ const CHECKS = [
   },
   {
     name: "round-9-pills-sit-midway-and-stories-follow-the-code",
-    report: "Dec 3 (Max, round 9): Disable layout updates: pill \"further to the top, on the area where the fading ends\", \"weird flashing and some mysterious pills ... in the first frame\"; Translated text color: \"the top pills, the background should be their colour code and text in black/white\"; Widen playlist drag handles: \"in between ... not too high, not too low. adjust the engine for cases where there's so much space\"; Download post images: \"position it the same as the off before\"; Play next in queue type: \"bottom black bar margin empty space can be recovered\"; Autoplay Shorts: \"make the info pills slightly smaller and with outline\"; Voice over translation: \"difficult to see the finger icon ... side to side faded would be better\". Round 10 film: \"Layout stays the same\" smaller and on two lines under \"Server: try layout B\". Round 10, Autoplay Shorts: \"still the issue of the bottom black bar margin empty space not being utilized\".",
+    report: "Dec 3 (Max, round 9): Disable layout updates: pill \"further to the top, on the area where the fading ends\", \"weird flashing and some mysterious pills ... in the first frame\"; Translated text color: \"the top pills, the background should be their colour code and text in black/white\"; Widen playlist drag handles: \"in between ... not too high, not too low. adjust the engine for cases where there's so much space\"; Download post images: \"position it the same as the off before\"; Play next in queue type: \"bottom black bar margin empty space can be recovered\"; Autoplay Shorts: \"make the info pills slightly smaller and with outline\"; Voice over translation: \"difficult to see the finger icon ... side to side faded would be better\". Round 10 film: \"Layout stays the same\" smaller and on two lines under \"Server: try layout B\". Round 10, Autoplay Shorts: \"still the issue of the bottom black bar margin empty space not being utilized\"; Autoplay control: found by reading Morphe's code, the button belongs in the player's bottom row.",
     limit: 300000,
     async run() {
       const { p, ctx, errors } = await open("index.html");
@@ -7892,6 +7892,9 @@ const CHECKS = [
         await go("morphe_shorts_autoplay", 1200); { const c = $("canvas").getBoundingClientRect(), g = document.querySelector("#canvas .duo7.gen");
           const els = [...g.querySelectorAll(".dev, .dl7 > span, .dl7 > .sf7")].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
           out.shortsGap = [Math.round(Math.min(...els.map(e => e.top)) - c.top), Math.round(c.bottom - Math.max(...els.map(e => e.bottom))), ...[...g.querySelectorAll(".fp7")].map(f => Math.round(f.getBoundingClientRect().height / (parseFloat(getComputedStyle(f).lineHeight) * f.getBoundingClientRect().height / f.offsetHeight) - .3))]; }
+        // the autoplay button sits where Morphe adds it: the player's bottom row
+        await go("morphe_autoplay_control", 600); { const pick = [...document.querySelectorAll("#canvas .dev .new7")][0], pl = pick && pick.closest(".dev").querySelector(".plv7");
+          out.apRow = pick && pl ? Math.round(((pick.getBoundingClientRect().top + pick.getBoundingClientRect().bottom) / 2 - pl.getBoundingClientRect().top) / pl.getBoundingClientRect().height * 100) : null; }
         // the hand on the Voice over translation button stays where it can be seen
         out.vot = (await watch("morphe_vot_enabled", 2200, () => { const f = [...document.querySelectorAll("#canvas .dl7 .finger.show")][0]; if (!f) return null; const dev = f.closest(".dev"), s = shown(dev), b = f.getBoundingClientRect(); return [Math.round(s.bottom - 12 * s.k - b.bottom), document.querySelector("#canvas .duo7.gen").dataset.lay]; })).pop() || null;
         ENGINE.framing = false; ENGINE.pills = false;
@@ -7905,6 +7908,7 @@ const CHECKS = [
       ok(Object.keys(r.sizes).length >= 2 && new Set(Object.values(r.sizes)).size === 1, `Disable layout updates: "Layout stays the same" is as large as "Server: try layout B": ${JSON.stringify(r.sizes)}`);
       ok(r.queue && r.queue[1] <= r.queue[0] + 2, `Play next in queue type: no more black under the phones than above them: ${JSON.stringify(r.queue)}`);
       ok(r.shortsGap && r.shortsGap[1] <= r.shortsGap[0] + 2, `Autoplay Shorts: no more black under the phones than above them: ${JSON.stringify(r.shortsGap)}`);
+      ok(r.apRow > 50, `Autoplay control: the button is in the bottom half of the player (Morphe's bottom row), at ${r.apRow}% of its height`);
       ok(r.vot && r.vot[0] >= 0 && r.vot[1] !== "column", `Voice over translation: the phones side by side, the hand above the fade: ${JSON.stringify(r.vot)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();

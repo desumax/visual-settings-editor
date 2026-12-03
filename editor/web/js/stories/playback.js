@@ -15,7 +15,9 @@ import { ico7, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fing
 const watch7 = (inner = "") => pageRows(player7(3, inner) + `<b style="font-size:7px">Building a tiny cabin</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
 scen("playback", "autoplay_control", (box, on) => {
   situation("A video ends");
-  box.innerHTML = device("port", watch7(`<div class="ap7" style="position:absolute;right:3px;top:3px;display:flex;gap:2px;align-items:center;font-size:5.5px">${on ? `<span class="new7 pl7" style="padding:2px 3px;border-radius:5px;background:rgba(0,0,0,.6)">${ico7("play", 6)} Auto</span>` : ""}</div>`));
+  // the button is a text button in the player's bottom row, beside fullscreen (Morphe: AutoplayControlPatch adds it with
+  // addPlayerBottomButton, AutoplayButton shows the mode as text; Max, round 10: found by reading Morphe's code)
+  box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><div class="ap7" style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center;font-size:5.5px">${on ? `<span class="new7 pl7" style="padding:1px 3px;border-radius:5px;background:rgba(0,0,0,.6)">Auto</span>` : ""}${ico7("full", 8)}</div>`));
   const dev = box.querySelector(".dev");
   toast7(dev, on ? "No suggested video starts" : "Next video starts automatically", "86%"); // (a suggested video never plays: Morphe's rule; two lines at most, the engine's pill-lines check)
   return on ? "A player button and a rule decide what plays next" : "YouTube decides (stock)";

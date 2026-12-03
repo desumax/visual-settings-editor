@@ -289,11 +289,13 @@ if (INAPP) {
   // still underneath. Going back stays the Back swipe (or the arrow).
   // The list's parts that start below the first screen (top-level rows and group parts, one level into a group that
   // runs past it): marked growlater (app.css: not drawn) while a card grows, given back when it ends.
+  // (all places are read first and the marks written after: a mark written between two reads made the next read lay
+  // the page out again, 30 to 40 ms on a slow emulator's Feed and Player opens, Dec 3)
   function growLater(limit) {
     const ct = $("content"), out = [];
-    const walk = (box, depth) => { for (const el of box.children) { const p = layoutPos(el, ct); if (!p || !el.offsetHeight) continue;
-      if (p.y >= limit) { el.classList.add("growlater"); out.push(el); } else if (depth < 2 && p.y + el.offsetHeight > limit) walk(el, depth + 1); } };
-    walk($("list"), 0); return out;
+    const walk = (box, depth) => { for (const el of box.children) { const p = layoutPos(el, ct), hh = el.offsetHeight; if (!p || !hh) continue;
+      if (p.y >= limit) out.push(el); else if (depth < 2 && p.y + hh > limit) walk(el, depth + 1); } };
+    walk($("list"), 0); out.forEach(el => el.classList.add("growlater")); return out;
   }
   function cardGrow(r, radius, bar = []) {
     const ed = document.querySelector(".editor");

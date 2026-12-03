@@ -1410,11 +1410,13 @@ const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w
 // with one plain card still gets its box (the card then spans the box), so the areas read top to bottom. Fullscreen keeps its captions (LAYOUT).
 const AREAS = {
   player: [
-    ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button"]],
+    // Morphe's buttons sit where its code adds them (scenes/player.js TOP): addTopControl in the top row beside the video
+    // title, addPlayerBottomButton in the bottom row left of Fullscreen (Max, Dec 3, engine+ round 1)
+    ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button",
+      "loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button"]],
     ["Middle area", ["hide_player_previous_next_buttons"]],
-    // Morphe's own buttons sit in the bottom row, left of the Fullscreen button (scenes/player.js)
-    ["Bottom area", ["hide_fullscreen_button", "loop_video_button", "mute_video_button", "pip_button_overlay", "reload_video_button", "playlist_panel_button", "video_delay_button_overlay", "external_downloader_overlay_button",
-      "copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "save_to_watch_later_button", "play_all_button", "fullscreen_video_scale_button"]],
+    ["Bottom area", ["hide_fullscreen_button", "mute_video_button", "video_delay_button_overlay",
+      "copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "fullscreen_video_scale_button"]],
     // the shading behind all three areas comes right after their boxes, before the Bottom area's cards (Max,
     // Nov 25, asked twice: at the end of the list it read as not done); a card of its own (it has sub-settings)
     ["Behind the controls", ["hide_player_control_buttons_background"], { early: true }],

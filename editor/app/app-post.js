@@ -11,9 +11,10 @@ import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store,
 import { baseline } from "./scenes/sections.js";
 import { evalRule } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
-import { renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching, openResult, commit,
-  commitAnswer, pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
-  pendingDialog, placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list.js";
+import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching,
+  openResult, commit, commitAnswer, pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog,
+  leaveHost, restartDialog, pendingDialog, placeSeg3, dialogBody, confirmedKeys, heldKeys,
+  flushWarning } from "./list.js";
 import { snack } from "./interactions.js";
 import { select, quickSection } from "./select.js";
 import { glassTier, glassLowEnd, layoutPos, liquidSync } from "./layout.js";
@@ -232,6 +233,7 @@ if (INAPP) {
     }
     const c = nav.menu && e.target.closest && e.target.closest("#picker .pick");
     opened = c ? { rect: stillRect(c), radius: getComputedStyle(c).borderRadius, t: performance.now() } : null;
+    if (c) growWaitArm($("scroller").clientHeight || innerHeight); // (its screen is drawn as far as its first page: list.js growHold)
   }, true);
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
   function setMenu(on, src) {
@@ -279,7 +281,7 @@ if (INAPP) {
     // (after a Back slide or the arrow the menu's bar is already in place: src null, or the morph above)
     const bar = GLIDE_REDUCED.matches || same || (on && (src === null || arrow)) ? [] : [...document.querySelectorAll(on ? ".appbar .menutitle, .appbar > .barord, .appbar > .baroff" : ".appbar .secpill, .appbar #btnReset, .appbar .seg")].filter(x => x.offsetWidth)
       .map(x => motion.play(x, "fade", [{ opacity: 0, offset: 0 }], { duration: tap ? BAR_IN_MS + 40 : BAR_IN_MS, easing: "ease-out", fill: "backwards" }));
-    if (tap) cardGrow(tap.rect, tap.radius, bar);
+    if (tap) cardGrow(tap.rect, tap.radius, bar); else growRelease();
   }
   const BAR_IN_MS = 140, BAR_ARROW_MS = 260, GROWN_AT = .7, GROW_STEPS = 24, CUT_END = .94;
   let barArrowN = 0, growPop = null; // (share of the growth's time after which the screen covers the menu; the menu's growth out of the arrow)
@@ -314,7 +316,7 @@ if (INAPP) {
   }
   function cardGrow(r, radius, bar = []) {
     const ed = document.querySelector(".editor");
-    if (GLIDE_REDUCED.matches || !r || r.width < 8 || __trace.flag("nogrow")) { quiet(); __trace.mark("grow", "none (reduced motion, no card, or switched off): the screen is in place at once"); return; }
+    if (GLIDE_REDUCED.matches || !r || r.width < 8 || __trace.flag("nogrow")) { growRelease(); quiet(); __trace.mark("grow", "none (reduced motion, no card, or switched off): the screen is in place at once"); return; }
     if (ed._grow) ed._grow.cancel();
     nav.go("growing", "out of its card");
     const lvl = growLevel(), app = $("app"); app.dataset.grow = lvl; // (app.css: what rests while it grows)
@@ -390,7 +392,7 @@ if (INAPP) {
     // And at the end the menu under it (closed, but held in place while the screen grew) faded out over
     // the screen for 200 ms. It goes at once instead, the way the Back swipe puts it away (peekreset).
     const end = () => {
-      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel(); later.forEach(x => x.classList.remove("growlater")); delete app.dataset.grow;
+      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel(); later.forEach(x => x.classList.remove("growlater")); delete app.dataset.grow; growRelease();
       __trace.mark("grow", a.playState === "finished" ? "ended" : "stopped early at " + Math.round(a.currentTime || 0) + " ms");
       quiet(); if (nav.is("growing", "grown")) nav.go("screen", "in place");
     };

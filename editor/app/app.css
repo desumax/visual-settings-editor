@@ -62,6 +62,7 @@ html.inapp.cardgrow #picker .pick { opacity: 1; transform: none; transition: non
 html.inapp.cardgrow.grown #picker { visibility: hidden; }
 /* the list below the first screen is drawn once the growth ends (cardGrow growLater): the growth only shows the screen's top */
 html.inapp.cardgrow .growlater { visibility: hidden; }
+#list .growwait { display: none !important; } /* the parts of a new screen below its first page, until its card's growth ends (list.js growHold) */
 /* below Full glass the glass lenses of the moving screen and the top bar rest while a card grows (cardGrow growLevel):
    a lens bends what is under it again at every frame of a moving screen; the parts keep their tint and come back
    bent as it lands */

@@ -8132,7 +8132,7 @@ const CHECKS = [
         const b = () => side(1) && side(1).querySelector(".gb7");
         out.marked = !!(b() && b().classList.contains("new7")); out.iconW = b() ? b().getBoundingClientRect().width : 0; out.iconW0 = b() ? b().offsetWidth : 0;
         out.offAtStart = b() ? b().innerHTML.includes("M3.5 20.5L20.5 3.5") : false;
-        await wait(1100); out.tapped = !!(side(1) && /Ghost mode ON/.test(side(1).textContent)); out.onAfterTap = b() ? !b().innerHTML.includes("M3.5 20.5L20.5 3.5") : false;
+        await wait(1700); out.tapped = !!(side(1) && /Ghost mode ON/.test(side(1).textContent)); out.onAfterTap = b() ? !b().innerHTML.includes("M3.5 20.5L20.5 3.5") : false;
         stopScenario();
         // the preview redrawn while the comparison plays (a picked option redraws it; the engine's films caught it folding
         // the comparison away in a tab without a preview)
@@ -8215,7 +8215,7 @@ const CHECKS = [
           const g = d && d.querySelector(".dlg7");
           out[k] = !!g && inside(g, d) && [...g.children].every(c => inside(c, d)); stopScenario();
         }
-        await play("morphe_ghost_play_player_button"); await wait(1000);
+        await play("morphe_ghost_play_player_button"); await wait(1900); // the tap comes after a wait (review 3)
         const pd = devs()[1], t = pd && pd.querySelector(".toastin"); out.crop = !!pd && pd.classList.contains("ctop7");
         out.pillShare = t ? t.getBoundingClientRect().height / pd.getBoundingClientRect().height : 1; stopScenario();
         await play("morphe_hold_gesture_lock"); let seen = 0;

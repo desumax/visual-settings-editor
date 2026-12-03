@@ -8149,6 +8149,53 @@ const CHECKS = [
     },
   },
   {
+    name: "new-tab-review-2-menus-fit-pills-lock-and-sideways-drag",
+    report: "Dec 3 (Max, New tab review 2): Videos opened from other apps \"the menu shown is cut off\"; Keep local Ghost history \"menu elements are cut off\"; Open local Ghost history \"UI elements cut off\"; Show Ghost mode button \"the black info pill is gigantic ... empty space is not being utilized\"; Drag down to lock the speed \"make the Release to lock pill linger longer, make the small lock icon larger\"; Drag sideways to change the speed \"the description does not match the animation\"; Local Ghost history limit, Minimum and Maximum video length: \"no animation needed\"",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
+        const devs = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")], all = () => [...document.querySelectorAll("#canvas .dev")];
+        const inside = (el, d) => { const a = el.getBoundingClientRect(), b = d.getBoundingClientRect(); return a.bottom <= b.bottom + 1 && a.right <= b.right + 1 && a.left >= b.left - 1; };
+        const over = el => [...el.querySelectorAll("*")].some(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible" && e.children.length === 0);
+        const out = {};
+        out.plain = ["morphe_ghost_play_history_limit", "morphe_hide_videos_by_duration_minimum", "morphe_hide_videos_by_duration_maximum"].map(k => (A[k] || {}).kind);
+        setPref("morphe_ghost_play_external_links", "ASK"); commit();
+        await play("morphe_ghost_play_external_links"); let sd = null;
+        for (let i = 0; i < 30 && !sd; i++) { await wait(100); sd = all().find(d => d.querySelector(".sh7")); } await wait(400);
+        const sh = sd && sd.querySelector(".sh7");
+        out.sheet = !!sh && inside(sh, sd) && [...sh.querySelectorAll("b")].every(b => b.scrollWidth <= b.clientWidth + 1 && inside(b, sd)); stopScenario();
+        for (const k of ["morphe_ghost_play_local_history", "morphe_ghost_play_view_history"]) {
+          await play(k); let d = null;
+          for (let i = 0; i < 30 && !d; i++) { await wait(100); d = all().find(d => d.querySelector(".dlg7 .hl8")); } await wait(400);
+          const g = d && d.querySelector(".dlg7");
+          out[k] = !!g && inside(g, d) && [...g.children].every(c => inside(c, d)); stopScenario();
+        }
+        await play("morphe_ghost_play_player_button"); await wait(1000);
+        const pd = devs()[1], t = pd && pd.querySelector(".toastin"); out.crop = !!pd && pd.classList.contains("ctop7");
+        out.pillShare = t ? t.getBoundingClientRect().height / pd.getBoundingClientRect().height : 1; stopScenario();
+        await play("morphe_hold_gesture_lock"); let seen = 0;
+        out.badgePx = 0;
+        for (let i = 0; i < 30; i++) { await wait(100); const d = devs()[1]; if (d && /Release to lock/.test(d.textContent)) seen++; const hb = d && d.querySelector(".hb7"); if (hb) out.badgePx = parseFloat(getComputedStyle(hb).fontSize); }
+        out.releaseMs = seen * 100; stopScenario();
+        await play("morphe_hold_gesture_speed_swipe"); const speeds = [];
+        for (let i = 0; i < 36; i++) { await wait(100); const h = devs()[1] && devs()[1].querySelector(".hg7"); if (h && speeds[speeds.length - 1] !== h.textContent) speeds.push(h.textContent); }
+        out.speeds = speeds; stopScenario(); return out;
+      });
+      ok(r.plain.every(k => k === "list"), `Local Ghost history limit, Minimum and Maximum video length are plain rows: ${JSON.stringify(r.plain)}`);
+      ok(r.sheet, `Videos opened from other apps: the Ask sheet fits the phone: ${JSON.stringify(r)}`);
+      ok(r.morphe_ghost_play_local_history && r.morphe_ghost_play_view_history, `Keep / Open local Ghost history: the history dialog fits the phone, Close included: ${JSON.stringify(r)}`);
+      ok(r.crop && r.pillShare < .3, `Show Ghost mode button: the phones use the room (top kept, larger) and the snackbar is a small share of the phone: ${JSON.stringify(r)}`);
+      ok(r.releaseMs >= 1000 && r.badgePx >= 12, `Drag down to lock the speed: "Release to lock" stays 1 s or more, the lock badge is large: ${JSON.stringify(r)}`);
+      const n = r.speeds.map(x => parseFloat(x)), top = Math.max(...n);
+      ok(n.length >= 5 && top >= 4 && n[n.length - 1] < top && n.indexOf(top) < n.length - 1, `Drag sideways to change the speed: faster to the right (on to Fastest speed by itself), slower to the left: ${JSON.stringify(r.speeds)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "seekbar-stories-zoomed-with-jump-and-speed-readouts",
     report: "Dec 3 (Max, New tab review): seekbar stories \"hard to see the difference\", Replay slower stories \"appear almost the same\"; Max chose all three: zoom in on the seekbar (all seekbar settings), far-apart values, large readouts of the jump and the speed",
     limit: 120000,

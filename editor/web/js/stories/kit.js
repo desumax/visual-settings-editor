@@ -104,6 +104,9 @@ const CROP7 = {};
 // (Max, Dec 3: "a more zoomed in perspective when it's seekbar actions (global, not just new settings)"): the landscape
 // phone's top half is faded away, so the pair is drawn about twice as large. Only stories whose whole action happens down
 // there (a pull up to the thumbnails or a pill at the top would be cut away).
+// Show Ghost mode button: the player and its quick controls are at the top; the lower half (Up next) fades, so the phones
+// are drawn larger and the black above and below them is used (Max, Dec 3, New tab review)
+CROP7.morphe_ghost_play_player_button = "top"; CROP_CUT_OF.morphe_ghost_play_player_button = 48;
 const SEEK_ZOOM_CUT = 50;
 ("replay_video_button replay_video_seconds replay_video_slow_seconds replay_video_speed replay_video_swipe hide_in_this_video_button "
   + "hide_auto_generated_chapters disable_haptic_feedback_chapters").split(" ").forEach(k => { CROP7["morphe_" + k] = "bot"; CROP_CUT_OF["morphe_" + k] = SEEK_ZOOM_CUT; });

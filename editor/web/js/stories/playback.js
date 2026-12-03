@@ -2,7 +2,7 @@
 // Stories: playback.
 import "./screens.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { P, ART, AV, V } from "../core.js";
+import { P, ART, AV, def, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, playerArea, devScale, scStretch, situation, buzz, later, at, fingerTo, tapF,
   miniSeek, miniTime, miniVideo } from "./kit.js";
 import { devContent, turnTo } from "./fullscreen.js";
@@ -470,10 +470,10 @@ scen("player", "ghost_play_player_button", (box, on) => {
   if (!on) return "";
   at(250, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
   at(650, () => tapF(f));
-  at(750, () => { b.innerHTML = ghostIco7(true, 9); b.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px) rotate(-6deg)", offset: .35 }, { transform: "translateY(.5px)", offset: .7 }, { transform: "none" }], { duration: 400 * scStretch }); toast7(dev, "Ghost mode ON — videos will not affect history or recommendations", "86%"); });
+  at(750, () => { b.innerHTML = ghostIco7(true, 9); b.animate([{ transform: "translateY(0)" }, { transform: "translateY(-2px) rotate(-6deg)", offset: .35 }, { transform: "translateY(.5px)", offset: .7 }, { transform: "none" }], { duration: 400 * scStretch }); toast7(dev, "Ghost mode ON — videos will not affect history or recommendations", "40%"); const t = dev.querySelector(".toastin.t7"); if (t) { t.style.maxWidth = "96%"; t.style.fontSize = "calc(var(--pill7) / var(--dsc, 1.7) * .85)"; } });
   at(2000, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
   at(2250, () => f.classList.add("hold"));
-  at(2950, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.querySelectorAll(".toastin").forEach(t => t.remove()); dev.insertAdjacentHTML("beforeend", ghostQuick7("On")); });
+  at(2950, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.querySelectorAll(".toastin").forEach(t => t.remove()); dev.insertAdjacentHTML("beforeend", ghostQuick7("On")); dev.querySelector(".dlg7").style.top = "3%"; }); // high, in the kept top of the phone
   return "";
 });
 
@@ -556,7 +556,7 @@ scen("ghost", "ghost_play_external_links", (box, v) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   const open = ghost => { const p = ghGo(dev, ghWatch7(ghost), "gw7"); if (ghost) p.querySelector(".gb7").classList.add("new7"); };
   if (mode !== "ASK") { ghTap(dev, f, () => dev.querySelector(".lk7"), 400, () => open(mode === "GHOST")); return ""; }
-  const choice = (cls, ic, t, h, ghost) => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:4px;border-radius:6px;background:${ghost ? "rgba(25,198,196,.2)" : "rgba(255,255,255,.07)"};${ghost ? "box-shadow:inset 0 0 0 1px rgba(25,198,196,.52)" : ""}"><span style="width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:${ghost ? "#19c6c4" : "rgba(255,255,255,.11)"};flex:none">${ic}</span><div style="min-width:0;display:grid;gap:1px"><b style="font-size:6px;white-space:nowrap">${t}</b><span style="font-size:5px;color:#aaa;line-height:1.2">${h}</span></div></div>`;
+  const choice = (cls, ic, t, h, ghost) => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:4px;border-radius:6px;background:${ghost ? "rgba(25,198,196,.2)" : "rgba(255,255,255,.07)"};${ghost ? "box-shadow:inset 0 0 0 1px rgba(25,198,196,.52)" : ""}"><span style="width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:${ghost ? "#19c6c4" : "rgba(255,255,255,.11)"};flex:none">${ic}</span><div style="min-width:0;display:grid;gap:1px"><b style="font-size:6px;line-height:1.2">${t}</b><span style="font-size:5px;color:#aaa;line-height:1.2">${h}</span></div></div>`;
   ghTap(dev, f, () => dev.querySelector(".lk7"), 400, () => {
     dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5;animation:ghostin .25s var(--ease)"></div><div class="sh7 new7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;gap:4px;color:#fff;z-index:5;animation:sheetup .25s var(--ease)"><div style="display:flex;gap:4px;align-items:center"><div style="width:28px;height:16px;border-radius:3px;background:${ART[3]};flex:none"></div><div style="min-width:0"><b style="font-size:6.5px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">Fjord &amp; Timber</div></div></div>${choice("cg7", ghostIco7(true, 8).replace(/#fff|currentColor/g, "#000"), "Open in Ghost mode", "Does not affect watch history or recommendations", true)}${choice("cn7", ico7("play", 7), "Open normally", "Saved to your watch history as usual", false)}<div class="rm7" style="display:flex;gap:4px;align-items:center;font-size:6.5px"><span class="cb7" style="width:7px;height:7px;border:1px solid #aaa;border-radius:1.5px;display:grid;place-items:center;font-size:6px;line-height:1"></span>Remember my choice</div></div>`);
   });
@@ -568,8 +568,8 @@ scen("ghost", "ghost_play_external_links", (box, v) => {
 // "N videos (size) · tap to resume in Ghost mode, hold to remove", a filter field, and a card per video: title, channel ·
 // position / length, and a teal line for how far it was watched; Clear all and Close. Empty: "No local Ghost history yet".
 const GH_HIST = [["Building a tiny cabin", "Fjord & Timber", "4:12", "12:07", 35], ["Night train to Bodø", "Rail Diaries", "38:40", "1:12:30", 53], ["Why ice is slippery", "Pocket Science", "2:05", "9:58", 21], ["Lo-fi beats to study to", "Chillhop", "1:02:11", "2:00:00", 52]];
-const ghCard = ([t, c, pos, len, pct], cls = "") => `<div class="${cls}" style="padding:3px 4px;border-radius:4px;background:rgba(255,255,255,.07);display:grid;gap:1px"><b style="font-size:6.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</b><span style="font-size:5.5px;color:#aaa">${c} · ${pos} / ${len}</span><i style="height:1.5px;background:rgba(255,255,255,.16);display:block"><i style="display:block;height:100%;width:${pct}%;background:#19c6c4"></i></i></div>`;
-const ghHist7 = (rows, sub, o = {}) => `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:5;animation:ghostin .2s var(--ease)"></div><div class="dlg7${o.mark ? " new7" : ""}" style="${DLG7_BOX};top:9%"><b style="font-size:7.5px">Local Ghost history</b><span class="hs8" style="font-size:5.5px;color:#aaa">${sub}</span>${rows && !o.noFilter ? `<div style="height:10px;border-radius:5px;background:rgba(255,255,255,.11);font-size:5.5px;line-height:10px;padding:0 5px;color:#aaa">Filter by video title or channel…</div>` : ""}${rows ? `<div class="hl8" style="display:grid;gap:3px">${rows}</div>` : ""}<div style="display:flex;justify-content:space-between;color:#3ea6ff;font-size:6.5px"><span>${rows ? "Clear all" : ""}</span><span>Close</span></div></div>`;
+const ghCard = ([t, c, pos, len, pct], cls = "") => `<div class="${cls}" style="padding:3px 4px;border-radius:4px;background:rgba(255,255,255,.07);display:grid;gap:1px"><b style="font-size:6.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</b><span style="font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c} · ${pos} / ${len}</span><i style="height:1.5px;background:rgba(255,255,255,.16);display:block"><i style="display:block;height:100%;width:${pct}%;background:#19c6c4"></i></i></div>`;
+const ghHist7 = (rows, sub, o = {}) => `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:5;animation:ghostin .2s var(--ease)"></div><div class="dlg7${o.mark ? " new7" : ""}" style="${DLG7_BOX};top:5%;max-height:90%"><b style="font-size:7.5px">Local Ghost history</b><span class="hs8" style="font-size:5.5px;color:#aaa">${sub}</span>${rows && !o.noFilter ? `<div style="height:10px;border-radius:5px;background:rgba(255,255,255,.11);font-size:5.5px;line-height:10px;padding:0 5px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Filter by video title or channel…</div>` : ""}${rows ? `<div class="hl8" style="display:grid;gap:3px">${rows}</div>` : ""}<div style="display:flex;justify-content:space-between;color:#3ea6ff;font-size:6.5px"><span>${rows ? "Clear all" : ""}</span><span>Close</span></div></div>`;
 const ghSettings7 = (rows) => pageRows(top7("Ghost mode", ["search"]) + rows.map(([t, s, c]) => `<div class="${c || ""}" style="display:grid;gap:1px;padding:2px 0"><span style="font-size:7px">${t}</span><span style="font-size:5.5px;color:#aaa">${s}</span></div>`).join(""));
 const GH_HROW = ["Open local Ghost history", "4 videos stored on device (3 KB) — tap to view or resume", "oh7"];
 // Keep local Ghost history: off, nothing is saved (captureAndSaveCurrentVideo returns early), so the history is empty
@@ -577,30 +577,18 @@ scen("ghost", "ghost_play_local_history", (box, on) => {
   situation("Opening the local Ghost history");
   box.innerHTML = device("port", ghSettings7([on ? GH_HROW : ["Open local Ghost history", "No videos recorded yet (stored on this device only)", "oh7"], ["Keep local Ghost history", "Remembers Ghost mode videos and playback positions on this device only (never sent to YouTube)"]]));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
-  ghTap(dev, f, () => dev.querySelector(".oh7"), 400, () => dev.insertAdjacentHTML("beforeend", on ? ghHist7(GH_HIST.slice(0, 3).map(r => ghCard(r)).join(""), "4 videos (3 KB) · tap to resume in Ghost mode, hold to remove", { mark: true }) : ghHist7("", "No local Ghost history yet")));
+  ghTap(dev, f, () => dev.querySelector(".oh7"), 400, () => dev.insertAdjacentHTML("beforeend", on ? ghHist7(GH_HIST.slice(0, 2).map(r => ghCard(r)).join(""), "4 videos (3 KB) · tap to resume in Ghost mode, hold to remove", { mark: true }) : ghHist7("", "No local Ghost history yet")));
   return "";
 });
-// Local Ghost history limit (GhostHistoryStore.trimToLimit): at the limit, a new ghost video goes to the top and the oldest
-// entry is removed, so the count stays; Unlimited keeps them all and the count grows
-SCN_HOLD.morphe_ghost_play_history_limit = 3200;
-scen("ghost", "ghost_play_history_limit", (box, v) => {
-  situation("A new video watched in Ghost mode, the history full");
-  const lim = +v || 0, n = lim || 500, fmt = x => x.toLocaleString("en-US"), kb = x => Math.max(1, Math.round(x * .7)) + " KB";
-  const sub = c => `${fmt(c)} videos (${kb(c)}) · tap to resume in Ghost mode, hold to remove`;
-  const oldest = ["Quick knot tip", "Pocket Science", "0:30", "0:48", 62];
-  box.innerHTML = device("port", ghSettings7([GH_HROW]) + ghHist7(ghCard(GH_HIST[1]) + `<div style="text-align:center;font-size:6px;color:#aaa;line-height:.6">⋮</div>` + ghCard(oldest, "od8"), sub(n), { noFilter: true }));
-  const dev = box.querySelector(".dev");
-  at(900, () => { const l = dev.querySelector(".hl8"); l.insertAdjacentHTML("afterbegin", ghCard(GH_HIST[0], "nw8 new7")); l.querySelector(".nw8").animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 350 * scStretch, fill: "both" }); });
-  at(1400, () => { const s = dev.querySelector(".hs8"); if (lim) { const o = dev.querySelector(".od8"); o.style.transition = "opacity .4s, transform .4s"; o.style.opacity = 0; o.style.transform = "translateX(30%)"; } else s.textContent = sub(n + 1); });
-  return "";
-});
+// Local Ghost history limit: a plain row with no animation (Max, Dec 3, New tab review: "no animation needed")
+def("ghost", "list", "ghost_play_history_limit");
 // Open local Ghost history: the row opens the history; a tap on a video resumes it in Ghost mode where it was left
 SCN_HOLD.morphe_ghost_play_view_history = 3200;
 scen("ghost", "ghost_play_view_history", (box) => {
   situation("Opening the local Ghost history, then a video");
   box.innerHTML = device("port", ghSettings7([GH_HROW, ["Keep local Ghost history", "Remembers Ghost mode videos and playback positions on this device only (never sent to YouTube)"]]));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
-  ghTap(dev, f, () => dev.querySelector(".oh7"), 300, () => dev.insertAdjacentHTML("beforeend", ghHist7(GH_HIST.slice(0, 3).map((r, i) => ghCard(r, i ? "" : "h1")).join(""), "4 videos (3 KB) · tap to resume in Ghost mode, hold to remove", { mark: true })));
+  ghTap(dev, f, () => dev.querySelector(".oh7"), 300, () => dev.insertAdjacentHTML("beforeend", ghHist7(GH_HIST.slice(0, 2).map((r, i) => ghCard(r, i ? "" : "h1")).join(""), "4 videos (3 KB) · tap to resume in Ghost mode, hold to remove", { mark: true })));
   ghTap(dev, f, () => dev.querySelector(".h1"), 1500, () => { dev.querySelectorAll(".dim7,.dlg7").forEach(e => e.remove()); const p = ghGo(dev, ghWatch7(true)); p.querySelector(".gb7").classList.add("new7"); p.querySelector("i[style*='width:12%']").style.width = "35%"; });
   return "";
 });
@@ -697,7 +685,7 @@ function holdg7(box, c) {
   box.innerHTML = device("land", `<div class="vid7" style="position:absolute;inset:0;background:${ART[3]};transition:background .3s"></div><div class="ctl7" style="position:absolute;inset:0;transition:opacity .3s">${miniSeek(35)}${miniTime("2:41 / 12:07")}</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, x0 = W * .42, y0 = H * .5;
   const pill = t => { let p = dev.querySelector(".hg7"); if (!t) { p?.remove(); return; } if (!p) { dev.insertAdjacentHTML("beforeend", `<div class="toastin hg7" style="top:8%"></div>`); p = dev.querySelector(".hg7"); } p.textContent = t; };
-  const badge = (t) => { let b = dev.querySelector(".hb7"); if (!t) { b?.remove(); return; } if (!b) { dev.insertAdjacentHTML("beforeend", `<div class="hb7 new7" style="position:absolute;left:50%;top:6%;translate:-50% 0;display:flex;gap:2px;align-items:center;padding:1px 5px;border-radius:7px;background:rgba(0,0,0,.6);font-size:7px;z-index:3;transition:opacity .3s">${ico7("lock", 7)}<span></span></div>`); b = dev.querySelector(".hb7"); } b.querySelector("span").textContent = t; };
+  const badge = (t) => { let b = dev.querySelector(".hb7"); if (!t) { b?.remove(); return; } if (!b) { dev.insertAdjacentHTML("beforeend", `<div class="hb7 new7" style="position:absolute;left:50%;top:6%;translate:-50% 0;display:flex;gap:2px;align-items:center;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.6);font-size:13px;font-weight:600;z-index:3;transition:opacity .3s">${ico7("lock", 14)}<span></span></div>`); b = dev.querySelector(".hb7"); } b.querySelector("span").textContent = t; };
   at(150, () => fingerTo(f, x0, y0));
   at(400, () => { f.classList.add("hold"); pill(o.on ? hgFmt(hold) : `${hold}x ▶▶`); });
   let speed = hold;
@@ -709,6 +697,20 @@ function holdg7(box, c) {
     const steps = Math.trunc(Math.abs(dx) / (o.dist * HG_PX)), n = Math.min(steps, 24);
     for (let i = 1; i <= n; i++) at(t0 + ms * i / n, () => { const s = Math.min(o.max, Math.max(o.min, speed + Math.sign(dx) * o.step)); if (s !== speed) { speed = s; pill(hgFmt(s)); buzz(dev, o.haptic); } });
   };
+  // Drag sideways, all of it (HoldGesture.adjustSpeed; Max, Dec 3: "the description does not match the animation"): right
+  // a little, one step per sensitivity distance; farther out (past 48 dp) the finger rests and the speed keeps rising by
+  // itself, a step every 210 ms, up to Fastest speed (a stronger buzz there); then back and left of the press: slower.
+  if (o.plan === "full") {
+    const dp = d => x0 + d * HG_PX, set = s => { if (!o.swipe || s === speed) return; speed = s; pill(hgFmt(s)); buzz(dev, o.haptic); };
+    const up = n => Math.min(o.max, Math.max(o.min, hold + n * o.step));
+    at(650, () => fingerTo(f, dp(36), y0, 500)); at(900, () => set(up(1))); at(1150, () => set(up(2)));
+    at(1200, () => fingerTo(f, dp(66), y0, 300)); at(1450, () => set(up(3)));
+    for (let i = 1; 1450 + 210 * i < 2650; i++) at(1450 + 210 * i, () => set(up(3 + i)));
+    at(2700, () => fingerTo(f, dp(-36), y0, 600));
+    at(3000, () => set(Math.max(o.min, speed - o.step))); at(3250, () => set(Math.max(o.min, speed - o.step)));
+    at(3600, () => { f.classList.remove("hold", "show"); pill(""); });
+    return "";
+  }
   if (o.plan === "swipe") { drag(650, 70 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
   if (o.plan === "left") { drag(650, -60 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
   if (o.plan === "launcher") {
@@ -723,10 +725,11 @@ function holdg7(box, c) {
   }
   // lock plans: drag right a little, then down to lock
   drag(650, 30, 600);
+  // the finger rests below a while before lifting, so "Release to lock" can be read (Max, Dec 3: "make the pill linger longer")
   at(1350, () => { fingerTo(f, x0 + 30, y0 + 22, 400); if (o.lock) pill(`Release to lock ${hgFmt(speed)}`); });
-  at(1900, () => { f.classList.remove("hold", "show"); pill(""); if (o.lock) { badge(hgFmt(speed)); buzz(dev, o.haptic); } });
-  if (o.plan === "badge") at(2700, () => { dev.querySelector(".ctl7").style.opacity = 0; const b = dev.querySelector(".hb7"); if (b && !o.badgeAlways) b.style.opacity = 0; });
-  if (o.plan === "change") at(2700, () => { dev.querySelector(".vid7").style.background = ART[5]; dev.querySelector(".mtm7").textContent = "0:00 / 8:15"; dev.querySelector(".mp").style.width = "0"; if (o.unlockOnChange) badge(""); });
+  at(2650, () => { f.classList.remove("hold", "show"); pill(""); if (o.lock) { badge(hgFmt(speed)); buzz(dev, o.haptic); } });
+  if (o.plan === "badge") at(3300, () => { dev.querySelector(".ctl7").style.opacity = 0; const b = dev.querySelector(".hb7"); if (b && !o.badgeAlways) b.style.opacity = 0; });
+  if (o.plan === "change") at(3300, () => { dev.querySelector(".vid7").style.background = ART[5]; dev.querySelector(".mtm7").textContent = "0:00 / 8:15"; dev.querySelector(".mp").style.width = "0"; if (o.unlockOnChange) badge(""); });
   return "";
 }
 const HG_SENS = { LOW: 26, NORMAL: 18, HIGH: 12 }, HG_STEP = { STEP_005: .05, STEP_010: .1, STEP_025: .25, STEP_050: .5 };
@@ -734,12 +737,14 @@ const hgNow = () => ({ swipe: !!V("morphe_hold_gesture_speed_swipe"), lock: !!V(
   slots: +V("morphe_hold_gesture_launcher_slot_count") || 4, max: +V("morphe_hold_gesture_speed_max") || 4, min: +V("morphe_hold_gesture_speed_min") || .25,
   step: HG_STEP[V("morphe_hold_gesture_speed_step")] || .25, dist: HG_SENS[V("morphe_hold_gesture_speed_sensitivity")] || 18, badgeAlways: !!V("morphe_hold_gesture_lock_badge_always"), unlockOnChange: !!V("morphe_hold_gesture_unlock_on_video_change") });
 scen("seekbar", "hold_gesture", (box, on) => (situation("Holding the video, then dragging right"), holdg7(box, { ...hgNow(), on: !!on, plan: "swipe" })));
-scen("seekbar", "hold_gesture_speed_swipe", (box, on) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), swipe: !!on, plan: "swipe" })));
+SCN_HOLD.morphe_hold_gesture_speed_swipe = 3900;
+scen("seekbar", "hold_gesture_speed_swipe", (box, on) => (situation("Holding, then dragging right and back left"), holdg7(box, { ...hgNow(), swipe: !!on, plan: "full" })));
 scen("seekbar", "hold_gesture_haptic_feedback", (box, on) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), haptic: !!on, plan: "swipe", drag: .6 })));
 scen("seekbar", "hold_gesture_speed_max", (box, v) => (situation("Holding, then dragging far right"), holdg7(box, { ...hgNow(), max: +v || 4, step: .5, plan: "swipe", drag: 1.6 })));
 scen("seekbar", "hold_gesture_speed_min", (box, v) => (situation("Holding, then dragging far left"), holdg7(box, { ...hgNow(), min: +v || .25, step: .5, plan: "left", drag: 1.6 })));
 scen("seekbar", "hold_gesture_speed_sensitivity", (box, v) => (situation("The same drag right"), holdg7(box, { ...hgNow(), dist: HG_SENS[v] || 18, plan: "swipe" })));
 scen("seekbar", "hold_gesture_speed_step", (box, v) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), step: HG_STEP[v] || .25, plan: "swipe", drag: .7 })));
+SCN_HOLD.morphe_hold_gesture_lock = 3200; SCN_HOLD.morphe_hold_gesture_lock_badge_always = 3900; SCN_HOLD.morphe_hold_gesture_unlock_on_video_change = 3900;
 scen("seekbar", "hold_gesture_lock", (box, on) => (situation("Holding, then dragging down"), holdg7(box, { ...hgNow(), lock: !!on, plan: "lock" })));
 scen("seekbar", "hold_gesture_lock_badge_always", (box, on) => (situation("A locked speed, then the controls hide"), holdg7(box, { ...hgNow(), lock: true, badgeAlways: !!on, plan: "badge" })));
 scen("seekbar", "hold_gesture_unlock_on_video_change", (box, on) => (situation("A locked speed, then the next video"), holdg7(box, { ...hgNow(), lock: true, unlockOnChange: !!on, plan: "change" })));

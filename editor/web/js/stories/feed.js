@@ -2,7 +2,7 @@
 // Stories: the home feed.
 import "./kit-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { esc, ART, AV, V } from "../core.js";
+import { esc, ART, AV, def, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, holdAt } from "../demos/more.js";
@@ -520,20 +520,8 @@ for (const [k, page] of Object.entries({
   search: rows => search7("cabin", rows),
   subscriptions: rows => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + rows,
 })) hidePage("feed", "hide_videos_by_duration_" + k, "", () => page(durRows(...durRange())));
-// Minimum and Maximum: the Home feed with the value compared; a video goes when it is outside the range (the other limit as
-// set now). When every video with a length would go, the filter pauses and Morphe's snackbar says so.
-// (their comparison: 0 against 5 and 20 minutes, section-order.js DUO_OTHER)
-for (const side of ["minimum", "maximum"]) scen("feed", "hide_videos_by_duration_" + side, (box, v) => {
-  situation("The Home feed");
-  const n = Math.max(0, +v || 0), other = Math.max(0, +V("morphe_hide_videos_by_duration_" + (side === "minimum" ? "maximum" : "minimum")) || 0);
-  const [min, max] = side === "minimum" ? [n, other] : [other, n];
-  const timed = DUR_VIDS.filter(x => durSec(x[2]) > 0), all = timed.every(x => durOut(durSec(x[2]), min, max));
-  box.innerHTML = device("port", pageRows(feed7(all ? DUR_VIDS.map(([i, t, d]) => row7(i, t, durBadge(d), d === "LIVE" ? "Fjord & Timber · watching now" : "")).join("") : durRows(min, max))));
-  const dev = box.querySelector(".dev");
-  if (all) at(700, () => toast7(dev, "Duration filter will hide all videos", "86%"));
-  else markGone(dev.querySelectorAll(".tgt7"), true);
-  return "";
-});
+// Minimum and Maximum: plain rows with no animation (Max, Dec 3, New tab review: "no animation needed for this, skip")
+def("feed", "list", "hide_videos_by_duration_minimum hide_videos_by_duration_maximum");
 
 // Expandable cards under videos (LayoutComponentsFilter, expandable_metadata / inline_expander): the cards
 // that fold open under a video's title, such as the AI summary ("PAfeedback_genai") and the chapter or

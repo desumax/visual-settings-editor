@@ -441,7 +441,7 @@ def build_indirections(files, texts):
         text = texts[f]
         for g in re.findall(r'(?:internal|private)?\s*val\s+(\w+)\s*=\s*mutable(?:Set|List)Of<BasePreference>\(\)', text):
             groups[g] = f
-        if "/shared/" in str(f) and re.search(r'preferenceScreen\s*:\s*BasePreferenceScreen\.Screen', text):
+        if "/shared/" in str(f) and re.search(r'preferenceScreen\s*:\s*BasePreferenceScreen\.(?:Screen|PreferenceContainer)\b', text):
             for fn in re.findall(r'fun\s+(\w+)\s*\(', text):
                 factories[fn] = f
     factory_screen = {}
@@ -478,6 +478,9 @@ def resolve_var(var, f, texts, calls_cache, groups):
     if var in groups:
         m = re.findall(r'PreferenceScreen\.([A-Z][A-Z_]+)\.addPreferences\(\s*PreferenceScreenPreference\(\s*key\s*=\s*"([^"]+)"', texts[groups[var]])
         if len(m) == 1: return m[0]
+        # Morphe 2.5 (dev.10) gave captions a screen of their own: the file adds its categories straight to it
+        m = set(re.findall(r'PreferenceScreen\.([A-Z][A-Z_]+)\.addPreferences\(', texts[groups[var]]))
+        if len(m) == 1: return m.pop(), None
     return None
 
 def load_prefs():
@@ -571,6 +574,109 @@ def load_prefs():
     return prefs
 
 PREFS = load_prefs()
+
+# --------------------------------------------------------------- effects that live in another patch
+def load_also_in():
+    """Settings whose hiding is partly done by another patch the user picks separately.
+
+    Max, Dec 3: "Hide movies section" was On but movies stayed on Home. The row comes from "Hide layout
+    components", while most of its hiding runs in the ads filter, which only "Hide ads" installs. A build
+    without that patch shows the switch and saves it, and the switch then does only part of its job.
+    For each setting this finds the extension code that does its hiding (a litho filter group enabled by it,
+    a view hidden under it, or a read of it inside a litho filter outside its availability classes) and the
+    patches that install that code. Code installed by the setting's own patch or by anything that patch
+    depends on is left out. The result per key is a list of groups: any one patch of a group is enough.
+    """
+    kts = sorted((ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube").rglob("*.kt"))
+    ktxt = {f: f.read_text(errors="ignore") for f in kts}
+    pv = {}  # patch val -> (file, name or None, deps)
+    for f, t in ktxt.items():
+        for m in re.finditer(r'\bval\s+(\w+)\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(', t):
+            head = t[m.end():m.end() + 400]
+            nm = re.match(r'\s*name\s*=\s*"([^"]+)"', head)
+            dm = re.search(r'dependsOn\(([^)]*)\)', t[m.end():m.end() + 6000])
+            pv[m.group(1)] = (f, nm.group(1) if nm else None, re.findall(r'\b(\w+Patch)\b', dm.group(1)) if dm else [])
+    vals_of = {}
+    for v, (f, _, _) in pv.items(): vals_of.setdefault(f, []).append(v)
+    def closure(vs):
+        seen, st = set(), list(vs)
+        while st:
+            v = st.pop()
+            if v in seen or v not in pv: continue
+            seen.add(v); st += pv[v][2]
+        return seen
+    users = {}  # patch val -> named patches that bring it in
+    for v, (_, nm, _) in pv.items():
+        if nm:
+            for d in closure([v]): users.setdefault(d, set()).add(nm)
+    name_vals = {}
+    for v, (_, nm, _) in pv.items():
+        if nm: name_vals.setdefault(nm, []).append(v)
+    out = {}
+    for jf in sorted((ROOT / "extensions/youtube/src/main/java").rglob("*.java")):
+        t = jf.read_text(errors="ignore")
+        cls = str(jf.relative_to(ROOT / "extensions/youtube/src/main/java"))[:-5]
+        desc = "L" + cls + ";"
+        installers = {v for f, kt in ktxt.items() if desc in kt for v in vals_of.get(f, [])}
+        if not installers: continue
+        is_filter = re.search(r'\bextends\s+Filter\b', t)
+        # the availability classes only say when a row is greyed out; they hide nothing
+        quiet = []
+        for m in re.finditer(r'class\s+\w+\s+implements\s+Setting\.Availability', t):
+            o = t.index("{", m.end()); quiet.append((m.start(), o + len(_block(t, o)) + 1))
+        hits = set(re.findall(r'FilterGroup\(\s*Settings\.([A-Z0-9_]+)', t)) | set(re.findall(r'UnderCondition\(\s*Settings\.([A-Z0-9_]+)', t))
+        if is_filter:
+            for m in re.finditer(r'Settings\.([A-Z0-9_]+)\.get\(\)', t):
+                if not any(a <= m.start() <= b for a, b in quiet): hits.add(m.group(1))
+        for field in hits:
+            key = FIELD_TO_KEY.get(field)
+            if key: out.setdefault(key, []).append(installers)
+    result = {}
+    for key, groups in out.items():
+        pref = PREFS.get(key)
+        if not pref or not pref.get("occurrences"): continue
+        own_names = {x.get("patch") for x in pref["occurrences"] if x.get("patch")}
+        # a row declared by a patch without a name (Custom playback speed) is there whenever a patch that brings
+        # that one in is: those count as its own
+        decl = [v for x in pref["occurrences"] for v in vals_of.get(ROOT / x["file"], []) if not pv[v][1]]
+        own_names |= {n for v in decl for n in users.get(v, set())}
+        own = closure([v for n in own_names for v in name_vals.get(n, [])] + decl)
+        need = []
+        for inst in groups:
+            if inst & own: continue
+            names = sorted({n for v in inst for n in ([pv[v][1]] if pv[v][1] else users.get(v, set()))})
+            if names and not set(names) & own_names and names not in need: need.append(names)
+        if need: result[key] = need
+    return result
+ALSO_IN = load_also_in()
+
+# --------------------------------------------------------------- Morphe's screens
+def load_screen_defs():
+    """The screens of Morphe's settings, as its PreferenceScreen object declares them.
+
+    Morphe 2.5 (dev.10, "Group the settings into sections") made new root screens (Comments, Gestures, Captions,
+    Appearance, Navigation, Privacy...), moved Seekbar and Swipe controls under other screens, and split Player, Feed
+    and Video into categories (PLAYER_AUTOPLAY is a category of Player). A preference added to a category is in its
+    screen, under that category. Returns {name: {"key", "title", "parent", "category"}} ("category" only for one).
+    """
+    f = ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube/misc/settings/SettingsPatch.kt"
+    if not f.exists(): return {}
+    t = f.read_text(errors="ignore")
+    m = re.search(r'object\s+PreferenceScreen\b', t)
+    if not m: return {}
+    t = t[m.end():]
+    defs = {}
+    for d in re.finditer(r'\bval\s+([A-Z][A-Z_]*)\s*=\s*(?:(rootScreen|Screen)|([A-Z][A-Z_]*)\.Category)\s*\(', t):
+        o = d.end() - 1; body = t[o + 1:o + 1 + len(_block(t.replace("(", "{").replace(")", "}"), o))]
+        key = re.search(r'key\s*=\s*"([^"]+)"', body)
+        tk = re.search(r'titleKey\s*=\s*"([^"]+)"', body)
+        par = re.search(r'parent\s*=\s*([A-Z][A-Z_]*)', body)
+        key = key.group(1) if key else None
+        title = STRINGS.get(tk.group(1) if tk else (key or "") + "_title")
+        if d.group(3): defs[d.group(1)] = {"key": key, "title": title, "parent": d.group(3), "category": key}
+        else: defs[d.group(1)] = {"key": key, "title": title, "parent": par.group(1) if par else None}
+    return defs
+SCREEN_DEFS = load_screen_defs()
 
 # --------------------------------------------------------------- merge
 SCREEN_TITLES = {
@@ -667,6 +773,7 @@ for key, p in PREFS.items():
         **({"categoryTitle": STRINGS[o["category"] + "_title"]} if o["category"] and STRINGS.get(o["category"] + "_title") else {}),
         "patch": o["patch"],
         "patchDescription": o["patchDescription"],
+        **({"alsoIn": ALSO_IN[key]} if key in ALSO_IN else {}),
         "sourceFile": o["file"],
         "locationConfidence": o["confidence"],
     }
@@ -709,6 +816,50 @@ for key, p in PREFS.items():
         if unk: item["availabilityUnknown"] = unk
     catalogue.append(item)
 
+# a category of a screen (PLAYER_AUTOPLAY) is that screen, under that category; titles of the screens Morphe declares
+for name, d in SCREEN_DEFS.items():
+    if not d.get("category") and d["title"]: SCREEN_TITLES.setdefault(name, d["title"])
+for item in catalogue:
+    d = SCREEN_DEFS.get(item["screen"] or "")
+    if d and d.get("category"):
+        item["screen"] = d["parent"]; item["screenTitle"] = SCREEN_TITLES.get(d["parent"])
+        if not item["category"]: item["category"] = d["category"]
+        if not item.get("categoryTitle") and STRINGS.get(d["category"] + "_title"): item["categoryTitle"] = STRINGS[d["category"] + "_title"]
+    elif item["screen"] and not item["screenTitle"]:
+        item["screenTitle"] = SCREEN_TITLES.get(item["screen"])
+
+# Where the editor shows a setting stays where it was reviewed (Max, Dec 3: Morphe 2.5 regrouped its settings, and
+# 393 of them changed screen; the editor's screens and tabs are placed by these fields). A setting the catalogue being
+# replaced already had keeps its place there; Morphe's own place is kept beside it ("morpheScreen") when it differs.
+# A new setting goes where the settings that share its place in Morphe went (most of them), else Morphe's place.
+PLACE = ("screen", "screenTitle", "subScreen", "subScreenTitle", "category", "categoryTitle")
+def _morphe_loc(it): return (it["screen"], it["subScreen"], it["category"])
+prev = {}
+if OUT.exists():
+    try: prev = {p["key"]: p for p in json.loads(OUT.read_text(encoding="utf-8")).get("preferences", [])}
+    except Exception as e: print("warning: previous catalogue unreadable, places not kept:", e, file=sys.stderr)
+if prev:
+    votes = {}
+    for item in catalogue:
+        old = prev.get(item["key"])
+        if old and old.get("screen"):
+            was = {f: old.get(f) for f in PLACE}
+            votes.setdefault(_morphe_loc(item), []).append(was)
+    def _take(item, was):
+        mine = {"screen": item["screen"], "subScreen": item["subScreen"], "category": item["category"]}
+        if any(mine[f] != was.get(f) for f in mine): item["morpheScreen"] = mine
+        for f in PLACE:
+            if was.get(f) is not None: item[f] = was[f]
+            else: item.pop(f, None) if f == "categoryTitle" else item.__setitem__(f, None)
+    for item in catalogue:
+        old = prev.get(item["key"])
+        if old and old.get("screen"): _take(item, {f: old.get(f) for f in PLACE})
+        else:
+            v = votes.get(_morphe_loc(item)) or votes.get((item["screen"], item["subScreen"], None)) if item["screen"] else None
+            if v:
+                best = max(({json.dumps(x, sort_keys=True) for x in v}), key=lambda j: sum(json.dumps(x, sort_keys=True) == j for x in v))
+                _take(item, json.loads(best))
+
 catalogue.sort(key=lambda x: (x["screen"] or "~", x["subScreen"] or "", x["key"]))
 rev = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%h %cs"], capture_output=True, text=True).stdout.strip()
 internal = sorted(k for k in SETTINGS if k not in PREFS)
@@ -746,6 +897,17 @@ if SINCE:
         if vals(before):
             added = [str(e["value"]) for e in p.get("entries") or [] if str(e["value"]) not in vals(before)]
             if added: new_vals[p["key"]] = added
-    out["newSince"] = {"source": old["source"], "keys": sorted(new_keys), "values": dict(sorted(new_vals.items()))}
+    # what the catalogue being replaced still had waiting for review stays New, whatever baseline was found
+    # (the watcher's baseline search can miss the reviewed version: the New list must never shrink by itself)
+    pn = (json.loads(OUT.read_text(encoding="utf-8")).get("newSince") if OUT.exists() else None) or {}
+    here = {p["key"]: p for p in catalogue}
+    for k in pn.get("keys", []):
+        if k in here and k not in new_keys: new_keys.append(k)
+    for k, vs in (pn.get("values") or {}).items():
+        if k in here:
+            have = vals(here[k]); keep = [v for v in vs if v in have and v not in new_vals.get(k, [])]
+            if keep: new_vals[k] = new_vals.get(k, []) + keep
+    out["newSince"] = {"source": pn["source"] if pn.get("keys") and pn.get("source") else old["source"],
+                       "keys": sorted(new_keys), "values": dict(sorted(new_vals.items()))}
 OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False))
 print(json.dumps(out["counts"]))

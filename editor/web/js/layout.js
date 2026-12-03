@@ -8,6 +8,7 @@ import { lchHex, youHue, themeColor } from "./stories/misc.js";
 import { listQuiet, renderBar, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, openDialog, closeDialog,
   barStays } from "./list.js";
 import { snack } from "./interactions.js";
+import { glassClass, glassFacts } from "./glassclass.js"; // (outside the load order: plain functions, tools/glassperf/classcheck.mjs runs them in Node)
 
 // ------------------------------------------------------------------ theme and tablet layout
 // UI design (Max, Nov 23): "yt" = Original (YouTube's own settings look), "m3" = Morphe (Morphe Manager's
@@ -26,10 +27,11 @@ function applyTheme() {
 // much real glass as the device can afford, so it never stutters. Only small, still things bend what is
 // behind them; nothing large is sampled while the list scrolls (see the Glass notes in index.html).
 //   2 Full:  the lens on the top bar, tabs, dialogs, menu and snackbar, and on up to LENS_CAP chosen
-//            thumbs in the list. Chromium with SVG backdrop filters, on 8 cores, or 6 cores and 6 GB.
-//   1 Light: the lens on the top bar, tabs, dialogs, menu and snackbar only.
+//            thumbs in the list. A fast GPU (glassclass.js), with SVG backdrop filters.
+//   1 Light: the lens on the top bar, tabs, dialogs, menu and snackbar only. A mid-range GPU.
 //   0 Flat:  no backdrop-filter at all (the same paint): no backdrop-filter support, reduced transparency
-//            asked for, or a low-end device (2 GB or 2 cores or fewer).
+//            asked for, a slow GPU or software drawing, or a low-end device (2 GB or 2 cores or fewer).
+// (Since Dec 3 the GPU decides, not cores and memory: nearly every phone has 8 cores; glassclass.js.)
 // While glass is on, frames are timed during scrolls and menu/dialog openings (glassSample); a device
 // that keeps falling behind over a longer measurement drops a tier for good (Max, Nov 25: a drop that
 // expired after a week meant a weak phone lagged again every week). Only a new System WebView (it may draw
@@ -37,20 +39,22 @@ function applyTheme() {
 let glassTier = null, glassCap = null;
 // the preview's own page can force a level, to see each one on any computer (Max, Nov 23 PM); the app never does
 let glassForced = null; try { const f = localStorage.getItem(LS + "-glassforce"); if (f !== null && /^[012]$/.test(f)) glassForced = +f; else if (f === "x" || f === "w") glassForced = f; } catch { /* storage unavailable */ }
-const GLASS_CAP_KEY = LS + "-glasscap", GLASS_WIN_KEY = LS + "-glasswin";
+const GLASS_CAP_KEY = LS + "-glasscap", GLASS_WIN_KEY = LS + "-glasswin", GLASS_UP_KEY = LS + "-glassup";
 const webViewMajor = () => (/\bChrome\/(\d+)/.exec(navigator.userAgent) || [])[1] || "";
-// a flagship never gets the slow warning, and starts at Full (Max, Nov 23 evening: a Snapdragon 8 Gen 5
-// was warned; WebViews often don't say how much memory there is, so unknown memory counts as enough)
-function glassHighEnd() { const c = navigator.hardwareConcurrency || 0, m = navigator.deviceMemory || 8; return c >= 8 && m >= 4; }
+// The device's class, worked out once per visit (glassclass.js; the GPU probe itself is kept per WebView build)
+let glassGC = null;
+function glassDevice() {
+  if (!glassGC) { let f = null; try { f = glassFacts(LS, { app: window.__device || null }); glassGC = glassClass(f); } catch (e) { glassGC = { tier: 1, cls: "", flagship: false, noWarn: false, low: false, why: ["check failed: " + e.message] }; } glassGC.facts = f; }
+  return glassGC;
+}
+// a flagship never gets the slow warning, and starts at Full (Max, Nov 23 evening: a Snapdragon 8 Gen 5 was
+// warned; WebViews often don't say how much memory there is, so unknown memory counts as enough)
+function glassHighEnd() { return glassDevice().noWarn; }
 function glassTierDetect() {
-  const sup = q => { try { return CSS.supports(q); } catch { return false; } };
-  const mq = q => { try { return matchMedia(q).matches; } catch { return false; } };
-  if (!(sup("backdrop-filter: blur(1px)") || sup("-webkit-backdrop-filter: blur(1px)"))) return 0;
-  if (mq("(prefers-reduced-transparency: reduce)") || glassLowEnd()) return 0;
-  const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 4;
-  const chromium = !!(window.chrome || /\bChrome\/\d/.test(navigator.userAgent));
-  if (chromium && lensOK && (glassHighEnd() || (mem >= 6 && cores >= 6)) && !mq("(prefers-reduced-motion: reduce)")) return 2;
-  return 1;
+  const gc = glassDevice();
+  // an unknown GPU that ran Light glass smoothly for a long while starts at Full (glassJudge, GLASS_UP_KEY)
+  if (gc.cls === "" && gc.tier === 1 && lensOK && !(gc.facts && gc.facts.reducedMotion)) { try { const u = JSON.parse(localStorage.getItem(GLASS_UP_KEY) || "null"); if (u && u.wv === webViewMajor()) return 2; } catch { /* storage unavailable */ } }
+  return gc.tier;
 }
 function glassTierApply() {
   if (glassCap === null) {
@@ -93,7 +97,7 @@ function uiPick(id) {
 // even in Flat glass on a device that isn't high-end (glassJudge). A popup says so, in the dialog look of
 // the rest (Max, Nov 23). Dropping a tier is quiet: it only means less real glass.
 const GLASS_SLOW_MSG = "Your device is not powerful enough for this glass design, please switch to alternatives for best performance!";
-function glassLowEnd() { if (glassForced === "w") return true; const m = navigator.deviceMemory || 4, c = navigator.hardwareConcurrency || 4; return m <= 2 || c <= 2; }
+function glassLowEnd() { if (glassForced === "w") return true; return glassDevice().low; }
 function glassSlowWarn() {
   if (theme !== "glass" || typeof openDialog !== "function") return;
   if ($("dlg").classList.contains("open")) { setTimeout(glassSlowWarn, 1500); return; } // after the dialog that is open now
@@ -364,8 +368,21 @@ function liquidSoon() {
 // moment never decides it: when GLASS_SLOW_OF of them were slow the level drops one step, quietly and for
 // good (until the System WebView changes). Only Flat still being slow, on a device that isn't high-end, shows
 // the warning (glass itself costs nothing in Flat, but the device can't keep up with this look).
-const GLASS_WINDOWS = 8, GLASS_SLOW_OF = 6;
-let glassWatch = null;
+// Dec 3 (Max: no complaints from low-end phones, no weak glass on flagships, whatever the WebView):
+//  - a window the phone ran in battery saver, or hot (Android's thermal status severe or worse), says nothing about
+//    the glass and is not counted (MorpheApp.power(), when the app has it);
+//  - a level that is far too slow from the start (its first GLASS_FAST_OF windows all under 30 fps, GLASS_CRAWL ms)
+//    drops at once instead of lagging through eight windows;
+//  - a flagship (glassclass.js: a known fast GPU) keeps its windows for the visit only and drops for that visit only
+//    (GLASS_FLAG_OF of its last GLASS_FLAG_WIN windows slow): Full glass is back on its next visit;
+//  - an unknown GPU that ran Light glass smoothly (GLASS_WINDOWS windows in a row at 60 fps or better) starts at Full
+//    next time (GLASS_UP_KEY), and the usual watch takes it back down for good if Full is too much.
+const GLASS_WINDOWS = 8, GLASS_SLOW_OF = 6, GLASS_SLOW_MS = 22, GLASS_CRAWL = 33, GLASS_FAST_OF = 2, GLASS_FLAG_WIN = 4, GLASS_FLAG_OF = 3, GLASS_SMOOTH_MS = 17.5;
+let glassWatch = null, glassVisit = { tier: null, r: [] };
+// battery saver or a hot phone, when the app can say (an older app can't: every window counts, as before)
+function glassBusyPhone() {
+  try { if (!window.MorpheApp || typeof MorpheApp.power !== "function") return false; const p = JSON.parse(MorpheApp.power() || "{}"); return !!p.save || (p.thermal || 0) >= 3; } catch { return false; }
+}
 function glassSample(ev) {
   if (ev && ev.type === "scroll") { if (ev.target !== $("scroller") && ev.target !== $("picker")) return; } // the preview's own motion isn't a scroll of the list
   else setTimeout(liquidSoon, 40); // a menu or dialog opening: its glass gets its lens once it shows (a scroll never deals the
@@ -377,19 +394,37 @@ function glassSample(ev) {
     if (last && --skip < 0) { const dt = t - last; if (dt < 200) dts.push(dt); }
     last = t;
     if (dts.length < 90) { glassWatch = requestAnimationFrame(f); return; }
-    glassWatch = null; glassJudge(dts);
+    glassWatch = null; if (!glassBusyPhone()) glassJudge(dts);
   });
 }
 function glassJudge(dts) {
   dts.sort((a, b) => a - b);
-  let w = { tier: glassTier, r: [] }; try { const o = JSON.parse(localStorage.getItem(GLASS_WIN_KEY) || "null"); if (o && o.tier === glassTier && Array.isArray(o.r)) w = o; } catch { /* storage unavailable */ }
-  w.r = [...w.r, dts[dts.length >> 1] > 22 ? 1 : 0].slice(-GLASS_WINDOWS);
-  const slow = w.r.length >= GLASS_WINDOWS && w.r.reduce((a, b) => a + b, 0) >= GLASS_SLOW_OF;
-  try { localStorage.setItem(GLASS_WIN_KEY, JSON.stringify(slow ? { tier: glassTier - 1, r: [] } : w)); } catch { /* storage unavailable */ }
+  const med = dts[dts.length >> 1], isSlow = med > GLASS_SLOW_MS ? 1 : 0, gc = glassDevice();
+  let slow;
+  if (gc.flagship) {
+    // a flagship: this visit's windows only, nothing kept
+    if (glassVisit.tier !== glassTier) glassVisit = { tier: glassTier, r: [] };
+    glassVisit.r = [...glassVisit.r, isSlow].slice(-GLASS_FLAG_WIN);
+    slow = glassVisit.r.length >= GLASS_FLAG_WIN && glassVisit.r.reduce((a, b) => a + b, 0) >= GLASS_FLAG_OF;
+  } else {
+    let w = { tier: glassTier, r: [], c: [] }; try { const o = JSON.parse(localStorage.getItem(GLASS_WIN_KEY) || "null"); if (o && o.tier === glassTier && Array.isArray(o.r)) w = { c: [], ...o }; } catch { /* storage unavailable */ }
+    w.r = [...w.r, isSlow].slice(-GLASS_WINDOWS);
+    // (c: whether each of the first GLASS_FAST_OF windows at this level crawled)
+    if (w.c.length < GLASS_FAST_OF) w.c = [...w.c, med > GLASS_CRAWL ? 1 : 0];
+    slow = w.r.length >= GLASS_WINDOWS && w.r.reduce((a, b) => a + b, 0) >= GLASS_SLOW_OF || w.c.length >= GLASS_FAST_OF && w.c.every(Boolean);
+    // an unknown GPU at Light that never fell behind: Full from the next visit
+    if (!slow && gc.cls === "" && glassTier === 1 && glassCap >= 2) {
+      w.s = !isSlow && med <= GLASS_SMOOTH_MS ? (w.s || 0) + 1 : 0;
+      if (w.s >= GLASS_WINDOWS) try { localStorage.setItem(GLASS_UP_KEY, JSON.stringify({ wv: webViewMajor(), t: Date.now() })); } catch { /* storage unavailable */ }
+    }
+    try { localStorage.setItem(GLASS_WIN_KEY, JSON.stringify(slow ? { tier: glassTier - 1, r: [], c: [] } : w)); } catch { /* storage unavailable */ }
+  }
   if (!slow || theme !== "glass") return;
   if (glassTier > 0) {
     glassTier--; glassCap = glassTier;
-    try { localStorage.setItem(GLASS_CAP_KEY, JSON.stringify({ cap: glassCap, wv: webViewMajor(), t: Date.now() })); } catch { /* storage unavailable */ }
+    // (a flagship's drop is for this visit only; anything else is kept, and a level once promoted and then too slow
+    // is not promoted again)
+    if (!gc.flagship) try { localStorage.setItem(GLASS_CAP_KEY, JSON.stringify({ cap: glassCap, wv: webViewMajor(), t: Date.now() })); localStorage.removeItem(GLASS_UP_KEY); } catch { /* storage unavailable */ }
     $("phone").dataset.gt = glassTier;
     if (typeof renderBar === "function" && $("picker").classList.contains("open")) renderBar();
   } else if (!glassHighEnd()) glassSlowWarn();
@@ -523,11 +558,12 @@ window.addEventListener("resize", () => { if (window.innerWidth > 860) applyDevi
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { theme, setTheme, UI_DESIGNS, applyTheme, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, uiNo, uiPick,
-  lensMap, lensInstance, LENS_MOTION, LENS_WHEEL, motionLensOK, lensCopyOf, liquidSync, glassSample, applyAppColors,
-  applyLayout, DEVICES, device_, setDevice_, applyDevice };
+  glassLowEnd, layoutPos, lensMap, lensInstance, LENS_MOTION, LENS_WHEEL, motionLensOK, lensCopyOf, liquidSync,
+  liquidSoon, glassSample, applyAppColors, applyLayout, DEVICES, device_, setDevice_, applyDevice };
 expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESIGNS, applyTheme: () => applyTheme,
   glassTier: () => glassTier, glassCap: () => glassCap, glassForced: () => glassForced,
-  GLASS_CAP_KEY: () => GLASS_CAP_KEY, GLASS_WIN_KEY: () => GLASS_WIN_KEY, webViewMajor: () => webViewMajor,
+  GLASS_CAP_KEY: () => GLASS_CAP_KEY, GLASS_WIN_KEY: () => GLASS_WIN_KEY, GLASS_UP_KEY: () => GLASS_UP_KEY,
+  webViewMajor: () => webViewMajor, glassGC: () => glassGC, glassDevice: () => glassDevice,
   glassHighEnd: () => glassHighEnd, glassTierDetect: () => glassTierDetect, glassTierApply: () => glassTierApply,
   GLASS_TIER_NAMES: () => GLASS_TIER_NAMES, GLASS_MIN_ANDROID: () => GLASS_MIN_ANDROID,
   glassUnsupported: () => glassUnsupported, uiOff: () => uiOff, uiNo: () => uiNo, uiPick: () => uiPick,
@@ -539,9 +575,12 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   lensInstN: () => lensInstN, lensInstance: () => lensInstance, LENS_MOTION: () => LENS_MOTION,
   LENS_WHEEL: () => LENS_WHEEL, motionLensOK: () => motionLensOK, lensCopyOf: () => lensCopyOf, lensOn: () => lensOn,
   lensRaf: () => lensRaf, lensClear: () => lensClear, liquidSync: () => liquidSync, liquidSoon: () => liquidSoon,
-  GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF, glassWatch: () => glassWatch,
-  glassSample: () => glassSample, glassJudge: () => glassJudge, setGlassForce: () => setGlassForce,
-  YT_THEME_KEY: () => YT_THEME_KEY, ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
+  GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF, GLASS_SLOW_MS: () => GLASS_SLOW_MS,
+  GLASS_CRAWL: () => GLASS_CRAWL, GLASS_FAST_OF: () => GLASS_FAST_OF, GLASS_FLAG_WIN: () => GLASS_FLAG_WIN,
+  GLASS_FLAG_OF: () => GLASS_FLAG_OF, GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS, glassWatch: () => glassWatch,
+  glassVisit: () => glassVisit, glassBusyPhone: () => glassBusyPhone, glassSample: () => glassSample,
+  glassJudge: () => glassJudge, setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY,
+  ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
   ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
   sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
   youAccent: () => youAccent, applyAppColors: () => applyAppColors, applyLayout: () => applyLayout,
@@ -549,17 +588,18 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   applyDevice: () => applyDevice },
   { theme: v => (theme = v), setTheme: v => (setTheme = v), applyTheme: v => (applyTheme = v),
   glassTier: v => (glassTier = v), glassCap: v => (glassCap = v), glassForced: v => (glassForced = v),
-  glassHighEnd: v => (glassHighEnd = v), glassTierDetect: v => (glassTierDetect = v),
-  glassTierApply: v => (glassTierApply = v), glassUnsupported: v => (glassUnsupported = v), uiNo: v => (uiNo = v),
-  uiPick: v => (uiPick = v), glassLowEnd: v => (glassLowEnd = v), glassSlowWarn: v => (glassSlowWarn = v),
-  layoutPos: v => (layoutPos = v), glassArtPlace: v => (glassArtPlace = v), lensN: v => (lensN = v),
-  lensR: v => (lensR = v), lensSd: v => (lensSd = v), lensFilter: v => (lensFilter = v), lensMap: v => (lensMap = v),
-  lensInstN: v => (lensInstN = v), lensInstance: v => (lensInstance = v), lensCopyOf: v => (lensCopyOf = v),
-  lensOn: v => (lensOn = v), lensRaf: v => (lensRaf = v), lensClear: v => (lensClear = v),
-  liquidSync: v => (liquidSync = v), liquidSoon: v => (liquidSoon = v), glassWatch: v => (glassWatch = v),
-  glassSample: v => (glassSample = v), glassJudge: v => (glassJudge = v), setGlassForce: v => (setGlassForce = v),
-  ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v), ytThemeChanged: v => (ytThemeChanged = v),
-  renderAgain: v => (renderAgain = v), appBg: v => (appBg = v), lift: v => (lift = v), sink: v => (sink = v),
-  mixHex: v => (mixHex = v), youAccent: v => (youAccent = v), applyAppColors: v => (applyAppColors = v),
-  applyLayout: v => (applyLayout = v), device_: v => (device_ = v), uiScale: v => (uiScale = v),
-  setDevice_: v => (setDevice_ = v), applyDevice: v => (applyDevice = v) });
+  glassGC: v => (glassGC = v), glassDevice: v => (glassDevice = v), glassHighEnd: v => (glassHighEnd = v),
+  glassTierDetect: v => (glassTierDetect = v), glassTierApply: v => (glassTierApply = v),
+  glassUnsupported: v => (glassUnsupported = v), uiNo: v => (uiNo = v), uiPick: v => (uiPick = v),
+  glassLowEnd: v => (glassLowEnd = v), glassSlowWarn: v => (glassSlowWarn = v), layoutPos: v => (layoutPos = v),
+  glassArtPlace: v => (glassArtPlace = v), lensN: v => (lensN = v), lensR: v => (lensR = v), lensSd: v => (lensSd = v),
+  lensFilter: v => (lensFilter = v), lensMap: v => (lensMap = v), lensInstN: v => (lensInstN = v),
+  lensInstance: v => (lensInstance = v), lensCopyOf: v => (lensCopyOf = v), lensOn: v => (lensOn = v),
+  lensRaf: v => (lensRaf = v), lensClear: v => (lensClear = v), liquidSync: v => (liquidSync = v),
+  liquidSoon: v => (liquidSoon = v), glassWatch: v => (glassWatch = v), glassVisit: v => (glassVisit = v),
+  glassBusyPhone: v => (glassBusyPhone = v), glassSample: v => (glassSample = v), glassJudge: v => (glassJudge = v),
+  setGlassForce: v => (setGlassForce = v), ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v),
+  ytThemeChanged: v => (ytThemeChanged = v), renderAgain: v => (renderAgain = v), appBg: v => (appBg = v),
+  lift: v => (lift = v), sink: v => (sink = v), mixHex: v => (mixHex = v), youAccent: v => (youAccent = v),
+  applyAppColors: v => (applyAppColors = v), applyLayout: v => (applyLayout = v), device_: v => (device_ = v),
+  uiScale: v => (uiScale = v), setDevice_: v => (setDevice_ = v), applyDevice: v => (applyDevice = v) });

@@ -4564,6 +4564,101 @@ const CHECKS = [
     },
   },
   {
+    name: "card-open-draws-its-screen-once-while-it-grows",
+    report: "Dec 3 (Max): \"229 drawings per open sounds extreme ... animation/smoothness has priority, other things can load immediately after it ends\" (headless: a new screen's open sub-options unfolded from nothing while the card grew, the list changing height at every frame, Watch page 1900 to 3600 px, and the list below the first screen was drawn too)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_watch", "g_player", "g_feed"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), w = window.__dw = { hs: new Set(), moving: new Set(), shownBelow: 0, frames: 0, later: 0 }; let seen = false;
+          const f = () => { const a = ed._grow; if (a && a.playState === "running") { seen = true; w.frames++; w.hs.add($("content").offsetHeight);
+              for (const x of document.getAnimations()) { const t = x.effect?.target; if (t && $("list").contains(t) && x.playState === "running") w.moving.add((t.className || t.tagName) + ":" + (x.transitionProperty || x.animationName || "animation")); }
+              const lim = $("scroller").clientHeight, ct = $("content");
+              for (const el of $("list").querySelectorAll(":scope > *, :scope > .group > *")) { const pos = layoutPos(el, ct); if (pos && el.offsetHeight && pos.y >= lim && getComputedStyle(el).visibility !== "hidden") w.shownBelow++; } }
+            if (!seen || a) requestAnimationFrame(f); else w.later = document.querySelectorAll("#list .growlater").length; };
+          requestAnimationFrame(f);
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1300);
+        const w = await p.evaluate(() => ({ ...window.__dw, hs: [...window.__dw.hs], moving: [...window.__dw.moving] }));
+        if (!w.frames) { bad.push(`${g}: no growth seen`); }
+        else {
+          if (w.hs.length > 1) bad.push(`${g}: the screen changed height ${w.hs.length - 1} times while it grew (${Math.min(...w.hs)} to ${Math.max(...w.hs)} px)`);
+          if (w.moving.length) bad.push(`${g}: parts of the list moved while it grew: ${w.moving.slice(0, 3).join(", ")}`);
+          if (w.shownBelow) bad.push(`${g}: parts of the list below the screen were drawn while it grew (${w.shownBelow} part-frames)`);
+          if (w.later) bad.push(`${g}: ${w.later} parts of the list stayed hidden after the growth`);
+        }
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-tap-lays-out-only-the-first-page-of-its-screen",
+    report: "Dec 3 (Max): \"I don't understand why there are dropped frames at all. you see it even at low-end normal speed\" (the tap drew and laid out the whole new screen, several times, before the growth's first frame: Feed about 1 s of script and layout at a quarter of the speed, whatever the opening level)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      const fits = () => p.evaluate(() => { const L = $("list"); return [...L.querySelectorAll(".ctl.optgrid, .ctl.lst")].map(x => x.style.gridTemplateColumns + "|" + x.className).join(";") + "#" + L.querySelectorAll(".sum.long").length + "#" + L.querySelectorAll(".ovf").length + "#" + L.querySelectorAll(".one").length; });
+      // a new screen each time (Feed, Player, App), then the screen shown last again (it is not drawn again)
+      for (const g of ["g_feed", "g_player", "g_app", "g_feed", "g_feed"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => { window.__lo = null; const f = () => { const a = document.querySelector(".editor")._grow; if (!a) return requestAnimationFrame(f);
+          const lim = $("scroller").clientHeight, ct = $("content"); let below = 0, parts = 0;
+          for (const el of $("list").querySelectorAll(":scope > *, :scope > .group > *")) { if (!el.getClientRects().length) continue; parts++; const pos = layoutPos(el, ct); if (pos && pos.y >= lim + 1) below++; }
+          window.__lo = { below, parts }; }; requestAnimationFrame(f); });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1400);
+        const r = await p.evaluate(() => window.__lo), left = await p.evaluate(() => $("list").querySelectorAll(".growwait").length);
+        if (!r) bad.push(`${g}: no growth seen`);
+        else if (r.below) bad.push(`${g}: ${r.below} of ${r.parts} laid-out list parts started below the first page while the card grew`);
+        if (left) bad.push(`${g}: ${left} list parts still waited after the growth`);
+        // the parts drawn after the growth are fitted as if drawn at once
+        const was = await fits(); await p.evaluate(() => { fitOpts($("list")); fitSums($("list")); fitLines($("list")); }); const now = await fits();
+        if (was !== now) bad.push(`${g}: the parts drawn after the growth were not fitted like the rest`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-opening-follows-the-glass-level",
+    report: "Dec 3 (Max): cheaper card openings on lower-end devices, tied to the automatic glass level (he chose all levels: Light rests the glass lenses while the card grows, Flat a shorter growth without overshoot, a low-end device a short fade)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const want = { 2: ["full", 380], 1: ["light", 380], 0: ["flat", 260], w: ["low", 200] }, bad = [];
+      for (const f of [2, 1, 0, "w"]) {
+        await p.evaluate(f => { uiPick("glass"); setGlassForce(f); }, f); await sleep(1200);
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.locator(`#pickGrid [data-group="g_player"]`).tap(); await sleep(150);
+        const r = await p.evaluate(() => { const a = document.querySelector(".editor")._grow; if (!a) return null;
+          const lens = [...document.querySelectorAll(".editor *, .appbar *")].filter(e => { const c = getComputedStyle(e); return c.backdropFilter && c.backdropFilter !== "none"; }).length;
+          return { lvl: $("app").dataset.grow, D: a.effect.getComputedTiming().duration, lens, first: String(a.effect.getKeyframes()[0].transform) }; });
+        await sleep(1300);
+        const after = await p.evaluate(() => ({ lvl: $("app").dataset.grow || "", lens: [...document.querySelectorAll(".editor *, .appbar *")].filter(e => { const c = getComputedStyle(e); return c.backdropFilter && c.backdropFilter !== "none"; }).length }));
+        const [lv, D] = want[f];
+        if (!r) { bad.push(`level ${f}: no opening motion`); }
+        else {
+          if (r.lvl !== lv || Math.abs(r.D - D) > 1) bad.push(`level ${f}: opened as ${r.lvl} in ${r.D} ms (want ${lv}, ${D} ms)`);
+          if (lv === "light" && r.lens) bad.push(`Light: ${r.lens} glass lenses bent the moving screen while it grew`);
+          if (lv === "light" && !after.lens) bad.push("Light: the glass lenses did not come back after the growth");
+          if (lv === "low" && /translate\(/.test(r.first)) bad.push(`low-end: the screen still grew out of its card (${r.first})`);
+        }
+        if (after.lvl) bad.push(`level ${f}: the opening's level mark stayed after it ended`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "card-growth-moves-only-transform-and-opacity",
     report: "Dec 1 (Max, 0.1.23): opening most of the cards in the main menu appears sluggish, frame times not smooth or drops (the emulator, measured: the growth's rounded clip-path was drawn again at every frame, 33 to 50 ms frames; without it nearly 60 fps)",
     async run() {
@@ -7625,6 +7720,51 @@ const CHECKS = [
       ok(r.urlOk.now === "https://sb.example.org" && /API URL changed/.test(r.urlOk.snack), `a good SponsorBlock API URL did not say it changed: ${JSON.stringify(r.urlOk)}`);
       ok(r.id.now === r.id.before && /at least 30/.test(r.id.snack), `a short private user ID was kept or said nothing: ${JSON.stringify(r.id)}`);
       ok(String(r.sbStep.now) === "-50", `a negative SponsorBlock step (Morphe takes it) was refused: ${JSON.stringify(r.sbStep)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },,
+  {
+    name: "glass-frame-watch-keeps-flagships-full-and-drops-slow-phones",
+    report: "Dec 3 (Max): I don't want reports from low end devices complaining on performance or high end devices on not having a strong enough glass effect, as well as how it behaves with all the different webviews it must support",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      const r = await p.evaluate(() => {
+        const K = LS, keys = ["-glasscap", "-glasswin", "-glassup"].map(x => K + x), clear = () => keys.forEach(k => localStorage.removeItem(k));
+        const real = glassDevice, fake = d => { window.glassDevice = () => ({ tier: 2, cls: "", flagship: false, noWarn: false, low: false, why: [], ...d }); };
+        const win = ms => Array.from({ length: 90 }, () => ms), out = {};
+        theme = "glass"; applyTheme();
+        const at = (t, c = 2) => { glassTier = t; glassCap = c; $("phone").dataset.gt = t; };
+        // a flagship that falls behind (battery saver, a hot phone): down for this visit only, nothing kept
+        clear(); fake({ cls: "high", flagship: true, noWarn: true }); at(2);
+        glassJudge(win(30)); glassJudge(win(30)); out.flagAfter2 = glassTier;
+        glassJudge(win(30)); glassJudge(win(30)); out.flagAfter4 = glassTier; out.flagKept = keys.map(k => localStorage.getItem(k)).filter(Boolean).length;
+        // a mid phone that crawls from the start: down after two windows, and kept
+        clear(); fake({ cls: "mid", tier: 1 }); at(1);
+        glassJudge(win(40)); out.crawl1 = glassTier; glassJudge(win(40)); out.crawl2 = glassTier; out.crawlCap = JSON.parse(localStorage.getItem(K + "-glasscap") || "null")?.cap;
+        // a phone only somewhat slow: eight windows decide, as before (six of them slow)
+        clear(); fake({ cls: "mid", tier: 1 }); at(1);
+        for (let i = 0; i < 2; i++) glassJudge(win(25)); out.some2 = glassTier;
+        for (let i = 0; i < 4; i++) glassJudge(win(25)); glassJudge(win(14)); out.some7 = glassTier; glassJudge(win(25)); out.some8 = glassTier;
+        // an unknown GPU at Light, smooth for eight windows: Full from the next visit
+        clear(); fake({ cls: "", tier: 1 }); at(1);
+        for (let i = 0; i < 8; i++) glassJudge(win(16.6)); out.up = !!localStorage.getItem(K + "-glassup"); out.upTier = glassTierDetect();
+        // battery saver: the window is not counted
+        const mp = window.MorpheApp; window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: true, thermal: 0 }) }; out.busy = glassBusyPhone();
+        window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: false, thermal: 4 }) }; out.hot = glassBusyPhone();
+        window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: false, thermal: 1 }) }; out.cool = glassBusyPhone();
+        window.MorpheApp = mp; window.glassDevice = real; clear();
+        // the probe runs once (at the first look at the device) and is kept
+        real(); out.probe = JSON.parse(localStorage.getItem(K + "-glassprobe") || "null");
+        return out;
+      });
+      ok(r.flagAfter2 === 2 && r.flagAfter4 === 1, `a flagship dropped too soon or never (after 2 slow windows: ${r.flagAfter2}, after 4: ${r.flagAfter4})`);
+      ok(r.flagKept === 0, "a flagship's drop was kept for later visits");
+      ok(r.crawl1 === 1 && r.crawl2 === 0 && r.crawlCap === 0, `a phone crawling from the start did not drop at once (${r.crawl1}, ${r.crawl2}, cap ${r.crawlCap})`);
+      ok(r.some2 === 1 && r.some7 === 1 && r.some8 === 0, `a somewhat slow phone: ${r.some2}, ${r.some7}, ${r.some8} (2 windows: no drop, 7 windows: no drop, 8 with 7 slow: drop)`);
+      ok(r.up && r.upTier === 2, `an unknown GPU smooth at Light did not get Full next time (${r.up}, ${r.upTier})`);
+      ok(r.busy && r.hot && !r.cool, `battery saver or a hot phone was counted (${r.busy}, ${r.hot}, ${r.cool})`);
+      ok(r.probe && typeof r.probe.gpu === "string", `the GPU probe was not kept: ${JSON.stringify(r.probe)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

@@ -110,6 +110,9 @@ if (INAPP) {
   // the page then follows the phone's light or dark setting, as YouTube does by default.
   if (LIVE && typeof LIVE.ytDark === "boolean") window.__ytDark = LIVE.ytDark;
   if (LIVE && LIVE.accent) { const h = hexHue(LIVE.accent); if (h !== null) window.__youHue = h; }
+  // what the app knows about the phone, for the glass design's device check (glassclass.js): exact RAM, Android's
+  // low-RAM flag, the media performance class, the chip. An older app sends none: the page judges by itself.
+  if (LIVE && LIVE.device && typeof LIVE.device === "object") window.__device = LIVE.device;
   if (!liveOk && !MorpheApp.preview) {
     LIVE = { values: {}, version: "" };
     window.MORPHE_STOP = true; // boot.js draws nothing while the app swaps in its regular list

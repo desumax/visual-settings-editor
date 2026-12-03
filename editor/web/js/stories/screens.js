@@ -7,11 +7,11 @@ import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
 import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, KEEP,
   fingerTo, tapF } from "./kit.js";
 import { ytVersion, VE, entriesFor } from "./version.js";
-import { flash7 } from "./fullscreen.js";
+import { flash7, keepPillIn } from "./fullscreen.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
-import { pageRows, bar7, cmt7, toast7, sheet7, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, nav7, x7, flashX7, check7, fingerOn, markGone,
+import { pageRows, bar7, cmt7, toast7, sheet7, midOf, DLG7_BOX } from "../demos/more.js";
+import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, short7, nav7, x7, flashX7, check7, fingerOn, markGone,
   hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
 import { youFilter, menuFocus, menuMarks, wholeHit } from "./feed.js";
 import { watch7 } from "./playback.js";
@@ -1158,6 +1158,64 @@ scen("look", "force_animations", (box, v) => {
   at(1850, () => f.classList.remove("show"));
   return "";
 });
+// ---------- Miscellaneous (Max, Dec 3, engine+ round 2: stories approved for settings the live preview can't show)
+// The app opening from the home screen, as the other startup stories draw it: the finger taps YouTube in the dock and
+// the app grows out of its icon. Returns the phone.
+function openYouTube7(box, page) {
+  box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7()}</div>
+    <div class="app7" style="position:absolute;inset:0;opacity:0">${page}</div>`);
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), app = dev.querySelector(".app7"), ic = dev.querySelector(".ic7"), W = dev.clientWidth, H = dev.clientHeight;
+  const [ix, iy] = midOf(dev, ic);
+  app.style.clipPath = `circle(0 at ${ix}px ${iy}px)`;
+  at(150, () => fingerTo(f, ix, iy));
+  at(450, () => tapF(f));
+  at(600, () => { f.classList.remove("show"); app.animate([{ opacity: 0, clipPath: `circle(0 at ${ix}px ${iy}px)` }, { opacity: 1, clipPath: `circle(${Math.hypot(W, H)}px at ${ix}px ${iy}px)` }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
+  return dev;
+}
+// Show in-app notification for patch updates (PatchesUpdateNoticePatch.showNoticeIfNeeded): once per start of the app
+// Morphe reads the Morphe Patches changelog and, when a newer release has changes for YouTube that were not dismissed,
+// shows its dialog (CustomDialog: title centred, the message, then Dismiss as the neutral button and Update, which
+// opens Morphe Manager). The message is the new and the installed version, then the changes under ✨ New features,
+// 🐛 Bug fixes and 🚀 Other changes. Stable releases only, or Stable and dev releases (a dev release newer than the
+// last stable one). Off: YouTube opens and nothing is checked.
+const PUN_VER = { STABLE: "v1.9.0", DEV: "v1.10.0-dev.3" }, PUN_NOW = "v1.8.2";
+scen("misc", "patches_update_notice", (box, v) => {
+  const ver = PUN_VER[String(v)];
+  const dev = openYouTube7(box, pageRows(feed7(big7(2, "Night train to Bodø") + big7(4, "Building a tiny cabin"))) + nav7());
+  if (!ver) return "";
+  const li = t => `<div style="padding-left:5px;text-indent:-5px">• ${t}</div>`, head = t => `<b style="color:#fff;margin-top:2px">${t}</b>`;
+  const btn = (t, ok) => `<span style="flex:1;text-align:center;padding:3px 0;border-radius:6px;background:${ok ? "#f1f1f1" : "#3f3f3f"};color:${ok ? "#0f0f0f" : "#fff"}">${t}</span>`;
+  // the changelog is read after the app has opened, so the dialog comes a moment later
+  at(1300, () => dev.insertAdjacentHTML("beforeend", `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div>`
+    + `<div class="dlg7 pun7" style="${DLG7_BOX};top:14%;border-radius:9px;padding:7px"><b style="font-size:7.5px;color:#fff;text-align:center">New patches available</b>`
+    + `<div style="display:grid;gap:1px;line-height:1.3"><div>Morphe Patches <b style="color:#fff">${ver}</b> (current: ${PUN_NOW})</div>`
+    + head("✨ New features") + li("Downloads: quick download menu") + li("Player: video delay button")
+    + head("🐛 Bug fixes") + li("Shorts: autoplay") + `</div>`
+    + `<div style="display:flex;gap:4px;font-size:6px;font-weight:600">${btn("Dismiss")}${btn("Update", true)}</div></div>`));
+  return "";
+});
+// Change share links to youtu.be (SanitizeSharingLinksPatch.sanitize, LinkSanitizer.replaceWithShortenedURL): every link
+// YouTube shares is rewritten to https://youtu.be/<video id>. A video's link already is one, so a Short's is shared: its
+// link is youtube.com/shorts/<id> without the setting. Sanitize sharing links (on by default) has already taken off
+// the ?si= tracking part; with it off that part stays, on both sides. Share on the Short, Copy link, and the copied link.
+scen("misc", "replace_links_with_shortener", (box, on) => {
+  // (a long link breaks only after "shorts/", so the video id stays whole on its line)
+  const si = V("morphe_sanitize_sharing_links") === false ? "?si=Qk3" : "", link = (on ? "youtu.be/" : "youtube.com/shorts/<wbr>") + "cAb1n" + si;
+  box.innerHTML = device("port", short7(4));
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), share = dev.querySelector(".pg7 > div:nth-child(2)").lastElementChild;
+  const tile = (n, t, cls = "") => `<span class="${cls}" style="display:grid;justify-items:center;gap:2px;font-size:5.5px;white-space:nowrap"><i style="width:15px;height:15px;border-radius:50%;background:#3f3f3f;display:grid;place-items:center">${ico7(n, 8)}</i>${t}</span>`;
+  at(300, () => fingerOn(dev, f, share));
+  at(600, () => tapF(f));
+  at(750, () => { f.classList.remove("show"); sheet7(dev, `<b>Share</b><div style="display:flex;justify-content:space-around">${tile("link", "Copy link", "cpl7")}${tile("chat", "Messages")}${tile("more", "More")}</div>`); });
+  at(1400, () => fingerOn(dev, f, dev.querySelector(".cpl7 i")));
+  at(1700, () => tapF(f));
+  at(1850, () => {
+    f.classList.remove("show"); dev.querySelectorAll(".sh7, .shs7").forEach(e => e.remove());
+    dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:34%">Link copied<br><b style="font-weight:500;color:#9cd1ff">${link}</b></div>`); keepPillIn(dev.lastElementChild);
+  });
+  return "";
+});
+
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({ CH_TABS: () => CH_TABS, sbar7: () => sbar7, SNACK_LOOP: () => SNACK_LOOP, SNACK_N: () => SNACK_N,

@@ -202,12 +202,12 @@ function opener(box, page, open, then) {
   at(0, () => fingerTo(f, ...ptOf(dev, btn))); at(250, () => tapF(f));
   at(420, () => { f.classList.remove("show"); open(dev); then(dev); });
 }
-function youMenuScen(key, plan, opens = false) {
+function youMenuScen(key, plan, opens = false, menu = YOU_MENU) {
   scen("feed", key, (box, v, prev) => {
     const { gone, focus, was } = plan(v, prev);
     const prem = focus && /premium benefits/i.test(focus);
-    const row = ([i, t]) => { if (prem && t === "Get YouTube Premium") { i = "spark"; t = "Your Premium benefits"; } const h = item7(i, t), g = gone(t), w = was ? was(t) : g; return g || w ? `<div class="tgt7" data-it="${esc(t)}"${g ? ' data-out="1"' : ""}>${h}</div>` : h; };
-    const secs = YOU_MENU.map(sec => `<div style="display:grid;gap:0">${sec.map(row).join("")}</div>`).join(`<div style="height:1px;background:#2a2a2a;margin:1px 0"></div>`);
+    const row = ([i, t]) => { if (prem && t === "Get YouTube Premium") { i = "spark"; t = "Your Premium benefits"; } const h = i ? item7(i, t) : `<div style="font-size:5.5px;color:#aaa;text-align:center;padding:2px 0">${t}</div>`, g = gone(t), w = was ? was(t) : g; return g || w ? `<div class="tgt7" data-it="${esc(t)}"${g ? ' data-out="1"' : ""}>${h}</div>` : h; };
+    const secs = menu.map(sec => `<div style="display:grid;gap:0">${sec.map(row).join("")}</div>`).join(`<div style="height:1px;background:#2a2a2a;margin:1px 0"></div>`);
     const you = pageRows(you7(`<div style="display:grid;gap:2px">${secs}</div>`));
     if (!opens) { box.innerHTML = device("port", you); menuMarks(box.querySelector(".dev"), focus, nameHit); return ""; }
     // Home first; the You tab is tapped in the bar at the bottom
@@ -234,6 +234,14 @@ youMenuScen("hide_account_menu_filter_strings", (v, prev) => {
   return { gone: t => nameHit(names)(t) || (dl && t === "Downloads"), focus, was: focus ? t => nameHit([focus])(t) : null };
 });
 youMenuScen("hide_account_menu_downloads", on => ({ gone: t => !!on && t === "Downloads" }));
+// Morphe 2.5.0-dev.9 (LayoutComponentsFilter libraryItemGroupList, found by thumbnail, icon or playlist as the titles are
+// localized): Watch later (/playlist?list=WL), Liked videos (list=LL), Badges (FEtrophies), and the Privacy Policy /
+// Terms of Service line at the bottom of the You tab (privacy_tos_cell). Newer You tabs show these rows; the other You
+// tab stories keep their menu (Max, Dec 3: New tab stories, Morphe's code read first)
+const YOU_MENU_25 = [[["play", "Your videos"], ["clock", "Watch later"], ["like", "Liked videos"], ["dl", "Downloads"]], [["spark", "Badges"], ["shop", "Get YouTube Premium"]], [["timer", "Time watched"], ["help", "Help & feedback"]], [[null, "Privacy Policy · Terms of Service"]]];
+for (const [k, t] of [["watch_later", "Watch later"], ["liked_videos", "Liked videos"], ["badges", "Badges"], ["privacy_tos_footer", "Privacy Policy · Terms of Service"]])
+  // the footer is the tab's last line: a shorter tab, so the line is in view on the phone
+  youMenuScen("hide_account_menu_" + k, on => ({ gone: x => !!on && x === t }), false, k === "privacy_tos_footer" ? [YOU_MENU_25[0], YOU_MENU_25[2], YOU_MENU_25[3]] : YOU_MENU_25);
 // The comments carousel under a video (CommentsFilter.onCommentsLoaded: video_metadata_carousel): the comments
 // box is a row of pages you swipe sideways, titled Comments, Ask, Community, Hype, Listen. With "Enable comments
 // carousel filter" on, every page whose title contains a line of "Comments carousel filter" is taken out
@@ -519,10 +527,10 @@ scen("watch", "hide_expandable_card", (box, v) => {
 export { youFilter, menuFocus, menuMarks, wholeHit };
 expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => menuFocus, menuMarks: () => menuMarks,
   ptOf: () => ptOf, opener: () => opener, youMenuScen: () => youMenuScen, nameHit: () => nameHit,
-  youNames: () => youNames, CAROUSEL: () => CAROUSEL, pageHit: () => pageHit, carouselScen: () => carouselScen,
-  carouselNames: () => carouselNames, FLYOUT_MENU: () => FLYOUT_MENU, FLYOUT_EX: () => FLYOUT_EX,
-  wholeHit: () => wholeHit, flyoutScen: () => flyoutScen, flyNames: () => flyNames, rowMid: () => rowMid,
-  vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare, kwCap: () => kwCap,
-  kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES },
+  youNames: () => youNames, YOU_MENU_25: () => YOU_MENU_25, CAROUSEL: () => CAROUSEL, pageHit: () => pageHit,
+  carouselScen: () => carouselScen, carouselNames: () => carouselNames, FLYOUT_MENU: () => FLYOUT_MENU,
+  FLYOUT_EX: () => FLYOUT_EX, wholeHit: () => wholeHit, flyoutScen: () => flyoutScen, flyNames: () => flyNames,
+  rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare,
+  kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
   youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });

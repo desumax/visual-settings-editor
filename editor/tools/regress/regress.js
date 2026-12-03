@@ -4474,6 +4474,31 @@ const CHECKS = [
     },
   },
   {
+    name: "card-open-does-no-glass-or-menu-work-while-it-grows",
+    report: "Dec 3 (Max): card opens still hitch, most of all in and out of App on its Snackbar tab, more after other cards were opened in between (headless, CPU / 4: the glass was dealt in the middle of the growth, 20 to 60 ms, and the unseen menu was drawn whole again after every open, 55 to 70 ms plus 26 ms fitting it, often as Back began)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); setGlassForce(2); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player", "g_app", "g_watch", "g_app"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), real = liquidSync, grid = $("pickGrid"); window.__w = { mid: 0, menu: 0 };
+          window.liquidSync = (...a) => { const gr = ed._grow; if (gr && gr.playState === "running") window.__w.mid++; return real(...a); }; window.__real = real;
+          window.__mo = new MutationObserver(l => { if (l.some(m => m.type === "childList")) window.__w.menu++; }); window.__mo.observe(grid, { childList: true });
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(2600); // the growth, then the quiet time the menu used to be drawn in
+        const w = await p.evaluate(() => { window.liquidSync = window.__real; window.__mo.disconnect(); return window.__w; });
+        if (w.mid) bad.push(`${g}: the glass was dealt ${w.mid} times while the screen grew`);
+        if (w.menu) bad.push(`${g}: the unseen menu was drawn again after the open (only its current card changed)`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "card-growth-moves-only-transform-and-opacity",
     report: "Dec 1 (Max, 0.1.23): opening most of the cards in the main menu appears sluggish, frame times not smooth or drops (the emulator, measured: the growth's rounded clip-path was drawn again at every frame, 33 to 50 ms frames; without it nearly 60 fps)",
     async run() {

@@ -8117,6 +8117,34 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "new-tab-batch-1-holds-and-paused-restore",
+    report: "Dec 3 (Max, New tab review): Show Ghost mode button: \"the settings describes also a hold action to open quick controls which is not animated\"; Continue watching on startup: \"comes back in the miniplayer but paused or playing?\"",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const out = {};
+        for (const k of ["morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button"]) {
+          await play(k); let held = false, t0 = performance.now();
+          while (performance.now() - t0 < 2600 * scStretch) { const f = side(1) && side(1).querySelector(".finger"); if (f && f.classList.contains("hold")) held = true; await wait(50); }
+          out[k] = { held, menu: !!(side(1) && /Timed Ghost mode/.test(side(1).textContent)), offMenu: !!(side(0) && side(0).querySelector(".dlg7")) };
+        }
+        await play("morphe_miniplayer_restore_session"); await wait(1900);
+        const pp = () => side(1) && side(1).querySelector(".rs7 .pp7 path");
+        out.paused = pp() ? pp().getAttribute("d") : ""; await wait(1600); out.playing = pp() ? pp().getAttribute("d") : "";
+        out.play = P.play; out.pause = P.pause;
+        stopScenario(); return out;
+      });
+      for (const k of ["morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button"]) ok(r[k].held && r[k].menu && !r[k].offMenu, `${k}: the hand holds the button and the quick controls open on On only: ${JSON.stringify(r[k])}`);
+      ok(r.paused === r.play && r.playing === r.pause, `Continue watching on startup: the miniplayer comes back paused, then a tap plays it: ${JSON.stringify({ paused: r.paused === r.play, playing: r.playing === r.pause })}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

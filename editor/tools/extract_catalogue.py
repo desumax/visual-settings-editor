@@ -650,6 +650,32 @@ def load_also_in():
     return result
 ALSO_IN = load_also_in()
 
+# --------------------------------------------------------------- messages Morphe's own row shows on a change
+_JAVA_BY_NAME = {}
+for _sub in ("shared", "shared-youtube", "youtube"):
+    for _jf in (ROOT / "extensions" / _sub).rglob("*.java"): _JAVA_BY_NAME.setdefault(_jf.stem, _jf)
+def change_messages(occs):
+    """The toasts and snackbars the setting's own row class shows when its value is changed or refused there.
+
+    Max, Dec 3: "All toasts morphe settings natively shows should show in our redesign menus too". A row drawn by its
+    own class (the preference's tag, e.g. DeArrowTimeStepPreference) checks a new value and says why it refused it
+    ("Must be a positive number") or that it took it ("API URL changed"). Returns {"check": class, "messages":
+    {string key: English text}}; the editor ports each class's check (core.js CHANGE_CHECKS) and check_drift.py
+    names a class with messages and no port.
+    """
+    for o in occs:
+        tag = o.get("tag")
+        if not tag: continue
+        cls = tag.strip('"').split(".")[-1]
+        jf = _JAVA_BY_NAME.get(cls)
+        if not jf: continue
+        t = jf.read_text(errors="ignore")
+        keys = re.findall(r'show(?:Toast|Snackbar)\w*\(\s*str\(\s*"([a-z0-9_]+)"', t)
+        keys += re.findall(r'return\s+str\(\s*"([a-z0-9_]+_invalid)"', t)  # a message handed back by a getter
+        msgs = {k: STRINGS[k] for k in dict.fromkeys(keys) if STRINGS.get(k)}
+        if msgs: return {"check": cls, "messages": msgs}
+    return None
+
 # --------------------------------------------------------------- Morphe's screens
 def load_screen_defs():
     """The screens of Morphe's settings, as its PreferenceScreen object declares them.
@@ -774,6 +800,7 @@ for key, p in PREFS.items():
         "patch": o["patch"],
         "patchDescription": o["patchDescription"],
         **({"alsoIn": ALSO_IN[key]} if key in ALSO_IN else {}),
+        **({"onChange": change_messages(p["occurrences"])} if change_messages(p["occurrences"]) else {}),
         "sourceFile": o["file"],
         "locationConfidence": o["confidence"],
     }

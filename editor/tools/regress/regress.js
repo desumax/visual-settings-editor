@@ -7465,6 +7465,32 @@ const CHECKS = [
       ok(yes.row && !yes.line && !yes.miss, `with the Hide ads patch in the build the Movies section card still warns: ${JSON.stringify(yes)}`);
     },
   },
+  {
+    name: "values-morphe-refuses-are-refused-with-its-message",
+    report: "Dec 3 (Max, engine review page): \"All toasts morphe settings natively shows should show in our redesign menus too\". Morphe's own rows refuse a Time adjustment step of 0 or a bad SponsorBlock API URL with a message; the redesign saved them silently",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(async () => {
+        const out = {}, snackText = () => document.getElementById("snack").classList.contains("show") ? document.getElementById("snackMsg").textContent : "";
+        const tryVal = async (k, v) => { const before = state[k]; setPref(k, v); afterChange(k, before, true); await new Promise(r => setTimeout(r, 120)); return { now: state[k], before, snack: snackText() }; };
+        out.step = await tryVal("morphe_dearrow_vote_time_step", 0);
+        out.url = await tryVal("morphe_sb_api_url", "https://sponsor.ajay.app/api/");
+        out.urlOk = await tryVal("morphe_sb_api_url", "https://sb.example.org");
+        out.id = await tryVal("morphe_sb_private_user_id_Do_Not_Share", "short");
+        out.sbStep = await tryVal("morphe_sb_create_new_segment_step", -50);
+        out.checks = Object.values(PREF).filter(p => p.onChange).length;
+        return out;
+      });
+      ok(r.checks >= 5, `setup: only ${r.checks} settings carry Morphe's row messages (catalogue onChange)`);
+      ok(String(r.step.now) === String(r.step.before) && /positive number/.test(r.step.snack), `Time adjustment step 0 was kept or said nothing: ${JSON.stringify(r.step)}`);
+      ok(r.url.now === r.url.before && /API URL is invalid/.test(r.url.snack), `a SponsorBlock API URL with a path was kept or said nothing: ${JSON.stringify(r.url)}`);
+      ok(r.urlOk.now === "https://sb.example.org" && /API URL changed/.test(r.urlOk.snack), `a good SponsorBlock API URL did not say it changed: ${JSON.stringify(r.urlOk)}`);
+      ok(r.id.now === r.id.before && /at least 30/.test(r.id.snack), `a short private user ID was kept or said nothing: ${JSON.stringify(r.id)}`);
+      ok(String(r.sbStep.now) === "-50", `a negative SponsorBlock step (Morphe takes it) was refused: ${JSON.stringify(r.sbStep)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

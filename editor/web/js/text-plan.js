@@ -157,5 +157,6 @@ const TEXT_PLAN = {
   "morphe_vot_openrouter_api_key": {"s":0,"summary":"Make one at OpenRouter.ai → Workspace → API Keys"},
 };
 const textOf = k => { const t = TEXT_PLAN[k]; return t && (t.s || TEXT.proposed) ? t : null; };
+// Exports, and window access to this file's names as when it was a classic script
 export { TEXT, TEXT_PLAN, textOf };
 expose({ TEXT: () => TEXT, TEXT_PLAN: () => TEXT_PLAN, textOf: () => textOf });

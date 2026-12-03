@@ -7773,7 +7773,7 @@ const CHECKS = [
       });
       ok(r.all >= 1, `with the review switch (ENGINE.pillsAll) a pill goes under its phone: ${JSON.stringify(r)}`);
       ok(r.loop && r.loop[0] >= r.loop[1] - .01, `Don't remember loop video: the pill under the phone is as large as the video title: ${JSON.stringify(r)}`);
-      ok(r.crowded.length && r.crowded.every(n => n <= 2) && r.crowded.some(n => n === 2), `Hide comments that would overlap: pills of 1 or 2 lines, never 3: ${JSON.stringify(r)}`);
+      ok(r.crowded.length && r.crowded.every(n => n <= 2), `Hide comments that would overlap: pills of 1 or 2 lines, never 3 (1 and 1 where the font is narrower, as on GitHub): ${JSON.stringify(r)}`);
       ok(r.badge >= 9.5, `Show on ended Premieres: the "Premiered" badge is larger (9.5 px): ${JSON.stringify(r)}`);
       ok(r.vd.length > 10 && new Set(r.vd.flat().map(v => v.split(":")[0])).size === 1 && r.vd.flat().every(v => /rgb\(0, 0, 0\)/.test(v)) && !r.vdUnder, `Remove viewer discretion dialog: the pills stay in the faded bottom, black, one box for both phones through the whole story: ${JSON.stringify(r)}`);
       ok(r.wd && r.wd[0][0] === r.wd[1][0] && r.wd[0][1] === r.wd[1][1] && Math.max(r.wd[0][2], r.wd[1][2]) === 2, `Widen playlist drag handles: the pills stay in the faded bottom, one box, two lines at most: ${JSON.stringify(r)}`);

@@ -3,7 +3,7 @@
 import "./seekbar.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { $ } from "../dom.js";
-import { P, I, esc, ART, AV, VIDEOS, thumb, av, def, V, entryLabel, C } from "../core.js";
+import { P, I, esc, ART, AV, VIDEOS, thumb, av, def, selected, V, entryLabel, C } from "../core.js";
 import { ICON_STYLES } from "../iconstyles.js";
 import { SCENES, videoFrame } from "../scenes/shared.js";
 import { SCN_HOLD, scen, devBand, device, playerArea, scStretch, situation, later, at, fingerTo,
@@ -350,6 +350,9 @@ SCENES.playback = () => {
   const codec = V("morphe_video_codec"), pitch = Number(V("morphe_playback_audio_pitch_default"));
   const badge = (k, t, extra = "") => C(k, `<span class="chip" style="height:22px;font-size:11px;padding:0 7px;background:rgba(0,0,0,.6)${extra}">${t}</span>`, { tag: "span" });
   const speeds = speedList();
+  // While Video delay's card is open, the player shows Morphe's Video delay button, whose text is the delay
+  // itself (VideoDelayDialogButton: String.valueOf(VIDEO_DELAY)), in the bottom row where addPlayerBottomButton
+  // puts it (Max, Dec 3, engine+ round 2: approved)
   return `<div class="inner-scroll" style="background:#0f0f0f;max-height:350px;overflow-y:auto">
     <div class="video" style="position:relative">${videoFrame(5)}<div class="scrim" style="opacity:.25"></div>
       <div style="position:absolute;left:8px;top:8px;display:flex;gap:5px;flex-wrap:wrap">
@@ -361,6 +364,7 @@ SCENES.playback = () => {
         ${pitch > 0 ? badge("playback_audio_pitch_default", `Pitch ${pitch}x`) : ""}
       </div>
       <div class="pbtn bigbtn" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.3)">${I("pause")}</div>
+      ${selected === "morphe_video_delay" ? C("video_delay", `<div class="pbtn" style="width:32px;height:32px"><span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span></div>`, { style: "position:absolute;right:8px;bottom:16px" }) : ""}
       <div class="time" id="pbTime" style="position:absolute;left:12px;bottom:14px">3:12 / 18:42</div>
       <div class="seek" style="bottom:6px"><div class="played" style="width:17%"></div></div>
     </div>

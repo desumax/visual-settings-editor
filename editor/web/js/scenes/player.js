@@ -23,9 +23,16 @@ SCENES.player = () => {
     ["copy_video_link_button", I("link")], ["playback_speed_dialog_button", I("speed")], ["video_quality_dialog_button", qual],
     ["loop_video_button", I("loop")], ["mute_video_button", I("vol")], ["pip_button_overlay", I("pip")], ["reload_video_button", I("reload")],
     ["save_to_watch_later_button", I("clock")], ["playlist_panel_button", I("plist")], ["play_all_button", I("queue")],
-    ["fullscreen_video_scale_button", I("crop")], ["video_delay_button_overlay", `<span class="badge-txt">ms</span>`], ["external_downloader_overlay_button", I("dl")],
+    ["fullscreen_video_scale_button", I("crop")], ["video_delay_button_overlay", `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>`], ["external_downloader_overlay_button", I("dl")],
   ];
-  const btn = ([k, ic], extra = "") => C(k, `<div class="pbtn" style="width:32px;height:32px">${ic}</div>`, { cls: extra });
+  // (the Video delay button shows the delay itself as its text, VideoDelayDialogButton: String.valueOf(VIDEO_DELAY); Max,
+  // Dec 3, engine+ round 1: the preview showed a fixed "ms" and drew nothing for Video delay)
+  const ALSO = { video_delay_button_overlay: "video_delay" };
+  const btn = ([k, ic], extra = "") => C(k, `<div class="pbtn" style="width:32px;height:32px">${ic}</div>`, { cls: extra, ...(ALSO[k] ? { also: ALSO[k] } : {}) });
+  // Where Morphe adds each button: these with addTopControl, in the top row beside the video title (youtube_controls_layout,
+  // left of the top buttons; still so on 21.47), the rest with addPlayerBottomButton in the bottom row, left of Fullscreen
+  // (Max, Dec 3, engine+ round 1: found by reading Morphe's code)
+  const TOP = new Set(["loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button"]);
   const on = list.filter(([k]) => shown("morphe_" + k) || (mode === "mod" && (selected === "morphe_" + k || PARENT_OF[selected] === "morphe_" + k) && !trayOpen));
   const off = list.filter(([k]) => !shown("morphe_" + k));
   const pill = off.length && mode === "mod" && !playerAdd
@@ -39,6 +46,7 @@ SCENES.player = () => {
     <div class="ctrls" style="position:absolute;inset:0;--pbg:rgba(0,0,0,${shade.toFixed(2)});pointer-events:none">
       <div style="position:absolute;left:6px;top:6px">${pb("hide_collapse_button", I("down"))}</div>
       <div style="position:absolute;right:6px;top:6px;display:flex;gap:2px;align-items:center">
+        ${add.topButtons || ""}${on.filter(([k]) => TOP.has(k)).map(b => btn(b)).join("")}
         ${C("hide_autoplay_button", `<div class="pbtn nobg" style="width:48px"><div class="toggle-auto">${I("play")}</div></div>`)}
         ${pb("hide_captions_button", I("cc"))}${pb("hide_cast_button", I("cast"))}${pb("hide_settings_button", I("gear"))}
       </div>
@@ -47,7 +55,7 @@ SCENES.player = () => {
         <div class="pbtn bigbtn">${I("pause")}</div>
         ${pb("hide_player_previous_next_buttons", I("next"))}
       </div>
-      <div style="position:absolute;right:6px;bottom:18px;display:flex;gap:2px;max-width:340px;align-items:center">${pill}${add.buttons || ""}${on.map(b => btn(b)).join("")}${pb("hide_fullscreen_button", I("full"))}</div>
+      <div style="position:absolute;right:6px;bottom:18px;display:flex;gap:2px;max-width:340px;align-items:center">${pill}${add.buttons || ""}${on.filter(([k]) => !TOP.has(k)).map(b => btn(b)).join("")}${pb("hide_fullscreen_button", I("full"))}</div>
       ${sharedTime(add.time || "3:12 / 18:42", "left:12px;bottom:24px")}
       ${sharedSeek(`<div class="buf" style="width:40%"></div>${add.segs || ""}<div class="played" style="width:17%"></div><div class="knob" style="left:17%"></div>`, "left:12px;right:12px;bottom:10px")}
     </div>

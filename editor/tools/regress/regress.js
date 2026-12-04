@@ -2323,7 +2323,9 @@ const CHECKS = [
     async run() {
       const { p, ctx } = await open("index.html");
       const r = await p.evaluate(() => { design = "clean"; return ["morphe_miniplayer_disable_drag_and_drop", "morphe_miniplayer_disable_horizontal_drag", "morphe_disable_notification_media_seekbar"].map(k => [k, summaryFor(k)]); });
-      for (const [k, t] of r) ok(/^Allows /.test(t) && !/^Off:/.test(t), `${k}: the description reads "${t}"`);
+      // (Dec 4, review 1 of the clean design words: Max approved words for these three that name what On keeps, in
+      // place of "Allows ..."; the guard stays: no Off tag, no "Prevents" under the On of the toggle)
+      for (const [k, t] of r) ok(!/^Off:/.test(t) && !/^prevents\b/i.test(t) && /^(Allows |Dragging |Closing )/.test(t), `${k}: the description reads "${t}"`);
       await ctx.close();
     },
   },
@@ -8710,6 +8712,151 @@ const CHECKS = [
       ok(u.was && u.was.locked && !u.after.locked, `setup: Resolution on Quality button starts locked and unlocks: ${JSON.stringify(u)}`);
       ok(u.gliding > 0, `unlocking Resolution on Quality button: the title's words glide to their new places: ${JSON.stringify(u)}`);
       ok(u.after.h <= u.was.h && !u.after.overlap && !u.after.left && u.after.text, `unlocked, the title takes no more lines than locked, clear of the toggle, and the glide leaves the title as it was drawn: ${JSON.stringify(u)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "player-buttons-sit-where-morphe-adds-them",
+    report: "Dec 3 (Max, engine+ round 1): Loop video, Picture-in-Picture, Reload video, Save to Watch later, Playlist, Play all, the external download button and SponsorBlock's two buttons are added by Morphe with addTopControl, in the top row beside the video title; the preview drew them in the bottom row. Video delay's button shows the delay as its text, the preview showed a fixed \"ms\".",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const keys = ["loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button", "video_delay_button_overlay"];
+        keys.forEach(k => setPref("morphe_" + k, true)); setPref("morphe_sb_enabled", true); setPref("morphe_sb_create_new_segment", true); setPref("morphe_sb_voting_button", true); commit();
+        const where = (scene, k) => { const e = document.querySelector(`#stage [data-k="morphe_${k}"]`), v = e && e.closest(".video"); if (!e || !v) return null; const b = e.getBoundingClientRect(), q = v.getBoundingClientRect(); return Math.round(((b.top + b.bottom) / 2 - q.top) / q.height * 100); };
+        const out = {};
+        goToSetting("morphe_loop_video_button"); await wait(500); for (const k of keys) out[k] = where("player", k);
+        out.delayText = (document.querySelector('#stage [data-k="morphe_video_delay_button_overlay"]') || {}).textContent?.trim();
+        goToSetting("morphe_sb_voting_button"); await wait(500); for (const k of ["sb_create_new_segment", "sb_voting_button"]) out[k] = where("sponsorblock", k);
+        return out;
+      });
+      const top = ["loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button", "sb_create_new_segment", "sb_voting_button"];
+      ok(top.every(k => r[k] != null && r[k] < 50), `addTopControl buttons sit in the top half of the player: ${JSON.stringify(top.map(k => [k, r[k]]))}`);
+      ok(r.video_delay_button_overlay > 50, `Video delay's button stays in the bottom row (addPlayerBottomButton): ${r.video_delay_button_overlay}`);
+      ok(r.delayText === "0", `the Video delay button shows the delay (0 at the default), not "ms": ${JSON.stringify(r.delayText)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "storied-settings-stay-listed-and-their-story-stays-open",
+    report: "Dec 3 (Max, engine+ round 2): stories approved for Quick download on tap, Show in-app notification for patch updates and Change share links to youtu.be. Given a story, the two Miscellaneous ones left the list, and picking Stable releases closed the preview under the story (Miscellaneous has no live preview).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const keys = ["morphe_external_downloader_quick_menu", "morphe_patches_update_notice", "morphe_replace_links_with_shortener"];
+        const out = { stories: keys.filter(k => typeof SCN[k] === "function") };
+        goToSetting("morphe_patches_update_notice"); await wait(800);
+        out.sec = section; out.listed = ["morphe_patches_update_notice", "morphe_replace_links_with_shortener"].filter(k => document.querySelector(`#list [data-row="${k}"]`));
+        const opt = [...document.querySelectorAll('#list button.opt[data-set="morphe_patches_update_notice"]')].find(o => o.dataset.val === "STABLE");
+        if (opt) opt.click(); await wait(900);
+        const stick = document.getElementById("stick"), dlg = document.querySelector("#canvas .pun7");
+        out.open = { picked: !!opt, hidden: stick.hidden, noscene: stick.classList.contains("noscene"), shown: document.getElementById("canvas").classList.contains("show"), h: Math.round(stick.getBoundingClientRect().height) };
+        await wait(2500); out.dialog = !!document.querySelector("#canvas .pun7");
+        stopScenario(); return out;
+      });
+      ok(r.stories.length === 3, `the three approved settings have a story: ${JSON.stringify(r.stories)}`);
+      ok(r.sec === "misc" && r.listed.length === 2, `Miscellaneous still lists both storied settings: ${JSON.stringify(r)}`);
+      ok(r.open.picked && !r.open.hidden && !r.open.noscene && r.open.shown && r.open.h > 150, `picking Stable releases keeps the story's preview open: ${JSON.stringify(r.open)}`);
+      ok(r.dialog, "the New patches available dialog shows in the story");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "video-delay-button-shows-in-the-playback-preview",
+    report: "Dec 3 (Max, engine+ round 2): Video delay is in the Playback tab, whose preview drew nothing for it; approved: while its card is open the player shows Morphe's Video delay button with the delay as its text, in the bottom row.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const part = () => { const e = document.querySelector('#stage [data-k="morphe_video_delay"]'), v = e && e.closest(".video"); if (!e || !v || !e.offsetWidth) return null; const b = e.getBoundingClientRect(), q = v.getBoundingClientRect(); return { text: e.textContent.trim(), at: Math.round(((b.top + b.bottom) / 2 - q.top) / q.height * 100), right: Math.round(q.right - b.right) }; };
+        const out = {};
+        goToSetting("morphe_video_delay"); await wait(600); out.sec = section; out.open = part();
+        setPref("morphe_video_delay", 250); commit(); await wait(400); out.changed = part();
+        goToSetting("morphe_playback_speed_default"); await wait(600); out.other = part();
+        return out;
+      });
+      ok(r.sec === "playback", `Video delay's card is in the Playback tab: ${r.sec}`);
+      ok(r.open && r.open.text === "0" && r.open.at > 50 && r.open.right < 40, `with its card open, the player shows the Video delay button at the bottom right, reading 0: ${JSON.stringify(r.open)}`);
+      ok(r.changed && r.changed.text === "250", `the button reads the new delay: ${JSON.stringify(r.changed)}`);
+      ok(r.other === null, `another card open: no Video delay button: ${JSON.stringify(r.other)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "clean-design-words-follow-the-text-plan",
+    report: "Dec 4 (Max, engine+ text check): in the clean design \"Layout updates\" (Disable layout updates) read \"Off: prevents the server from updating the app layout\" under its On | Off toggle, a double negative with an Off tag in both states. Every card gets ONE description that reads true under both positions, by one shared form per class (Hide/Show: the part and where; Disable: what On keeps, no negation; others: what On does), never one per state. The plan applies only in the clean design, and a rewrite shows only once approved (TEXT.proposed shows the proposals for review).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const k = "morphe_disable_layout_updates";
+        const read = key => [false, true].map(v => { setPref(key, v); return summaryFor(key); });
+        const row = key => { const e = document.querySelector(`#list [data-row="${key}"] .sum`); return e && e.textContent.trim(); };
+        const out = { planned: !!TEXT_PLAN[k], normDefault: TEXT.norm }; const norm0 = TEXT.norm; TEXT.norm = false;
+        out.perState = Object.keys(TEXT_PLAN).filter(x => TEXT_PLAN[x].on != null || TEXT_PLAN[x].off != null);
+        TEXT.proposed = false; { const u = "morphe_disable_haptic_feedback_precise_seeking", had = TEXT_PLAN[u]; TEXT_PLAN[u] = { s: 0, summary: "A proposal not yet approved" }; // (every rewrite is approved now: a stand-in proposal)
+          out.unapproved = read(u); TEXT.proposed = true; out.proposedShown = read(u); TEXT.proposed = false; if (had) TEXT_PLAN[u] = had; else delete TEXT_PLAN[u]; } out.approved = read(k);
+        TEXT.proposed = true; out.clean = read(k);
+        out.bad = Object.keys(TEXT_PLAN).filter(x => PREF[x] && PREF[x].type === "boolean").map(x => [x, summaryFor(x)]).filter(([x, t]) => /^(On|Off|Hide|Show):/.test(t || "") || (stateWord(x, false) === "On" && /^(prevents?|disables?|stops?|keeps?|allows?)\b|\b(not|never)\b/i.test(t || "")));
+        goToSetting(k); await wait(500); out.row = row(k);
+        setDesign("classic"); out.classic = read(k); setDesign("clean");
+        TEXT.proposed = false;
+        const nk = ["morphe_disable_playlist_autoplay", "morphe_disable_rolling_number_animations", "morphe_show_settings_button_type", "morphe_video_quality_dialog_button_resolution", "morphe_hold_gesture_lock_badge_always", "morphe_miniplayer_disable_horizontal_drag"];
+        const sumOf = x => { setPref(x, false); return summaryFor(x); };
+        const saved = Object.fromEntries(nk.map(x => [x, TEXT_PLAN[x]])); nk.forEach(x => delete TEXT_PLAN[x]); // the rule alone, as for a new setting
+        out.normOff = nk.map(sumOf); TEXT.norm = true; out.norm = nk.map(sumOf); TEXT.norm = false;
+        nk.forEach(x => { if (saved[x]) TEXT_PLAN[x] = saved[x]; });
+        out.normWant = ["Playlists automatically advancing to the next video", "The counting animation on like counts and view counts", "Tap opens Morphe settings and long press opens YouTube settings, disable to swap", "Show the resolution, such as 1080, instead of a label such as FHD",
+          "Shows the badge of a locked speed also when the player controls are not shown. When off, the badge shows together with the player controls", "Closing the miniplayer by swiping it sideways off-screen"];
+        { const sh = "morphe_hide_horizontal_shelves", tp = TEXT_PLAN[sh]; delete TEXT_PLAN[sh]; TEXT.norm = true; goToSetting(sh); renderList(); await wait(400);
+          const ul = document.querySelector(`#list [data-row="${sh}"] .sum ul.cols2`), cols = ul ? [...ul.querySelectorAll(":scope > li.col")] : [];
+          const items = c => [...c.querySelectorAll("li")], lh = ul ? parseFloat(getComputedStyle(ul).lineHeight) : 0;
+          out.shelves = ul && { packed: ul.classList.contains("packed"), cols: cols.length, n: cols.reduce((a, c) => a + items(c).length, 0),
+            narrowFirst: cols.length === 2 && cols[0].getBoundingClientRect().width < cols[1].getBoundingClientRect().width,
+            shortFirst: cols.length === 2 && (() => { const g = document.createElement("canvas").getContext("2d"), wd = x => (g.font = getComputedStyle(x).font, g.measureText(x.textContent).width);
+              return Math.max(...items(cols[0]).map(wd)) <= Math.min(...items(cols[1]).map(wd)); })(),
+            inOrder: cols.every(c => items(c).every((x, i, a) => !i || +a[i - 1].dataset.i < +x.dataset.i)),
+            wraps: cols.reduce((a, c) => a + items(c).filter(x => x.getBoundingClientRect().height > lh * 1.5).length, 0),
+            h: Math.round(ul.getBoundingClientRect().height), lh };
+          if (ul) { // review 1's layout: even CSS columns beside the toggle
+            const row = ul.closest(".row"), sum = ul.closest(".sum"); row.classList.remove("listUnder"); sum.style.marginRight = sum.style.marginTop = ""; ul.classList.remove("packed");
+            ul.innerHTML = [...ul.querySelectorAll("li:not(.col)")].sort((a, b) => a.dataset.i - b.dataset.i).map(x => x.outerHTML).join("");
+            out.shelvesEven = [Math.round(ul.getBoundingClientRect().height), [...ul.children].filter(x => x.getBoundingClientRect().height > lh * 1.5).length]; }
+          TEXT.norm = false; if (tp) TEXT_PLAN[sh] = tp; renderList(); }
+        { const cs = "morphe_disable_chapter_skip_double_tap", tp = TEXT_PLAN[cs]; delete TEXT_PLAN[cs]; TEXT.norm = true; out.chapter = sumOf(cs); TEXT.norm = false; if (tp) TEXT_PLAN[cs] = tp; }
+        { const ft = "morphe_show_full_video_title"; TEXT.norm = true; out.fullTitle = [normSum(ft), sumOf(ft)]; TEXT.norm = false; }
+        { const es = "morphe_hide_end_screen_suggested_video", had = SHOWS_NOTHING_UNLESS[es], tp = TEXT_PLAN[es]; delete TEXT_PLAN[es]; TEXT.norm = true;
+          out.esFree = sumOf(es); // no lock for YouTube's setting: Morphe's sentence stays
+          if (!(had && had.yt)) SHOWS_NOTHING_UNLESS[es] = { rule: "true", yt: "yt:autoplay_next_video", want: false, short: "Needs YouTube's “Autoplay next video” off" };
+          out.esLocked = sumOf(es); // the lock (core.js ytAppRules) names YouTube's setting: the sentence goes
+          if (had) SHOWS_NOTHING_UNLESS[es] = had; else delete SHOWS_NOTHING_UNLESS[es]; TEXT.norm = false; if (tp) TEXT_PLAN[es] = tp; }
+        TEXT.norm = norm0; return out;
+      });
+      ok(r.esLocked === "The suggested video overlay that appears after the video ends", `Hide end screen suggested video: once its lock names YouTube's "Autoplay next video", the clean description drops Morphe's "only works if autoplay is turned off" sentence: ${JSON.stringify(r.esLocked)}`);
+      ok(/only works if autoplay/.test(r.esFree || ""), `without that lock the sentence stays (nothing else would say it): ${JSON.stringify(r.esFree)}`);
+      ok(r.normDefault === true, "the shared form is on in the clean design (Max reviewed every card it changes, text reviews 1-3)");
+      ok(r.planned, "the text plan has an entry for Disable layout updates");
+      ok(!r.perState.length, `no card gets one description per state: ${JSON.stringify(r.perState)}`);
+      ok(r.unapproved.every(t => t !== "A proposal not yet approved") && r.proposedShown.every(t => t === "A proposal not yet approved"), `a proposed rewrite does not show until approved, and shows for review: ${JSON.stringify([r.unapproved, r.proposedShown])}`);
+      ok(r.approved.every(t => t === "App layout updates from the server"), `an approved rewrite (Disable layout updates, review 1) shows in the clean design: ${JSON.stringify(r.approved)}`);
+      ok(r.clean[0] === r.clean[1] && r.clean[0] === "App layout updates from the server", `Layout updates: one description in both states, no Off: tag, no double negative: ${JSON.stringify(r.clean)}`);
+      ok(r.row === r.clean[0], `the card in the list shows it: ${JSON.stringify(r.row)}`);
+      ok(!r.bad.length, `no planned card shows a state tag, or a negation under a Disable card's On: ${JSON.stringify(r.bad)}`);
+      ok(r.classic.every(t => t !== r.clean[0]), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
+      ok(JSON.stringify(r.norm) === JSON.stringify(r.normWant), `the shared form converts cards with no written words, keeps Morphe's Off-state details, keeps the verb in a comparison, uses plain words (review 1), keeps Morphe's own phrasing where it reads fine: ", disable to swap", "off-screen" (review 2): ${JSON.stringify(r.norm)}`);
+      ok(r.normOff.every(t => /^Off:|^Prevents|^When enabled|^Show the|^Shows the|^Allows/.test(t)), `with the shared form off, cards keep their old words: ${JSON.stringify(r.normOff)}`);
+      const sh = r.shelves || {};
+      ok(sh.packed && sh.cols === 2 && sh.n === 11, `Hide horizontal shelves: all 11 shelves listed as bullets in two columns packed by width: ${JSON.stringify(r.shelves)}`);
+      ok(sh.narrowFirst && sh.shortFirst && sh.inOrder, `the shortest shelves fill a narrower first column, the longer ones a wider second, each in Morphe's order (review 2): ${JSON.stringify(r.shelves)}`);
+      ok(sh.h < r.shelvesEven[0] && sh.wraps < r.shelvesEven[1], `packing makes the list shorter with fewer shelves on two lines than review 1's even columns beside the toggle (${JSON.stringify(r.shelvesEven)} px, wrapped): ${JSON.stringify(r.shelves)}`);
+      ok(r.chapter === "The two-finger double-tap gesture that skips chapters. May be accidentally triggered with one finger", `Double-tap chapter skip: the warning after "which may" is its own sentence (review 3): ${JSON.stringify(r.chapter)}`);
+      ok(r.fullTitle[0] === null && r.fullTitle[1] === "Long video titles below the player on two lines instead of one", `Show full video title: a comparison keeps today's clean words, without "Shows" put back (review 2): ${JSON.stringify(r.fullTitle)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

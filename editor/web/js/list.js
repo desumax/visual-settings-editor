@@ -2,6 +2,7 @@
 // Rendering the settings list and tabs, search, and the restart prompt.
 import "./stories/ryd.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
+import { TEXT, textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { $, textSwap, rowTexts, swapRowTexts, paint } from "./dom.js";
 import { motion } from "./motion.js";
@@ -682,7 +683,10 @@ function stateChip(k) {
   return "";
 }
 // a description as drawn: escaped, with Morphe's bold and italic parts kept (its HTML descriptions, boot.js)
-const sumHtml = t => esc(t).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>");
+// A list of short bullets ("• A" lines, six or more) is drawn in two columns (Max, Dec 4, Horizontal shelves: "they
+// should be all listed. perhaps in two column bullet points? for better readability and compactness")
+const sumHtml = t => { const h = s => esc(s).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>"), L = String(t).split("\n"), i = L.findIndex(x => /^• /.test(x)), B = i < 0 ? [] : L.slice(i);
+  return B.length >= 6 && B.every(x => /^• .{1,32}$/.test(x)) ? `${i ? h(L.slice(0, i).join("\n")) : ""}<ul class="cols2">${B.map((x, n) => `<li data-i="${n}">${h(x.slice(2))}</li>`).join("")}</ul>` : h(t); };
 // Descriptions Morphe writes in code, not in the settings list (empty in the catalogue): worked out from the settings
 // as Morphe does. Spoofing side effects: SpoofVideoStreamsSideEffectsPreference.updateUI, one bullet per side effect
 // of the chosen client (Max, Dec 1: its text was empty). WebView is taken as up to date, as on a normal phone.
@@ -707,10 +711,67 @@ const DYN_SUMMARY = {
   },
 };
 function summaryFor(k) { const p = PREF[k]; const v = V(k);
+  // the engine's words for the clean design (text-plan.js): a description for each state of a switch, or one in place
+  // of Morphe's; they already say which state they describe, so no "Off:" goes in front (cleanSum)
+  const tp = design === "clean" && textOf(k);
+  if (tp && p.type === "boolean" && (tp.on != null || tp.off != null)) return fmtSum(k, (v ? tp.on : tp.off) ?? tp.on ?? tp.off);
+  if (tp && tp.summary != null) return fmtSum(k, tp.summary);
   if (DYN_SUMMARY[k] && !p.summary) return DYN_SUMMARY[k]();
   // a list drawn as toggles (listChoices): Morphe's "Enter ... separated by new lines" would ask for typing
   if (p.type === "string" && isListBox(k) && !listJSON(k) && !listNumeric(k) && listNames(k)) return ""; // name lists carry no explanation line (Max, Nov 29: menu items, then the carousel filter)
-  if (p.type === "boolean") return cleanSum(k, fmtSum(k, typedLinesOut(k, (v ? p.summaryOn : p.summaryOff) || p.summary || ""))); return fmtSum(k, p.summary || ""); }
+  if (p.type === "boolean") { const n = design === "clean" && TEXT.norm && normSum(k); if (n) return fmtSum(k, n); return cleanSum(k, fmtSum(k, typedLinesOut(k, (v ? p.summaryOn : p.summaryOff) || p.summary || ""))); } return fmtSum(k, p.summary || ""); }
+// The clean design's one shared form for a switch's description (Max, Dec 4: "not one per toggle state ... the
+// normalization should be standardized ... a common or shared logic"; "refine logic for future new settings to get a
+// seamless conversion"). ONE description that reads true under both positions of the toggle, built from Morphe's words
+// by the card's class, so a new or renamed setting converts by itself:
+//   Show | Hide ("Hide X"):  the part and where it is: no Hides / Shows in front, except where the verb carries a
+//                            comparison ("Show the resolution ... instead of a label": review 1, it lost clarity)
+//   On | Off ("Disable X"):  what On keeps, no negation: "Prevents A from B-ing" -> "A B-ing", "Disables / Stops the A" -> "The A"
+//   Off | On (others):       what On does: no Enables / "When on," in front
+// Kept for all (review 1, Max: "I did not like you removing details on the off state, when it's mentioned originally";
+// "turn this off instruction is critical to keep"): Morphe's sentences about the Off state stay, as "When off, ...".
+// Review 2 (Max: "We need to try to maintain the original description, just reorganize/optimize it"; "original is
+// better" x3): Morphe's own phrasing stays where it already reads fine (", disable to swap" is kept as it is;
+// "off-screen" is not reworded; a comparison is not touched).
+// Plain words (review 1: "horizontally" -> "sideways" was liked): PLAIN_WORDS. A long inline list ("such as A, B, ...")
+// becomes bullets, drawn in two columns (sumHtml; review 1, Horizontal shelves). Returns null when the words fit no
+// rule: the card keeps today's text and the engine (textcheck.js) flags it for written words.
+const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
+const PLAIN_WORDS = [[/\bhorizontally\b/gi, "sideways"], [/\bvertically\b/gi, "up or down"], [/\bupwards\b/gi, "up"], [/\bdownwards\b/gi, "down"]];
+// a warning tacked on with ", which may ..." is its own sentence (Max, text review 3, Double-tap chapter skip: "the
+// sentences being connected makes it seem it's a continuation of the toggle function, when it's more of a warning")
+const warnApart = t => t.replace(/,\s*which (may|might|can|could) /i, (m, v) => `. ${capFirst(v.toLowerCase())} `);
+const plainWords = t => PLAIN_WORDS.reduce((s, [re, w]) => s.replace(re, m => m[0] === m[0].toUpperCase() ? capFirst(w) : w), t);
+const listBullets = t => { const m = /^(.*?)\s+such as\s+(.+?)\.?$/i.exec(t); if (!m) return t; const items = m[2].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(Boolean);
+  return items.length >= 6 && items.every(x => x.length <= 32) ? `${m[1]}:\n${items.map(x => "• " + x).join("\n")}` : t; };
+// the list's lead drops when it only repeats the card's title ("Horizontal shelves:" under "Horizontal shelves")
+const dropTitleLead = (k, t) => { const L = t.split("\n"); return L.length > 1 && /^• /.test(L[1]) && L[0].replace(/:$/, "").toLowerCase() === String(shownTitle(k)).toLowerCase() ? L.slice(1).join("\n") : t; };
+// A setting that works only with one of YouTube's own settings ("This setting only works if autoplay is turned off.
+// You can change it in YouTube: Settings → … → Autoplay next video") is locked by that setting (core.js ytAppRules,
+// whose lock line and tooltip name it), so the clean description drops the sentence once the lock carries it (Max,
+// Dec 4: Hide end screen suggested video; text check, review 1).
+const YT_NEED_LINES = /\s*[^\n]*\bonly works if [^.\n]+? is turned (?:on|off)\b[\s\S]*?change it in YouTube:[^\n]*(?:\n[^\n]*(?:→|->)[^\n]*)?/i;
+const ytNeedOut = (k, t) => (SHOWS_NOTHING_UNLESS[k] && SHOWS_NOTHING_UNLESS[k].yt ? t.replace(YT_NEED_LINES, "").trim() : t);
+function normSum(k) {
+  const p = PREF[k], c = cleanOf(k); let t = ytNeedOut(k, typedLinesOut(k, p.summary || ""));
+  if (!c || !t || p.summaryOn || p.summaryOff || t.includes("\n")) return null;
+  t = t.replace(/^(when (on|enabled)|if (on|enabled)),\s*/i, "").replace(/\bif (turned )?(off|disabled),/gi, "when off,")
+    .replace(/(^|\.\s+)when off,/g, (m, a) => a + "When off,").trim().replace(/\s*\.$/, "");
+  if (!t) return null;
+  const done = x => dropTitleLead(k, listBullets(plainWords(warnApart(capFirst(x)))));
+  let m;
+  // a sentence that compares ("... on two lines instead of one") stays as the clean design shows it today (Max, text
+  // reviews 1 and 2: Show resolution lost clarity without its verb, Show full video title read better without "Shows")
+  if (/\b(instead of|rather than)\b/i.test(t)) return null;
+  if (c.labels.includes("Hide")) return (m = /^(hides|shows|hide|show)\s+(.+)/i.exec(t)) ? done(m[2]) : done(t);
+  if (c.labels[0] === "On") {
+    if ((m = /^(?:prevents|disables|stops|blocks)\s+(.+?)\s+from\s+((?:\w+ly\s+)?\w+ing\b.*)$/i.exec(t))) return done(`${m[1]} ${m[2]}`);
+    if ((m = /^prevents\s+(\w+ing\b.*)$/i.exec(t))) return done(m[1]);
+    if ((m = /^(?:disables|stops|removes)\s+(the\s+.+)$/i.exec(t)) && !/\b(not|never|no)\b/i.test(m[1])) return done(m[1]);
+    return null; // "Keeps ...", "Plays the original ...": written words (text plan)
+  }
+  return (m = /^enables\s+(.+)/i.exec(t)) ? done(m[1]) : done(t);
+}
 // A switch whose list under it is drawn as toggles (listChoices) drops the lines that say how to type its entries
 // (Max, Nov 30: "• Enter a keyword or full name (e.g., Ask, ...)" on Comments carousel filter); a single line left
 // loses its bullet
@@ -1489,11 +1550,13 @@ const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w
 // with one plain card still gets its box (the card then spans the box), so the areas read top to bottom. Fullscreen keeps its captions (LAYOUT).
 const AREAS = {
   player: [
-    ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button"]],
+    // Morphe's buttons sit where its code adds them (scenes/player.js TOP): addTopControl in the top row beside the video
+    // title, addPlayerBottomButton in the bottom row left of Fullscreen (Max, Dec 3, engine+ round 1)
+    ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button",
+      "loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button"]],
     ["Middle area", ["hide_player_previous_next_buttons"]],
-    // Morphe's own buttons sit in the bottom row, left of the Fullscreen button (scenes/player.js)
-    ["Bottom area", ["hide_fullscreen_button", "loop_video_button", "mute_video_button", "pip_button_overlay", "reload_video_button", "playlist_panel_button", "video_delay_button_overlay", "external_downloader_overlay_button",
-      "copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "save_to_watch_later_button", "play_all_button", "fullscreen_video_scale_button"]],
+    ["Bottom area", ["hide_fullscreen_button", "mute_video_button", "video_delay_button_overlay",
+      "copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "fullscreen_video_scale_button"]],
     // the shading behind all three areas comes right after their boxes, before the Bottom area's cards (Max,
     // Nov 25, asked twice: at the end of the list it read as not done); a card of its own (it has sub-settings)
     ["Behind the controls", ["hide_player_control_buttons_background"], { early: true }],
@@ -1648,9 +1711,52 @@ function packCols(root) {
 // column here, so a list drawn one to a line from the start keeps its .one; Max, Dec 2: toggles in two columns
 // took the full toggle size, which leaves less room for the names)
 const TWO_COLS = ":is(.kids, .shared[data-area]) > .kin.duo2, .ctl.lch2:not(.one:not(.fit1))";
+// A two-column bullet list (sumHtml ul.cols2) is packed by width (Max, Dec 4 text review 2: "shortest titles go to first
+// column, second column gets the longest ones but is wider by reclaiming space saved from the first ... to a) reduce 2
+// lines and b) reduce total height"). The k shortest items take a first column as wide as its longest one, the rest the
+// remaining width; each column keeps the original order. The k with the fewest rows wins, then the fewest wrapped items.
+// The list may also take the width under the toggle (the toggle then sits beside the title, the list starts below it):
+// that layout is used when it makes the card shorter, nothing overlapping.
+function packTry(w, W, gap, em) {
+  const bySize = w.map((_, i) => i).sort((a, b) => w[a] - w[b] || a - b); let best = null;
+  for (let k = 1; k < w.length; k++) {
+    const one = new Set(bySize.slice(0, k)), w1 = Math.max(...[...one].map(i => w[i])), w2 = W - w1 - gap; if (w2 < 3 * em) continue;
+    const lines = w.map((_, i) => i).filter(i => !one.has(i)).map(i => Math.ceil(w[i] / w2));
+    const rows = Math.max(k, lines.reduce((a, b) => a + b, 0)), wraps = lines.filter(n => n > 1).length;
+    if (!best || rows < best.rows || (rows === best.rows && wraps < best.wraps)) best = { rows, wraps, w1, one };
+  }
+  return best;
+}
+function packBullets(root) {
+  if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => packBullets(root)); // (widths change once the font is in)
+  root.querySelectorAll(".sum ul.cols2").forEach(ul => {
+    const row = ul.closest(".row"), side = row && row.querySelector(":scope > .side");
+    const sum = ul.closest(".sum"); if (row) row.classList.remove("listUnder"); sum.style.marginRight = sum.style.marginTop = ""; // (the description box takes the room, as it clips its height)
+    const flat = ul.classList.contains("packed") ? [...ul.querySelectorAll(":scope > li.col > ul > li")] : [...ul.children];
+    const W = ul.clientWidth; if (!W || flat.length < 2) return;
+    const items = flat.sort((a, b) => +a.dataset.i - +b.dataset.i), cs = getComputedStyle(items[0]), em = parseFloat(cs.fontSize);
+    const lh = parseFloat(cs.lineHeight) || em * 1.4, gap = 1.4 * em;
+    // each item's width on one line, as laid out (a canvas measure missed the page's own font in the App view)
+    ul.classList.remove("packed"); ul.replaceChildren(...items); ul.classList.add("measure");
+    const w = items.map(li => Math.ceil(li.getBoundingClientRect().width) + 1); ul.classList.remove("measure");
+    let best = packTry(w, W, gap, em), under = 0, extra = 0;
+    if (side && side.offsetWidth) {
+      const sg = parseFloat(getComputedStyle(row).columnGap) || 0, wide = side.offsetWidth + sg, txt = sum.closest(".txt") || sum.parentElement;
+      const top = Math.max(0, side.offsetHeight + 4 - (sum.getBoundingClientRect().top - txt.getBoundingClientRect().top));
+      const b2 = packTry(w, W + wide, gap, em);
+      if (b2 && (!best || b2.rows * lh + top < best.rows * lh - 1)) { best = b2; under = wide; extra = top; }
+    }
+    if (!best) return;
+    const col = pick => `<li class="col"><ul>${items.filter(li => pick(+li.dataset.i)).map(li => li.outerHTML).join("")}</ul></li>`;
+    ul.classList.add("packed"); ul.style.setProperty("--c1", best.w1 + "px");
+    if (under) { row.classList.add("listUnder"); sum.style.marginRight = -under + "px"; sum.style.marginTop = extra + "px"; }
+    ul.innerHTML = col(i => best.one.has(i)) + col(i => !best.one.has(i));
+  });
+}
 function fitLines(root) {
   root.querySelectorAll(TWO_COLS).forEach(b => { if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
   packCols(root);
+  packBullets(root);
   const one = [...root.querySelectorAll(TWO_COLS)].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 > t.length; });
   one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; });
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
@@ -2175,7 +2281,10 @@ function renderList() {
     // its own settings lead without a heading, each of its sub-screens is headed by its own name)
     const here = placeLabel(section).split(" › ").pop();
     // (settings Morphe places on no screen go without a heading too: Max, Dec 1, remove "Unplaced · 5")
-    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
+    // (settings with a story are on this screen too, in Morphe's order: Max, Dec 3, engine+ round 2, Show in-app
+    // notification for patch updates and Change share links to youtu.be were given stories and left the list)
+    const at = k => CAT.preferences.findIndex(p => p.key === k), mine = [...m.misc, ...m.live].sort((a, b) => at(a) - at(b));
+    const groups = Object.groupBy(mine.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
     if (unreviewed.length && groups[""]) parts.push(`<div class="sechead" data-h="all">Settings</div>`); // (after New settings, the screen's own ones)
     for (const g of Object.keys(groups).sort()) parts.push(...(g ? [`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`] : []), shareCards(groups[g].map(withKids)));
   }
@@ -3206,7 +3315,7 @@ function renderSearch() {
   for (const p of all) {
     const sec = SECTIONS.find(s => s.id === resSection(p.key));
     const tHay = searchStems(`${title(p.key)} ${shownTitle(p.key)}`);
-    const hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
+    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
     let near = 0, ok = true;
     for (const alts of terms) {
       const inTitle = searchBest(alts, tHay), inRest = searchBest(alts, hay);
@@ -3788,29 +3897,31 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
   hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
   stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
-  summaryFor: () => summaryFor, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum,
-  FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
-  controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
-  listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
-  lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
-  LIST_SWITCHES: () => LIST_SWITCHES, sameParents: () => sameParents, inlineSwOf: () => inlineSwOf,
-  listNames: () => listNames, listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox,
-  listFlip: () => listFlip, listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST,
-  wwWanted: () => wwWanted, wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn,
-  setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
-  listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
-  whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, partLine: () => partLine,
-  needText: () => needText, editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd,
-  unmetClauses: () => unmetClauses, clauseText: () => clauseText, blockerOf: () => blockerOf,
-  NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys,
-  dependsOn: () => dependsOn, borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS,
-  NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS,
-  ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
-  choiceDialog: () => choiceDialog, resetGuard: () => resetGuard, drawsPicture: () => drawsPicture,
-  textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE,
-  menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog,
-  slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
-  hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  summaryFor: () => summaryFor, capFirst: () => capFirst, PLAIN_WORDS: () => PLAIN_WORDS, warnApart: () => warnApart,
+  plainWords: () => plainWords, listBullets: () => listBullets, dropTitleLead: () => dropTitleLead,
+  YT_NEED_LINES: () => YT_NEED_LINES, ytNeedOut: () => ytNeedOut, normSum: () => normSum, namedKid: () => namedKid,
+  typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum,
+  RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX,
+  wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON,
+  jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek,
+  lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
+  sameParents: () => sameParents, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
+  listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip,
+  listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted,
+  wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords,
+  wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0,
+  listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf,
+  entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
+  editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
+  clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
+  namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
+  ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
+  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
+  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
+  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
+  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
+  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
   importExportDialog: () => importExportDialog, SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting,
   seriesBackupDialog: () => seriesBackupDialog, seriesCompletionDialog: () => seriesCompletionDialog,
   actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
@@ -3820,10 +3931,11 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER,
   boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard,
   FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
-  packCols: () => packCols, TWO_COLS: () => TWO_COLS, fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE,
-  fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill,
-  titleSet: () => titleSet, titlePillPlace: () => titlePillPlace, titleClear: () => titleClear,
-  fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
+  packCols: () => packCols, TWO_COLS: () => TWO_COLS, packTry: () => packTry, packBullets: () => packBullets,
+  fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP,
+  FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
+  titlePillPlace: () => titlePillPlace, titleClear: () => titleClear, fitTitles: () => fitTitles,
+  titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
   titleReflow: () => titleReflow, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
   resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML,
   rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins,
@@ -3902,18 +4014,18 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v), flyTransition: v => (flyTransition = v),
   markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v), hugsNarrow: v => (hugsNarrow = v),
   hugWidth: v => (hugWidth = v), stateChip: v => (stateChip = v), summaryFor: v => (summaryFor = v),
-  typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v), fmtSum: v => (fmtSum = v),
-  controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
-  lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),
-  listChoices: v => (listChoices = v), listChoose: v => (listChoose = v), listBox: v => (listBox = v),
-  listFlip: v => (listFlip = v), listNope: v => (listNope = v), wwWanted: v => (wwWanted = v),
-  wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v),
-  listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v),
-  listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v), shortNeed: v => (shortNeed = v),
-  needText: v => (needText = v), splitAnd: v => (splitAnd = v), unmetClauses: v => (unmetClauses = v),
-  clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v), exportText: v => (exportText = v),
-  importText: v => (importText = v), choiceDialog: v => (choiceDialog = v), resetGuard: v => (resetGuard = v),
-  textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
+  normSum: v => (normSum = v), typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v),
+  fmtSum: v => (fmtSum = v), controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v),
+  listItems: v => (listItems = v), lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v),
+  listNames: v => (listNames = v), listChoices: v => (listChoices = v), listChoose: v => (listChoose = v),
+  listBox: v => (listBox = v), listFlip: v => (listFlip = v), listNope: v => (listNope = v),
+  wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v),
+  wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v),
+  listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v),
+  shortNeed: v => (shortNeed = v), needText: v => (needText = v), splitAnd: v => (splitAnd = v),
+  unmetClauses: v => (unmetClauses = v), clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v),
+  exportText: v => (exportText = v), importText: v => (importText = v), choiceDialog: v => (choiceDialog = v),
+  resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
   menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
   dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
   importExportDialog: v => (importExportDialog = v), seriesBackupDialog: v => (seriesBackupDialog = v),
@@ -3922,15 +4034,16 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   kidBtnHTML: v => (kidBtnHTML = v), compactWord: v => (compactWord = v), areaTitle: v => (areaTitle = v),
   FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v), AREA_OVER: v => (AREA_OVER = v),
   gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v), packCols: v => (packCols = v),
-  fitLines: v => (fitLines = v), fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v),
-  titlePillPlace: v => (titlePillPlace = v), titleClear: v => (titleClear = v), fitTitles: v => (fitTitles = v),
-  titleWords: v => (titleWords = v), titleReflow: v => (titleReflow = v), mqLast: v => (mqLast = v),
-  slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v), rowTitle: v => (rowTitle = v),
-  rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v),
-  shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v), posCache: v => (posCache = v),
-  stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v), relate: v => (relate = v),
-  keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v), lastVis: v => (lastVis = v),
-  peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v), lastDis: v => (lastDis = v),
+  packTry: v => (packTry = v), packBullets: v => (packBullets = v), fitLines: v => (fitLines = v),
+  fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v),
+  titleClear: v => (titleClear = v), fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v),
+  titleReflow: v => (titleReflow = v), mqLast: v => (mqLast = v), slideLine: v => (slideLine = v),
+  resumeSlide: v => (resumeSlide = v), rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v),
+  subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v),
+  ttlHTML: v => (ttlHTML = v), posCache: v => (posCache = v), stagePositions: v => (stagePositions = v),
+  byPosition: v => (byPosition = v), relate: v => (relate = v), keepTogether: v => (keepTogether = v),
+  placeDependents: v => (placeDependents = v), lastVis: v => (lastVis = v), peekKid: v => (peekKid = v),
+  peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v), lastDis: v => (lastDis = v),
   setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v), renderList: v => (renderList = v),
   unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v),
   optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),

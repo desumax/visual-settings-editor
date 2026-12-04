@@ -741,7 +741,7 @@ function holdg7(box, c) {
   at(1350, () => { fingerTo(f, x0 + 30, y0 + 22, 400); if (o.lock) pill(`Release to lock ${hgFmt(speed)}`); });
   at(2650, () => { f.classList.remove("hold", "show"); pill(""); if (o.lock) { badge(hgFmt(speed)); buzz(dev, o.haptic); } });
   if (o.plan === "badge") at(3300, () => { dev.querySelector(".ctl7").style.opacity = 0; const b = dev.querySelector(".hb7"); if (b && !o.badgeAlways) b.style.opacity = 0; });
-  if (o.plan === "change") at(3300, () => { dev.querySelector(".vid7").style.background = ART[5]; dev.querySelector(".mtm7").textContent = "0:00 / 8:15"; dev.querySelector(".mp").style.width = "0"; if (o.unlockOnChange) badge(""); });
+  if (o.plan === "change") at(3300, () => { { const v = dev.querySelector(".vid7"); v.style.overflow = "hidden"; v.insertAdjacentHTML("afterbegin", `<i style="position:absolute;inset:0;background:${ART[5]};transform:translateX(100%);transition:transform .32s var(--ease)"></i>`); const nx = v.firstElementChild; void nx.offsetWidth; nx.style.transform = "none"; } /* the next video slides in (a cut read as a glitch: animation check, picture-swap) */ dev.querySelector(".mtm7").textContent = "0:00 / 8:15"; dev.querySelector(".mp").style.width = "0"; if (o.unlockOnChange) badge(""); });
   return "";
 }
 const HG_SENS = { LOW: 26, NORMAL: 18, HIGH: 12 }, HG_STEP = { STEP_005: .05, STEP_010: .1, STEP_025: .25, STEP_050: .5 };

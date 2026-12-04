@@ -8218,8 +8218,15 @@ const CHECKS = [
           "Shows the badge of a locked speed also when the player controls are not shown. When off, the badge shows together with the player controls", "Closing the miniplayer by swiping it sideways off the screen"];
         { const sh = "morphe_hide_horizontal_shelves", tp = TEXT_PLAN[sh]; delete TEXT_PLAN[sh]; TEXT.norm = true; goToSetting(sh); renderList(); await wait(400);
           const ul = document.querySelector(`#list [data-row="${sh}"] .sum ul.cols2`); out.shelves = ul ? [ul.children.length, getComputedStyle(ul).columnCount] : null; TEXT.norm = false; if (tp) TEXT_PLAN[sh] = tp; renderList(); }
+        { const es = "morphe_hide_end_screen_suggested_video", had = SHOWS_NOTHING_UNLESS[es], tp = TEXT_PLAN[es]; delete TEXT_PLAN[es]; TEXT.norm = true;
+          out.esFree = sumOf(es); // no lock for YouTube's setting: Morphe's sentence stays
+          if (!(had && had.yt)) SHOWS_NOTHING_UNLESS[es] = { rule: "true", yt: "yt:autoplay_next_video", want: false, short: "Needs YouTube's “Autoplay next video” off" };
+          out.esLocked = sumOf(es); // the lock (core.js ytAppRules) names YouTube's setting: the sentence goes
+          if (had) SHOWS_NOTHING_UNLESS[es] = had; else delete SHOWS_NOTHING_UNLESS[es]; TEXT.norm = false; if (tp) TEXT_PLAN[es] = tp; }
         return out;
       });
+      ok(r.esLocked === "The suggested video overlay that appears after the video ends", `Hide end screen suggested video: once its lock names YouTube's "Autoplay next video", the clean description drops Morphe's "only works if autoplay is turned off" sentence: ${JSON.stringify(r.esLocked)}`);
+      ok(/only works if autoplay/.test(r.esFree || ""), `without that lock the sentence stays (nothing else would say it): ${JSON.stringify(r.esFree)}`);
       ok(r.planned, "the text plan has an entry for Disable layout updates");
       ok(!r.perState.length, `no card gets one description per state: ${JSON.stringify(r.perState)}`);
       ok(r.unapproved.every(t => /^Off:/.test(t)), `a proposed rewrite (Disable toolbar navigation tabs) does not show until approved: ${JSON.stringify(r.unapproved)}`);

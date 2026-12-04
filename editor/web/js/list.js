@@ -726,8 +726,14 @@ const listBullets = t => { const m = /^(.*?)\s+such as\s+(.+?)\.?$/i.exec(t); if
   return items.length >= 6 && items.every(x => x.length <= 32) ? `${m[1]}:\n${items.map(x => "• " + x).join("\n")}` : t; };
 // the list's lead drops when it only repeats the card's title ("Horizontal shelves:" under "Horizontal shelves")
 const dropTitleLead = (k, t) => { const L = t.split("\n"); return L.length > 1 && /^• /.test(L[1]) && L[0].replace(/:$/, "").toLowerCase() === String(shownTitle(k)).toLowerCase() ? L.slice(1).join("\n") : t; };
+// A setting that works only with one of YouTube's own settings ("This setting only works if autoplay is turned off.
+// You can change it in YouTube: Settings → … → Autoplay next video") is locked by that setting (core.js ytAppRules,
+// whose lock line and tooltip name it), so the clean description drops the sentence once the lock carries it (Max,
+// Dec 4: Hide end screen suggested video; text check, review 1).
+const YT_NEED_LINES = /\s*[^\n]*\bonly works if [^.\n]+? is turned (?:on|off)\b[\s\S]*?change it in YouTube:[^\n]*(?:\n[^\n]*(?:→|->)[^\n]*)?/i;
+const ytNeedOut = (k, t) => (SHOWS_NOTHING_UNLESS[k] && SHOWS_NOTHING_UNLESS[k].yt ? t.replace(YT_NEED_LINES, "").trim() : t);
 function normSum(k) {
-  const p = PREF[k], c = cleanOf(k); let t = typedLinesOut(k, p.summary || "");
+  const p = PREF[k], c = cleanOf(k); let t = ytNeedOut(k, typedLinesOut(k, p.summary || ""));
   if (!c || !t || p.summaryOn || p.summaryOff || t.includes("\n")) return null;
   t = t.replace(/^(when (on|enabled)|if (on|enabled)),\s*/i, "").replace(/\bif (turned )?(off|disabled),/gi, "when off,").replace(/,\s*disable to swap\b/i, ". When off, the two swap")
     .replace(/(^|\.\s+)when off,/g, (m, a) => a + "When off,").trim().replace(/\s*\.$/, "");
@@ -3660,19 +3666,20 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
   stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
   summaryFor: () => summaryFor, capFirst: () => capFirst, PLAIN_WORDS: () => PLAIN_WORDS, plainWords: () => plainWords,
-  listBullets: () => listBullets, dropTitleLead: () => dropTitleLead, normSum: () => normSum, namedKid: () => namedKid,
-  typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum,
-  RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX,
-  wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON,
-  jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek,
-  lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
-  sameParents: () => sameParents, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
-  listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip,
-  listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted,
-  wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords,
-  wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0,
-  listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf,
-  entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
+  listBullets: () => listBullets, dropTitleLead: () => dropTitleLead, YT_NEED_LINES: () => YT_NEED_LINES,
+  ytNeedOut: () => ytNeedOut, normSum: () => normSum, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut,
+  cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES,
+  sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine,
+  isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries,
+  listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff,
+  LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES, sameParents: () => sameParents,
+  inlineSwOf: () => inlineSwOf, listNames: () => listNames, listChoices: () => listChoices,
+  listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip, listNope: () => listNope,
+  WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted, wwQuoted: () => wwQuoted,
+  wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords, wwToggle: () => wwToggle,
+  listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0, listRemove: () => listRemove,
+  listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf, entryLabelOf: () => entryLabelOf,
+  shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
   editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
   clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
   namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,

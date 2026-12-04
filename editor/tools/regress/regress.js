@@ -5933,7 +5933,7 @@ const CHECKS = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       await p.evaluate(async () => { setTheme("glass"); applyTheme(); ensureMod(); setPicker(false); quickSection("look"); await new Promise(r => setTimeout(r, 1500)); });
-      const cdp = await ctx.newCDPSession(p); await cdp.send("Performance.enable");
+      const cdp = await ctx.newCDPSession(p); await cdp.send("Performance.enable"); if (process.env.THROTTLE) await cdp.send("Emulation.setCPUThrottlingRate", { rate: +process.env.THROTTLE });
       const m = async () => Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x => [x.name, x.value]));
       const out = [];
       for (const id of ["snackbar", "misc", "look"]) {
@@ -6035,7 +6035,10 @@ const CHECKS = [
     name: "spam-tapping-niconico-comments-stays-responsive",
     report: "Dec 2 (Max, liquid glass round 2): \"'Niconico comments' I was randomly spam testing this toggle in web/app view. it locks up the UI and has frequent freezes as the animation activates continuously\", then \"likely a general global problem, not specific to it\". Each tap unlocks or locks its dozen sub-settings, and the glass doors of every unlock were measured right after the last one was written: the page was laid out about 25 more times per tap",
     async run() {
-      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      // (also on a narrower phone, where many of the sub-settings' titles wrap: each tap fitted every one of them anew, and the
+      // page was laid out 62 to 69 times per tap, as on GitHub's machines with their font metrics. Dec 4)
+      for (const width of [412, 360]) {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width, height: 915 }, touch: true });
       const K = "morphe_niconico_comments";
       await p.evaluate(async K => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1800)); }, K);
       const xy = await p.evaluate(K => { const t = document.querySelector(`#list [data-row="${K}"] .lt7`); if (!t) return null; const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, K);
@@ -6048,7 +6051,7 @@ const CHECKS = [
       const m1 = await met(), after = await p.evaluate(K => state[K], K), perTap = (m1.LayoutCount - m0.LayoutCount) / N;
       ok(after === before, `setup: ${N} taps did not bring the toggle back (taps lost): ${JSON.stringify({ before, after })}`);
       // (before the fix about 62 to 69 layouts per tap, after it about 40; counted, not timed, so a slow machine passes too)
-      ok(perTap < 52, `each tap lays the page out too often (${perTap.toFixed(1)} times): the sub-settings' unlock doors are measured one by one again`);
+      ok(perTap < 52, `${width} px: each tap lays the page out too often (${perTap.toFixed(1)} times): the sub-settings' unlock doors are measured one by one again, or their titles fitted anew`);
       // (Max: "likely a general global problem": a :has() rule on the page's root, body:has(#app.vediting), made every
       // change anywhere in the page restyle the whole page, about 40 % of each tap on any toggle)
       const rootHas = await p.evaluate(() => { const out = [], walk = rules => { for (const r of rules) { if (r.cssRules && !r.selectorText) walk(r.cssRules); else if (r.selectorText && r.selectorText.split(",").some(x => /^\s*(html|body|:root)[^\s>+~]*:has\(/.test(x))) out.push(r.selectorText); } };
@@ -6056,6 +6059,7 @@ const CHECKS = [
       ok(!rootHas.length, `a :has() rule on the page's root restyles the whole page on every change: ${rootHas.join(" | ")}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
+      }
     },
   },
   {
@@ -8814,6 +8818,11 @@ const CHECKS = [
           for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar", "morphe_shorts_remember_playback_speed", "morphe_video_quality_dialog_button_resolution"]) {
             setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1100));
             const row = document.querySelector(`#list [data-row="${k}"]`); out.named[k] = row ? { ...__ttl(row), locked: row.classList.contains("dis") } : null;
+            // (wrapped only where one line would come within the 6 px gap of the toggle: a machine's font metrics can leave
+            // Remember playback speed on Shorts 1 px short, as on GitHub's runners, Dec 4)
+            if (row) { const t = row.querySelector(":scope > .txt > .ttl"), c = row.querySelector(":scope > .side > :is(.lt7, .sw)"), g = document.createRange(); g.selectNodeContents(t); const p = t.querySelector(".tico"); if (p) g.setEndBefore(p);
+              const n = t.cloneNode(true); n.querySelectorAll(".tico").forEach(e => e.remove()); n.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;width:max-content"; t.parentNode.appendChild(n); const w = n.getBoundingClientRect().width; n.remove();
+              out.named[k].tight = !!c && t.getBoundingClientRect().left + w + 6 > c.getBoundingClientRect().left; }
             if (row && row.classList.contains("dis")) {
               // one lock (the control's cover), and the "Needs ..." line and Take me centred under the control
               const sd = row.querySelector(":scope > .side"), c = sd.querySelector(":scope > .lt7, :scope > .sw"), cx = q => (q.left + q.right) / 2, h = c.getBoundingClientRect(), rr = row.getBoundingClientRect();
@@ -8830,7 +8839,7 @@ const CHECKS = [
         // (the App view's page asks for no web font, so headless it draws in this machine's own sans-serif, wider than the
         // phone's Roboto: Remember playback speed on Shorts, and Auto-hide navigation bar on car displays beside its corner pill,
         // are a few px too long there, and are checked on the web page only)
-        for (const [k, v] of Object.entries(r.named)) if (page === "index.html" || k !== "morphe_shorts_remember_playback_speed") ok(v && v.oneLine && !v.overlap, `${page}: ${k}: the title's words fit on one line beside its toggle, clear of it: ${JSON.stringify(v)}`);
+        for (const [k, v] of Object.entries(r.named)) if (page === "index.html" || k !== "morphe_shorts_remember_playback_speed") ok(v && (v.oneLine || (k === "morphe_shorts_remember_playback_speed" && v.tight)) && !v.overlap, `${page}: ${k}: the title's words fit on one line beside its toggle, clear of it: ${JSON.stringify(v)}`);
         ok(r.named.morphe_video_quality_dialog_button_resolution.locked, `${page}: setup: Resolution on Quality button is shown locked`);
         // Dec 4 (Max, 16:33): "the 2 lock icons, redundant. remove the one inside the title"; "the orange/yellow text is poorly
         // positioned/alligned"; the sub-options pill "should move too" (the card one line shorter, not the pill on a line of its own)

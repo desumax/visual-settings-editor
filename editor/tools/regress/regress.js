@@ -7723,7 +7723,29 @@ const CHECKS = [
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
-  },,
+  },
+  {
+    name: "a-wheel-landing-on-a-value-morphe-refuses-is-refused-too",
+    report: "Dec 4 (review of the merged card-opening and glass work): Time adjustment step's wheel goes down to 0, and a wheel's change skipped the check Morphe's row makes (Value must be a positive number), so 0 was saved silently while a typed 0 was refused",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(async () => {
+        const snackText = () => document.getElementById("snack").classList.contains("show") ? document.getElementById("snackMsg").textContent : "";
+        // the wheel's own source input, as the wheel drives it (list.js: an integer without a stated range)
+        const wheel = async (k, v) => {
+          const before = state[k], t = document.createElement("input");
+          t.className = "wsrc"; t.type = "number"; t.dataset.set = k; t.value = String(v);
+          document.getElementById("list").appendChild(t); t.dispatchEvent(new Event("change", { bubbles: true })); t.remove();
+          await new Promise(res => setTimeout(res, 120)); return { now: state[k], before, snack: snackText() };
+        };
+        return { step: await wheel("morphe_dearrow_vote_time_step", 0), ok: await wheel("morphe_dearrow_vote_time_step", 250) };
+      });
+      ok(String(r.step.now) === String(r.step.before) && /positive number/.test(r.step.snack), `Time adjustment step's wheel at 0 was kept or said nothing: ${JSON.stringify(r.step)}`);
+      ok(String(r.ok.now) === "250", `Time adjustment step's wheel at 250 was refused: ${JSON.stringify(r.ok)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
   {
     name: "glass-frame-watch-keeps-flagships-full-and-drops-slow-phones",
     report: "Dec 3 (Max): I don't want reports from low end devices complaining on performance or high end devices on not having a strong enough glass effect, as well as how it behaves with all the different webviews it must support",

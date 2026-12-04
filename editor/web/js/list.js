@@ -14,8 +14,8 @@ import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, fading, baseline, setPickerOpen, setReturnTo, setBaseline } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
 import { SCN } from "./stories/kit.js";
-import { previewIsTablet, needsTablet, offDevice, evalRule, inYtVersion, inVersion, deviceWhy, OFF_LIST, entriesFor,
-  coerceVal } from "./stories/version.js";
+import { previewIsTablet, needsTablet, offDevice, evalRule, inYtVersion, inVersion, deviceWhy, ruleVal, OFF_LIST,
+  entriesFor, coerceVal } from "./stories/version.js";
 import { sbColor, inkOn } from "./stories/sponsorblock.js";
 import { stopScenario } from "./stories/section-order.js";
 import { stopDemo } from "./demos/engine.js";
@@ -1005,6 +1005,7 @@ function shortNeed(k) {
     const b = PREF[k].parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || PREF[k].parents[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; // the setting named, not "Parent setting" (Max, Nov 29)
   }
   if (needsTablet(k)) return "Only on tablets and large screens";
+  { const er = editorRuleUnmet(k); if (er && er.short) return er.short; } // (one of YouTube's own settings: core.js ytAppRules)
   // what unlocks it, named (Max, Nov 29: "Parent setting must be enabled" under a theme whose custom colour
   // needs the choice Custom read as a switch somewhere else)
   const c = unmetClauses(k)[0], keys = c ? [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x)) : [];
@@ -1035,7 +1036,7 @@ function needText(k) {
   return ap.length ? `Not available with the current ${ap.map(x => `“${esc(shownTitle(x))}”`).join(", ")}` : "Not available here";
 }
 // an editor rule (core.js SHOWS_NOTHING_UNLESS) that keeps k locked now: its own words and the setting to change
-const editorRuleUnmet = k => { const r = SHOWS_NOTHING_UNLESS[k]; return r && !evalRule(r.rule, x => (x in PREF ? V(x) : null)) ? r : null; };
+const editorRuleUnmet = k => { const r = SHOWS_NOTHING_UNLESS[k]; return r && !evalRule(r.rule, ruleVal) ? r : null; };
 // A Morphe availability rule split at its top-level "and"s, keeping the parts that are not met now (Max,
 // Nov 25: Glass miniplayer needs a bar miniplayer AND the glass navigation bar; it said "one of these", led
 // to the first only, and setting it left the card locked with nothing more to do). Each part names its
@@ -1051,7 +1052,7 @@ function splitAnd(rule) {
 }
 function unmetClauses(k) {
   const av = PREF[k] && PREF[k].availability; if (!av) return [];
-  const get = x => (x in PREF ? V(x) : null);
+  const get = ruleVal;
   return splitAnd(av).filter(c => { try { return !evalRule(c, get); } catch { return true; } });
 }
 function clauseText(c) {
@@ -1732,7 +1733,9 @@ function rowHTML(k, live) {
   const sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "Information")) : summaryFor(k); // the link has its own button (linkFor)
   const blk = dis ? blockerOf(k) : null;
   const bp = dis ? null : borrowedParent(k);
-  const goto = blk ? `<button class="goto" data-goto="${k}">${sectionOf(blk) !== section ? "Change it here" : "Take me"} ${I("arrow")}</button>`
+  const ytNeed = dis && !blk ? editorRuleUnmet(k) : null; // (one of YouTube's own settings: the visitor says it is set)
+  const goto = ytNeed && ytNeed.yt ? `<button class="goto" data-ytapp="${k}" title="${esc(ytNeed.need)}">It's ${ytNeed.want ? "on" : "off"} ${I("arrow")}</button>`
+    : blk ? `<button class="goto" data-goto="${k}">${sectionOf(blk) !== section ? "Change it here" : "Take me"} ${I("arrow")}</button>`
     : bp ? `<button class="goto more" data-more="${k}" data-target="${bp}" title="${esc(shownTitle(bp))}">More ${I("arrow")}</button>` : "";
   // locked: a short line beside "Take me there" (the full reason is its tooltip), so the card keeps
   // the height of an unlocked one
@@ -2739,7 +2742,7 @@ if (document.fonts) document.fonts.ready.then(() => listQuiet(() => fitLines($("
 function hideLocked(list) {
   const gone = new Set();
   list.querySelectorAll(".row.dis[data-row]").forEach(r => {
-    const k = r.dataset.row; if (k === selected || r.closest(".kids")) return;
+    const k = r.dataset.row; if (k === selected || r.closest(".kids") || editorRuleUnmet(k)?.keepShown) return;
     const unit = r.parentElement.classList.contains("unit") && r.parentElement.firstElementChild === r ? r.parentElement : r;
     unit.classList.add("gone", "gunit"); gone.add(k);
   });

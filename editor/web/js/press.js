@@ -5,11 +5,11 @@ import { expose } from "./env.js";
 import { $, textSwap } from "./dom.js";
 import { motion } from "./motion.js";
 import { I, esc, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder, tabsOf, A, mode, selected, section, PREF,
-  setSelected, setModeValue, state, setPref, store, defaults, shown, design, setDesign, shownTitle, DRAWS_NOTHING,
-  entryLabel, tapFeel } from "./core.js";
+  setSelected, setModeValue, state, setPref, store, defaults, shown, SHOWS_NOTHING_UNLESS, design, setDesign,
+  shownTitle, DRAWS_NOTHING, entryLabel, tapFeel } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
-import { inVersion } from "./stories/version.js";
+import { inVersion, setYtApp } from "./stories/version.js";
 import { liveScenario, playScenario, stopScenario } from "./stories/section-order.js";
 import { stopDemo } from "./demos/engine.js";
 import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
@@ -18,8 +18,8 @@ import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOr
   setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd,
   listRemove, listSet, blockerOf, availKeys, choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow,
   FILE_PICK, slideLine, pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, GLIDE_REDUCED, toggleGlide,
-  modeButtons, optSnap, optGlide, searching, setQuery, setSearch, openResult, commit, setCardTap, DLG_CLOSE_MS,
-  openDialog, lowFit, closeDialog, popFrom, designPopup, seg3Snap, borrowPopup } from "./list.js";
+  modeButtons, optSnap, optGlide, searching, setQuery, setSearch, openResult, renderAll, commit, setCardTap,
+  DLG_CLOSE_MS, openDialog, lowFit, closeDialog, popFrom, designPopup, seg3Snap, borrowPopup } from "./list.js";
 import { snack, touchSel, highlight, flashRow, takeMeHigh, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, changeRefused, afterChange, fromColor,
   ensureMod, coerce, quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
@@ -416,6 +416,8 @@ $("list").addEventListener("click", e => {
   }
   const mo = e.target.closest("[data-more]");
   if (mo) { borrowPopup(mo.dataset.more, mo.dataset.target); return; }
+  const ya = e.target.closest("[data-ytapp]");
+  if (ya) { const r = SHOWS_NOTHING_UNLESS[ya.dataset.ytapp]; if (r && r.yt) { setYtApp(r.yt, r.want); renderAll(); } return; }
   const go = e.target.closest("[data-goto]");
   if (go) {
     const k = go.dataset.goto; const target = blockerOf(k); if (!target) return;

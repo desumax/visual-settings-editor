@@ -5,6 +5,7 @@ import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, mode, selected, slid, V, shown, C, pb } from "../core.js";
 import { SCENES, sharedTime, sharedSeek, videoFrame, playerAdd, PLAYER_SCRIM } from "./shared.js";
 import { trayOpen } from "./sections.js";
+import { availOk } from "../stories/version.js";
 import { PARENT_OF } from "../stories/members.js";
 
 SCENES.player = () => {
@@ -57,9 +58,11 @@ SCENES.player = () => {
 const CUSTOM_KEYS = new Set(["copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "loop_video_button", "mute_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "fullscreen_video_scale_button", "video_delay_button_overlay", "external_downloader_overlay_button"].map(k => "morphe_" + k));
 
 SCENES.endscreen = () => {
-  const auto = V("morphe_autoplay_mode");
+  // YouTube's own Autoplay next video decides it (HideEndScreenSuggestedVideoPatch reads YouTube's autoplay check): on,
+  // the Up next card; off, the suggested video (version.js YT_APP; Morphe's Autoplay control is another thing)
+  const ytAuto = !availOk("morphe_hide_end_screen_suggested_video");
   const card = (i) => `<div style="display:flex;gap:6px;align-items:center;background:rgba(0,0,0,.55);border-radius:6px;padding:4px;width:150px">${thumb(i, "width:64px;flex:none;border-radius:4px")}<div class="t2" style="color:#fff;font-size:10.5px;line-height:1.25">${esc(VIDEOS[i].t.slice(0, 38))}…</div></div>`;
-  const upnext = (selected === "morphe_hide_autoplay_preview" || (auto === "AUTO" && selected !== "morphe_hide_end_screen_suggested_video"))
+  const upnext = (selected === "morphe_hide_autoplay_preview" || (ytAuto && selected !== "morphe_hide_end_screen_suggested_video"))
     ? C("hide_autoplay_preview", `<div style="width:124px;background:rgba(0,0,0,.6);border-radius:8px;padding:6px">
         <div style="font-size:10px;color:#ddd;margin-bottom:4px">Up next in <b style="color:#fff" class="cd">5</b></div>${thumb(3, "border-radius:6px")}
         <div style="font-size:10.5px;margin-top:4px;line-height:1.25">${esc(VIDEOS[3].t)}</div>

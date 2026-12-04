@@ -16,7 +16,7 @@ import { expose } from "./env.js";
 import { hook } from "./hooks.js";
 import { lifetime } from "./motion.js";
 import { SCN } from "./stories/kit.js";
-import { inVersion, availOk, OFF_LIST } from "./stories/version.js";
+import { inVersion, addYtApp, availOk, OFF_LIST } from "./stories/version.js";
 import { DEMOS } from "./demos/gestures.js";
 import { isNote } from "./list.js";
 "use strict";
@@ -410,7 +410,23 @@ const SHOWS_NOTHING_UNLESS = {
   morphe_swipe_text_overlay_size: { rule: 'S("morphe_swipe_overlay_style") !== "CIRCULAR_MINIMAL" || (S("morphe_replay_video_button") && S("morphe_replay_video_swipe"))',
     need: "Needs a “Swipe overlay style” that shows text (the minimal circle shows none)", lead: "morphe_swipe_overlay_style" },
 };
+// A Morphe setting that works only with one of YouTube's own settings (its description: "only works if <thing> is turned
+// off. You can change it in YouTube: Settings → … → <setting>") is locked the same way while YouTube's setting has its
+// default, with the lock's line naming YouTube's setting; unlike other locked cards it stays shown (keepShown: Max,
+// Dec 4), as nothing in Morphe can unlock it.
+const YT_NEED = /only works if ([^.\n]+?) is turned (on|off)\b[\s\S]*?change it in YouTube:\s*([^\n]+)/i;
+function ytAppRules(prefs) {
+  for (const p of prefs) {
+    const m = YT_NEED.exec(String(p.summary || "")); if (!m || SHOWS_NOTHING_UNLESS[p.key]) continue;
+    const where = m[3].trim(), name = where.split(/\s*(?:→|->|>)\s*/).pop().trim(), want = m[2].toLowerCase() === "on";
+    const id = "yt:" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    addYtApp(id, { title: name, where, def: !want, want });
+    SHOWS_NOTHING_UNLESS[p.key] = { rule: `S("${id}") === ${want}`, need: `Works only while YouTube's own “${name}” is ${want ? "on" : "off"} (${where.replace(/\s*\(or [^)]*\)/, "")})`,
+      short: `Needs YouTube's “${name}” ${want ? "on" : "off"}`, lead: id, yt: id, want, keepShown: true };
+  }
+}
 function addEditorRules(prefs) {
+  ytAppRules(prefs);
   const by = Object.fromEntries(prefs.map(p => [p.key, p]));
   for (const [k, { rule }] of Object.entries(SHOWS_NOTHING_UNLESS)) {
     const p = by[k]; if (!p || String(p.availability || "").includes(rule)) continue;
@@ -584,14 +600,15 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS, initialValue: () => initialValue, defaults: () => defaults,
   changedOnly: () => changedOnly, ad: () => ad, isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V,
   shown: () => shown, COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
-  SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, addEditorRules: () => addEditorRules, parentsOk: () => parentsOk,
-  classicParentsOk: () => classicParentsOk, TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title,
-  unitCache: () => unitCache, unitOf: () => unitOf, design: () => design, setDesign: () => setDesign,
-  CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf, shownTitle: () => shownTitle,
-  stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE,
-  ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML,
-  entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock, feelAct: () => feelAct,
-  feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
+  SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED, ytAppRules: () => ytAppRules,
+  addEditorRules: () => addEditorRules, parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk,
+  TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title, unitCache: () => unitCache, unitOf: () => unitOf,
+  design: () => design, setDesign: () => setDesign, CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE,
+  cleanOf: () => cleanOf, shownTitle: () => shownTitle, stateWord: () => stateWord, cleanBroken: () => cleanBroken,
+  NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE, ROW_TOGGLES: () => ROW_TOGGLES,
+  DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML, entryLabel: () => entryLabel, C: () => C,
+  pb: () => pb, clock: () => clock, feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS,
+  tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
   setTabOrder: v => (setTabOrder = v), newOf: v => (newOf = v), hintFailed: v => (hintFailed = v),
   dropHints: v => (dropHints = v), CAT: v => (CAT = v), PREF: v => (PREF = v), mode: v => (mode = v),
@@ -599,8 +616,8 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   setModeValue: v => (setModeValue = v), setSection: v => (setSection = v), setCAT: v => (setCAT = v),
   slid: v => (slid = v), setPref: v => (setPref = v), setPrefs: v => (setPrefs = v), loadPrefs: v => (loadPrefs = v),
   initialValue: v => (initialValue = v), changedOnly: v => (changedOnly = v), stockOf: v => (stockOf = v),
-  shown: v => (shown = v), addCoveredParents: v => (addCoveredParents = v), addEditorRules: v => (addEditorRules = v),
-  parentsOk: v => (parentsOk = v), classicParentsOk: v => (classicParentsOk = v), design: v => (design = v),
-  setDesign: v => (setDesign = v), cleanOf: v => (cleanOf = v), toggleHTML: v => (toggleHTML = v),
-  entryLabel: v => (entryLabel = v), C: v => (C = v), feelAct: v => (feelAct = v), feelLast: v => (feelLast = v),
-  tapFeel: v => (tapFeel = v) });
+  shown: v => (shown = v), addCoveredParents: v => (addCoveredParents = v), ytAppRules: v => (ytAppRules = v),
+  addEditorRules: v => (addEditorRules = v), parentsOk: v => (parentsOk = v),
+  classicParentsOk: v => (classicParentsOk = v), design: v => (design = v), setDesign: v => (setDesign = v),
+  cleanOf: v => (cleanOf = v), toggleHTML: v => (toggleHTML = v), entryLabel: v => (entryLabel = v), C: v => (C = v),
+  feelAct: v => (feelAct = v), feelLast: v => (feelLast = v), tapFeel: v => (tapFeel = v) });

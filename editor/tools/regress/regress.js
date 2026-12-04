@@ -4196,6 +4196,31 @@ const CHECKS = [
     },
   },
   {
+    name: "group-screens-toggle-taps-both-ways-on-one-line",
+    report: "Dec 4 (Max): the \"group screens into tabs\" toggle is broken. I have to swipe to disable but not to enable. also, reduce the text size of this sentence dynamically so it always takes 1 line instead of 2",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "m3"]) for (const [w, h] of [[412, 896], [360, 740]]) {
+        const { p, ctx, errors } = await open(page, { touch: true, viewport: { width: w, height: h } });
+        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, grouped: true })); localStorage.setItem(LS + "-tut-groups", "1"); }, theme);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => setPicker(true)); await sleep(900);
+        const lines = await p.evaluate(() => { const t = document.querySelector("#pickGrid [data-group-toggle] .tt"), rg = document.createRange(); rg.selectNodeContents(t.firstChild); return rg.getClientRects().length; });
+        ok(lines === 1, `${page} ${theme} ${w}px: Group screens into tabs takes ${lines} lines`);
+        const seen = [];
+        for (let i = 0; i < 4; i++) {
+          const xy = await p.evaluate(i => { const t = document.querySelector("#pickGrid [data-group-toggle] .lt7"); t.scrollIntoView({ block: "center" }); const r = t.getBoundingClientRect(); return [r.x + r.width * [.5, .25, .75, .5][i], r.y + r.height / 2]; }, i);
+          await sleep(300);
+          const before = await p.evaluate(() => grouped);
+          await p.touchscreen.tap(xy[0], xy[1]); await sleep(1100);
+          seen.push(`${before}->${await p.evaluate(() => grouped)}`);
+        }
+        ok(seen.every(x => x.split("->")[0] !== x.split("->")[1]), `${page} ${theme} ${w}px: a tap did not switch Group screens into tabs every time: ${seen.join(", ")}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "glass-unlock-is-glass-not-grey",
     report: "Dec 1 (Max, 0.1.23): in Glass, the unlocking animation should have the glass effect instead of grey (Submitter name under Add report entry to video menu)",
     async run() {

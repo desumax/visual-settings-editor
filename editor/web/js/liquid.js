@@ -81,8 +81,21 @@ function lqDecoded(m, hrefs) {
 // hidden, it is a separate thumb; "unpick": an unpicked sibling's look, so a tab keeps its border; "pseudo": the
 // control's own ::before, hidden; "clear": a single button, nothing); keepSize: the glass keeps the thumb's size
 // (it does not take each item's); flip: any tap flips it (two-way toggle); single: a button, no choice.
+// The two-way toggle on screen that stands for box: the editor draws a toggle anew when it changes, and the glass, its
+// pick and the press's own click follow the new one. Every kind of toggle is found again by what it switches (Max, Dec 4:
+// "Group screens into tabs" took a tap only one way; its glass held the old toggle, so the tap's own click got through
+// and switched it back).
+function lt7Find(box) {
+  const scope = box.closest("#dlgBox") ? "#dlgBox" : box.closest("#pickGrid") ? "#pickGrid" : "#list";
+  if (box.dataset.sw) { const k = box.dataset.sw; return () => document.querySelector(`${scope} .lt7[data-sw="${CSS.escape(k)}"]`); }
+  if (box.closest("[data-group-toggle]")) return () => document.querySelector("#pickGrid [data-group-toggle] .lt7") || box;
+  const a = ["lch", "mf"].find(x => box.dataset[x] != null);
+  if (a) { const v = CSS.escape(box.dataset[a]), row = box.closest("[data-row]")?.dataset.row, inRow = row ? `[data-row="${CSS.escape(row)}"] ` : "";
+    return () => document.querySelector(`${scope} ${inRow}.lt7[data-${a}="${v}"]`) || (box.isConnected ? box : null); }
+  return () => box;
+}
 function liquidKind(box) {
-  if (box.matches(".lt7")) { const k = box.dataset.sw, scope = box.closest("#dlgBox") ? "#dlgBox" : "#list"; return { name: "switch", find: () => k ? document.querySelector(`${scope} .lt7[data-sw="${CSS.escape(k)}"]`) : box, items: b => [...b.querySelectorAll(":scope > span")], fill: b => b.querySelector(":scope > i"), look: "thumb", keepSize: true, flip: true }; }
+  if (box.matches(".lt7")) { return { name: "switch", find: lt7Find(box), items: b => [...b.querySelectorAll(":scope > span")], fill: b => b.querySelector(":scope > i"), look: "thumb", keepSize: true, flip: true }; }
   if (box.matches(".tabs7")) { const id = box.id; return { name: "tabs", find: () => id ? $(id) : box, items: b => [...b.querySelectorAll(":scope > .tab7")], fill: b => b.querySelector(':scope > .tab7[aria-selected="true"]'), look: "unpick", inset: true, clear: TAB_CLEAR, rim: TAB_RIM, edgeScroll: true }; }
   if (box.matches(".ctl.optgrid")) { const k = box.querySelector(".opt")?.dataset.set, pop = !!box.closest("#dlgBox"); return { name: "pills", find: () => [...document.querySelectorAll(`.opt[data-set="${CSS.escape(k || "")}"]`)].map(o => o.closest(".ctl.optgrid")).find(g => g && g.offsetParent && !!g.closest("#dlgBox") === pop && !g.closest(".lenscopy")), items: b => [...b.querySelectorAll(":scope > .opt")], fill: b => b.querySelector(':scope > .opt[aria-pressed="true"]'), look: "unpick", inset: true }; }
   if (box.matches(".appbar .seg")) return { name: "seg", find: () => document.querySelector(".appbar .seg"), items: b => [...b.querySelectorAll(":scope > button")], fill: b => b.querySelector(':scope > button[aria-pressed="true"]'), pseudo: "::before", look: "pseudo" };

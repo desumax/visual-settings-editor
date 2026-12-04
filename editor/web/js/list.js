@@ -517,6 +517,7 @@ function fitMenu() {
 // fits (Max, Nov 30: "Miscellaneous" broke before its last "s" on a menu card). Two words on two lines are fine.
 // Every wrapping title of the redesign goes through it (FIT_WORDS).
 const FIT_WORDS = "#pickGrid .pick:not(.gcard) .pt, #pickGrid .themerow .tt"; // (group card titles are fitted by fitMenu's zoom)
+const MENU_ONE_LINE = "#pickGrid .themetog .tt"; // (UI design and Settings design may take two lines beside their wide toggles)
 let fitCtx = null;
 function fitWords(root = document) {
   fitCtx = fitCtx || document.createElement("canvas").getContext("2d");
@@ -533,6 +534,9 @@ function fitWords(root = document) {
     const ws = words.map(w => fitCtx.measureText(w).width * ls), tw = tail ? fitCtx.measureText(tail).width * ls : 0;
     if (tail && tw + markW > room) { const f = Math.max(.5, (room - markW) / tw); el.style.fontSize = (parseFloat(cs.fontSize) * Math.min(f, ...ws.map(w => w > room ? room / w : 1)) * .97).toFixed(2) + "px"; el.dataset.fw = "1"; return; }
     const longest = Math.max(0, ...ws);
+    // Group screens into tabs stays on one line: the whole label gets smaller until it fits (Max, Dec 4: "Group screens
+    // into tabs" took two lines)
+    if (el.matches(MENU_ONE_LINE)) { const all = fitCtx.measureText(words.join(" ")).width * ls; if (all > room) { el.style.fontSize = (parseFloat(cs.fontSize) * room / all * .97).toFixed(2) + "px"; el.dataset.fw = "1"; } return; }
     if (longest > room) { el.style.fontSize = (parseFloat(cs.fontSize) * room / longest * .97).toFixed(2) + "px"; el.dataset.fw = "1"; }
   });
 }

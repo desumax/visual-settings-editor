@@ -8201,7 +8201,7 @@ const CHECKS = [
         const k = "morphe_disable_layout_updates";
         const read = key => [false, true].map(v => { setPref(key, v); return summaryFor(key); });
         const row = key => { const e = document.querySelector(`#list [data-row="${key}"] .sum`); return e && e.textContent.trim(); };
-        const out = { planned: !!TEXT_PLAN[k] };
+        const out = { planned: !!TEXT_PLAN[k], normDefault: TEXT.norm }; const norm0 = TEXT.norm; TEXT.norm = false;
         out.perState = Object.keys(TEXT_PLAN).filter(x => TEXT_PLAN[x].on != null || TEXT_PLAN[x].off != null);
         TEXT.proposed = false; { const u = "morphe_disable_haptic_feedback_precise_seeking", had = TEXT_PLAN[u]; TEXT_PLAN[u] = { s: 0, summary: "A proposal not yet approved" }; // (every rewrite is approved now: a stand-in proposal)
           out.unapproved = read(u); TEXT.proposed = true; out.proposedShown = read(u); TEXT.proposed = false; if (had) TEXT_PLAN[u] = had; else delete TEXT_PLAN[u]; } out.approved = read(k);
@@ -8239,10 +8239,11 @@ const CHECKS = [
           if (!(had && had.yt)) SHOWS_NOTHING_UNLESS[es] = { rule: "true", yt: "yt:autoplay_next_video", want: false, short: "Needs YouTube's “Autoplay next video” off" };
           out.esLocked = sumOf(es); // the lock (core.js ytAppRules) names YouTube's setting: the sentence goes
           if (had) SHOWS_NOTHING_UNLESS[es] = had; else delete SHOWS_NOTHING_UNLESS[es]; TEXT.norm = false; if (tp) TEXT_PLAN[es] = tp; }
-        return out;
+        TEXT.norm = norm0; return out;
       });
       ok(r.esLocked === "The suggested video overlay that appears after the video ends", `Hide end screen suggested video: once its lock names YouTube's "Autoplay next video", the clean description drops Morphe's "only works if autoplay is turned off" sentence: ${JSON.stringify(r.esLocked)}`);
       ok(/only works if autoplay/.test(r.esFree || ""), `without that lock the sentence stays (nothing else would say it): ${JSON.stringify(r.esFree)}`);
+      ok(r.normDefault === true, "the shared form is on in the clean design (Max reviewed every card it changes, text reviews 1-3)");
       ok(r.planned, "the text plan has an entry for Disable layout updates");
       ok(!r.perState.length, `no card gets one description per state: ${JSON.stringify(r.perState)}`);
       ok(r.unapproved.every(t => t !== "A proposal not yet approved") && r.proposedShown.every(t => t === "A proposal not yet approved"), `a proposed rewrite does not show until approved, and shows for review: ${JSON.stringify([r.unapproved, r.proposedShown])}`);
@@ -8252,7 +8253,7 @@ const CHECKS = [
       ok(!r.bad.length, `no planned card shows a state tag, or a negation under a Disable card's On: ${JSON.stringify(r.bad)}`);
       ok(r.classic.every(t => t !== r.clean[0]), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
       ok(JSON.stringify(r.norm) === JSON.stringify(r.normWant), `the shared form converts cards with no written words, keeps Morphe's Off-state details, keeps the verb in a comparison, uses plain words (review 1), keeps Morphe's own phrasing where it reads fine: ", disable to swap", "off-screen" (review 2): ${JSON.stringify(r.norm)}`);
-      ok(r.normOff.every(t => /^Off:|^Prevents|^When enabled|^Show the|^Shows the|^Allows/.test(t)), `the shared form stays off until approved: ${JSON.stringify(r.normOff)}`);
+      ok(r.normOff.every(t => /^Off:|^Prevents|^When enabled|^Show the|^Shows the|^Allows/.test(t)), `with the shared form off, cards keep their old words: ${JSON.stringify(r.normOff)}`);
       const sh = r.shelves || {};
       ok(sh.packed && sh.cols === 2 && sh.n === 11, `Hide horizontal shelves: all 11 shelves listed as bullets in two columns packed by width: ${JSON.stringify(r.shelves)}`);
       ok(sh.narrowFirst && sh.shortFirst && sh.inOrder, `the shortest shelves fill a narrower first column, the longer ones a wider second, each in Morphe's order (review 2): ${JSON.stringify(r.shelves)}`);

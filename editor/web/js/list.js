@@ -672,7 +672,7 @@ function stateChip(k) {
 // A list of short bullets ("• A" lines, six or more) is drawn in two columns (Max, Dec 4, Horizontal shelves: "they
 // should be all listed. perhaps in two column bullet points? for better readability and compactness")
 const sumHtml = t => { const h = s => esc(s).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>"), L = String(t).split("\n"), i = L.findIndex(x => /^• /.test(x)), B = i < 0 ? [] : L.slice(i);
-  return B.length >= 6 && B.every(x => /^• .{1,32}$/.test(x)) ? `${i ? h(L.slice(0, i).join("\n")) : ""}<ul class="cols2">${B.map(x => `<li>${h(x.slice(2))}</li>`).join("")}</ul>` : h(t); };
+  return B.length >= 6 && B.every(x => /^• .{1,32}$/.test(x)) ? `${i ? h(L.slice(0, i).join("\n")) : ""}<ul class="cols2">${B.map((x, n) => `<li data-i="${n}">${h(x.slice(2))}</li>`).join("")}</ul>` : h(t); };
 // Descriptions Morphe writes in code, not in the settings list (empty in the catalogue): worked out from the settings
 // as Morphe does. Spoofing side effects: SpoofVideoStreamsSideEffectsPreference.updateUI, one bullet per side effect
 // of the chosen client (Max, Dec 1: its text was empty). WebView is taken as up to date, as on a normal phone.
@@ -716,11 +716,14 @@ function summaryFor(k) { const p = PREF[k]; const v = V(k);
 //   Off | On (others):       what On does: no Enables / "When on," in front
 // Kept for all (review 1, Max: "I did not like you removing details on the off state, when it's mentioned originally";
 // "turn this off instruction is critical to keep"): Morphe's sentences about the Off state stay, as "When off, ...".
+// Review 2 (Max: "We need to try to maintain the original description, just reorganize/optimize it"; "original is
+// better" x3): Morphe's own phrasing stays where it already reads fine (", disable to swap" is kept as it is;
+// "off-screen" is not reworded; a comparison is not touched).
 // Plain words (review 1: "horizontally" -> "sideways" was liked): PLAIN_WORDS. A long inline list ("such as A, B, ...")
 // becomes bullets, drawn in two columns (sumHtml; review 1, Horizontal shelves). Returns null when the words fit no
 // rule: the card keeps today's text and the engine (textcheck.js) flags it for written words.
 const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
-const PLAIN_WORDS = [[/\bhorizontally\b/gi, "sideways"], [/\bvertically\b/gi, "up or down"], [/\boff-screen\b/gi, "off the screen"], [/\bupwards\b/gi, "up"], [/\bdownwards\b/gi, "down"]];
+const PLAIN_WORDS = [[/\bhorizontally\b/gi, "sideways"], [/\bvertically\b/gi, "up or down"], [/\bupwards\b/gi, "up"], [/\bdownwards\b/gi, "down"]];
 const plainWords = t => PLAIN_WORDS.reduce((s, [re, w]) => s.replace(re, m => m[0] === m[0].toUpperCase() ? capFirst(w) : w), t);
 const listBullets = t => { const m = /^(.*?)\s+such as\s+(.+?)\.?$/i.exec(t); if (!m) return t; const items = m[2].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(Boolean);
   return items.length >= 6 && items.every(x => x.length <= 32) ? `${m[1]}:\n${items.map(x => "• " + x).join("\n")}` : t; };
@@ -735,12 +738,15 @@ const ytNeedOut = (k, t) => (SHOWS_NOTHING_UNLESS[k] && SHOWS_NOTHING_UNLESS[k].
 function normSum(k) {
   const p = PREF[k], c = cleanOf(k); let t = ytNeedOut(k, typedLinesOut(k, p.summary || ""));
   if (!c || !t || p.summaryOn || p.summaryOff || t.includes("\n")) return null;
-  t = t.replace(/^(when (on|enabled)|if (on|enabled)),\s*/i, "").replace(/\bif (turned )?(off|disabled),/gi, "when off,").replace(/,\s*disable to swap\b/i, ". When off, the two swap")
+  t = t.replace(/^(when (on|enabled)|if (on|enabled)),\s*/i, "").replace(/\bif (turned )?(off|disabled),/gi, "when off,")
     .replace(/(^|\.\s+)when off,/g, (m, a) => a + "When off,").trim().replace(/\s*\.$/, "");
   if (!t) return null;
   const done = x => dropTitleLead(k, listBullets(plainWords(capFirst(x))));
   let m;
-  if (c.labels.includes("Hide")) return (m = /^(hides|shows|hide|show)\s+(.+)/i.exec(t)) && !/\b(instead of|rather than)\b/i.test(t) ? done(m[2]) : done(t);
+  // a sentence that compares ("... on two lines instead of one") stays as the clean design shows it today (Max, text
+  // reviews 1 and 2: Show resolution lost clarity without its verb, Show full video title read better without "Shows")
+  if (/\b(instead of|rather than)\b/i.test(t)) return null;
+  if (c.labels.includes("Hide")) return (m = /^(hides|shows|hide|show)\s+(.+)/i.exec(t)) ? done(m[2]) : done(t);
   if (c.labels[0] === "On") {
     if ((m = /^(?:prevents|disables|stops|blocks)\s+(.+?)\s+from\s+((?:\w+ly\s+)?\w+ing\b.*)$/i.exec(t))) return done(`${m[1]} ${m[2]}`);
     if ((m = /^prevents\s+(\w+ing\b.*)$/i.exec(t))) return done(m[1]);
@@ -1687,9 +1693,52 @@ function packCols(root) {
 // column here, so a list drawn one to a line from the start keeps its .one; Max, Dec 2: toggles in two columns
 // took the full toggle size, which leaves less room for the names)
 const TWO_COLS = ":is(.kids, .shared[data-area]) > .kin.duo2, .ctl.lch2:not(.one:not(.fit1))";
+// A two-column bullet list (sumHtml ul.cols2) is packed by width (Max, Dec 4 text review 2: "shortest titles go to first
+// column, second column gets the longest ones but is wider by reclaiming space saved from the first ... to a) reduce 2
+// lines and b) reduce total height"). The k shortest items take a first column as wide as its longest one, the rest the
+// remaining width; each column keeps the original order. The k with the fewest rows wins, then the fewest wrapped items.
+// The list may also take the width under the toggle (the toggle then sits beside the title, the list starts below it):
+// that layout is used when it makes the card shorter, nothing overlapping.
+function packTry(w, W, gap, em) {
+  const bySize = w.map((_, i) => i).sort((a, b) => w[a] - w[b] || a - b); let best = null;
+  for (let k = 1; k < w.length; k++) {
+    const one = new Set(bySize.slice(0, k)), w1 = Math.max(...[...one].map(i => w[i])), w2 = W - w1 - gap; if (w2 < 3 * em) continue;
+    const lines = w.map((_, i) => i).filter(i => !one.has(i)).map(i => Math.ceil(w[i] / w2));
+    const rows = Math.max(k, lines.reduce((a, b) => a + b, 0)), wraps = lines.filter(n => n > 1).length;
+    if (!best || rows < best.rows || (rows === best.rows && wraps < best.wraps)) best = { rows, wraps, w1, one };
+  }
+  return best;
+}
+function packBullets(root) {
+  if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => packBullets(root)); // (widths change once the font is in)
+  root.querySelectorAll(".sum ul.cols2").forEach(ul => {
+    const row = ul.closest(".row"), side = row && row.querySelector(":scope > .side");
+    const sum = ul.closest(".sum"); if (row) row.classList.remove("listUnder"); sum.style.marginRight = sum.style.marginTop = ""; // (the description box takes the room, as it clips its height)
+    const flat = ul.classList.contains("packed") ? [...ul.querySelectorAll(":scope > li.col > ul > li")] : [...ul.children];
+    const W = ul.clientWidth; if (!W || flat.length < 2) return;
+    const items = flat.sort((a, b) => +a.dataset.i - +b.dataset.i), cs = getComputedStyle(items[0]), em = parseFloat(cs.fontSize);
+    const lh = parseFloat(cs.lineHeight) || em * 1.4, gap = 1.4 * em;
+    // each item's width on one line, as laid out (a canvas measure missed the page's own font in the App view)
+    ul.classList.remove("packed"); ul.replaceChildren(...items); ul.classList.add("measure");
+    const w = items.map(li => Math.ceil(li.getBoundingClientRect().width) + 1); ul.classList.remove("measure");
+    let best = packTry(w, W, gap, em), under = 0, extra = 0;
+    if (side && side.offsetWidth) {
+      const sg = parseFloat(getComputedStyle(row).columnGap) || 0, wide = side.offsetWidth + sg, txt = sum.closest(".txt") || sum.parentElement;
+      const top = Math.max(0, side.offsetHeight + 4 - (sum.getBoundingClientRect().top - txt.getBoundingClientRect().top));
+      const b2 = packTry(w, W + wide, gap, em);
+      if (b2 && (!best || b2.rows * lh + top < best.rows * lh - 1)) { best = b2; under = wide; extra = top; }
+    }
+    if (!best) return;
+    const col = pick => `<li class="col"><ul>${items.filter(li => pick(+li.dataset.i)).map(li => li.outerHTML).join("")}</ul></li>`;
+    ul.classList.add("packed"); ul.style.setProperty("--c1", best.w1 + "px");
+    if (under) { row.classList.add("listUnder"); sum.style.marginRight = -under + "px"; sum.style.marginTop = extra + "px"; }
+    ul.innerHTML = col(i => best.one.has(i)) + col(i => !best.one.has(i));
+  });
+}
 function fitLines(root) {
   root.querySelectorAll(TWO_COLS).forEach(b => { if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
   packCols(root);
+  packBullets(root);
   const one = [...root.querySelectorAll(TWO_COLS)].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 > t.length; });
   one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; });
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
@@ -3699,20 +3748,21 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER,
   boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard,
   FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
-  packCols: () => packCols, TWO_COLS: () => TWO_COLS, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE,
-  mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle,
-  soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled,
-  OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
-  overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
-  posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions,
-  SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate,
-  NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike,
-  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
-  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
-  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
-  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph,
-  lastGone: () => lastGone, syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure,
-  fitPills: () => fitPills, fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
+  packCols: () => packCols, TWO_COLS: () => TWO_COLS, packTry: () => packTry, packBullets: () => packBullets,
+  fitLines: () => fitLines, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
+  resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML,
+  rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins,
+  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, overRaw: () => overRaw, overOf: () => overOf,
+  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP,
+  LAYOUT: () => LAYOUT, stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition,
+  RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether,
+  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
+  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
+  byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
+  syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills,
+  fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
   setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
   GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
   glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,
@@ -3796,43 +3846,44 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   kidBtnHTML: v => (kidBtnHTML = v), compactWord: v => (compactWord = v), areaTitle: v => (areaTitle = v),
   FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v), AREA_OVER: v => (AREA_OVER = v),
   gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v), packCols: v => (packCols = v),
-  fitLines: v => (fitLines = v), mqLast: v => (mqLast = v), slideLine: v => (slideLine = v),
-  resumeSlide: v => (resumeSlide = v), rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v),
-  subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v),
-  ttlHTML: v => (ttlHTML = v), posCache: v => (posCache = v), stagePositions: v => (stagePositions = v),
-  byPosition: v => (byPosition = v), relate: v => (relate = v), keepTogether: v => (keepTogether = v),
-  placeDependents: v => (placeDependents = v), lastVis: v => (lastVis = v), peekKid: v => (peekKid = v),
-  peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v), lastDis: v => (lastDis = v),
-  setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v), renderList: v => (renderList = v),
-  unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v),
-  optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
-  fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
-  gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
-  glideNow: v => (glideNow = v), fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v),
-  afterGlides: v => (afterGlides = v), glideStop: v => (glideStop = v), settled: v => (settled = v),
-  settledBg: v => (settledBg = v), settledRim: v => (settledRim = v), inkPrep: v => (inkPrep = v),
-  inkRun: v => (inkRun = v), inkClear: v => (inkClear = v), glideShade: v => (glideShade = v),
-  glideWords: v => (glideWords = v), glideRun: v => (glideRun = v), thumbBox: v => (thumbBox = v),
-  toggleGlide: v => (toggleGlide = v), thumbSettle: v => (thumbSettle = v),
-  glassSwitchGlide: v => (glassSwitchGlide = v), modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v),
-  pickGlide: v => (pickGlide = v), optFrom: v => (optFrom = v), optSnap: v => (optSnap = v),
-  optGlide: v => (optGlide = v), hideLocked: v => (hideLocked = v), headBody: v => (headBody = v),
-  syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v),
-  ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v),
-  unlockPlan: v => (unlockPlan = v), carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v),
-  ulkLensRaf: v => (ulkLensRaf = v), lockLens: v => (lockLens = v), lockLensBuild: v => (lockLensBuild = v),
-  ulkLensFrame: v => (ulkLensFrame = v), searching: v => (searching = v), query: v => (query = v),
-  setQuery: v => (setQuery = v), searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v),
-  searchTerms: v => (searchTerms = v), searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v),
-  renderSearch: v => (renderSearch = v), openResult: v => (openResult = v), renderInspector: v => (renderInspector = v),
-  selectPre: v => (selectPre = v), renderAll: v => (renderAll = v), commit: v => (commit = v),
-  stageDiffers: v => (stageDiffers = v), commitAnswer: v => (commitAnswer = v), cardTap: v => (cardTap = v),
-  cardOrigin: v => (cardOrigin = v), cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v),
-  cardRect: v => (cardRect = v), cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v),
-  cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v),
-  dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v), lowFit: v => (lowFit = v),
-  closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v), webLeave: v => (webLeave = v),
-  savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
+  packTry: v => (packTry = v), packBullets: v => (packBullets = v), fitLines: v => (fitLines = v),
+  mqLast: v => (mqLast = v), slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v),
+  rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v),
+  subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
+  posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),
+  relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),
+  lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
+  lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
+  renderList: v => (renderList = v), unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v),
+  syncLocked: v => (syncLocked = v), optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v),
+  fitPills: v => (fitPills = v), fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v),
+  setGlideStyle: v => (setGlideStyle = v), gSpring: v => (gSpring = v), rimParts: v => (rimParts = v),
+  gooFilter: v => (gooFilter = v), gRect: v => (gRect = v), glideNow: v => (glideNow = v),
+  fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v), afterGlides: v => (afterGlides = v),
+  glideStop: v => (glideStop = v), settled: v => (settled = v), settledBg: v => (settledBg = v),
+  settledRim: v => (settledRim = v), inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v),
+  inkClear: v => (inkClear = v), glideShade: v => (glideShade = v), glideWords: v => (glideWords = v),
+  glideRun: v => (glideRun = v), thumbBox: v => (thumbBox = v), toggleGlide: v => (toggleGlide = v),
+  thumbSettle: v => (thumbSettle = v), glassSwitchGlide: v => (glassSwitchGlide = v),
+  modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v),
+  optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
+  hideLocked: v => (hideLocked = v), headBody: v => (headBody = v), syncHeads: v => (syncHeads = v),
+  foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v),
+  unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v),
+  carryUnlocks: v => (carryUnlocks = v), lockOpening: v => (lockOpening = v), ulkLensRaf: v => (ulkLensRaf = v),
+  lockLens: v => (lockLens = v), lockLensBuild: v => (lockLensBuild = v), ulkLensFrame: v => (ulkLensFrame = v),
+  searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
+  searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v),
+  searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v),
+  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
+  renderAll: v => (renderAll = v), commit: v => (commit = v), stageDiffers: v => (stageDiffers = v),
+  commitAnswer: v => (commitAnswer = v), cardTap: v => (cardTap = v), cardOrigin: v => (cardOrigin = v),
+  cardAnim: v => (cardAnim = v), setCardTap: v => (setCardTap = v), cardRect: v => (cardRect = v),
+  cardFrames: v => (cardFrames = v), cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v),
+  dlgOnClose: v => (dlgOnClose = v), setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v),
+  openDialog: v => (openDialog = v), lowFit: v => (lowFit = v), closeDialog: v => (closeDialog = v),
+  popFrom: v => (popFrom = v), webLeave: v => (webLeave = v), savedPending: v => (savedPending = v),
+  resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
   pendingDialog: v => (pendingDialog = v), designPreview: v => (designPreview = v), designPopup: v => (designPopup = v),
   seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v),
   storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v),

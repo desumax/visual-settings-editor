@@ -10,14 +10,13 @@ const TEXT = { proposed: false, norm: false }; // norm: the shared form (list.js
 const TEXT_PLAN = {
   "morphe_autoplay_control": {"s":1,"summary":"A player button picks what plays next: playlists and queues go on, a Mix stops after a few videos, suggestions never play. Tap for the next mode, hold for the list"},
   "morphe_change_form_factor_car_display": {"s":1,"summary":"YouTube's car layout on car displays, such as Android Auto or DriveDeck"},
-  "morphe_change_form_factor_car_display_any": {"s":0,"summary":"Every display other than the phone screen gets the car layout, a TV or a monitor included. When off, only car displays do: those found by Android Auto, their display names and the car UI mode, and on Android 15 and later screen mirroring by DriveDeck, Gearslip, graphene-auto or MyCar"},
-  "morphe_change_form_factor_car_display_hide_navigation_bar": {"s":0,"summary":"On a car display, the navigation bar hides itself after a while without use. When off, it always shows"},
+  "morphe_change_form_factor_car_display_any": {"s":1,"summary":"Every display other than the phone screen gets the car layout, a TV or a monitor included. When off, only car displays do: those found by Android Auto, their display names and the car UI mode, and on Android 15 and later screen mirroring by DriveDeck, Gearslip, graphene-auto or MyCar"},
   "morphe_disable_auto_feed_refresh": {"s":1,"summary":"Feeds refreshing by themselves once they are outdated"},
   "morphe_disable_auto_hide_navigation_bar": {"s":1,"summary":"The navigation bar sliding away while you scroll"},
   "morphe_disable_comment_replies_collapse": {"s":1,"summary":"Folding a comment's replies or opening them on their own page when you tap it, and shortening a reply you tap"},
   "morphe_disable_drc_audio_stream": {"s":1,"summary":"The audio version with compressed dynamic range, where YouTube offers one"},
   "morphe_disable_home_button_feed_refresh": {"s":1,"summary":"Refreshing the Home feed with a second tap on Home, instead of only scrolling to the top"},
-  "morphe_disable_icon_only_navigation_buttons": {"s":0,"title":"Icon-only navigation buttons","summary":"YouTube's test layout that shows the navigation bar buttons as icons only, without the words under them"},
+  "morphe_disable_icon_only_navigation_buttons": {"s":0,"summary":"YouTube can send the navigation buttons without labels. When off, they always show with labels"},
   "morphe_disable_layout_updates": {"s":1,"summary":"App layout updates from the server"},
   "morphe_disable_like_subscribe_glow": {"s":1,"summary":"Like and Subscribe buttons glowing when the creator mentions them"},
   "morphe_disable_loudness_normalization": {"s":1,"summary":"Turning loud videos down to a standard volume"},
@@ -25,15 +24,13 @@ const TEXT_PLAN = {
   "morphe_disable_player_popup_panels": {"s":1,"summary":"Playlist and live chat panels opening by themselves"},
   "morphe_disable_playlist_autoplay": {"s":1,"summary":"Playlists going on to the next video by themselves"},
   "morphe_disable_rolling_number_animations": {"s":1,"summary":"The counting animation on like and view counts"},
-  "morphe_disable_toolbar_navigation_tabs": {"s":0,"summary":"YouTube's test layout that takes Subscriptions out of the navigation bar and puts it as a tab at the top of Home, beside the Home tab"},
+  "morphe_disable_toolbar_navigation_tabs": {"s":0,"summary":"YouTube can move Subscriptions from the navigation bar to a tab at the top of Home. When off, Subscriptions stays in the navigation bar"},
   "morphe_feed_watch_later_button": {"s":1,"summary":"A Watch later button on feed thumbnails, with a check mark once the video is saved; tap to save or remove, hold for Save to playlist"},
   "morphe_hide_surveys": {"s":1,"summary":"Surveys and nudges asking how accurate your recommendations are"},
   "morphe_miniplayer_disable_auto_move_on_scroll": {"s":1,"summary":"The miniplayer moving out of the way while you scroll"},
   "morphe_miniplayer_disable_drag_and_drop": {"s":1,"summary":"Dragging the miniplayer to another corner of the screen"},
   "morphe_miniplayer_disable_horizontal_drag": {"s":1,"summary":"Closing the miniplayer by swiping it sideways off the screen"},
   "morphe_miniplayer_disable_resuming": {"s":1,"summary":"YouTube Premium's 'Continue watching' miniplayer when the app starts"},
-  "morphe_show_settings_button_type": {"s":0,"summary":"Tapping the navigation bar's settings button opens Morphe settings, holding it opens YouTube settings. When off, the two swap"},
-  "morphe_show_toolbar_settings_button_type": {"s":0,"summary":"Tapping the top bar's settings button opens Morphe settings, holding it opens YouTube settings. When off, the two swap"},
 };
 const textOf = k => { const t = TEXT_PLAN[k]; return t && (t.s || TEXT.proposed) ? t : null; };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

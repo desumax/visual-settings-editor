@@ -8214,10 +8214,24 @@ const CHECKS = [
         const saved = Object.fromEntries(nk.map(x => [x, TEXT_PLAN[x]])); nk.forEach(x => delete TEXT_PLAN[x]); // the rule alone, as for a new setting
         out.normOff = nk.map(sumOf); TEXT.norm = true; out.norm = nk.map(sumOf); TEXT.norm = false;
         nk.forEach(x => { if (saved[x]) TEXT_PLAN[x] = saved[x]; });
-        out.normWant = ["Playlists automatically advancing to the next video", "The counting animation on like counts and view counts", "Tap opens Morphe settings and long press opens YouTube settings. When off, the two swap", "Show the resolution, such as 1080, instead of a label such as FHD",
-          "Shows the badge of a locked speed also when the player controls are not shown. When off, the badge shows together with the player controls", "Closing the miniplayer by swiping it sideways off the screen"];
+        out.normWant = ["Playlists automatically advancing to the next video", "The counting animation on like counts and view counts", "Tap opens Morphe settings and long press opens YouTube settings, disable to swap", "Show the resolution, such as 1080, instead of a label such as FHD",
+          "Shows the badge of a locked speed also when the player controls are not shown. When off, the badge shows together with the player controls", "Closing the miniplayer by swiping it sideways off-screen"];
         { const sh = "morphe_hide_horizontal_shelves", tp = TEXT_PLAN[sh]; delete TEXT_PLAN[sh]; TEXT.norm = true; goToSetting(sh); renderList(); await wait(400);
-          const ul = document.querySelector(`#list [data-row="${sh}"] .sum ul.cols2`); out.shelves = ul ? [ul.children.length, getComputedStyle(ul).columnCount] : null; TEXT.norm = false; if (tp) TEXT_PLAN[sh] = tp; renderList(); }
+          const ul = document.querySelector(`#list [data-row="${sh}"] .sum ul.cols2`), cols = ul ? [...ul.querySelectorAll(":scope > li.col")] : [];
+          const items = c => [...c.querySelectorAll("li")], lh = ul ? parseFloat(getComputedStyle(ul).lineHeight) : 0;
+          out.shelves = ul && { packed: ul.classList.contains("packed"), cols: cols.length, n: cols.reduce((a, c) => a + items(c).length, 0),
+            narrowFirst: cols.length === 2 && cols[0].getBoundingClientRect().width < cols[1].getBoundingClientRect().width,
+            shortFirst: cols.length === 2 && (() => { const g = document.createElement("canvas").getContext("2d"), wd = x => (g.font = getComputedStyle(x).font, g.measureText(x.textContent).width);
+              return Math.max(...items(cols[0]).map(wd)) <= Math.min(...items(cols[1]).map(wd)); })(),
+            inOrder: cols.every(c => items(c).every((x, i, a) => !i || +a[i - 1].dataset.i < +x.dataset.i)),
+            wraps: cols.reduce((a, c) => a + items(c).filter(x => x.getBoundingClientRect().height > lh * 1.5).length, 0),
+            h: Math.round(ul.getBoundingClientRect().height), lh };
+          if (ul) { // review 1's layout: even CSS columns beside the toggle
+            const row = ul.closest(".row"), sum = ul.closest(".sum"); row.classList.remove("listUnder"); sum.style.marginRight = sum.style.marginTop = ""; ul.classList.remove("packed");
+            ul.innerHTML = [...ul.querySelectorAll("li:not(.col)")].sort((a, b) => a.dataset.i - b.dataset.i).map(x => x.outerHTML).join("");
+            out.shelvesEven = [Math.round(ul.getBoundingClientRect().height), [...ul.children].filter(x => x.getBoundingClientRect().height > lh * 1.5).length]; }
+          TEXT.norm = false; if (tp) TEXT_PLAN[sh] = tp; renderList(); }
+        { const ft = "morphe_show_full_video_title"; TEXT.norm = true; out.fullTitle = [normSum(ft), sumOf(ft)]; TEXT.norm = false; }
         { const es = "morphe_hide_end_screen_suggested_video", had = SHOWS_NOTHING_UNLESS[es], tp = TEXT_PLAN[es]; delete TEXT_PLAN[es]; TEXT.norm = true;
           out.esFree = sumOf(es); // no lock for YouTube's setting: Morphe's sentence stays
           if (!(had && had.yt)) SHOWS_NOTHING_UNLESS[es] = { rule: "true", yt: "yt:autoplay_next_video", want: false, short: "Needs YouTube's “Autoplay next video” off" };
@@ -8235,9 +8249,13 @@ const CHECKS = [
       ok(r.row === r.clean[0], `the card in the list shows it: ${JSON.stringify(r.row)}`);
       ok(!r.bad.length, `no planned card shows a state tag, or a negation under a Disable card's On: ${JSON.stringify(r.bad)}`);
       ok(r.classic.every(t => t !== r.clean[0]), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
-      ok(JSON.stringify(r.norm) === JSON.stringify(r.normWant), `the shared form converts cards with no written words, keeps Morphe's Off-state details, keeps the verb in a comparison, uses plain words (review 1): ${JSON.stringify(r.norm)}`);
+      ok(JSON.stringify(r.norm) === JSON.stringify(r.normWant), `the shared form converts cards with no written words, keeps Morphe's Off-state details, keeps the verb in a comparison, uses plain words (review 1), keeps Morphe's own phrasing where it reads fine: ", disable to swap", "off-screen" (review 2): ${JSON.stringify(r.norm)}`);
       ok(r.normOff.every(t => /^Off:|^Prevents|^When enabled|^Show the|^Shows the|^Allows/.test(t)), `the shared form stays off until approved: ${JSON.stringify(r.normOff)}`);
-      ok(r.shelves && r.shelves[0] === 11 && r.shelves[1] === "2", `Hide horizontal shelves: all 11 shelves listed as bullets in two columns: ${JSON.stringify(r.shelves)}`);
+      const sh = r.shelves || {};
+      ok(sh.packed && sh.cols === 2 && sh.n === 11, `Hide horizontal shelves: all 11 shelves listed as bullets in two columns packed by width: ${JSON.stringify(r.shelves)}`);
+      ok(sh.narrowFirst && sh.shortFirst && sh.inOrder, `the shortest shelves fill a narrower first column, the longer ones a wider second, each in Morphe's order (review 2): ${JSON.stringify(r.shelves)}`);
+      ok(sh.h < r.shelvesEven[0] && sh.wraps < r.shelvesEven[1], `packing makes the list shorter with fewer shelves on two lines than review 1's even columns beside the toggle (${JSON.stringify(r.shelvesEven)} px, wrapped): ${JSON.stringify(r.shelves)}`);
+      ok(r.fullTitle[0] === null && r.fullTitle[1] === "Long video titles below the player on two lines instead of one", `Show full video title: a comparison keeps today's clean words, without "Shows" put back (review 2): ${JSON.stringify(r.fullTitle)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

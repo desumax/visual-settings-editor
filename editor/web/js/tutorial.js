@@ -7,7 +7,7 @@ import { I, esc, ART, AV, SECTIONS, GROUPS, grouped, PREF, CAT, LS, store, desig
 import { fingerShow } from "./stories/kit.js";
 import { inVersion } from "./stories/version.js";
 import { sectionOf, placeLabel } from "./stories/members.js";
-import { renderBar, renderList, glideStop, toggleGlide, pickSnap, pickGlide, seg3, seg3Snap, LIST_DESIGNS,
+import { renderBar, renderList, glideStop, toggleGlide, pickSnap, pickGlide, LIST_DESIGNS, seg3, seg3Snap,
   placeSeg3 } from "./list.js";
 import { LONG } from "./press.js";
 import { theme, UI_DESIGNS, uiOff, uiPick } from "./layout.js";

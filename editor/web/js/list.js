@@ -207,7 +207,7 @@ function paintPicker() {
   // the group's name and one line per tab on the right
   const gpick = (x, i) => { const n = tabsOf(x).reduce((a, [t]) => a + MEMBERS[t].live.length + MEMBERS[t].misc.length, 0);
     return `<button class="pick gcard" role="menuitem" data-group="${x.id}" aria-current="${x === g}" style="transition-delay:${i * 12}ms"><span class="gc-rail"><span class="pi">${I(x.icon)}</span><span class="gc-n"><b>${n}</b><small>settings</small></span></span><span class="gc-body"><span class="gc-t">${esc(x.title)}${screenMark(x.id)}</span><span class="gc-tabs">${tabsOf(x).map(([id, t]) => `<span data-tab="${id}">${esc(t)}</span>`).join("")}</span></span></button>`; };
-  const html = (grouped ? `<div class="pg pvis pgroups">${GROUPS.map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
+  const html = (grouped ? `<div class="pg pvis pgroups">${orderedGroups().map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
     // Settings design (Max, Nov 30): the UI design and the list design, two rows of one look together, then
     // Group screens into tabs with the Off / On toggle used everywhere else, no description; Disable redesign
     // moved to the top bar (#barOff)
@@ -220,11 +220,11 @@ function paintPicker() {
   const grid = $("pickGrid"), norm = h => h.replace(/ aria-current="(?:true|false)"/g, "");
   if (grid.firstChild && grid.__pickHtml && norm(grid.__pickHtml) === norm(html)) {
     if (grid.__pickHtml !== html) grid.querySelectorAll(".pick").forEach(b => b.setAttribute("aria-current", String(b.dataset.group ? b.dataset.group === g?.id : b.dataset.sec === cur)));
-    grid.__pickHtml = html; $("barOrd").disabled = !customOrder; return;
+    grid.__pickHtml = html; $("barOrd").disabled = !customOrder && !groupOrder; return;
   }
   paint(grid, html); grid.__pickHtml = html;
   placeSeg3(); centreIcons($("pickGrid"));
-  $("barOrd").disabled = !customOrder;
+  $("barOrd").disabled = !customOrder && !groupOrder;
   fitMenuSoon();
 }
 // Reset order sits in the top bar while the menu is open, between its title and search (Max, Nov 24: its own
@@ -391,50 +391,83 @@ function applyOrder() {
   ids.forEach(id => { const s = all.find(x => x.id === id); if (s && !SECTIONS.includes(s)) SECTIONS.push(s); });
   all.forEach(s => { if (!SECTIONS.includes(s)) SECTIONS.push(s); });
 }
+// The group cards have an order of their own (Max, Dec 4: dragging them snapped back, as their order was kept nowhere)
+let groupOrder = null;
+function setGroupOrder(v) { return (groupOrder = v); } // set from another file
+const orderedGroups = () => !groupOrder ? GROUPS : [...groupOrder.map(id => GROUPS.find(x => x.id === id)).filter(Boolean), ...GROUPS.filter(x => !groupOrder.includes(x.id))];
+// Hold a card, then drag it (Max, Dec 4: cards snapped unpredictably, didn't follow the finger and stuttered). The card
+// follows the finger 1:1 on screen (the web view scales the phone), drawn once per frame, with no transition of its
+// own; the list doesn't scroll under a lifted card; the finger is followed outside the menu too (the card keeps the
+// pointer while it moves in the grid). A card trades places once the dragged card's middle is well inside it, so a
+// trade never trades straight back. On release it settles into its slot and the order is saved.
 let pickDrag = null, pickSuppress = false;
+// a card's slot in the grid's own px (layout, not mid-slide)
+const pickSlot = (grid, c) => c.offsetParent === grid ? { x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }
+  : { x: c.offsetLeft - grid.offsetLeft - grid.clientLeft, y: c.offsetTop - grid.offsetTop - grid.clientTop, w: c.offsetWidth, h: c.offsetHeight };
 $("pickGrid").addEventListener("pointerdown", e => {
-  const card = e.target.closest(".pick"); if (!card || e.button > 0) return;
-  pickDrag = { card, x: e.clientX, y: e.clientY, on: false, t: setTimeout(() => {
-    if (!pickDrag) return; pickDrag.on = true; card.classList.add("lifted"); card.parentElement.classList.add("arranging");
-    try { card.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  const card = e.target.closest(".pick"); if (!card || e.button > 0 || pickDrag) return;
+  pickDrag = { card, id: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, on: false, raf: 0, t: setTimeout(() => {
+    if (!pickDrag || pickDrag.card !== card) return;
+    // how far on screen one of the card's own px moves it (the web view scales the phone, the group cards are zoomed): measured
+    const grid = card.parentElement; pickDrag.on = true; card.getAnimations().forEach(a => a.cancel());
+    card.style.transition = "none"; const r0 = card.getBoundingClientRect(); card.style.translate = "100px 100px"; const r1 = card.getBoundingClientRect(); card.style.translate = ""; card.style.transition = "";
+    pickDrag.k = { x: (r1.left - r0.left) / 100 || 1, y: (r1.top - r0.top) / 100 || 1 };
+    pickDrag.at = pickSlot(grid, card); pickDrag.x = pickDrag.cx; pickDrag.y = pickDrag.cy; // (the card is lifted where the finger is now)
+    card.classList.add("lifted"); grid.classList.add("arranging");
+    try { card.setPointerCapture(pickDrag.id); } catch { /* ignore */ }
     tapFeel("lift");
   }, LONG) };
 });
-$("pickGrid").addEventListener("pointermove", e => {
-  if (!pickDrag) return;
-  if (!pickDrag.on) { if (Math.hypot(e.clientX - pickDrag.x, e.clientY - pickDrag.y) > 10) { clearTimeout(pickDrag.t); pickDrag = null; } return; }
+function pickMove(e) {
+  const d = pickDrag; if (!d || e.pointerId !== d.id) return;
+  d.cx = e.clientX; d.cy = e.clientY;
+  if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) { clearTimeout(d.t); pickDrag = null; } return; }
   e.preventDefault();
-  const { card } = pickDrag, grid = card.parentElement;
-  card.style.transform = `translate(${e.clientX - pickDrag.x}px, ${e.clientY - pickDrag.y}px) scale(1.04)`;
-  // hit-test on layout boxes (not transformed ones, which are mid-slide)
-  const g = grid.getBoundingClientRect(), px = e.clientX - g.left, py = e.clientY - g.top;
-  const over = [...grid.children].find(c => c !== card && px >= c.offsetLeft && px <= c.offsetLeft + c.offsetWidth && py >= c.offsetTop && py <= c.offsetTop + c.offsetHeight);
-  if (over) {
-    const before = { left: card.offsetLeft, top: card.offsetTop };
-    const list = [...grid.children]; const after = list.indexOf(over) > list.indexOf(card);
-    // FLIP the siblings so they slide into place
-    const first = new Map(list.map(c => [c, [c.offsetLeft, c.offsetTop]]));
-    grid.insertBefore(card, after ? over.nextSibling : over); tapFeel("snap");
-    list.forEach(c => { if (c === card) return; const [l, t] = first.get(c); if (l !== c.offsetLeft || t !== c.offsetTop) c.animate([{ transform: `translate(${l - c.offsetLeft}px, ${t - c.offsetTop}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" }); });
-    pickDrag.x += card.offsetLeft - before.left; pickDrag.y += card.offsetTop - before.top;
-    card.style.transform = `translate(${e.clientX - pickDrag.x}px, ${e.clientY - pickDrag.y}px) scale(1.04)`;
-  }
-}, { passive: false });
-function endPickDrag() {
-  if (!pickDrag) return;
-  clearTimeout(pickDrag.t);
-  if (pickDrag.on) {
-    const { card } = pickDrag; card.classList.remove("lifted"); card.parentElement.classList.remove("arranging");
-    card.animate([{ transform: card.style.transform }, { transform: "none" }], { duration: 160, easing: "cubic-bezier(.2,0,0,1)" }); card.style.transform = "";
-    customOrder = [...$("pickGrid").querySelectorAll(".pick")].map(c => c.dataset.sec);
-    if (JSON.stringify(customOrder) === JSON.stringify(morpheOrder.filter(id => customOrder.includes(id)))) customOrder = null;
-    applyOrder(); store.save(); pickSuppress = true; setTimeout(() => { pickSuppress = false; }, 50);
-    document.querySelectorAll("[data-order-reset]").forEach(rb => { rb.disabled = !customOrder; });
-  }
-  pickDrag = null;
+  if (!d.raf) d.raf = requestAnimationFrame(pickFrame);
 }
-$("pickGrid").addEventListener("pointerup", endPickDrag);
-$("pickGrid").addEventListener("pointercancel", endPickDrag);
+function pickFrame() {
+  const d = pickDrag; if (!d || !d.on) return; d.raf = 0;
+  const { card, k } = d, grid = card.parentElement;
+  let dx = (d.cx - d.x) / k.x, dy = (d.cy - d.y) / k.y;
+  const mx = d.at.x + d.at.w / 2 + dx, my = d.at.y + d.at.h / 2 + dy; // the dragged card's middle, in grid px
+  // (the middle half of another card: past its middle line both ways, so the card it traded with never takes it straight back)
+  const over = [...grid.children].find(c => c !== card && c.classList.contains("pick") && (b => mx > b.x + b.w / 4 && mx < b.x + b.w * 3 / 4 && my > b.y + b.h / 4 && my < b.y + b.h * 3 / 4)(pickSlot(grid, c)));
+  if (over) {
+    const list = [...grid.children], after = list.indexOf(over) > list.indexOf(card);
+    const first = new Map(list.map(c => [c, pickSlot(grid, c)]));
+    grid.insertBefore(card, after ? over.nextSibling : over); tapFeel("snap");
+    try { card.setPointerCapture(d.id); } catch { /* ignore */ } // (a moved element loses the pointer)
+    list.forEach(c => { if (c === card) return; const a = first.get(c), b = pickSlot(grid, c); if (a.x !== b.x || a.y !== b.y) { c.getAnimations().filter(x => x.id === "pickslide").forEach(x => x.cancel()); const an = c.animate([{ transform: `translate(${a.x - b.x}px, ${a.y - b.y}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(.2,0,0,1)" }); an.id = "pickslide"; } });
+    // the card's own slot moved (and may be of another size): its middle stays where it was under the finger
+    const now = pickSlot(grid, card); d.x += (now.x + now.w / 2 - d.at.x - d.at.w / 2) * k.x; d.y += (now.y + now.h / 2 - d.at.y - d.at.h / 2) * k.y; d.at = now;
+    dx = (d.cx - d.x) / k.x; dy = (d.cy - d.y) / k.y;
+  }
+  card.style.translate = `${dx}px ${dy}px`; // (translate, not transform: it comes before the lift's scale, which would make the card outrun the finger)
+}
+function endPickDrag(e) {
+  const d = pickDrag; if (!d || (e && e.pointerId !== d.id)) return;
+  clearTimeout(d.t); cancelAnimationFrame(d.raf); pickDrag = null;
+  if (!d.on) return;
+  const { card } = d, grid = card.parentElement; card.classList.remove("lifted"); grid.classList.remove("arranging");
+  // settles from where it is into its slot; no transition of its own on top (the Glass design's spring on .pick)
+  const from = card.style.translate || "0px 0px"; card.style.transition = "scale 200ms cubic-bezier(.2,0,0,1)"; card.style.translate = "";
+  const an = card.animate([{ translate: from }, { translate: "0px 0px" }], { duration: 200, easing: "cubic-bezier(.2,0,0,1)" });
+  const done = () => { card.style.transition = ""; }; an.onfinish = done; an.oncancel = done;
+  if (grid.classList.contains("pgroups")) {
+    groupOrder = [...grid.querySelectorAll(".pick[data-group]")].map(c => c.dataset.group);
+    if (JSON.stringify(groupOrder) === JSON.stringify(GROUPS.map(x => x.id).filter(id => groupOrder.includes(id)))) groupOrder = null;
+  } else {
+    customOrder = [...grid.querySelectorAll(".pick[data-sec]")].map(c => c.dataset.sec);
+    if (JSON.stringify(customOrder) === JSON.stringify(morpheOrder.filter(id => customOrder.includes(id)))) customOrder = null;
+    applyOrder();
+  }
+  store.save(); pickSuppress = true; setTimeout(() => { pickSuppress = false; }, 50);
+  document.querySelectorAll("[data-order-reset]").forEach(rb => { rb.disabled = !customOrder && !groupOrder; });
+}
+addEventListener("pointermove", pickMove, { passive: false });
+addEventListener("pointerup", endPickDrag); addEventListener("pointercancel", endPickDrag);
+// a lifted card moves, the menu doesn't scroll under it
+$("pickGrid").addEventListener("touchmove", e => { if (pickDrag && pickDrag.on) e.preventDefault(); }, { passive: false });
 $("pickGrid").addEventListener("contextmenu", e => { if (e.target.closest(".pick")) e.preventDefault(); });
 let pickFrom = null; // the button the screen menu grew out of (the pill, or App view's back arrow); it closes into it
 // src: the button the menu grows from (default: the button just tapped, else the screen pill); null: no
@@ -3586,17 +3619,17 @@ $("dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDialog
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { listQuiet, growWaitArm, growRelease, renderBar, pickDirty, setPickLeaving, chooseCard, groupTogglePut,
-  paintPicker, markTab, customOrder, setCustomOrder, applyOrder, pickSuppress, setPicker, stageHold, setStageHold,
-  renderCount, stageStale, setStageStale, renderStage, hugWidth, sameVal, listNumeric, listJSON, listItems, lchPeek,
-  setLchPeek, inlineSwOf, listChoose, listAdd, listRemove, listSet, needText, unmetClauses, blockerOf, availKeys,
-  dependsOn, choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow, FILE_PICK, slideLine, pickedFiles,
-  lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, syncLocked, fitOpts, GLIDE_STYLES,
-  glideStyle, setGlideStyle, GLIDE_REDUCED, afterGlides, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide,
-  optSnap, optGlide, unlockFx, searching, setQuery, setSearch, openResult, renderInspector, renderAll, commit,
-  commitAnswer, pendingRestart, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit,
-  closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, LIST_DESIGNS, seg3, seg3Snap, placeSeg3, dialogBody,
-  confirmedKeys, heldKeys, holdWarning, flushWarning, warnCard, heldWarnKey, borrowed, borrowPopup, progScrollUntil,
-  setProgScrollUntil, barStays };
+  paintPicker, markTab, customOrder, setCustomOrder, applyOrder, groupOrder, setGroupOrder, pickSuppress, setPicker,
+  stageHold, setStageHold, renderCount, stageStale, setStageStale, renderStage, hugWidth, sameVal, listNumeric,
+  listJSON, listItems, lchPeek, setLchPeek, inlineSwOf, listChoose, listAdd, listRemove, listSet, needText,
+  unmetClauses, blockerOf, availKeys, dependsOn, choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow,
+  FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList,
+  syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, afterGlides, glideStop, toggleGlide,
+  modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching, setQuery, setSearch, openResult,
+  renderInspector, renderAll, commit, commitAnswer, pendingRestart, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar,
+  setDlgOnClose, openDialog, lowFit, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, LIST_DESIGNS,
+  designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, heldKeys, holdWarning, flushWarning, warnCard,
+  heldWarnKey, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil, barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
   listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
@@ -3611,39 +3644,40 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
   tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder,
   morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder,
-  applyOrder: () => applyOrder, pickDrag: () => pickDrag, pickSuppress: () => pickSuppress,
-  endPickDrag: () => endPickDrag, pickFrom: () => pickFrom, setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM,
-  GTS_MAX: () => GTS_MAX, GTS_MIN: () => GTS_MIN, fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS,
+  applyOrder: () => applyOrder, groupOrder: () => groupOrder, setGroupOrder: () => setGroupOrder,
+  orderedGroups: () => orderedGroups, pickDrag: () => pickDrag, pickSuppress: () => pickSuppress,
+  pickSlot: () => pickSlot, pickMove: () => pickMove, pickFrame: () => pickFrame, endPickDrag: () => endPickDrag,
+  pickFrom: () => pickFrom, setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM, GTS_MAX: () => GTS_MAX,
+  GTS_MIN: () => GTS_MIN, fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS, MENU_ONE_LINE: () => MENU_ONE_LINE,
   fitCtx: () => fitCtx, fitWords: () => fitWords, fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon,
   stageHold: () => stageHold, setStageHold: () => setStageHold, renderCount: () => renderCount,
   stageStale: () => stageStale, setStageStale: () => setStageStale, SCENE_H: () => SCENE_H, ownHeight: () => ownHeight,
   renderStage: () => renderStage, FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition,
   FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
-  hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
-  sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
-  summaryFor: () => summaryFor, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum,
-  FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
-  controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
-  listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
-  lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
-  LIST_SWITCHES: () => LIST_SWITCHES, sameParents: () => sameParents, inlineSwOf: () => inlineSwOf,
-  listNames: () => listNames, listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox,
-  listFlip: () => listFlip, listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST,
-  wwWanted: () => wwWanted, wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn,
-  setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
-  listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
-  whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, partLine: () => partLine,
-  needText: () => needText, editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd,
-  unmetClauses: () => unmetClauses, clauseText: () => clauseText, blockerOf: () => blockerOf,
-  NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys,
-  dependsOn: () => dependsOn, borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS,
-  NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS,
-  ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
-  choiceDialog: () => choiceDialog, resetGuard: () => resetGuard, drawsPicture: () => drawsPicture,
-  textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE,
-  menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog,
-  slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
-  hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth, sumHtml: () => sumHtml,
+  SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY, summaryFor: () => summaryFor, namedKid: () => namedKid,
+  typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum,
+  RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX,
+  wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON,
+  jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek,
+  lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
+  sameParents: () => sameParents, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
+  listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip,
+  listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted,
+  wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords,
+  wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0,
+  listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf,
+  entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
+  editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
+  clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
+  namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
+  ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
+  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
+  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
+  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
+  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
+  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
   importExportDialog: () => importExportDialog, SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting,
   seriesBackupDialog: () => seriesBackupDialog, seriesCompletionDialog: () => seriesCompletionDialog,
   actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
@@ -3704,11 +3738,12 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   pendingList: () => pendingList, nSettings: () => nSettings, leaveHost: () => leaveHost, webLeave: () => webLeave,
   savedPending: () => savedPending, resetConfirm: () => resetConfirm, restartDialog: () => restartDialog,
   pendingDialog: () => pendingDialog, DESIGN_SAMPLE: () => DESIGN_SAMPLE, LIST_DESIGNS: () => LIST_DESIGNS,
-  designPreview: () => designPreview, designPopup: () => designPopup, seg3: () => seg3, seg3From: () => seg3From,
-  seg3Snap: () => seg3Snap, placeSeg3: () => placeSeg3, storeBaseline: () => storeBaseline,
-  dialogBody: () => dialogBody, confirmedKeys: () => confirmedKeys, confirmChange: () => confirmChange,
-  warnHeld: () => warnHeld, heldKeys: () => heldKeys, holdWarning: () => holdWarning, flushWarning: () => flushWarning,
-  warnCard: () => warnCard, heldWarnKey: () => heldWarnKey, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
+  SEG3_KEEP: () => SEG3_KEEP, designPreview: () => designPreview, designPopup: () => designPopup, seg3: () => seg3,
+  seg3From: () => seg3From, seg3Snap: () => seg3Snap, seg3Ruler: () => seg3Ruler, seg3KeepWidth: () => seg3KeepWidth,
+  placeSeg3: () => placeSeg3, storeBaseline: () => storeBaseline, dialogBody: () => dialogBody,
+  confirmedKeys: () => confirmedKeys, confirmChange: () => confirmChange, warnHeld: () => warnHeld,
+  heldKeys: () => heldKeys, holdWarning: () => holdWarning, flushWarning: () => flushWarning, warnCard: () => warnCard,
+  heldWarnKey: () => heldWarnKey, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
   changedKeys: () => changedKeys, screenChanges: () => screenChanges, allChanges: () => allChanges,
   doReset: () => doReset, progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil,
   barStays: () => barStays },
@@ -3722,14 +3757,15 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   tourKeys: v => (tourKeys = v), tourAt: v => (tourAt = v), tourGo: v => (tourGo = v), tourLabel: v => (tourLabel = v),
   tourOpen: v => (tourOpen = v), renderTabs: v => (renderTabs = v), markTab: v => (markTab = v),
   customOrder: v => (customOrder = v), morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
-  computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v), pickDrag: v => (pickDrag = v),
-  pickSuppress: v => (pickSuppress = v), endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v),
-  setPicker: v => (setPicker = v), fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v),
-  fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v), stageHold: v => (stageHold = v),
-  setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v), stageStale: v => (stageStale = v),
-  setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v), flyTransition: v => (flyTransition = v),
-  markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v), hugsNarrow: v => (hugsNarrow = v),
-  hugWidth: v => (hugWidth = v), summaryFor: v => (summaryFor = v),
+  computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v),
+  groupOrder: v => (groupOrder = v), setGroupOrder: v => (setGroupOrder = v), pickDrag: v => (pickDrag = v),
+  pickSuppress: v => (pickSuppress = v), pickMove: v => (pickMove = v), pickFrame: v => (pickFrame = v),
+  endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v), setPicker: v => (setPicker = v),
+  fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v), fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v),
+  stageHold: v => (stageHold = v), setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v),
+  stageStale: v => (stageStale = v), setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v),
+  flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v),
+  hugsNarrow: v => (hugsNarrow = v), hugWidth: v => (hugWidth = v), summaryFor: v => (summaryFor = v),
   typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v), fmtSum: v => (fmtSum = v),
   controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
   lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),
@@ -3788,8 +3824,9 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v), webLeave: v => (webLeave = v),
   savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
   pendingDialog: v => (pendingDialog = v), designPreview: v => (designPreview = v), designPopup: v => (designPopup = v),
-  seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), placeSeg3: v => (placeSeg3 = v),
-  storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v),
-  warnHeld: v => (warnHeld = v), holdWarning: v => (holdWarning = v), flushWarning: v => (flushWarning = v),
-  borrowPopup: v => (borrowPopup = v), doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
+  seg3From: v => (seg3From = v), seg3Snap: v => (seg3Snap = v), seg3Ruler: v => (seg3Ruler = v),
+  seg3KeepWidth: v => (seg3KeepWidth = v), placeSeg3: v => (placeSeg3 = v), storeBaseline: v => (storeBaseline = v),
+  dialogBody: v => (dialogBody = v), confirmChange: v => (confirmChange = v), warnHeld: v => (warnHeld = v),
+  holdWarning: v => (holdWarning = v), flushWarning: v => (flushWarning = v), borrowPopup: v => (borrowPopup = v),
+  doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
   setProgScrollUntil: v => (setProgScrollUntil = v) });

@@ -4221,6 +4221,44 @@ const CHECKS = [
     },
   },
   {
+    name: "menu-cards-follow-the-finger-when-held-and-keep-their-place",
+    report: "Dec 4 (Max): press and hold on the card of the main menu (grouped or not) does not work properly/is broken. they snap unpredictably, don't follow finger correctly, stutter, etc. should be nice and smooth",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "m3"]) for (const grouped of [true, false]) {
+        const { p, ctx, errors } = await open(page, { touch: true });
+        await p.evaluate(([t, g]) => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, grouped: g })); }, [theme, grouped]);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => setPicker(true)); await sleep(1000);
+        const cdp = await ctx.newCDPSession(p);
+        const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
+        const ids = () => p.evaluate(() => [...document.querySelectorAll("#pickGrid .pg.pvis .pick")].map(c => c.dataset.group || c.dataset.sec));
+        const before = await ids(), tag = `${page} ${theme} ${grouped ? "groups" : "screens"}`;
+        const [x0, y0, x1, y1] = await p.evaluate(() => { const cs = [...document.querySelectorAll("#pickGrid .pg.pvis .pick")]; const a = cs[0].getBoundingClientRect(), c = cs[3].getBoundingClientRect(); return [a.x + a.width / 2, a.y + a.height / 2, c.x + c.width / 2, c.y + c.height / 2]; });
+        await touch("touchStart", x0, y0); await sleep(650);
+        let worst = 0; const N = 24;
+        for (let i = 1; i <= N; i++) {
+          const x = x0 + (x1 - x0) * i / N, y = y0 + (y1 - y0) * i / N; await touch("touchMove", x, y); await sleep(34);
+          const c = await p.evaluate(() => { const l = document.querySelector("#pickGrid .pick.lifted"); if (!l) return null; const r = l.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+          ok(c, `${tag}: the card let go of the finger at step ${i}`);
+          worst = Math.max(worst, Math.hypot(c[0] - x, c[1] - y));
+        }
+        ok(worst < 3, `${tag}: the held card was up to ${worst.toFixed(1)} px off the finger`);
+        // let go: it settles into its slot without a jump back
+        await p.evaluate(() => { const c = document.querySelector("#pickGrid .pick.lifted"); window.__settle = []; const t0 = performance.now(); const f = () => { const r = c.getBoundingClientRect(); window.__settle.push(Math.hypot(r.x, r.y)); if (performance.now() - t0 < 600) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+        await touch("touchEnd"); await sleep(800);
+        const st = await p.evaluate(() => window.__settle), D = st.map((v, i) => i ? Math.abs(v - st[i - 1]) : 0);
+        ok(Math.max(...D) < 40, `${tag}: the card jumped as it settled (${Math.max(...D).toFixed(0)} px in one frame)`);
+        const after = await ids();
+        ok(after[0] !== before[0], `${tag}: the card did not move to its new place: ${after.join(",")}`);
+        await p.reload(); await sleep(1500); await p.evaluate(() => setPicker(true)); await sleep(1000);
+        const kept = await ids();
+        ok(JSON.stringify(kept) === JSON.stringify(after), `${tag}: the new order was not kept: ${kept.join(",")} vs ${after.join(",")}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "glass-unlock-is-glass-not-grey",
     report: "Dec 1 (Max, 0.1.23): in Glass, the unlocking animation should have the glass effect instead of grey (Submitter name under Add report entry to video menu)",
     async run() {

@@ -4259,6 +4259,34 @@ const CHECKS = [
     },
   },
   {
+    name: "editor-text-cannot-be-selected",
+    report: "Dec 4 (Max): main menu allows text to be selectable by long press, this then a) breaks selection of things and b) when text is selected and you open a card, the selection handles show through in front of the card. c) it doesn't clear until you leave the redesign menu. text selection is to be forbidden",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) for (const grouped of [true, false]) {
+        const { p, ctx, errors } = await open(page);
+        await p.evaluate(g => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", grouped: g })); }, grouped);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => setPicker(true)); await sleep(1000);
+        // a double click selects a word wherever selecting is allowed (a long press does the same on a phone)
+        const spots = await p.evaluate(() => [...document.querySelectorAll("#pickGrid .gc-t, #pickGrid .pt, #pickGrid .themerow .tt, #pickGrid .gc-tabs > span")].filter(e => e.offsetWidth).slice(0, 4).map(e => { const r = document.createRange(); r.selectNodeContents(e.firstChild || e); const q = r.getClientRects()[0] || e.getBoundingClientRect(); return [q.x + Math.min(12, q.width / 2), q.y + q.height / 2, e.textContent.trim().slice(0, 20)]; }));
+        ok(spots.length, `${page}: setup: no menu text found`);
+        for (const [x, y, t] of spots) {
+          await p.evaluate(() => getSelection().removeAllRanges());
+          await p.mouse.dblclick(x, y); await sleep(150);
+          const sel = await p.evaluate(() => getSelection().toString());
+          ok(!sel.trim(), `${page} ${grouped ? "groups" : "screens"}: "${t}" in the main menu could be selected ("${sel}")`);
+          await p.evaluate(() => { if (!pickerOpen) setPicker(true); }); await sleep(700);
+        }
+        // the settings list and its cards: nothing selectable either (fields excepted)
+        const free = await p.evaluate(async () => { setPicker(false); await new Promise(r => setTimeout(r, 900));
+          return [...document.querySelectorAll("#phone *")].filter(e => e.offsetWidth && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && !e.closest("input, textarea, #json") && getComputedStyle(e).userSelect !== "none").slice(0, 5).map(e => e.className || e.tagName); });
+        ok(!free.length, `${page}: text that can still be selected: ${free.join(", ")}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "glass-unlock-is-glass-not-grey",
     report: "Dec 1 (Max, 0.1.23): in Glass, the unlocking animation should have the glass effect instead of grey (Submitter name under Add report entry to video menu)",
     async run() {

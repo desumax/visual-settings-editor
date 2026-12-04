@@ -553,6 +553,13 @@ const TAB_GLASS_HOLD = 200; // ms the finger stays still before a hold drives th
   box.addEventListener("contextmenu", e => e.preventDefault());
   box.addEventListener("touchmove", e => { if (st && (st.mode === "lift" || st.mode === "glass")) e.preventDefault(); }, { passive: false }); // a lifted tab or the held glass moves, the strip doesn't
 })();
+// a selection left from before (a field, the export's JSON) goes as soon as the finger lands anywhere else, so its handles
+// never stay over a card or menu opened next (Max, Dec 4)
+$("phone").addEventListener("pointerdown", e => {
+  const sel = getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+  if (e.target.closest && e.target.closest("input, textarea, [contenteditable], #json")) return;
+  sel.removeAllRanges();
+}, true);
 $("pickScrim").onclick = () => setPicker(false);
 $("pickGrid").addEventListener("click", e => {
   if (pickSuppress) return;

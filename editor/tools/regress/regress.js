@@ -8475,7 +8475,7 @@ const CHECKS = [
   },
   {
     name: "new-tab-batch-2d-copy-transcript-alignment-and-video-effects",
-    report: "Dec 4 (New tab, batch 2d): Copy transcript, Include timestamps, Show in Shorts menus, Fullscreen video alignment, Show video alignment button, Video effect, Show Video effect menu, Edit video effects get stories drawn from Morphe's code",
+    report: "Dec 4 (New tab, batch 2d; Max on Video effect: \"what do you mean some effects can't be shown?\", chose Morphe's real shaders): Copy transcript, Include timestamps, Show in Shorts menus, Fullscreen video alignment, Show video alignment button, Video effect, Show Video effect menu, Edit video effects get stories drawn from Morphe's code",
     limit: 150000,
     async run() {
       const { p, ctx, errors } = await open("index.html");
@@ -8498,7 +8498,14 @@ const CHECKS = [
         const ents = entriesFor("morphe_video_effect");
         out.effects = { n: ents.length, first: ents[0], other: duoValues("morphe_video_effect").map(s => s[0]) };
         setPref("morphe_video_effect", "Black and white"); commit(); await play("morphe_video_effect", 600);
-        out.filters = devs().map(d => getComputedStyle(d.querySelector("div[style*='filter']") || d).filter); setPref("morphe_video_effect", ""); commit();
+        // the picture each phone shows: how colourful it is (Black and white: none), read from its canvas or its plain video
+        out.filters = devs().map(d => { const cv = d.querySelector("canvas"); if (!cv) return { canvas: false };
+          const c = document.createElement("canvas"); c.width = 48; c.height = 27; const x = c.getContext("2d"); x.drawImage(cv, 0, 0, 48, 27);
+          const px = x.getImageData(0, 0, 48, 27).data; let sat = 0, lit = 0; for (let i = 0; i < px.length; i += 4) { sat = Math.max(sat, Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2])); lit = Math.max(lit, px[i]); }
+          return { canvas: true, sat, lit }; });
+        setPref("morphe_video_effect", ""); commit();
+        // every effect's own shader code compiles and draws (Max, Dec 4: Morphe's real shaders, no effect left plain)
+        out.compiled = vfxEffects().filter(e => { const h = document.createElement("div"); h.style.cssText = "position:fixed;left:0;top:0;width:184px;height:102px"; const v = document.createElement("div"); v.style.cssText = "position:absolute;inset:0;background:" + ART[0]; h.appendChild(v); document.body.appendChild(h); const okd = vfxDraw(v, e.name); h.remove(); return okd; }).length;
         await play("morphe_video_effect_button_flyout", 4000);
         out.flyout = devs().map(d => ({ item: !!d.querySelector(".vfi7"), sheet: !!d.querySelector(".vfs7"), ticked: !!d.querySelector('.vfr7[data-v="Vivid colors"] svg') }));
         await play("morphe_video_effects_custom", 3200);
@@ -8512,7 +8519,8 @@ const CHECKS = [
       ok(r.align.withButton === 1 && r.align.tops >= 3, `Show video alignment button: the taps move the film through Top, Center and Bottom: ${JSON.stringify(r.align)}`);
       ok(new Set(r.alignSet).size === 2, `Fullscreen video alignment: Center and Top place the film differently: ${JSON.stringify(r.alignSet)}`);
       ok(r.effects.n === 36 && r.effects.first.value === "" && r.effects.other[1] === "Black and white", `Video effect: Off and Morphe's 35 effects, compared with Black and white: ${JSON.stringify(r.effects)}`);
-      ok(r.filters.some(f => /grayscale/.test(f)) && r.filters.some(f => f === "none"), `Video effect: Black and white draws the video grey: ${JSON.stringify(r.filters)}`);
+      ok(r.filters.filter(f => f.canvas && f.lit > 40 && f.sat <= 6).length === 1 && r.filters.filter(f => !f.canvas).length === 1, `Video effect: Black and white is drawn by its own shader code, grey: ${JSON.stringify(r.filters)}`);
+      ok(r.compiled === r.effects.n - 1, `Video effect: all ${r.effects.n - 1} effects draw through Morphe's shader code: ${r.compiled}`);
       ok(r.flyout.filter(x => x.sheet && x.ticked).length === 1 && r.flyout.filter(x => !x.item && !x.sheet).length === 1, `Show Video effect menu: the item opens the Video effect sheet and Vivid colors gets ticked, on one side only: ${JSON.stringify(r.flyout)}`);
       ok(r.custom.phones === 1 && r.custom.editor && r.custom.btns === 3 && r.custom.inside, `Edit video effects: one phone, the effect editor opens with Copy code, Cancel and Save inside the phone: ${JSON.stringify(r.custom)}`);
       ok(!errors.length, errors.join("; "));

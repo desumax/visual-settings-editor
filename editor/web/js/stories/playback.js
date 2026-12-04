@@ -2,9 +2,10 @@
 // Stories: playback.
 import "./screens.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { P, esc, ART, AV, def, V } from "../core.js";
+import { P, esc, ART, AV, def, CAT, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, playerArea, devScale, scStretch, situation, buzz, later, at, KEEP, fingerTo,
   tapF, miniSeek, miniTime, miniVideo } from "./kit.js";
+import { vfxEffects } from "./version.js";
 import { keepPillIn, devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
@@ -841,25 +842,59 @@ scen("player", "fullscreen_video_alignment_button", (box, on) => {
   return "";
 });
 
-// Video effect (VideoEffectsPatch): the video is drawn through the chosen effect's shader; Off ("") draws it as it is. The
-// effects are the names in Edit video effects (VideoEffectPresets.DEFAULT_CUSTOM_EFFECTS, or the user's own). The ones a
-// filter can show are drawn with it; any other effect (Fisheye, ASCII art, a user's own) is drawn plain under its name.
-const VFX_CSS = {
-  "Enhance (low)": "contrast(1.08) saturate(1.15)", "Enhance (medium)": "contrast(1.15) saturate(1.3)", "Enhance (high)": "contrast(1.25) saturate(1.45) brightness(1.04)",
-  "Vivid colors": "saturate(1.9)", "More contrast": "contrast(1.6)", "Brighten dark scenes": "brightness(1.35)", "Warm colors (less blue light)": "sepia(.45) saturate(1.3)",
-  "Black and white": "grayscale(1)", "Inverted colors": "invert(1)", "Old film": "sepia(.85) contrast(1.1)", "Night vision": "grayscale(1) sepia(1) hue-rotate(55deg) saturate(4) brightness(1.1)",
-  "Pop art": "saturate(3) contrast(1.4)",
-};
-const VFX_MOVE = { "Mirror image": "scaleX(-1)" };
-const vfxStyle = name => name ? `filter:${VFX_CSS[name] || "none"};transform:${VFX_MOVE[name] || "none"}` : "";
-const vfxKnown = name => !name || VFX_CSS[name] || VFX_MOVE[name];
+// Video effect (VideoEffectsPatch): the video is drawn through the chosen effect's shader; Off ("") draws it as it is. The story
+// runs Morphe's own shader code with WebGL (Max, Dec 4: "Run Morphe's real shaders"): the shared functions and the effect's
+// code (catalogue videoEffects, the user's own effects in the app), on a picture the size of a phone video, with uTime
+// running, so every effect looks as it does on the phone. An effect whose code does not compile is shown plainly, as Morphe
+// does; without WebGL the colour effects fall back to a filter.
+const VFX_CSS = { "Vivid colors": "saturate(1.9)", "More contrast": "contrast(1.6)", "Black and white": "grayscale(1)", "Inverted colors": "invert(1)" };
+const VFX_RES = 960; // the picture's width in pixels (the effects that count pixels, ASCII art, Video wall, read sizes from it)
+function vfxShader(code) {
+  const fns = String(CAT?.videoEffects?.functions || "").replace(/vec3 pick\(vec2 uv\) \{[\s\S]*?\n\}\n/, "vec3 pick(vec2 uv) {\n    return texture2D(uTex, clamp(uv, 0.0, 1.0)).rgb;\n}\n");
+  return `#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nuniform sampler2D uTex;\nuniform float uTime;\nuniform vec2 uResolution;\nvarying vec2 vUv;\nfloat hdrBrightest = 0.0;\n${fns}${code}\nvoid main() { gl_FragColor = vec4(customEffect(vUv), 1.0); }`;
+}
+// draws the effect into a canvas in place of el (the video); returns false when it can't (no WebGL, code that fails)
+function vfxDraw(el, name) {
+  const fx = vfxEffects().find(e => e.name === name); if (!fx || !CAT?.videoEffects) return false;
+  const cv = document.createElement("canvas"), r = el.clientWidth / Math.max(1, el.clientHeight);
+  cv.width = VFX_RES; cv.height = Math.round(VFX_RES / (r || 16 / 9)); cv.className = el.className; cv.style.cssText = el.style.cssText + ";width:100%;height:100%;background:none";
+  const gl = cv.getContext("webgl", { premultipliedAlpha: false, preserveDrawingBuffer: true }); if (!gl) return false;
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+  const vs = sh(gl.VERTEX_SHADER, "attribute vec2 p; varying vec2 vUv; void main() { vUv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }"), fs = sh(gl.FRAGMENT_SHADER, vfxShader(fx.code));
+  if (!vs || !fs) return false;
+  const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return false;
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  gl.uniform2f(gl.getUniformLocation(pr, "uResolution"), cv.width, cv.height);
+  const uT = gl.getUniformLocation(pr, "uTime"), tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex); [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+  el.replaceWith(cv);
+  // the picture: the story's video art drawn to the canvas's shape (cover), bottom row first as GL reads it
+  const img = new Image(), url = (/url\('([^']+)'\)/.exec(getComputedStyle(el).backgroundImage.replace(/"/g, "'")) || [])[1] || (/url\('([^']+)'\)/.exec(ART[0]) || [])[1];
+  const t0 = performance.now(); let last = 0;
+  const frame = now => {
+    if (!cv.isConnected) { const l = gl.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return; }
+    if (now - last > 50) { last = now; gl.uniform1f(uT, (now - t0) / 1000); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    requestAnimationFrame(frame);
+  };
+  img.onload = () => {
+    const c2 = document.createElement("canvas"); c2.width = cv.width; c2.height = cv.height; const x = c2.getContext("2d");
+    const iw = img.naturalWidth || 160, ih = img.naturalHeight || 90, k = Math.max(c2.width / iw, c2.height / ih);
+    x.fillStyle = "#1b1f3a"; x.fillRect(0, 0, c2.width, c2.height); x.drawImage(img, (c2.width - iw * k) / 2, (c2.height - ih * k) / 2, iw * k, ih * k);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c2);
+    requestAnimationFrame(frame);
+  };
+  img.src = url;
+  return true;
+}
 scen("playback", "video_effect", (box, v) => {
   situation("Watching a video in fullscreen");
   const name = String(v || "");
-  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[0]};background-size:cover;${vfxStyle(name)}"></div>
-    <div class="vfc7" style="position:absolute;inset:0;background:rgba(0,0,0,.3);transition:opacity .4s"><b style="position:absolute;left:6%;top:7%;font-size:7px;font-weight:500">Evening at the lake</b>${miniTime("3:12 / 18:42")}${miniSeek(17)}</div>
-    ${vfxKnown(name) ? "" : `<div class="toastin" data-stay style="top:40%">${esc(name)}</div>`}`);
-  const dev = box.querySelector(".dev");
+  box.innerHTML = device("land", `<div class="vfv7" style="position:absolute;inset:0;background:${ART[0]};background-size:cover"></div>
+    <div class="vfc7" style="position:absolute;inset:0;background:rgba(0,0,0,.3);transition:opacity .4s"><b style="position:absolute;left:6%;top:7%;font-size:7px;font-weight:500">Evening at the lake</b>${miniTime("3:12 / 18:42")}${miniSeek(17)}</div>`);
+  const dev = box.querySelector(".dev"), vid = dev.querySelector(".vfv7");
+  if (name && !vfxDraw(vid, name)) { if (VFX_CSS[name]) vid.style.filter = VFX_CSS[name]; else dev.insertAdjacentHTML("beforeend", `<div class="toastin" data-stay style="top:40%">${esc(name)}</div>`); }
   at(1100, () => { dev.querySelector(".vfc7").style.opacity = 0; });
   return "";
 });
@@ -922,8 +957,8 @@ expose({ watch7: () => watch7, panel7: () => panel7, seek7: () => seek7, dlMenu7
   HG_PX: () => HG_PX, hgFmt: () => hgFmt, holdg7: () => holdg7, HG_SENS: () => HG_SENS, HG_STEP: () => HG_STEP,
   hgNow: () => hgNow, TR_LINES: () => TR_LINES, trTime: () => trTime, trPanel7: () => trPanel7, clip7: () => clip7,
   copyTr7: () => copyTr7, AL_ICON: () => AL_ICON, alIco7: () => alIco7, AL_NEXT: () => AL_NEXT, AL_H: () => AL_H,
-  alTop: () => alTop, alPage7: () => alPage7, VFX_CSS: () => VFX_CSS, VFX_MOVE: () => VFX_MOVE,
-  vfxStyle: () => vfxStyle, vfxKnown: () => vfxKnown, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST,
+  alTop: () => alTop, alPage7: () => alPage7, VFX_CSS: () => VFX_CSS, VFX_RES: () => VFX_RES,
+  vfxShader: () => vfxShader, vfxDraw: () => vfxDraw, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST,
   TRASH7: () => TRASH7 },
   { lcChat: v => (lcChat = v), replay7: v => (replay7 = v), holdg7: v => (holdg7 = v), copyTr7: v => (copyTr7 = v),
-  alPage7: v => (alPage7 = v) });
+  alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v), vfxDraw: v => (vfxDraw = v) });

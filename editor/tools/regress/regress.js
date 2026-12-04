@@ -4287,6 +4287,32 @@ const CHECKS = [
     },
   },
   {
+    name: "two-list-designs-morphe-is-the-switches-one",
+    report: "Dec 4 (Max): list design \"morphe\" is to be scrapped/removed along with it's code. \"Switches\" is changed to \"Morphe\" in just name/title. Make sure the toggle in main menu does not change it's lenght, for symmetry",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "yt"]) {
+        const { p, ctx, errors } = await open(page);
+        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, design: "classic", grouped: true })); }, theme);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => setPicker(true)); await sleep(900);
+        const r = await p.evaluate(() => {
+          const de = document.querySelector('#pickGrid .seg3[data-seg="design"]'), ui = document.querySelector('#pickGrid .seg3[data-seg="ui"]');
+          const bs = [...de.querySelectorAll("button")];
+          // the length the toggle had with its three choices, laid out the same way
+          const ghost = de.cloneNode(true); ghost.style.cssText = "position:absolute;visibility:hidden;width:auto"; ghost.innerHTML = ["Morphe", "Switches", "Clean"].map(t => `<button>${t}</button>`).join(""); de.after(ghost); const three = ghost.offsetWidth; ghost.remove();
+          return { design, names: bs.map(b => b.textContent.trim()), ids: bs.map(b => b.dataset.design), w: de.offsetWidth, uiw: ui.offsetWidth, three, halves: bs.map(b => b.offsetWidth), chips: document.querySelectorAll("#list .state").length };
+        });
+        ok(r.design === "toggles", `${page} ${theme}: a saved press-and-hold design did not open as the switch design (${r.design})`);
+        ok(JSON.stringify(r.names) === '["Morphe","Clean"]' && JSON.stringify(r.ids) === '["toggles","clean"]', `${page} ${theme}: Settings design offers ${r.names} (${r.ids})`);
+        ok(Math.abs(r.w - r.uiw) <= 1 && Math.abs(r.w - r.three) <= 1, `${page} ${theme}: Settings design is ${r.w} px long, UI design ${r.uiw}, with three choices it was ${r.three}`);
+        ok(Math.abs(r.halves[0] - r.halves[1]) <= 1, `${page} ${theme}: the two choices aren't even halves (${r.halves})`);
+        ok(!r.chips, `${page} ${theme}: ${r.chips} Shown / Hidden chips are still drawn`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "glass-unlock-is-glass-not-grey",
     report: "Dec 1 (Max, 0.1.23): in Glass, the unlocking animation should have the glass effect instead of grey (Submitter name under Add report entry to video menu)",
     async run() {

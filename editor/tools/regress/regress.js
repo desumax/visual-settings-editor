@@ -8605,6 +8605,31 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "watch-later-thumbnail-button-story-shows-every-action",
+    report: "Dec 4 (Max): Show Watch later button on thumbnails: double check the completeness of its animation, since it does several things (button on thumbnails, check mark once saved, tap saves or removes, hold opens Save to playlist)",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(async () => {
+        setPicker(false); goToSetting("morphe_feed_watch_later_button");
+        const seen = { icons: [], sheet: false, offButtons: -1 }, t0 = performance.now();
+        while (performance.now() - t0 < 7000) {
+          await new Promise(r => setTimeout(r, 50));
+          const devs = [...document.querySelectorAll("#canvas .dev")]; if (devs.length < 2) continue;
+          seen.offButtons = Math.max(seen.offButtons, devs[0].querySelectorAll(".wb7").length);
+          const b = devs[1].querySelector(".wb7"); if (!b) continue;
+          const ic = b.innerHTML.includes("M9 16.17") ? "check" : "clock"; if (seen.icons[seen.icons.length - 1] !== ic) seen.icons.push(ic);
+          if (/Save video to/.test(devs[1].querySelector(".sh7")?.textContent || "")) seen.sheet = true;
+        }
+        return seen;
+      });
+      ok(r.offButtons === 0, `the Off phone shows a Watch later button: ${JSON.stringify(r)}`);
+      ok(r.icons.join() .startsWith("clock,check,clock"), `the button should go clock, check mark (saved), clock (removed): ${JSON.stringify(r)}`);
+      ok(r.sheet, "a hold on the button should open Save to playlist");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

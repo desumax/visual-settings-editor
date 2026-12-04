@@ -117,6 +117,34 @@ scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
   at(2700, () => f.classList.remove("hold", "show"));
   return "";
 });
+// Show Watch later button on thumbnails (FeedVideoActionsPatch, Max, Dec 4: "double check the completeness of the
+// animation of this setting since it does several things"): a button on the thumbnail's top right (setBounds at the
+// thumbnail's right edge), the clock of Watch later, a check mark while the video is saved (getWatchLaterIcon(saved)).
+// runVideoCommand: a tap saves the video to Watch later, or removes it if it's saved; a hold (BADGE_LONG_PRESS_TIMEOUT_MS,
+// 300 ms) opens YouTube's Save to playlist panel (AddToPlaylistEndpoint). Off: no button on the thumbnails.
+SCN_HOLD.morphe_feed_watch_later_button = 3600;
+scen("feed", "feed_watch_later_button", (box, on) => {
+  const wb = on ? `<span class="wb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("clock", 7)}</span>` : "";
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", wb, "height:30px") + big7(4, "Night train to Bodø", wb, "height:30px"))));
+  if (!on) return "";
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), [b1, b2] = dev.querySelectorAll(".wb7");
+  const squeeze = (b, ms) => b.animate([{ scale: 1 }, { scale: .8, offset: .4 }, { scale: 1 }], { duration: ms, easing: "ease-out" });
+  const icon = (b, saved) => { b.innerHTML = ico7(saved ? "check" : "clock", 7); b.firstElementChild.animate([{ scale: .4, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 220, easing: "ease-out" }); };
+  // a tap saves it: the clock turns into a check mark
+  at(60, () => fingerOn(dev, f, b1)); at(380, () => { tapF(f); squeeze(b1, 300); });
+  at(520, () => { f.classList.remove("show"); icon(b1, true); });
+  // another tap removes it again: the clock comes back
+  at(1150, () => fingerOn(dev, f, b1)); at(1400, () => { tapF(f); squeeze(b1, 300); });
+  at(1540, () => { f.classList.remove("show"); icon(b1, false); });
+  // a hold on the next video's button opens Save to playlist, while the finger is still down
+  at(2000, () => fingerOn(dev, f, b2)); at(2250, () => { f.classList.add("hold"); squeeze(b2, 350); });
+  at(2550, () => {
+    const box7 = t => `<span style="width:7px;height:7px;border:1px solid #aaa;border-radius:1.5px;flex:none"></span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span>`;
+    sheet7(dev, `<b style="font-size:7px">Save video to…</b>${["Watch later", "Cabin ideas", "Road trips"].map(t => `<div style="display:flex;gap:5px;align-items:center;font-size:6.5px">${box7(t)}</div>`).join("")}<div style="display:flex;gap:4px;align-items:center;font-size:6.5px;color:#3ea6ff">${ico7("plus", 7, "#3ea6ff")}New playlist</div>`);
+  });
+  at(2900, () => f.classList.remove("hold", "show"));
+  return "";
+});
 // Play next in queue type (AddToQueuePatch.QueueType): what "Play next in queue" in a video's menu does.
 // Default adds nothing (YouTube's own item, as without Morphe); Native queue opens the queue in YouTube's
 // own playlist panel; Morphe queue keeps it as a playlist on your YouTube account; client side keeps it on

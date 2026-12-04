@@ -8569,8 +8569,13 @@ const CHECKS = [
           walk(t);
           const rg = document.createRange(); rg.selectNodeContents(t); const p = t.querySelector(".tico"), pb = p && getComputedStyle(p).display === "block" && p.getBoundingClientRect();
           const ink = [...rg.getClientRects()].filter(q => q.width > 0 && q.height > 0 && !(pb && q.left === pb.left && q.right === pb.right && q.top === pb.top));
-          const parts = [...row.querySelectorAll(":scope > .side > *")].map(c => c.getBoundingClientRect()).filter(q => q.width > 0 && q.height > 0);
-          return { oneLine: ends.length > 0 && Math.max(...ends) - Math.min(...ends) < 4, overlap: ink.some(i => parts.some(q => q.left < i.right && q.right > i.left && q.top < i.bottom && q.bottom > i.top)) };
+          const pill = t.classList.contains("tpill") ? t.querySelector(".tico > .kidbtn:last-child") : null, cb = pill && pill.getBoundingClientRect();
+          const parts = [...row.querySelectorAll(":scope > .side > *")].flatMap(c => { if (!c.matches(".need3")) return [c.getBoundingClientRect()]; const g = document.createRange(); g.selectNodeContents(c); return [...g.getClientRects()]; }).filter(q => q.width > 0 && q.height > 0);
+          const hit = (a, q) => q.left < a.right && q.right > a.left && q.top < a.bottom && q.bottom > a.top;
+          const inPill = q => cb && q.left >= cb.left - .5 && q.right <= cb.right + .5 && q.top >= cb.top - .5 && q.bottom <= cb.bottom + .5;
+          const words = ink.filter(q => !inPill(q));
+          return { oneLine: ends.length > 0 && Math.max(...ends) - Math.min(...ends) < 4, lines: Math.round(t.offsetHeight / parseFloat(getComputedStyle(t).lineHeight)), pillUp: !!cb,
+            overlap: words.some(i => parts.some(q => hit(i, q)) || (cb && hit(i, cb))) || (!!cb && parts.some(q => hit(cb, q))) };
         };
       };
       for (const page of ["index.html", "appview.html"]) {
@@ -8581,6 +8586,12 @@ const CHECKS = [
           for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar", "morphe_shorts_remember_playback_speed", "morphe_video_quality_dialog_button_resolution"]) {
             setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1100));
             const row = document.querySelector(`#list [data-row="${k}"]`); out.named[k] = row ? { ...__ttl(row), locked: row.classList.contains("dis") } : null;
+            if (row && row.classList.contains("dis")) {
+              // one lock (the control's cover), and the "Needs ..." line and Take me centred under the control
+              const sd = row.querySelector(":scope > .side"), c = sd.querySelector(":scope > .lt7, :scope > .sw"), cx = q => (q.left + q.right) / 2, h = c.getBoundingClientRect(), rr = row.getBoundingClientRect();
+              out.named[k].titleLocks = row.querySelectorAll(":scope > .txt > .ttl .lk").length;
+              out.named[k].offAxis = [...sd.querySelectorAll(":scope > .need3, :scope > .goto")].map(e => { const q = e.getBoundingClientRect(); return q.right >= rr.right - 5 ? 0 : Math.round(Math.abs(cx(q) - cx(h)) * 10) / 10; });
+            }
           }
           for (const s of SECTIONS.filter(s => !s.keys)) {
             quickSection(s.id); await new Promise(r => setTimeout(r, 350));
@@ -8589,9 +8600,16 @@ const CHECKS = [
           return out;
         });
         // (the App view's page asks for no web font, so headless it draws in this machine's own sans-serif, wider than the
-        // phone's Roboto: Remember playback speed on Shorts is a few px too long there, and is checked on the web page only)
+        // phone's Roboto: Remember playback speed on Shorts, and Auto-hide navigation bar on car displays beside its corner pill,
+        // are a few px too long there, and are checked on the web page only)
         for (const [k, v] of Object.entries(r.named)) if (page === "index.html" || k !== "morphe_shorts_remember_playback_speed") ok(v && v.oneLine && !v.overlap, `${page}: ${k}: the title's words fit on one line beside its toggle, clear of it: ${JSON.stringify(v)}`);
         ok(r.named.morphe_video_quality_dialog_button_resolution.locked, `${page}: setup: Resolution on Quality button is shown locked`);
+        // Dec 4 (Max, 16:33): "the 2 lock icons, redundant. remove the one inside the title"; "the orange/yellow text is poorly
+        // positioned/alligned"; the sub-options pill "should move too" (the card one line shorter, not the pill on a line of its own)
+        const res = r.named.morphe_video_quality_dialog_button_resolution;
+        ok(res.titleLocks === 0, `${page}: a locked card shows its lock on its control only, not again in the title: ${JSON.stringify(res)}`);
+        ok(res.offAxis.every(d => d <= 1.5), `${page}: the "Needs ..." line and Take me are centred under the locked control: ${JSON.stringify(res)}`);
+        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok(r.named[k].lines === 1 && r.named[k].pillUp, `${page}: ${k}: the sub-options pill moves up with the title (top right, above the toggle), no line of its own: ${JSON.stringify(r.named[k])}`);
         ok(!r.overlap.length, `${page}: no card title runs over its toggle, lock or "Needs ..." line: ${r.overlap.join(", ")}`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();

@@ -8630,6 +8630,90 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "card-titles-take-the-room-beside-them",
+    report: "Dec 4 (Max, clean-design review): \"the title should however be a single line, there is space, instead of double line\" (Resolution on Quality button, locked; Automotive layout on car displays and Auto-hide navigation bar on car displays \"even with the extra (new) icon and lock icon\"; Remember playback speed on Shorts). \"elements cannot overlap but there is space. When settings are locked, there might not be space, but unlocking them might make new space which may need to animation of the title adjustment\"",
+    limit: 180000,
+    async run() {
+      // the words of a card's title on one line (the lock, New tag and sub-options pill may go under them), and nothing
+      // of the title over the toggle, the lock or the "Needs ..." line beside it (not the one-line titles of two-column
+      // cells, cut with a fade and sliding, FIT_LINE)
+      const probe = () => {
+        window.__ttl = row => {
+          const t = row.querySelector(":scope > .txt > .ttl"), ends = [];
+          const walk = n => n.childNodes.forEach(c => { if (c.nodeType === 3) { const re = /\S+/g; let m; while ((m = re.exec(c.data))) { const g = document.createRange(); g.setStart(c, m.index); g.setEnd(c, m.index + m[0].length); ends.push(g.getBoundingClientRect().top); } } else if (c.nodeType === 1 && !c.classList.contains("tico") && c.tagName !== "svg") walk(c); });
+          walk(t);
+          const rg = document.createRange(); rg.selectNodeContents(t); const p = t.querySelector(".tico"), pb = p && getComputedStyle(p).display === "block" && p.getBoundingClientRect();
+          const ink = [...rg.getClientRects()].filter(q => q.width > 0 && q.height > 0 && !(pb && q.left === pb.left && q.right === pb.right && q.top === pb.top));
+          const pill = t.classList.contains("tpill") ? t.querySelector(".tico > .kidbtn:last-child") : null, cb = pill && pill.getBoundingClientRect();
+          const parts = [...row.querySelectorAll(":scope > .side > *")].flatMap(c => { if (!c.matches(".need3")) return [c.getBoundingClientRect()]; const g = document.createRange(); g.selectNodeContents(c); return [...g.getClientRects()]; }).filter(q => q.width > 0 && q.height > 0);
+          const hit = (a, q) => q.left < a.right && q.right > a.left && q.top < a.bottom && q.bottom > a.top;
+          const inPill = q => cb && q.left >= cb.left - .5 && q.right <= cb.right + .5 && q.top >= cb.top - .5 && q.bottom <= cb.bottom + .5;
+          const words = ink.filter(q => !inPill(q));
+          return { oneLine: ends.length > 0 && Math.max(...ends) - Math.min(...ends) < 4, lines: Math.round(t.offsetHeight / parseFloat(getComputedStyle(t).lineHeight)), pillUp: !!cb,
+            overlap: words.some(i => parts.some(q => hit(i, q)) || (cb && hit(i, cb))) || (!!cb && parts.some(q => hit(cb, q))) };
+        };
+      };
+      for (const page of ["index.html", "appview.html"]) {
+        const { f, ctx, errors } = await open(page, page === "appview.html" ? { viewport: { width: 900, height: 1000 } } : {});
+        await f.evaluate(probe);
+        const r = await f.evaluate(async () => {
+          const out = { named: {}, overlap: [] };
+          for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar", "morphe_shorts_remember_playback_speed", "morphe_video_quality_dialog_button_resolution"]) {
+            setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1100));
+            const row = document.querySelector(`#list [data-row="${k}"]`); out.named[k] = row ? { ...__ttl(row), locked: row.classList.contains("dis") } : null;
+            if (row && row.classList.contains("dis")) {
+              // one lock (the control's cover), and the "Needs ..." line and Take me centred under the control
+              const sd = row.querySelector(":scope > .side"), c = sd.querySelector(":scope > .lt7, :scope > .sw"), cx = q => (q.left + q.right) / 2, h = c.getBoundingClientRect(), rr = row.getBoundingClientRect();
+              out.named[k].titleLocks = row.querySelectorAll(":scope > .txt > .ttl .lk").length;
+              out.named[k].offAxis = [...sd.querySelectorAll(":scope > .need3, :scope > .goto")].map(e => { const q = e.getBoundingClientRect(); return q.right >= rr.right - 5 ? 0 : Math.round(Math.abs(cx(q) - cx(h)) * 10) / 10; });
+            }
+          }
+          for (const s of SECTIONS.filter(s => !s.keys)) {
+            quickSection(s.id); await new Promise(r => setTimeout(r, 350));
+            document.querySelectorAll("#list .row").forEach(row => { if (row.offsetWidth && !row.closest(".kin.duo2") && row.querySelector(":scope > .txt > .ttl") && row.querySelector(":scope > .side") && __ttl(row).overlap) out.overlap.push(s.id + ": " + row.dataset.row); });
+          }
+          return out;
+        });
+        // (the App view's page asks for no web font, so headless it draws in this machine's own sans-serif, wider than the
+        // phone's Roboto: Remember playback speed on Shorts, and Auto-hide navigation bar on car displays beside its corner pill,
+        // are a few px too long there, and are checked on the web page only)
+        for (const [k, v] of Object.entries(r.named)) if (page === "index.html" || k !== "morphe_shorts_remember_playback_speed") ok(v && v.oneLine && !v.overlap, `${page}: ${k}: the title's words fit on one line beside its toggle, clear of it: ${JSON.stringify(v)}`);
+        ok(r.named.morphe_video_quality_dialog_button_resolution.locked, `${page}: setup: Resolution on Quality button is shown locked`);
+        // Dec 4 (Max, 16:33): "the 2 lock icons, redundant. remove the one inside the title"; "the orange/yellow text is poorly
+        // positioned/alligned"; the sub-options pill "should move too" (the card one line shorter, not the pill on a line of its own)
+        const res = r.named.morphe_video_quality_dialog_button_resolution;
+        ok(res.titleLocks === 0, `${page}: a locked card shows its lock on its control only, not again in the title: ${JSON.stringify(res)}`);
+        ok(res.offAxis.every(d => d <= 1.5), `${page}: the "Needs ..." line and Take me are centred under the locked control: ${JSON.stringify(res)}`);
+        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok(r.named[k].lines === 1 && r.named[k].pillUp, `${page}: ${k}: the sub-options pill moves up with the title (top right, above the toggle), no line of its own: ${JSON.stringify(r.named[k])}`);
+        ok(!r.overlap.length, `${page}: no card title runs over its toggle, lock or "Needs ..." line: ${r.overlap.join(", ")}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+      // unlocking: on a narrow phone the locked card's title takes two lines; once its parent is on, the lock column's
+      // room lets it lay out anew, its words gliding to their places
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 340, height: 800 } });
+      await p.evaluate(probe);
+      const u = await p.evaluate(async () => {
+        const K = "morphe_video_quality_dialog_button_resolution", P = "morphe_video_quality_dialog_button";
+        setPicker(false); setPref(P, false); commit(); goToSetting(K); await new Promise(r => setTimeout(r, 1100));
+        const row0 = document.querySelector(`#list [data-row="${K}"]`), t0 = row0 && row0.querySelector(".txt > .ttl"), was = t0 && { locked: row0.classList.contains("dis"), h: t0.offsetHeight };
+        const b = state[P]; setPref(P, true); afterChange(P, b);
+        await new Promise(r => setTimeout(r, 60));
+        const row = document.querySelector(`#list [data-row="${K}"]`), t = row.querySelector(".txt > .ttl");
+        const gliding = t.getAnimations({ subtree: true }).filter(a => a.effect.target.classList.contains("twm")).length;
+        await new Promise(r => setTimeout(r, 1200));
+        const r1 = document.querySelector(`#list [data-row="${K}"]`);
+        const t1 = r1.querySelector(".txt > .ttl"), words = s => s.replace(/\s+/g, " ").trim();
+        return { was, gliding, after: { locked: r1.classList.contains("dis"), ...__ttl(r1), h: t1.offsetHeight, text: words(t1.textContent) === words(rowTitle(K)), left: r1.querySelectorAll(".ttl .tw, .ttl .twm").length } };
+      });
+      ok(u.was && u.was.locked && !u.after.locked, `setup: Resolution on Quality button starts locked and unlocks: ${JSON.stringify(u)}`);
+      ok(u.gliding > 0, `unlocking Resolution on Quality button: the title's words glide to their new places: ${JSON.stringify(u)}`);
+      ok(u.after.h <= u.was.h && !u.after.overlap && !u.after.left && u.after.text, `unlocked, the title takes no more lines than locked, clear of the toggle, and the glide leaves the title as it was drawn: ${JSON.stringify(u)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

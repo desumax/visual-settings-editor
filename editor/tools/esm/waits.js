@@ -74,7 +74,7 @@ const LISTED = [
   ["web/js/list.js", "pickLater = setTimeout(paintPickerLater, pickLeaving ? 900 : PICK_QUIET)", "pause", "the menu is drawn later while it is away"],
   ["web/js/list.js", "pickLater = setTimeout(paintPickerLater, 300)", "pause", "the unseen menu waits until the screen has grown out of its card"],
   ["web/js/list.js", "setTimeout(() => afterGlides(fn, t0), 80)", "pause", "a redraw from the app waits until the controls' glides have landed"],
-  ["web/js/list.js", "pickDrag = { card, x: e.clientX, y: e.clientY, on: false, t: setTimeout(", "pause", "a hold picks a card up to move it"],
+  ["web/js/list.js", "pickDrag = { card, id: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, on: false, raf: 0, t: setTimeout(", "pause", "a hold picks a card up to move it"],
   ["web/js/list.js", "pickSuppress = false; }, 50)", "pause", "the click that ends a card's move is not a tap"],
   ["web/js/list.js", "setTimeout(fitMenu, 700); setTimeout(fitMenu, 1600)", "pause", "the menu fits again once late styles and fonts are in"],
   ["web/js/list.js", "forEach(ms => setTimeout(ring, ms))", "net", "the rings follow the motion; a.onfinish is the signal"],

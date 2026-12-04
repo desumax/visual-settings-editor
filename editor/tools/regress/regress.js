@@ -4167,6 +4167,154 @@ const CHECKS = [
     },
   },
   {
+    name: "menu-design-toggles-move-only-the-one-tapped",
+    report: "Dec 4 (Max): in main menu, when switching \"settings\" or \"ui\" design in glass mode, both pills jump around/react when only one is interacted with",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) {
+        const { p, ctx, errors } = await open(page);
+        await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: "clean", grouped: true })); });
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => setPicker(true)); await sleep(900);
+        for (const [tap, other] of [["design", "ui"], ["ui", "design"]]) {
+          const xy = await p.evaluate(tap => {
+            const b = [...document.querySelectorAll(`#pickGrid .seg3[data-seg="${tap}"] button`)].find(x => x.getAttribute("aria-checked") !== "true" && !x.getAttribute("aria-disabled") && x.dataset.ui !== "glass");
+            b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2];
+          }, tap);
+          await sleep(300);
+          // watch the other toggle while the tapped one moves
+          await p.evaluate(other => { window.__other = { glass: 0, glide: 0 }; const t0 = performance.now(); const tick = () => {
+            const seg = document.querySelector(`#pickGrid .seg3[data-seg="${other}"]`);
+            if (seg) { if ([...(window.liquidSessions || [])].some(s => s.box === seg)) window.__other.glass++; if (seg._glide || seg.querySelector(".glayer")) window.__other.glide++; }
+            if (performance.now() - t0 < 1200) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, other);
+          await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await sleep(60); await p.mouse.up(); await sleep(1300);
+          await p.evaluate(() => { if ($("dlg").classList.contains("open")) closeDialog(); }); await sleep(500);
+          const o = await p.evaluate(() => window.__other);
+          ok(!o.glass && !o.glide, `${page}: tapping ${tap === "ui" ? "UI design" : "Settings design"} moved ${other === "ui" ? "UI design" : "Settings design"} too (${JSON.stringify(o)})`);
+          if (tap === "ui") break; // (the editor left Glass)
+        }
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "group-screens-toggle-taps-both-ways-on-one-line",
+    report: "Dec 4 (Max): the \"group screens into tabs\" toggle is broken. I have to swipe to disable but not to enable. also, reduce the text size of this sentence dynamically so it always takes 1 line instead of 2",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "m3"]) for (const [w, h] of [[412, 896], [360, 740]]) {
+        const { p, ctx, errors } = await open(page, { touch: true, viewport: { width: w, height: h } });
+        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, grouped: true })); localStorage.setItem(LS + "-tut-groups", "1"); }, theme);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => setPicker(true)); await sleep(900);
+        const lines = await p.evaluate(() => { const t = document.querySelector("#pickGrid [data-group-toggle] .tt"), rg = document.createRange(); rg.selectNodeContents(t.firstChild); return rg.getClientRects().length; });
+        ok(lines === 1, `${page} ${theme} ${w}px: Group screens into tabs takes ${lines} lines`);
+        const seen = [];
+        for (let i = 0; i < 4; i++) {
+          const xy = await p.evaluate(i => { const t = document.querySelector("#pickGrid [data-group-toggle] .lt7"); t.scrollIntoView({ block: "center" }); const r = t.getBoundingClientRect(); return [r.x + r.width * [.5, .25, .75, .5][i], r.y + r.height / 2]; }, i);
+          await sleep(300);
+          const before = await p.evaluate(() => grouped);
+          await p.touchscreen.tap(xy[0], xy[1]); await sleep(1100);
+          seen.push(`${before}->${await p.evaluate(() => grouped)}`);
+        }
+        ok(seen.every(x => x.split("->")[0] !== x.split("->")[1]), `${page} ${theme} ${w}px: a tap did not switch Group screens into tabs every time: ${seen.join(", ")}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "menu-cards-follow-the-finger-when-held-and-keep-their-place",
+    report: "Dec 4 (Max): press and hold on the card of the main menu (grouped or not) does not work properly/is broken. they snap unpredictably, don't follow finger correctly, stutter, etc. should be nice and smooth",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "m3"]) for (const grouped of [true, false]) {
+        const { p, ctx, errors } = await open(page, { touch: true });
+        await p.evaluate(([t, g]) => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, grouped: g })); }, [theme, grouped]);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => setPicker(true)); await sleep(1000);
+        const cdp = await ctx.newCDPSession(p);
+        const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
+        const ids = () => p.evaluate(() => [...document.querySelectorAll("#pickGrid .pg.pvis .pick")].map(c => c.dataset.group || c.dataset.sec));
+        const before = await ids(), tag = `${page} ${theme} ${grouped ? "groups" : "screens"}`;
+        const [x0, y0, x1, y1] = await p.evaluate(() => { const cs = [...document.querySelectorAll("#pickGrid .pg.pvis .pick")]; const a = cs[0].getBoundingClientRect(), c = cs[3].getBoundingClientRect(); return [a.x + a.width / 2, a.y + a.height / 2, c.x + c.width / 2, c.y + c.height / 2]; });
+        await touch("touchStart", x0, y0); await sleep(650);
+        let worst = 0; const N = 24;
+        for (let i = 1; i <= N; i++) {
+          const x = x0 + (x1 - x0) * i / N, y = y0 + (y1 - y0) * i / N; await touch("touchMove", x, y); await sleep(34);
+          const c = await p.evaluate(() => { const l = document.querySelector("#pickGrid .pick.lifted"); if (!l) return null; const r = l.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+          ok(c, `${tag}: the card let go of the finger at step ${i}`);
+          worst = Math.max(worst, Math.hypot(c[0] - x, c[1] - y));
+        }
+        ok(worst < 3, `${tag}: the held card was up to ${worst.toFixed(1)} px off the finger`);
+        // let go: it settles into its slot without a jump back
+        await p.evaluate(() => { const c = document.querySelector("#pickGrid .pick.lifted"); window.__settle = []; const t0 = performance.now(); const f = () => { const r = c.getBoundingClientRect(); window.__settle.push(Math.hypot(r.x, r.y)); if (performance.now() - t0 < 600) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+        await touch("touchEnd"); await sleep(800);
+        const st = await p.evaluate(() => window.__settle), D = st.map((v, i) => i ? Math.abs(v - st[i - 1]) : 0);
+        ok(Math.max(...D) < 40, `${tag}: the card jumped as it settled (${Math.max(...D).toFixed(0)} px in one frame)`);
+        const after = await ids();
+        ok(after[0] !== before[0], `${tag}: the card did not move to its new place: ${after.join(",")}`);
+        await p.reload(); await sleep(1500); await p.evaluate(() => setPicker(true)); await sleep(1000);
+        const kept = await ids();
+        ok(JSON.stringify(kept) === JSON.stringify(after), `${tag}: the new order was not kept: ${kept.join(",")} vs ${after.join(",")}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "editor-text-cannot-be-selected",
+    report: "Dec 4 (Max): main menu allows text to be selectable by long press, this then a) breaks selection of things and b) when text is selected and you open a card, the selection handles show through in front of the card. c) it doesn't clear until you leave the redesign menu. text selection is to be forbidden",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) for (const grouped of [true, false]) {
+        const { p, ctx, errors } = await open(page);
+        await p.evaluate(g => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", grouped: g })); }, grouped);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => setPicker(true)); await sleep(1000);
+        // a double click selects a word wherever selecting is allowed (a long press does the same on a phone)
+        const spots = await p.evaluate(() => [...document.querySelectorAll("#pickGrid .gc-t, #pickGrid .pt, #pickGrid .themerow .tt, #pickGrid .gc-tabs > span")].filter(e => e.offsetWidth).slice(0, 4).map(e => { const r = document.createRange(); r.selectNodeContents(e.firstChild || e); const q = r.getClientRects()[0] || e.getBoundingClientRect(); return [q.x + Math.min(12, q.width / 2), q.y + q.height / 2, e.textContent.trim().slice(0, 20)]; }));
+        ok(spots.length, `${page}: setup: no menu text found`);
+        for (const [x, y, t] of spots) {
+          await p.evaluate(() => getSelection().removeAllRanges());
+          await p.mouse.dblclick(x, y); await sleep(150);
+          const sel = await p.evaluate(() => getSelection().toString());
+          ok(!sel.trim(), `${page} ${grouped ? "groups" : "screens"}: "${t}" in the main menu could be selected ("${sel}")`);
+          await p.evaluate(() => { if (!pickerOpen) setPicker(true); }); await sleep(700);
+        }
+        // the settings list and its cards: nothing selectable either (fields excepted)
+        const free = await p.evaluate(async () => { setPicker(false); await new Promise(r => setTimeout(r, 900));
+          return [...document.querySelectorAll("#phone *")].filter(e => e.offsetWidth && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && !e.closest("input, textarea, #json") && getComputedStyle(e).userSelect !== "none").slice(0, 5).map(e => e.className || e.tagName); });
+        ok(!free.length, `${page}: text that can still be selected: ${free.join(", ")}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
+    name: "two-list-designs-morphe-is-the-switches-one",
+    report: "Dec 4 (Max): list design \"morphe\" is to be scrapped/removed along with it's code. \"Switches\" is changed to \"Morphe\" in just name/title. Make sure the toggle in main menu does not change it's lenght, for symmetry",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "yt"]) {
+        const { p, ctx, errors } = await open(page);
+        await p.evaluate(t => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: t, design: "classic", grouped: true })); }, theme);
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => setPicker(true)); await sleep(900);
+        const r = await p.evaluate(() => {
+          const de = document.querySelector('#pickGrid .seg3[data-seg="design"]'), ui = document.querySelector('#pickGrid .seg3[data-seg="ui"]');
+          const bs = [...de.querySelectorAll("button")];
+          // the length the toggle had with its three choices, laid out the same way
+          const ghost = de.cloneNode(true); ghost.style.cssText = "position:absolute;visibility:hidden;width:auto"; ghost.innerHTML = ["Morphe", "Switches", "Clean"].map(t => `<button>${t}</button>`).join(""); de.after(ghost); const three = ghost.offsetWidth; ghost.remove();
+          return { design, names: bs.map(b => b.textContent.trim()), ids: bs.map(b => b.dataset.design), w: de.offsetWidth, uiw: ui.offsetWidth, three, halves: bs.map(b => b.offsetWidth), chips: document.querySelectorAll("#list .state").length };
+        });
+        ok(r.design === "toggles", `${page} ${theme}: a saved press-and-hold design did not open as the switch design (${r.design})`);
+        ok(JSON.stringify(r.names) === '["Morphe","Clean"]' && JSON.stringify(r.ids) === '["toggles","clean"]', `${page} ${theme}: Settings design offers ${r.names} (${r.ids})`);
+        ok(Math.abs(r.w - r.uiw) <= 1 && Math.abs(r.w - r.three) <= 1, `${page} ${theme}: Settings design is ${r.w} px long, UI design ${r.uiw}, with three choices it was ${r.three}`);
+        ok(Math.abs(r.halves[0] - r.halves[1]) <= 1, `${page} ${theme}: the two choices aren't even halves (${r.halves})`);
+        ok(!r.chips, `${page} ${theme}: ${r.chips} Shown / Hidden chips are still drawn`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "glass-unlock-is-glass-not-grey",
     report: "Dec 1 (Max, 0.1.23): in Glass, the unlocking animation should have the glass effect instead of grey (Submitter name under Add report entry to video menu)",
     async run() {

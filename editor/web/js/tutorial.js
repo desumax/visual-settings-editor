@@ -232,7 +232,7 @@ function runTutorial(startAt) {
   });
   $("tStyle").addEventListener("click", e => {
     const u = e.target.closest("[data-tui]"), l = e.target.closest("[data-tld]");
-    if (u || l) seg3Snap($("tStyle"));
+    if (u || l) seg3Snap($("tStyle"), (u || l).closest(".seg3"));
     if (u && u.dataset.tui !== theme) uiPick(u.dataset.tui);
     if (l && l.dataset.tld !== design) { setDesign(l.dataset.tld); setRowDesign(design); renderBar(); renderList(); store.save(); }
     if (u || l) { t.querySelectorAll("#tStyle [role=radio]").forEach(b => b.setAttribute("aria-checked", String((b.dataset.tui || b.dataset.tld) === (b.dataset.tui ? theme : design)))); placeSeg3($("tStyle")); }

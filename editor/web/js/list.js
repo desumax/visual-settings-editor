@@ -3334,7 +3334,9 @@ function designPopup() {
 // off: choices this device can't use, drawn greyed out; tapping one says why instead of picking it
 const seg3 = (label, attr, opts, cur, off = []) => `<div class="seg3" role="radiogroup" aria-label="${label}" data-seg="${attr}"><i class="seg3-th"></i>${opts.map(([id, t]) => `<button role="radio" data-${attr}="${id}" aria-checked="${cur === id}"${off.includes(id) ? ' aria-disabled="true"' : ""}>${t}</button>`).join("")}</div>`;
 let seg3From = {};
-function seg3Snap(root = $("pickGrid")) { root.querySelectorAll(".seg3.th").forEach(seg => { const th = seg.querySelector(".seg3-th"), now = glideNow(seg); seg3From[seg.dataset.seg] = now ? [now.x, now.w] : [th.offsetLeft, th.offsetWidth]; glideStop(seg); }); }
+// only: the toggle that was tapped. The others keep still: a glide from where they already are still plays the Glass
+// design's liquid press on them (Max, Dec 4: switching Settings or UI design in Glass, both toggles reacted)
+function seg3Snap(root = $("pickGrid"), only = null) { root.querySelectorAll(".seg3.th").forEach(seg => { if (only && seg !== only) return; const th = seg.querySelector(".seg3-th"), now = glideNow(seg); seg3From[seg.dataset.seg] = now ? [now.x, now.w] : [th.offsetLeft, th.offsetWidth]; glideStop(seg); }); }
 let seg3Ruler = null;
 function seg3KeepWidth(seg) {
   const b = seg.querySelector("button"); if (!b) return 0;
@@ -3357,7 +3359,8 @@ function placeSeg3(root = $("pickGrid")) {
   root.querySelectorAll(".seg3").forEach(seg => {
     const th = seg.querySelector(".seg3-th"), on = seg.querySelector('[aria-checked="true"]');
     if (!th || !on || !on.offsetWidth) return; // hidden: the picked button keeps its own fill (CSS)
-    const to = [on.offsetLeft, on.offsetWidth], from = seg3From[seg.dataset.seg]; delete seg3From[seg.dataset.seg];
+    let to = [on.offsetLeft, on.offsetWidth], from = seg3From[seg.dataset.seg]; delete seg3From[seg.dataset.seg];
+    if (from && Math.abs(from[0] - to[0]) < 1 && Math.abs(from[1] - to[1]) < 1) from = null; // its thumb stays: no glide, no glass
     seg.classList.add("th"); // shown first, so its starting place is drawn and the move animates
     th.style.transition = "none"; th.style.left = to[0] + "px"; th.style.width = to[1] + "px";
     if (from) { const cs = getComputedStyle(th), y = th.offsetTop, h = th.offsetHeight; glideRun(seg, { x: from[0], y, w: from[1], h }, { x: to[0], y, w: to[1], h }, { bg: cs.backgroundColor, rim: cs.boxShadow, paint: fillPaint(cs), radius: parseFloat(cs.borderTopLeftRadius) || 0, z: -1 }); }

@@ -558,10 +558,10 @@ $("pickGrid").addEventListener("click", e => {
   if (pickSuppress) return;
   const dz = e.target.closest("[data-design]");
   // the sample opens with the change, growing out of the picked option (Max, Nov 30: it came 420 ms later)
-  if (dz) { if (dz.dataset.design === design) return; seg3Snap(); setDesign(dz.dataset.design); renderBar(); renderList(); store.save();
+  if (dz) { if (dz.dataset.design === design) return; seg3Snap(undefined, dz.closest(".seg3")); setDesign(dz.dataset.design); renderBar(); renderList(); store.save();
     const nb = document.querySelector(`#pickGrid [data-design="${design}"]`); if (nb) setCardTap({ el: nb, t: performance.now() }); designPopup(); return; }
   const ui = e.target.closest("[data-ui]");
-  if (ui) { if (ui.dataset.ui === theme || uiNo(ui.dataset.ui)) return; seg3Snap(); uiPick(ui.dataset.ui); return; }
+  if (ui) { if (ui.dataset.ui === theme || uiNo(ui.dataset.ui)) return; seg3Snap(undefined, ui.closest(".seg3")); uiPick(ui.dataset.ui); return; }
   if (e.target.closest("[data-group-toggle]")) {
     const y0 = e.target.closest("[data-group-toggle]").getBoundingClientRect().top;
     const was = grouped; setGrouped(!grouped); renderBar();

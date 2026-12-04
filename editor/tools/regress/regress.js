@@ -4165,6 +4165,37 @@ const CHECKS = [
     },
   },
   {
+    name: "menu-design-toggles-move-only-the-one-tapped",
+    report: "Dec 4 (Max): in main menu, when switching \"settings\" or \"ui\" design in glass mode, both pills jump around/react when only one is interacted with",
+    async run() {
+      for (const page of ["index.html", "app/index.html"]) {
+        const { p, ctx, errors } = await open(page);
+        await p.evaluate(() => { localStorage.setItem(LS, JSON.stringify({ lv: 2, theme: "glass", design: "clean", grouped: true })); });
+        await p.reload(); await sleep(1500);
+        await p.evaluate(() => setPicker(true)); await sleep(900);
+        for (const [tap, other] of [["design", "ui"], ["ui", "design"]]) {
+          const xy = await p.evaluate(tap => {
+            const b = [...document.querySelectorAll(`#pickGrid .seg3[data-seg="${tap}"] button`)].find(x => x.getAttribute("aria-checked") !== "true" && !x.getAttribute("aria-disabled") && x.dataset.ui !== "glass");
+            b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2];
+          }, tap);
+          await sleep(300);
+          // watch the other toggle while the tapped one moves
+          await p.evaluate(other => { window.__other = { glass: 0, glide: 0 }; const t0 = performance.now(); const tick = () => {
+            const seg = document.querySelector(`#pickGrid .seg3[data-seg="${other}"]`);
+            if (seg) { if ([...(window.liquidSessions || [])].some(s => s.box === seg)) window.__other.glass++; if (seg._glide || seg.querySelector(".glayer")) window.__other.glide++; }
+            if (performance.now() - t0 < 1200) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, other);
+          await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await sleep(60); await p.mouse.up(); await sleep(1300);
+          await p.evaluate(() => { if ($("dlg").classList.contains("open")) closeDialog(); }); await sleep(500);
+          const o = await p.evaluate(() => window.__other);
+          ok(!o.glass && !o.glide, `${page}: tapping ${tap === "ui" ? "UI design" : "Settings design"} moved ${other === "ui" ? "UI design" : "Settings design"} too (${JSON.stringify(o)})`);
+          if (tap === "ui") break; // (the editor left Glass)
+        }
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "glass-unlock-is-glass-not-grey",
     report: "Dec 1 (Max, 0.1.23): in Glass, the unlocking animation should have the glass effect instead of grey (Submitter name under Add report entry to video menu)",
     async run() {

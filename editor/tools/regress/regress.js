@@ -3661,7 +3661,8 @@ const CHECKS = [
           setPref(par, true); commit(); goToSetting(par); await wait(1300);
           const q = s => document.querySelector(`[data-row="${par}"] ${s}`), kids = () => document.querySelector(`[data-kids-of="${par}"]`);
           if (q(".kidbtn") && q(".kidbtn").getAttribute("aria-expanded") !== "true") { q(".kidbtn").click(); await wait(600); }
-          const c = { par, under: !!q(".side > .sreset .lreset"), ownRow: !!kids()?.querySelector(".lreset, .ttlrow") };
+          // (a sub-options pill moved above the toggle, .tpill: the toggle keeps its place under it, Dec 4 card-title fit)
+          const c = { par, under: !!q(".side > .sreset .lreset"), ownRow: !!kids()?.querySelector(".lreset, .ttlrow"), pillUp: !!q(".ttl.tpill") };
           const t0 = q(".lt7").getBoundingClientRect().top; c.open = Math.round(q(".sreset").getBoundingClientRect().height);
           q(".kidbtn").click(); const mid = []; for (let i = 0; i < 5; i++) { await wait(45); mid.push([q(".sreset").getBoundingClientRect().height, kids().getBoundingClientRect().height]); }
           await wait(400); c.closed = Math.round(q(".sreset").getBoundingClientRect().height); c.rise = Math.round(q(".lt7").getBoundingClientRect().top - t0);
@@ -3676,7 +3677,8 @@ const CHECKS = [
       for (const c of r.cards) {
         ok(c.under && !c.ownRow, `${c.par}: Reset is not under the toggle (${c.under}) or still has its own row (${c.ownRow})`);
         ok(c.open > 20 && c.closed < 2, `${c.par}: Reset does not open and close with the drop-down (${c.open} / ${c.closed} px)`);
-        ok(c.rise > 4 && c.rise < 24, `${c.par}: the toggle did not rise to centre the pair (${c.rise} px)`);
+        if (c.pillUp) ok(Math.abs(c.rise) < 1, `${c.par}: under the sub-options pill the toggle should keep its place (${c.rise} px)`);
+        else ok(c.rise > 4 && c.rise < 24, `${c.par}: the toggle did not rise to centre the pair (${c.rise} px)`);
         ok(c.together >= 2, `${c.par}: Reset and the drop-down do not move together (${c.together} shared frames)`);
         ok(c.off < 2, `${c.par}: Reset shows with the switch off (${c.off} px)`);
       }
@@ -8980,8 +8982,8 @@ const CHECKS = [
         { const cs = "morphe_disable_chapter_skip_double_tap", tp = TEXT_PLAN[cs]; delete TEXT_PLAN[cs]; TEXT.norm = true; out.chapter = sumOf(cs); TEXT.norm = false; if (tp) TEXT_PLAN[cs] = tp; }
         { const ft = "morphe_show_full_video_title"; TEXT.norm = true; out.fullTitle = [normSum(ft), sumOf(ft)]; TEXT.norm = false; }
         { const es = "morphe_hide_end_screen_suggested_video", had = SHOWS_NOTHING_UNLESS[es], tp = TEXT_PLAN[es]; delete TEXT_PLAN[es]; TEXT.norm = true;
-          out.esFree = sumOf(es); // no lock for YouTube's setting: Morphe's sentence stays
-          if (!(had && had.yt)) SHOWS_NOTHING_UNLESS[es] = { rule: "true", yt: "yt:autoplay_next_video", want: false, short: "Needs YouTube's “Autoplay next video” off" };
+          delete SHOWS_NOTHING_UNLESS[es]; out.esFree = sumOf(es); // no lock for YouTube's setting: Morphe's sentence stays (the lock is on main since bwpxk2, so taken off here)
+          if (had && had.yt) SHOWS_NOTHING_UNLESS[es] = had; else SHOWS_NOTHING_UNLESS[es] = { rule: "true", yt: "yt:autoplay_next_video", want: false, short: "Needs YouTube's “Autoplay next video” off" };
           out.esLocked = sumOf(es); // the lock (core.js ytAppRules) names YouTube's setting: the sentence goes
           if (had) SHOWS_NOTHING_UNLESS[es] = had; else delete SHOWS_NOTHING_UNLESS[es]; TEXT.norm = false; if (tp) TEXT_PLAN[es] = tp; }
         TEXT.norm = norm0; return out;

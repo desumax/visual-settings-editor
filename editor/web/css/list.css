@@ -48,6 +48,7 @@
    preview resizing, the fonts arriving), and the text was cut off. */
 .row .sum { interpolate-size: allow-keywords; }
 .row .sum.open { max-height: max-content; }
+.row .sum ul.cols2 { columns: 2; column-gap: 1.4em; margin: 2px 0 0; padding: 0; list-style: none; white-space: normal; } .row .sum ul.cols2 li { break-inside: avoid; position: relative; padding-left: .9em; } .row .sum ul.cols2 li::before { content: "•"; position: absolute; left: 0; }
 /* one card height for every setting with a description (title + two lines), one for those without */
 .row:has(> .txt > .sum) { min-height: 70px; }
 .row:not(:has(> .txt > .sum)) { min-height: 56px; }

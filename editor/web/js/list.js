@@ -669,7 +669,10 @@ function stateChip(k) {
   return "";
 }
 // a description as drawn: escaped, with Morphe's bold and italic parts kept (its HTML descriptions, boot.js)
-const sumHtml = t => esc(t).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>");
+// A list of short bullets ("• A" lines, six or more) is drawn in two columns (Max, Dec 4, Horizontal shelves: "they
+// should be all listed. perhaps in two column bullet points? for better readability and compactness")
+const sumHtml = t => { const h = s => esc(s).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>"), L = String(t).split("\n"), i = L.findIndex(x => /^• /.test(x)), B = i < 0 ? [] : L.slice(i);
+  return B.length >= 6 && B.every(x => /^• .{1,32}$/.test(x)) ? `${i ? h(L.slice(0, i).join("\n")) : ""}<ul class="cols2">${B.map(x => `<li>${h(x.slice(2))}</li>`).join("")}</ul>` : h(t); };
 // Descriptions Morphe writes in code, not in the settings list (empty in the catalogue): worked out from the settings
 // as Morphe does. Spoofing side effects: SpoofVideoStreamsSideEffectsPreference.updateUI, one bullet per side effect
 // of the chosen client (Max, Dec 1: its text was empty). WebView is taken as up to date, as on a normal phone.
@@ -707,27 +710,38 @@ function summaryFor(k) { const p = PREF[k]; const v = V(k);
 // normalization should be standardized ... a common or shared logic"; "refine logic for future new settings to get a
 // seamless conversion"). ONE description that reads true under both positions of the toggle, built from Morphe's words
 // by the card's class, so a new or renamed setting converts by itself:
-//   Show | Hide ("Hide X"):  the part and where it is: no Hides / Shows in front
+//   Show | Hide ("Hide X"):  the part and where it is: no Hides / Shows in front, except where the verb carries a
+//                            comparison ("Show the resolution ... instead of a label": review 1, it lost clarity)
 //   On | Off ("Disable X"):  what On keeps, no negation: "Prevents A from B-ing" -> "A B-ing", "Disables / Stops the A" -> "The A"
 //   Off | On (others):       what On does: no Enables / "When on," in front
-// and, for all, no sentence about one state ("If off, ...", "Turn this off to ...", ", disable to swap"). Returns null
-// when the words fit no rule: the card keeps today's text and the engine (textcheck.js) flags it for written words.
+// Kept for all (review 1, Max: "I did not like you removing details on the off state, when it's mentioned originally";
+// "turn this off instruction is critical to keep"): Morphe's sentences about the Off state stay, as "When off, ...".
+// Plain words (review 1: "horizontally" -> "sideways" was liked): PLAIN_WORDS. A long inline list ("such as A, B, ...")
+// becomes bullets, drawn in two columns (sumHtml; review 1, Horizontal shelves). Returns null when the words fit no
+// rule: the card keeps today's text and the engine (textcheck.js) flags it for written words.
 const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
-const ONE_STATE = /(^|[.!]\s+|,\s*)(if (turned )?(off|on|disabled|enabled)\b|turn (this |it )?(off|on)\b|disable to\b|enable to\b|otherwise\b)[^.]*[.]?/gi;
+const PLAIN_WORDS = [[/\bhorizontally\b/gi, "sideways"], [/\bvertically\b/gi, "up or down"], [/\boff-screen\b/gi, "off the screen"], [/\bupwards\b/gi, "up"], [/\bdownwards\b/gi, "down"]];
+const plainWords = t => PLAIN_WORDS.reduce((s, [re, w]) => s.replace(re, m => m[0] === m[0].toUpperCase() ? capFirst(w) : w), t);
+const listBullets = t => { const m = /^(.*?)\s+such as\s+(.+?)\.?$/i.exec(t); if (!m) return t; const items = m[2].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(Boolean);
+  return items.length >= 6 && items.every(x => x.length <= 32) ? `${m[1]}:\n${items.map(x => "• " + x).join("\n")}` : t; };
+// the list's lead drops when it only repeats the card's title ("Horizontal shelves:" under "Horizontal shelves")
+const dropTitleLead = (k, t) => { const L = t.split("\n"); return L.length > 1 && /^• /.test(L[1]) && L[0].replace(/:$/, "").toLowerCase() === String(shownTitle(k)).toLowerCase() ? L.slice(1).join("\n") : t; };
 function normSum(k) {
   const p = PREF[k], c = cleanOf(k); let t = typedLinesOut(k, p.summary || "");
   if (!c || !t || p.summaryOn || p.summaryOff || t.includes("\n")) return null;
-  t = t.replace(ONE_STATE, (m, lead) => /^,/.test(lead) ? "" : lead.replace(/^[.!]/, ".").replace(/\s+$/, "")).replace(/^(when (on|enabled)|if (on|enabled)),\s*/i, "").trim().replace(/\s*\.$/, "");
+  t = t.replace(/^(when (on|enabled)|if (on|enabled)),\s*/i, "").replace(/\bif (turned )?(off|disabled),/gi, "when off,").replace(/,\s*disable to swap\b/i, ". When off, the two swap")
+    .replace(/(^|\.\s+)when off,/g, (m, a) => a + "When off,").trim().replace(/\s*\.$/, "");
   if (!t) return null;
+  const done = x => dropTitleLead(k, listBullets(plainWords(capFirst(x))));
   let m;
-  if (c.labels.includes("Hide")) return (m = /^(hides|shows|hide|show)\s+(.+)/i.exec(t)) ? capFirst(m[2]) : capFirst(t);
+  if (c.labels.includes("Hide")) return (m = /^(hides|shows|hide|show)\s+(.+)/i.exec(t)) && !/\b(instead of|rather than)\b/i.test(t) ? done(m[2]) : done(t);
   if (c.labels[0] === "On") {
-    if ((m = /^(?:prevents|disables|stops|blocks)\s+(.+?)\s+from\s+((?:\w+ly\s+)?\w+ing\b.*)$/i.exec(t))) return capFirst(`${m[1]} ${m[2]}`);
-    if ((m = /^prevents\s+(\w+ing\b.*)$/i.exec(t))) return capFirst(m[1]);
-    if ((m = /^(?:disables|stops|removes)\s+(the\s+.+)$/i.exec(t)) && !/\b(not|never|no)\b/i.test(m[1])) return capFirst(m[1]);
+    if ((m = /^(?:prevents|disables|stops|blocks)\s+(.+?)\s+from\s+((?:\w+ly\s+)?\w+ing\b.*)$/i.exec(t))) return done(`${m[1]} ${m[2]}`);
+    if ((m = /^prevents\s+(\w+ing\b.*)$/i.exec(t))) return done(m[1]);
+    if ((m = /^(?:disables|stops|removes)\s+(the\s+.+)$/i.exec(t)) && !/\b(not|never|no)\b/i.test(m[1])) return done(m[1]);
     return null; // "Keeps ...", "Plays the original ...": written words (text plan)
   }
-  return (m = /^enables\s+(.+)/i.exec(t)) ? capFirst(m[1]) : capFirst(t);
+  return (m = /^enables\s+(.+)/i.exec(t)) ? done(m[1]) : done(t);
 }
 // A switch whose list under it is drawn as toggles (listChoices) drops the lines that say how to type its entries
 // (Max, Nov 30: "• Enter a keyword or full name (e.g., Ask, ...)" on Comments carousel filter); a single line left
@@ -3645,12 +3659,13 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
   hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
   stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
-  summaryFor: () => summaryFor, capFirst: () => capFirst, ONE_STATE: () => ONE_STATE, normSum: () => normSum,
-  namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL,
-  fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor,
-  LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric,
-  listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek,
-  setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
+  summaryFor: () => summaryFor, capFirst: () => capFirst, PLAIN_WORDS: () => PLAIN_WORDS, plainWords: () => plainWords,
+  listBullets: () => listBullets, dropTitleLead: () => dropTitleLead, normSum: () => normSum, namedKid: () => namedKid,
+  typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum,
+  RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX,
+  wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON,
+  jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek,
+  lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
   sameParents: () => sameParents, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
   listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip,
   listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted,

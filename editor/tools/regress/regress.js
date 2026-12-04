@@ -8201,29 +8201,34 @@ const CHECKS = [
         const row = key => { const e = document.querySelector(`#list [data-row="${key}"] .sum`); return e && e.textContent.trim(); };
         const out = { planned: !!TEXT_PLAN[k] };
         out.perState = Object.keys(TEXT_PLAN).filter(x => TEXT_PLAN[x].on != null || TEXT_PLAN[x].off != null);
-        TEXT.proposed = false; out.unapproved = read(k);
+        TEXT.proposed = false; out.unapproved = read("morphe_disable_toolbar_navigation_tabs"); out.approved = read(k);
         TEXT.proposed = true; out.clean = read(k);
         out.bad = Object.keys(TEXT_PLAN).filter(x => PREF[x] && PREF[x].type === "boolean").map(x => [x, summaryFor(x)]).filter(([x, t]) => /^(On|Off|Hide|Show):/.test(t || "") || (stateWord(x, false) === "On" && /^(prevents?|disables?|stops?|keeps?|allows?)\b|\b(not|never)\b/i.test(t || "")));
         goToSetting(k); await wait(500); out.row = row(k);
         setDesign("classic"); out.classic = read(k); setDesign("clean");
         TEXT.proposed = false;
-        const nk = ["morphe_disable_playlist_autoplay", "morphe_disable_rolling_number_animations", "morphe_show_settings_button_type", "morphe_video_quality_dialog_button_resolution"];
+        const nk = ["morphe_disable_playlist_autoplay", "morphe_disable_rolling_number_animations", "morphe_show_settings_button_type", "morphe_video_quality_dialog_button_resolution", "morphe_hold_gesture_lock_badge_always", "morphe_miniplayer_disable_horizontal_drag"];
         const sumOf = x => { setPref(x, false); return summaryFor(x); };
         const saved = Object.fromEntries(nk.map(x => [x, TEXT_PLAN[x]])); nk.forEach(x => delete TEXT_PLAN[x]); // the rule alone, as for a new setting
         out.normOff = nk.map(sumOf); TEXT.norm = true; out.norm = nk.map(sumOf); TEXT.norm = false;
         nk.forEach(x => { if (saved[x]) TEXT_PLAN[x] = saved[x]; });
-        out.normWant = ["Playlists automatically advancing to the next video", "The counting animation on like counts and view counts", "Tap opens Morphe settings and long press opens YouTube settings", "The resolution, such as 1080, instead of a label such as FHD"];
+        out.normWant = ["Playlists automatically advancing to the next video", "The counting animation on like counts and view counts", "Tap opens Morphe settings and long press opens YouTube settings. When off, the two swap", "Show the resolution, such as 1080, instead of a label such as FHD",
+          "Shows the badge of a locked speed also when the player controls are not shown. When off, the badge shows together with the player controls", "Closing the miniplayer by swiping it sideways off the screen"];
+        { const sh = "morphe_hide_horizontal_shelves", tp = TEXT_PLAN[sh]; delete TEXT_PLAN[sh]; TEXT.norm = true; goToSetting(sh); renderList(); await wait(400);
+          const ul = document.querySelector(`#list [data-row="${sh}"] .sum ul.cols2`); out.shelves = ul ? [ul.children.length, getComputedStyle(ul).columnCount] : null; TEXT.norm = false; if (tp) TEXT_PLAN[sh] = tp; renderList(); }
         return out;
       });
       ok(r.planned, "the text plan has an entry for Disable layout updates");
       ok(!r.perState.length, `no card gets one description per state: ${JSON.stringify(r.perState)}`);
-      ok(r.unapproved.every(t => /^Off:/.test(t)), `a proposed rewrite does not show until approved: ${JSON.stringify(r.unapproved)}`);
+      ok(r.unapproved.every(t => /^Off:/.test(t)), `a proposed rewrite (Disable toolbar navigation tabs) does not show until approved: ${JSON.stringify(r.unapproved)}`);
+      ok(r.approved.every(t => t === "App layout updates from the server"), `an approved rewrite (Disable layout updates, review 1) shows in the clean design: ${JSON.stringify(r.approved)}`);
       ok(r.clean[0] === r.clean[1] && r.clean[0] === "App layout updates from the server", `Layout updates: one description in both states, no Off: tag, no double negative: ${JSON.stringify(r.clean)}`);
       ok(r.row === r.clean[0], `the card in the list shows it: ${JSON.stringify(r.row)}`);
       ok(!r.bad.length, `no planned card shows a state tag, or a negation under a Disable card's On: ${JSON.stringify(r.bad)}`);
       ok(r.classic.every(t => t !== r.clean[0]), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
-      ok(JSON.stringify(r.norm) === JSON.stringify(r.normWant), `the shared form converts cards with no written words (Prevents A from B-ing, Disables the A, When on / disable to clauses, Show the A): ${JSON.stringify(r.norm)}`);
-      ok(r.normOff.every(t => /^Off:|^Prevents|^When enabled|^Show the/.test(t)), `the shared form stays off until approved: ${JSON.stringify(r.normOff)}`);
+      ok(JSON.stringify(r.norm) === JSON.stringify(r.normWant), `the shared form converts cards with no written words, keeps Morphe's Off-state details, keeps the verb in a comparison, uses plain words (review 1): ${JSON.stringify(r.norm)}`);
+      ok(r.normOff.every(t => /^Off:|^Prevents|^When enabled|^Show the|^Shows the|^Allows/.test(t)), `the shared form stays off until approved: ${JSON.stringify(r.normOff)}`);
+      ok(r.shelves && r.shelves[0] === 11 && r.shelves[1] === "2", `Hide horizontal shelves: all 11 shelves listed as bullets in two columns: ${JSON.stringify(r.shelves)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

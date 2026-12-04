@@ -8206,7 +8206,14 @@ const CHECKS = [
         out.bad = Object.keys(TEXT_PLAN).filter(x => PREF[x] && PREF[x].type === "boolean").map(x => [x, summaryFor(x)]).filter(([x, t]) => /^(On|Off|Hide|Show):/.test(t || "") || (stateWord(x, false) === "On" && /^(prevents?|disables?|stops?|keeps?|allows?)\b|\b(not|never)\b/i.test(t || "")));
         goToSetting(k); await wait(500); out.row = row(k);
         setDesign("classic"); out.classic = read(k); setDesign("clean");
-        TEXT.proposed = false; return out;
+        TEXT.proposed = false;
+        const nk = ["morphe_disable_playlist_autoplay", "morphe_disable_rolling_number_animations", "morphe_show_settings_button_type", "morphe_video_quality_dialog_button_resolution"];
+        const sumOf = x => { setPref(x, false); return summaryFor(x); };
+        const saved = Object.fromEntries(nk.map(x => [x, TEXT_PLAN[x]])); nk.forEach(x => delete TEXT_PLAN[x]); // the rule alone, as for a new setting
+        out.normOff = nk.map(sumOf); TEXT.norm = true; out.norm = nk.map(sumOf); TEXT.norm = false;
+        nk.forEach(x => { if (saved[x]) TEXT_PLAN[x] = saved[x]; });
+        out.normWant = ["Playlists automatically advancing to the next video", "The counting animation on like counts and view counts", "Tap opens Morphe settings and long press opens YouTube settings", "The resolution, such as 1080, instead of a label such as FHD"];
+        return out;
       });
       ok(r.planned, "the text plan has an entry for Disable layout updates");
       ok(!r.perState.length, `no card gets one description per state: ${JSON.stringify(r.perState)}`);
@@ -8215,6 +8222,8 @@ const CHECKS = [
       ok(r.row === r.clean[0], `the card in the list shows it: ${JSON.stringify(r.row)}`);
       ok(!r.bad.length, `no planned card shows a state tag, or a negation under a Disable card's On: ${JSON.stringify(r.bad)}`);
       ok(r.classic.every(t => t !== r.clean[0]), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
+      ok(JSON.stringify(r.norm) === JSON.stringify(r.normWant), `the shared form converts cards with no written words (Prevents A from B-ing, Disables the A, When on / disable to clauses, Show the A): ${JSON.stringify(r.norm)}`);
+      ok(r.normOff.every(t => /^Off:|^Prevents|^When enabled|^Show the/.test(t)), `the shared form stays off until approved: ${JSON.stringify(r.normOff)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

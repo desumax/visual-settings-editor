@@ -2,7 +2,7 @@
 // Rendering the settings list and tabs, search, and the restart prompt.
 import "./stories/ryd.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
-import { textOf } from "./text-plan.js";
+import { TEXT, textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { $, textSwap, rowTexts, swapRowTexts, paint } from "./dom.js";
 import { motion } from "./motion.js";
@@ -702,7 +702,33 @@ function summaryFor(k) { const p = PREF[k]; const v = V(k);
   if (DYN_SUMMARY[k] && !p.summary) return DYN_SUMMARY[k]();
   // a list drawn as toggles (listChoices): Morphe's "Enter ... separated by new lines" would ask for typing
   if (p.type === "string" && isListBox(k) && !listJSON(k) && !listNumeric(k) && listNames(k)) return ""; // name lists carry no explanation line (Max, Nov 29: menu items, then the carousel filter)
-  if (p.type === "boolean") return cleanSum(k, fmtSum(k, typedLinesOut(k, (v ? p.summaryOn : p.summaryOff) || p.summary || ""))); return fmtSum(k, p.summary || ""); }
+  if (p.type === "boolean") { const n = design === "clean" && TEXT.norm && normSum(k); if (n) return fmtSum(k, n); return cleanSum(k, fmtSum(k, typedLinesOut(k, (v ? p.summaryOn : p.summaryOff) || p.summary || ""))); } return fmtSum(k, p.summary || ""); }
+// The clean design's one shared form for a switch's description (Max, Dec 4: "not one per toggle state ... the
+// normalization should be standardized ... a common or shared logic"; "refine logic for future new settings to get a
+// seamless conversion"). ONE description that reads true under both positions of the toggle, built from Morphe's words
+// by the card's class, so a new or renamed setting converts by itself:
+//   Show | Hide ("Hide X"):  the part and where it is: no Hides / Shows in front
+//   On | Off ("Disable X"):  what On keeps, no negation: "Prevents A from B-ing" -> "A B-ing", "Disables / Stops the A" -> "The A"
+//   Off | On (others):       what On does: no Enables / "When on," in front
+// and, for all, no sentence about one state ("If off, ...", "Turn this off to ...", ", disable to swap"). Returns null
+// when the words fit no rule: the card keeps today's text and the engine (textcheck.js) flags it for written words.
+const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
+const ONE_STATE = /(^|[.!]\s+|,\s*)(if (turned )?(off|on|disabled|enabled)\b|turn (this |it )?(off|on)\b|disable to\b|enable to\b|otherwise\b)[^.]*[.]?/gi;
+function normSum(k) {
+  const p = PREF[k], c = cleanOf(k); let t = typedLinesOut(k, p.summary || "");
+  if (!c || !t || p.summaryOn || p.summaryOff || t.includes("\n")) return null;
+  t = t.replace(ONE_STATE, (m, lead) => /^,/.test(lead) ? "" : lead.replace(/^[.!]/, ".").replace(/\s+$/, "")).replace(/^(when (on|enabled)|if (on|enabled)),\s*/i, "").trim().replace(/\s*\.$/, "");
+  if (!t) return null;
+  let m;
+  if (c.labels.includes("Hide")) return (m = /^(hides|shows|hide|show)\s+(.+)/i.exec(t)) ? capFirst(m[2]) : capFirst(t);
+  if (c.labels[0] === "On") {
+    if ((m = /^(?:prevents|disables|stops|blocks)\s+(.+?)\s+from\s+((?:\w+ly\s+)?\w+ing\b.*)$/i.exec(t))) return capFirst(`${m[1]} ${m[2]}`);
+    if ((m = /^prevents\s+(\w+ing\b.*)$/i.exec(t))) return capFirst(m[1]);
+    if ((m = /^(?:disables|stops|removes)\s+(the\s+.+)$/i.exec(t)) && !/\b(not|never|no)\b/i.test(m[1])) return capFirst(m[1]);
+    return null; // "Keeps ...", "Plays the original ...": written words (text plan)
+  }
+  return (m = /^enables\s+(.+)/i.exec(t)) ? capFirst(m[1]) : capFirst(t);
+}
 // A switch whose list under it is drawn as toggles (listChoices) drops the lines that say how to type its entries
 // (Max, Nov 30: "• Enter a keyword or full name (e.g., Ask, ...)" on Comments carousel filter); a single line left
 // loses its bullet
@@ -3619,29 +3645,29 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
   hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
   stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
-  summaryFor: () => summaryFor, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum,
-  FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
-  controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
-  listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
-  lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
-  LIST_SWITCHES: () => LIST_SWITCHES, sameParents: () => sameParents, inlineSwOf: () => inlineSwOf,
-  listNames: () => listNames, listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox,
-  listFlip: () => listFlip, listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST,
-  wwWanted: () => wwWanted, wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn,
-  setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
-  listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
-  whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, partLine: () => partLine,
-  needText: () => needText, editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd,
-  unmetClauses: () => unmetClauses, clauseText: () => clauseText, blockerOf: () => blockerOf,
-  NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys,
-  dependsOn: () => dependsOn, borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS,
-  NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS,
-  ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
-  choiceDialog: () => choiceDialog, resetGuard: () => resetGuard, drawsPicture: () => drawsPicture,
-  textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE,
-  menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog,
-  slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
-  hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  summaryFor: () => summaryFor, capFirst: () => capFirst, ONE_STATE: () => ONE_STATE, normSum: () => normSum,
+  namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL,
+  fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor,
+  LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric,
+  listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek,
+  setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
+  sameParents: () => sameParents, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
+  listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip,
+  listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted,
+  wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords,
+  wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0,
+  listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf,
+  entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
+  editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
+  clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
+  namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
+  ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
+  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
+  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
+  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
+  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
+  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
   importExportDialog: () => importExportDialog, SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting,
   seriesBackupDialog: () => seriesBackupDialog, seriesCompletionDialog: () => seriesCompletionDialog,
   actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
@@ -3728,18 +3754,18 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v), flyTransition: v => (flyTransition = v),
   markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v), hugsNarrow: v => (hugsNarrow = v),
   hugWidth: v => (hugWidth = v), stateChip: v => (stateChip = v), summaryFor: v => (summaryFor = v),
-  typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v), fmtSum: v => (fmtSum = v),
-  controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
-  lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),
-  listChoices: v => (listChoices = v), listChoose: v => (listChoose = v), listBox: v => (listBox = v),
-  listFlip: v => (listFlip = v), listNope: v => (listNope = v), wwWanted: v => (wwWanted = v),
-  wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v),
-  listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v),
-  listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v), shortNeed: v => (shortNeed = v),
-  needText: v => (needText = v), splitAnd: v => (splitAnd = v), unmetClauses: v => (unmetClauses = v),
-  clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v), exportText: v => (exportText = v),
-  importText: v => (importText = v), choiceDialog: v => (choiceDialog = v), resetGuard: v => (resetGuard = v),
-  textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
+  normSum: v => (normSum = v), typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v),
+  fmtSum: v => (fmtSum = v), controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v),
+  listItems: v => (listItems = v), lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v),
+  listNames: v => (listNames = v), listChoices: v => (listChoices = v), listChoose: v => (listChoose = v),
+  listBox: v => (listBox = v), listFlip: v => (listFlip = v), listNope: v => (listNope = v),
+  wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v),
+  wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v),
+  listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v),
+  shortNeed: v => (shortNeed = v), needText: v => (needText = v), splitAnd: v => (splitAnd = v),
+  unmetClauses: v => (unmetClauses = v), clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v),
+  exportText: v => (exportText = v), importText: v => (importText = v), choiceDialog: v => (choiceDialog = v),
+  resetGuard: v => (resetGuard = v), textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
   menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
   dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
   importExportDialog: v => (importExportDialog = v), seriesBackupDialog: v => (seriesBackupDialog = v),

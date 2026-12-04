@@ -442,9 +442,8 @@ const unitOf = k => {
   return (unitCache[k] = e.length > 1 && e.every(x => /^[\d.]+\s*seconds?$/.test(String(x.label))));
 };
 // ------------------------------------------------------------------ list designs
-// Three looks for the settings list, picked at the bottom of the screen menu:
-//   "classic"  Morphe's own titles; visible elements show Shown / Hidden, other switches stay switches
-//   "toggles"  Morphe's own titles; every on/off setting is a switch
+// Two looks for the settings list, picked at the bottom of the screen menu:
+//   "toggles"  shown as "Morphe": Morphe's own titles; every on/off setting is a switch
 //   "clean"    (default) titles without the leading Hide / Show / Enable / Disable, and a two-way
 //              toggle that names both states ("Show | Hide", "On | Off")
 // "clean" is derived at runtime from Morphe's title, so renamed or new settings convert by themselves.

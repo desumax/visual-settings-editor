@@ -27,7 +27,7 @@
 .row:hover { background: rgba(227,226,230,.04); }
 .row:is(.sel, .selout) { background: rgba(164,201,255,calc(.12 * var(--sel))); }
 .row:is(.sel, .selout)::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); opacity: var(--sel); }
-.row.dis .kind, .row.dis .ttl, .row.dis .sum:not(.need), .row.dis .ctl, .row.dis .state, .row.dis .sw { opacity: var(--disabled); }
+.row.dis .kind, .row.dis .ttl, .row.dis .sum:not(.need), .row.dis .ctl, .row.dis .sw { opacity: var(--disabled); }
 .row.pressing::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; background: var(--yt-red); animation: bar var(--press-dur, .48s) linear forwards; }
 @keyframes bar { from { width: 0; } to { width: 100%; } }
 .row.unlock { animation: unlock 1.1s var(--ease); }
@@ -51,7 +51,6 @@
 /* one card height for every setting with a description (title + two lines), one for those without */
 .row:has(> .txt > .sum) { min-height: 70px; }
 .row:not(:has(> .txt > .sum)) { min-height: 56px; }
-.row .state { min-width: 62px; text-align: center; }
 .kidbtn.kidoff { opacity: .55; cursor: pointer; }
 .kidbtn.kidoff[aria-expanded="true"] { opacity: .85; }
 .kidbtn.kidin { cursor: default; } /* a sub-option's own sub-options: shown under it, no folding */
@@ -65,9 +64,6 @@ html:not(.touchwait) .goto:active { transform: scale(.96); }
 .tag { display: inline-flex; align-items: center; gap: 3px; font-size: calc(10px * var(--tx, 1)); font-weight: 600; padding: 1px 6px 1px 4px; border-radius: 999px; background: rgba(164,201,255,.14); color: var(--m-primary); margin-left: 6px; vertical-align: 2px; text-transform: uppercase; letter-spacing: .04em; }
 .tag svg { width: 10px; height: 10px; fill: currentColor; }
 .tag.rs { background: rgba(245,189,72,.14); color: var(--m-warning); }
-.row .state { font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; padding: 3px 9px; border-radius: 999px; flex: none; background: var(--m-c-highest); color: var(--m-on-var); }
-.row .state.on { background: var(--on-green); color: var(--on-green-ink); } /* same tokens as toggles and picked options */
-.row .state.off { background: #5c2b2b; color: #ffd9d6; }
 .replay { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--m-c-highest); display: grid; place-items: center; cursor: pointer; flex: none; }
 .replay svg { width: 18px; height: 18px; fill: var(--m-primary); }
 .ctl { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -264,8 +260,6 @@ html:not(.touchwait) .dbtn:active { transform: scale(.98); }
 .tut .steps button:hover i { background: rgba(164,201,255,.7); }
 .tut .tlist { position: relative; width: 300px; max-width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-l); background: #2a2c31; overflow: hidden; transition: background var(--dur) var(--ease); }
 .tut .tlist.sel { background: var(--m-secondary-c); }
-.tut .tlist .state { font-size: calc(12px * var(--tx, 1)); font-weight: 500; padding: 3px 8px; border-radius: 6px; background: var(--on-green); color: var(--on-green-ink); }
-.tut .tlist .state.off { background: #5c2b2b; color: #ffd9d6; }
 .tut .tlist .lt7 { pointer-events: none; height: 26px; font-size: calc(11px * var(--tx, 1)); }
 .tut .tlist .lt7 { width: 92px; }
 .tut .tl-t { flex: 1; font-size: calc(14px * var(--tx, 1)); color: var(--m-on); }

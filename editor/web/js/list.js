@@ -655,14 +655,6 @@ function hugsNarrow(c) {
 }
 function hugWidth(c) { if (hugsNarrow(c)) c.style.width = "fit-content"; }
 
-function stateChip(k) {
-  const a = A[k], p = PREF[k], v = V(k);
-  if (p.type === "boolean") {
-    if (a && (a.kind === "vis" || a.kind === "overlay")) return shown(k) ? `<span class="state on">Shown</span>` : `<span class="state off">Hidden</span>`;
-    return v ? `<span class="state on">On</span>` : `<span class="state">Off</span>`;
-  }
-  return "";
-}
 // a description as drawn: escaped, with Morphe's bold and italic parts kept (its HTML descriptions, boot.js)
 const sumHtml = t => esc(t).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>");
 // Descriptions Morphe writes in code, not in the settings list (empty in the catalogue): worked out from the settings
@@ -1687,9 +1679,8 @@ function rowHTML(k, live) {
   const swHTML = () => `<button class="sw" role="switch" data-sw="${k}" aria-checked="${!!V(k)}" aria-label="${esc(shownTitle(k))}"></button>`;
   if (OFF_LIST.has(k)) { right = `<button class="sw" role="switch" data-sw="${k}" aria-checked="${String(V(k)) !== "off"}" aria-label="${esc(shownTitle(k))}"></button>`; ctl = controlFor(k); }
   else if (isBool && design === "clean" && cleanOf(k)) right = toggleHTML(k);
-  else if (isBool && design === "toggles") right = swHTML();
-  else if (live && a.kind !== "scenario") { right = stateChip(k); if (!isBool) ctl = controlFor(k); }
-  else if (isBool) right = swHTML();
+  else if (isBool) right = swHTML(); // the Morphe design, and a setting the Clean design can't read: a switch
+  else if (live && a.kind !== "scenario") ctl = controlFor(k);
   else if (!info) ctl = controlFor(k);
   else if (ACTION_ROWS[k]) right = actionFor(k); // a compact pill on the right, where the toggles sit (Max, Nov 24)
   else ctl = linkFor(k);
@@ -2863,7 +2854,7 @@ const LOCK_SVG = `<svg class="lki" viewBox="0 0 24 24" aria-hidden="true"><path 
 const LOCK_COVER = `<b class="lk7" aria-hidden="true">${LOCK_SVG}</b>`;
 // the cover goes inside the control's own box (a toggle, a switch, a state chip, a box of options)
 const withLock = html => html.replace(/<\/(\w+)>\s*$/, `${LOCK_COVER}</$1>`);
-const lockHost = row => row.querySelector(".side > .lt7, .side > .sw, .side > .state") || row.querySelector(".txt > .ctl");
+const lockHost = row => row.querySelector(".side > .lt7, .side > .sw") || row.querySelector(".txt > .ctl");
 // The opening (Max, Nov 23: design A "Doors"), in ULK_MS like the rest of the unlock: the shackle swings
 // open on the left door, the lock cracks down the middle and its two halves slide out to both ends with
 // the grey, like sliding doors. As they part, each door casts a shadow on the control behind it and shows
@@ -3318,7 +3309,11 @@ function pendingDialog(saved = []) {
 // OK). A real card of the list drawn in the picked design: two settings, so a switch and a choice both
 // show; it is drawn by rowHTML itself, so it always matches the list. It doesn't react to taps.
 const DESIGN_SAMPLE = ["morphe_hide_cast_button", "morphe_hide_autoplay_button"];
-const LIST_DESIGNS = [["classic", "Morphe"], ["toggles", "Switches"], ["clean", "Clean"]];
+// Two designs (Max, Dec 4): the press-and-hold "Morphe" design (Shown / Hidden chips) is gone, and the switch
+// design took its name, since Morphe's own settings are plain switches. Its id stays "toggles", so saved
+// choices keep working; a saved "classic" opens as it (boot.js).
+const LIST_DESIGNS = [["toggles", "Morphe"], ["clean", "Clean"]];
+const SEG3_KEEP = ["Morphe", "Switches", "Clean"]; // the three choices Settings design had: its length stays theirs (placeSeg3)
 function designPreview() {
   const ks = DESIGN_SAMPLE.filter(k => PREF[k] && inVersion(k));
   if (!ks.length) return "";
@@ -3340,10 +3335,25 @@ function designPopup() {
 const seg3 = (label, attr, opts, cur, off = []) => `<div class="seg3" role="radiogroup" aria-label="${label}" data-seg="${attr}"><i class="seg3-th"></i>${opts.map(([id, t]) => `<button role="radio" data-${attr}="${id}" aria-checked="${cur === id}"${off.includes(id) ? ' aria-disabled="true"' : ""}>${t}</button>`).join("")}</div>`;
 let seg3From = {};
 function seg3Snap(root = $("pickGrid")) { root.querySelectorAll(".seg3.th").forEach(seg => { const th = seg.querySelector(".seg3-th"), now = glideNow(seg); seg3From[seg.dataset.seg] = now ? [now.x, now.w] : [th.offsetLeft, th.offsetWidth]; glideStop(seg); }); }
+let seg3Ruler = null;
+function seg3KeepWidth(seg) {
+  const b = seg.querySelector("button"); if (!b) return 0;
+  const bs = getComputedStyle(b), ss = getComputedStyle(seg), px = v => parseFloat(v) || 0;
+  const cx = (seg3Ruler ||= document.createElement("canvas").getContext("2d")); cx.font = bs.font; cx.letterSpacing = bs.letterSpacing;
+  return SEG3_KEEP.reduce((w, n) => w + cx.measureText(n).width + px(bs.paddingLeft) + px(bs.paddingRight) + px(bs.borderLeftWidth) + px(bs.borderRightWidth), 0)
+    + px(ss.paddingLeft) + px(ss.paddingRight) + px(ss.borderLeftWidth) + px(ss.borderRightWidth);
+}
 function placeSeg3(root = $("pickGrid")) {
   // UI design and Settings design: one length for both three-way toggles, the longer one's (Max, Nov 30)
+  // Settings design lost its third choice on Dec 4; Max: the toggles keep their length, for symmetry. So the
+  // length is also never under that of the three choices it had (SEG3_KEEP, measured as text in the buttons' own
+  // font and padding, so nothing is added to the menu to measure it).
   const twins = [...root.querySelectorAll(".themerow.uirow .seg3")];
-  if (twins.length > 1 && twins[0].offsetWidth) { twins.forEach(t => { t.style.width = ""; }); const w = Math.max(...twins.map(t => t.getBoundingClientRect().width / ((t.getBoundingClientRect().width / t.offsetWidth) || 1))); twins.forEach(t => { t.style.width = Math.ceil(w) + "px"; }); }
+  if (twins.length > 1 && twins[0].offsetWidth) {
+    twins.forEach(t => { t.style.width = ""; });
+    const w = Math.max(Math.round(seg3KeepWidth(twins[0])), ...twins.map(t => t.offsetWidth));
+    twins.forEach(t => { t.style.width = Math.ceil(w) + "px"; });
+  }
   root.querySelectorAll(".seg3").forEach(seg => {
     const th = seg.querySelector(".seg3-th"), on = seg.querySelector('[aria-checked="true"]');
     if (!th || !on || !on.offsetWidth) return; // hidden: the picked button keeps its own fill (CSS)
@@ -3577,7 +3587,7 @@ export { listQuiet, growWaitArm, growRelease, renderBar, pickDirty, setPickLeavi
   glideStyle, setGlideStyle, GLIDE_REDUCED, afterGlides, glideStop, toggleGlide, modeButtons, pickSnap, pickGlide,
   optSnap, optGlide, unlockFx, searching, setQuery, setSearch, openResult, renderInspector, renderAll, commit,
   commitAnswer, pendingRestart, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, lowFit,
-  closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, seg3, seg3Snap, placeSeg3, dialogBody,
+  closeDialog, popFrom, leaveHost, restartDialog, pendingDialog, designPopup, LIST_DESIGNS, seg3, seg3Snap, placeSeg3, dialogBody,
   confirmedKeys, heldKeys, holdWarning, flushWarning, warnCard, heldWarnKey, borrowed, borrowPopup, progScrollUntil,
   setProgScrollUntil, barStays };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
@@ -3603,7 +3613,7 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   renderStage: () => renderStage, FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition,
   FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
   hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
-  stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
+  sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
   summaryFor: () => summaryFor, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum,
   FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
   controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
@@ -3712,7 +3722,7 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   setStageHold: v => (setStageHold = v), renderCount: v => (renderCount = v), stageStale: v => (stageStale = v),
   setStageStale: v => (setStageStale = v), renderStage: v => (renderStage = v), flyTransition: v => (flyTransition = v),
   markFixed: v => (markFixed = v), hugComponents: v => (hugComponents = v), hugsNarrow: v => (hugsNarrow = v),
-  hugWidth: v => (hugWidth = v), stateChip: v => (stateChip = v), summaryFor: v => (summaryFor = v),
+  hugWidth: v => (hugWidth = v), summaryFor: v => (summaryFor = v),
   typedLinesOut: v => (typedLinesOut = v), cleanSum: v => (cleanSum = v), fmtSum: v => (fmtSum = v),
   controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
   lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),

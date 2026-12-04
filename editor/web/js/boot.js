@@ -54,7 +54,9 @@ async function boot() {
   buildMembers();
   if (Array.isArray(saved.order)) setCustomOrder(saved.order);
   if (saved.tabOrder && typeof saved.tabOrder === "object") setTabOrder(saved.tabOrder);
-  if (["classic", "toggles", "clean"].includes(saved.design)) setDesign(saved.design);
+  // the press-and-hold design ("classic") was removed on Dec 4: a saved one opens as the switch design, now named Morphe
+  if (saved.design === "classic") setDesign("toggles");
+  else if (["toggles", "clean"].includes(saved.design)) setDesign(saved.design);
   if (saved.borrowed && typeof saved.borrowed === "object") for (const [sec, ks] of Object.entries(saved.borrowed)) if (Array.isArray(ks)) borrowed[sec] = new Set(ks.filter(x => PREF[x]));
   applyOrder();
   // In the app the editor opens on its screen menu, with the screen behind it hidden: only the menu is

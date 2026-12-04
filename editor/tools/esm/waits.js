@@ -104,6 +104,9 @@ const LISTED = [
   ["app/app-pre.js", "setTimeout(() => window.__simSeed && window.__simSeed(), 0)", "task", "the simulated answer is seeded once the values are loaded"],
   ["app/app-pre.js", "quietT = setTimeout(", "pause", "the trace goes to the log once things are still"],
   ["app/app-pre.js", "burst.end = setTimeout(", "pause", "a scroll burst ends after 140 ms without scrolling"],
+  ["web/js/list.js", "setTimeout(() => { growArm = 0; }, 0)", "task", "a card's tap arms the first-page draw for the draw in this task only"],
+  ["web/js/list.js", "setTimeout(() => { if (growHeld === els) growRelease(); }, 2000)", "net", "the parts below a new screen's first page are drawn at the latest then, if the growth's end never came"],
+  ["web/js/select.js", "if (m) setTimeout(() => snack(esc(m)), 0)", "task", "Morphe's taken-value message shows after the change's own redraw"],
 ];
 
 const files = [];

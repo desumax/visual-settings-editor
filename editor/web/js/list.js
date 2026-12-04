@@ -1640,7 +1640,107 @@ function fitLines(root) {
   one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; });
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
   lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));
+  fitTitles(root);
   resumeSlide();
+}
+// A card's title takes the room the card has (Max, Dec 4: "Automotive layout on car displays", "Remember playback speed
+// on Shorts", "Resolution on Quality button" broke onto two lines with room left). Two causes, both fixed here for every
+// list card:
+// - the toggle, the lock and the "Needs ..." line keep a column on the right for the card's whole height, though they
+//   fill only part of it: a title may run on past its column into that column's empty part (.tfit, a negative right
+//   margin), only where it then clears everything drawn there by TITLE_GAP;
+// - the title's last word was held together with the pieces after it (the lock, the New tag, the sub-options pill), so
+//   when those did not fit, the word went down with them: the words now stay on one line when they fit, and only
+//   those pieces go to the line under them (.tsplit).
+// First the whole title on one line, else its words on one line and the pieces under them. Each is tried on the laid
+// out card and checked there (the toggle is centred in the card, so a card one line shorter moves it up), kept only
+// where nothing overlaps; fitted again after every redraw, resize and lock change (fitLines), so a card that unlocks
+// gets the room its lock and "Needs ..." line leave, its words gliding there (titleReflow). The description and
+// everything else keep their place. (Not the one-line titles of two-column cells, which slide, see FIT_LINE.)
+const TITLE_GAP = 6;
+const FIT_TITLE = ".row > .txt > .ttl";
+const titleSet = (t, ext, split) => { t.classList.toggle("tfit", ext > 0); t.style.marginRight = ext > 0 ? -ext + "px" : ""; t.classList.toggle("tsplit", !!split); };
+// laid out as wanted: on one line (split: the words on one line, the pieces on the next), clear of the side's parts.
+// Checked with every description folded (.tmeas): a selected card's unfolded description makes the card taller and
+// moves its toggle down, so a title fitted only then would jump back to two lines when another card is picked.
+function titleClear({ t, row, lh, k }, split) {
+  if (Math.round(t.offsetHeight / lh) !== (split ? 2 : 1)) return false; // (split: the pieces' line is the second, so the words fit the first)
+  const r = document.createRange(); r.selectNodeContents(t);
+  const p = split && t.querySelector(".tico"), pb = p && p.getBoundingClientRect(); // (the pieces' line is a block as wide as the title: its pieces count, not it)
+  const ink = [...r.getClientRects()].filter(q => q.width > 0 && q.height > 0 && !(pb && q.left === pb.left && q.right === pb.right && q.top === pb.top));
+  const parts = [...row.querySelectorAll(":scope > .side > *")].map(c => c.getBoundingClientRect()).filter(q => q.width > 0 && q.height > 0);
+  return !ink.some(i => parts.some(q => q.left < i.right + TITLE_GAP * k && q.right > i.left - TITLE_GAP * k && q.top < i.bottom && q.bottom > i.top));
+}
+function fitTitles(root) {
+  const all = [...root.querySelectorAll(FIT_TITLE)].filter(t => !t.closest(".kin.duo2"));
+  all.forEach(t => { if (t.classList.contains("tfit") || t.classList.contains("tsplit")) titleSet(t, 0, false); });
+  // (all read, then all set, then all checked: a few layouts for the list, not a few per card)
+  const wraps = all.map(t => {
+    const row = t.parentElement.parentElement; if (!t.offsetWidth || !row.querySelector(":scope > .side")) return null;
+    const lh = parseFloat(getComputedStyle(t).lineHeight) || 20;
+    return t.offsetHeight > lh * 1.5 ? { t, row, lh } : null;
+  }).filter(Boolean);
+  if (!wraps.length) return;
+  const open = wraps.map(w => w.row.querySelector(":scope > .txt > .sum.open")).filter(Boolean);
+  open.forEach(e => { e.style.transition = "none"; e.closest(".row").classList.add("tmeas"); });
+  wraps.forEach(w => w.t.classList.add("tone"));
+  wraps.forEach(w => {
+    const { t, row } = w, rr = row.getBoundingClientRect(), k = w.k = rr.width / row.offsetWidth || 1;
+    const room = (rr.right - parseFloat(getComputedStyle(row).paddingRight) * k - t.getBoundingClientRect().left) / k, col = t.parentElement.clientWidth;
+    // the words' width: from the first letter to the end of the last word, without the pieces after it
+    const p = t.querySelector(".tico"), r = document.createRange(); r.selectNodeContents(t); if (p) r.setEndBefore(p);
+    const all1 = t.offsetWidth, words = p ? r.getBoundingClientRect().width / k : all1;
+    w.one = all1 <= room + .5 ? Math.max(0, Math.ceil(all1 - col) + 1) : -1;
+    w.split = p && words <= room + .5 ? Math.max(0, Math.ceil(words - col) + 1) : -1;
+  });
+  wraps.forEach(w => w.t.classList.remove("tone"));
+  const one = wraps.filter(w => w.one >= 0);
+  one.forEach(w => titleSet(w.t, w.one, false));
+  const no = one.filter(w => !titleClear(w, false)); no.forEach(w => titleSet(w.t, 0, false));
+  const split = wraps.filter(w => w.split >= 0 && (w.one < 0 || no.includes(w)));
+  split.forEach(w => titleSet(w.t, w.split, true));
+  split.filter(w => !titleClear(w, true)).forEach(w => titleSet(w.t, 0, false));
+  if (!open.length) return;
+  open.forEach(e => e.closest(".row").classList.remove("tmeas")); void open[0].offsetHeight; // (unfolded again at once, not easing open)
+  open.forEach(e => (e.style.transition = ""));
+}
+// The title's words where they are drawn, in the card's own pixels (each word, and each piece after the words: the
+// lock, the New tag, the sub-options pill, as one), for titleReflow
+const titleTokens = (t, fn) => t.childNodes.forEach(n => n.nodeType === 1 ? (n.classList.contains("nw") ? titleTokens(n, fn) : n.tagName !== "WBR" && fn(n, null)) : n.nodeType === 3 && fn(null, n));
+function titleWords(row) {
+  const t = row.querySelector(":scope > .txt > .ttl"); if (!t || !t.offsetWidth) return null;
+  const rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1, out = new Map(); let i = 0;
+  const at = (key, q) => out.set(key, [(q.left - rr.left) / k, (q.top - rr.top) / k]);
+  titleTokens(t, (e, n) => {
+    if (e) return at(e.getAttribute("class") || e.tagName, e.getBoundingClientRect());
+    const re = /\S+/g; let m; while ((m = re.exec(n.data))) { const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); at("w" + i++ + m[0], g.getBoundingClientRect()); }
+  });
+  return out;
+}
+// A card whose lock came or went may lay its title out anew (the room the lock column left, TITLE_GAP): its words
+// glide from where they were to their new places, in step with the card easing to its new height (unlockMorph),
+// instead of jumping (Max, Dec 4: unlocking may make new room, which the title takes with an animation).
+function titleReflow(row, was) {
+  const now = was && titleWords(row); if (!now || GLIDE_REDUCED.matches) return;
+  // (matched by word, and the pieces by kind: the lock that went with the lock is not there to move)
+  const by = [...now].filter(([key, q]) => was.has(key) && (Math.abs(q[0] - was.get(key)[0]) > .5 || Math.abs(q[1] - was.get(key)[1]) > .5));
+  if (!by.some(([key, q]) => Math.abs(q[0] - was.get(key)[0]) > 1 || Math.abs(q[1] - was.get(key)[1]) > 1)) return;
+  const t = row.querySelector(":scope > .txt > .ttl"), moved = [];
+  listQuiet(() => {
+    let i = 0; const nodes = []; titleTokens(t, (e, n) => nodes.push(e || n));
+    nodes.forEach(n => {
+      if (n.nodeType === 1) { moved.push([n, n.getAttribute("class") || n.tagName]); return; }
+      const f = document.createDocumentFragment();
+      n.data.split(/(\s+)/).forEach(w => { if (!w) return; if (/^\s/.test(w)) { f.append(w); return; } const s = document.createElement("span"); s.className = "tw"; s.textContent = w; f.append(s); moved.push([s, "w" + i++ + w]); });
+      n.replaceWith(f);
+    });
+    moved.forEach(([e]) => e.classList.add("twm"));
+  });
+  const done = () => listQuiet(() => { if (!t.isConnected) return; t.querySelectorAll(".tw").forEach(s => s.replaceWith(s.textContent)); t.normalize(); t.querySelectorAll(".twm").forEach(e => e.classList.remove("twm")); });
+  const go = new Map(by);
+  const anims = moved.map(([e, key]) => { const q = go.get(key); if (!q) return null; const w = was.get(key); return e.animate([{ transform: `translate(${w[0] - q[0]}px, ${w[1] - q[1]}px)` }, { transform: "none" }], { duration: ULK_MS * .6, easing: "cubic-bezier(.4,0,.2,1)" }); }).filter(Boolean);
+  if (!anims.length) return done();
+  Promise.all(anims.map(a => a.finished.catch(() => {}))).then(done);
 }
 // The slide goes far enough for the last letter to clear the fade at the right edge (it stopped 6 px
 // past the edge, so a short overflow like "Course progress" never showed its end), and the start of the
@@ -1778,7 +1878,8 @@ function shareCards(cards) {
 // A "Disable X" card shown as "X" with Off | On keeps Morphe's description as written, with no
 // "When Off:" lead-in (Max, Nov 23: dropped on every such card).
 // The last word of a title and the badges after it never wrap apart, so a sub-options pill can't end up alone on a line.
-function ttlHTML(t, after) { if (!after) return esc(t); const i = t.lastIndexOf(" "); return `${esc(t.slice(0, i + 1))}<span class="nw">${esc(t.slice(i + 1))}${after}</span>`; }
+// (the pieces after the title stay with its last word; fitTitles may put them on a line of their own, .tico)
+function ttlHTML(t, after) { if (!after) return esc(t); const i = t.lastIndexOf(" "); return `${esc(t.slice(0, i + 1))}<span class="nw">${esc(t.slice(i + 1))}<span class="tico">${after}</span></span>`; }
 
 // Rows follow the order their components appear in the preview, top to bottom, left to right
 // (doodle and top bar first). Settings without a component (scenarios) keep their order after them.
@@ -2030,6 +2131,8 @@ function renderList() {
   // height and the two fade where they were, instead of the card snapping shorter (Max, Nov 23)
   const lockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
   const textsWere = list.dataset.view === section ? rowTexts(list) : null;
+  // cards whose lock may come or go keep where their title's words were (titleReflow)
+  const titlesWere = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row], .row[data-row]:has(> .txt > .ttl.tfit)").forEach(r => { const w = titleWords(r); if (w) titlesWere.set(r.dataset.row, w); });
   // an info note leaves its group: the cards before and after it stay groups of their own (isNote)
   for (let i = parts.length - 1; i >= 0; i--) {
     const g = parts[i]; if (!Array.isArray(g) || !g.some(c => NOTE_CARD.test(c))) continue;
@@ -2133,6 +2236,7 @@ function renderList() {
   else unlocking.clear();
   lastDis = { sec: section, keys: dis };
   lockedWas.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]:not(.dis)`); if (r) unlockMorph(r, w); });
+  titlesWere.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && !r.classList.contains("hide")) titleReflow(r, w); });
   // the classes and styles these steps gave the cards just drawn (a sub-option box open, a locked card hidden, the
   // columns packed) are how those cards are drawn, not a change to them: counted, every card holding sub-options was
   // drawn new again at the next tap (Max, Dec 2: the list flashed when a Swipe gesture was changed). Content they
@@ -3640,7 +3744,9 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER,
   boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard,
   FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
-  packCols: () => packCols, TWO_COLS: () => TWO_COLS, fitLines: () => fitLines, MQ_FADE: () => MQ_FADE,
+  packCols: () => packCols, TWO_COLS: () => TWO_COLS, fitLines: () => fitLines, TITLE_GAP: () => TITLE_GAP,
+  FIT_TITLE: () => FIT_TITLE, titleSet: () => titleSet, titleClear: () => titleClear, fitTitles: () => fitTitles,
+  titleTokens: () => titleTokens, titleWords: () => titleWords, titleReflow: () => titleReflow, MQ_FADE: () => MQ_FADE,
   mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle,
   soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled,
   OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
@@ -3737,13 +3843,14 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   kidBtnHTML: v => (kidBtnHTML = v), compactWord: v => (compactWord = v), areaTitle: v => (areaTitle = v),
   FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v), AREA_OVER: v => (AREA_OVER = v),
   gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v), packCols: v => (packCols = v),
-  fitLines: v => (fitLines = v), mqLast: v => (mqLast = v), slideLine: v => (slideLine = v),
-  resumeSlide: v => (resumeSlide = v), rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v),
-  subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v),
-  ttlHTML: v => (ttlHTML = v), posCache: v => (posCache = v), stagePositions: v => (stagePositions = v),
-  byPosition: v => (byPosition = v), relate: v => (relate = v), keepTogether: v => (keepTogether = v),
-  placeDependents: v => (placeDependents = v), lastVis: v => (lastVis = v), peekKid: v => (peekKid = v),
-  peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v), lastDis: v => (lastDis = v),
+  fitLines: v => (fitLines = v), titleClear: v => (titleClear = v), fitTitles: v => (fitTitles = v),
+  titleWords: v => (titleWords = v), titleReflow: v => (titleReflow = v), mqLast: v => (mqLast = v),
+  slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v), rowTitle: v => (rowTitle = v),
+  rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v),
+  shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v), posCache: v => (posCache = v),
+  stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v), relate: v => (relate = v),
+  keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v), lastVis: v => (lastVis = v),
+  peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v), lastDis: v => (lastDis = v),
   setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v), renderList: v => (renderList = v),
   unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v),
   optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),

@@ -20,7 +20,6 @@
 * a newly opened screen shows its open sub-options at once instead of unfolding them while the card grows ([20c52f1](https://github.com/desumax/visual-settings-editor/commit/20c52f10d17fad1eacb328d196d0dd9976dca487))
 * cards grow open with half the drawing work: the card's shape is cut by sliding clips, nothing is stretched ([45c6390](https://github.com/desumax/visual-settings-editor/commit/45c6390dc279ed2ef3bc8d47e37d40d66282dd20))
 * Morphe 2.5's new settings sections keep every setting where the editor shows it; catalogue from Morphe 2.5.0-dev.11 ([fd78c8f](https://github.com/desumax/visual-settings-editor/commit/fd78c8f012e9f53ccf2a60c0353b05d5f8823c92))
-* no main menu flash when a card is opened right after Back ([1a210de](https://github.com/desumax/visual-settings-editor/commit/1a210de9ad743bc5266ba4ba657b1297961bf520))
 * picking the list parts drawn after a card's growth no longer lays the page out again for each part ([75eb6ae](https://github.com/desumax/visual-settings-editor/commit/75eb6aec4a50be94853a2226ea0114d2dbc4db87))
 * settings that a missing patch does part of now say so (Movies section without Hide ads) ([a0c2ae5](https://github.com/desumax/visual-settings-editor/commit/a0c2ae5f041667223ae2b3dd61adac5fcd7a754b))
 * the glass press maps are made a few at a time while the page is idle, not in one long task ([fced845](https://github.com/desumax/visual-settings-editor/commit/fced845a23a127057de45712e280040da92c9a94))

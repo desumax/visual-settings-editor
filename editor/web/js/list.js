@@ -87,17 +87,22 @@ const lockedCard = c => c.matches(".row.dis") || (c.matches(".unit") && !!c.firs
 // script and layout in the tap at a quarter of the speed (headless, CPU 4x: over 1 s), every frame in it dropped,
 // whatever the opening level. The growth shows only the screen's first page, so the screen is drawn only that far
 // in the tap: the parts below wait undrawn (growwait: no layout, no paint) and are drawn when the growth ends.
-let growArm = 0, growHeld = null;
+let growArm = 0, growHeld = null, growTrimAt = 0;
 // the next draw of a new screen (a card's tap, in this task) lays out only parts that start above limit px
 // The screen already drawn (the card of the screen shown last: it is not drawn again) waits below its first page too:
 // laid out already, its places are all read first, then the parts below are marked (one layout, none after).
 function growWaitArm(limit) {
   growArm = limit; setTimeout(() => { growArm = 0; }, 0);
-  const list = $("list"), ct = $("content"); if (growHeld || !list.firstElementChild) return;
-  const out = [], walk = box => { for (const el of box.children) { const p = layoutPos(el, ct), hh = el.offsetHeight; if (!p || !hh) continue;
+  const list = $("list"); if (growHeld || !list.firstElementChild) return;
+  const out = growBelow(list, limit);
+  if (out.length) growKeep(out);
+}
+// the laid-out parts that start at or below limit wait (a group running past it, card by card): one layout read
+function growBelow(list, limit) {
+  const ct = $("content"), out = [], walk = box => { for (const el of box.children) { if (el.classList.contains("growwait")) continue; const p = layoutPos(el, ct), hh = el.offsetHeight; if (!p || !hh) continue;
     if (p.y >= limit) out.push(el); else if (el.classList.contains("group") && p.y + hh > limit) walk(el); } };
   walk(list); out.forEach(el => el.classList.add("growwait"));
-  if (out.length) growKeep(out);
+  return out;
 }
 function growHold(list, limit) {
   const ct = $("content"), top = el => (layoutPos(el, ct) || { y: 0 }).y;
@@ -117,6 +122,13 @@ function growHold(list, limit) {
   };
   fill([...list.children]);
   const out = [...list.querySelectorAll(".growwait")]; if (out.length) growKeep(out);
+}
+// fitting the first page after the draw (pills in columns, descriptions, title lines) can make it taller: parts it
+// pushed past the first page wait too (Dec 4: Player's Controls tab, two cards laid out at 794 and 903 px went to 994
+// and 1274 px while the card grew)
+function growTrim(list) {
+  const limit = growTrimAt; growTrimAt = 0; if (!limit) return;
+  const more = growBelow(list, limit); if (more.length) growKeep([...(growHeld || []), ...more]);
 }
 function growKeep(els) { growHeld = els; setTimeout(() => { if (growHeld === els) growRelease(); }, 2000); } // (drawn at the latest then)
 // the parts that waited are drawn, and fitted as every drawn card is (pills, descriptions, title lines)
@@ -156,11 +168,13 @@ function paintList(list, parts, ...marks) {
     while (cur) { const nx = cur.nextElementSibling; cur.remove(); cur = nx; }
   };
   walk(list, parts, false);
-  if (growArm && !same) growHold(list, growArm);
+  const held = growArm && !same ? growArm : 0;
+  if (held) growHold(list, held);
   growArm = 0;
   for (const m of marks) m(list);
   void list.offsetHeight;
   fresh.forEach(n => n.classList.remove("painting"));
+  growTrimAt = held;
   list.__cards = true; listTouched.clear(); listSeen.takeRecords(); // the draw itself is not a change
   return fresh;
 }
@@ -2041,6 +2055,7 @@ function renderList() {
   const fresh = paintList(list, parts, mergeZonePreview); list.dataset.view = section;
   if (textsWere) requestAnimationFrame(() => { if (list.dataset.view === section) swapRowTexts(list, textsWere); });
   const goneNow = listQuiet(() => { fitOpts(fresh); fitLines(list); return hideLocked(list); });
+  growTrim(list);
   midFold.forEach((h, grp) => {
     const box = list.querySelector(`[data-kids-of="${grp}"]`), left = (foldingKids.get(grp)?.until ?? 0) - performance.now(); if (!box || left < 30) return;
     box.classList.remove("open");
@@ -3587,13 +3602,14 @@ export { listQuiet, growWaitArm, growRelease, renderBar, pickDirty, setPickLeavi
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut, selSeen: () => selSeen,
   listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey, lockedCard: () => lockedCard,
-  growArm: () => growArm, growHeld: () => growHeld, growWaitArm: () => growWaitArm, growHold: () => growHold,
-  growKeep: () => growKeep, growRelease: () => growRelease, paintList: () => paintList, secInfo: () => secInfo,
-  renderBar: () => renderBar, pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving,
-  PICK_QUIET: () => PICK_QUIET, paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving,
-  menuChosen: () => menuChosen, chooseCard: () => chooseCard, markCurrent: () => markCurrent,
-  groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker,
-  ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
+  growArm: () => growArm, growHeld: () => growHeld, growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm,
+  growBelow: () => growBelow, growHold: () => growHold, growTrim: () => growTrim, growKeep: () => growKeep,
+  growRelease: () => growRelease, paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar,
+  pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET,
+  paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen,
+  chooseCard: () => chooseCard, markCurrent: () => markCurrent, groupToggle: () => groupToggle,
+  groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker, ICON_INK: () => ICON_INK,
+  inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
   NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
   tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
   tourOpen: () => tourOpen, renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder,
@@ -3700,8 +3716,9 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   doReset: () => doReset, progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil,
   barStays: () => barStays },
   { fitLinesRaf: v => (fitLinesRaf = v), selOut: v => (selOut = v), listQuiet: v => (listQuiet = v),
-  growArm: v => (growArm = v), growHeld: v => (growHeld = v), growWaitArm: v => (growWaitArm = v),
-  growHold: v => (growHold = v), growKeep: v => (growKeep = v), growRelease: v => (growRelease = v),
+  growArm: v => (growArm = v), growHeld: v => (growHeld = v), growTrimAt: v => (growTrimAt = v),
+  growWaitArm: v => (growWaitArm = v), growBelow: v => (growBelow = v), growHold: v => (growHold = v),
+  growTrim: v => (growTrim = v), growKeep: v => (growKeep = v), growRelease: v => (growRelease = v),
   paintList: v => (paintList = v), renderBar: v => (renderBar = v), pickDirty: v => (pickDirty = v),
   pickLater: v => (pickLater = v), pickLeaving: v => (pickLeaving = v), paintPickerLater: v => (paintPickerLater = v),
   setPickLeaving: v => (setPickLeaving = v), menuChosen: v => (menuChosen = v), paintPicker: v => (paintPicker = v),

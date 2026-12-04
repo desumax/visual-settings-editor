@@ -1718,14 +1718,16 @@ function titleWords(row) {
   return out;
 }
 // A card whose lock came or went may lay its title out anew (the room the lock column left, TITLE_GAP): its words
-// glide from where they were to their new places, in step with the card easing to its new height (unlockMorph),
-// instead of jumping (Max, Dec 4: unlocking may make new room, which the title takes with an animation).
+// move to their new places in step with the card easing to its new height (unlockMorph), instead of jumping (Max,
+// Dec 4: unlocking may make new room, which the title takes with an animation). The words that move fade out where they
+// were, then fade in where they go (the others stay still), so no word ever crosses or covers another on the way.
+const REFLOW_MS = () => ULK_MS * .6;
 function titleReflow(row, was) {
   const now = was && titleWords(row); if (!now || GLIDE_REDUCED.matches) return;
   // (matched by word, and the pieces by kind: the lock that went with the lock is not there to move)
-  const by = [...now].filter(([key, q]) => was.has(key) && (Math.abs(q[0] - was.get(key)[0]) > .5 || Math.abs(q[1] - was.get(key)[1]) > .5));
-  if (!by.some(([key, q]) => Math.abs(q[0] - was.get(key)[0]) > 1 || Math.abs(q[1] - was.get(key)[1]) > 1)) return;
-  const t = row.querySelector(":scope > .txt > .ttl"), moved = [];
+  const by = new Map([...now].filter(([key, q]) => was.has(key) && (Math.abs(q[0] - was.get(key)[0]) > 1 || Math.abs(q[1] - was.get(key)[1]) > 1)));
+  if (!by.size) return;
+  const t = row.querySelector(":scope > .txt > .ttl"), moved = [], ghosts = [];
   listQuiet(() => {
     let i = 0; const nodes = []; titleTokens(t, (e, n) => nodes.push(e || n));
     nodes.forEach(n => {
@@ -1735,11 +1737,16 @@ function titleReflow(row, was) {
       n.replaceWith(f);
     });
     moved.forEach(([e]) => e.classList.add("twm"));
+    t.classList.add("treflow");
   });
-  const done = () => listQuiet(() => { if (!t.isConnected) return; t.querySelectorAll(".tw").forEach(s => s.replaceWith(s.textContent)); t.normalize(); t.querySelectorAll(".twm").forEach(e => e.classList.remove("twm")); });
-  const go = new Map(by);
-  const anims = moved.map(([e, key]) => { const q = go.get(key); if (!q) return null; const w = was.get(key); return e.animate([{ transform: `translate(${w[0] - q[0]}px, ${w[1] - q[1]}px)` }, { transform: "none" }], { duration: ULK_MS * .6, easing: "cubic-bezier(.4,0,.2,1)" }); }).filter(Boolean);
-  if (!anims.length) return done();
+  const rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1, tr = t.getBoundingClientRect();
+  const plan = moved.map(([e, key]) => { const q = by.get(key); if (!q) return null; const w = was.get(key), b = e.getBoundingClientRect();
+    return { e, x: w[0] - (tr.left - rr.left) / k, y: w[1] + (b.top - rr.top) / k - q[1] - (tr.top - rr.top) / k }; }).filter(Boolean);
+  listQuiet(() => plan.forEach(p => { const g = p.e.cloneNode(true); g.classList.add("tghost"); g.setAttribute("aria-hidden", "true"); g.style.left = p.x + "px"; g.style.top = p.y + "px"; t.appendChild(g); ghosts.push([g, p]); }));
+  const opt = { duration: REFLOW_MS(), easing: "cubic-bezier(.4,0,.2,1)" };
+  const anims = plan.map(p => p.e.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], opt));
+  ghosts.forEach(([g]) => anims.push(g.animate([{ opacity: 1 }, { opacity: 0, offset: .45 }, { opacity: 0 }], { ...opt, fill: "forwards" })));
+  const done = () => listQuiet(() => { if (!t.isConnected) return; ghosts.forEach(([g]) => g.remove()); t.querySelectorAll(".tw").forEach(s => s.replaceWith(s.textContent)); t.normalize(); t.querySelectorAll(".twm").forEach(e => e.classList.remove("twm")); t.classList.remove("treflow"); });
   Promise.all(anims.map(a => a.finished.catch(() => {}))).then(done);
 }
 // The slide goes far enough for the last letter to clear the fade at the right edge (it stopped 6 px
@@ -3746,20 +3753,21 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
   packCols: () => packCols, TWO_COLS: () => TWO_COLS, fitLines: () => fitLines, TITLE_GAP: () => TITLE_GAP,
   FIT_TITLE: () => FIT_TITLE, titleSet: () => titleSet, titleClear: () => titleClear, fitTitles: () => fitTitles,
-  titleTokens: () => titleTokens, titleWords: () => titleWords, titleReflow: () => titleReflow, MQ_FADE: () => MQ_FADE,
-  mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide, rowTitle: () => rowTitle,
-  soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML, twinTitled: () => twinTitled,
-  OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
-  overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
-  posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT, stagePositions: () => stagePositions,
-  SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition, RELATED: () => RELATED, relate: () => relate,
-  NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike,
-  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
-  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
-  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
-  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph,
-  lastGone: () => lastGone, syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure,
-  fitPills: () => fitPills, fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
+  titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
+  titleReflow: () => titleReflow, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
+  resumeSlide: () => resumeSlide, rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML,
+  rowHTML: () => rowHTML, twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins,
+  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, overRaw: () => overRaw, overOf: () => overOf,
+  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP,
+  LAYOUT: () => LAYOUT, stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition,
+  RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether,
+  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
+  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
+  byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
+  syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills,
+  fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
   setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
   GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
   glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,

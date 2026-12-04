@@ -43,6 +43,8 @@
 /* a title measured on one line, and its words while they glide to new places (fitTitles, titleReflow in list.js) */
 .row > .txt > .ttl.tone { white-space: nowrap; width: max-content; }
 .row > .txt > .ttl .twm { display: inline-block; }
+.row > .txt > .ttl.treflow { position: relative; }
+.row > .txt > .ttl .tghost { position: absolute; margin: 0; pointer-events: none; white-space: nowrap; }
 .row.tmeas > .txt > .sum.open { max-height: 2.8em; }
 .row > .txt > .ttl.tsplit .tico { display: block; }
 .row > .txt > .ttl.tsplit .tico > :first-child { margin-left: 0; }

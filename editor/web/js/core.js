@@ -13,6 +13,7 @@
  */
 import "./motion.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
+import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { lifetime } from "./motion.js";
 import { SCN } from "./stories/kit.js";
@@ -453,7 +454,14 @@ let design = "clean";
 function setDesign(v) { return (design = v); } // set from another file
 const CLEAN_RE = /^(hide|show|enable|disable)\s+(.+)$/i;
 const CLEAN_MODE = new Set(["morphe_native_snackbar"]);
+// The engine's clean-design words (text-plan.js, written by engine/textcheck.js): a title or toggle words rewritten
+// where Morphe's read wrong under the clean toggle (Max, Dec 3, engine+: redundancies, contradictions, an Off / On
+// tag shown in both states, unclear descriptions). The story's Off / On labels and "Needs ..." lines follow.
 function cleanOf(k) {
+  const c = cleanOf0(k), t = c && textOf(k);
+  return t && (t.title || t.labels) ? { title: t.title || c.title, labels: t.labels || c.labels } : c;
+}
+function cleanOf0(k) {
   const p = PREF[k]; if (!p || p.type !== "boolean" || OFF_LIST.has(k)) return null;
   const t = p.title && p.title.trim(); if (!t) return null;
   const a = A[k], visual = !!a && (a.kind === "vis" || a.kind === "overlay");
@@ -582,11 +590,11 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, addEditorRules: () => addEditorRules, parentsOk: () => parentsOk,
   classicParentsOk: () => classicParentsOk, TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title,
   unitCache: () => unitCache, unitOf: () => unitOf, design: () => design, setDesign: () => setDesign,
-  CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf, shownTitle: () => shownTitle,
-  stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE,
-  ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML,
-  entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock, feelAct: () => feelAct,
-  feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
+  CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf, cleanOf0: () => cleanOf0,
+  shownTitle: () => shownTitle, stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD,
+  OFF_CHOICE: () => OFF_CHOICE, ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING,
+  toggleHTML: () => toggleHTML, entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock,
+  feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
   setTabOrder: v => (setTabOrder = v), newOf: v => (newOf = v), hintFailed: v => (hintFailed = v),
   dropHints: v => (dropHints = v), CAT: v => (CAT = v), PREF: v => (PREF = v), mode: v => (mode = v),
@@ -596,6 +604,6 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   initialValue: v => (initialValue = v), changedOnly: v => (changedOnly = v), stockOf: v => (stockOf = v),
   shown: v => (shown = v), addCoveredParents: v => (addCoveredParents = v), addEditorRules: v => (addEditorRules = v),
   parentsOk: v => (parentsOk = v), classicParentsOk: v => (classicParentsOk = v), design: v => (design = v),
-  setDesign: v => (setDesign = v), cleanOf: v => (cleanOf = v), toggleHTML: v => (toggleHTML = v),
-  entryLabel: v => (entryLabel = v), C: v => (C = v), feelAct: v => (feelAct = v), feelLast: v => (feelLast = v),
-  tapFeel: v => (tapFeel = v) });
+  setDesign: v => (setDesign = v), cleanOf: v => (cleanOf = v), cleanOf0: v => (cleanOf0 = v),
+  toggleHTML: v => (toggleHTML = v), entryLabel: v => (entryLabel = v), C: v => (C = v), feelAct: v => (feelAct = v),
+  feelLast: v => (feelLast = v), tapFeel: v => (tapFeel = v) });

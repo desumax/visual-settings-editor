@@ -66,8 +66,10 @@ jobs:
           if [ -n "$sha" ] && git -C "$RUNNER_TEMP/morphe" merge-base --is-ancestor "$rel" "$sha" 2>/dev/null; then
             echo "The catalogue already covers this release."; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          # one pull request a release: its branch exists once it was opened
-          if git ls-remote --exit-code --heads origin "${{ steps.rel.outputs.branch }}" >/dev/null; then
+          # one pull request a release. Its branch alone doesn't count: on Dec 3 the branch was pushed, then GitHub
+          # refused to open the pull request (repository setting), and every later run skipped the release
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=all&head=${GITHUB_REPOSITORY_OWNER}:${{ steps.rel.outputs.branch }}" --jq 'length')
+          if [ "${open:-0}" != "0" ]; then
             echo "A pull request for this release was opened already."; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           echo "run=true" >> "$GITHUB_OUTPUT"
@@ -92,7 +94,7 @@ jobs:
           git checkout -b "$branch"
           git add editor/web/catalogue.json
           git commit -q -m "chore: settings catalogue from Morphe $tag"
-          git push -q origin "$branch"
+          git push -q --force origin "$branch" # a branch left by a run whose pull request was refused is made again
           {
             echo "The daily watcher found Morphe patches **$tag**, newer than the catalogue the editor reads, and extracted the settings again (\`editor/tools/extract_catalogue.py\`)."
             echo
@@ -107,4 +109,7 @@ jobs:
             echo "</details>"
           } > "$RUNNER_TEMP/body.md"
           base=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
-          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Settings catalogue from Morphe $tag" -f head="$branch" -f base="$base" -F body=@"$RUNNER_TEMP/body.md" --jq .html_url
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Settings catalogue from Morphe $tag" -f head="$branch" -f base="$base" -F body=@"$RUNNER_TEMP/body.md" --jq .html_url || {
+            echo "::error::GitHub refused to open the pull request. Repository Settings > Actions > General > Workflow permissions: tick \"Allow GitHub Actions to create and approve pull requests\". The branch $branch holds the catalogue; the next run opens the pull request."
+            exit 1
+          }

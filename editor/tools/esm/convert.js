@@ -87,6 +87,13 @@ function generate() {
       const names = [...set].sort((a, b) => r.decl[a] === r.decl[b] ? declLine(r, a) - declLine(r, b) : 0);
       head.push(wrap("import { ", names, ` } from "${spec(f, owner)}";`));
     }
+    // imports of files outside the load order (plain libraries such as glassclass.js, which Node runs too) are the
+    // file's own: kept as written, after the generated ones
+    const raw0 = fs.readFileSync(path.join(VE, f), "utf8").replace(/\r\n/g, "\n");
+    for (const m of raw0.matchAll(/^import\b[^;]*from "(\.[^"]+)";.*$/gm)) {
+      const t = path.posix.normalize(path.posix.join(path.posix.dirname(served(f)), m[1])).replace(/\.js$/, "");
+      if (!FILES.some(x => served(x) === t)) head.push(m[0]);
+    }
     const lines = code.split("\n");
     const at = headerEnd(lines);
     let body = lines.slice(0, at).concat(head.length ? head.join("\n").split("\n") : [], lines.slice(at)).join("\n");

@@ -241,7 +241,7 @@ const CHECKS = [
         const r = await p.evaluate(() => {
           const g = document.querySelector("#canvas .scbox .duo7.gen"); if (!g || !g.dataset.lay) return null;
           // the layout a pair with these contents gets (fitDev's rule), against the one it is drawn in
-          g._measured = null; const m = measurePair(g), f = wh => wh ? fitScale(wh[0], wh[1]) : 0;
+          g._measured = null; const m = measurePair(g), f = wh => wh ? fitScale(wh[0], wh[1], true) : 0;
           const S = { side: f(m.sideWH), row: f(m.rowWH), column: f(m.colWH), top: f(m.topWH) };
           let best = S.side >= Math.max(S.row, S.column) * 1.04 ? "side" : S.row >= S.column || scTurns ? "row" : "column";
           if (S.top >= S[best] * 1.06) best = "top";
@@ -2284,11 +2284,14 @@ const CHECKS = [
           await p.touchscreen.tap(c.x, c.y); await sleep(20);
           // the growth's first frame (it waits there for the new screen to be drawn)
           const g = await p.evaluate(() => { const ed = document.querySelector(".editor"), a = ed.getAnimations().find(x => x === ed._grow); if (!a) return null;
-            // (the card's shape is cut on the content, #scroller, by the growth's twin animation a._clip)
-            const cl = a._clip; a.pause(); a.currentTime = 0; if (cl) { cl.pause(); cl.currentTime = 0; }
-            const b = ed.getBoundingClientRect(), k = b.height / ed.offsetHeight, cs = cl ? getComputedStyle($("scroller")).clipPath : getComputedStyle(ed).clipPath;
-            const v = ((/inset\(([^)]*?)(?: round|\))/.exec(cs) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
-            a.play(); if (cl) cl.play(); return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; });
+            // (the card's shape: the screen's own box, cut by its content's clip, #scroller, which moves with the growth's
+            // twin animations a._clip and a._inner; the window is where the two meet, less any clip-path on either)
+            const tw = [a, a._clip, a._inner].filter(Boolean); tw.forEach(x => { x.pause(); x.currentTime = 0; });
+            const inset = (el, b) => { const k = b.height / el.offsetHeight || 1, cs = getComputedStyle(el).clipPath;
+              const v = ((/inset\(([^)]*?)(?: round|\))/.exec(cs) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
+              return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; };
+            const e1 = inset(ed, ed.getBoundingClientRect()), e2 = inset($("scroller"), $("scroller").getBoundingClientRect());
+            tw.forEach(x => x.play()); return [Math.max(e1[0], e2[0]), Math.max(e1[1], e2[1]), Math.min(e1[2], e2[2]), Math.min(e1[3], e2[3])]; });
           await sleep(900);
           if (!g) { bad.push(`${c.name}: no growth`); continue; }
           const off = Math.max(...g.map((v, j) => Math.abs(v - c.r[j])));
@@ -2320,7 +2323,9 @@ const CHECKS = [
     async run() {
       const { p, ctx } = await open("index.html");
       const r = await p.evaluate(() => { design = "clean"; return ["morphe_miniplayer_disable_drag_and_drop", "morphe_miniplayer_disable_horizontal_drag", "morphe_disable_notification_media_seekbar"].map(k => [k, summaryFor(k)]); });
-      for (const [k, t] of r) ok(/^Allows /.test(t) && !/^Off:/.test(t), `${k}: the description reads "${t}"`);
+      // (Dec 4, review 1 of the clean design words: Max approved words for these three that name what On keeps, in
+      // place of "Allows ..."; the guard stays: no Off tag, no "Prevents" under the On of the toggle)
+      for (const [k, t] of r) ok(!/^Off:/.test(t) && !/^prevents\b/i.test(t) && /^(Allows |Dragging |Closing )/.test(t), `${k}: the description reads "${t}"`);
       await ctx.close();
     },
   },
@@ -3054,8 +3059,11 @@ const CHECKS = [
             if (root.classList.contains("peekback")) { const q = /matrix\(([^)]+)\)/.exec(es.transform); out.x = q ? Math.abs(+q[1].split(",")[4]) / ed.offsetWidth : 0; } // how far the old screen has slid
             if (!out.first && ed._grow && out.tap >= 0) { out.gone = out.x; out.bar = +getComputedStyle($("secPill")).opacity; out.kept = !!window.__card && window.__card.isConnected; }
             if (!out.first && ed._grow && out.tap >= 0) { // the growth's first frame: it waits there, as the card
-              const b = ed.getBoundingClientRect(), k = b.height / ed.offsetHeight, v = ((/inset\(([^)]*?)(?: round|\))/.exec(ed._grow._clip ? getComputedStyle($("scroller")).clipPath : es.clipPath) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
-              out.first = [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k];
+              // (the window: the screen's box where it meets its content's clip, #scroller, less any clip-path on either)
+              const win = el => { const b = el.getBoundingClientRect(), k = b.height / el.offsetHeight || 1, v = ((/inset\(([^)]*?)(?: round|\))/.exec(getComputedStyle(el).clipPath) || [])[1] || "0").trim().split(/\s+/).map(parseFloat), q = [v[0], v[1] ?? v[0], v[2] ?? v[0], v[3] ?? v[1] ?? v[0]];
+                return [b.left + q[3] * k, b.top + q[0] * k, b.right - q[1] * k, b.bottom - q[2] * k]; };
+              const e1 = win(ed), e2 = win($("scroller"));
+              out.first = [Math.max(e1[0], e2[0]), Math.max(e1[1], e2[1]), Math.min(e1[2], e2[2]), Math.min(e1[3], e2[3])];
             }
             out.fr.push({ x: root.classList.contains("peekback") ? out.x : root.classList.contains("menupage") ? 1 : 0, grow: root.classList.contains("cardgrow"), page: root.classList.contains("menupage"), menu: root.classList.contains("menupage") || root.classList.contains("peekback"), op: +es.opacity, sc: m ? +m[1] : 1, pk: +getComputedStyle(pk).opacity });
             requestAnimationFrame(f);
@@ -4364,16 +4372,19 @@ const CHECKS = [
         let k = "morphe_playback_in_feeds"; setPref(k, 1); select(k); playScenario(k, 2); await wait(1600);
         const moved = [...document.querySelectorAll("#canvas .fd7")].map(e => e.style.transform);
         k = "morphe_native_queue_thumbnail_swap_actions"; select(k); playScenario(k); await wait(1000);
-        const toasts = [...document.querySelectorAll("#canvas .dl7")].map(c => c.querySelector(".t7")?.textContent.trim() || "");
+        // (round 5, Max: "check morphe code": Morphe's snackbar says "Added to queue" for both actions, so the queue under
+        // the feed shows what each one did)
+        const q = () => [...document.querySelectorAll("#canvas .dl7")].map(c => [...c.querySelectorAll(".ql7 .qr7")].map(e => e.textContent.replace("▶", "").trim().split(" ")[0]).join(","));
+        const toasts = q();
         // (round 4, Max: "the animation is incomplete as it has 2 actions": the hold follows the tap)
         await wait(3200 * scStretch - 1000);
-        const held = [...document.querySelectorAll("#canvas .dl7")].map(c => c.querySelector(".t7")?.textContent.trim() || "");
+        const held = q();
         return { group: head?.textContent || null, moved, toasts, held };
       });
       ok(r.group && !/Tapping/.test(r.group), `Playback in feeds is under "${r.group}"`);
       ok(r.moved.length === 2 && r.moved.every(t => /translateY\(-/.test(t)), `Playback in feeds: the feed is not scrolled in its story: ${JSON.stringify(r.moved)}`);
       ok(r.toasts.length === 2 && r.toasts[0] && r.toasts[1] && r.toasts[0] !== r.toasts[1], `Swap thumbnail queue actions: a tap does the same on both sides: ${JSON.stringify(r.toasts)}`);
-      ok(r.held.length === 2 && r.held.every((t, i) => t && t !== r.toasts[i]) && /next/i.test(r.held[0]) && /queue/i.test(r.held[1]), `Swap thumbnail queue actions: the hold is not shown after the tap: ${JSON.stringify(r)}`);
+      ok(r.held.length === 2 && r.held.every((t, i) => t && t !== r.toasts[i]) && r.held[0] !== r.held[1], `Swap thumbnail queue actions: the hold is not shown after the tap: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -4471,6 +4482,182 @@ const CHECKS = [
         ok(!errors.length, errors.join("; "));
         await ctx.close();
       }
+    },
+  },
+  {
+    name: "card-open-does-no-glass-or-menu-work-while-it-grows",
+    report: "Dec 3 (Max): card opens still hitch, most of all in and out of App on its Snackbar tab, more after other cards were opened in between (headless, CPU / 4: the glass was dealt in the middle of the growth, 20 to 60 ms, and the unseen menu was drawn whole again after every open, 55 to 70 ms plus 26 ms fitting it, often as Back began)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); setGlassForce(2); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player", "g_app", "g_watch", "g_app"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), real = liquidSync, grid = $("pickGrid"); window.__w = { mid: 0, menu: 0 };
+          window.liquidSync = (...a) => { const gr = ed._grow; if (gr && gr.playState === "running") window.__w.mid++; return real(...a); }; window.__real = real;
+          window.__mo = new MutationObserver(l => { if (l.some(m => m.type === "childList")) window.__w.menu++; }); window.__mo.observe(grid, { childList: true });
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(2600); // the growth, then the quiet time the menu used to be drawn in
+        const w = await p.evaluate(() => { window.liquidSync = window.__real; window.__mo.disconnect(); return window.__w; });
+        if (w.mid) bad.push(`${g}: the glass was dealt ${w.mid} times while the screen grew`);
+        if (w.menu) bad.push(`${g}: the unseen menu was drawn again after the open (only its current card changed)`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "growing-screen-shows-no-round-corners-at-the-page-edges",
+    report: "Dec 3 (Max): the top two corners of the live preview flash twice or so, right next to where the window is rounded at the top (the emulator, recorded: the soft spring takes the growing screen past the page and back, so its round corners came into view twice at the top bar, and after the menu was put away they showed the black page under it; squared corners, no flash)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player", "g_app"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), w = window.__cw = { full: 0, grown: 0, seen: 0 }; let b0 = null;
+          const f = () => { const a = ed._grow; if (a) { w.seen++; if (!b0) b0 = { w: ed.offsetWidth }; const r = ed.getBoundingClientRect(), round = parseFloat(getComputedStyle(ed).borderTopLeftRadius) > 0;
+            if (round && r.width >= b0.w - 1) w.full++; if (round && document.documentElement.classList.contains("grown")) w.grown++; }
+            if (a || !w.seen) requestAnimationFrame(f); };
+          requestAnimationFrame(f);
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1300);
+        const w = await p.evaluate(() => window.__cw);
+        if (!w.seen) bad.push(`${g}: no growth seen`);
+        if (w.full) bad.push(`${g}: the screen kept its round corners for ${w.full} frames at the page's full width`);
+        if (w.grown) bad.push(`${g}: the screen kept its round corners for ${w.grown} frames after the menu behind it was put away`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-growth-scales-evenly-and-stretches-nothing",
+    report: "Dec 3 (Max): card opens still hitch, most of all App on its Snackbar tab after other cards; the emulator: the long frames were GPU work, and the same App screen made 2.5 times more GPU images on a later open (headless: the content stretched back by up to twice its size, #scroller scaleY, made the WebView draw it again at new sizes all through the growth, about twice the raster work)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_feed", "g_player"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(60);
+        const r = await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), a = ed._grow; if (!a) return null;
+          const out = [];
+          for (const x of document.getAnimations()) { const t = x.effect?.target; if (!t || !(t === ed || ed.contains(t))) continue; if (x.playState !== "running" && x.playState !== "paused") continue;
+            for (const k of x.effect.getKeyframes()) { const tf = String(k.transform || "");
+              // a scale on one axis, or two different scales, stretches what it moves
+              for (const m of tf.matchAll(/scale([XYZ]?)\(([^)]*)\)/g)) { const v = m[2].split(",").map(parseFloat);
+                if (m[1] && Math.abs(v[0] - 1) > .001 || v.length > 1 && Math.abs(v[0] - v[1]) > .001) out.push(`${t.id || t.className}: ${m[0]}`); } } }
+          return out;
+        });
+        if (!r) bad.push(`${g}: no growth`); else if (r.length) bad.push(`${g}: the growth stretches ${[...new Set(r)].slice(0, 2).join(", ")}`);
+        await sleep(1000); await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-open-draws-its-screen-once-while-it-grows",
+    report: "Dec 3 (Max): \"229 drawings per open sounds extreme ... animation/smoothness has priority, other things can load immediately after it ends\" (headless: a new screen's open sub-options unfolded from nothing while the card grew, the list changing height at every frame, Watch page 1900 to 3600 px, and the list below the first screen was drawn too)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      for (const g of ["g_app", "g_watch", "g_player", "g_feed"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => {
+          const ed = document.querySelector(".editor"), w = window.__dw = { hs: new Set(), moving: new Set(), shownBelow: 0, frames: 0, later: 0 }; let seen = false;
+          const f = () => { const a = ed._grow; if (a && a.playState === "running") { seen = true; w.frames++; w.hs.add($("content").offsetHeight);
+              for (const x of document.getAnimations()) { const t = x.effect?.target; if (t && $("list").contains(t) && x.playState === "running") w.moving.add((t.className || t.tagName) + ":" + (x.transitionProperty || x.animationName || "animation")); }
+              const lim = $("scroller").clientHeight, ct = $("content");
+              for (const el of $("list").querySelectorAll(":scope > *, :scope > .group > *")) { const pos = layoutPos(el, ct); if (pos && el.offsetHeight && pos.y >= lim && getComputedStyle(el).visibility !== "hidden") w.shownBelow++; } }
+            if (!seen || a) requestAnimationFrame(f); else w.later = document.querySelectorAll("#list .growlater").length; };
+          requestAnimationFrame(f);
+        });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1300);
+        const w = await p.evaluate(() => ({ ...window.__dw, hs: [...window.__dw.hs], moving: [...window.__dw.moving] }));
+        if (!w.frames) { bad.push(`${g}: no growth seen`); }
+        else {
+          if (w.hs.length > 1) bad.push(`${g}: the screen changed height ${w.hs.length - 1} times while it grew (${Math.min(...w.hs)} to ${Math.max(...w.hs)} px)`);
+          if (w.moving.length) bad.push(`${g}: parts of the list moved while it grew: ${w.moving.slice(0, 3).join(", ")}`);
+          if (w.shownBelow) bad.push(`${g}: parts of the list below the screen were drawn while it grew (${w.shownBelow} part-frames)`);
+          if (w.later) bad.push(`${g}: ${w.later} parts of the list stayed hidden after the growth`);
+        }
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-tap-lays-out-only-the-first-page-of-its-screen",
+    report: "Dec 3 (Max): \"I don't understand why there are dropped frames at all. you see it even at low-end normal speed\" (the tap drew and laid out the whole new screen, several times, before the growth's first frame: Feed about 1 s of script and layout at a quarter of the speed, whatever the opening level)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_app = "snackbar"; }); await sleep(900);
+      const bad = [];
+      const fits = () => p.evaluate(() => { const L = $("list"); return [...L.querySelectorAll(".ctl.optgrid, .ctl.lst")].map(x => x.style.gridTemplateColumns + "|" + x.className).join(";") + "#" + L.querySelectorAll(".sum.long").length + "#" + L.querySelectorAll(".ovf").length + "#" + L.querySelectorAll(".one").length; });
+      // a new screen each time (Feed, Player, App), then the screen shown last again (it is not drawn again)
+      for (const g of ["g_feed", "g_player", "g_app", "g_feed", "g_feed"]) {
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.evaluate(() => { window.__lo = null; const f = () => { const a = document.querySelector(".editor")._grow; if (!a) return requestAnimationFrame(f);
+          const lim = $("scroller").clientHeight, ct = $("content"); let below = 0, parts = 0;
+          for (const el of $("list").querySelectorAll(":scope > *, :scope > .group > *")) { if (!el.getClientRects().length) continue; parts++; const pos = layoutPos(el, ct); if (pos && pos.y >= lim + 1) below++; }
+          window.__lo = { below, parts }; }; requestAnimationFrame(f); });
+        await p.locator(`#pickGrid [data-group="${g}"]`).tap(); await sleep(1400);
+        const r = await p.evaluate(() => window.__lo), left = await p.evaluate(() => $("list").querySelectorAll(".growwait").length);
+        if (!r) bad.push(`${g}: no growth seen`);
+        else if (r.below) bad.push(`${g}: ${r.below} of ${r.parts} laid-out list parts started below the first page while the card grew`);
+        if (left) bad.push(`${g}: ${left} list parts still waited after the growth`);
+        // the parts drawn after the growth are fitted as if drawn at once
+        const was = await fits(); await p.evaluate(() => { fitOpts($("list")); fitSums($("list")); fitLines($("list")); }); const now = await fits();
+        if (was !== now) bad.push(`${g}: the parts drawn after the growth were not fitted like the rest`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "card-opening-follows-the-glass-level",
+    report: "Dec 3 (Max): cheaper card openings on lower-end devices, tied to the automatic glass level (he chose all levels: Light rests the glass lenses while the card grows, Flat a shorter growth without overshoot, a low-end device a short fade)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const want = { 2: ["full", 380], 1: ["light", 380], 0: ["flat", 260], w: ["low", 200] }, bad = [];
+      for (const f of [2, 1, 0, "w"]) {
+        await p.evaluate(f => { uiPick("glass"); setGlassForce(f); }, f); await sleep(1200);
+        if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+        await p.locator(`#pickGrid [data-group="g_player"]`).tap(); await sleep(150);
+        const r = await p.evaluate(() => { const a = document.querySelector(".editor")._grow; if (!a) return null;
+          const lens = [...document.querySelectorAll(".editor *, .appbar *")].filter(e => { const c = getComputedStyle(e); return c.backdropFilter && c.backdropFilter !== "none"; }).length;
+          return { lvl: $("app").dataset.grow, D: a.effect.getComputedTiming().duration, lens, first: String(a.effect.getKeyframes()[0].transform) }; });
+        await sleep(1300);
+        const after = await p.evaluate(() => ({ lvl: $("app").dataset.grow || "", lens: [...document.querySelectorAll(".editor *, .appbar *")].filter(e => { const c = getComputedStyle(e); return c.backdropFilter && c.backdropFilter !== "none"; }).length }));
+        const [lv, D] = want[f];
+        if (!r) { bad.push(`level ${f}: no opening motion`); }
+        else {
+          if (r.lvl !== lv || Math.abs(r.D - D) > 1) bad.push(`level ${f}: opened as ${r.lvl} in ${r.D} ms (want ${lv}, ${D} ms)`);
+          if (lv === "light" && r.lens) bad.push(`Light: ${r.lens} glass lenses bent the moving screen while it grew`);
+          if (lv === "light" && !after.lens) bad.push("Light: the glass lenses did not come back after the growth");
+          if (lv === "low" && /translate\(/.test(r.first)) bad.push(`low-end: the screen still grew out of its card (${r.first})`);
+        }
+        if (after.lvl) bad.push(`level ${f}: the opening's level mark stayed after it ended`);
+        await p.evaluate(() => morpheBack()); await sleep(1300);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
     },
   },
   {
@@ -7478,6 +7665,703 @@ const CHECKS = [
       });
       ok(!r.ring && !r.slide, `no made-up ring or page slide: ${JSON.stringify(r)}`);
       ok(r.pop, `On: the tapped icon still animates: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "comment-search-cross-blinks-until-the-round-ends",
+    report: "Dec 2 (Max, engine review round 3): Search comments: good but the red X should keep flashing until the loop ends.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_comment_search", 1100);
+        const x = side(0).querySelector(".x7"), out = { x: !!x, its: x ? x.getAnimations().map(a => String(a.effect.getTiming().iterations)) : [] };
+        // late in the round (the X of this round, still there)
+        await new Promise(r => setTimeout(r, 1800 * scStretch)); out.later = x && x.isConnected ? x.getAnimations().filter(a => a.playState === "running").length : -1;
+        stopScenario(); return out;
+      });
+      ok(r.x && r.its.includes("Infinity"), `the red X should blink with no end: ${JSON.stringify(r)}`);
+      ok(r.later > 0, `it should still be blinking late in the round: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "timed-comments-several-fly-at-their-times",
+    report: "Dec 2 (Max, engine review round 3): Show timed comments: show more comments flying, not just one; a single comment flying is almost no different from the left column.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_niconico_comments_timed_comments", 0);
+        const seen = new Set(); let off = 0;
+        for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 100 * scStretch)); side(1)?.querySelectorAll(".nc7").forEach(e => seen.add(e.textContent.trim())); off += side(0)?.querySelectorAll(".nc7").length || 0; }
+        const out = { on: [...seen], off, labels: [...document.querySelectorAll("#canvas .duo7.gen > .dl7")].map(e => e.textContent.slice(0, 40)), caption: (document.querySelector("#canvas .sf7")?.textContent || "").trim() };
+        stopScenario(); return out;
+      });
+      ok(r.on.length >= 3, `On: at least three comments should fly: ${JSON.stringify(r)}`);
+      ok(r.off === 0, `Off: none fly: ${JSON.stringify(r)}`);
+      ok(!r.caption, `no sentence under it: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "comments-carousel-shows-more-than-one-page",
+    report: "Dec 2 (Max, cut-off words review): Hide comments carousel: maybe make them smaller so more than 1 can fit.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        await play("morphe_hide_comments_carousel", 300);
+        const row = side(0).querySelector(".crs7").getBoundingClientRect(), pages = [...side(0).querySelectorAll(".cpg7")].map(e => e.getBoundingClientRect());
+        const out = { whole: pages.filter(b => b.left >= row.left - 1 && b.right <= row.right + 1).length, cut: [...side(0).querySelectorAll(".cpg7 b")].filter(e => e.scrollWidth > e.clientWidth + .5).map(e => e.textContent) };
+        stopScenario(); return out;
+      });
+      ok(r.whole >= 2, `two pages whole side by side: ${JSON.stringify(r)}`);
+      ok(!r.cut.length, `page titles whole: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "story-pills-centre-their-words",
+    report: "Dec 2 (Max, cut-off words review): the text needs better centering to the pills (filter bar chips; the same for the icon badges Auto, Battery saver, Muted).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        // the space over a pill's first line (icon or capitals) against the space under its baseline
+        const gaps = el => { const q = el.getBoundingClientRect(), svg = el.querySelector(":scope > svg"), t = [...el.childNodes].find(n => n.nodeType === 3 && n.nodeValue.trim());
+          const C = document.createElement("canvas").getContext("2d"); C.font = getComputedStyle(el).font; const rg = document.createRange(); rg.selectNodeContents(t); const tr = rg.getBoundingClientRect(), m = C.measureText(t.nodeValue);
+          const base = tr.top + (tr.height - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent, top = svg ? svg.getBoundingClientRect().top : base - C.measureText("H").actualBoundingBoxAscent;
+          return Math.abs((top - q.top) - (q.bottom - base)) / (q.height || 1); };
+        const out = {};
+        await play("morphe_bypass_ambient_mode_restrictions", 900); out.battery = side(1).querySelector(".badge7") && gaps(side(1).querySelector(".badge7"));
+        await play("morphe_autoplay_control", 900); out.auto = side(1).querySelector(".ap7 .new7") && gaps(side(1).querySelector(".ap7 .new7"));
+        await play("morphe_hide_filter_bar_in_search", 300); const c = [...document.querySelectorAll("#canvas .dev .pl7")].filter(e => !e.querySelector("svg") && e.textContent.trim()); out.chips = c.length; out.chip = c.length ? Math.max(...c.map(gaps)) : 1;
+        stopScenario(); return out;
+      });
+      ok(r.battery < .06 && r.auto < .06, `icon badges: as much room over the icon as under the words: ${JSON.stringify(r)}`);
+      ok(r.chips > 0 && r.chip < .12, `filter chips: their words in the middle: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "stories-words-fit-their-boxes",
+    report: "Dec 2 (Max, cut-off words review): Search within channel: \"yes that entire bar has pills and text cut off\"; Hide Help & feedback: \"It would be nice to fit it into view\"; car display: the video title was cut.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const cutWords = root => { const out = []; const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          for (let n; (n = tw.nextNode());) { const t = n.nodeValue.trim(); if (t.length < 2) continue; const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (r.width < 1) continue;
+            for (let e = n.parentElement; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.textOverflow === "ellipsis" || +c.opacity === 0) break;
+              if (c.overflowX !== "visible" || c.overflowY !== "visible") { const b = e.getBoundingClientRect(); if (r.left < b.left - 1 || r.right > b.right + 1) out.push(t); break; }
+              if (e.classList.contains("dev")) break; } }
+          return out; };
+        const out = {};
+        for (const [k, ms] of [["morphe_channel_search", 600], ["morphe_hide_help_feedback_menu", 200], ["morphe_change_form_factor_car_display", 2600]]) { await play(k, ms); out[k] = [0, 1].flatMap(i => side(i) ? cutWords(side(i).querySelector(".dev")) : []); }
+        stopScenario(); return out;
+      });
+      for (const [k, cut] of Object.entries(r)) ok(!cut.length, `${k}: words cut by their box: ${JSON.stringify(cut)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "menu-filter-stories-open-the-menu-first",
+    report: "Dec 2 (Max, cut-off words review): Enable Library / You bottom menu filter: \"I do not understand what this is supposed to show\"; Enable feed flyout menu filter: \"I don't know what it's supposed to show.\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const has = (i, t) => [...side(i).querySelectorAll(".dev .item7, .dev [data-it], .dev div")].some(e => e.textContent.trim() === t && !e.closest(".gone7") && e.getBoundingClientRect().height > 2 && e.getBoundingClientRect().bottom <= side(i).querySelector(".dev").getBoundingClientRect().bottom - 14);
+        const out = {};
+        await play("morphe_hide_account_menu", 80); out.youFirst = !side(1).querySelector(".dev").textContent.includes("Time watched") && !!side(1).querySelector(".op7");
+        await new Promise(r => setTimeout(r, 1400 * scStretch)); out.youOff = has(0, "Time watched"); out.youOn = has(1, "Time watched");
+        await play("morphe_hide_feed_flyout_menu", 80); out.flyFirst = !side(1).querySelector(".fm7") && !!side(1).querySelector(".op7");
+        await new Promise(r => setTimeout(r, 1400 * scStretch)); out.flyOff = has(0, "Not interested"); out.flyOn = has(1, "Not interested"); out.sheet = !!side(1).querySelector(".fm7");
+        stopScenario(); return out;
+      });
+      ok(r.youFirst && r.flyFirst, `each starts before its menu is open, with the button a finger taps: ${JSON.stringify(r)}`);
+      ok(r.youOff && !r.youOn, `You tab: Time watched in view on Off, gone on On: ${JSON.stringify(r)}`);
+      ok(r.sheet && r.flyOff && !r.flyOn, `the ⋮ menu slides up; Not interested stays on Off, leaves on On: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "on-the-go-ends-on-morphes-panel",
+    report: "Dec 2 (Max, cut-off words review): Enable Morphe on-the-go: \"I'm not sure what's being shown.\"",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const play = async (k, ms, v) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await new Promise(r => setTimeout(r, ms * scStretch)); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        let toasts = 0; const seen = new MutationObserver(() => { toasts = Math.max(toasts, document.querySelectorAll("#canvas .dev .t7, #canvas .t7u").length); }); seen.observe(document.getElementById("canvas"), { childList: true, subtree: true });
+        await play("morphe_on_the_go", 3000);
+        const dev = side(1).querySelector(".dev").getBoundingClientRect(), pp = side(1).querySelector(".og8 .pp8"), b = pp && pp.getBoundingClientRect();
+        const out = { toasts, panel: !!pp, playWhole: !!b && b.bottom <= dev.bottom + .5 && b.top >= dev.top - .5, caption: (document.querySelector("#canvas .sf7")?.textContent || "").trim(), offer: /Premium/.test(side(0).textContent) };
+        seen.disconnect(); stopScenario(); return out;
+      });
+      ok(r.toasts === 0 && !r.caption, `no toasts and no caption: ${JSON.stringify(r)}`);
+      ok(r.panel && r.playWhole, `On ends on the panel with its big play button whole: ${JSON.stringify(r)}`);
+      ok(r.offer, `Off: the Premium offer: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-4-hands-tap-what-is-seen",
+    report: "Dec 2 (Max, round 4): Copy timestamp by default: \"What is the finger icon even pressing\"; Disable double-tap chapter skip: \"why two finger icons on opposite ends?\"; the engine's hidden-tap check: Enable navigation bar animations (the hand hid the icon's pop).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const hands = i => [...side(i).querySelectorAll(".finger.show")];
+        const out = {};
+        await play("morphe_copy_video_link_with_timestamp_button", 250); out.copyEarly = hands(1).length;
+        await wait(1150); out.copyAfter = hands(1).length;
+        await play("morphe_navigation_bar_animations", 800); out.navAfter = hands(1).length;
+        await play("morphe_disable_chapter_skip_double_tap", 300);
+        const d = side(1).querySelector(".dev").getBoundingClientRect();
+        out.fingers = hands(1).map(f => { const b = (f.querySelector("svg") || f).getBoundingClientRect(); return Math.round((b.left + b.width / 2 - d.left) / d.width * 100); });
+        stopScenario(); return out;
+      });
+      ok(r.copyEarly === 0, `Copy timestamp: the button is seen before the hand comes: ${JSON.stringify(r)}`);
+      ok(r.copyAfter === 0, `Copy timestamp: the hand lifts after its tap: ${JSON.stringify(r)}`);
+      ok(r.navAfter === 0, `navigation bar animations: the hand lifts before the icon pops: ${JSON.stringify(r)}`);
+      ok(r.fingers.length === 2 && Math.min(...r.fingers) < 35 && Math.max(...r.fingers) > 65, `double tap: one finger on each side (Max, round 5: Morphe says two fingers, so one per side as on Nov 29): ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-4-pills-short-and-off-the-seekbar",
+    report: "Dec 2 (Max, round 4): Autoplay control and Bypass Ambient mode restrictions pills in the faded bottom; the engine's pill checks: pills over two lines (Autoplay control, Separate portrait size), a pill on the seekbar (Show skip notification).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const lines = e => { const rg = document.createRange(); rg.selectNodeContents(e); return new Set([...rg.getClientRects()].filter(b => b.width > 1).map(b => Math.round(b.top))).size; };
+        const pills = () => [...document.querySelectorAll("#canvas .dev .toastin, #canvas .t7u")].filter(e => e.textContent.trim() && +getComputedStyle(e).opacity > .3);
+        const out = {};
+        for (const [k, ms] of [["morphe_autoplay_control", 1800], ["morphe_niconico_comments_separate_portrait", 3500]]) { await play(k, ms); out[k] = pills().map(lines); }
+        await play("morphe_sb_toast_on_skip", 1700);
+        const side = document.querySelectorAll("#canvas .duo7.gen > .dl7")[1], t = side.querySelector(".toastin"), bar = side.querySelector(".msk");
+        out.sb = t && bar ? Math.round(bar.getBoundingClientRect().top - t.getBoundingClientRect().bottom) : null;
+        stopScenario(); return out;
+      });
+      for (const k of ["morphe_autoplay_control", "morphe_niconico_comments_separate_portrait"]) ok(r[k] && r[k].length && r[k].every(n => n <= 2), `${k}: every pill on two lines at most: ${JSON.stringify(r)}`);
+      ok(r.sb !== null && r.sb >= 0, `Show skip notification: the notice sits above the seekbar: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-4-stories-follow-morphe",
+    report: "Dec 2 (Max, round 4): Enable press to swipe gesture: \"I think is wrong, inspect morphe code\"; the engine's weak check, agreed by Max: Don't remember loop video and Swap thumbnail queue actions differed only in the words of their pills.",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const out = {};
+        await play("morphe_swipe_press_to_engage", 850);
+        const vol = i => { const v = side(i).querySelector(".vl7"); return v && +getComputedStyle(v).opacity > .3 ? v.textContent.trim() : ""; };
+        out.plainOff = vol(0); out.plainOn = vol(1);
+        await wait(1700); out.heldOn = vol(1);
+        await play("morphe_do_not_remember_loop_video", 2600);
+        const end = i => side(i).querySelector(".le7"); out.loopEnds = [end(0), end(1)].map(e => e ? e.innerHTML.length : 0); out.loopSame = !!(end(0) && end(1) && end(0).innerHTML === end(1).innerHTML);
+        await play("morphe_native_queue_thumbnail_swap_actions", 3300);
+        const q = i => [...side(i).querySelectorAll(".ql7 .qr7")].map(e => e.textContent.replace("▶", "").trim().split(" ")[0]);
+        out.queueOff = q(0); out.queueOn = q(1);
+        stopScenario(); return out;
+      });
+      ok(/%/.test(r.plainOff) && !r.plainOn, `press to swipe: a plain swipe changes the volume only on Off: ${JSON.stringify(r)}`);
+      ok(/75%/.test(r.heldOn), `press to swipe: On changes it after a press and hold: ${JSON.stringify(r)}`);
+      ok(r.loopEnds.every(n => n > 0) && !r.loopSame, `loop video: the end differs, replay on On, loop on Off: ${JSON.stringify(r)}`);
+      ok(JSON.stringify(r.queueOn) === JSON.stringify(["Lo-fi", "Building", "Aurora", "Night"]) && JSON.stringify(r.queueOff) === JSON.stringify(["Lo-fi", "Night", "Aurora", "Building"]), `queue actions: the queue shows where each video landed: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-5-pills-match-and-the-seekbar-stays-clear",
+    report: "Dec 2 (Max, round 5): Autoplay control: \"it would be nice if the box on the right was the same size, even if it has less text\"; Copy timestamp by default: \"the link icon continues to be on the seekbar\"; Swap thumbnail queue actions: \"check morphe code\" (Morphe's snackbar is \"Added to queue\" for both actions).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const side = i => document.querySelectorAll("#canvas .duo7.gen > .dl7")[i];
+        const out = {};
+        ENGINE.pills = true;
+        await play("morphe_autoplay_control", 2200);
+        out.pills = [...document.querySelectorAll("#canvas .duo7.gen .side > .t7u")].map(e => [e.offsetWidth, e.offsetHeight]);
+        ENGINE.pills = false;
+        // the story places its button where the player shows it (anchor): switched on, the big player's button row
+        // is under its seekbar, which put the story's button on the mini seekbar
+        setPref("morphe_copy_video_link_button", true); await new Promise(r => setTimeout(r, 400));
+        await play("morphe_copy_video_link_with_timestamp_button", 600);
+        const b = side(1).querySelector(".cpb").getBoundingClientRect(), bar = side(1).querySelector(".msk").getBoundingClientRect();
+        out.gap = Math.round(bar.top - b.bottom);
+        const seen = new Set(); const obs = new MutationObserver(() => document.querySelectorAll("#canvas .dev .toastin").forEach(t => seen.add(t.textContent.trim()))); obs.observe(document.getElementById("canvas"), { childList: true, subtree: true });
+        await play("morphe_native_queue_thumbnail_swap_actions", 3300); obs.disconnect(); out.toasts = [...seen];
+        stopScenario(); return out;
+      });
+      ok(r.pills.length === 2 && Math.abs(r.pills[0][0] - r.pills[1][0]) <= 1 && Math.abs(r.pills[0][1] - r.pills[1][1]) <= 1, `Autoplay control: the two pills under the phones are one size: ${JSON.stringify(r)}`);
+      ok(r.gap >= 2, `Copy timestamp: the link button sits above the seekbar: ${JSON.stringify(r)}`);
+      ok(r.toasts.length && r.toasts.every(t => t === "Added to queue"), `queue actions: Morphe's own snackbar, "Added to queue", for the tap and the hold: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-7-5-pills-read-well-and-hold-still",
+    report: "Dec 3 (Max, round 7.5): most \"after\" films showed nothing moved (the review switch never ran); Don't remember loop video: \"make it the same size as the title of the video\"; Hide comments that would overlap: 2 lines is better than 1 or 3; Show on ended Premieres: \"Premiered 2 days ago\" larger; Disable pinch-to-zoom gesture: the pill overlaps the words under the phone, \"cannot happen\"; Remove viewer discretion dialog: the Off pill grows to two lines as the story plays; Widen playlist drag handles: use the empty faded bottom, with the outline. The engine's record then found more pills over words (Select text of descriptions and posts, Show copy message button, Playback in feeds).",
+    limit: 240000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const lines = e => new Set([...(() => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects(); })()].filter(x => x.width > .5).map(x => Math.round(x.top / 2))).size;
+        // every 150 ms for ms: what fn sees
+        const watch = async (k, ms, fn) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
+        const under = () => [...document.querySelectorAll("#canvas .duo7.gen .side > .t7u:not([data-probe], .pf7m)")];
+        const out = {};
+        // the review switch moves every pill (it never ran: only ENGINE.pills opened the way)
+        ENGINE.pillsAll = true;
+        out.all = (await watch("morphe_autoplay_control", 2600, () => under().filter(e => e.classList.contains("pu7m")).length || 0)).reduce((a, b) => Math.max(a, b), 0);
+        ENGINE.pillsAll = false; ENGINE.pills = true;
+        // as large as the video title
+        // (under the phone or in its empty faded bottom: round 9 keeps a pill there when the faded bottom has room)
+        out.loop = (await watch("morphe_do_not_remember_loop_video", 4200, () => { const u = document.querySelector("#canvas .duo7.gen .side > .t7u:not([data-probe])"); if (!u) return null; const g = u.closest(".duo7.gen");
+          const t = Math.max(...[...g.querySelectorAll(".dev *")].filter(e => !e.closest(".toastin, .t7u, .badge7, .nc7, .finger") && [...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim().length > 3) && +getComputedStyle(e).fontWeight >= 600).map(e => parseFloat(getComputedStyle(e).fontSize)), 7);
+          return [parseFloat(getComputedStyle(u).fontSize), t]; })).pop();
+        // the fewest lines, in proportion: never 3
+        out.crowded = (await watch("morphe_niconico_comments_hide_crowded", 5200, () => { const u = under(); return u.length ? u.map(lines) : null; })).reduce((a, b) => a.concat(b), []);
+        // the readouts in the corner are larger
+        out.badge = (await watch("morphe_niconico_comments_ended_premieres", 2400, () => { const b = document.querySelector("#canvas .dev .nb7"); return b ? parseFloat(getComputedStyle(b).fontSize) : null; })).pop();
+        // one box per place while the story plays, kept in the empty faded bottom
+        out.vd = await watch("morphe_remove_viewer_discretion_dialog", 5200, () => { const f = [...document.querySelectorAll("#canvas .side > .t7u.pf7m:not([data-probe])")].filter(e => getComputedStyle(e).visibility !== "hidden"); return f.length ? f.map(e => e.offsetWidth + "x" + e.offsetHeight + ":" + getComputedStyle(e).backgroundColor) : null; });
+        out.vdUnder = under().length;
+        out.wd = (await watch("morphe_playlist_wide_drag_handles", 2600, () => { const f = [...document.querySelectorAll("#canvas .side > .t7u.pf7m:not([data-probe])")]; return f.length === 2 ? f.map(e => [e.offsetWidth, e.offsetHeight, lines(e)]) : null; })).pop();
+        // a pill in a phone never covers its words: one that would goes under a faded phone, or slides to free room
+        const covered = () => [...document.querySelectorAll("#canvas .duo7.gen .dev")].flatMap(dev => [...dev.querySelectorAll(".toastin, .check7, .badge7")].filter(pl => getComputedStyle(pl).visibility !== "hidden" && +getComputedStyle(pl).opacity > .5 && !pl.dataset.probe).filter(pl => {
+          const P = pl.getBoundingClientRect(), w = document.createTreeWalker(dev, NodeFilter.SHOW_TEXT);
+          for (let n; (n = w.nextNode());) { const el = n.parentElement; if (pl.contains(el) || n.nodeValue.trim().length < 2 || el.closest(".toastin, .check7, .badge7, .t7u, .nc7, .finger")) continue;
+            let o = 1; for (let e = el; e && e !== dev; e = e.parentElement) o *= +getComputedStyle(e).opacity; if (o < .3) continue;
+            const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) { const ix = Math.min(r.right, P.right) - Math.max(r.left, P.left), iy = Math.min(r.bottom, P.bottom) - Math.max(r.top, P.top); if (ix > 1 && iy > 1 && ix * iy > r.width * r.height * .2 && !hidBehind(el, (Math.max(r.left, P.left) + Math.min(r.right, P.right)) / 2, (Math.max(r.top, P.top) + Math.min(r.bottom, P.bottom)) / 2, pl)) return true; } }
+          return false; }).map(pl => pl.textContent.trim()));
+        out.cover = [];
+        for (const [k, ms] of [["morphe_copy_select_text", 6200], ["morphe_live_chat_translate_copy_button", 1800], ["morphe_playback_in_feeds", 4200]]) out.cover.push(...(await watch(k, ms, () => { const c = covered(); return c.length ? k + ": " + c.join(", ") : null; })));
+        ENGINE.pills = false;
+        // a story's own pill under its phone never covers the words under the phone
+        out.zoom = (await watch("morphe_disable_fullscreen_zoom_gesture", 2600, () => { const u = under()[0]; if (!u) return null; const c = u.closest(".dl7").querySelector(".sf7"); return Math.round(c.getBoundingClientRect().top - u.getBoundingClientRect().bottom); })).reduce((a, b) => Math.min(a, b), 99);
+        stopScenario(); return out;
+      });
+      ok(r.all >= 1, `with the review switch (ENGINE.pillsAll) a pill goes under its phone: ${JSON.stringify(r)}`);
+      ok(r.loop && r.loop[0] >= r.loop[1] - .01, `Don't remember loop video: the pill under the phone is as large as the video title: ${JSON.stringify(r)}`);
+      ok(r.crowded.length && r.crowded.every(n => n <= 2), `Hide comments that would overlap: pills of 1 or 2 lines, never 3 (1 and 1 where the font is narrower, as on GitHub): ${JSON.stringify(r)}`);
+      ok(r.badge >= 9.5, `Show on ended Premieres: the "Premiered" badge is larger (9.5 px): ${JSON.stringify(r)}`);
+      ok(r.vd.length > 10 && new Set(r.vd.flat().map(v => v.split(":")[0])).size === 1 && r.vd.flat().every(v => /rgb\(0, 0, 0\)/.test(v)) && !r.vdUnder, `Remove viewer discretion dialog: the pills stay in the faded bottom, black, one box for both phones through the whole story: ${JSON.stringify(r)}`);
+      ok(r.wd && r.wd[0][0] === r.wd[1][0] && r.wd[0][1] === r.wd[1][1] && Math.max(r.wd[0][2], r.wd[1][2]) === 2, `Widen playlist drag handles: the pills stay in the faded bottom, one box, two lines at most: ${JSON.stringify(r)}`);
+      ok(!r.cover.length, `Select text of descriptions and posts, Show copy message button, Playback in feeds: no pill covers the phone's words: ${JSON.stringify(r.cover)}`);
+      ok(r.zoom >= 0, `Disable pinch-to-zoom gesture: "Nothing happens" sits above the words under the phone: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-8-phones-fill-the-preview-and-pills-read-well",
+    report: "Dec 3 (Max, round 8): Show in picture-in-picture / Show connection error alerts / Search within channel: smaller phones are forbidden; Copy comments, Auto captions style, Docked miniplayer and others: use the bottom black margin; Copy video title: \"title copied\" should have an outline; Disable horizontal drag gesture: single line for the left side; Download post images: \"saved to pictures\" not converted to a pill; Widen playlist drag handles: \"in between\"; Disable layout updates: \"I can't see the pills\"; Autoplay Shorts: \"repeats\" too small and confusing; App icon: 3 columns, less fade; like count / percentage: centring; Voice over translation: as Morphe's code; Spoof app version target: top pills cut off.",
+    limit: 300000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const go = async (k, ms) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const watch = async (k, ms, fn) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
+        const lines = e => new Set([...(() => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects(); })()].filter(x => x.width > .5).map(x => Math.round(x.top / 2))).size;
+        const scale = () => { const g = document.querySelector("#canvas .duo7.gen"); return g ? +g.style.scale : 0; };
+        // black under the pair against black above it
+        const gaps = () => { const c = $("canvas").getBoundingClientRect(), g = document.querySelector("#canvas .duo7.gen"); if (!g) return null;
+          const els = [...g.querySelectorAll(".dev, .ask7, .side > .t7u, .dl7 > span")].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== "hidden").map(e => e.getBoundingClientRect());
+          return [Math.round(Math.min(...els.map(e => e.top)) - c.top), Math.round(c.bottom - Math.max(...els.map(e => e.bottom)))]; };
+        const out = {};
+        // smaller phones are never the price of the engine's framing
+        out.size = [];
+        for (const k of ["morphe_niconico_comments_pip", "morphe_sb_toast_on_connection_error", "morphe_channel_search"]) {
+          ENGINE.framing = false; await go(k, 1500); const a = scale(); ENGINE.framing = true; await go(k, 1500); const b = scale(); ENGINE.framing = false;
+          out.size.push([k, a, b]); }
+        // the pair reaches as close to the bottom as to the top
+        out.gaps = [];
+        for (const k of ["morphe_copy_comments", "morphe_auto_captions_style", "morphe_miniplayer_docked", "morphe_continue_watching_prompt"]) { await go(k, 1500); out.gaps.push([k, gaps()]); }
+        ENGINE.pills = true;
+        out.title = (await watch("morphe_copy_video_title", 3000, () => { const t = [...document.querySelectorAll("#canvas .dev .toastin")].find(e => /Title copied/.test(e.textContent)); return t ? getComputedStyle(t).boxShadow : null; })).pop();
+        out.drag = (await watch("morphe_miniplayer_disable_horizontal_drag", 3000, () => { const u = [...document.querySelectorAll("#canvas .side > .t7u")].find(e => /Stays open/.test(e.textContent)); return u ? lines(u) : null; })).pop();
+        out.post = (await watch("morphe_post_image_download", 3600, () => { const f = [...document.querySelectorAll("#canvas .side > .t7u.pf7m")].map(e => e.textContent.trim()); return f.length === 2 ? f : null; })).pop() || null;
+        // low in the faded part: below where the fade starts, above the phone's cut edge
+        out.handles = (await watch("morphe_playlist_wide_drag_handles", 2600, () => { const f = document.querySelector("#canvas .side > .t7u.pf7m"); if (!f) return null; const dev = f.parentElement.querySelector(".dev"), k = devScale(dev), d = dev.getBoundingClientRect(), b = f.getBoundingClientRect(), [, B1] = devBand(dev);
+          const y0 = d.top + dev.clientTop * k; return [Math.round(b.bottom - (y0 + B1 * k)), Math.round(y0 + (dev.clientHeight - cropCut(dev)) * k - b.bottom)]; })).pop();
+        out.layout = (await watch("morphe_disable_layout_updates", 3000, () => { const u = [...document.querySelectorAll("#canvas .side > .t7u")].find(e => /Layout stays the same/.test(e.textContent)); if (!u) return null; return Math.round($("canvas").getBoundingClientRect().bottom - u.getBoundingClientRect().bottom); })).pop();
+        ENGINE.pills = false;
+        out.shorts = (await watch("morphe_shorts_autoplay", 2400, () => { const d = document.querySelector("#canvas .dl7 .dev"); return d ? [!!d.querySelector(".lp7"), [...d.querySelectorAll(".toastin")].map(e => e.textContent)] : null; })).find(v => v[0]) || null;
+        await go("morphe_custom_branding_icon", 900);
+        { const d = document.querySelector("#canvas .dl7 .dev"), gr = d && [...d.querySelectorAll("div")].find(e => getComputedStyle(e).display === "grid" && /repeat|px/.test(e.style.gridTemplateColumns)); out.icon = d ? [gr ? getComputedStyle(gr).gridTemplateColumns.split(" ").length : 0, cropCut(d)] : null; }
+        // the badge's words in its middle: as far from its top as from what is under them (its bottom, or the like bar)
+        out.badge = [];
+        for (const k of ["morphe_ryd_feed_like_count", "morphe_ryd_feed_like_ratio"]) { const seen = await watch(k, 1500, () => { const b = document.querySelector("#canvas .fb7"); if (!b) return null; const B = b.getBoundingClientRect(), w = [...b.querySelectorAll("span")].filter(s => !s.children.length && s.textContent.trim()).map(s => s.getBoundingClientRect()), bar = b.querySelector("i"), lo = bar ? bar.getBoundingClientRect().top : B.bottom;
+          // (measured on the words' capitals: their boxes trimmed to cap height and baseline, or the line's empty room above the capitals reads as centred)
+          const trimmed = [...b.querySelectorAll("span")].filter(s => !s.children.length && s.textContent.trim()).every(s => getComputedStyle(s).textBoxTrim === "trim-both");
+          return trimmed ? Math.max(...w.map(r => Math.abs((r.top - B.top) - (lo - r.bottom)))) / devScale(b.closest(".dev")) : 99; }); out.badge.push([k, seen.length ? +seen.pop().toFixed(2) : null]); }
+        out.vot = await (async () => { await go("morphe_vot_enabled", 600); const d = [...document.querySelectorAll("#canvas .dl7 .dev")].find(x => x.querySelector(".vb7")); if (!d) return null; const b = d.querySelector(".vb7"), ic = b.querySelector("svg"), th = b.closest("[style*='aspect-ratio'], .th7") || d;
+          const a = +getComputedStyle(ic).opacity; await wait(1400); return { below: b.getBoundingClientRect().top > d.getBoundingClientRect().top + 30, before: a, after: +getComputedStyle(ic).opacity, bg: getComputedStyle(b).backgroundColor }; })();
+        await go("morphe_spoof_app_version_target", 900);
+        out.spoof = [...document.querySelectorAll("#canvas .dl7 > span")].map(s => [s.textContent, s.scrollWidth > s.clientWidth + 1]);
+        stopScenario(); return out;
+      });
+      ok(r.size.every(([, a, b]) => b >= a - .005), `Show in picture-in-picture, Show connection error alerts, Search within channel: the engine's framing never draws the phones smaller: ${JSON.stringify(r.size)}`);
+      ok(r.gaps.every(([, g]) => g && g[1] <= g[0] + 1), `Copy comments, Auto captions style, Docked miniplayer, Continue watching prompt: no more black under the phones than above them: ${JSON.stringify(r.gaps)}`);
+      ok(r.title && r.title !== "none", `Copy video title: "Title copied" has the outline: ${JSON.stringify(r)}`);
+      ok(r.drag === 1, `Disable horizontal drag gesture: "Stays open" on one line: ${JSON.stringify(r)}`);
+      ok(r.post && r.post.length === 2 && r.post.some(t => /Saved to Pictures/.test(t)), `Download post images: "Saved to Pictures" is drawn as the faded-bottom pill like its pair: ${JSON.stringify(r)}`);
+      ok(r.handles && r.handles[0] > 0 && r.handles[1] >= 0, `Widen playlist drag handles: the pills sit low in the faded part, at the phone's edge: ${JSON.stringify(r)}`);
+      ok(r.layout !== undefined && r.layout >= 0, `Disable layout updates: "Layout stays the same" goes under the phone and is whole inside the preview: ${JSON.stringify(r)}`);
+      ok(r.shorts && r.shorts[0] && !r.shorts[1].some(t => /Repeats/.test(t)), `Autoplay Shorts: Off shows the Short replaying (the loop sign), no small "Repeats" pill: ${JSON.stringify(r)}`);
+      ok(r.icon && r.icon[0] === 3 && r.icon[1] <= 16, `App icon: 3 columns, a shallow fade: ${JSON.stringify(r)}`);
+      ok(r.badge.every(([, d]) => d !== null && d < .6), `Show feed thumbnail like count / like percentage: the words sit in the middle of the badge: ${JSON.stringify(r.badge)}`);
+      ok(r.vot && r.vot.below && r.vot.before < .6 && r.vot.after > .95 && !/62, 166, 255/.test(r.vot.bg), `Voice over translation: the button sits in the bottom row, its icon at half strength until the tap (Morphe's setImageAlpha), no blue: ${JSON.stringify(r)}`);
+      ok(r.spoof.length && r.spoof.every(([t, cut]) => !/ - /.test(t) && !cut), `Spoof app version target: the labels name the version and are never cut off: ${JSON.stringify(r.spoof)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "round-9-pills-sit-midway-and-stories-follow-the-code",
+    report: "Dec 3 (Max, round 9): Disable layout updates: pill \"further to the top, on the area where the fading ends\", \"weird flashing and some mysterious pills ... in the first frame\"; Translated text color: \"the top pills, the background should be their colour code and text in black/white\"; Widen playlist drag handles: \"in between ... not too high, not too low. adjust the engine for cases where there's so much space\"; Download post images: \"position it the same as the off before\"; Play next in queue type: \"bottom black bar margin empty space can be recovered\"; Autoplay Shorts: \"make the info pills slightly smaller and with outline\"; Voice over translation: \"difficult to see the finger icon ... side to side faded would be better\". Round 10 film: \"Layout stays the same\" smaller and on two lines under \"Server: try layout B\". Round 10, Autoplay Shorts: \"still the issue of the bottom black bar margin empty space not being utilized\"; Autoplay control: found by reading Morphe's code, the button belongs in the player's bottom row.",
+    limit: 300000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const go = async (k, ms) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const watch = async (k, ms, fn) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 100) { await wait(100); const v = fn(); if (v) seen.push(v); } return seen; };
+        const shown = dev => { const d = dev.getBoundingClientRect(), k = d.height / dev.offsetHeight, cut = parseFloat(getComputedStyle(dev).getPropertyValue("--cut7")) || 0; const c = dev.matches(".crop7") ? cut : 0; return dev.matches(".cbot7") ? { top: d.top + c * k, bottom: d.bottom, k, from: d.top } : { top: d.top, bottom: d.top + (dev.offsetHeight - c) * k, k, from: d.top }; };
+        const gaps = () => { const c = $("canvas").getBoundingClientRect(), g = document.querySelector("#canvas .duo7.gen"); if (!g) return null;
+          const els = [...g.querySelectorAll(".dev, .ask7, .side > .t7u, .dl7 > span")].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== "hidden").map(e => e.matches(".dev.crop7") ? shown(e) : e.getBoundingClientRect());
+          return [Math.round(Math.min(...els.map(e => e.top)) - c.top), Math.round(c.bottom - Math.max(...els.map(e => e.bottom)))]; };
+        const out = {};
+        // a colour code as a pair label is drawn in that colour, its words black or white
+        await go("morphe_live_chat_translate_color", 900);
+        out.colour = [...document.querySelectorAll("#canvas .dl7 > span")].map(s => [s.textContent.trim(), getComputedStyle(s).backgroundColor, getComputedStyle(s).color]);
+        // the outcome under each Short is an info pill: the outline, smaller than a caption's words
+        await go("morphe_shorts_autoplay", 900);
+        out.shorts = [...document.querySelectorAll("#canvas .dl7 > .sf7")].map(f => { const pl = f.querySelector(".fp7"); return pl ? [getComputedStyle(pl).boxShadow, parseFloat(getComputedStyle(pl).fontSize), parseFloat(getComputedStyle(f).fontSize)] : null; });
+        // the server's message is on screen long enough to read (it showed for 1/20 s)
+        out.server = (await watch("morphe_disable_layout_updates", 1600, () => [...document.querySelectorAll("#canvas .dev .toastin")].some(t => /try layout B/.test(t.textContent) && +getComputedStyle(t).opacity > .5 && getComputedStyle(t).visibility !== "hidden") || [...document.querySelectorAll("#canvas .side > .t7u")].some(t => /try layout B/.test(t.textContent)) ? 1 : 0)).length * 100;
+        ENGINE.framing = true; ENGINE.pills = true;
+        // a pill kept in the empty faded bottom: midway between the lowest drawn part and the end of what is shown,
+        // level with its pair
+        out.mid = [];
+        for (const [k, word] of [["morphe_playlist_wide_drag_handles", /Easy to grab/], ["morphe_post_image_download", /Saved to Pictures/], ["morphe_disable_layout_updates", /Layout stays the same/]]) {
+          const seen = await watch(k, 3600, () => { const fs = [...document.querySelectorAll("#canvas .side > .t7u.pf7m")], f = fs.find(e => word.test(e.textContent)); if (!f) return null;
+            const dev = f.parentElement.querySelector(":scope > .dev"), s = shown(dev), low = (typeof PLAN_FADE_LOW === "undefined" ? {} : PLAN_FADE_LOW)[dev.dataset.pills] ?? NaN, b = f.getBoundingClientRect();
+            return [Math.round(((b.top + b.bottom) / 2 - (s.from + low * s.k + s.bottom) / 2) * 10) / 10, Math.round(b.bottom - s.bottom), fs.length === 2 ? Math.round(Math.abs(fs[0].getBoundingClientRect().top - fs[1].getBoundingClientRect().top)) : 0]; });
+          out.mid.push([k, seen.pop() || null]); }
+        // the pills one faded bottom keeps through a story are one size: a check pill (icon and words) as large as the
+        // message before it
+        out.sizes = {}; await watch("morphe_disable_layout_updates", 3600, () => { for (const f of document.querySelectorAll("#canvas .side > .t7u.pf7m")) out.sizes[f.textContent.trim()] = parseFloat(getComputedStyle(f).fontSize); return null; });
+        // a pair as wide as the preview: no more black under it than above it
+        // (as filmed: both phones drawn, the other choice picked)
+        await go("morphe_queue_type", 700); { const o = [...document.querySelectorAll('#list button.opt[data-set="morphe_queue_type"]')].find(o => o.dataset.val === "DEFAULT"); if (o) o.click(); const ok = document.querySelector("#dlgBox[data-confirm] [data-dlg-ok]"); if (ok) ok.click(); } await wait(1500); out.queue = gaps();
+        // a pill under each phone is as wide as its phone, so the phones fill the height (round 10: the pair was held as wide
+        // as the preview by the caption's width and left black under it)
+        await go("morphe_shorts_autoplay", 1200); { const c = $("canvas").getBoundingClientRect(), g = document.querySelector("#canvas .duo7.gen");
+          const els = [...g.querySelectorAll(".dev, .dl7 > span, .dl7 > .sf7")].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
+          out.shortsGap = [Math.round(Math.min(...els.map(e => e.top)) - c.top), Math.round(c.bottom - Math.max(...els.map(e => e.bottom))), ...[...g.querySelectorAll(".fp7")].map(f => Math.round(f.getBoundingClientRect().height / (parseFloat(getComputedStyle(f).lineHeight) * f.getBoundingClientRect().height / f.offsetHeight) - .3))]; }
+        // the autoplay button sits where Morphe adds it: the player's bottom row
+        await go("morphe_autoplay_control", 600); { const pick = [...document.querySelectorAll("#canvas .dev .new7")][0], pl = pick && pick.closest(".dev").querySelector(".plv7");
+          out.apRow = pick && pl ? Math.round(((pick.getBoundingClientRect().top + pick.getBoundingClientRect().bottom) / 2 - pl.getBoundingClientRect().top) / pl.getBoundingClientRect().height * 100) : null; }
+        // the hand on the Voice over translation button stays where it can be seen
+        out.vot = (await watch("morphe_vot_enabled", 2200, () => { const f = [...document.querySelectorAll("#canvas .dl7 .finger.show")][0]; if (!f) return null; const dev = f.closest(".dev"), s = shown(dev), b = f.getBoundingClientRect(); return [Math.round(s.bottom - 12 * s.k - b.bottom), document.querySelector("#canvas .duo7.gen").dataset.lay]; })).pop() || null;
+        ENGINE.framing = false; ENGINE.pills = false;
+        stopScenario(); return out;
+      });
+      const hex = h => { const n = parseInt(h.slice(1), 16); return `rgb(${n >> 16}, ${n >> 8 & 255}, ${n & 255})`; };
+      ok(r.colour.length === 2 && r.colour.every(([t, bg, ink]) => /^#[0-9A-F]{6}$/i.test(t) && bg === hex(t) && /^rgb\((0, 0, 0|255, 255, 255)\)$/.test(ink)), `Translated text color: each label is drawn in its own colour with black or white words: ${JSON.stringify(r.colour)}`);
+      ok(r.shorts.length === 2 && r.shorts.every(x => x && x[0] !== "none" && x[1] < x[2]), `Autoplay Shorts: the outcome under each phone is a pill with the outline, smaller than a caption: ${JSON.stringify(r.shorts)}`);
+      ok(r.server >= 600, `Disable layout updates: "Server: try layout B" stays at least 0.6 s (it flashed for 1/20 s): ${r.server} ms`);
+      ok(r.mid.every(([, m]) => m && Math.abs(m[0]) <= 3 && m[1] < 0 && m[2] <= 1), `Widen playlist drag handles, Download post images, Disable layout updates: the pill sits midway in the empty faded bottom, inside the shown phone, level with its pair: ${JSON.stringify(r.mid)}`);
+      ok(Object.keys(r.sizes).length >= 2 && new Set(Object.values(r.sizes)).size === 1, `Disable layout updates: "Layout stays the same" is as large as "Server: try layout B": ${JSON.stringify(r.sizes)}`);
+      ok(r.queue && r.queue[1] <= r.queue[0] + 2, `Play next in queue type: no more black under the phones than above them: ${JSON.stringify(r.queue)}`);
+      ok(r.shortsGap && r.shortsGap[1] <= r.shortsGap[0] + 2, `Autoplay Shorts: no more black under the phones than above them: ${JSON.stringify(r.shortsGap)}`);
+      ok(r.apRow > 50, `Autoplay control: the button is in the bottom half of the player (Morphe's bottom row), at ${r.apRow}% of its height`);
+      ok(r.vot && r.vot[0] >= 0 && r.vot[1] !== "column", `Voice over translation: the phones side by side, the hand above the fade: ${JSON.stringify(r.vot)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "player-buttons-sit-where-morphe-adds-them",
+    report: "Dec 3 (Max, engine+ round 1): Loop video, Picture-in-Picture, Reload video, Save to Watch later, Playlist, Play all, the external download button and SponsorBlock's two buttons are added by Morphe with addTopControl, in the top row beside the video title; the preview drew them in the bottom row. Video delay's button shows the delay as its text, the preview showed a fixed \"ms\".",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const keys = ["loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button", "video_delay_button_overlay"];
+        keys.forEach(k => setPref("morphe_" + k, true)); setPref("morphe_sb_enabled", true); setPref("morphe_sb_create_new_segment", true); setPref("morphe_sb_voting_button", true); commit();
+        const where = (scene, k) => { const e = document.querySelector(`#stage [data-k="morphe_${k}"]`), v = e && e.closest(".video"); if (!e || !v) return null; const b = e.getBoundingClientRect(), q = v.getBoundingClientRect(); return Math.round(((b.top + b.bottom) / 2 - q.top) / q.height * 100); };
+        const out = {};
+        goToSetting("morphe_loop_video_button"); await wait(500); for (const k of keys) out[k] = where("player", k);
+        out.delayText = (document.querySelector('#stage [data-k="morphe_video_delay_button_overlay"]') || {}).textContent?.trim();
+        goToSetting("morphe_sb_voting_button"); await wait(500); for (const k of ["sb_create_new_segment", "sb_voting_button"]) out[k] = where("sponsorblock", k);
+        return out;
+      });
+      const top = ["loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button", "sb_create_new_segment", "sb_voting_button"];
+      ok(top.every(k => r[k] != null && r[k] < 50), `addTopControl buttons sit in the top half of the player: ${JSON.stringify(top.map(k => [k, r[k]]))}`);
+      ok(r.video_delay_button_overlay > 50, `Video delay's button stays in the bottom row (addPlayerBottomButton): ${r.video_delay_button_overlay}`);
+      ok(r.delayText === "0", `the Video delay button shows the delay (0 at the default), not "ms": ${JSON.stringify(r.delayText)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "storied-settings-stay-listed-and-their-story-stays-open",
+    report: "Dec 3 (Max, engine+ round 2): stories approved for Quick download on tap, Show in-app notification for patch updates and Change share links to youtu.be. Given a story, the two Miscellaneous ones left the list, and picking Stable releases closed the preview under the story (Miscellaneous has no live preview).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const keys = ["morphe_external_downloader_quick_menu", "morphe_patches_update_notice", "morphe_replace_links_with_shortener"];
+        const out = { stories: keys.filter(k => typeof SCN[k] === "function") };
+        goToSetting("morphe_patches_update_notice"); await wait(800);
+        out.sec = section; out.listed = ["morphe_patches_update_notice", "morphe_replace_links_with_shortener"].filter(k => document.querySelector(`#list [data-row="${k}"]`));
+        const opt = [...document.querySelectorAll('#list button.opt[data-set="morphe_patches_update_notice"]')].find(o => o.dataset.val === "STABLE");
+        if (opt) opt.click(); await wait(900);
+        const stick = document.getElementById("stick"), dlg = document.querySelector("#canvas .pun7");
+        out.open = { picked: !!opt, hidden: stick.hidden, noscene: stick.classList.contains("noscene"), shown: document.getElementById("canvas").classList.contains("show"), h: Math.round(stick.getBoundingClientRect().height) };
+        await wait(2500); out.dialog = !!document.querySelector("#canvas .pun7");
+        stopScenario(); return out;
+      });
+      ok(r.stories.length === 3, `the three approved settings have a story: ${JSON.stringify(r.stories)}`);
+      ok(r.sec === "misc" && r.listed.length === 2, `Miscellaneous still lists both storied settings: ${JSON.stringify(r)}`);
+      ok(r.open.picked && !r.open.hidden && !r.open.noscene && r.open.shown && r.open.h > 150, `picking Stable releases keeps the story's preview open: ${JSON.stringify(r.open)}`);
+      ok(r.dialog, "the New patches available dialog shows in the story");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "video-delay-button-shows-in-the-playback-preview",
+    report: "Dec 3 (Max, engine+ round 2): Video delay is in the Playback tab, whose preview drew nothing for it; approved: while its card is open the player shows Morphe's Video delay button with the delay as its text, in the bottom row.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const part = () => { const e = document.querySelector('#stage [data-k="morphe_video_delay"]'), v = e && e.closest(".video"); if (!e || !v || !e.offsetWidth) return null; const b = e.getBoundingClientRect(), q = v.getBoundingClientRect(); return { text: e.textContent.trim(), at: Math.round(((b.top + b.bottom) / 2 - q.top) / q.height * 100), right: Math.round(q.right - b.right) }; };
+        const out = {};
+        goToSetting("morphe_video_delay"); await wait(600); out.sec = section; out.open = part();
+        setPref("morphe_video_delay", 250); commit(); await wait(400); out.changed = part();
+        goToSetting("morphe_playback_speed_default"); await wait(600); out.other = part();
+        return out;
+      });
+      ok(r.sec === "playback", `Video delay's card is in the Playback tab: ${r.sec}`);
+      ok(r.open && r.open.text === "0" && r.open.at > 50 && r.open.right < 40, `with its card open, the player shows the Video delay button at the bottom right, reading 0: ${JSON.stringify(r.open)}`);
+      ok(r.changed && r.changed.text === "250", `the button reads the new delay: ${JSON.stringify(r.changed)}`);
+      ok(r.other === null, `another card open: no Video delay button: ${JSON.stringify(r.other)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "clean-design-words-follow-the-text-plan",
+    report: "Dec 4 (Max, engine+ text check): in the clean design \"Layout updates\" (Disable layout updates) read \"Off: prevents the server from updating the app layout\" under its On | Off toggle, a double negative with an Off tag in both states. Every card gets ONE description that reads true under both positions, by one shared form per class (Hide/Show: the part and where; Disable: what On keeps, no negation; others: what On does), never one per state. The plan applies only in the clean design, and a rewrite shows only once approved (TEXT.proposed shows the proposals for review).",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const k = "morphe_disable_layout_updates";
+        const read = key => [false, true].map(v => { setPref(key, v); return summaryFor(key); });
+        const row = key => { const e = document.querySelector(`#list [data-row="${key}"] .sum`); return e && e.textContent.trim(); };
+        const out = { planned: !!TEXT_PLAN[k], normDefault: TEXT.norm }; const norm0 = TEXT.norm; TEXT.norm = false;
+        out.perState = Object.keys(TEXT_PLAN).filter(x => TEXT_PLAN[x].on != null || TEXT_PLAN[x].off != null);
+        TEXT.proposed = false; { const u = "morphe_disable_haptic_feedback_precise_seeking", had = TEXT_PLAN[u]; TEXT_PLAN[u] = { s: 0, summary: "A proposal not yet approved" }; // (every rewrite is approved now: a stand-in proposal)
+          out.unapproved = read(u); TEXT.proposed = true; out.proposedShown = read(u); TEXT.proposed = false; if (had) TEXT_PLAN[u] = had; else delete TEXT_PLAN[u]; } out.approved = read(k);
+        TEXT.proposed = true; out.clean = read(k);
+        out.bad = Object.keys(TEXT_PLAN).filter(x => PREF[x] && PREF[x].type === "boolean").map(x => [x, summaryFor(x)]).filter(([x, t]) => /^(On|Off|Hide|Show):/.test(t || "") || (stateWord(x, false) === "On" && /^(prevents?|disables?|stops?|keeps?|allows?)\b|\b(not|never)\b/i.test(t || "")));
+        goToSetting(k); await wait(500); out.row = row(k);
+        setDesign("classic"); out.classic = read(k); setDesign("clean");
+        TEXT.proposed = false;
+        const nk = ["morphe_disable_playlist_autoplay", "morphe_disable_rolling_number_animations", "morphe_show_settings_button_type", "morphe_video_quality_dialog_button_resolution", "morphe_hold_gesture_lock_badge_always", "morphe_miniplayer_disable_horizontal_drag"];
+        const sumOf = x => { setPref(x, false); return summaryFor(x); };
+        const saved = Object.fromEntries(nk.map(x => [x, TEXT_PLAN[x]])); nk.forEach(x => delete TEXT_PLAN[x]); // the rule alone, as for a new setting
+        out.normOff = nk.map(sumOf); TEXT.norm = true; out.norm = nk.map(sumOf); TEXT.norm = false;
+        nk.forEach(x => { if (saved[x]) TEXT_PLAN[x] = saved[x]; });
+        out.normWant = ["Playlists automatically advancing to the next video", "The counting animation on like counts and view counts", "Tap opens Morphe settings and long press opens YouTube settings, disable to swap", "Show the resolution, such as 1080, instead of a label such as FHD",
+          "Shows the badge of a locked speed also when the player controls are not shown. When off, the badge shows together with the player controls", "Closing the miniplayer by swiping it sideways off-screen"];
+        { const sh = "morphe_hide_horizontal_shelves", tp = TEXT_PLAN[sh]; delete TEXT_PLAN[sh]; TEXT.norm = true; goToSetting(sh); renderList(); await wait(400);
+          const ul = document.querySelector(`#list [data-row="${sh}"] .sum ul.cols2`), cols = ul ? [...ul.querySelectorAll(":scope > li.col")] : [];
+          const items = c => [...c.querySelectorAll("li")], lh = ul ? parseFloat(getComputedStyle(ul).lineHeight) : 0;
+          out.shelves = ul && { packed: ul.classList.contains("packed"), cols: cols.length, n: cols.reduce((a, c) => a + items(c).length, 0),
+            narrowFirst: cols.length === 2 && cols[0].getBoundingClientRect().width < cols[1].getBoundingClientRect().width,
+            shortFirst: cols.length === 2 && (() => { const g = document.createElement("canvas").getContext("2d"), wd = x => (g.font = getComputedStyle(x).font, g.measureText(x.textContent).width);
+              return Math.max(...items(cols[0]).map(wd)) <= Math.min(...items(cols[1]).map(wd)); })(),
+            inOrder: cols.every(c => items(c).every((x, i, a) => !i || +a[i - 1].dataset.i < +x.dataset.i)),
+            wraps: cols.reduce((a, c) => a + items(c).filter(x => x.getBoundingClientRect().height > lh * 1.5).length, 0),
+            h: Math.round(ul.getBoundingClientRect().height), lh };
+          if (ul) { // review 1's layout: even CSS columns beside the toggle
+            const row = ul.closest(".row"), sum = ul.closest(".sum"); row.classList.remove("listUnder"); sum.style.marginRight = sum.style.marginTop = ""; ul.classList.remove("packed");
+            ul.innerHTML = [...ul.querySelectorAll("li:not(.col)")].sort((a, b) => a.dataset.i - b.dataset.i).map(x => x.outerHTML).join("");
+            out.shelvesEven = [Math.round(ul.getBoundingClientRect().height), [...ul.children].filter(x => x.getBoundingClientRect().height > lh * 1.5).length]; }
+          TEXT.norm = false; if (tp) TEXT_PLAN[sh] = tp; renderList(); }
+        { const cs = "morphe_disable_chapter_skip_double_tap", tp = TEXT_PLAN[cs]; delete TEXT_PLAN[cs]; TEXT.norm = true; out.chapter = sumOf(cs); TEXT.norm = false; if (tp) TEXT_PLAN[cs] = tp; }
+        { const ft = "morphe_show_full_video_title"; TEXT.norm = true; out.fullTitle = [normSum(ft), sumOf(ft)]; TEXT.norm = false; }
+        { const es = "morphe_hide_end_screen_suggested_video", had = SHOWS_NOTHING_UNLESS[es], tp = TEXT_PLAN[es]; delete TEXT_PLAN[es]; TEXT.norm = true;
+          out.esFree = sumOf(es); // no lock for YouTube's setting: Morphe's sentence stays
+          if (!(had && had.yt)) SHOWS_NOTHING_UNLESS[es] = { rule: "true", yt: "yt:autoplay_next_video", want: false, short: "Needs YouTube's “Autoplay next video” off" };
+          out.esLocked = sumOf(es); // the lock (core.js ytAppRules) names YouTube's setting: the sentence goes
+          if (had) SHOWS_NOTHING_UNLESS[es] = had; else delete SHOWS_NOTHING_UNLESS[es]; TEXT.norm = false; if (tp) TEXT_PLAN[es] = tp; }
+        TEXT.norm = norm0; return out;
+      });
+      ok(r.esLocked === "The suggested video overlay that appears after the video ends", `Hide end screen suggested video: once its lock names YouTube's "Autoplay next video", the clean description drops Morphe's "only works if autoplay is turned off" sentence: ${JSON.stringify(r.esLocked)}`);
+      ok(/only works if autoplay/.test(r.esFree || ""), `without that lock the sentence stays (nothing else would say it): ${JSON.stringify(r.esFree)}`);
+      ok(r.normDefault === true, "the shared form is on in the clean design (Max reviewed every card it changes, text reviews 1-3)");
+      ok(r.planned, "the text plan has an entry for Disable layout updates");
+      ok(!r.perState.length, `no card gets one description per state: ${JSON.stringify(r.perState)}`);
+      ok(r.unapproved.every(t => t !== "A proposal not yet approved") && r.proposedShown.every(t => t === "A proposal not yet approved"), `a proposed rewrite does not show until approved, and shows for review: ${JSON.stringify([r.unapproved, r.proposedShown])}`);
+      ok(r.approved.every(t => t === "App layout updates from the server"), `an approved rewrite (Disable layout updates, review 1) shows in the clean design: ${JSON.stringify(r.approved)}`);
+      ok(r.clean[0] === r.clean[1] && r.clean[0] === "App layout updates from the server", `Layout updates: one description in both states, no Off: tag, no double negative: ${JSON.stringify(r.clean)}`);
+      ok(r.row === r.clean[0], `the card in the list shows it: ${JSON.stringify(r.row)}`);
+      ok(!r.bad.length, `no planned card shows a state tag, or a negation under a Disable card's On: ${JSON.stringify(r.bad)}`);
+      ok(r.classic.every(t => t !== r.clean[0]), `the Morphe (classic) design keeps Morphe's own words: ${JSON.stringify(r.classic)}`);
+      ok(JSON.stringify(r.norm) === JSON.stringify(r.normWant), `the shared form converts cards with no written words, keeps Morphe's Off-state details, keeps the verb in a comparison, uses plain words (review 1), keeps Morphe's own phrasing where it reads fine: ", disable to swap", "off-screen" (review 2): ${JSON.stringify(r.norm)}`);
+      ok(r.normOff.every(t => /^Off:|^Prevents|^When enabled|^Show the|^Shows the|^Allows/.test(t)), `with the shared form off, cards keep their old words: ${JSON.stringify(r.normOff)}`);
+      const sh = r.shelves || {};
+      ok(sh.packed && sh.cols === 2 && sh.n === 11, `Hide horizontal shelves: all 11 shelves listed as bullets in two columns packed by width: ${JSON.stringify(r.shelves)}`);
+      ok(sh.narrowFirst && sh.shortFirst && sh.inOrder, `the shortest shelves fill a narrower first column, the longer ones a wider second, each in Morphe's order (review 2): ${JSON.stringify(r.shelves)}`);
+      ok(sh.h < r.shelvesEven[0] && sh.wraps < r.shelvesEven[1], `packing makes the list shorter with fewer shelves on two lines than review 1's even columns beside the toggle (${JSON.stringify(r.shelvesEven)} px, wrapped): ${JSON.stringify(r.shelves)}`);
+      ok(r.chapter === "The two-finger double-tap gesture that skips chapters. May be accidentally triggered with one finger", `Double-tap chapter skip: the warning after "which may" is its own sentence (review 3): ${JSON.stringify(r.chapter)}`);
+      ok(r.fullTitle[0] === null && r.fullTitle[1] === "Long video titles below the player on two lines instead of one", `Show full video title: a comparison keeps today's clean words, without "Shows" put back (review 2): ${JSON.stringify(r.fullTitle)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "settings-done-partly-by-a-missing-patch-say-so",
+    report: "Dec 3 (Max): \"Movies section\" in Feed > Home was set to hide, but movies still showed on Home (YouTube 21.47.483). Most of that hiding runs in the \"Hide ads\" patch; a build without it showed the switch as if it did everything",
+    async run() {
+      const movies = "morphe_hide_movies_section";
+      const once = async withAds => {
+        const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
+        const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
+        await p.addInitScript(withAds => {
+          try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
+          const rows = { morphe_hide_movies_section: true, morphe_hide_youtube_doodles: false, morphe_hide_surveys: true, morphe_hide_horizontal_shelves: true };
+          if (withAds) rows.morphe_hide_general_ads = true;
+          const meta = {}; for (const k in rows) meta[k] = { type: "boolean", default: rows[k] };
+          let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values: rows, version: "21.47.483", meta }); } });
+        }, withAds);
+        await p.goto(BASE + "app/index.html"); await sleep(1500);
+        const r = await p.evaluate(async k => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1400));
+          const row = document.querySelector(`.row[data-row="${k}"]`), line = row && row.querySelector(".sum.part");
+          return { row: !!row, miss: PREF[k] && PREF[k].partMissing, line: line ? line.textContent : "", surveys: PREF.morphe_hide_surveys && PREF.morphe_hide_surveys.partMissing }; }, movies);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+        return r;
+      };
+      const no = await once(false);
+      ok(no.row, "setup: the Movies section card is not drawn in the app");
+      ok(/Hide ads/.test(no.line), `without the Hide ads patch the Movies section card does not say it works only in part: ${JSON.stringify(no)}`);
+      ok(JSON.stringify(no.surveys) === JSON.stringify(["Hide Shorts components"]), `Surveys should name the missing Hide Shorts components patch: ${JSON.stringify(no.surveys)}`);
+      const yes = await once(true);
+      ok(yes.row && !yes.line && !yes.miss, `with the Hide ads patch in the build the Movies section card still warns: ${JSON.stringify(yes)}`);
+    },
+  },
+  {
+    name: "values-morphe-refuses-are-refused-with-its-message",
+    report: "Dec 3 (Max, engine review page): \"All toasts morphe settings natively shows should show in our redesign menus too\". Morphe's own rows refuse a Time adjustment step of 0 or a bad SponsorBlock API URL with a message; the redesign saved them silently",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(async () => {
+        const out = {}, snackText = () => document.getElementById("snack").classList.contains("show") ? document.getElementById("snackMsg").textContent : "";
+        const tryVal = async (k, v) => { const before = state[k]; setPref(k, v); afterChange(k, before, true); await new Promise(r => setTimeout(r, 120)); return { now: state[k], before, snack: snackText() }; };
+        out.step = await tryVal("morphe_dearrow_vote_time_step", 0);
+        out.url = await tryVal("morphe_sb_api_url", "https://sponsor.ajay.app/api/");
+        out.urlOk = await tryVal("morphe_sb_api_url", "https://sb.example.org");
+        out.id = await tryVal("morphe_sb_private_user_id_Do_Not_Share", "short");
+        out.sbStep = await tryVal("morphe_sb_create_new_segment_step", -50);
+        out.checks = Object.values(PREF).filter(p => p.onChange).length;
+        return out;
+      });
+      ok(r.checks >= 5, `setup: only ${r.checks} settings carry Morphe's row messages (catalogue onChange)`);
+      ok(String(r.step.now) === String(r.step.before) && /positive number/.test(r.step.snack), `Time adjustment step 0 was kept or said nothing: ${JSON.stringify(r.step)}`);
+      ok(r.url.now === r.url.before && /API URL is invalid/.test(r.url.snack), `a SponsorBlock API URL with a path was kept or said nothing: ${JSON.stringify(r.url)}`);
+      ok(r.urlOk.now === "https://sb.example.org" && /API URL changed/.test(r.urlOk.snack), `a good SponsorBlock API URL did not say it changed: ${JSON.stringify(r.urlOk)}`);
+      ok(r.id.now === r.id.before && /at least 30/.test(r.id.snack), `a short private user ID was kept or said nothing: ${JSON.stringify(r.id)}`);
+      ok(String(r.sbStep.now) === "-50", `a negative SponsorBlock step (Morphe takes it) was refused: ${JSON.stringify(r.sbStep)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },,
+  {
+    name: "glass-frame-watch-keeps-flagships-full-and-drops-slow-phones",
+    report: "Dec 3 (Max): I don't want reports from low end devices complaining on performance or high end devices on not having a strong enough glass effect, as well as how it behaves with all the different webviews it must support",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html");
+      const r = await p.evaluate(() => {
+        const K = LS, keys = ["-glasscap", "-glasswin", "-glassup"].map(x => K + x), clear = () => keys.forEach(k => localStorage.removeItem(k));
+        const real = glassDevice, fake = d => { window.glassDevice = () => ({ tier: 2, cls: "", flagship: false, noWarn: false, low: false, why: [], ...d }); };
+        const win = ms => Array.from({ length: 90 }, () => ms), out = {};
+        theme = "glass"; applyTheme();
+        const at = (t, c = 2) => { glassTier = t; glassCap = c; $("phone").dataset.gt = t; };
+        // a flagship that falls behind (battery saver, a hot phone): down for this visit only, nothing kept
+        clear(); fake({ cls: "high", flagship: true, noWarn: true }); at(2);
+        glassJudge(win(30)); glassJudge(win(30)); out.flagAfter2 = glassTier;
+        glassJudge(win(30)); glassJudge(win(30)); out.flagAfter4 = glassTier; out.flagKept = keys.map(k => localStorage.getItem(k)).filter(Boolean).length;
+        // a mid phone that crawls from the start: down after two windows, and kept
+        clear(); fake({ cls: "mid", tier: 1 }); at(1);
+        glassJudge(win(40)); out.crawl1 = glassTier; glassJudge(win(40)); out.crawl2 = glassTier; out.crawlCap = JSON.parse(localStorage.getItem(K + "-glasscap") || "null")?.cap;
+        // a phone only somewhat slow: eight windows decide, as before (six of them slow)
+        clear(); fake({ cls: "mid", tier: 1 }); at(1);
+        for (let i = 0; i < 2; i++) glassJudge(win(25)); out.some2 = glassTier;
+        for (let i = 0; i < 4; i++) glassJudge(win(25)); glassJudge(win(14)); out.some7 = glassTier; glassJudge(win(25)); out.some8 = glassTier;
+        // an unknown GPU at Light, smooth for eight windows: Full from the next visit
+        clear(); fake({ cls: "", tier: 1 }); at(1);
+        for (let i = 0; i < 8; i++) glassJudge(win(16.6)); out.up = !!localStorage.getItem(K + "-glassup"); out.upTier = glassTierDetect();
+        // battery saver: the window is not counted
+        const mp = window.MorpheApp; window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: true, thermal: 0 }) }; out.busy = glassBusyPhone();
+        window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: false, thermal: 4 }) }; out.hot = glassBusyPhone();
+        window.MorpheApp = { ...(mp || {}), power: () => JSON.stringify({ save: false, thermal: 1 }) }; out.cool = glassBusyPhone();
+        window.MorpheApp = mp; window.glassDevice = real; clear();
+        // the probe runs once (at the first look at the device) and is kept
+        real(); out.probe = JSON.parse(localStorage.getItem(K + "-glassprobe") || "null");
+        return out;
+      });
+      ok(r.flagAfter2 === 2 && r.flagAfter4 === 1, `a flagship dropped too soon or never (after 2 slow windows: ${r.flagAfter2}, after 4: ${r.flagAfter4})`);
+      ok(r.flagKept === 0, "a flagship's drop was kept for later visits");
+      ok(r.crawl1 === 1 && r.crawl2 === 0 && r.crawlCap === 0, `a phone crawling from the start did not drop at once (${r.crawl1}, ${r.crawl2}, cap ${r.crawlCap})`);
+      ok(r.some2 === 1 && r.some7 === 1 && r.some8 === 0, `a somewhat slow phone: ${r.some2}, ${r.some7}, ${r.some8} (2 windows: no drop, 7 windows: no drop, 8 with 7 slow: drop)`);
+      ok(r.up && r.upTier === 2, `an unknown GPU smooth at Light did not get Full next time (${r.up}, ${r.upTier})`);
+      ok(r.busy && r.hot && !r.cool, `battery saver or a hot phone was counted (${r.busy}, ${r.hot}, ${r.cool})`);
+      ok(r.probe && typeof r.probe.gpu === "string", `the GPU probe was not kept: ${JSON.stringify(r.probe)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

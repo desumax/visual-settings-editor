@@ -48,6 +48,8 @@
    preview resizing, the fonts arriving), and the text was cut off. */
 .row .sum { interpolate-size: allow-keywords; }
 .row .sum.open { max-height: max-content; }
+.row .sum ul.cols2 { columns: 2; column-gap: 1.4em; margin: 2px 0 0; padding: 0; list-style: none; white-space: normal; } .row .sum ul.cols2 li { break-inside: avoid; position: relative; padding-left: .9em; } .row .sum ul.cols2 li::before { content: "•"; position: absolute; left: 0; }
+.row .sum ul.cols2.packed { columns: auto; display: flex; gap: 0 1.4em; } .row .sum ul.cols2.packed > li.col { padding: 0; flex: 0 0 var(--c1); min-width: 0; } .row .sum ul.cols2.packed > li.col + li.col { flex: 1 1 0; } .row .sum ul.cols2.packed > li.col::before { content: none; } .row .sum ul.cols2.packed ul { margin: 0; padding: 0; list-style: none; } .row.listUnder > .side { align-self: flex-start; } .row .sum ul.cols2.measure { columns: auto; display: block; } .row .sum ul.cols2.measure li { display: table; white-space: nowrap; } /* packed by width: list.js packBullets */
 /* one card height for every setting with a description (title + two lines), one for those without */
 .row:has(> .txt > .sum) { min-height: 70px; }
 .row:not(:has(> .txt > .sum)) { min-height: 56px; }
@@ -57,6 +59,8 @@
 .kidbtn.kidin { cursor: default; } /* a sub-option's own sub-options: shown under it, no folding */
 .kidbtn.kidoff svg { width: 12px; height: 12px; }
 .row .sum.need { color: var(--m-warning); display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; -webkit-line-clamp: unset; }
+.row .sum.part { max-height: none; flex-wrap: nowrap; align-items: flex-start; gap: 6px; }
+.row .sum.part .ico { width: 16px; height: 16px; flex: none; fill: currentColor; margin-top: 1px; }
 .goto { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 12px; border-radius: 999px; border: 0; background: var(--m-primary-c); color: var(--m-on-primary-c); font-size: calc(12px * var(--tx, 1)); font-weight: 600; cursor: pointer; }
 .goto svg { width: 14px; height: 14px; fill: currentColor; }
 html:not(.touchwait) .goto:active { transform: scale(.96); }

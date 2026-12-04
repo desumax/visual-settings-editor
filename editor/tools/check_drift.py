@@ -68,4 +68,16 @@ for p in dead:
 print(f"\nList values the hints compare against that no list has ({len(stale)}):")
 for v in stale:
     print("  -", v, "(" + ", ".join(sorted(literals[v])) + ")")
-sys.exit(1 if gone or dead or stale else 0)
+# Morphe's rows that check a changed value and say so (catalogue "onChange"): each row class needs its check ported to
+# the editor (select.js CHANGE_CHECKS) or to be listed as run by Morphe itself (CHANGE_NATIVE), else the redesign
+# saves what Morphe would refuse and stays silent (Max, Dec 3)
+_sel = (Path(__file__).resolve().parents[1] / "web/js/select.js").read_text(encoding="utf-8")
+_ported = set(re.findall(r'^\s+(\w+Preference): \{', _sel, re.M)) | set(re.findall(r'"(\w+Preference)"', _sel.split("CHANGE_NATIVE", 1)[1].split("\n", 1)[0] if "CHANGE_NATIVE" in _sel else ""))
+_rows = {}
+for _p in cat["preferences"]:
+    if _p.get("onChange"): _rows.setdefault(_p["onChange"]["check"], []).append(_p["key"])
+unported = {c: ks for c, ks in _rows.items() if c not in _ported}
+print(f"\nMorphe row checks with messages the editor doesn't port ({len(unported)}):")
+for c, ks in sorted(unported.items()):
+    print("  -", c, "(" + ", ".join(ks) + ")")
+sys.exit(1 if gone or dead or stale or unported else 0)

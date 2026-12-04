@@ -8473,6 +8473,52 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "new-tab-batch-2d-copy-transcript-alignment-and-video-effects",
+    report: "Dec 4 (New tab, batch 2d): Copy transcript, Include timestamps, Show in Shorts menus, Fullscreen video alignment, Show video alignment button, Video effect, Show Video effect menu, Edit video effects get stories drawn from Morphe's code",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const out = {};
+        await play("morphe_copy_transcript", 2600);
+        out.copy = devs().map(d => ({ btn: !!d.querySelector(".cpt7"), clip: !!d.querySelector(".clp7") }));
+        await play("morphe_copy_transcript_timestamps", 2600);
+        out.stamps = devs().map(d => (d.querySelector(".clp7") || {}).textContent || "");
+        await play("morphe_copy_transcript_shorts_flyout", 1200);
+        out.shorts = devs().map(d => { const t = [...d.querySelectorAll(".tgt7")].find(e => /Copy transcript/.test(e.textContent)); return !!t && !t.classList.contains("gone7"); });
+        await play("morphe_fullscreen_video_alignment_button", 300);
+        const tops = new Set(); for (let i = 0; i < 40; i++) { const d = devs().find(x => x.querySelector(".alb7")); if (d) tops.add(d.querySelector(".alv7").style.top); await wait(80); }
+        out.align = { tops: tops.size, withButton: devs().filter(d => d.querySelector(".alb7")).length };
+        setPref("morphe_fullscreen_video_alignment", "TOP"); commit(); await play("morphe_fullscreen_video_alignment", 600);
+        out.alignSet = devs().map(d => d.querySelector(".alv7").style.top); setPref("morphe_fullscreen_video_alignment", "CENTER"); commit();
+        const ents = entriesFor("morphe_video_effect");
+        out.effects = { n: ents.length, first: ents[0], other: duoValues("morphe_video_effect").map(s => s[0]) };
+        setPref("morphe_video_effect", "Black and white"); commit(); await play("morphe_video_effect", 600);
+        out.filters = devs().map(d => getComputedStyle(d.querySelector("div[style*='filter']") || d).filter); setPref("morphe_video_effect", ""); commit();
+        await play("morphe_video_effect_button_flyout", 4000);
+        out.flyout = devs().map(d => ({ item: !!d.querySelector(".vfi7"), sheet: !!d.querySelector(".vfs7"), ticked: !!d.querySelector('.vfr7[data-v="Vivid colors"] svg') }));
+        await play("morphe_video_effects_custom", 3200);
+        const d = devs(), D = d[0].getBoundingClientRect(), btns = [...d[0].querySelectorAll(".dlg7 span")].filter(s => /^(Copy code|Cancel|Save)$/.test(s.textContent));
+        out.custom = { phones: d.length, editor: /Edit effect/.test(d[0].textContent), btns: btns.length, inside: btns.every(b => { const R = b.getBoundingClientRect(); return R.left >= D.left - 1 && R.right <= D.right + 1 && R.bottom <= D.bottom + 1; }) };
+        stopScenario(); return out;
+      });
+      ok(r.copy.filter(x => x.btn && x.clip).length === 1 && r.copy.filter(x => !x.btn && !x.clip).length === 1, `Copy transcript: only On has the copy button, and its tap shows the clipboard card: ${JSON.stringify(r.copy)}`);
+      ok(r.stamps.some(t => t.includes("[00:04] Today: the roof")) && r.stamps.some(t => t && !t.includes("[")), `Include timestamps: the copied lines start with [mm:ss] on On only: ${JSON.stringify(r.stamps)}`);
+      ok(r.shorts.filter(Boolean).length === 1, `Show in Shorts menus: Copy transcript is in the Short's menu on one side only: ${JSON.stringify(r.shorts)}`);
+      ok(r.align.withButton === 1 && r.align.tops >= 3, `Show video alignment button: the taps move the film through Top, Center and Bottom: ${JSON.stringify(r.align)}`);
+      ok(new Set(r.alignSet).size === 2, `Fullscreen video alignment: Center and Top place the film differently: ${JSON.stringify(r.alignSet)}`);
+      ok(r.effects.n === 36 && r.effects.first.value === "" && r.effects.other[1] === "Black and white", `Video effect: Off and Morphe's 35 effects, compared with Black and white: ${JSON.stringify(r.effects)}`);
+      ok(r.filters.some(f => /grayscale/.test(f)) && r.filters.some(f => f === "none"), `Video effect: Black and white draws the video grey: ${JSON.stringify(r.filters)}`);
+      ok(r.flyout.filter(x => x.sheet && x.ticked).length === 1 && r.flyout.filter(x => !x.item && !x.sheet).length === 1, `Show Video effect menu: the item opens the Video effect sheet and Vivid colors gets ticked, on one side only: ${JSON.stringify(r.flyout)}`);
+      ok(r.custom.phones === 1 && r.custom.editor && r.custom.btns === 3 && r.custom.inside, `Edit video effects: one phone, the effect editor opens with Copy code, Cancel and Save inside the phone: ${JSON.stringify(r.custom)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

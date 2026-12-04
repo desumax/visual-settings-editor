@@ -2,14 +2,14 @@
 // Stories: playback.
 import "./screens.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { P, ART, AV, def, V } from "../core.js";
-import { SCN_HOLD, scen, duo7, device, playerArea, devScale, scStretch, situation, buzz, later, at, fingerTo, tapF,
-  miniSeek, miniTime, miniVideo } from "./kit.js";
+import { P, esc, ART, AV, def, V } from "../core.js";
+import { SCN_HOLD, scen, duo7, device, playerArea, devScale, scStretch, situation, buzz, later, at, KEEP, fingerTo,
+  tapF, miniSeek, miniTime, miniVideo } from "./kit.js";
 import { keepPillIn, devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, sheetRows, x7, check7, fingerOn, hidePage, feed7, search7,
-  player7, chat7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, short7, sheetRows, x7, check7, fingerOn, hidePage, feed7,
+  search7, player7, chat7 } from "./kit-more.js";
 import { homeScreen7, ghostQuick7 } from "./screens.js";
 
 // ---------- Playback
@@ -762,6 +762,155 @@ scen("seekbar", "hold_gesture_unlock_on_video_change", (box, on) => (situation("
 scen("seekbar", "hold_gesture_launcher", (box, on) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), launcher: !!on, plan: "launcher" })));
 scen("seekbar", "hold_gesture_launcher_slot_count", (box, v) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), slots: +v || 4, plan: "launcher" })));
 
+// ---------- New in Morphe 2.5, batch 2d: Copy transcript, video alignment, video effects (each from Morphe's code)
+// CopyTranscriptPatch: a copy button (yt_outline_copy) added to the transcript panel's header, right before its X, styled
+// like the X; a tap fetches the captions' track and copies it. Android 13+ shows its own clipboard message (the preview card
+// in the corner); Morphe's snackbar "Transcript copied to clipboard" is only for Android 12 and older, so the phone (Android
+// 16) shows the system card. With Include timestamps each line starts with "[mm:ss] " (formatTimestamp, [h:mm:ss] past an hour).
+const TR_LINES = [[0, "Welcome back to the cabin"], [4, "Today: the roof"], [9, "First the beams go up"]];
+const trTime = s => `[${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}]`;
+const trPanel7 = copy => pageRows(player7(3) + `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7.5px;flex:1">Transcript</b>${copy ? `<span class="cpt7 new7" style="display:grid;place-items:center;width:10px;height:10px">${ico7("copy", 8)}</span>` : ""}${ico7("more", 8)}${ico7("close", 8)}</div>`
+  + TR_LINES.map(([s, t]) => `<div style="display:flex;gap:4px;align-items:baseline;font-size:6.5px;line-height:1.25"><span style="flex:none;padding:0 2px;border-radius:2px;background:#272727;font-size:5.5px;color:#aaa">0:${String(s).padStart(2, "0")}</span><span>${t}</span></div>`).join(""));
+// the system's clipboard card (Android 13+): a small card in the bottom corner holding the start of what was copied
+const clip7 = (stamps) => `<div class="clp7" style="position:absolute;left:5%;right:5%;bottom:4%;box-sizing:border-box;background:#303134;border-radius:6px;padding:4px 5px;display:grid;gap:1.5px;font-size:5.5px;line-height:1.25;color:#e8e8e8;z-index:6;box-shadow:0 2px 6px rgba(0,0,0,.5);animation:dlgin7 .25s var(--ease)">${TR_LINES.map(([s, t]) => `<div>${stamps ? `<span class="tst7">${trTime(s)}</span> ` : ""}${t}</div>`).join("")}</div>`;
+function copyTr7(box, stamps) {
+  box.innerHTML = device("port", trPanel7(true));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(0, KEEP); // the button is seen before the hand comes
+  ghTap(dev, f, () => dev.querySelector(".cpt7"), 700, () => dev.insertAdjacentHTML("beforeend", clip7(stamps)));
+  return "";
+}
+SCN_HOLD.morphe_copy_transcript = 3600;
+scen("captions", "copy_transcript", (box, on) => {
+  situation("The transcript panel");
+  if (on) return copyTr7(box, !!V("morphe_copy_transcript_timestamps"));
+  box.innerHTML = device("port", trPanel7(false));
+  return "";
+});
+SCN_HOLD.morphe_copy_transcript_timestamps = 3600;
+scen("captions", "copy_transcript_timestamps", (box, on) => (situation("Copying the transcript"), copyTr7(box, on)));
+// Show in Shorts menus (FlyoutUtils.addShortsPlayerFlyoutButtons): "Copy transcript" with the copy icon among Morphe's items
+// at the top of a Short's menu, after Playback speed and Autoplay Shorts and before Download, above a divider and YouTube's
+// own items (also in the ⋮ menu of a Short in the feed)
+hidePage("shorts", "copy_transcript_shorts_flyout", "A Short's menu", short7(5) + `<div style="position:absolute;inset:0;background:rgba(0,0,0,.45)"></div><div style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:7px 7px 0 0;padding:3px 6px 5px;font-size:6px;display:grid">
+  <i style="width:14px;height:2px;border-radius:1px;background:#555;justify-self:center;margin-bottom:2px"></i>${item7("speed", "Playback speed · 1x")}${item7("loop", "Autoplay Shorts · Off")}${tgt7(item7("copy", "Copy transcript"))}${item7("dl", "Download")}
+  <i style="height:1px;background:#3a3a3a;margin:2px 0"></i>${item7("cc", "Captions")}${item7("music", "Audio track")}${item7("flag", "Report")}</div>`, { raw: true, invert: true });
+
+// Fullscreen video alignment (FullscreenVideoScalePatch): with the video scale at Default, YouTube letterboxes a video wider
+// than the screen, and the alignment moves it from the middle (CENTER) to the top or bottom of the window (direction -1 / 1
+// times the free space), so the black space is all on the other side. A film in cinema width shows it.
+const AL_ICON = { TOP: "M200,200L200,160L760,160L760,200L200,200ZM460,800L460,384.31L336,508.31L307.69,480L480,307.69L652.31,480L624,508.31L500,384.31L500,800L460,800Z",
+  CENTER: "M460,840L460,632L376,716L347.69,687.69L480,555.38L612.31,687.69L584,716L500,632L500,840L460,840ZM200,500L200,460L760,460L760,500L200,500ZM480,404.62L347.69,272.31L376,244L460,328L460,120L500,120L500,328L584,244L612.31,272.31L480,404.62Z",
+  BOTTOM: "M200,800L200,760L760,760L760,800L200,800ZM480,652.31L307.69,480L336,451.69L460,575.69L460,160L500,160L500,575.69L624,451.69L652.31,480L480,652.31Z" };
+const alIco7 = (v, s = 10) => `<svg viewBox="0 0 960 960" width="${s}" height="${s}" style="display:block;fill:#fff"><path d="${AL_ICON[v] || AL_ICON.CENTER}"/></svg>`;
+const AL_NEXT = { TOP: "CENTER", CENTER: "BOTTOM", BOTTOM: "TOP" };
+const AL_H = 66; // the film's height in % of the screen (cinema width on the wider phone screen)
+const alTop = v => (v === "TOP" ? 0 : v === "BOTTOM" ? 100 - AL_H : (100 - AL_H) / 2) + "%";
+function alPage7(v, btn) {
+  return `<div style="position:absolute;inset:0;background:#000"></div><div class="alv7" style="position:absolute;left:0;right:0;top:${alTop(v)};height:${AL_H}%;background:${ART[0]};background-size:cover;transition:top .45s var(--ease)"></div>
+    <div class="alc7" style="position:absolute;inset:0;background:rgba(0,0,0,.35);transition:opacity .4s">
+      <b style="position:absolute;left:6%;top:7%;font-size:7px;font-weight:500">Night train to Bodø</b>
+      <span style="position:absolute;right:5%;bottom:calc(16% + 5px);display:flex;gap:5px;align-items:center">${btn ? `<span class="alb7 new7" style="display:grid;place-items:center;width:11px;height:11px">${alIco7(v)}</span>` : ""}${ico7("full", 9)}</span>
+      ${miniTime("21:40 / 1:52:05")}${miniSeek(19)}</div>`;
+}
+scen("fullscreen", "fullscreen_video_alignment", (box, v) => {
+  situation("A film in cinema width, in fullscreen");
+  box.innerHTML = device("land", alPage7(String(v || "CENTER"), false));
+  const dev = box.querySelector(".dev");
+  // the controls hide as they do while a video plays, leaving the film and its black space
+  at(1100, () => { dev.querySelector(".alc7").style.opacity = 0; });
+  return "";
+});
+// Show video alignment button (FullscreenVideoAlignmentButton): a button in the player's bottom row, beside the other Morphe
+// buttons and left of fullscreen, shown only in fullscreen when there is free space to align in; its icon is the current
+// alignment and each tap cycles Top → Center → Bottom → Top (cycleAlignment), saving the setting and moving the video
+SCN_HOLD.morphe_fullscreen_video_alignment_button = 4200;
+scen("player", "fullscreen_video_alignment_button", (box, on) => {
+  situation("A film in cinema width, in fullscreen");
+  let v = String(V("morphe_fullscreen_video_alignment") || "CENTER");
+  box.innerHTML = device("land", alPage7(v, on));
+  if (!on) return "";
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".alb7");
+  at(0, KEEP);
+  at(600, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
+  [1000, 1900, 2800].forEach(t => {
+    at(t, () => tapF(f));
+    at(t + 100, () => { v = AL_NEXT[v]; b.innerHTML = alIco7(v); dev.querySelector(".alv7").style.top = alTop(v); });
+  });
+  at(3200, () => f.classList.remove("show"));
+  return "";
+});
+
+// Video effect (VideoEffectsPatch): the video is drawn through the chosen effect's shader; Off ("") draws it as it is. The
+// effects are the names in Edit video effects (VideoEffectPresets.DEFAULT_CUSTOM_EFFECTS, or the user's own). The ones a
+// filter can show are drawn with it; any other effect (Fisheye, ASCII art, a user's own) is drawn plain under its name.
+const VFX_CSS = {
+  "Enhance (low)": "contrast(1.08) saturate(1.15)", "Enhance (medium)": "contrast(1.15) saturate(1.3)", "Enhance (high)": "contrast(1.25) saturate(1.45) brightness(1.04)",
+  "Vivid colors": "saturate(1.9)", "More contrast": "contrast(1.6)", "Brighten dark scenes": "brightness(1.35)", "Warm colors (less blue light)": "sepia(.45) saturate(1.3)",
+  "Black and white": "grayscale(1)", "Inverted colors": "invert(1)", "Old film": "sepia(.85) contrast(1.1)", "Night vision": "grayscale(1) sepia(1) hue-rotate(55deg) saturate(4) brightness(1.1)",
+  "Pop art": "saturate(3) contrast(1.4)",
+};
+const VFX_MOVE = { "Mirror image": "scaleX(-1)" };
+const vfxStyle = name => name ? `filter:${VFX_CSS[name] || "none"};transform:${VFX_MOVE[name] || "none"}` : "";
+const vfxKnown = name => !name || VFX_CSS[name] || VFX_MOVE[name];
+scen("playback", "video_effect", (box, v) => {
+  situation("Watching a video in fullscreen");
+  const name = String(v || "");
+  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[0]};background-size:cover;${vfxStyle(name)}"></div>
+    <div class="vfc7" style="position:absolute;inset:0;background:rgba(0,0,0,.3);transition:opacity .4s"><b style="position:absolute;left:6%;top:7%;font-size:7px;font-weight:500">Evening at the lake</b>${miniTime("3:12 / 18:42")}${miniSeek(17)}</div>
+    ${vfxKnown(name) ? "" : `<div class="toastin" data-stay style="top:40%">${esc(name)}</div>`}`);
+  const dev = box.querySelector(".dev");
+  at(1100, () => { dev.querySelector(".vfc7").style.opacity = 0; });
+  return "";
+});
+// Show Video effect menu (VideoEffectFlyoutButton): "Video effect" (morphe_ic_video_effect) among Morphe's items at the top of
+// the player's settings menu, above a divider and YouTube's items; a tap closes the menu and opens the Video effect sheet
+// (VideoEffectDialog): the list of effects with the chosen one ticked, and no dim behind it, so the video shows the effect
+// while choosing
+const VFX_ICO = `<svg viewBox="0 0 24 24" width="8" height="8" style="flex:none;fill:#fff"><path d="M19,9l1.25,-2.75L23,5l-2.75,-1.25L19,1l-1.25,2.75L15,5l2.75,1.25L19,9zM11.5,9.5L9,4L6.5,9.5L1,12l5.5,2.5L9,20l2.5,-5.5L17,12l-5.5,-2.5zM19,15l-1.25,2.75L15,19l2.75,1.25L19,23l1.25,-2.75L23,19l-2.75,-1.25L19,15z"/></svg>`;
+const VFX_LIST = ["", "Enhance (low)", "Enhance (medium)", "Enhance (high)", "Vivid colors", "More contrast"];
+SCN_HOLD.morphe_video_effect_button_flyout = 4600;
+scen("flyout", "video_effect_button_flyout", (box, on) => {
+  situation("Opening the player's settings menu");
+  box.innerHTML = device("port", watch7(`<span class="vfg7" style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span>`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pl = dev.querySelector(".plv7");
+  pl.style.transition = "filter .3s";
+  const row = (ic, t, val = "", cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0;line-height:1.15">${ic}<span style="flex:1;min-width:0">${t}</span><span style="color:#aaa;font-size:6px">${val}</span></div>`;
+  const menu = `<div class="vfm7" style="position:absolute;left:0;right:0;bottom:0;z-index:5;animation:sheetup .25s var(--ease)"><div style="background:#212121;border-radius:7px 7px 0 0;padding:4px 6px 6px;font-size:7px;display:grid">
+    ${on ? row(VFX_ICO, "Video effect", "", "vfi7 new7") + `<i style="height:1px;background:#3a3a3a;margin:2px 0"></i>` : ""}${row(ico7("tune"), "Quality", "Auto (1080p)")}${row(ico7("cc"), "Captions", "Off")}${row(ico7("speed"), "Playback speed", "Normal")}${row(ico7("timer"), "Sleep timer", "Off")}${row(ico7("lock"), "Lock screen")}${row(ico7("gear"), "Additional settings")}</div></div>`;
+  at(0, KEEP);
+  ghTap(dev, f, () => dev.querySelectorAll(".vfg7 svg")[1], 500, () => dev.insertAdjacentHTML("beforeend", `<div class="vfd7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:4;animation:ghostin .25s var(--ease)"></div>` + menu));
+  if (!on) return "";
+  const pick = n => VFX_LIST.map(e => `<div class="vfr7" data-v="${esc(e)}" style="display:flex;gap:4px;align-items:center;padding:2.5px 0;line-height:1.15"><span style="width:8px;display:grid;flex:none">${e === n ? ico7("check", 8) : ""}</span><span>${e || "Off"}</span></div>`).join("");
+  ghTap(dev, f, () => dev.querySelector(".vfi7"), 1600, () => {
+    dev.querySelectorAll(".vfd7,.vfm7").forEach(e => e.remove());
+    dev.insertAdjacentHTML("beforeend", `<div class="vfs7" style="position:absolute;left:0;right:0;bottom:0;z-index:5;background:#212121;border-radius:7px 7px 0 0;padding:4px 7px 6px;font-size:7px;display:grid;animation:sheetup .25s var(--ease)"><b style="font-size:7.5px;margin-bottom:2px">Video effect</b><div class="vfl7">${pick(String(V("morphe_video_effect") || ""))}</div></div>`);
+  });
+  ghTap(dev, f, () => dev.querySelector('.vfr7[data-v="Vivid colors"]'), 2700, () => { dev.querySelector(".vfl7").innerHTML = pick("Vivid colors"); pl.style.filter = VFX_CSS["Vivid colors"]; });
+  return "";
+});
+// Edit video effects (VideoEffectCustomEffectsPreference): the row opens a dialog titled Edit video effects, a row per effect
+// (its name, and a delete button with the trash icon morphe_settings_search_remove), and Add effect / Close (Restore defaults
+// only once a default effect is gone). A tap on a name opens it in the effect editor (VideoEffectEditor): "Edit effect", the
+// name, the effect's shader code, and Copy code / Cancel / Save. The code is VideoEffectPresets' own for Vivid colors.
+const TRASH7 = `<svg viewBox="0 0 24 24" width="8" height="8" style="flex:none;fill:#ddd"><path d="M7.6 20c-.45 0-.83-.16-1.13-.47-.31-.31-.47-.7-.47-1.15V6H5V5h4v-.77h6V5h4v1h-1v12.38c0 .46-.15.85-.46 1.16-.31.31-.7.46-1.16.46H7.6zM17 6H7v12.38c0 .18.06.33.17.45.12.11.27.17.45.17h8.76c.16 0 .3-.06.43-.19.13-.13.19-.27.19-.43V6zM9.8 17h1V8h-1v9zm3.4 0h1V8h-1v9z"/></svg>`;
+SCN_HOLD.morphe_video_effects_custom = 4200;
+scen("playback", "video_effects_custom", (box) => {
+  situation("Opening Edit video effects, then an effect");
+  const set = (t, s, cls = "") => `<div class="${cls}" style="display:grid;gap:1px;padding:2px 0"><span style="font-size:7px">${t}</span>${s ? `<span style="font-size:5.5px;color:#aaa">${s}</span>` : ""}</div>`;
+  box.innerHTML = device("port", pageRows(top7("Video", ["search"]) + set("Video effect", "Off") + set("Show Video effect menu", "") + set("Edit video effects", "Change, rename, delete or add video effects", "ve7")));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  const btns = (...b) => `<div style="display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end;font-size:5.5px;font-weight:600">${b.map(t => `<span style="white-space:nowrap;padding:2px 4px;border-radius:8px;background:rgba(255,255,255,.1)">${t}</span>`).join("")}</div>`;
+  at(0, KEEP);
+  ghTap(dev, f, () => dev.querySelector(".ve7"), 400, () => dev.insertAdjacentHTML("beforeend", `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:5;animation:ghostin .2s var(--ease)"></div><div class="dlg7 new7" style="${DLG7_BOX};top:6%"><b style="font-size:7.5px">Edit video effects</b><div style="display:grid">${["Enhance (low)", "Enhance (medium)", "Enhance (high)", "Vivid colors", "More contrast", "Sharpen"].map(n => `<div class="${n === "Vivid colors" ? "vv7" : ""}" style="display:flex;align-items:center;gap:3px;padding:2px 0;font-size:6.5px"><span style="flex:1;min-width:0">${n}</span>${TRASH7}</div>`).join("")}</div>${btns("Add effect", "Close")}</div>`));
+  ghTap(dev, f, () => dev.querySelector(".vv7 span"), 1700, () => {
+    dev.querySelectorAll(".dlg7").forEach(e => e.remove());
+    const code = ["vec3 customEffect(vec2 uv) {", "  vec3 c = pick(uv);", "  float saturation = max(c.r, max(c.g, c.b))", "    - min(c.r, min(c.g, c.b));", "  return adjustSaturation(c, 1.15 + 0.5", "    * (1.0 - smoothstep(0.0, 0.5, saturation)));", "}"];
+    dev.insertAdjacentHTML("beforeend", `<div class="dlg7" style="${DLG7_BOX};top:6%"><b style="font-size:7.5px">Edit effect</b><div style="height:11px;border-radius:3px;border:1px solid #555;font-size:6.5px;line-height:11px;padding:0 4px">Vivid colors</div><div style="border-radius:3px;background:#1b1b1b;padding:3px;font:4.5px/1.35 ui-monospace,monospace;color:#ddd;white-space:pre;overflow:hidden">${code.map(esc).join("\n")}</div>${btns("Copy code", "Cancel", "Save")}</div>`);
+  });
+  return "";
+});
+
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { watch7 };
@@ -771,5 +920,10 @@ expose({ watch7: () => watch7, panel7: () => panel7, seek7: () => seek7, dlMenu7
   ghGo: () => ghGo, ghTap: () => ghTap, GH_ON_MSG: () => GH_ON_MSG, GH_HIST: () => GH_HIST, ghCard: () => ghCard,
   ghHist7: () => ghHist7, ghSettings7: () => ghSettings7, GH_HROW: () => GH_HROW, replay7: () => replay7,
   HG_PX: () => HG_PX, hgFmt: () => hgFmt, holdg7: () => holdg7, HG_SENS: () => HG_SENS, HG_STEP: () => HG_STEP,
-  hgNow: () => hgNow },
-  { lcChat: v => (lcChat = v), replay7: v => (replay7 = v), holdg7: v => (holdg7 = v) });
+  hgNow: () => hgNow, TR_LINES: () => TR_LINES, trTime: () => trTime, trPanel7: () => trPanel7, clip7: () => clip7,
+  copyTr7: () => copyTr7, AL_ICON: () => AL_ICON, alIco7: () => alIco7, AL_NEXT: () => AL_NEXT, AL_H: () => AL_H,
+  alTop: () => alTop, alPage7: () => alPage7, VFX_CSS: () => VFX_CSS, VFX_MOVE: () => VFX_MOVE,
+  vfxStyle: () => vfxStyle, vfxKnown: () => vfxKnown, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST,
+  TRASH7: () => TRASH7 },
+  { lcChat: v => (lcChat = v), replay7: v => (replay7 = v), holdg7: v => (holdg7 = v), copyTr7: v => (copyTr7 = v),
+  alPage7: v => (alPage7 = v) });

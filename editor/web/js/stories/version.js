@@ -78,6 +78,7 @@ if (typeof requestAnimationFrame === "function") {
   const ts = []; const tick = t => { ts.push(t); if (ts.length < 40) requestAnimationFrame(tick); else { const d = ts.slice(1).map((x, i) => x - ts[i]).sort((a, b) => a - b), mid = d[d.length >> 1]; if (mid > 2) displayHz = Math.round(1000 / mid); } };
   requestAnimationFrame(tick);
 }
+const VFX_NAMES = ["Enhance (low)", "Enhance (medium)", "Enhance (high)", "Vivid colors", "More contrast", "Sharpen", "Brighten dark scenes", "Warm colors (less blue light)", "Color blind assist (deuteranopia)", "Color blind assist (protanopia)", "Color blind assist (tritanopia)", "Black and white", "Alien colors", "ASCII art", "Comic book", "CRT TV", "Fisheye", "Inverted colors", "Kaleidoscope", "Mirror image", "Neon edges", "Night vision", "Old film", "Pencil sketch", "Pop art", "Puzzle", "Rainbow", "Retro handheld", "Retro PC", "Thermal camera", "Tilt-shift (miniature)", "Tiny planet", "Underwater", "VHS tape", "Video wall"];
 const RUNTIME_ENTRIES = {
   morphe_preferred_caption_language: () => [{ label: "Off", value: "off" }, { label: "App language", value: "default" }, ...LANGS.map(([v, l]) => ({ label: l, value: v }))],
   morphe_secondary_caption_language: () => [{ label: "Off", value: "off" }, ...LANGS.map(([v, l]) => ({ label: l, value: v }))],
@@ -86,6 +87,10 @@ const RUNTIME_ENTRIES = {
   // Morphe's AppRefreshRateListPreference: Default, then the display's own refresh rates; in the app the phone's list
   // replaces these (app-pre.js), in a browser the one rate it shows at
   morphe_app_refresh_rate: () => [{ label: "Default", value: "DEFAULT" }, ...(displayHz ? [{ label: displayHz + " FPS", value: String(displayHz) }] : [])],
+  // Video effect: Off ("") and the names of the effects in Edit video effects (VideoEffectsPatch.getEffectEntries), Morphe's
+  // defaults (VideoEffectPresets.DEFAULT_CUSTOM_EFFECTS) until the user's own list is known: the setting is a free text
+  // that holds one of those names, so the catalogue has no list for it
+  morphe_video_effect: () => [{ label: "Off", value: "" }, ...VFX_NAMES.map(n => ({ label: n, value: n }))],
   morphe_playback_audio_pitch_default: () => [{ label: "Auto", value: "-2.0" }, ...[0.5, 0.75, 0.9, 1.1, 1.25, 1.5].map(n => ({ label: n + "x", value: String(n) }))],
 };
 // "Off or a choice" lists show as a switch; the choice appears under it once switched on.
@@ -139,9 +144,10 @@ expose({ YT_VERSIONS: () => YT_VERSIONS, YT_EXPERIMENTAL: () => YT_EXPERIMENTAL,
   offDevice: () => offDevice, isDefault: () => isDefault, compiled: () => compiled, evalRule: () => evalRule,
   inYtVersion: () => inYtVersion, inVersion: () => inVersion, deviceWhy: () => deviceWhy, availOk: () => availOk,
   VE: () => VE, LANGS: () => LANGS, CAP_LINE: () => CAP_LINE, speedList: () => speedList, displayHz: () => displayHz,
-  RUNTIME_ENTRIES: () => RUNTIME_ENTRIES, OFF_LIST: () => OFF_LIST, offListPick: () => offListPick,
-  entriesFor: () => entriesFor, DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS, deviceEntry: () => deviceEntry,
-  versionDefault: () => versionDefault, applyVersion: () => applyVersion, coerceVal: () => coerceVal },
+  VFX_NAMES: () => VFX_NAMES, RUNTIME_ENTRIES: () => RUNTIME_ENTRIES, OFF_LIST: () => OFF_LIST,
+  offListPick: () => offListPick, entriesFor: () => entriesFor, DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS,
+  deviceEntry: () => deviceEntry, versionDefault: () => versionDefault, applyVersion: () => applyVersion,
+  coerceVal: () => coerceVal },
   { ytVersion: v => (ytVersion = v), setYtVersion: v => (setYtVersion = v), evalRule: v => (evalRule = v),
   displayHz: v => (displayHz = v), entriesFor: v => (entriesFor = v), deviceEntry: v => (deviceEntry = v),
   versionDefault: v => (versionDefault = v), applyVersion: v => (applyVersion = v), coerceVal: v => (coerceVal = v) });

@@ -16,6 +16,9 @@ const PLAN_FRAMING = {
   "morphe_continue_watching_prompt":{"end":"","max":0,"stops":[]},
   "morphe_copy_comments":{"end":"","max":0,"stops":[]},
   "morphe_copy_select_text":{"end":"top","max":40,"stops":[[16,40]]},
+  "morphe_copy_transcript":{"end":"","max":0,"stops":[]},
+  "morphe_copy_transcript_shorts_flyout":{"end":"","max":0,"stops":[]},
+  "morphe_copy_transcript_timestamps":{"end":"","max":0,"stops":[]},
   "morphe_copy_video_title":{"end":"","max":0,"stops":[]},
   "morphe_custom_branding_notification_icon":{"end":"top","max":54,"stops":[[16,26],[33,54]]},
   "morphe_custom_filter":{"end":"","max":0,"stops":[]},
@@ -191,6 +194,7 @@ const PLAN_FRAMING = {
   "morphe_spoof_app_version_target":{"end":"top","max":75,"stops":[[19,25],[60,68],[73,75]]},
   "morphe_theme_color_change_foreground":{"end":"","max":0,"stops":[]},
   "morphe_ungroup_notifications":{"end":"","max":0,"stops":[]},
+  "morphe_video_effect_button_flyout":{"end":"","max":0,"stops":[]},
   "morphe_vot_enabled":{"end":"top","max":87,"stops":[[16,52],[65,74],[87,87]]}
 };
 // Per story: the texts of the pills that go under their phone (one per phone) while ENGINE.pills is on.

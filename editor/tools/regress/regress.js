@@ -2323,7 +2323,9 @@ const CHECKS = [
     async run() {
       const { p, ctx } = await open("index.html");
       const r = await p.evaluate(() => { design = "clean"; return ["morphe_miniplayer_disable_drag_and_drop", "morphe_miniplayer_disable_horizontal_drag", "morphe_disable_notification_media_seekbar"].map(k => [k, summaryFor(k)]); });
-      for (const [k, t] of r) ok(/^Allows /.test(t) && !/^Off:/.test(t), `${k}: the description reads "${t}"`);
+      // (Dec 4, review 1 of the clean design words: Max approved words for these three that name what On keeps, in
+      // place of "Allows ..."; the guard stays: no Off tag, no "Prevents" under the On of the toggle)
+      for (const [k, t] of r) ok(!/^Off:/.test(t) && !/^prevents\b/i.test(t) && /^(Allows |Dragging |Closing )/.test(t), `${k}: the description reads "${t}"`);
       await ctx.close();
     },
   },

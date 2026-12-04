@@ -724,6 +724,9 @@ function summaryFor(k) { const p = PREF[k]; const v = V(k);
 // rule: the card keeps today's text and the engine (textcheck.js) flags it for written words.
 const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
 const PLAIN_WORDS = [[/\bhorizontally\b/gi, "sideways"], [/\bvertically\b/gi, "up or down"], [/\bupwards\b/gi, "up"], [/\bdownwards\b/gi, "down"]];
+// a warning tacked on with ", which may ..." is its own sentence (Max, text review 3, Double-tap chapter skip: "the
+// sentences being connected makes it seem it's a continuation of the toggle function, when it's more of a warning")
+const warnApart = t => t.replace(/,\s*which (may|might|can|could) /i, (m, v) => `. ${capFirst(v.toLowerCase())} `);
 const plainWords = t => PLAIN_WORDS.reduce((s, [re, w]) => s.replace(re, m => m[0] === m[0].toUpperCase() ? capFirst(w) : w), t);
 const listBullets = t => { const m = /^(.*?)\s+such as\s+(.+?)\.?$/i.exec(t); if (!m) return t; const items = m[2].split(/,\s*(?:and\s+)?|\s+and\s+/).map(x => x.trim()).filter(Boolean);
   return items.length >= 6 && items.every(x => x.length <= 32) ? `${m[1]}:\n${items.map(x => "• " + x).join("\n")}` : t; };
@@ -741,7 +744,7 @@ function normSum(k) {
   t = t.replace(/^(when (on|enabled)|if (on|enabled)),\s*/i, "").replace(/\bif (turned )?(off|disabled),/gi, "when off,")
     .replace(/(^|\.\s+)when off,/g, (m, a) => a + "When off,").trim().replace(/\s*\.$/, "");
   if (!t) return null;
-  const done = x => dropTitleLead(k, listBullets(plainWords(capFirst(x))));
+  const done = x => dropTitleLead(k, listBullets(plainWords(warnApart(capFirst(x)))));
   let m;
   // a sentence that compares ("... on two lines instead of one") stays as the clean design shows it today (Max, text
   // reviews 1 and 2: Show resolution lost clarity without its verb, Show full video title read better without "Shows")
@@ -3714,21 +3717,21 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   FIXED_SEL: () => FIXED_SEL, fillFingers: () => fillFingers, markFixed: () => markFixed, MARGINS: () => MARGINS,
   hugComponents: () => hugComponents, hugsNarrow: () => hugsNarrow, hugWidth: () => hugWidth,
   stateChip: () => stateChip, sumHtml: () => sumHtml, SPOOF_FX: () => SPOOF_FX, DYN_SUMMARY: () => DYN_SUMMARY,
-  summaryFor: () => summaryFor, capFirst: () => capFirst, PLAIN_WORDS: () => PLAIN_WORDS, plainWords: () => plainWords,
-  listBullets: () => listBullets, dropTitleLead: () => dropTitleLead, YT_NEED_LINES: () => YT_NEED_LINES,
-  ytNeedOut: () => ytNeedOut, normSum: () => normSum, namedKid: () => namedKid, typedLinesOut: () => typedLinesOut,
-  cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES,
-  sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine,
-  isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries,
-  listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff,
-  LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES, sameParents: () => sameParents,
-  inlineSwOf: () => inlineSwOf, listNames: () => listNames, listChoices: () => listChoices,
-  listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip, listNope: () => listNope,
-  WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted, wwQuoted: () => wwQuoted,
-  wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords, wwToggle: () => wwToggle,
-  listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0, listRemove: () => listRemove,
-  listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf, entryLabelOf: () => entryLabelOf,
-  shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
+  summaryFor: () => summaryFor, capFirst: () => capFirst, PLAIN_WORDS: () => PLAIN_WORDS, warnApart: () => warnApart,
+  plainWords: () => plainWords, listBullets: () => listBullets, dropTitleLead: () => dropTitleLead,
+  YT_NEED_LINES: () => YT_NEED_LINES, ytNeedOut: () => ytNeedOut, normSum: () => normSum, namedKid: () => namedKid,
+  typedLinesOut: () => typedLinesOut, cleanSum: () => cleanSum, FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum,
+  RANGES: () => RANGES, sameVal: () => sameVal, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX,
+  wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON,
+  jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek,
+  lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
+  sameParents: () => sameParents, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
+  listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip,
+  listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted,
+  wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords,
+  wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0,
+  listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf,
+  entryLabelOf: () => entryLabelOf, shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
   editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
   clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
   namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,

@@ -1,7 +1,7 @@
 "use strict";
 // Stories: the swipe controls' overlay style settings.
 import "./fullscreen.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { ART, def, V } from "../core.js";
+import { ART, def } from "../core.js";
 import { SCN_HOLD, scen, device, situation, buzz, at, fingerTo, miniVideo } from "./kit.js";
 
 // ------------------------------------------------------------------ swipe controls: overlay style settings feed the swipe demo
@@ -31,7 +31,7 @@ scen("fullscreen", "swipe_press_to_engage", (box, on) => {
   at(750, () => f.classList.remove("show")); // ignored: nothing changes
   // a press and hold first: the session opens (with the buzz), then the swipe counts
   at(950, () => { fingerTo(f, W * .82, H * .8); f.classList.add("hold"); });
-  at(1350, () => { if (V("morphe_swipe_haptic_feedback") !== false) buzz(dev, true); });
+  at(1350, () => buzz(dev, true)); // follows Swipe haptic feedback (kit.js HAPTIC_GATE)
   at(1450, () => fingerTo(f, W * .82, H * .25, 450)); level(1500, 400);
   at(2100, () => f.classList.remove("hold", "show"));
   return "";

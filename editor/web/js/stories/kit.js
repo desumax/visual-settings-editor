@@ -3,7 +3,7 @@
 import "./plan-framing.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { $ } from "../dom.js";
-import { I, esc, ART, A, selected, V, NEG_WORD, clock } from "../core.js";
+import { I, esc, ART, A, PREF, selected, V, NEG_WORD, clock } from "../core.js";
 import { PLAN_FRAMING, PLAN_PILLS, PLAN_UNDER, PLAN_FADE, PLAN_FADE_LOW } from "./plan-framing.js";
 
 // ------------------------------------------------------------------ scenario animations (standard canvas)
@@ -731,7 +731,22 @@ function setFoot(text) {
 // ripple out on both sides, and a vibrate icon pops up over the phone and buzzes with it. Without
 // vibration the same moment shows the icon crossed out and still, so both sides mark the event.
 const BUZZ_MS = 120; // the drawn tremble and the phone's own vibration last the same and start together
+// Haptics a Morphe setting switches on and off: a feature's own "... haptic feedback" switch (Hold gesture:
+// HoldGestureController.haptic returns early when it is off; Swipe controls: config.shouldEnableHapticFeedback()). Every
+// buzz a story of that feature (its Morphe patch) draws follows the switch (Max, Dec 4: "Enable haptic feedback" must
+// influence the other Hold gesture animations): the switch's own story compares its two sides (the vibrate mark crossed
+// out on Off); any other story of the feature draws the buzz while the switch is on and no mark at all while it is off.
+// Found from the catalogue, so a new feature with such a switch follows it by itself. (YouTube's own haptics, the
+// Disable haptic feedback cards, are their own comparisons.)
+const hapticGates = {};
+function hapticGate(k) {
+  if (!k || !PREF[k]) return undefined;
+  if (k in hapticGates) return hapticGates[k];
+  const patch = PREF[k].patch;
+  return (hapticGates[k] = patch ? Object.keys(PREF).find(x => /_haptic_feedback$/.test(x) && !/^morphe_disable_/.test(x) && PREF[x].type === "boolean" && PREF[x].patch === patch) : undefined);
+}
 function buzz(dev, on) {
+  { const k = scKey || selected, g = hapticGate(k); if (g && k !== g) { if (V(g) === false) { dev.querySelectorAll(".vib7").forEach(e => e.remove()); return; } on = true; } }
   // the real vibration first, so it lands on the same frame as the tremble below
   // the phone itself vibrates only while haptics are on for the setting (its toggle on On); the
   // drawn tremble still shows on the side that vibrates
@@ -840,10 +855,11 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   scTurns: () => scTurns, setScTurns: () => setScTurns, scPlaying: () => scPlaying, pairMemo: () => pairMemo,
   setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS,
   toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS,
-  buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS, scCollect: () => scCollect,
-  setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP, startCollected: () => startCollected,
-  FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow, fingerTo: () => fingerTo, tapF: () => tapF,
-  miniSeek: () => miniSeek, miniTime: () => miniTime, miniVideo: () => miniVideo, haptic: () => haptic },
+  hapticGates: () => hapticGates, hapticGate: () => hapticGate, buzz: () => buzz, later: () => later,
+  atNow: () => atNow, LEAD_MS: () => LEAD_MS, scCollect: () => scCollect, setScCollect: () => setScCollect,
+  at: () => at, KEEP: () => KEEP, startCollected: () => startCollected, FINGER_FADE: () => FINGER_FADE,
+  fingerShow: () => fingerShow, fingerTo: () => fingerTo, tapF: () => tapF, miniSeek: () => miniSeek,
+  miniTime: () => miniTime, miniVideo: () => miniVideo, haptic: () => haptic },
   { autoCrop: v => (autoCrop = v), scKey: v => (scKey = v), setScKey: v => (setScKey = v), devBand: v => (devBand = v),
   device: v => (device = v), pillUnder: v => (pillUnder = v), pfPlace: v => (pfPlace = v),
   pillProbe: v => (pillProbe = v), pillsMatch: v => (pillsMatch = v), pillSet: v => (pillSet = v),
@@ -859,6 +875,6 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   setScAgain: v => (setScAgain = v), scTold: v => (scTold = v), setScTold: v => (setScTold = v),
   scTurns: v => (scTurns = v), setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v),
   pairMemo: v => (pairMemo = v), setScPlaying: v => (setScPlaying = v), situation: v => (situation = v),
-  setFoot: v => (setFoot = v), buzz: v => (buzz = v), scCollect: v => (scCollect = v),
-  setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v),
-  fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });
+  setFoot: v => (setFoot = v), hapticGate: v => (hapticGate = v), buzz: v => (buzz = v),
+  scCollect: v => (scCollect = v), setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v),
+  fingerShow: v => (fingerShow = v), fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });

@@ -8527,6 +8527,33 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "haptic-switch-governs-every-buzz-of-its-feature",
+    report: "Dec 4 (Max, New tab review): \"Enable haptic feedback\" one must influence the other animations. almost all the other related ones I approved showcase the animation WITH vibration as default but they all depend on this setting",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const marks = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = new Set(); const t0 = performance.now();
+          while (performance.now() - t0 < ms * scStretch) { document.querySelectorAll("#canvas .vib7").forEach(v => seen.add(v.classList.contains("on") ? "on" : "off")); await wait(60); } return [...seen].sort(); };
+        const out = {};
+        for (const [gate, k, ms] of [["morphe_hold_gesture_haptic_feedback", "morphe_hold_gesture_lock", 3400], ["morphe_hold_gesture_haptic_feedback", "morphe_hold_gesture_speed_swipe", 4000], ["morphe_swipe_haptic_feedback", "morphe_swipe_press_to_engage", 2400]]) {
+          setPref(gate, true); commit(); const on = await marks(k, ms);
+          setPref(gate, false); commit(); const off = await marks(k, ms);
+          out[k] = { on, off, own: await marks(gate, 2600) };
+          setPref(gate, true); commit();
+        }
+        stopScenario(); return out;
+      });
+      for (const [k, v] of Object.entries(r)) {
+        ok(v.on.join() === "on" && !v.off.length, `${k}: buzzes while its feature's haptic switch is on, and shows no vibrate mark at all while it is off: ${JSON.stringify(v)}`);
+        ok(v.own.includes("on") && v.own.includes("off"), `${k}: the haptic switch's own story still compares a buzz with none: ${JSON.stringify(v.own)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

@@ -9048,6 +9048,49 @@ const CHECKS = [
     },
   },
   {
+    name: "glass-held-has-no-seam-and-tabs-swell-less",
+    report: "Dec 5 (Max): pressing and holding Glass toggles and the top bar's icon buttons showed a vertical line down the middle of the glass (not on tabs, Original / Morphe or the menu's toggles); the tabs' pill should swell 15% less on a press",
+    async run() {
+      // The seam: a part narrower than its two rim bands (RIM_BAND each side, a toggle's half, an icon button) had its
+      // sideways bend start at a third of its strength right at the middle, pushing left on one side and right on the
+      // other. Every width a glass can have: the bend's two columns either side of the middle stay together.
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 800 } });
+      const seams = await p.evaluate(() => { const out = [];
+        for (const h of [28, 32, 36, 40, 48]) for (let w = 20; w <= 200; w += 3) {
+          const cv = lqBendMap(w, h, h / 2, 0).cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, m = Math.floor(W / 2);
+          const jump = Math.abs(d[(m - 2) * 4] - d[(m + 1) * 4]); if (jump > 8) out.push(`${w}x${h}: ${jump}`); }
+        return out; });
+      ok(!seams.length, `the glass's bend jumps at its middle (a seam down a held glass) at ${seams.length} sizes: ${seams.slice(0, 8).join(", ")}`);
+      // and the glass held on a toggle and on the search button really uses such a map, with no jump at its middle
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const hold = async (sel, fx, read) => {
+        const xy = await p.evaluate(([sel, fx]) => { const t = document.querySelector(sel); if (!t) return null; if ($("list").contains(t)) { const sc = $("scroller"), st = $("stick").getBoundingClientRect(), sr = sc.getBoundingClientRect(), q = t.getBoundingClientRect(), k = sr.height / sc.clientHeight; sc.scrollTop += (q.top + q.height / 2 - (st.bottom + sr.bottom) / 2) / k; } else t.scrollIntoView({ block: "center" }); const r = t.getBoundingClientRect(); return [r.x + r.width * fx, r.y + r.height / 2]; }, [sel, fx]);
+        if (!xy) return { miss: sel }; await sleep(700);
+        const xy2 = await p.evaluate(([sel, fx]) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.x + r.width * fx, r.y + r.height / 2]; }, [sel, fx]);
+        const hit = await p.evaluate(([sel, xy]) => document.querySelector(sel).contains(document.elementFromPoint(xy[0], xy[1])), [sel, xy2]);
+        if (!hit) return { miss: sel, xy: xy2 };
+        await p.mouse.move(xy2[0], xy2[1]); await p.mouse.down(); await sleep(450);
+        const r = await p.evaluate(read); await p.mouse.up(); await sleep(1200); return r; };
+      const mapJump = () => { const s = [...liquidSessions].at(-1); if (!s) return { none: true, n: liquidSessions.size }; const all = [...liquidSessions].map(x => x.kind.name).join(); const m = s.maps; if (!m || !m.cv) return { kind: s.kind.name, caps: true, all };
+        const cv = m.cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, k = Math.floor(W / 2);
+        return { kind: s.kind.name, all, w: s.mw, jump: Math.abs(d[(k - 2) * 4] - d[(k + 1) * 4]) }; };
+      const tg = await hold('#list [data-row="morphe_hide_share_button"] .lt7', .5, mapJump);
+      ok(tg.kind && tg.jump <= 8, `a toggle's held glass bends with a jump at its middle: ${JSON.stringify(tg)}`);
+      await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900);
+      const ic = await hold("#btnSearch", .5, mapJump);
+      ok(ic.kind && ic.jump <= 8, `the search button's held glass bends with a jump at its middle: ${JSON.stringify(ic)}`);
+      await p.keyboard.press("Escape"); await sleep(600);
+      // the tabs' pill: 15% less swell than the other parts' glass (SWELL .3 -> .255), measured on the held glass
+      const swellOf = () => { const s = [...liquidSessions].at(-1); if (!s) return null; const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(); return { kind: s.kind.name, p: s.p, k: s.p > .5 ? (b.width / f.width - 1) / s.p : null }; };
+      const tab = await p.evaluate(() => { const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth && !e.classList.contains("lenscopy")); if (!row) return null; const t = row.querySelector('.tab7[aria-selected="true"]'); t.id = t.id || "rgTabHeld"; return "#" + t.id; });
+      ok(tab, "setup: no tab row in view");
+      const ts = await hold(tab, .5, swellOf);
+      ok(ts && ts.kind === "tabs" && ts.k !== null && Math.abs(ts.k - .3 * .85) < .02, `the tabs' held pill does not swell 15% less than SWELL (.3 x .85 = .255): ${JSON.stringify(ts)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "glass-lens-words-keep-their-colour-and-place",
     report: "Dec 5 (Max, Original/Morphe GIF): in Glass a toggle's words turned black, flashed grey then black, and the whole line shifted down, then up after the glass had gone; then (Dec 5, 17:13) the words the tap leaves shifted with the target",
     async run() {

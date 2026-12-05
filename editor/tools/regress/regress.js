@@ -45,7 +45,7 @@ let BASE = "", browser = null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function open(page = "index.html", opts = {}) {
   // YouTube dark unless a check asks for light (Dec 1: the editor follows YouTube light or dark; "Device" follows the colour scheme)
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch, colorScheme: opts.light ? "light" : "dark" });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 412, height: 896 }, hasTouch: !!opts.touch, isMobile: !!opts.touch, colorScheme: opts.light ? "light" : "dark", deviceScaleFactor: opts.dpr || 1 });
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message));
   await routeFonts(p);
   await p.addInitScript(() => { try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ } });
@@ -9045,6 +9045,63 @@ const CHECKS = [
       ok(r.fullTitle[0] === null && r.fullTitle[1] === "Long video titles below the player on two lines instead of one", `Show full video title: a comparison keeps today's clean words, without "Shows" put back (review 2): ${JSON.stringify(r.fullTitle)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
+    },
+  },
+  {
+    name: "glass-lens-words-keep-their-colour-and-place",
+    report: "Dec 5 (Max, Original/Morphe GIF): in Glass a toggle's words turned black, flashed grey then black, and the whole line shifted down, then up after the glass had gone",
+    async run() {
+      // Light mode, a 2x screen (the README films; a phone of 3x and more draws the words unzoomed anyway), Full and
+      // Light glass: a tap on Hide | Show, filmed frame by frame. The words the glass's copy draws must keep the toggle's
+      // own grey (the three colour passes were joined with a screen blend, which joins their alphas: .76 grey came out
+      // black) and, once the glass is calm, its own place (the copy zoomed for sharpness drew them a pixel lower).
+      const bad = [];
+      for (const tier of [2, 1]) {
+        const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true, dpr: 2 });
+        await p.evaluate(() => { for (const k of ["tut-tabs", "tut-clean", "tut-grouped", "tut-groups"]) localStorage.setItem("morphe-visual-editor-v1-" + k, "1"); });
+        await p.evaluate(t => { uiPick("glass"); glassForced = t; glassTierApply(); design = "clean"; setPicker(false); renderAll(); }, tier); await sleep(800);
+        await p.evaluate(() => goToSetting("morphe_hide_cast_button")); await sleep(1500);
+        const sel = '#list .lt7[data-sw="morphe_hide_cast_button"]';
+        await p.evaluate(s => document.querySelector(s)?.scrollIntoView({ block: "center" }), sel); await sleep(700);
+        const geo = await p.evaluate(([s, t]) => { const b = document.querySelector(s); if (!b || $("phone").dataset.gt !== String(t) || !document.querySelector(".theme-glass")) return null;
+          const r = b.getBoundingClientRect(), sp = [...b.querySelectorAll(":scope > span")], txt = e => { const q = document.createRange(); q.selectNodeContents(e); const x = q.getBoundingClientRect(); return [x.left - r.left, x.right - r.left]; };
+          return { clip: { x: r.left, y: r.top - 6, width: r.width, height: r.height + 12 }, words: sp.map(txt), at: b.dataset.at, tap: [r.left + r.width * (b.dataset.at === "r" ? .27 : .73), r.top + r.height / 2] }; }, [sel, tier]);
+        if (!geo) { bad.push(`tier ${tier}: setup: no Glass toggle at that level`); await ctx.close(); continue; }
+        const shot = async () => (await p.screenshot({ clip: geo.clip })).toString("base64");
+        const before = await shot();
+        // each frame: the picture, whether the copy draws each word, how pressed the glass is, where it is
+        const look = () => p.evaluate(s => { const b = document.querySelector(s), c = document.querySelector(".lenscopy.lqcopy"), ss = [...liquidSessions][0], r = b && b.getBoundingClientRect(), q = document.querySelector(".lqbub")?.getBoundingClientRect();
+          return { copy: !!c, lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
+        await p.touchscreen.tap(geo.tap[0], geo.tap[1]);
+        const frames = [];
+        for (let i = 0; i < 60; i++) { const st = await look(), img = await shot(); frames.push({ ...st, img }); if (!st.copy && !st.glass && i > 4) break; }
+        await sleep(600); const after = await shot();
+        // per picture: the darkest pixel, and each word's ink centre (device pixels), read in the page
+        const m = await p.evaluate(async ([list, words]) => {
+          const imgs = await Promise.all(list.map(u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = "data:image/png;base64," + u; })));
+          const W = imgs[0].width, H = imgs[0].height, k = W / (words[1][1] + 8), cv = document.createElement("canvas"); cv.width = W; cv.height = H; const cx = cv.getContext("2d", { willReadFrequently: true });
+          return imgs.map(im => { cx.clearRect(0, 0, W, H); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, W, H).data; let min = 255;
+            const L = i => .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
+            for (let i = 0; i < d.length; i += 4) min = Math.min(min, L(i));
+            const cy = words.map(([a, b]) => { let sw = 0, sy = 0; for (let y = 0; y < H; y++) for (let x = Math.floor(a * k); x < Math.ceil(b * k); x++) { const v = L((y * W + x) * 4); if (v < 200) { sw += 200 - v; sy += (200 - v) * y; } } return sw ? sy / sw : -1; });
+            return { min, cy }; }); }, [[before, after, ...frames.map(f => f.img)], geo.words]);
+        const [mb, ma] = m, fm = m.slice(2), rest = Math.min(mb.min, ma.min);
+        if (!frames.some(f => f.copy)) bad.push(`tier ${tier}: setup: the glass's copy of the words never showed (${frames.length} frames)`);
+        // colour: no frame darker than the words at rest (the glass's rim and the thumb are lighter than the grey words)
+        const dark = fm.map((x, i) => [Math.round(x.min), i]).filter(([v]) => v < rest - 25);
+        if (dark.length) bad.push(`tier ${tier}: the words went darker than their own grey (${Math.round(rest)} at rest) in ${dark.length} frames: ${dark.slice(0, 6).map(([v, i]) => `frame ${i}: ${v}`).join(", ")}`);
+        // place: a word the copy draws while the glass is calm and clear of that word sits where it rests
+        const moved = [];
+        frames.forEach((f, i) => { if (!f.copy || f.p === null || Math.abs(f.p) > .15) return;
+          geo.words.forEach(([a, b], w) => { if (!f.lensin[w] || f.glass && f.glass[1] > a - 2 && f.glass[0] < b + 2) return;
+            const ref = ma.cy[w], d = fm[i].cy[w] - ref; if (ref > 0 && fm[i].cy[w] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${w + 1}: ${d > 0 ? "+" : ""}${d.toFixed(2)} px`); }); });
+        const calm = frames.filter(f => f.copy && f.p !== null && Math.abs(f.p) <= .15).length;
+        if (!calm) bad.push(`tier ${tier}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
+        if (moved.length) bad.push(`tier ${tier}: words drawn by the glass's copy sit off their own place: ${moved.slice(0, 6).join(", ")}`);
+        if (errors.length) bad.push(`tier ${tier}: ${errors.join("; ")}`);
+        await ctx.close();
+      }
+      ok(!bad.length, "Hide Cast button toggle, light mode: " + bad.join("; "));
     },
   },
 ];

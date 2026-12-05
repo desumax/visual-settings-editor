@@ -228,8 +228,16 @@ function lqStyle(s, fill) {
 // the glass)
 // the copy exactly over its control (its left and top count SS times under its zoom)
 function lqPlace(s) {
-  const b = s.box, c = s.copy, z = s.ss || 1;
+  const b = s.box, c = s.copy, z = s.zoomed ? s.ss : 1;
   for (let i = 0; i < 2; i++) { const k = lzoom(b) * z, br = b.getBoundingClientRect(), cr = c.getBoundingClientRect(); c.style.left = (parseFloat(c.style.left) + (br.left - cr.left) / k) + "px"; c.style.top = (parseFloat(c.style.top) + (br.top - cr.top) / k) + "px"; }
+}
+// the copy laid out SS times larger and scaled back (or plain again); its place on screen stays
+const ZOOM_ON = .6, ZOOM_OFF = .4; // the bend (lqDraw's base) above which the copy is zoomed; below the other, plain again
+function lqZoom(s, on) {
+  const c = s.copy, z0 = s.zoomed ? s.ss : 1, z = on ? s.ss : 1; s.zoomed = on;
+  c.style.left = parseFloat(c.style.left) * z0 / z + "px"; c.style.top = parseFloat(c.style.top) * z0 / z + "px";
+  c.style.zoom = on ? z : ""; c.style.transformOrigin = on ? "0 0" : ""; c.style.transform = on ? `scale(${1 / z})` : "";
+  c.scrollLeft = s.box.scrollLeft; lqPlace(s);
 }
 function lqBind(s) {
   const b = s.box; b.classList.add("lqhold"); if (s.kind.single) b.classList.add("lqbtn"); b.classList.toggle("lqflat", s.tier < 1);
@@ -244,10 +252,11 @@ function lqBind(s) {
   c.classList.add("lqcopy"); if (!s.filter) s.filter = liquidFilter(c, s.tier, s.kind.inset); s.mkey = null;
   // The bend moves whole pixels of the words, which made their edges step (they looked a lower resolution): the copy
   // is laid out SS times larger (zoom, which takes the filter's numbers along) and scaled back, so the filter works on
-  // about 3 screen pixels per CSS px. A phone (3x and up) has them already.
+  // about 3 screen pixels per CSS px. A phone (3x and up) has them already. Only while the words bend well (lqZoom):
+  // the zoomed words are drawn up to a pixel lower than the control's own, so the whole line sank as the glass came
+  // and rose as it went (Max, Dec 5: the toggle's line "shifts down, then up after the animation finishes").
   const ss = Math.max(1, Math.min(2, 3 / ((window.devicePixelRatio || 1) * lzoom(b))));
-  if (ss > 1.05) { c.style.left = parseFloat(c.style.left) / ss + "px"; c.style.top = parseFloat(c.style.top) / ss + "px"; c.style.zoom = ss; c.style.transformOrigin = "0 0"; c.style.transform = `scale(${1 / ss})`; }
-  s.ss = ss > 1.05 ? ss : 1;
+  s.ss = ss > 1.05 ? ss : 1; s.zoomed = false;
   lqPlace(s); s.cwh = [c.offsetWidth, c.offsetHeight]; // (its size, fixed: read once)
   s.twins = s.kind.items(c); s.twins.forEach(e => { e.style.transformOrigin = "50% 50%"; });
   // (found once per binding, not every frame: which parts of each twin take the words' colour, and where each item's
@@ -470,6 +479,9 @@ function lqDraw(s) {
   lqAttrs(F.img, X0, Y0, W, H);
   if (F.capL) { const cw = Math.min(s.maps.C * sy, W / 2); lqAttrs(F.capL, X0, Y0, cw, H); lqAttrs(F.capR, X0 + W - cw, Y0, cw, H); }
   const base = 2 * sc * P;
+  // (zoomed only while the words bend well: the switch, half a pixel at most, is lost in the bend and the swell, and the
+  // copy comes and goes plain, exactly over the control's own words)
+  if (s.ss > 1 && (s.zoomed ? base < ZOOM_OFF : base > ZOOM_ON)) lqZoom(s, !s.zoomed);
   // The filter works only where the glass can show something: the glass with the reach of its bend around it, and the
   // words the copy shows (grown, with room for their ink). It used to work on the whole control plus 60 px all round
   // (a tab row 530 px wide, a grid of pills, in three passes on Full glass, every frame of a press); outside the glass
@@ -609,21 +621,21 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_SWELL: () => TAB_SW
   lqFillRect: () => lqFillRect, lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked,
   liquidN: () => liquidN, liquidFilter: () => liquidFilter, lqUnpick: () => lqUnpick, lqRestore: () => lqRestore,
   lqLookMemo: () => lqLookMemo, lqLookSig: () => lqLookSig, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle,
-  lqPlace: () => lqPlace, lqBind: () => lqBind, liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf,
-  lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome,
-  liquidUp: () => liquidUp, lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind,
-  lqSettle: () => lqSettle, lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring,
-  lqEdgeScroll: () => lqEdgeScroll, liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, lqAttr: () => lqAttr,
-  lqAttrs: () => lqAttrs, liquidLand: () => liquidLand, lqFinish: () => lqFinish, liquidEnd: () => liquidEnd,
-  liquidGlide: () => liquidGlide, lqPressed: () => lqPressed, liquidClickOk: () => liquidClickOk,
-  liquidCancel: () => liquidCancel, liquidHold: () => liquidHold, liquidWarmT: () => liquidWarmT,
-  liquidWarm: () => liquidWarm },
+  lqPlace: () => lqPlace, ZOOM_ON: () => ZOOM_ON, ZOOM_OFF: () => ZOOM_OFF, lqZoom: () => lqZoom, lqBind: () => lqBind,
+  liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf,
+  liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome, liquidUp: () => liquidUp,
+  lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind, lqSettle: () => lqSettle,
+  lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring, lqEdgeScroll: () => lqEdgeScroll,
+  liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, lqAttr: () => lqAttr, lqAttrs: () => lqAttrs,
+  liquidLand: () => liquidLand, lqFinish: () => lqFinish, liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide,
+  lqPressed: () => lqPressed, liquidClickOk: () => liquidClickOk, liquidCancel: () => liquidCancel,
+  liquidHold: () => liquidHold, liquidWarmT: () => liquidWarmT, liquidWarm: () => liquidWarm },
   { lqBendMap: v => (lqBendMap = v), lqCapMaps: v => (lqCapMaps = v), lqDecoded: v => (lqDecoded = v),
   lt7Find: v => (lt7Find = v), liquidKind: v => (liquidKind = v), lqFillRect: v => (lqFillRect = v),
   lqRects: v => (lqRects = v), lqPicked: v => (lqPicked = v), liquidN: v => (liquidN = v),
   liquidFilter: v => (liquidFilter = v), lqUnpick: v => (lqUnpick = v), lqRestore: v => (lqRestore = v),
   lqLookSig: v => (lqLookSig = v), lqRealLook: v => (lqRealLook = v), lqStyle: v => (lqStyle = v),
-  lqPlace: v => (lqPlace = v), lqBind: v => (lqBind = v), liquidRaf: v => (liquidRaf = v),
+  lqPlace: v => (lqPlace = v), lqZoom: v => (lqZoom = v), lqBind: v => (lqBind = v), liquidRaf: v => (liquidRaf = v),
   lqSessionOf: v => (lqSessionOf = v), liquidStart: v => (liquidStart = v), liquidMove: v => (liquidMove = v),
   lqHome: v => (lqHome = v), liquidUp: v => (liquidUp = v), lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v),
   lqRebind: v => (lqRebind = v), lqSettle: v => (lqSettle = v), lqGone: v => (lqGone = v),

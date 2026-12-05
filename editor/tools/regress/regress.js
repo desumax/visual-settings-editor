@@ -9049,7 +9049,7 @@ const CHECKS = [
   },
   {
     name: "glass-lens-words-keep-their-colour-and-place",
-    report: "Dec 5 (Max, Original/Morphe GIF): in Glass a toggle's words turned black, flashed grey then black, and the whole line shifted down, then up after the glass had gone",
+    report: "Dec 5 (Max, Original/Morphe GIF): in Glass a toggle's words turned black, flashed grey then black, and the whole line shifted down, then up after the glass had gone; then (Dec 5, 17:13) the words the tap leaves shifted with the target",
     async run() {
       // Light mode, a 2x screen (the README films; a phone of 3x and more draws the words unzoomed anyway), Full and
       // Light glass: a tap on Hide | Show, filmed frame by frame. The words the glass's copy draws must keep the toggle's
@@ -9095,6 +9095,11 @@ const CHECKS = [
         frames.forEach((f, i) => { if (!f.copy || f.p === null || Math.abs(f.p) > .15) return;
           geo.words.forEach(([a, b], w) => { if (!f.lensin[w] || f.glass && f.glass[1] > a - 2 && f.glass[0] < b + 2) return;
             const ref = ma.cy[w], d = fm[i].cy[w] - ref; if (ref > 0 && fm[i].cy[w] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${w + 1}: ${d > 0 ? "+" : ""}${d.toFixed(2)} px`); }); });
+        // and the words the tap leaves keep their place all along, while the glass is away from them: only the part the
+        // glass goes to may move (Max, Dec 5: "it should only do this for 1 toggle option at a time, the target, not both")
+        const left = geo.at === "r" ? 1 : 0, ref0 = ma.cy[left], [la, lb] = geo.words[left];
+        frames.forEach((f, i) => { if (!f.copy || !f.lensin[left] || f.glass && f.glass[1] > la + (lb - la) * .2 && f.glass[0] < lb - (lb - la) * .2) return; // (the glass's rim may touch its first letter)
+          const d = fm[i].cy[left] - ref0; if (ref0 > 0 && fm[i].cy[left] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px`); });
         const calm = frames.filter(f => f.copy && f.p !== null && Math.abs(f.p) <= .15).length;
         if (!calm) bad.push(`tier ${tier}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
         if (moved.length) bad.push(`tier ${tier}: words drawn by the glass's copy sit off their own place: ${moved.slice(0, 6).join(", ")}`);

@@ -9049,7 +9049,7 @@ const CHECKS = [
   },
   {
     name: "glass-held-has-no-seam-and-tabs-swell-less",
-    report: "Dec 5 (Max): pressing and holding Glass toggles and the top bar's icon buttons showed a vertical line down the middle of the glass (not on tabs, Original / Morphe or the menu's toggles); the tabs' pill should swell 15% less on a press",
+    report: "Dec 5 (Max): pressing and holding Glass toggles and the top bar's icon buttons showed a vertical line down the middle of the glass (not on tabs, Original / Morphe or the menu's toggles); the tabs' pill should swell 15% less on a press; then buttons and icons bend 1.5 times as much (not toggles or tabs)",
     async run() {
       // The seam: a part narrower than its two rim bands (RIM_BAND each side, a toggle's half, an icon button) had its
       // sideways bend start at a third of its strength right at the middle, pushing left on one side and right on the
@@ -9073,12 +9073,17 @@ const CHECKS = [
         const r = await p.evaluate(read); await p.mouse.up(); await sleep(1200); return r; };
       const mapJump = () => { const s = [...liquidSessions].at(-1); if (!s) return { none: true, n: liquidSessions.size }; const all = [...liquidSessions].map(x => x.kind.name).join(); const m = s.maps; if (!m || !m.cv) return { kind: s.kind.name, caps: true, all };
         const cv = m.cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, k = Math.floor(W / 2);
-        return { kind: s.kind.name, all, w: s.mw, jump: Math.abs(d[(k - 2) * 4] - d[(k + 1) * 4]) }; };
+        // (and how far it bends for its swell: the warp pass's scale over 2 x swell x press x WARP_PX)
+        const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(), sc = (b.width / f.width + b.height / f.height) / 2, dm = s.filter.d, ws = +dm[dm.length === 3 ? 1 : 0].getAttribute("scale");
+        return { kind: s.kind.name, all, w: s.mw, jump: Math.abs(d[(k - 2) * 4] - d[(k + 1) * 4]), bend: +(ws / (2 * sc * Math.max(0, s.p) * WARP_PX)).toFixed(2) }; };
       const tg = await hold('#list [data-row="morphe_hide_share_button"] .lt7', .5, mapJump);
       ok(tg.kind && tg.jump <= 8, `a toggle's held glass bends with a jump at its middle: ${JSON.stringify(tg)}`);
       await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900);
       const ic = await hold("#btnSearch", .5, mapJump);
       ok(ic.kind && ic.jump <= 8, `the search button's held glass bends with a jump at its middle: ${JSON.stringify(ic)}`);
+      // the buttons' glass bends 1.5 times as far as a toggle's (Max, Dec 5: pills like buttons and icons, not toggles or tabs)
+      ok(Math.abs(tg.bend - 1) < .12, `a toggle's held glass no longer bends as far as before: ${JSON.stringify(tg)}`);
+      ok(Math.abs(ic.bend - 1.5) < .15, `the search button's held glass does not bend 1.5 times as far as a toggle's: ${JSON.stringify(ic)}`);
       await p.keyboard.press("Escape"); await sleep(600);
       // the tabs' pill: 15% less swell than the other parts' glass (SWELL .3 -> .255), measured on the held glass
       const swellOf = () => { const s = [...liquidSessions].at(-1); if (!s) return null; const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(); return { kind: s.kind.name, p: s.p, k: s.p > .5 ? (b.width / f.width - 1) / s.p : null }; };

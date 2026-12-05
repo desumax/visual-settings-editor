@@ -9049,6 +9049,54 @@ const CHECKS = [
     },
   },
   {
+    name: "glass-held-has-no-seam-and-tabs-swell-less",
+    report: "Dec 5 (Max): pressing and holding Glass toggles and the top bar's icon buttons showed a vertical line down the middle of the glass (not on tabs, Original / Morphe or the menu's toggles); the tabs' pill should swell 15% less on a press; then buttons and icons bend 1.5 times as much (not toggles or tabs)",
+    async run() {
+      // The seam: a part narrower than its two rim bands (RIM_BAND each side, a toggle's half, an icon button) had its
+      // sideways bend start at a third of its strength right at the middle, pushing left on one side and right on the
+      // other. Every width a glass can have: the bend's two columns either side of the middle stay together.
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 800 } });
+      const seams = await p.evaluate(() => { const out = [];
+        for (const h of [28, 32, 36, 40, 48]) for (let w = 20; w <= 200; w += 3) {
+          const cv = lqBendMap(w, h, h / 2, 0).cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, m = Math.floor(W / 2);
+          const jump = Math.abs(d[(m - 2) * 4] - d[(m + 1) * 4]); if (jump > 8) out.push(`${w}x${h}: ${jump}`); }
+        return out; });
+      ok(!seams.length, `the glass's bend jumps at its middle (a seam down a held glass) at ${seams.length} sizes: ${seams.slice(0, 8).join(", ")}`);
+      // and the glass held on a toggle and on the search button really uses such a map, with no jump at its middle
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const hold = async (sel, fx, read) => {
+        const xy = await p.evaluate(([sel, fx]) => { const t = document.querySelector(sel); if (!t) return null; if ($("list").contains(t)) { const sc = $("scroller"), st = $("stick").getBoundingClientRect(), sr = sc.getBoundingClientRect(), q = t.getBoundingClientRect(), k = sr.height / sc.clientHeight; sc.scrollTop += (q.top + q.height / 2 - (st.bottom + sr.bottom) / 2) / k; } else t.scrollIntoView({ block: "center" }); const r = t.getBoundingClientRect(); return [r.x + r.width * fx, r.y + r.height / 2]; }, [sel, fx]);
+        if (!xy) return { miss: sel }; await sleep(700);
+        const xy2 = await p.evaluate(([sel, fx]) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.x + r.width * fx, r.y + r.height / 2]; }, [sel, fx]);
+        const hit = await p.evaluate(([sel, xy]) => document.querySelector(sel).contains(document.elementFromPoint(xy[0], xy[1])), [sel, xy2]);
+        if (!hit) return { miss: sel, xy: xy2 };
+        await p.mouse.move(xy2[0], xy2[1]); await p.mouse.down(); await sleep(450);
+        const r = await p.evaluate(read); await p.mouse.up(); await sleep(1200); return r; };
+      const mapJump = () => { const s = [...liquidSessions].at(-1); if (!s) return { none: true, n: liquidSessions.size }; const all = [...liquidSessions].map(x => x.kind.name).join(); const m = s.maps; if (!m || !m.cv) return { kind: s.kind.name, caps: true, all };
+        const cv = m.cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, k = Math.floor(W / 2);
+        // (and how far it bends for its swell: the warp pass's scale over 2 x swell x press x WARP_PX)
+        const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(), sc = (b.width / f.width + b.height / f.height) / 2, dm = s.filter.d, ws = +dm[dm.length === 3 ? 1 : 0].getAttribute("scale");
+        return { kind: s.kind.name, all, w: s.mw, jump: Math.abs(d[(k - 2) * 4] - d[(k + 1) * 4]), bend: +(ws / (2 * sc * Math.max(0, s.p) * WARP_PX)).toFixed(2) }; };
+      const tg = await hold('#list [data-row="morphe_hide_share_button"] .lt7', .5, mapJump);
+      ok(tg.kind && tg.jump <= 8, `a toggle's held glass bends with a jump at its middle: ${JSON.stringify(tg)}`);
+      await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900);
+      const ic = await hold("#btnSearch", .5, mapJump);
+      ok(ic.kind && ic.jump <= 8, `the search button's held glass bends with a jump at its middle: ${JSON.stringify(ic)}`);
+      // the buttons' glass bends 1.5 times as far as a toggle's (Max, Dec 5: pills like buttons and icons, not toggles or tabs)
+      ok(Math.abs(tg.bend - 1) < .12, `a toggle's held glass no longer bends as far as before: ${JSON.stringify(tg)}`);
+      ok(Math.abs(ic.bend - 1.5) < .15, `the search button's held glass does not bend 1.5 times as far as a toggle's: ${JSON.stringify(ic)}`);
+      await p.keyboard.press("Escape"); await sleep(600);
+      // the tabs' pill: 15% less swell than the other parts' glass (SWELL .3 -> .255), measured on the held glass
+      const swellOf = () => { const s = [...liquidSessions].at(-1); if (!s) return null; const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(); return { kind: s.kind.name, p: s.p, k: s.p > .5 ? (b.width / f.width - 1) / s.p : null }; };
+      const tab = await p.evaluate(() => { const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth && !e.classList.contains("lenscopy")); if (!row) return null; const t = row.querySelector('.tab7[aria-selected="true"]'); t.id = t.id || "rgTabHeld"; return "#" + t.id; });
+      ok(tab, "setup: no tab row in view");
+      const ts = await hold(tab, .5, swellOf);
+      ok(ts && ts.kind === "tabs" && ts.k !== null && Math.abs(ts.k - .3 * .85) < .02, `the tabs' held pill does not swell 15% less than SWELL (.3 x .85 = .255): ${JSON.stringify(ts)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "glass-lens-words-keep-their-colour-and-place",
     report: "Dec 5 (Max, Original/Morphe GIF): in Glass a toggle's words turned black, flashed grey then black, and the whole line shifted down, then up after the glass had gone; then (Dec 5, 17:13) the words the tap leaves shifted with the target",
     async run() {
@@ -9072,7 +9120,7 @@ const CHECKS = [
         const before = await shot();
         // each frame: the picture, whether the copy draws each word, how pressed the glass is, where it is
         const look = () => p.evaluate(s => { const b = document.querySelector(s), c = document.querySelector(".lenscopy.lqcopy"), ss = [...liquidSessions][0], r = b && b.getBoundingClientRect(), q = document.querySelector(".lqbub")?.getBoundingClientRect();
-          return { copy: !!c, lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
+          return { st: ss ? `${ss.zoomed ? "zoomed" : "plain"} p${ss.p.toFixed(2)} copy:${ss.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${c && c.style.filter && c.style.filter !== "none" ? "+filter" : ""}${ss.zc ? ` zoomed copy:${ss.zc.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${ss.zc.el.style.filter && ss.zc.el.style.filter !== "none" ? "+filter" : ""}` : ""}` : "", copy: !!c, lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
         await p.touchscreen.tap(geo.tap[0], geo.tap[1]);
         const frames = [];
         for (let i = 0; i < 60; i++) { const st = await look(), img = await shot(); frames.push({ ...st, img }); if (!st.copy && !st.glass && i > 4) break; }
@@ -9085,7 +9133,9 @@ const CHECKS = [
             const L = i => .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
             for (let i = 0; i < d.length; i += 4) min = Math.min(min, L(i));
             const cy = words.map(([a, b]) => { let sw = 0, sy = 0; for (let y = 0; y < H; y++) for (let x = Math.floor(a * k); x < Math.ceil(b * k); x++) { const v = L((y * W + x) * 4); if (v < 200) { sw += 200 - v; sy += (200 - v) * y; } } return sw ? sy / sw : -1; });
-            return { min, cy }; }); }, [[before, after, ...frames.map(f => f.img)], geo.words]);
+            // (and each word's ink column by column, CSS px: the words the tap leaves are measured only where the glass is not)
+            const col = words.map(([a, b]) => { const out = []; for (let x = Math.floor(a * k); x < Math.ceil(b * k); x++) { let sw = 0, sy = 0; for (let y = 0; y < H; y++) { const v = L((y * W + x) * 4); if (v < 200) { sw += 200 - v; sy += (200 - v) * y; } } out.push([(x + .5) / k, sw, sy]); } return out; });
+            return { min, cy, col }; }); }, [[before, after, ...frames.map(f => f.img)], geo.words]);
         const [mb, ma] = m, fm = m.slice(2), rest = Math.min(mb.min, ma.min);
         if (!frames.some(f => f.copy)) bad.push(`tier ${tier}: setup: the glass's copy of the words never showed (${frames.length} frames)`);
         // colour: no frame darker than the words at rest (the glass's rim and the thumb are lighter than the grey words)
@@ -9098,9 +9148,15 @@ const CHECKS = [
             const ref = ma.cy[w], d = fm[i].cy[w] - ref; if (ref > 0 && fm[i].cy[w] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${w + 1}: ${d > 0 ? "+" : ""}${d.toFixed(2)} px`); }); });
         // and the words the tap leaves keep their place all along, while the glass is away from them: only the part the
         // glass goes to may move (Max, Dec 5: "it should only do this for 1 toggle option at a time, the target, not both")
-        const left = geo.at === "r" ? 1 : 0, ref0 = ma.cy[left], [la, lb] = geo.words[left];
-        frames.forEach((f, i) => { if (!f.copy || !f.lensin[left] || f.glass && f.glass[1] > la + (lb - la) * .2 && f.glass[0] < lb - (lb - la) * .2) return; // (the glass's rim may touch its first letter)
-          const d = fm[i].cy[left] - ref0; if (ref0 > 0 && fm[i].cy[left] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px`); });
+        // (measured on the columns of the word the glass is not over, its rim and 3 px around it left out: a rim over
+        // the first letter hides that letter's top and moved the whole word's ink centre down by 2 px on GitHub's runners)
+        const left = geo.at === "r" ? 1 : 0;
+        const cyOn = (cols, keep) => { let sw = 0, sy = 0; cols.forEach((c, j) => { if (keep[j]) { sw += c[1]; sy += c[2]; } }); return sw ? sy / sw : -1; };
+        frames.forEach((f, i) => { if (!f.copy || !f.lensin[left]) return;
+          const keep = ma.col[left].map(([x]) => !f.glass || x < f.glass[0] - 3 || x > f.glass[1] + 3), n = keep.filter(Boolean).length;
+          if (n < keep.length * .5) return; // (the glass is over most of it: there it bends it)
+          const ref0 = cyOn(ma.col[left], keep), now = cyOn(fm[i].col[left], keep), d = now - ref0;
+          if (ref0 > 0 && now > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px [${f.st}]`); });
         const calm = frames.filter(f => f.copy && f.p !== null && Math.abs(f.p) <= .15).length;
         if (!calm) bad.push(`tier ${tier}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
         if (moved.length) bad.push(`tier ${tier}: words drawn by the glass's copy sit off their own place: ${moved.slice(0, 6).join(", ")}`);

@@ -9106,6 +9106,19 @@ const CHECKS = [
         if (errors.length) bad.push(`tier ${tier}: ${errors.join("; ")}`);
         await ctx.close();
       }
+      // the same three-pass split bends the glass wheel's numbers and the unlock doors (layout.js lensInstance, split):
+      // grey words bent by it by next to nothing keep their own grey
+      { const { p, ctx } = await open("app/index.html", { light: true, dpr: 2 });
+        const clip = await p.evaluate(() => { const e = document.createElement("div"); e.id = "lsTest"; e.style.cssText = "position:fixed;left:20px;top:200px;width:160px;height:44px;line-height:44px;font:600 26px sans-serif;color:rgba(20,24,34,.76);background:transparent;z-index:2147483647";
+          e.textContent = "Show 12"; const w = document.createElement("div"); w.style.cssText = "position:fixed;left:0;top:180px;width:220px;height:90px;background:#fff;z-index:2147483646"; document.body.append(w, e); return { x: 10, y: 190, width: 190, height: 66 }; });
+        await sleep(200); const plain = (await p.screenshot({ clip })).toString("base64");
+        await p.evaluate(() => { const e = $("lsTest"); window.__ls = lensInstance(e, lensMap(160, 44, 12, LENS_MOTION), 160, 44, { split: .3 }); window.__ls.place(0, 0); window.__ls.set(.0001); });
+        await sleep(200); const bent = (await p.screenshot({ clip })).toString("base64");
+        const mins = await p.evaluate(async list => { const imgs = await Promise.all(list.map(u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = "data:image/png;base64," + u; })));
+          const cv = document.createElement("canvas"); cv.width = imgs[0].width; cv.height = imgs[0].height; const cx = cv.getContext("2d", { willReadFrequently: true });
+          return imgs.map(im => { cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height).data; let m = 255; for (let i = 0; i < d.length; i += 4) m = Math.min(m, .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]); return Math.round(m); }); }, [plain, bent]);
+        if (mins[1] < mins[0] - 12) bad.push(`the split bend (glass wheel, unlock doors) draws grey words darker: darkest ${mins[1]} against ${mins[0]} unbent`);
+        await ctx.close(); }
       ok(!bad.length, "Hide Cast button toggle, light mode: " + bad.join("; "));
     },
   },

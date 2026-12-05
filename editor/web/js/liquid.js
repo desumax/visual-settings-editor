@@ -26,7 +26,7 @@ import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { LS } from "./core.js";
 import { GLIDE_REDUCED } from "./list.js";
-import { theme, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
+import { theme, lensSplit, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
 
 const SWELL = .3, BTN_SWELL = .22, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
   WARP_Y = .6, RIM_BAND = 30, WORD_GAP = 6, CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 7.5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200, BTN_DRAG = .22;
@@ -155,14 +155,10 @@ function liquidFilter(copy, tier, caps) {
   const id = "liq" + liquidN++, W = copy.offsetWidth + 120, H = copy.offsetHeight + 120;
   const disp = out => `<feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"${out ? ` result="${out}"` : ""}/>`;
   const only = (inp, row, out) => `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${out}"/>`;
-  // the three passes are added up, each with a third of the words' alpha, so where they lie on one another (the whole
-  // copy at rest) the words come out in their own colour and alpha. A screen blend joined the alphas instead: grey
-  // words (alpha .76) came out .99, black, and flicked between grey and black as the copy came and went (Max, Dec 5).
-  const add = (a, b, out) => `<feComposite in="${a}" in2="${b}" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="${out}"/>`;
   const img = (r, w) => `<feImage href="" x="0" y="0" width="${w}" height="1" preserveAspectRatio="none" result="${r}"/>`;
   const map = `<feFlood flood-color="rgb(128,128,128)" result="n"/>${img("i", 1)}<feComposite in="i" in2="n" operator="over" result="${caps ? "m0" : "m"}"/>`
     + (caps ? `${img("il", 0)}<feComposite in="il" in2="m0" operator="over" result="m1"/>${img("ir", 0)}<feComposite in="ir" in2="m1" operator="over" result="m"/>` : "");
-  const body = tier >= 2 ? `${disp("dr")}${disp("dg")}${disp("db")}${only("dr", "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .3333 0", "cr")}${only("dg", "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 .3333 0", "cg")}${only("db", "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 .3334 0", "cb")}${add("cr", "cg", "rg")}${add("rg", "cb", "rgb")}${only("rgb", "3 0 0 0 0  0 3 0 0 0  0 0 3 0 0  0 0 0 1 0", "lq")}` : disp("");
+  const body = tier >= 2 ? lensSplit(disp, only) : disp(""); // (the three passes joined without darkening the words: layout.js lensSplit)
   defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="-60" y="-60" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${map}${body}</filter>`);
   const f = document.getElementById(id), ims = [...f.querySelectorAll("feImage")];
   return { f, id, img: ims[0], capL: ims[1], capR: ims[2], d: [...f.querySelectorAll("feDisplacementMap")], full: [-60, -60, W, H], remove() { f.remove(); } };

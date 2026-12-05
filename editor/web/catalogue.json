@@ -1,5 +1,5 @@
 {
- "source": "MorpheApp/morphe-patches@5053fb434 2026-12-03",
+ "source": "MorpheApp/morphe-patches@1b99d6f44 2026-12-05",
  "youtubeVersions": [
   {
    "version": "21.47.483",
@@ -30,20 +30,16 @@
    "experimental": false
   },
   {
-   "version": "20.51.39",
-   "experimental": false
-  },
-  {
    "version": "20.26.46",
    "experimental": false
   }
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 880,
-  "settingsDeclared": 915,
-  "internalOnly": 114,
-  "unresolvedScreen": 6
+  "preferences": 893,
+  "settingsDeclared": 952,
+  "internalOnly": 143,
+  "unresolvedScreen": 7
  },
  "screens": {
   "ADS": "Ads",
@@ -346,6 +342,11 @@
    "category": null,
    "patch": "Hide ads",
    "patchDescription": "Adds options to hide general ads, Premium promotions and video ads.",
+   "alsoIn": [
+    [
+     "Hide Shorts components"
+    ]
+   ],
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/ad/HideAdsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -889,7 +890,7 @@
   {
    "key": "morphe_disable_auto_feed_refresh",
    "title": "Disable auto feed refresh",
-   "summary": "Prevents feeds from refreshing automatically after they become outdated",
+   "summary": "Prevents the Home and Subscriptions feeds from refreshing automatically after they become outdated",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -905,7 +906,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Disable auto feed refresh",
-   "patchDescription": "Adds options to stop feeds from refreshing automatically after they become outdated, and to stop the Home feed from refreshing when the Home button is tapped.",
+   "patchDescription": "Adds options to stop the Home and Subscriptions feeds from refreshing automatically after they become outdated, to keep the watch history when a Short opened from it is closed (YouTube 21.30 and newer), and to stop the Home feed from refreshing when the Home button is tapped.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedrefresh/DisableAutoFeedRefreshPatch.kt",
    "locationConfidence": "exact"
   },
@@ -928,7 +929,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Disable auto feed refresh",
-   "patchDescription": "Adds options to stop feeds from refreshing automatically after they become outdated, and to stop the Home feed from refreshing when the Home button is tapped.",
+   "patchDescription": "Adds options to stop the Home and Subscriptions feeds from refreshing automatically after they become outdated, to keep the watch history when a Short opened from it is closed (YouTube 21.30 and newer), and to stop the Home feed from refreshing when the Home button is tapped.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedrefresh/DisableAutoFeedRefreshPatch.kt",
    "locationConfidence": "exact",
    "when": "((V(21,44)))"
@@ -1759,6 +1760,29 @@
    "key": "morphe_hide_live_streams",
    "title": "Hide live streams",
    "summary": "Hides videos that are live now in the home feed and search results",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_members_only_videos",
+   "title": "Hide 'Members only' videos",
+   "summary": "Hides videos with the 'Members only' badge of channel memberships in the feeds, channel pages and related videos, and the 'Members only' chip of the channel filter bar",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -3203,6 +3227,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_unwatched_videos_screen",
+   "title": "Unwatched videos",
+   "summary": "Filter watched videos and choose where to show the toolbar toggle",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_hide_channel_tab",
    "title": "Enable channel tab filter",
    "summary": null,
@@ -3308,29 +3355,6 @@
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": true,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "FEED",
-   "screenTitle": "Feed",
-   "subScreen": "morphe_channel_screen",
-   "subScreenTitle": "Channel page",
-   "category": null,
-   "patch": "Hide layout components",
-   "patchDescription": "Adds options to hide general layout components.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
-   "key": "morphe_hide_members_only_chip",
-   "title": "Hide 'Members only' chip",
-   "summary": "Hides the 'Members only' chip in the channel filter bar and selects the 'Public' chip",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
    "rebootApp": false,
    "dialog": null,
    "parents": [],
@@ -5120,6 +5144,245 @@
    }
   },
   {
+   "key": "morphe_hide_watched_videos",
+   "title": "Hide watched videos",
+   "summary": "Hide videos whose watch progress reaches the selected percentage",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_unwatched_videos_screen",
+   "subScreenTitle": "Unwatched videos",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_unwatched_videos_about",
+   "title": null,
+   "summary": "Videos are hidden by the watch progress bar of their thumbnail\nVideos without a progress bar are always shown. Shorts, playlists and mixes are never hidden\nThe selected screens are filtered and show the toolbar toggle\nThe toolbar toggle reloads the page. After changing the filter here, refresh or reopen a page to filter it again",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_unwatched_videos_screen",
+   "subScreenTitle": "Unwatched videos",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_unwatched_videos_button",
+   "title": "Show toolbar toggle",
+   "summary": "Switch between all videos and unwatched videos from the toolbar",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_unwatched_videos_screen",
+   "subScreenTitle": "Unwatched videos",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_unwatched_videos_channels",
+   "title": "Channel pages",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_watched_videos",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_unwatched_videos_button",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_unwatched_videos_screen",
+   "subScreenTitle": "Unwatched videos",
+   "category": "morphe_unwatched_videos_screens",
+   "categoryTitle": "Show the toggle and filter on",
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_unwatched_videos_home",
+   "title": "Home",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_watched_videos",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_unwatched_videos_button",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_unwatched_videos_screen",
+   "subScreenTitle": "Unwatched videos",
+   "category": "morphe_unwatched_videos_screens",
+   "categoryTitle": "Show the toggle and filter on",
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_unwatched_videos_search",
+   "title": "Search results",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_watched_videos",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_unwatched_videos_button",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_unwatched_videos_screen",
+   "subScreenTitle": "Unwatched videos",
+   "category": "morphe_unwatched_videos_screens",
+   "categoryTitle": "Show the toggle and filter on",
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_unwatched_videos_subscriptions",
+   "title": "Subscriptions",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_watched_videos",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_unwatched_videos_button",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_unwatched_videos_screen",
+   "subScreenTitle": "Unwatched videos",
+   "category": "morphe_unwatched_videos_screens",
+   "categoryTitle": "Show the toggle and filter on",
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_watched_video_percentage",
+   "title": "Watched percentage",
+   "summary": "Minimum watch progress for a video to count as watched",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 90,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_watched_videos",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_unwatched_videos_button",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_unwatched_videos_screen",
+   "subScreenTitle": "Unwatched videos",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact",
+   "range": {
+    "min": 1,
+    "max": 100,
+    "step": 1,
+    "unit": "%"
+   }
+  },
+  {
    "key": "morphe_change_form_factor",
    "title": "Device layout",
    "summary": null,
@@ -5169,8 +5432,8 @@
    "key": "morphe_change_form_factor_car_display",
    "title": "Automotive layout on car displays",
    "summary": null,
-   "summaryOn": "Automotive layout is used when YouTube is shown on a car display, such as by Android Auto or DriveDeck",
-   "summaryOff": "Automotive layout is not used on car displays",
+   "summaryOn": null,
+   "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
@@ -5197,8 +5460,8 @@
    "key": "morphe_change_form_factor_car_display_any",
    "title": "Use on any external display",
    "summary": null,
-   "summaryOn": "Every display other than the phone screen is a car display, including a TV or a monitor",
-   "summaryOff": "Car displays are found by Android Auto, display names and the car UI mode. On Android 15 and later, screen mirroring by DriveDeck, Gearslip, graphene-auto or MyCar is also a car display",
+   "summaryOn": null,
+   "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
@@ -5234,8 +5497,8 @@
    "key": "morphe_change_form_factor_car_display_hide_navigation_bar",
    "title": "Auto-hide navigation bar on car displays",
    "summary": null,
-   "summaryOn": "Navigation bar is hidden on a car display after it is not used for a while. Swipe up from the bottom edge to show it",
-   "summaryOff": "Navigation bar is always shown on car displays",
+   "summaryOn": null,
+   "summaryOff": null,
    "widget": "SwitchPreference",
    "type": "boolean",
    "default": false,
@@ -6057,7 +6320,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Force animations",
-   "patchDescription": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions.",
+   "patchDescription": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, and to animate the floating menus.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/animations/ForceAnimationsPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -10789,6 +11052,34 @@
    }
   },
   {
+   "key": "morphe_settings_search_bar",
+   "title": "Show search bar in settings",
+   "summary": "Settings screen shows a search bar with Language and About buttons, instead of the settings name and a search button",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "MISC",
+   "screenTitle": "Miscellaneous",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/settings/SettingsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "MORPHE_SETTINGS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
    "key": "morphe_spoof_device_dimensions",
    "title": "Spoof device dimensions",
    "summary": "Enabling this can unlock higher video qualities",
@@ -14814,8 +15105,8 @@
   },
   {
    "key": "morphe_auto_captions_style",
-   "title": "Auto captions visibility",
-   "summary": null,
+   "title": "Automatic captions",
+   "summary": "Choosing a mode applies it to videos and Shorts. Each remembers later CC changes separately.",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "ListPreference",
@@ -14863,14 +15154,14 @@
    }
   },
   {
-   "key": "morphe_auto_translate_additional_languages",
-   "title": "Additional auto-translate languages",
-   "summary": "Adds more languages to the auto-translate menu",
+   "key": "morphe_caption_appearance_editor",
+   "title": "Customize captions",
+   "summary": "Adjust size, colors, and bilingual styles",
    "summaryOn": null,
    "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
    "rebootApp": false,
    "dialog": null,
    "parents": [],
@@ -14882,7 +15173,7 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/AutoTranslateCaptionsPatch.kt",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionViewportPatch.kt",
    "locationConfidence": "variable",
    "morpheScreen": {
     "screen": "CAPTIONS",
@@ -14924,15 +15215,15 @@
    }
   },
   {
-   "key": "morphe_caption_scale",
-   "title": "Caption size",
-   "summary": "Applies to single-language and bilingual captions",
+   "key": "morphe_caption_known_audio_languages",
+   "title": "Known languages",
+   "summary": "Hide automatic captions for languages you understand.",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "NonInteractivePreference",
-   "type": "integer",
-   "default": 100,
-   "rebootApp": true,
+   "type": "string",
+   "default": "",
+   "rebootApp": false,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -14943,14 +15234,37 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionViewportPatch.kt",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/AutoCaptionsPatch.kt",
    "locationConfidence": "variable",
-   "range": {
-    "min": 30,
-    "max": 150,
-    "step": 5,
-    "unit": "%"
-   },
+   "when": "((V(21,30)))",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_captions_about_$section",
+   "title": null,
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": "Captions",
+   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
+   "locationConfidence": "exact",
    "morpheScreen": {
     "screen": "CAPTIONS",
     "subScreen": null,
@@ -14987,7 +15301,7 @@
   },
   {
    "key": "morphe_captions_in_pip",
-   "title": "Show captions in picture-in-picture",
+   "title": "Captions in picture-in-picture",
    "summary": null,
    "summaryOn": null,
    "summaryOff": null,
@@ -15014,9 +15328,38 @@
    }
   },
   {
+   "key": "morphe_community_captions",
+   "title": "Enable community captions",
+   "summary": "Send the current YouTube video ID to NekoCap to find public subtitles. Subtitle content is fetched only when you choose a track.",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": "Captions",
+   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
+   "locationConfidence": "file-screen",
+   "when": "((V(21,15)))",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
    "key": "morphe_copy_transcript",
    "title": "Copy transcript",
-   "summary": "Adds a button to the transcript panel that copies the transcript in the language of the captions",
+   "summary": "Adds a button to the transcript panel that copies the transcript in the language the panel opens with. Long press the button to change the options and language of one copy",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -15025,6 +15368,39 @@
    "rebootApp": false,
    "dialog": null,
    "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CopyTranscriptPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_copy_transcript_chapters",
+   "title": "Include chapters",
+   "summary": "A copied transcript has the title of each chapter before its lines",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_copy_transcript",
+     "mode": "all"
+    }
+   ],
    "customAvailability": [],
    "screen": "PLAYER",
    "screenTitle": "Player",
@@ -15146,7 +15522,12 @@
    "default": null,
    "rebootApp": false,
    "dialog": null,
-   "parents": [],
+   "parents": [
+    {
+     "key": "morphe_set_caption_cookies",
+     "mode": "all"
+    }
+   ],
    "customAvailability": [],
    "screen": "PLAYER",
    "screenTitle": "Player",
@@ -15172,37 +15553,9 @@
    }
   },
   {
-   "key": "morphe_preferred_caption_language",
-   "title": "Preferred caption language",
-   "summary": "Automatically selects a caption language for each video",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "ListPreference",
-   "type": "string",
-   "default": "off",
-   "rebootApp": true,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "PLAYER",
-   "screenTitle": "Player",
-   "subScreen": "morphe_captions_screen",
-   "subScreenTitle": "Captions",
-   "category": null,
-   "patch": null,
-   "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/PreferredCaptionLanguagePatch.kt",
-   "locationConfidence": "variable",
-   "morpheScreen": {
-    "screen": "CAPTIONS",
-    "subScreen": null,
-    "category": null
-   }
-  },
-  {
    "key": "morphe_secondary_caption_language",
-   "title": "Secondary caption language",
-   "summary": "Shows a second language with the captions, and adds a Bilingual captions toggle to the captions menu",
+   "title": "Secondary language",
+   "summary": "After choosing a language, turn on Bilingual captions in the player’s Captions menu. Uploaded tracks keep their timing and styles. If an external service translates captions, the app sends the caption text to that service.",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "ListPreference",
@@ -15258,7 +15611,7 @@
   {
    "key": "morphe_stable_caption_blocks",
    "title": "Stable caption blocks",
-   "summary": "Group single-language automatic captions into stable, readable blocks. Bilingual captions always use blocks. Some words may appear before they are spoken",
+   "summary": "Show automatic captions as complete blocks",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -24689,7 +25042,7 @@
   {
    "key": "morphe_sb_private_user_id_Do_Not_Share",
    "title": "Your private user ID",
-   "summary": "This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you",
+   "summary": "The same user ID as SponsorBlock. This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "TextPreference",
@@ -24713,16 +25066,21 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "patch": "SponsorBlock",
-   "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "onChange": {
     "check": "SponsorBlockPrivateUserIdPreference",
     "messages": {
      "morphe_private_user_id_invalid": "Private user ID must be at least 30 characters long"
     }
    },
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "DEARROW",
+    "subScreen": null,
+    "category": "morphe_dearrow_submitting_category"
+   }
   },
   {
    "key": "morphe_sb_settings_ie",
@@ -28008,6 +28366,29 @@
    "locationConfidence": "unresolved"
   },
   {
+   "key": "morphe_about",
+   "title": "About",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": null,
+   "screenTitle": null,
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/preference/BasePreferenceScreen.kt",
+   "locationConfidence": "unresolved"
+  },
+  {
    "key": "morphe_export_download_folder",
    "title": "Export saved videos",
    "summary": "Export in-app saved videos to your device storage using the in-app downloads flyout menu. Tap here to change the export folder\n\nExport folder: %s",
@@ -28161,6 +28542,31 @@
   "morphe_aislist_last_fetch_ms",
   "morphe_aislist_warnlist_cache",
   "morphe_ask_panel_template",
+  "morphe_auto_translate_additional_languages",
+  "morphe_bilingual_caption_gap",
+  "morphe_bilingual_caption_independent",
+  "morphe_bilingual_caption_position",
+  "morphe_bilingual_caption_scale",
+  "morphe_bilingual_caption_style_profile",
+  "morphe_bilingual_caption_width",
+  "morphe_bilingual_caption_width_mode",
+  "morphe_bilingual_primary_below",
+  "morphe_bilingual_secondary_caption_scale",
+  "morphe_bilingual_secondary_caption_style",
+  "morphe_caption_fallback_language_1",
+  "morphe_caption_fallback_language_2",
+  "morphe_caption_favorite_language_1",
+  "morphe_caption_favorite_language_2",
+  "morphe_caption_favorite_language_3",
+  "morphe_caption_favorites",
+  "morphe_caption_language_order",
+  "morphe_caption_position",
+  "morphe_caption_recent_languages",
+  "morphe_caption_scale",
+  "morphe_caption_show_recent_languages",
+  "morphe_caption_style_profile",
+  "morphe_caption_width_mode",
+  "morphe_caption_width_native_percent",
   "morphe_check_environment_warnings_issued",
   "morphe_check_watch_history_domain_name",
   "morphe_custom_branding_icon_patched",
@@ -28208,6 +28614,7 @@
   "morphe_pip_action_left",
   "morphe_pip_action_right",
   "morphe_playback_in_feeds_imported",
+  "morphe_preferred_caption_language",
   "morphe_queue_playlist_id",
   "morphe_remember_live_stream_position_times",
   "morphe_rive_splash_screen_state",
@@ -28248,6 +28655,8 @@
   "morphe_settings_menu_filter_discovered",
   "morphe_settings_menu_filter_strings",
   "morphe_settings_search_entries",
+  "morphe_shorts_auto_captions_style",
+  "morphe_shorts_caption_visibility",
   "morphe_spoof_video_streams_clent_id",
   "morphe_spoof_video_streams_client_failing_dialog",
   "morphe_spoof_video_streams_client_failing_dialog_last_shown",
@@ -28259,6 +28668,7 @@
   "morphe_theme_last_used_dark_mode",
   "morphe_toolbar_buttons_discovered",
   "morphe_video_action_bar_channel_bar_template",
+  "morphe_video_caption_visibility",
   "morphe_vot_hide_export_warning",
   "morphe_vot_original_audio_volume",
   "morphe_vot_session_enabled",
@@ -28304,6 +28714,7 @@
   "morphe_hide_filter_bar_feed_in_history": "morphe_hide_filter_bar_in_history",
   "morphe_hide_filter_bar_feed_in_related_videos": "morphe_hide_filter_bar_in_related_videos",
   "morphe_hide_filter_bar_feed_in_search": "morphe_hide_filter_bar_in_search",
+  "morphe_hide_members_only_chip": "morphe_hide_members_only_videos",
   "morphe_hide_paid_promotion_label": "morphe_hide_paid_promotion_labels",
   "morphe_hide_shorts_live_preview": "morphe_hide_shorts_live_streams",
   "morphe_hide_timed_reactions": "morphe_hide_live_chat_timed_reactions",
@@ -28368,13 +28779,23 @@
   "sb_video_length_without_segments": "morphe_sb_video_length_without_segments",
   "sb_voting_button": "morphe_sb_voting_button"
  },
+ "videoEffects": {
+  "functions": "const float PI = 3.14159265;\n\n// Color at a point of the picture, where (0, 0) is the bottom left and (1, 1) the top right.\nvec3 pick(vec2 uv) {\n    uv = clamp(uv, 0.0, 1.0);\n    vec3 c = texture2D(texture, vTexOrigin + uv.x * vTexAxisX + uv.y * vTexAxisY).rgb;\n    if (uVideoTransfer == 0) return c;\n    c = hdrNitsToEffect(hdrVideoToNits(c));\n    hdrBrightest = max(hdrBrightest, max(c.r, max(c.g, c.b)));\n    return c;\n}\n\nfloat luma(vec3 c) {\n    return dot(c, vec3(0.2126, 0.7152, 0.0722));\n}\n\nfloat rand(vec2 co) {\n    return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);\n}\n\nfloat vignette(vec2 uv, float strength) {\n    vec2 d = uv - 0.5;\n    return clamp(1.0 - dot(d, d) * strength, 0.0, 1.0);\n}\n\nvec3 adjustSaturation(vec3 c, float amount) {\n    return clamp(mix(vec3(luma(c)), c, amount), 0.0, 1.0);\n}\n\nvec3 hueRotate(vec3 c, float angle) {\n    const vec3 k = vec3(0.57735);\n    float cosAngle = cos(angle);\n    return c * cosAngle + cross(k, c) * sin(angle) + k * dot(k, c) * (1.0 - cosAngle);\n}\n\nvec3 hue(float h) {\n    return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);\n}\n\n// Strength of the edges around a point, with a Sobel filter of the brightness.\nfloat edges(vec2 uv, float width) {\n    vec2 px = width / uResolution;\n    float tl = luma(pick(uv + vec2(-px.x, px.y)));\n    float t = luma(pick(uv + vec2(0.0, px.y)));\n    float tr = luma(pick(uv + vec2(px.x, px.y)));\n    float l = luma(pick(uv + vec2(-px.x, 0.0)));\n    float r = luma(pick(uv + vec2(px.x, 0.0)));\n    float bl = luma(pick(uv + vec2(-px.x, -px.y)));\n    float b = luma(pick(uv + vec2(0.0, -px.y)));\n    float br = luma(pick(uv + vec2(px.x, -px.y)));\n    float gx = tr + 2.0 * r + br - tl - 2.0 * l - bl;\n    float gy = tl + 2.0 * t + tr - bl - 2.0 * b - br;\n    return length(vec2(gx, gy));\n}\n\n// S curve for each color channel, that darkens the dark parts and brightens the bright parts.\nvec3 contrast(vec3 c, float amount) {\n    return mix(c, c * c * (3.0 - 2.0 * c), amount);\n}\n\n// Point with the center of the picture at (0, 0) and the same scale on both axes.\nvec2 centered(vec2 uv) {\n    return (uv - 0.5) * vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);\n}\n\nvec2 uncentered(vec2 p) {\n    return p / vec2(uResolution.x / max(uResolution.y, 1.0), 1.0) + 0.5;\n}\n\nvec2 rotate(vec2 p, float angle) {\n    float c = cos(angle);\n    float s = sin(angle);\n    return vec2(c * p.x - s * p.y, s * p.x + c * p.y);\n}\n",
+  "presets": "@Enhance (low)\n// Sharpens the picture and adds a little color and contrast.\n\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 myVivid(vec3 c) {\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n\nvec3 customEffect(vec2 uv) {\n    // 1.0 is the strength of Enhance (high).\n    float strength = 0.33;\n    // Unsharp mask with the 4 neighbor pixels.\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    c = clamp(c + (c - blur) * 0.4 * strength, 0.0, 1.0);\n    c = mix(c, myVivid(c), strength);\n    return contrast(c, 0.25 * strength);\n}\n@Enhance (medium)\n// Sharpens the picture and adds color and contrast.\n\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 myVivid(vec3 c) {\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n\nvec3 customEffect(vec2 uv) {\n    // 1.0 is the strength of Enhance (high).\n    float strength = 0.67;\n    // Unsharp mask with the 4 neighbor pixels.\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    c = clamp(c + (c - blur) * 0.4 * strength, 0.0, 1.0);\n    c = mix(c, myVivid(c), strength);\n    return contrast(c, 0.25 * strength);\n}\n@Enhance (high)\n// Sharpens the picture and adds more color and contrast.\n\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 myVivid(vec3 c) {\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n\nvec3 customEffect(vec2 uv) {\n    float strength = 1.0;\n    // Unsharp mask with the 4 neighbor pixels.\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    c = clamp(c + (c - blur) * 0.4 * strength, 0.0, 1.0);\n    c = mix(c, myVivid(c), strength);\n    return contrast(c, 0.25 * strength);\n}\n@Vivid colors\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n@More contrast\n// S curve for each color channel, that darkens the dark parts and brightens the bright parts.\nvec3 customEffect(vec2 uv) {\n    return contrast(pick(uv), 0.55);\n}\n@Sharpen\n// Unsharp mask with the 4 neighbor pixels.\nvec3 customEffect(vec2 uv) {\n    float amount = 0.7;\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    return clamp(c + (c - blur) * amount, 0.0, 1.0);\n}\n@Brighten dark scenes\n// Brightens the dark parts with a gamma curve and keeps the bright parts the same.\n// No channel is made brighter than full, so the colors don't change.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    float l = max(luma(c), 0.001);\n    float brightened = mix(pow(l, 0.6), l, smoothstep(0.2, 0.7, l));\n    float brightest = max(c.r, max(c.g, c.b));\n    return c * min(min(brightened / l, 1.0 / max(brightest, 0.001)), 4.0);\n}\n@Warm colors (less blue light)\n// Less blue and a little less green.\nvec3 customEffect(vec2 uv) {\n    return pick(uv) * vec3(1.0, 0.86, 0.66);\n}\n@Color blind assist (deuteranopia)\n// Moves the colors that a viewer without green cones can't tell apart into colors that they can see.\n// The color blindness is simulated with the matrix of Machado, Oliveira and Fernandes (2009),\n// and the difference to the original is added to the color channels that the viewer can see.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 simulated = vec3(\n        dot(c, vec3(0.367322, 0.860646, -0.227968)),\n        dot(c, vec3(0.280085, 0.672501, 0.047413)),\n        dot(c, vec3(-0.011820, 0.042940, 0.968881)));\n    vec3 error = c - simulated;\n    return clamp(c + vec3(0.0, 0.7 * error.r + error.g, 0.7 * error.r + error.b), 0.0, 1.0);\n}\n@Color blind assist (protanopia)\n// Moves the colors that a viewer without red cones can't tell apart into colors that they can see.\n// The color blindness is simulated with the matrix of Machado, Oliveira and Fernandes (2009),\n// and the difference to the original is added to the color channels that the viewer can see.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 simulated = vec3(\n        dot(c, vec3(0.152286, 1.052583, -0.204868)),\n        dot(c, vec3(0.114503, 0.786281, 0.099216)),\n        dot(c, vec3(-0.003882, -0.048116, 1.051998)));\n    vec3 error = c - simulated;\n    return clamp(c + vec3(0.0, 0.7 * error.r + error.g, 0.7 * error.r + error.b), 0.0, 1.0);\n}\n@Color blind assist (tritanopia)\n// Moves the colors that a viewer without blue cones can't tell apart into colors that they can see.\n// The color blindness is simulated with the matrix of Machado, Oliveira and Fernandes (2009),\n// and the difference to the original is added to the color channels that the viewer can see.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 simulated = vec3(\n        dot(c, vec3(1.255528, -0.076749, -0.178779)),\n        dot(c, vec3(-0.078411, 0.930809, 0.147602)),\n        dot(c, vec3(0.004733, 0.691367, 0.303900)));\n    vec3 error = c - simulated;\n    return clamp(c + vec3(error.r + 0.7 * error.b, error.g + 0.7 * error.b, 0.0), 0.0, 1.0);\n}\n@Black and white\n// Only the brightness of the colors.\nvec3 customEffect(vec2 uv) {\n    return vec3(luma(pick(uv)));\n}\n@Alien colors\n// The red, green and blue channels swapped around.\nvec3 customEffect(vec2 uv) {\n    return adjustSaturation(pick(uv).brg, 1.3);\n}\n@ASCII art\n// Green text characters on black, picked by the brightness.\n// 5x5 bitmaps of the characters, from dark to bright. Bits 0 to 14 hold the top 3 rows,\n// and bits 0 to 9 of the second number the bottom 2 rows, starting at the top left.\nvec2 myGlyph(float level) {\n    if (level < 0.5) return vec2(0.0, 0.0);         // space\n    if (level < 1.5) return vec2(0.0, 128.0);       // .\n    if (level < 2.5) return vec2(128.0, 4.0);       // :\n    if (level < 3.5) return vec2(14336.0, 0.0);     // -\n    if (level < 4.5) return vec2(14464.0, 4.0);     // +\n    if (level < 5.5) return vec2(448.0, 14.0);      // =\n    if (level < 6.5) return vec2(4565.0, 686.0);    // *\n    if (level < 7.5) return vec2(4467.0, 826.0);    // %\n    if (level < 8.5) return vec2(11242.0, 351.0);   // #\n    return vec2(30254.0, 973.0);                    // @\n}\n\nvec3 customEffect(vec2 uv) {\n    // Each character cell is 6x7 dots with the 5x5 character in it.\n    float dotSize = max(1.0, floor(uResolution.x / 480.0));\n    vec2 cellSize = vec2(6.0, 7.0) * dotSize;\n    vec2 p = vec2(uv.x, 1.0 - uv.y) * uResolution;\n    vec2 cell = floor(p / cellSize);\n    vec2 local = floor(mod(p, cellSize) / dotSize);\n    vec2 center = (cell + 0.5) * cellSize / uResolution;\n    float l = clamp((luma(pick(vec2(center.x, 1.0 - center.y))) - 0.04) * 1.2, 0.0, 1.0);\n    float row = local.y - 1.0;\n    if (local.x > 4.0 || row < 0.0 || row > 4.0) return vec3(0.0);\n    vec2 bitmap = myGlyph(floor(l * 9.999));\n    float bits = row < 3.0 ? bitmap.x : bitmap.y;\n    float index = (row < 3.0 ? row : row - 3.0) * 5.0 + local.x;\n    float on = mod(floor(bits / exp2(index)), 2.0);\n    return vec3(0.2, 1.0, 0.35) * on * (0.55 + 0.45 * l);\n}\n@Comic book\n// Ink outlines, flat colors and halftone dots in the shadows.\nvec3 customEffect(vec2 uv) {\n    vec3 c = adjustSaturation(pick(uv), 1.5);\n    float l = luma(c);\n    // 5 brightness levels with soft steps, each as bright as the top of its range.\n    float steps = l * 5.0;\n    float level = (floor(steps) + smoothstep(0.8, 1.0, fract(steps)) + 1.0) / 5.0;\n    vec3 flatColor = clamp(c * level / max(l, 0.04), 0.0, 1.0);\n    // Halftone dots only in the dark parts.\n    float dotSize = max(3.0, floor(uResolution.x / 140.0));\n    vec2 p = uv * uResolution / dotSize;\n    vec2 grid = fract(vec2(p.x + p.y, p.y - p.x) * 0.7071) - 0.5;\n    float radius = 0.45 * smoothstep(0.6, 1.0, 1.0 - l);\n    float halftone = 1.0 - smoothstep(radius - 0.08, radius + 0.08, length(grid));\n    flatColor *= 1.0 - 0.35 * halftone;\n    float ink = smoothstep(0.3, 0.6, edges(uv, 2.0));\n    return mix(flatColor, vec3(0.03), ink);\n}\n@CRT TV\n// A curved tube TV screen with scanlines and red, green and blue phosphor stripes.\nvec3 customEffect(vec2 uv) {\n    vec2 cc = uv - 0.5;\n    vec2 curved = uv + cc * dot(cc, cc) * 0.35;\n    if (curved.x < 0.0 || curved.x > 1.0 || curved.y < 0.0 || curved.y > 1.0) return vec3(0.0);\n    vec3 c = pick(curved);\n    float lineSize = max(2.0, floor(uResolution.y / 240.0));\n    float scanline = 0.7 + 0.3 * abs(sin(curved.y * uResolution.y * PI / lineSize));\n    float column = mod(gl_FragCoord.x, 3.0);\n    vec3 mask = column < 1.0 ? vec3(1.0, 0.7, 0.7) : (column < 2.0 ? vec3(0.7, 1.0, 0.7) : vec3(0.7, 0.7, 1.0));\n    vec2 edge = smoothstep(0.0, 0.03, curved) * smoothstep(0.0, 0.03, 1.0 - curved);\n    return clamp(c * scanline * mask * 1.35 * edge.x * edge.y * vignette(uv, 0.8), 0.0, 1.0);\n}\n@Fisheye\n// Magnifies the middle and squeezes the sides, like a wide angle lens.\nvec3 customEffect(vec2 uv) {\n    vec2 p = centered(uv);\n    float radius = 0.45 * length(vec2(uResolution.x / max(uResolution.y, 1.0), 1.0));\n    float r = length(p) / radius;\n    if (r < 1.0) p *= mix(0.45, 1.0, r * r);\n    return pick(uncentered(p));\n}\n@Inverted colors\nvec3 customEffect(vec2 uv) {\n    return 1.0 - pick(uv);\n}\n@Kaleidoscope\n// Mirrored slices of the middle of the video that slowly turn around.\nvec3 customEffect(vec2 uv) {\n    float aspect = uResolution.x / max(uResolution.y, 1.0);\n    vec2 p = uv - 0.5;\n    p.x *= aspect;\n    float radius = length(p);\n    float segment = PI / 3.0;\n    float angle = mod(atan(p.y, p.x) + uTime * 0.2, segment);\n    angle = abs(angle - segment * 0.5);\n    p = radius * vec2(cos(angle), sin(angle));\n    p.x /= aspect;\n    vec2 mirrored = 1.0 - abs(1.0 - mod(p + 0.5, 2.0));\n    return pick(mirrored);\n}\n@Mirror image\nvec3 customEffect(vec2 uv) {\n    return pick(vec2(1.0 - uv.x, uv.y));\n}\n@Neon edges\n// Glowing outlines in colors that move across the video.\nvec3 customEffect(vec2 uv) {\n    float edge = smoothstep(0.08, 0.5, edges(uv, 1.5));\n    return hue(uv.x * 0.5 + uv.y * 0.5 + uTime * 0.15) * edge * 1.4;\n}\n@Night vision\n// Green and grainy, with scanlines.\nvec3 customEffect(vec2 uv) {\n    float l = pow(luma(pick(uv)), 0.65) * 1.3;\n    float noise = (rand(uv * 900.0 + floor(uTime * 30.0)) - 0.5) * 0.18;\n    float scanline = 0.88 + 0.12 * sin(gl_FragCoord.y * 2.0);\n    vec3 c = vec3(0.12, 1.0, 0.22) * (l + noise) * scanline;\n    return clamp(c * vignette(uv, 2.6), 0.0, 1.0);\n}\n@Old film\n// Sepia with film grain and flicker.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 sepia = vec3(\n        dot(c, vec3(0.393, 0.769, 0.189)),\n        dot(c, vec3(0.349, 0.686, 0.168)),\n        dot(c, vec3(0.272, 0.534, 0.131)));\n    float frame = floor(uTime * 18.0);\n    float grain = (rand(uv * 1000.0 + frame) - 0.5) * 0.12;\n    float flicker = 0.94 + 0.06 * rand(vec2(frame, 7.0));\n    return clamp((sepia + grain) * flicker * vignette(uv, 1.8), 0.0, 1.0);\n}\n@Pencil sketch\n// Pencil lines on paper, with hatching in the dark parts that is redrawn a few times per second.\nvec3 customEffect(vec2 uv) {\n    float l = luma(pick(uv));\n    float line = smoothstep(0.1, 0.45, edges(uv, 1.0));\n    vec2 p = uv * uResolution;\n    float spacing = max(4.0, floor(uResolution.x / 150.0));\n    float frame = floor(uTime * 8.0);\n    float wobble = 1.5 * sin(p.y * 0.05 + frame);\n    float offset = rand(vec2(frame, 3.0)) * spacing;\n    float d1 = abs(fract((p.x + p.y + wobble + offset) / spacing) - 0.5) * 2.0;\n    float d2 = abs(fract((p.x - p.y - wobble + offset) / spacing) - 0.5) * 2.0;\n    float hatch1 = (1.0 - smoothstep(0.15, 0.4, d1)) * smoothstep(0.6, 0.3, l);\n    float hatch2 = (1.0 - smoothstep(0.15, 0.4, d2)) * smoothstep(0.35, 0.1, l);\n    float grain = (rand(floor(p)) - 0.5) * 0.06;\n    float value = 1.0 - 0.15 * (1.0 - l) - 0.85 * line - 0.4 * hatch1 - 0.4 * hatch2 + grain;\n    return mix(vec3(0.22, 0.22, 0.25), vec3(0.97, 0.95, 0.89), clamp(value, 0.0, 1.0));\n}\n@Pop art\n// Strong colors with only a few levels each.\nvec3 customEffect(vec2 uv) {\n    vec3 c = adjustSaturation(pick(uv), 1.8);\n    return floor(c * 3.0 + 0.5) / 3.0;\n}\n@Puzzle\n// The picture cut into 4x4 pieces that fly to mixed up places and back again.\nvec3 customEffect(vec2 uv) {\n    float cycle = floor(uTime / 10.0);\n    float phase = fract(uTime / 10.0);\n    // Piece j goes to place j * k + offset (mod 16), which is a different place for every\n    // piece when k is odd.\n    float k = 3.0 + 2.0 * floor(rand(vec2(cycle, 1.0)) * 6.0);\n    float offset = floor(rand(vec2(cycle, 2.0)) * 16.0);\n    vec3 result = vec3(0.05);\n    bool found = false;\n    for (int i = 0; i < 16; i++) {\n        float j = float(i);\n        float delay = rand(vec2(j, cycle)) * 0.08;\n        float scatter = smoothstep(0.2 + delay, 0.3 + delay, phase)\n                - smoothstep(0.65 + delay, 0.75 + delay, phase);\n        float away = mod(j * k + offset, 16.0);\n        vec2 home = vec2(mod(j, 4.0), floor(j / 4.0));\n        vec2 pos = mix(home, vec2(mod(away, 4.0), floor(away / 4.0)), scatter) / 4.0;\n        vec2 local = (uv - pos) * 4.0;\n        if (local.x >= 0.0 && local.x < 1.0 && local.y >= 0.0 && local.y < 1.0) {\n            // A moving piece is drawn on top of the pieces that don't move.\n            bool moving = scatter > 0.0 && scatter < 1.0;\n            if (!found || moving) {\n                float edge = min(min(local.x, 1.0 - local.x), min(local.y, 1.0 - local.y));\n                float outline = mix(1.0, smoothstep(0.0, 0.02, edge), min(scatter * 4.0, 1.0));\n                result = pick((home + local) / 4.0) * outline;\n                found = true;\n            }\n        }\n    }\n    return result;\n}\n@Rainbow\n// The colors keep turning around the color wheel.\nvec3 customEffect(vec2 uv) {\n    return clamp(hueRotate(adjustSaturation(pick(uv), 1.4), uTime * 1.2), 0.0, 1.0);\n}\n@Retro handheld\n// 160 pixels wide with 4 shades of green, like an old handheld game console.\nvec3 customEffect(vec2 uv) {\n    float pixel = max(1.0, floor(uResolution.x / 160.0));\n    vec2 cell = floor(uv * uResolution / pixel);\n    vec2 cellUv = (cell + 0.5) * pixel / uResolution;\n    float l = luma(pick(cellUv));\n    vec2 dither = mod(cell, 2.0);\n    float threshold = dither.x * 0.5 + dither.y * 0.25 - 0.375;\n    float level = clamp(floor(l * 3.999 + threshold), 0.0, 3.0);\n    if (level < 0.5) return vec3(0.06, 0.22, 0.06);\n    if (level < 1.5) return vec3(0.19, 0.38, 0.19);\n    if (level < 2.5) return vec3(0.55, 0.67, 0.06);\n    return vec3(0.61, 0.74, 0.06);\n}\n@Retro PC\n// 320 pixels wide with the 32 colors of the DawnBringer 32 pixel art palette, and ordered dithering.\n// Ordered dithering thresholds from 0 to 15/16 in a 4x4 pattern.\nfloat myBayer2(vec2 a) {\n    a = mod(floor(a), 2.0);\n    return fract(dot(a, vec2(0.5, a.y * 0.75)));\n}\n\nfloat myBayer4(vec2 a) {\n    return myBayer2(0.5 * a) * 0.25 + myBayer2(a);\n}\n\n// Keeps the palette color that is closest to c. The colors are from 0 to 255.\nvoid myCloserColor(vec3 c, vec3 color, inout float best, inout vec3 result) {\n    vec3 diff = c - color / 255.0;\n    float d = dot(diff * diff, vec3(2.0, 4.0, 3.0));\n    if (d < best) {\n        best = d;\n        result = color / 255.0;\n    }\n}\n\nvec3 customEffect(vec2 uv) {\n    float pixel = max(1.0, floor(uResolution.x / 320.0));\n    vec2 cell = floor(uv * uResolution / pixel);\n    vec3 c = adjustSaturation(pick((cell + 0.5) * pixel / uResolution), 1.2);\n    c += (myBayer4(cell) - 0.47) * 0.2;\n    float best = 100.0;\n    vec3 result = vec3(0.0);\n    myCloserColor(c, vec3(0.0, 0.0, 0.0), best, result);\n    myCloserColor(c, vec3(34.0, 32.0, 52.0), best, result);\n    myCloserColor(c, vec3(69.0, 40.0, 60.0), best, result);\n    myCloserColor(c, vec3(102.0, 57.0, 49.0), best, result);\n    myCloserColor(c, vec3(143.0, 86.0, 59.0), best, result);\n    myCloserColor(c, vec3(223.0, 113.0, 38.0), best, result);\n    myCloserColor(c, vec3(217.0, 160.0, 102.0), best, result);\n    myCloserColor(c, vec3(238.0, 195.0, 154.0), best, result);\n    myCloserColor(c, vec3(251.0, 242.0, 54.0), best, result);\n    myCloserColor(c, vec3(153.0, 229.0, 80.0), best, result);\n    myCloserColor(c, vec3(106.0, 190.0, 48.0), best, result);\n    myCloserColor(c, vec3(55.0, 148.0, 110.0), best, result);\n    myCloserColor(c, vec3(75.0, 105.0, 47.0), best, result);\n    myCloserColor(c, vec3(82.0, 75.0, 36.0), best, result);\n    myCloserColor(c, vec3(50.0, 60.0, 57.0), best, result);\n    myCloserColor(c, vec3(63.0, 63.0, 116.0), best, result);\n    myCloserColor(c, vec3(48.0, 96.0, 130.0), best, result);\n    myCloserColor(c, vec3(91.0, 110.0, 225.0), best, result);\n    myCloserColor(c, vec3(99.0, 155.0, 255.0), best, result);\n    myCloserColor(c, vec3(95.0, 205.0, 228.0), best, result);\n    myCloserColor(c, vec3(203.0, 219.0, 252.0), best, result);\n    myCloserColor(c, vec3(255.0, 255.0, 255.0), best, result);\n    myCloserColor(c, vec3(155.0, 173.0, 183.0), best, result);\n    myCloserColor(c, vec3(132.0, 126.0, 135.0), best, result);\n    myCloserColor(c, vec3(105.0, 106.0, 106.0), best, result);\n    myCloserColor(c, vec3(89.0, 86.0, 82.0), best, result);\n    myCloserColor(c, vec3(118.0, 66.0, 138.0), best, result);\n    myCloserColor(c, vec3(172.0, 50.0, 50.0), best, result);\n    myCloserColor(c, vec3(217.0, 87.0, 99.0), best, result);\n    myCloserColor(c, vec3(215.0, 123.0, 186.0), best, result);\n    myCloserColor(c, vec3(143.0, 151.0, 74.0), best, result);\n    myCloserColor(c, vec3(138.0, 111.0, 48.0), best, result);\n    return result;\n}\n@Thermal camera\n// Dark is cold purple, bright is hot yellow and white.\nvec3 customEffect(vec2 uv) {\n    float t = clamp(luma(pick(uv)), 0.0, 1.0) * 5.0;\n    if (t < 1.0) return mix(vec3(0.0, 0.0, 0.1), vec3(0.25, 0.0, 0.6), t);\n    if (t < 2.0) return mix(vec3(0.25, 0.0, 0.6), vec3(0.9, 0.0, 0.45), t - 1.0);\n    if (t < 3.0) return mix(vec3(0.9, 0.0, 0.45), vec3(1.0, 0.45, 0.0), t - 2.0);\n    if (t < 4.0) return mix(vec3(1.0, 0.45, 0.0), vec3(1.0, 0.95, 0.2), t - 3.0);\n    return mix(vec3(1.0, 0.95, 0.2), vec3(1.0), t - 4.0);\n}\n@Tilt-shift (miniature)\n// Blurs the top and bottom and adds color, so the video looks like a miniature model.\nvec3 customEffect(vec2 uv) {\n    float blur = smoothstep(0.12, 0.45, abs(uv.y - 0.5)) * 0.012;\n    float aspect = uResolution.x / max(uResolution.y, 1.0);\n    vec3 sum = vec3(0.0);\n    for (int i = 0; i < 16; i++) {\n        float fi = float(i);\n        float r = sqrt((fi + 0.5) / 16.0) * blur;\n        float a = fi * 2.39996;\n        sum += pick(uv + vec2(cos(a) / aspect, sin(a)) * r);\n    }\n    return contrast(adjustSaturation(sum / 16.0, 1.4), 0.2);\n}\n@Tiny planet\n// The bottom of the picture in the middle and the top all around, like a little planet.\nvec3 customEffect(vec2 uv) {\n    vec2 p = centered(uv);\n    float angle = atan(p.x, -p.y) / (2.0 * PI) + 0.5 + uTime * 0.02;\n    // Two mirrored copies around the circle, so there is no seam.\n    return pick(vec2(abs(fract(angle) * 2.0 - 1.0), length(p) * 2.0));\n}\n@Underwater\n// Blue green colors and a wavy picture.\nvec3 customEffect(vec2 uv) {\n    vec2 wave = vec2(sin(uv.y * 22.0 + uTime * 2.0), cos(uv.x * 18.0 + uTime * 1.6)) * 0.006;\n    return clamp(pick(uv + wave) * vec3(0.7, 0.92, 1.1), 0.0, 1.0);\n}\n@VHS tape\n// Shaky lines, color fringes, noise and scanlines, like an old video tape.\nvec3 customEffect(vec2 uv) {\n    float frame = floor(uTime * 30.0);\n    float row = floor(uv.y * 240.0);\n    float shift = (rand(vec2(row, frame)) - 0.5) * 0.002;\n    float r = pick(uv + vec2(shift + 0.004, 0.0)).r;\n    float g = pick(uv + vec2(shift, 0.0)).g;\n    float b = pick(uv + vec2(shift - 0.004, 0.0)).b;\n    vec3 c = adjustSaturation(vec3(r, g, b), 0.8);\n    c += (rand(uv * 700.0 + frame) - 0.5) * 0.08;\n    c *= 0.92 + 0.08 * step(0.5, fract(gl_FragCoord.y * 0.25));\n    return clamp(c, 0.0, 1.0);\n}\n@Video wall\n// The video on a wall of 3x3 screens.\nvec3 customEffect(vec2 uv) {\n    vec2 tile = fract(uv * 3.0);\n    vec2 border = 12.0 / uResolution;\n    vec2 inside = step(border, tile) * step(border, 1.0 - tile);\n    return pick(tile) * inside.x * inside.y;\n}\n"
+ },
  "newSince": {
   "source": "MorpheApp/morphe-patches@ff240eb 2026-11-23",
   "keys": [
+   "morphe_about",
+   "morphe_caption_appearance_editor",
+   "morphe_caption_known_audio_languages",
+   "morphe_captions_about_$section",
    "morphe_cast_ad_free_cast_menu",
    "morphe_cast_ad_free_codecs",
    "morphe_cast_ad_free_quality",
    "morphe_cast_screen",
+   "morphe_community_captions",
+   "morphe_copy_transcript_chapters",
    "morphe_dearrow_clean_up_titles",
    "morphe_disable_comment_replies_collapse",
    "morphe_disable_drc_audio_stream",
@@ -28405,6 +28826,7 @@
    "morphe_hide_videos_by_views_screen",
    "morphe_hide_videos_by_views_search",
    "morphe_hide_videos_by_views_subscriptions",
+   "morphe_hide_watched_videos",
    "morphe_hold_gesture_launcher_slot_$slot",
    "morphe_hold_gesture_screen",
    "morphe_live_chat_screen",
@@ -28423,6 +28845,7 @@
    "morphe_return_youtube_username_screen",
    "morphe_reverse_playlist_autoplay",
    "morphe_sb_chapters",
+   "morphe_settings_search_bar",
    "morphe_shorts_autoplay_flyout_button",
    "morphe_shorts_clear_screen_button",
    "morphe_shorts_download_action_button",
@@ -28431,7 +28854,15 @@
    "morphe_spoof_video_streams_player_js_quack",
    "morphe_spoof_video_streams_player_js_scriptlets",
    "morphe_spoof_video_streams_website_scriptlets",
+   "morphe_unwatched_videos_about",
+   "morphe_unwatched_videos_button",
+   "morphe_unwatched_videos_channels",
+   "morphe_unwatched_videos_home",
+   "morphe_unwatched_videos_screen",
+   "morphe_unwatched_videos_search",
+   "morphe_unwatched_videos_subscriptions",
    "morphe_video_effect",
+   "morphe_watched_video_percentage",
    "morphe_you_button_account_switcher"
   ],
   "values": {
@@ -28512,9 +28943,5 @@
    "morphe_video_effect_button_flyout",
    "morphe_video_effects_custom"
   ]
- },
- "videoEffects": {
-  "functions": "const float PI = 3.14159265;\n\n// Color at a point of the picture, where (0, 0) is the bottom left and (1, 1) the top right.\nvec3 pick(vec2 uv) {\n    uv = clamp(uv, 0.0, 1.0);\n    vec3 c = texture2D(texture, vTexOrigin + uv.x * vTexAxisX + uv.y * vTexAxisY).rgb;\n    if (uVideoTransfer == 0) return c;\n    c = hdrNitsToEffect(hdrVideoToNits(c));\n    hdrBrightest = max(hdrBrightest, max(c.r, max(c.g, c.b)));\n    return c;\n}\n\nfloat luma(vec3 c) {\n    return dot(c, vec3(0.2126, 0.7152, 0.0722));\n}\n\nfloat rand(vec2 co) {\n    return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);\n}\n\nfloat vignette(vec2 uv, float strength) {\n    vec2 d = uv - 0.5;\n    return clamp(1.0 - dot(d, d) * strength, 0.0, 1.0);\n}\n\nvec3 adjustSaturation(vec3 c, float amount) {\n    return clamp(mix(vec3(luma(c)), c, amount), 0.0, 1.0);\n}\n\nvec3 hueRotate(vec3 c, float angle) {\n    const vec3 k = vec3(0.57735);\n    float cosAngle = cos(angle);\n    return c * cosAngle + cross(k, c) * sin(angle) + k * dot(k, c) * (1.0 - cosAngle);\n}\n\nvec3 hue(float h) {\n    return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);\n}\n\n// Strength of the edges around a point, with a Sobel filter of the brightness.\nfloat edges(vec2 uv, float width) {\n    vec2 px = width / uResolution;\n    float tl = luma(pick(uv + vec2(-px.x, px.y)));\n    float t = luma(pick(uv + vec2(0.0, px.y)));\n    float tr = luma(pick(uv + vec2(px.x, px.y)));\n    float l = luma(pick(uv + vec2(-px.x, 0.0)));\n    float r = luma(pick(uv + vec2(px.x, 0.0)));\n    float bl = luma(pick(uv + vec2(-px.x, -px.y)));\n    float b = luma(pick(uv + vec2(0.0, -px.y)));\n    float br = luma(pick(uv + vec2(px.x, -px.y)));\n    float gx = tr + 2.0 * r + br - tl - 2.0 * l - bl;\n    float gy = tl + 2.0 * t + tr - bl - 2.0 * b - br;\n    return length(vec2(gx, gy));\n}\n\n// S curve for each color channel, that darkens the dark parts and brightens the bright parts.\nvec3 contrast(vec3 c, float amount) {\n    return mix(c, c * c * (3.0 - 2.0 * c), amount);\n}\n\n// Point with the center of the picture at (0, 0) and the same scale on both axes.\nvec2 centered(vec2 uv) {\n    return (uv - 0.5) * vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);\n}\n\nvec2 uncentered(vec2 p) {\n    return p / vec2(uResolution.x / max(uResolution.y, 1.0), 1.0) + 0.5;\n}\n\nvec2 rotate(vec2 p, float angle) {\n    float c = cos(angle);\n    float s = sin(angle);\n    return vec2(c * p.x - s * p.y, s * p.x + c * p.y);\n}\n",
-  "presets": "@Enhance (low)\n// Sharpens the picture and adds a little color and contrast.\n\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 myVivid(vec3 c) {\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n\nvec3 customEffect(vec2 uv) {\n    // 1.0 is the strength of Enhance (high).\n    float strength = 0.33;\n    // Unsharp mask with the 4 neighbor pixels.\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    c = clamp(c + (c - blur) * 0.4 * strength, 0.0, 1.0);\n    c = mix(c, myVivid(c), strength);\n    return contrast(c, 0.25 * strength);\n}\n@Enhance (medium)\n// Sharpens the picture and adds color and contrast.\n\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 myVivid(vec3 c) {\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n\nvec3 customEffect(vec2 uv) {\n    // 1.0 is the strength of Enhance (high).\n    float strength = 0.67;\n    // Unsharp mask with the 4 neighbor pixels.\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    c = clamp(c + (c - blur) * 0.4 * strength, 0.0, 1.0);\n    c = mix(c, myVivid(c), strength);\n    return contrast(c, 0.25 * strength);\n}\n@Enhance (high)\n// Sharpens the picture and adds more color and contrast.\n\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 myVivid(vec3 c) {\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n\nvec3 customEffect(vec2 uv) {\n    float strength = 1.0;\n    // Unsharp mask with the 4 neighbor pixels.\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    c = clamp(c + (c - blur) * 0.4 * strength, 0.0, 1.0);\n    c = mix(c, myVivid(c), strength);\n    return contrast(c, 0.25 * strength);\n}\n@Vivid colors\n// Raises the saturation of dull colors more than of colors that are already saturated.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    float saturation = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));\n    return adjustSaturation(c, 1.15 + 0.5 * (1.0 - smoothstep(0.0, 0.5, saturation)));\n}\n@More contrast\n// S curve for each color channel, that darkens the dark parts and brightens the bright parts.\nvec3 customEffect(vec2 uv) {\n    return contrast(pick(uv), 0.55);\n}\n@Sharpen\n// Unsharp mask with the 4 neighbor pixels.\nvec3 customEffect(vec2 uv) {\n    float amount = 0.7;\n    vec2 px = 1.0 / uResolution;\n    vec3 c = pick(uv);\n    vec3 blur = (pick(uv + vec2(px.x, 0.0)) + pick(uv - vec2(px.x, 0.0))\n            + pick(uv + vec2(0.0, px.y)) + pick(uv - vec2(0.0, px.y))) * 0.25;\n    return clamp(c + (c - blur) * amount, 0.0, 1.0);\n}\n@Brighten dark scenes\n// Brightens the dark parts with a gamma curve and keeps the bright parts the same.\n// No channel is made brighter than full, so the colors don't change.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    float l = max(luma(c), 0.001);\n    float brightened = mix(pow(l, 0.6), l, smoothstep(0.2, 0.7, l));\n    float brightest = max(c.r, max(c.g, c.b));\n    return c * min(min(brightened / l, 1.0 / max(brightest, 0.001)), 4.0);\n}\n@Warm colors (less blue light)\n// Less blue and a little less green.\nvec3 customEffect(vec2 uv) {\n    return pick(uv) * vec3(1.0, 0.86, 0.66);\n}\n@Color blind assist (deuteranopia)\n// Moves the colors that a viewer without green cones can't tell apart into colors that they can see.\n// The color blindness is simulated with the matrix of Machado, Oliveira and Fernandes (2009),\n// and the difference to the original is added to the color channels that the viewer can see.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 simulated = vec3(\n        dot(c, vec3(0.367322, 0.860646, -0.227968)),\n        dot(c, vec3(0.280085, 0.672501, 0.047413)),\n        dot(c, vec3(-0.011820, 0.042940, 0.968881)));\n    vec3 error = c - simulated;\n    return clamp(c + vec3(0.0, 0.7 * error.r + error.g, 0.7 * error.r + error.b), 0.0, 1.0);\n}\n@Color blind assist (protanopia)\n// Moves the colors that a viewer without red cones can't tell apart into colors that they can see.\n// The color blindness is simulated with the matrix of Machado, Oliveira and Fernandes (2009),\n// and the difference to the original is added to the color channels that the viewer can see.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 simulated = vec3(\n        dot(c, vec3(0.152286, 1.052583, -0.204868)),\n        dot(c, vec3(0.114503, 0.786281, 0.099216)),\n        dot(c, vec3(-0.003882, -0.048116, 1.051998)));\n    vec3 error = c - simulated;\n    return clamp(c + vec3(0.0, 0.7 * error.r + error.g, 0.7 * error.r + error.b), 0.0, 1.0);\n}\n@Color blind assist (tritanopia)\n// Moves the colors that a viewer without blue cones can't tell apart into colors that they can see.\n// The color blindness is simulated with the matrix of Machado, Oliveira and Fernandes (2009),\n// and the difference to the original is added to the color channels that the viewer can see.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 simulated = vec3(\n        dot(c, vec3(1.255528, -0.076749, -0.178779)),\n        dot(c, vec3(-0.078411, 0.930809, 0.147602)),\n        dot(c, vec3(0.004733, 0.691367, 0.303900)));\n    vec3 error = c - simulated;\n    return clamp(c + vec3(error.r + 0.7 * error.b, error.g + 0.7 * error.b, 0.0), 0.0, 1.0);\n}\n@Black and white\n// Only the brightness of the colors.\nvec3 customEffect(vec2 uv) {\n    return vec3(luma(pick(uv)));\n}\n@Alien colors\n// The red, green and blue channels swapped around.\nvec3 customEffect(vec2 uv) {\n    return adjustSaturation(pick(uv).brg, 1.3);\n}\n@ASCII art\n// Green text characters on black, picked by the brightness.\n// 5x5 bitmaps of the characters, from dark to bright. Bits 0 to 14 hold the top 3 rows,\n// and bits 0 to 9 of the second number the bottom 2 rows, starting at the top left.\nvec2 myGlyph(float level) {\n    if (level < 0.5) return vec2(0.0, 0.0);         // space\n    if (level < 1.5) return vec2(0.0, 128.0);       // .\n    if (level < 2.5) return vec2(128.0, 4.0);       // :\n    if (level < 3.5) return vec2(14336.0, 0.0);     // -\n    if (level < 4.5) return vec2(14464.0, 4.0);     // +\n    if (level < 5.5) return vec2(448.0, 14.0);      // =\n    if (level < 6.5) return vec2(4565.0, 686.0);    // *\n    if (level < 7.5) return vec2(4467.0, 826.0);    // %\n    if (level < 8.5) return vec2(11242.0, 351.0);   // #\n    return vec2(30254.0, 973.0);                    // @\n}\n\nvec3 customEffect(vec2 uv) {\n    // Each character cell is 6x7 dots with the 5x5 character in it.\n    float dotSize = max(1.0, floor(uResolution.x / 480.0));\n    vec2 cellSize = vec2(6.0, 7.0) * dotSize;\n    vec2 p = vec2(uv.x, 1.0 - uv.y) * uResolution;\n    vec2 cell = floor(p / cellSize);\n    vec2 local = floor(mod(p, cellSize) / dotSize);\n    vec2 center = (cell + 0.5) * cellSize / uResolution;\n    float l = clamp((luma(pick(vec2(center.x, 1.0 - center.y))) - 0.04) * 1.2, 0.0, 1.0);\n    float row = local.y - 1.0;\n    if (local.x > 4.0 || row < 0.0 || row > 4.0) return vec3(0.0);\n    vec2 bitmap = myGlyph(floor(l * 9.999));\n    float bits = row < 3.0 ? bitmap.x : bitmap.y;\n    float index = (row < 3.0 ? row : row - 3.0) * 5.0 + local.x;\n    float on = mod(floor(bits / exp2(index)), 2.0);\n    return vec3(0.2, 1.0, 0.35) * on * (0.55 + 0.45 * l);\n}\n@Comic book\n// Ink outlines, flat colors and halftone dots in the shadows.\nvec3 customEffect(vec2 uv) {\n    vec3 c = adjustSaturation(pick(uv), 1.5);\n    float l = luma(c);\n    // 5 brightness levels with soft steps, each as bright as the top of its range.\n    float steps = l * 5.0;\n    float level = (floor(steps) + smoothstep(0.8, 1.0, fract(steps)) + 1.0) / 5.0;\n    vec3 flatColor = clamp(c * level / max(l, 0.04), 0.0, 1.0);\n    // Halftone dots only in the dark parts.\n    float dotSize = max(3.0, floor(uResolution.x / 140.0));\n    vec2 p = uv * uResolution / dotSize;\n    vec2 grid = fract(vec2(p.x + p.y, p.y - p.x) * 0.7071) - 0.5;\n    float radius = 0.45 * smoothstep(0.6, 1.0, 1.0 - l);\n    float halftone = 1.0 - smoothstep(radius - 0.08, radius + 0.08, length(grid));\n    flatColor *= 1.0 - 0.35 * halftone;\n    float ink = smoothstep(0.3, 0.6, edges(uv, 2.0));\n    return mix(flatColor, vec3(0.03), ink);\n}\n@CRT TV\n// A curved tube TV screen with scanlines and red, green and blue phosphor stripes.\nvec3 customEffect(vec2 uv) {\n    vec2 cc = uv - 0.5;\n    vec2 curved = uv + cc * dot(cc, cc) * 0.35;\n    if (curved.x < 0.0 || curved.x > 1.0 || curved.y < 0.0 || curved.y > 1.0) return vec3(0.0);\n    vec3 c = pick(curved);\n    float lineSize = max(2.0, floor(uResolution.y / 240.0));\n    float scanline = 0.7 + 0.3 * abs(sin(curved.y * uResolution.y * PI / lineSize));\n    float column = mod(gl_FragCoord.x, 3.0);\n    vec3 mask = column < 1.0 ? vec3(1.0, 0.7, 0.7) : (column < 2.0 ? vec3(0.7, 1.0, 0.7) : vec3(0.7, 0.7, 1.0));\n    vec2 edge = smoothstep(0.0, 0.03, curved) * smoothstep(0.0, 0.03, 1.0 - curved);\n    return clamp(c * scanline * mask * 1.35 * edge.x * edge.y * vignette(uv, 0.8), 0.0, 1.0);\n}\n@Fisheye\n// Magnifies the middle and squeezes the sides, like a wide angle lens.\nvec3 customEffect(vec2 uv) {\n    vec2 p = centered(uv);\n    float radius = 0.45 * length(vec2(uResolution.x / max(uResolution.y, 1.0), 1.0));\n    float r = length(p) / radius;\n    if (r < 1.0) p *= mix(0.45, 1.0, r * r);\n    return pick(uncentered(p));\n}\n@Inverted colors\nvec3 customEffect(vec2 uv) {\n    return 1.0 - pick(uv);\n}\n@Kaleidoscope\n// Mirrored slices of the middle of the video that slowly turn around.\nvec3 customEffect(vec2 uv) {\n    float aspect = uResolution.x / max(uResolution.y, 1.0);\n    vec2 p = uv - 0.5;\n    p.x *= aspect;\n    float radius = length(p);\n    float segment = PI / 3.0;\n    float angle = mod(atan(p.y, p.x) + uTime * 0.2, segment);\n    angle = abs(angle - segment * 0.5);\n    p = radius * vec2(cos(angle), sin(angle));\n    p.x /= aspect;\n    vec2 mirrored = 1.0 - abs(1.0 - mod(p + 0.5, 2.0));\n    return pick(mirrored);\n}\n@Mirror image\nvec3 customEffect(vec2 uv) {\n    return pick(vec2(1.0 - uv.x, uv.y));\n}\n@Neon edges\n// Glowing outlines in colors that move across the video.\nvec3 customEffect(vec2 uv) {\n    float edge = smoothstep(0.08, 0.5, edges(uv, 1.5));\n    return hue(uv.x * 0.5 + uv.y * 0.5 + uTime * 0.15) * edge * 1.4;\n}\n@Night vision\n// Green and grainy, with scanlines.\nvec3 customEffect(vec2 uv) {\n    float l = pow(luma(pick(uv)), 0.65) * 1.3;\n    float noise = (rand(uv * 900.0 + floor(uTime * 30.0)) - 0.5) * 0.18;\n    float scanline = 0.88 + 0.12 * sin(gl_FragCoord.y * 2.0);\n    vec3 c = vec3(0.12, 1.0, 0.22) * (l + noise) * scanline;\n    return clamp(c * vignette(uv, 2.6), 0.0, 1.0);\n}\n@Old film\n// Sepia with film grain and flicker.\nvec3 customEffect(vec2 uv) {\n    vec3 c = pick(uv);\n    vec3 sepia = vec3(\n        dot(c, vec3(0.393, 0.769, 0.189)),\n        dot(c, vec3(0.349, 0.686, 0.168)),\n        dot(c, vec3(0.272, 0.534, 0.131)));\n    float frame = floor(uTime * 18.0);\n    float grain = (rand(uv * 1000.0 + frame) - 0.5) * 0.12;\n    float flicker = 0.94 + 0.06 * rand(vec2(frame, 7.0));\n    return clamp((sepia + grain) * flicker * vignette(uv, 1.8), 0.0, 1.0);\n}\n@Pencil sketch\n// Pencil lines on paper, with hatching in the dark parts that is redrawn a few times per second.\nvec3 customEffect(vec2 uv) {\n    float l = luma(pick(uv));\n    float line = smoothstep(0.1, 0.45, edges(uv, 1.0));\n    vec2 p = uv * uResolution;\n    float spacing = max(4.0, floor(uResolution.x / 150.0));\n    float frame = floor(uTime * 8.0);\n    float wobble = 1.5 * sin(p.y * 0.05 + frame);\n    float offset = rand(vec2(frame, 3.0)) * spacing;\n    float d1 = abs(fract((p.x + p.y + wobble + offset) / spacing) - 0.5) * 2.0;\n    float d2 = abs(fract((p.x - p.y - wobble + offset) / spacing) - 0.5) * 2.0;\n    float hatch1 = (1.0 - smoothstep(0.15, 0.4, d1)) * smoothstep(0.6, 0.3, l);\n    float hatch2 = (1.0 - smoothstep(0.15, 0.4, d2)) * smoothstep(0.35, 0.1, l);\n    float grain = (rand(floor(p)) - 0.5) * 0.06;\n    float value = 1.0 - 0.15 * (1.0 - l) - 0.85 * line - 0.4 * hatch1 - 0.4 * hatch2 + grain;\n    return mix(vec3(0.22, 0.22, 0.25), vec3(0.97, 0.95, 0.89), clamp(value, 0.0, 1.0));\n}\n@Pop art\n// Strong colors with only a few levels each.\nvec3 customEffect(vec2 uv) {\n    vec3 c = adjustSaturation(pick(uv), 1.8);\n    return floor(c * 3.0 + 0.5) / 3.0;\n}\n@Puzzle\n// The picture cut into 4x4 pieces that fly to mixed up places and back again.\nvec3 customEffect(vec2 uv) {\n    float cycle = floor(uTime / 10.0);\n    float phase = fract(uTime / 10.0);\n    // Piece j goes to place j * k + offset (mod 16), which is a different place for every\n    // piece when k is odd.\n    float k = 3.0 + 2.0 * floor(rand(vec2(cycle, 1.0)) * 6.0);\n    float offset = floor(rand(vec2(cycle, 2.0)) * 16.0);\n    vec3 result = vec3(0.05);\n    bool found = false;\n    for (int i = 0; i < 16; i++) {\n        float j = float(i);\n        float delay = rand(vec2(j, cycle)) * 0.08;\n        float scatter = smoothstep(0.2 + delay, 0.3 + delay, phase)\n                - smoothstep(0.65 + delay, 0.75 + delay, phase);\n        float away = mod(j * k + offset, 16.0);\n        vec2 home = vec2(mod(j, 4.0), floor(j / 4.0));\n        vec2 pos = mix(home, vec2(mod(away, 4.0), floor(away / 4.0)), scatter) / 4.0;\n        vec2 local = (uv - pos) * 4.0;\n        if (local.x >= 0.0 && local.x < 1.0 && local.y >= 0.0 && local.y < 1.0) {\n            // A moving piece is drawn on top of the pieces that don't move.\n            bool moving = scatter > 0.0 && scatter < 1.0;\n            if (!found || moving) {\n                float edge = min(min(local.x, 1.0 - local.x), min(local.y, 1.0 - local.y));\n                float outline = mix(1.0, smoothstep(0.0, 0.02, edge), min(scatter * 4.0, 1.0));\n                result = pick((home + local) / 4.0) * outline;\n                found = true;\n            }\n        }\n    }\n    return result;\n}\n@Rainbow\n// The colors keep turning around the color wheel.\nvec3 customEffect(vec2 uv) {\n    return clamp(hueRotate(adjustSaturation(pick(uv), 1.4), uTime * 1.2), 0.0, 1.0);\n}\n@Retro handheld\n// 160 pixels wide with 4 shades of green, like an old handheld game console.\nvec3 customEffect(vec2 uv) {\n    float pixel = max(1.0, floor(uResolution.x / 160.0));\n    vec2 cell = floor(uv * uResolution / pixel);\n    vec2 cellUv = (cell + 0.5) * pixel / uResolution;\n    float l = luma(pick(cellUv));\n    vec2 dither = mod(cell, 2.0);\n    float threshold = dither.x * 0.5 + dither.y * 0.25 - 0.375;\n    float level = clamp(floor(l * 3.999 + threshold), 0.0, 3.0);\n    if (level < 0.5) return vec3(0.06, 0.22, 0.06);\n    if (level < 1.5) return vec3(0.19, 0.38, 0.19);\n    if (level < 2.5) return vec3(0.55, 0.67, 0.06);\n    return vec3(0.61, 0.74, 0.06);\n}\n@Retro PC\n// 320 pixels wide with the 32 colors of the DawnBringer 32 pixel art palette, and ordered dithering.\n// Ordered dithering thresholds from 0 to 15/16 in a 4x4 pattern.\nfloat myBayer2(vec2 a) {\n    a = mod(floor(a), 2.0);\n    return fract(dot(a, vec2(0.5, a.y * 0.75)));\n}\n\nfloat myBayer4(vec2 a) {\n    return myBayer2(0.5 * a) * 0.25 + myBayer2(a);\n}\n\n// Keeps the palette color that is closest to c. The colors are from 0 to 255.\nvoid myCloserColor(vec3 c, vec3 color, inout float best, inout vec3 result) {\n    vec3 diff = c - color / 255.0;\n    float d = dot(diff * diff, vec3(2.0, 4.0, 3.0));\n    if (d < best) {\n        best = d;\n        result = color / 255.0;\n    }\n}\n\nvec3 customEffect(vec2 uv) {\n    float pixel = max(1.0, floor(uResolution.x / 320.0));\n    vec2 cell = floor(uv * uResolution / pixel);\n    vec3 c = adjustSaturation(pick((cell + 0.5) * pixel / uResolution), 1.2);\n    c += (myBayer4(cell) - 0.47) * 0.2;\n    float best = 100.0;\n    vec3 result = vec3(0.0);\n    myCloserColor(c, vec3(0.0, 0.0, 0.0), best, result);\n    myCloserColor(c, vec3(34.0, 32.0, 52.0), best, result);\n    myCloserColor(c, vec3(69.0, 40.0, 60.0), best, result);\n    myCloserColor(c, vec3(102.0, 57.0, 49.0), best, result);\n    myCloserColor(c, vec3(143.0, 86.0, 59.0), best, result);\n    myCloserColor(c, vec3(223.0, 113.0, 38.0), best, result);\n    myCloserColor(c, vec3(217.0, 160.0, 102.0), best, result);\n    myCloserColor(c, vec3(238.0, 195.0, 154.0), best, result);\n    myCloserColor(c, vec3(251.0, 242.0, 54.0), best, result);\n    myCloserColor(c, vec3(153.0, 229.0, 80.0), best, result);\n    myCloserColor(c, vec3(106.0, 190.0, 48.0), best, result);\n    myCloserColor(c, vec3(55.0, 148.0, 110.0), best, result);\n    myCloserColor(c, vec3(75.0, 105.0, 47.0), best, result);\n    myCloserColor(c, vec3(82.0, 75.0, 36.0), best, result);\n    myCloserColor(c, vec3(50.0, 60.0, 57.0), best, result);\n    myCloserColor(c, vec3(63.0, 63.0, 116.0), best, result);\n    myCloserColor(c, vec3(48.0, 96.0, 130.0), best, result);\n    myCloserColor(c, vec3(91.0, 110.0, 225.0), best, result);\n    myCloserColor(c, vec3(99.0, 155.0, 255.0), best, result);\n    myCloserColor(c, vec3(95.0, 205.0, 228.0), best, result);\n    myCloserColor(c, vec3(203.0, 219.0, 252.0), best, result);\n    myCloserColor(c, vec3(255.0, 255.0, 255.0), best, result);\n    myCloserColor(c, vec3(155.0, 173.0, 183.0), best, result);\n    myCloserColor(c, vec3(132.0, 126.0, 135.0), best, result);\n    myCloserColor(c, vec3(105.0, 106.0, 106.0), best, result);\n    myCloserColor(c, vec3(89.0, 86.0, 82.0), best, result);\n    myCloserColor(c, vec3(118.0, 66.0, 138.0), best, result);\n    myCloserColor(c, vec3(172.0, 50.0, 50.0), best, result);\n    myCloserColor(c, vec3(217.0, 87.0, 99.0), best, result);\n    myCloserColor(c, vec3(215.0, 123.0, 186.0), best, result);\n    myCloserColor(c, vec3(143.0, 151.0, 74.0), best, result);\n    myCloserColor(c, vec3(138.0, 111.0, 48.0), best, result);\n    return result;\n}\n@Thermal camera\n// Dark is cold purple, bright is hot yellow and white.\nvec3 customEffect(vec2 uv) {\n    float t = clamp(luma(pick(uv)), 0.0, 1.0) * 5.0;\n    if (t < 1.0) return mix(vec3(0.0, 0.0, 0.1), vec3(0.25, 0.0, 0.6), t);\n    if (t < 2.0) return mix(vec3(0.25, 0.0, 0.6), vec3(0.9, 0.0, 0.45), t - 1.0);\n    if (t < 3.0) return mix(vec3(0.9, 0.0, 0.45), vec3(1.0, 0.45, 0.0), t - 2.0);\n    if (t < 4.0) return mix(vec3(1.0, 0.45, 0.0), vec3(1.0, 0.95, 0.2), t - 3.0);\n    return mix(vec3(1.0, 0.95, 0.2), vec3(1.0), t - 4.0);\n}\n@Tilt-shift (miniature)\n// Blurs the top and bottom and adds color, so the video looks like a miniature model.\nvec3 customEffect(vec2 uv) {\n    float blur = smoothstep(0.12, 0.45, abs(uv.y - 0.5)) * 0.012;\n    float aspect = uResolution.x / max(uResolution.y, 1.0);\n    vec3 sum = vec3(0.0);\n    for (int i = 0; i < 16; i++) {\n        float fi = float(i);\n        float r = sqrt((fi + 0.5) / 16.0) * blur;\n        float a = fi * 2.39996;\n        sum += pick(uv + vec2(cos(a) / aspect, sin(a)) * r);\n    }\n    return contrast(adjustSaturation(sum / 16.0, 1.4), 0.2);\n}\n@Tiny planet\n// The bottom of the picture in the middle and the top all around, like a little planet.\nvec3 customEffect(vec2 uv) {\n    vec2 p = centered(uv);\n    float angle = atan(p.x, -p.y) / (2.0 * PI) + 0.5 + uTime * 0.02;\n    // Two mirrored copies around the circle, so there is no seam.\n    return pick(vec2(abs(fract(angle) * 2.0 - 1.0), length(p) * 2.0));\n}\n@Underwater\n// Blue green colors and a wavy picture.\nvec3 customEffect(vec2 uv) {\n    vec2 wave = vec2(sin(uv.y * 22.0 + uTime * 2.0), cos(uv.x * 18.0 + uTime * 1.6)) * 0.006;\n    return clamp(pick(uv + wave) * vec3(0.7, 0.92, 1.1), 0.0, 1.0);\n}\n@VHS tape\n// Shaky lines, color fringes, noise and scanlines, like an old video tape.\nvec3 customEffect(vec2 uv) {\n    float frame = floor(uTime * 30.0);\n    float row = floor(uv.y * 240.0);\n    float shift = (rand(vec2(row, frame)) - 0.5) * 0.002;\n    float r = pick(uv + vec2(shift + 0.004, 0.0)).r;\n    float g = pick(uv + vec2(shift, 0.0)).g;\n    float b = pick(uv + vec2(shift - 0.004, 0.0)).b;\n    vec3 c = adjustSaturation(vec3(r, g, b), 0.8);\n    c += (rand(uv * 700.0 + frame) - 0.5) * 0.08;\n    c *= 0.92 + 0.08 * step(0.5, fract(gl_FragCoord.y * 0.25));\n    return clamp(c, 0.0, 1.0);\n}\n@Video wall\n// The video on a wall of 3x3 screens.\nvec3 customEffect(vec2 uv) {\n    vec2 tile = fract(uv * 3.0);\n    vec2 border = 12.0 / uResolution;\n    vec2 inside = step(border, tile) * step(border, 1.0 - tile);\n    return pick(tile) * inside.x * inside.y;\n}\n"
  }
 }

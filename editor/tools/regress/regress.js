@@ -1796,7 +1796,7 @@ const CHECKS = [
   },
   {
     name: "entering-is-leaving-reversed",
-    report: "Nov 26: leaving the redesign is smooth, make it 15% faster; entering was clunky with a hitch: make it the same animation in reverse, equally smooth",
+    report: "Nov 26: leaving the redesign is smooth; entering was clunky with a hitch: make it the same animation in reverse, equally smooth. Dec 5 (Max): the animation in and out matches the timing of the official YouTube app navigation (Android's screen motion: 450 ms fast_out_extra_slow_in, fade 83 ms from 50 ms in, out from 35 ms in)",
     async run() {
       const ctx = await browser.newContext({ viewport: { width: 412, height: 896 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
       const p = await ctx.newPage();
@@ -1804,21 +1804,46 @@ const CHECKS = [
       await p.addInitScript(() => {
         try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
         window.__anims = []; const real = Element.prototype.animate;
-        Element.prototype.animate = function (kf, o) { if (this.id === "app") window.__anims.push({ kf: JSON.parse(JSON.stringify(kf)), d: typeof o === "number" ? o : o && o.duration, e: o && o.easing }); return real.call(this, kf, o); };
+        Element.prototype.animate = function (kf, o) { if (this.id === "app") window.__anims.push({ kf: JSON.parse(JSON.stringify(kf)), d: typeof o === "number" ? o : o && o.duration, delay: (o && o.delay) || 0, e: o && o.easing }); return real.call(this, kf, o); };
       });
       await p.goto(BASE + "app/index.html"); await sleep(1500);
       const r = await p.evaluate(async () => {
-        const enter = window.__anims[0] || null;
+        const enter = window.__anims.slice();
         window.MorpheApp = Object.assign(window.MorpheApp || {}, { close() {} });
-        morpheBack(); await new Promise(r => setTimeout(r, 400));
-        return { enter, leave: window.__anims[window.__anims.length - 1] || null, n: window.__anims.length };
+        morpheBack(); await new Promise(r => setTimeout(r, 700));
+        return { enter, leave: window.__anims.slice(enter.length) };
       });
-      ok(r.enter && r.leave && r.n >= 2, `entering or leaving did not animate the editor: ${JSON.stringify(r)}`);
-      const a = r.enter.kf, b = r.leave.kf, last = b[b.length - 1];
-      ok(a[0].opacity === 0 && /scale\(\.9\)|scale\(0\.9\)/.test(a[0].transform) && a[0].borderRadius === last.borderRadius, `entering does not start where leaving ends: ${JSON.stringify(a[0])} vs ${JSON.stringify(last)}`);
-      ok(+a[a.length - 1].opacity === 1 && /scale\(1\)/.test(a[a.length - 1].transform), `entering does not end on the editor: ${JSON.stringify(a[a.length - 1])}`);
-      ok(r.leave.d === 170 && r.enter.d === r.leave.d, `durations: leave ${r.leave.d} ms (170, 15% faster than 200), enter ${r.enter.d} ms (the same)`);
-      ok(r.enter.e === "cubic-bezier(0, 0, .6, 1)" && r.leave.e === "cubic-bezier(.4, 0, 1, 1)", `curves are not mirrored: enter ${r.enter.e}, leave ${r.leave.e}`);
+      const mv = l => l.find(a => a.kf.some(k => k.transform)), fd = l => l.find(a => a.kf.every(k => "opacity" in k && !k.transform));
+      const em = mv(r.enter), ef = fd(r.enter), lm = mv(r.leave), lf = fd(r.leave);
+      ok(em && ef && lm && lf, `entering or leaving did not animate the editor: ${JSON.stringify(r)}`);
+      const a = em.kf, b = lm.kf, last = b[b.length - 1];
+      ok(/scale\(\.9\)|scale\(0\.9\)/.test(a[0].transform) && a[0].borderRadius === last.borderRadius && a[0].transform === last.transform, `entering does not start where leaving ends: ${JSON.stringify(a[0])} vs ${JSON.stringify(last)}`);
+      ok(/scale\(1\)/.test(a[a.length - 1].transform) && +ef.kf[0].opacity === 0 && +ef.kf[ef.kf.length - 1].opacity === 1, `entering does not end on the editor: ${JSON.stringify([a[a.length - 1], ef.kf])}`);
+      ok(em.d === 450 && lm.d === 450, `the move is not Android's 450 ms: enter ${em.d}, leave ${lm.d}`);
+      ok(/^linear\(/.test(em.e) && em.e === lm.e, `the move is not on fast_out_extra_slow_in both ways: ${em.e} / ${lm.e}`);
+      // fast_out_extra_slow_in passes 0.4 at 16.7% and is near its end by half way
+      const pts = em.e.slice(7, -1).split(",").map(x => x.trim().split(" ").map(parseFloat)), at = x => { for (let i = 1; i < pts.length; i++) if (pts[i][1] >= x * 100) { const [y0, x0] = pts[i - 1], [y1, x1] = pts[i]; return y0 + (y1 - y0) * (x * 100 - x0) / ((x1 - x0) || 1); } return 1; };
+      ok(Math.abs(at(.166666) - .4) < .02 && at(.5) > .9, `the curve is not fast_out_extra_slow_in: ${at(.166666).toFixed(3)} at 16.7%, ${at(.5).toFixed(3)} at 50%`);
+      ok(ef.d === 83 && ef.delay === 50 && lf.d === 83 && lf.delay === 35, `fades are not Android's: in ${ef.d} ms from ${ef.delay}, out ${lf.d} ms from ${lf.delay}`);
+      await ctx.close();
+    },
+  },
+  {
+    name: "entering-shows-youtubes-background-not-black",
+    report: "Dec 5 (Max): in light mode there's a black screen flash when entering the redesign menu; it should adapt to the theme so it's seamless",
+    async run() {
+      // native code (no headless run): the settings screen hidden before the editor comes in shows its window's
+      // background, which must take YouTube's colour, and the editor's first backdrop is that same colour
+      const J = path.join(VE, "..", "extensions", "visualeditor", "src", "main", "java", "app", "morphe", "extension", "youtube", "visualeditor");
+      const entry = fs.readFileSync(path.join(J, "VisualEditorEntry.java"), "utf8"), dlg = fs.readFileSync(path.join(J, "WebEditorDialog.java"), "utf8");
+      const pre = entry.slice(entry.indexOf("private static void preHide"), entry.indexOf("static View takePreHidden"));
+      ok(/setVisibility\(View\.INVISIBLE\)/.test(pre) && /getDecorView\(\)[\s\S]*setBackgroundColor\(WebEditorDialog\.themeBackground\(activity\)\)/.test(pre), "preHide hides the settings screen without giving the window behind it YouTube's background");
+      ok(/backdrop = themeBackground\(activity\);/.test(dlg), "the editor's first backdrop is not YouTube's background");
+      ok(/decor\.setBackground\(preHiddenOldBg\)/.test(entry), "the window's own background is not put back when no editor opens");
+      // the page: in a light YouTube everything behind the editor while it comes in is light
+      const { p, ctx } = await open("app/index.html", { light: true });
+      const bg = await p.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor]);
+      ok(bg.every(c => { const m = c.match(/\d+/g).map(Number); return m[0] + m[1] + m[2] > 600; }), `behind the editor in a light YouTube: ${bg.join(", ")}`);
       await ctx.close();
     },
   },
@@ -3920,7 +3945,7 @@ const CHECKS = [
         let closes = 0; const close = MorpheApp.close; MorpheApp.close = () => { closes++; };
         const before = document.documentElement.classList.contains("menupage");
         window.morpheBack(); await wait(40); window.morpheBack(); await wait(20);
-        const running = document.getElementById("app").getAnimations().filter(a => a.playState === "running").length;
+        const running = document.getElementById("app").getAnimations().filter(a => a.playState === "running" && a.effect.getKeyframes().some(k => k.transform)).length; // (a leave is one move and its fade, Dec 5)
         await wait(400); MorpheApp.close = close;
         return { before, running, closes };
       });

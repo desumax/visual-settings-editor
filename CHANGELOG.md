@@ -1,3 +1,15 @@
+## [0.1.31](https://github.com/desumax/visual-settings-editor/compare/v0.1.30...v0.1.31) (2026-12-05)
+
+### ✨ New Features
+
+* buttons' and icons' glass bends 1.5 times as much (toggles and tabs unchanged) ([a34a234](https://github.com/desumax/visual-settings-editor/commit/a34a2343c3499d601238fed3366e87fee136f7d7))
+* the tabs' glass pill swells 15% less on a press ([793652a](https://github.com/desumax/visual-settings-editor/commit/793652a961f16b9f4e5e8c67499687c22be3abf8))
+
+### 🐛 Bug Fixes
+
+* Glass toggle words the tap leaves no longer swell while the glass slides away from them ([9f9e6f0](https://github.com/desumax/visual-settings-editor/commit/9f9e6f0cb0da66a8e253c7f884c620dbf7ca273c))
+* no vertical line down a held Glass toggle or top bar button ([64d093c](https://github.com/desumax/visual-settings-editor/commit/64d093cb0352100655259b3e477fb24f4773e905))
+
 ## [0.1.30](https://github.com/desumax/visual-settings-editor/compare/v0.1.29...v0.1.30) (2026-12-05)
 
 ### 🔧 Improvements

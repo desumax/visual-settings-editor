@@ -9071,7 +9071,7 @@ const CHECKS = [
         const before = await shot();
         // each frame: the picture, whether the copy draws each word, how pressed the glass is, where it is
         const look = () => p.evaluate(s => { const b = document.querySelector(s), c = document.querySelector(".lenscopy.lqcopy"), ss = [...liquidSessions][0], r = b && b.getBoundingClientRect(), q = document.querySelector(".lqbub")?.getBoundingClientRect();
-          return { copy: !!c, lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
+          return { st: ss ? `${ss.zoomed ? "zoomed" : "plain"} p${ss.p.toFixed(2)} copy:${ss.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${c && c.style.filter && c.style.filter !== "none" ? "+filter" : ""}${ss.zc ? ` zoomed copy:${ss.zc.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${ss.zc.el.style.filter && ss.zc.el.style.filter !== "none" ? "+filter" : ""}` : ""}` : "", copy: !!c, lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
         await p.touchscreen.tap(geo.tap[0], geo.tap[1]);
         const frames = [];
         for (let i = 0; i < 60; i++) { const st = await look(), img = await shot(); frames.push({ ...st, img }); if (!st.copy && !st.glass && i > 4) break; }
@@ -9099,7 +9099,7 @@ const CHECKS = [
         // glass goes to may move (Max, Dec 5: "it should only do this for 1 toggle option at a time, the target, not both")
         const left = geo.at === "r" ? 1 : 0, ref0 = ma.cy[left], [la, lb] = geo.words[left];
         frames.forEach((f, i) => { if (!f.copy || !f.lensin[left] || f.glass && f.glass[1] > la + (lb - la) * .2 && f.glass[0] < lb - (lb - la) * .2) return; // (the glass's rim may touch its first letter)
-          const d = fm[i].cy[left] - ref0; if (ref0 > 0 && fm[i].cy[left] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px`); });
+          const d = fm[i].cy[left] - ref0; if (ref0 > 0 && fm[i].cy[left] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px [${f.st}]`); });
         const calm = frames.filter(f => f.copy && f.p !== null && Math.abs(f.p) <= .15).length;
         if (!calm) bad.push(`tier ${tier}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
         if (moved.length) bad.push(`tier ${tier}: words drawn by the glass's copy sit off their own place: ${moved.slice(0, 6).join(", ")}`);

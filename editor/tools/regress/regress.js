@@ -9100,6 +9100,7 @@ const CHECKS = [
         const left = geo.at === "r" ? 1 : 0, ref0 = ma.cy[left], [la, lb] = geo.words[left];
         frames.forEach((f, i) => { if (!f.copy || !f.lensin[left] || f.glass && f.glass[1] > la + (lb - la) * .2 && f.glass[0] < lb - (lb - la) * .2) return; // (the glass's rim may touch its first letter)
           const d = fm[i].cy[left] - ref0; if (ref0 > 0 && fm[i].cy[left] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px [${f.st}]`); });
+        if (process.env.DBG_GL || (process.env.CI && moved.some(x => x.includes("the one left")))) console.log("GLDBG " + JSON.stringify({ tier, words: geo.words, at: geo.at, ref: ma.cy, after, f: frames.slice(0, 8).map((f, i) => [f.st, f.glass, fm[i].cy, f.img]) }));
         const calm = frames.filter(f => f.copy && f.p !== null && Math.abs(f.p) <= .15).length;
         if (!calm) bad.push(`tier ${tier}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
         if (moved.length) bad.push(`tier ${tier}: words drawn by the glass's copy sit off their own place: ${moved.slice(0, 6).join(", ")}`);

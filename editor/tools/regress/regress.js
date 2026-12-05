@@ -8772,16 +8772,17 @@ const CHECKS = [
         select("morphe_hide_end_screen_cards"); await wait(900);
         const u = row(); out.shownAfter = !!u && !u.closest(".gone") && u.offsetHeight > 0;
         out.upNextBefore = !!document.querySelector('#stage [data-k="morphe_hide_autoplay_preview"]');
-        row().querySelector("[data-ytapp]").click(); await wait(1200);
-        out.disAfter = !!row()?.classList.contains("dis");
-        out.suggestedAfter = !!document.querySelector(`#stage [data-k="${K}"]`);
+        // "Take me" leads to YouTube's own setting (Max, Dec 5: "there's no button to take the user to the correct setting");
+        // the web can only say where it is (the app opens YouTube's settings)
+        const tk = row().querySelectorAll(".side button[data-ytgo]"); out.take = tk.length; tk[0]?.click(); await wait(400);
+        out.said = document.querySelector("#snack, .snack")?.textContent || "";
         return out;
       }, K);
       ok(r.found.includes(K), `the YouTube app dependency was not found from Morphe's description: ${JSON.stringify(r.found)}`);
-      ok(r.dis && /YouTube/.test(r.short) && /Autoplay next video/.test(r.short) && r.btn, `the card is not locked on YouTube's Autoplay next video: ${JSON.stringify(r)}`);
+      ok(r.dis && /YouTube/.test(r.short) && /Autoplay next video/.test(r.short), `the card is not locked on YouTube's Autoplay next video: ${JSON.stringify(r)}`);
       ok(r.shownAfter, "the locked card was hidden once another setting was selected (it stays shown)");
       ok(r.upNextBefore, "with YouTube's autoplay on (its default) the end screen should show Up next");
-      ok(!r.disAfter && r.suggestedAfter, `"It's off" did not unlock the card and show the suggested video: ${JSON.stringify(r)}`);
+      ok(r.take === 1 && /Autoplay next video/.test(r.said), `the lock's "Take me" should lead to YouTube's Autoplay next video (here: say where it is): ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
@@ -9120,6 +9121,36 @@ const CHECKS = [
         if (mins[1] < mins[0] - 12) bad.push(`the split bend (glass wheel, unlock doors) draws grey words darker: darkest ${mins[1]} against ${mins[0]} unbent`);
         await ctx.close(); }
       ok(!bad.length, "Hide Cast button toggle, light mode: " + bad.join("; "));
+    },
+  },
+  {
+    name: "locked-card-shows-no-value-as-chosen",
+    report: "Dec 5 (Max): \"in the demo the locked setting is set to show which makes no sense\" (End screen suggested video, locked: its Hide/Show toggle sat on Show under the see-through Glass lock); the same for every locked card",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const bad = [];
+      for (const d of ["glass", "yt"]) {
+        const r = await p.evaluate(async d => {
+          uiPick(d); await new Promise(r => setTimeout(r, 700));
+          const out = []; let rows = 0;
+          for (const sec of SECTIONS.map(x => x.id)) {
+            switchSection(sec); await new Promise(r => setTimeout(r, 120));
+            for (const row of document.querySelectorAll("#list .row.dis[data-row]")) {
+              rows++;
+              const lit = [...row.querySelectorAll(".side > .lt7 > i, .seg3-th")].filter(e => getComputedStyle(e).visibility !== "hidden");
+              const sw = row.querySelector(".side > .sw[aria-checked=true]"), swOn = sw && getComputedStyle(sw, "::after").visibility !== "hidden";
+              const opt = [...row.querySelectorAll(".ctl .opt[aria-pressed=true]")].filter(e => !/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(e).backgroundColor));
+              if (lit.length || swOn || opt.length) out.push(row.dataset.row);
+            }
+          }
+          return { rows, out: [...new Set(out)] };
+        }, d);
+        if (!r.rows) bad.push(`${d}: no locked card seen`);
+        if (r.out.length) bad.push(`${d}: ${r.out.length} locked cards show a value as chosen: ${r.out.slice(0, 6).join(", ")}`);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
     },
   },
 ];

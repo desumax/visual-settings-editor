@@ -48,10 +48,14 @@ function lqBendMap(w, h, r, inset = 0) {
   const R = LR(), key = [Math.round(w), Math.round(h), Math.round(r), Math.round(inset), R].join(); if (liquidMaps.has(key)) return liquidMaps.get(key);
   const W = Math.max(2, Math.round(w * R)), H = Math.max(2, Math.round(h * R)), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d"), im = cx.createImageData(W, H), P = im.data, hx = w / 2, hy = h / 2;
+  // (on a part narrower than its rim bands, a toggle's half or a top bar button, the band is cut to what there is, so
+  // the bend fades to nothing at the middle: it used to start there at a third of its strength, pushing left on one
+  // side of the middle and right on the other, and a held glass showed a seam down its middle, Max, Dec 5)
+  const ins = hx - inset > 2 ? inset : 0, band = Math.max(1, Math.min(RIM_BAND, hx - ins));
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
     const i = (Y * W + X) * 4, px = (X + .5) / R - hx, py = (Y + .5) / R - hy, d = lsdf(px, py, hx, hy, r);
     const inside = Math.max(0, Math.min(1, .5 - d)), uy = Math.min(1, Math.abs(py) / hy);
-    const fx = Math.max(0, 1 - Math.max(0, hx - Math.abs(px) - inset) / RIM_BAND);
+    const fx = Math.max(0, 1 - Math.max(0, hx - Math.abs(px) - ins) / band);
     const dx = Math.sign(px) * fx * fx * inside, dy = Math.sign(py) * uy * uy * inside * WARP_Y;
     P[i] = Math.round((.5 - dx / 2) * 255); P[i + 1] = Math.round((.5 - dy / 2) * 255); P[i + 2] = 128; P[i + 3] = 255;
   }

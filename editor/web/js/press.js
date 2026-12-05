@@ -658,7 +658,6 @@ const wheelOf = el => { const d = el.dataset; return { k: d.wheel, min: Number(d
 // (red bent less, blue more than green, three passes) and the rim split at ABERR's strength. Both die with the bend.
 // (the split and the rim colours at 24.5%: halved, then 30% less twice, as the bend grew, Max, Dec 2)
 const WHEEL_SPLIT = .245, WHEEL_AB = .245, WHEEL_SETTLE = 380; // (ms: the bend's ease-out into the resting number)
-let WHEEL_SLOW_GAMMA = 1; // (Dec 5: five stronger slow-turn bends filmed for Max to pick from)
 function wheelRim(L, band, k) {
   if (!L.rim) return; const o = (1.6 * ABERR * WHEEL_AB * k).toFixed(2);
   band.style.boxShadow = k > .004 ? `inset ${o}px ${o}px 0 0 rgba(255,40,40,${(.75 * ABERR * WHEEL_AB * k).toFixed(2)}), inset -${o}px -${o}px 0 0 rgba(40,120,255,${(.8 * ABERR * WHEEL_AB * k).toFixed(2)})${L.edge}` : "";
@@ -667,9 +666,7 @@ function wheelLens(el, pos) {
   const now = performance.now(), L = el._lens || (el._lens = { pos, t: now, k: 0, raf: 0, inst: null });
   const dt = Math.max(1, now - L.t), v = Math.abs(pos - L.pos) / dt; L.pos = pos; L.t = now;
   if (!motionLensOK() || el.classList.contains("off")) return;
-  // a value every ~170 ms bends fully (an unhurried turn shows the bend too, Max, Dec 2); WHEEL_SLOW_GAMMA under 1
-  // lifts the bend of a slow turn toward the band's top and bottom edges while a fast one stays as it was (1: as before)
-  L.v = Math.min(1, v / .006) ** WHEEL_SLOW_GAMMA;
+  L.v = Math.min(1, v / .006); // a value every ~170 ms bends fully (an unhurried turn shows the bend too, Max, Dec 2)
   if (L.raf) return;
   let band = el.querySelector(":scope > .wlens"), mag = el.querySelector(":scope > .wmag"); if (!band || !mag) return;
   const tick = () => {
@@ -873,10 +870,9 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
   wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
   wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE,
-  WHEEL_SLOW_GAMMA: () => WHEEL_SLOW_GAMMA, wheelRim: () => wheelRim, wheelLens: () => wheelLens,
-  wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp, backPeak: () => backPeak,
-  backFor: () => backFor, wheelGlide: () => wheelGlide, vEdit: () => vEdit, valueEdit: () => valueEdit,
-  vEditClose: () => vEditClose },
+  wheelRim: () => wheelRim, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet,
+  wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide,
+  vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
   typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),
@@ -889,7 +885,6 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   colNext: v => (colNext = v), liveDrop: v => (liveDrop = v), colorLive: v => (colorLive = v),
   askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v), setMode: v => (setMode = v),
   wheelHTML: v => (wheelHTML = v), wheelItem: v => (wheelItem = v), wheelItems: v => (wheelItems = v),
-  WHEEL_SLOW_GAMMA: v => (WHEEL_SLOW_GAMMA = v), wheelRim: v => (wheelRim = v), wheelLens: v => (wheelLens = v),
-  wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v), backFor: v => (backFor = v),
-  wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v),
-  vEditClose: v => (vEditClose = v) });
+  wheelRim: v => (wheelRim = v), wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v),
+  wheelSet: v => (wheelSet = v), backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v),
+  vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });

@@ -491,6 +491,25 @@ final class WebEditorDialog extends Dialog {
             });
         }
 
+        /**
+         * Opens YouTube's own settings, over the editor (a setting that works only with one of YouTube's own
+         * settings, such as Autoplay next video, leads there: its lock's "Take me"). The activity is named,
+         * not imported, so the editor needs no stub of YouTube's classes; Back returns to the editor.
+         */
+        @JavascriptInterface
+        public void ytSettings() {
+            Utils.runOnMainThread(() -> {
+                try {
+                    android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_MAIN);
+                    intent.setClassName(activity.getPackageName(), "com.google.android.apps.youtube.app.application.Shell_SettingsActivity");
+                    activity.startActivity(intent);
+                } catch (Exception ex) {
+                    Logger.printException(() -> "ytSettings failure", ex);
+                    Utils.showToastShort("Not available right now");
+                }
+            });
+        }
+
         /** "1" in a debug run (debugRun): the page then records every frame (window.__trace). */
         @JavascriptInterface
         public String debug() {

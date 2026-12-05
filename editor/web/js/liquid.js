@@ -487,8 +487,10 @@ function lqDraw(s) {
     if (on[i] !== s.on[i]) { s.on[i] = on[i]; e.classList.toggle("lensin", on[i]); }
     if (s.twins[i] && s.twins[i].classList.contains("lensin") !== pl) s.twins[i].classList.toggle("lensin", pl);
     if (s.zc && s.zc.twins[i] && s.zc.on[i] !== z) { s.zc.on[i] = z; s.zc.twins[i].classList.toggle("lensin", z); } });
-  // the words under the glass grow toward its middle
-  s.items.forEach((e, i) => { const q = R[i], near = s.kind.single ? 1 : Math.max(0, 1 - Math.abs(lmid(q) - s.cx) / (w * sx)), g = 1 + TAB_SWELL * P * near; const tf = g > 1.0005 ? `scale(${g})` : ""; for (const t of [s.twins[i], s.zc?.twins[i]]) if (t && t.style.transform !== tf) t.style.transform = tf; });
+  // the words under the glass grow toward its middle: only the part it goes to (Max, Dec 5: the target alone moves;
+  // the words a tap leaves kept up to 4 % of the swell while the glass slid off them, so their ink rose and sank a
+  // pixel with Roboto's ink on GitHub's runners), and that part as the glass reaches it
+  s.items.forEach((e, i) => { const q = R[i], near = s.kind.single ? 1 : Math.max(0, 1 - Math.abs(lmid(q) - s.cx) / (w * sx)) * Math.max(0, 1 - Math.abs(lmid(q) - s.tx) / Math.max(1, q.w)), g = 1 + TAB_SWELL * P * near; const tf = g > 1.0005 ? `scale(${g})` : ""; for (const t of [s.twins[i], s.zc?.twins[i]]) if (t && t.style.transform !== tf) t.style.transform = tf; });
   if (cols) for (const [i, col] of cols) for (const d of s.zc ? [...s.tints[i], ...s.zc.tints[i]] : s.tints[i]) d.style.color = col;
   // the words bend toward the glass's rim, red and blue apart
   const W = w * sx, H = h * sy, X0 = s.cx - W / 2 - bsl, Y0 = s.cy - H / 2 - bst;

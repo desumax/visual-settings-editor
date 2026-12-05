@@ -9084,7 +9084,9 @@ const CHECKS = [
             const L = i => .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
             for (let i = 0; i < d.length; i += 4) min = Math.min(min, L(i));
             const cy = words.map(([a, b]) => { let sw = 0, sy = 0; for (let y = 0; y < H; y++) for (let x = Math.floor(a * k); x < Math.ceil(b * k); x++) { const v = L((y * W + x) * 4); if (v < 200) { sw += 200 - v; sy += (200 - v) * y; } } return sw ? sy / sw : -1; });
-            return { min, cy }; }); }, [[before, after, ...frames.map(f => f.img)], geo.words]);
+            // (and each word's ink column by column, CSS px: the words the tap leaves are measured only where the glass is not)
+            const col = words.map(([a, b]) => { const out = []; for (let x = Math.floor(a * k); x < Math.ceil(b * k); x++) { let sw = 0, sy = 0; for (let y = 0; y < H; y++) { const v = L((y * W + x) * 4); if (v < 200) { sw += 200 - v; sy += (200 - v) * y; } } out.push([(x + .5) / k, sw, sy]); } return out; });
+            return { min, cy, col }; }); }, [[before, after, ...frames.map(f => f.img)], geo.words]);
         const [mb, ma] = m, fm = m.slice(2), rest = Math.min(mb.min, ma.min);
         if (!frames.some(f => f.copy)) bad.push(`tier ${tier}: setup: the glass's copy of the words never showed (${frames.length} frames)`);
         // colour: no frame darker than the words at rest (the glass's rim and the thumb are lighter than the grey words)
@@ -9097,10 +9099,15 @@ const CHECKS = [
             const ref = ma.cy[w], d = fm[i].cy[w] - ref; if (ref > 0 && fm[i].cy[w] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${w + 1}: ${d > 0 ? "+" : ""}${d.toFixed(2)} px`); }); });
         // and the words the tap leaves keep their place all along, while the glass is away from them: only the part the
         // glass goes to may move (Max, Dec 5: "it should only do this for 1 toggle option at a time, the target, not both")
-        const left = geo.at === "r" ? 1 : 0, ref0 = ma.cy[left], [la, lb] = geo.words[left];
-        frames.forEach((f, i) => { if (!f.copy || !f.lensin[left] || f.glass && f.glass[1] > la + (lb - la) * .2 && f.glass[0] < lb - (lb - la) * .2) return; // (the glass's rim may touch its first letter)
-          const d = fm[i].cy[left] - ref0; if (ref0 > 0 && fm[i].cy[left] > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px [${f.st}]`); });
-        if (process.env.DBG_GL || (process.env.CI && moved.some(x => x.includes("the one left")))) console.log("GLDBG " + JSON.stringify({ tier, words: geo.words, at: geo.at, ref: ma.cy, after, f: frames.slice(0, 8).map((f, i) => [f.st, f.glass, fm[i].cy, f.img]) }));
+        // (measured on the columns of the word the glass is not over, its rim and 3 px around it left out: a rim over
+        // the first letter hides that letter's top and moved the whole word's ink centre down by 2 px on GitHub's runners)
+        const left = geo.at === "r" ? 1 : 0;
+        const cyOn = (cols, keep) => { let sw = 0, sy = 0; cols.forEach((c, j) => { if (keep[j]) { sw += c[1]; sy += c[2]; } }); return sw ? sy / sw : -1; };
+        frames.forEach((f, i) => { if (!f.copy || !f.lensin[left]) return;
+          const keep = ma.col[left].map(([x]) => !f.glass || x < f.glass[0] - 3 || x > f.glass[1] + 3), n = keep.filter(Boolean).length;
+          if (n < keep.length * .5) return; // (the glass is over most of it: there it bends it)
+          const ref0 = cyOn(ma.col[left], keep), now = cyOn(fm[i].col[left], keep), d = now - ref0;
+          if (ref0 > 0 && now > 0 && Math.abs(d) > .75) moved.push(`frame ${i} word ${left + 1} (the one left): ${d > 0 ? "+" : ""}${d.toFixed(2)} px [${f.st}]`); });
         const calm = frames.filter(f => f.copy && f.p !== null && Math.abs(f.p) <= .15).length;
         if (!calm) bad.push(`tier ${tier}: setup: no frame with a calm glass and its copy (${frames.length} frames)`);
         if (moved.length) bad.push(`tier ${tier}: words drawn by the glass's copy sit off their own place: ${moved.slice(0, 6).join(", ")}`);

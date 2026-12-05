@@ -1,3 +1,11 @@
+## [0.1.29](https://github.com/desumax/visual-settings-editor/compare/v0.1.28...v0.1.29) (2026-12-05)
+
+### 🐛 Bug Fixes
+
+* a card title is fitted again only when something it depends on changed, so taps no longer lay the page out twice as often where titles wrap ([3930fc5](https://github.com/desumax/visual-settings-editor/commit/3930fc51fea53063b5ceed0c6477592df46312c3))
+* entering and leaving the redesign follow YouTube's own screen timing (Android's 450 ms motion and quick fade) ([0d4f0ab](https://github.com/desumax/visual-settings-editor/commit/0d4f0ab5ed4c0e337e0156bd45d559df88dcd940))
+* no black screen flashes while the redesign comes in on a light YouTube: the screen behind it takes YouTube's background ([a203782](https://github.com/desumax/visual-settings-editor/commit/a203782ebae71d8792f5f01c0375b7a4784c499b))
+
 ## [0.1.28](https://github.com/desumax/visual-settings-editor/compare/v0.1.27...v0.1.28) (2026-12-04)
 
 ### ✨ New Features

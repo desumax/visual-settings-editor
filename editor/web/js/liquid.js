@@ -482,7 +482,8 @@ function lqDraw(s) {
   if (s.ss > 1 && (s.zoomed ? base < ZOOM_OFF : base > ZOOM_ON)) { if (s.zc) s.zoomed = !s.zoomed; else lqZoom(s, !s.zoomed); }
   // the part the glass goes to (its words alone move to the zoomed copy)
   let ti = -1; if (s.zc && s.zoomed) { let best = Infinity; R.forEach((q, i) => { const d = Math.abs(lmid(q) - s.tx); if (d < best) { best = d; ti = i; } }); }
-  s.items.forEach((e, i) => { const z = on[i] && i === ti, pl = on[i] && !z;
+  const shows = [[], []]; // (the parts each copy draws: the plain one, the zoomed one)
+  s.items.forEach((e, i) => { const z = on[i] && i === ti, pl = on[i] && !z; if (pl) shows[0].push(i); if (z) shows[1].push(i);
     if (on[i] !== s.on[i]) { s.on[i] = on[i]; e.classList.toggle("lensin", on[i]); }
     if (s.twins[i] && s.twins[i].classList.contains("lensin") !== pl) s.twins[i].classList.toggle("lensin", pl);
     if (s.zc && s.zc.twins[i] && s.zc.on[i] !== z) { s.zc.on[i] = z; s.zc.twins[i].classList.toggle("lensin", z); } });
@@ -498,17 +499,26 @@ function lqDraw(s) {
   // The filter works only where the glass can show something: the glass with the reach of its bend around it, and the
   // words the copy shows (grown, with room for their ink). It used to work on the whole control plus 60 px all round
   // (a tab row 530 px wide, a grid of pills, in three passes on Full glass, every frame of a press); outside the glass
-  // the map moves nothing and the copy shows nothing, so the picture is the same.
-  { const reach = base * (WARP_PX + SPREAD_PX) / 2 + 4; let l = X0 - reach, t = Y0 - reach, rr = X0 + W + reach, btm = Y0 + H + reach;
+  // the map moves nothing and the copy shows nothing, so the picture is the same. Each copy counts its own words, and a
+  // copy whose words are all clear of the glass has no filter (the zoomed copy draws the target alone, and only while
+  // zoomed; the plain one, once the glass has left the old pick, nothing the bend reaches).
+  const reach = base * (WARP_PX + SPREAD_PX) / 2 + 4;
+  FS.forEach(([G, e], ci) => {
+    // (and none while its words are all clear of the glass and its bend: there the map moves nothing)
+    const idx = s.zc ? shows[ci] : shows[0], near = i => { const q = R[i], x = q.x - bsl, y = q.y - bst; return x < X0 + W + reach && x + q.w > X0 - reach && y < Y0 + H + reach && y + q.h > Y0 - reach; };
+    const live = base > .05 && (!!s.kind.single || idx.some(near));
+    // (no filter while there is no bend: filtered words are drawn a shade differently from the plain ones)
+    const fl = live ? `url(#${G.id})` : "none"; if (e.style.filter !== fl) e.style.filter = fl;
+    if (!live) return;
+    let l = X0 - reach, t = Y0 - reach, rr = X0 + W + reach, btm = Y0 + H + reach;
     const add = (x, y, ww, hh, gg) => { const px = ww * (gg - 1) / 2 + 8, py = hh * (gg - 1) / 2 + 8; l = Math.min(l, x - px); t = Math.min(t, y - py); rr = Math.max(rr, x + ww + px); btm = Math.max(btm, y + hh + py); };
     if (s.kind.single) add(0, 0, s.cwh[0], s.cwh[1], 1 + sw); // (a button's copy may hold words of its own, outside any item)
-    s.items.forEach((e, i) => { if (on[i]) { const q = R[i]; add(q.x - bsl, q.y - bst, q.w, q.h, 1 + TAB_SWELL); } });
-    const [fx, fy, fw, fh] = F.full, x = Math.max(fx, Math.floor(l)), y = Math.max(fy, Math.floor(t));
-    for (const [G] of FS) lqAttrs(G.f, x, y, Math.min(fx + fw, Math.ceil(rr)) - x, Math.min(fy + fh, Math.ceil(btm)) - y, 0); }
-  // (no filter while there is no bend: filtered words are drawn a shade differently from the plain ones)
-  for (const [G, e] of FS) { const fl = base > .05 ? `url(#${G.id})` : "none"; if (e.style.filter !== fl) e.style.filter = fl;
+    idx.forEach(i => { const q = R[i]; add(q.x - bsl, q.y - bst, q.w, q.h, 1 + TAB_SWELL); });
+    const [fx, fy, fw, fh] = G.full, x = Math.max(fx, Math.floor(l)), y = Math.max(fy, Math.floor(t));
+    lqAttrs(G.f, x, y, Math.min(fx + fw, Math.ceil(rr)) - x, Math.min(fy + fh, Math.ceil(btm)) - y, 0);
     if (G.d.length === 3) { lqAttr(G.d[0], "scale", (base * (WARP_PX - SPREAD_PX)).toFixed(2)); lqAttr(G.d[1], "scale", (base * WARP_PX).toFixed(2)); lqAttr(G.d[2], "scale", (base * (WARP_PX + SPREAD_PX)).toFixed(2)); }
-    else lqAttr(G.d[0], "scale", (base * WARP_PX).toFixed(2)); }
+    else lqAttr(G.d[0], "scale", (base * WARP_PX).toFixed(2));
+  });
 }
 // An attribute of the filter is written only when it changes: every write makes the browser draw the filter again,
 // so a glass held still (the same numbers frame after frame) cost a full filter pass each frame

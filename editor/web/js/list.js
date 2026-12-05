@@ -1733,7 +1733,11 @@ function rowHTML(k, live) {
   const sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "Information")) : summaryFor(k); // the link has its own button (linkFor)
   const blk = dis ? blockerOf(k) : null;
   const bp = dis ? null : borrowedParent(k);
-  const goto = blk ? `<button class="goto" data-goto="${k}">${sectionOf(blk) !== section ? "Change it here" : "Take me"} ${I("arrow")}</button>`
+  // a lock on one of YouTube's own settings leads there too (Max, Dec 5: "there's no button to take the user to the
+  // correct setting"): in the app it opens YouTube's settings, elsewhere it says where the setting is (press.js)
+  const ytLock = dis && !blk ? editorRuleUnmet(k) : null;
+  const goto = ytLock && ytLock.yt ? `<button class="goto" data-ytgo="${k}" title="${esc(ytLock.need)}">Take me ${I("arrow")}</button>`
+    : blk ? `<button class="goto" data-goto="${k}">${sectionOf(blk) !== section ? "Change it here" : "Take me"} ${I("arrow")}</button>`
     : bp ? `<button class="goto more" data-more="${k}" data-target="${bp}" title="${esc(shownTitle(bp))}">More ${I("arrow")}</button>` : "";
   // locked: a short line beside "Take me there" (the full reason is its tooltip), so the card keeps
   // the height of an unlocked one

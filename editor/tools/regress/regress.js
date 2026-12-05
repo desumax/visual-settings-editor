@@ -8591,14 +8591,17 @@ const CHECKS = [
         select("morphe_hide_end_screen_cards"); await wait(900);
         const u = row(); out.shownAfter = !!u && !u.closest(".gone") && u.offsetHeight > 0;
         out.upNextBefore = !!document.querySelector('#stage [data-k="morphe_hide_autoplay_preview"]');
-        out.buttons = row().querySelectorAll(".side button.goto").length; // (no "It's off" button: Max, Dec 5, "not standard")
+        // "Take me" leads to YouTube's own setting (Max, Dec 5: "there's no button to take the user to the correct setting");
+        // the web can only say where it is (the app opens YouTube's settings)
+        const tk = row().querySelectorAll(".side button[data-ytgo]"); out.take = tk.length; tk[0]?.click(); await wait(400);
+        out.said = document.querySelector("#snack, .snack")?.textContent || "";
         return out;
       }, K);
       ok(r.found.includes(K), `the YouTube app dependency was not found from Morphe's description: ${JSON.stringify(r.found)}`);
       ok(r.dis && /YouTube/.test(r.short) && /Autoplay next video/.test(r.short), `the card is not locked on YouTube's Autoplay next video: ${JSON.stringify(r)}`);
       ok(r.shownAfter, "the locked card was hidden once another setting was selected (it stays shown)");
       ok(r.upNextBefore, "with YouTube's autoplay on (its default) the end screen should show Up next");
-      ok(r.buttons === 0, `a lock on one of YouTube's own settings has no button, like a device lock: ${JSON.stringify(r)}`);
+      ok(r.take === 1 && /Autoplay next video/.test(r.said), `the lock's "Take me" should lead to YouTube's Autoplay next video (here: say where it is): ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

@@ -5,11 +5,11 @@ import { expose } from "./env.js";
 import { $, textSwap } from "./dom.js";
 import { motion } from "./motion.js";
 import { I, esc, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder, tabsOf, A, mode, selected, section, PREF,
-  setSelected, setModeValue, state, setPref, store, defaults, shown, design, setDesign, shownTitle, DRAWS_NOTHING,
-  entryLabel, tapFeel } from "./core.js";
+  setSelected, setModeValue, state, setPref, store, defaults, shown, SHOWS_NOTHING_UNLESS, design, setDesign,
+  shownTitle, DRAWS_NOTHING, entryLabel, tapFeel } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
-import { inVersion } from "./stories/version.js";
+import { inVersion, YT_APP } from "./stories/version.js";
 import { liveScenario, playScenario, stopScenario } from "./stories/section-order.js";
 import { stopDemo } from "./demos/engine.js";
 import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
@@ -416,6 +416,15 @@ $("list").addEventListener("click", e => {
   }
   const mo = e.target.closest("[data-more]");
   if (mo) { borrowPopup(mo.dataset.more, mo.dataset.target); return; }
+  const yg = e.target.closest("[data-ytgo]");
+  if (yg) {
+    const r = SHOWS_NOTHING_UNLESS[yg.dataset.ytgo], info = r && YT_APP[r.yt]; if (!info) return;
+    const where = `In YouTube: ${esc(info.where.replace(/\s*\(or [^)]*\)/, ""))}`;
+    // the app opens YouTube's own settings (WebEditorDialog.ytSettings); the web preview and the App view can only say where
+    const app = window.MorpheApp && !MorpheApp.preview && typeof MorpheApp.ytSettings === "function";
+    try { if (app) { MorpheApp.ytSettings(); snack(where); return; } } catch { /* an older app */ }
+    snack(where); return;
+  }
   const go = e.target.closest("[data-goto]");
   if (go) {
     const k = go.dataset.goto; const target = blockerOf(k); if (!target) return;

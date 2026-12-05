@@ -1,3 +1,17 @@
+## [0.1.30](https://github.com/desumax/visual-settings-editor/compare/v0.1.29...v0.1.30) (2026-12-05)
+
+### 🔧 Improvements
+
+* glass copies skip their filter while their words are clear of the glass ([85396f1](https://github.com/desumax/visual-settings-editor/commit/85396f11c5f90a096897d0413389ef70586652d3))
+
+### 🐛 Bug Fixes
+
+* a locked card shows no value as chosen, and a lock on one of YouTube's own settings has Take me: in the app it opens YouTube's settings, in the preview it says where the setting is ([95a8b85](https://github.com/desumax/visual-settings-editor/commit/95a8b854020f465b3adf3bece8dd70e10ec3f8b5))
+* Glass toggle words keep their own grey under the glass instead of flashing black ([42096c7](https://github.com/desumax/visual-settings-editor/commit/42096c731e152df4a45fe356d90012728ffe02f3))
+* Glass toggle words no longer sink a pixel while the glass moves and rise when it has gone ([9982249](https://github.com/desumax/visual-settings-editor/commit/9982249c1a044468e5f6a5cd845158a8509317ad))
+* Glass toggle words the glass leaves stay in place; only the target option moves ([738f3a5](https://github.com/desumax/visual-settings-editor/commit/738f3a51f787491b4a97cd55caf4a206e1d19acb))
+* Glass wheel numbers and unlock doors keep their own colour while they bend ([ec50f62](https://github.com/desumax/visual-settings-editor/commit/ec50f62373469bdf13fdc636971e0dadc84340cd))
+
 ## [0.1.29](https://github.com/desumax/visual-settings-editor/compare/v0.1.28...v0.1.29) (2026-12-05)
 
 ### 🐛 Bug Fixes

@@ -9049,6 +9049,29 @@ const CHECKS = [
     },
   },
   {
+    name: "turning-on-a-player-button-shows-it-on-the-player",
+    report: "Dec 6 (Max): Show Replay slower button turned on (or off) only played its story and the button was nowhere in the preview; turned on, the story should stop and the player show the button, and a tap on the card or turning it off should play the story again",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const out = [];
+      for (const K of ["morphe_replay_video_button", "morphe_ghost_play_player_button"]) {
+        await p.evaluate(async K => { setPicker(false); if (K === "morphe_ghost_play_player_button") setPref("morphe_ghost_play_enabled", true); setPref(K, false); commit(); goToSetting(K); await new Promise(r => setTimeout(r, 1500)); }, K);
+        const st = () => p.evaluate(K => ({ story: $("canvas").classList.contains("show"), btn: !!document.querySelector(`#stage [data-k="${K}"]`), on: !!state[K] }), K);
+        const sw = async () => { await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .side > :is(.sw, .lt7)`).click(), K); await sleep(900); };
+        const card = async () => { const xy = await p.evaluate(K => { const q = document.querySelector(`#list [data-row="${K}"] .sum`).getBoundingClientRect(); return [q.x + 20, q.y + q.height / 2]; }, K); await p.touchscreen.tap(xy[0], xy[1]); await sleep(900); };
+        const s0 = await st(); if (!s0.story) out.push(`${K}: setup: its story does not play when its card is chosen`);
+        await sw(); const s1 = await st();
+        if (!s1.on) out.push(`${K}: setup: did not turn on`);
+        else if (s1.story || !s1.btn) out.push(`${K}: turned on, the preview ${s1.story ? "still plays the story" : ""}${!s1.btn ? " and the player has no such button" : ""}`);
+        await card(); const s2 = await st(); if (!s2.story) out.push(`${K}: a tap on its card again does not play the story`);
+        await sw(); const s3 = await st(); if (s3.on || !s3.story) out.push(`${K}: turned off, the story does not play`);
+      }
+      ok(!out.length, out.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "pressed-glass-moves-nothing-under-it",
     report: "Dec 6 (Max): pressing the sub-options pill of Player controls background (sub-options unfolded) made the pill flicker between three places, and the tap did nothing; the glass's own drawing made the list fit the title again every frame",
     async run() {

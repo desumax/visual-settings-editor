@@ -9049,7 +9049,7 @@ const CHECKS = [
     },
   },
   {
-    name: "list-keeps-its-layer-through-a-tab-switch",
+    name: "big-moving-parts-keep-their-layer",
     report: "Dec 6 (Max): in Watch page, switching to Ambient mode flashed everything in the settings list (one blank frame on the phone as the list's slide-in ended and its layer was dropped); other cards may be affected",
     async run() {
       // every card with tabs, every tab: during the slide-in and once it has ended, the list stays promoted (will-change),
@@ -9063,6 +9063,10 @@ const CHECKS = [
           switchSection(id); let mid = null; await wait(200); mid = promoted(); await wait(700);
           if (section !== id) { out.push(`${id}: setup: not shown`); continue; }
           if (!mid || !promoted()) out.push(`${g.title} > ${id}: the list has no layer of its own ${mid ? "after" : "during"} its slide-in`); }
+        // (Dec 6 code review) the other big parts that move keep theirs at rest too, on the menu and on a screen: the
+        // screen (card growth, Back swipe), the card menu (its growth out of the Back arrow) and the preview (tab slides)
+        const big = where => { for (const [sel, need] of [[".editor", /transform/], ["#picker", /transform/], ["#stage", /transform/]]) { const e = document.querySelector(sel); if (!e || !need.test(getComputedStyle(e).willChange)) out.push(`${where}: ${sel} has no layer of its own at rest (will-change ${e && getComputedStyle(e).willChange})`); } };
+        big("a screen"); setPicker(true); await wait(1500); big("the card menu"); setPicker(false); await wait(1500); big("back on a screen");
         return out; });
       ok(!bad.length, bad.slice(0, 10).join("; "));
       ok(!errors.length, errors.join("; "));

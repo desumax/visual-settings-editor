@@ -9049,6 +9049,55 @@ const CHECKS = [
     },
   },
   {
+    name: "pressed-glass-moves-nothing-under-it",
+    report: "Dec 6 (Max): pressing the sub-options pill of Player controls background (sub-options unfolded) made the pill flicker between three places, and the tap did nothing; the glass's own drawing made the list fit the title again every frame",
+    async run() {
+      // The glass draws into the page every frame of a press (its bubble, its lens copies after the part, its classes):
+      // the list must not take that for a change (it fitted the title again every frame, and the pill's corner place
+      // needed it to be its line's last child, which the lens copy following it broke). Held on the pill, the pill stays
+      // where it is and the tap folds the sub-options; held on a toggle, the list sees no change but the glass's.
+      const K = "morphe_hide_player_control_buttons_background", out = [];
+      for (const width of [384, 360]) {
+        const { p, ctx, errors } = await open("app/index.html", { touch: true, viewport: { width, height: 896 } });
+        await p.evaluate(async K => { uiPick("glass"); setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1500));
+          const b = () => document.querySelector(`#list [data-row="${K}"] .kidbtn:not(.kidin)`);
+          if (b() && b().getAttribute("aria-expanded") !== "true") { b().click(); await new Promise(r => setTimeout(r, 900)); }
+          document.querySelector(`#list [data-row="${K}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 900)); }, K);
+        const xy = await p.evaluate(K => { const k = document.querySelector(`#list [data-row="${K}"] .kidbtn:not(.kidin)`); if (!k || k.getAttribute("aria-expanded") !== "true") return null; const q = k.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, K);
+        if (!xy) { out.push(`${width}: setup: the sub-options pill is missing or folded`); await ctx.close(); continue; }
+        // where the pill is in its card each frame, and every change the list sees that is not the glass's own
+        await p.evaluate(K => { const W = window; W.__pl = []; W.__rec = [];
+          W.__mo = new MutationObserver(rs => rs.forEach(r => { if (!(typeof glassOwns === "function" && glassOwns(r))) W.__rec.push(r.type + ":" + (r.attributeName || "") + ":" + (r.target.className || r.target.nodeName)); }));
+          W.__mo.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
+          const t0 = performance.now(), f = () => { const r = document.querySelector(`#list [data-row="${K}"]`), k = r && r.querySelector(".kidbtn:not(.kidin)"); if (k) { const q = k.getBoundingClientRect(), rr = r.getBoundingClientRect(); W.__pl.push([Math.round(q.x - rr.x), Math.round(q.y - rr.y)].join()); } if (performance.now() - t0 < 600) requestAnimationFrame(f); }; requestAnimationFrame(f); }, K);
+        await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await sleep(500);
+        const held = await p.evaluate(() => { __mo.disconnect(); return { places: [...new Set(__pl)], glass: liquidSessions.size, rec: __rec.slice(0, 6) }; });
+        await p.mouse.up(); await sleep(1200);
+        const exp = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .kidbtn:not(.kidin)`)?.getAttribute("aria-expanded"), K);
+        if (!held.glass) out.push(`${width}: setup: no glass on the held pill`);
+        if (held.places.length > 1) out.push(`${width}: the held sub-options pill of Player controls background moved between ${held.places.join(" / ")}`);
+        if (held.rec.length) out.push(`${width}: the list took the pill's glass for a change: ${held.rec.join(", ")}`);
+        if (exp !== "false") out.push(`${width}: the tap on the sub-options pill did not fold the sub-options (aria-expanded ${exp})`);
+        // a toggle held: the list sees no change but the glass's
+        if (width === 384) {
+          const t = await p.evaluate(async K => { const e = document.querySelector(`#list [data-row="${K}"] .side > .lt7`); if (!e) return null; e.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 600)); const q = e.getBoundingClientRect(); return [q.x + q.width * .25, q.y + q.height / 2]; }, K);
+          if (!t) out.push("setup: no toggle on Player controls background");
+          else {
+            await p.evaluate(() => { window.__rec = []; __mo.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true }); });
+            await p.mouse.move(t[0], t[1]); await p.mouse.down(); await sleep(450);
+            const r = await p.evaluate(() => { __mo.disconnect(); return { glass: liquidSessions.size, rec: __rec.slice(0, 6) }; });
+            await p.mouse.up(); await sleep(900);
+            if (!r.glass) out.push("setup: no glass on the held toggle");
+            if (r.rec.length) out.push(`the list took a held toggle's glass for a change: ${r.rec.join(", ")}`);
+          }
+        }
+        if (errors.length) out.push(`${width}: ${errors.join("; ")}`);
+        await ctx.close();
+      }
+      ok(!out.length, out.join("; "));
+    },
+  },
+  {
     name: "big-moving-parts-keep-their-layer",
     report: "Dec 6 (Max): in Watch page, switching to Ambient mode flashed everything in the settings list (one blank frame on the phone as the list's slide-in ended and its layer was dropped); other cards may be affected",
     async run() {

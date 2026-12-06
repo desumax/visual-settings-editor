@@ -1,3 +1,10 @@
+## [0.1.32](https://github.com/desumax/visual-settings-editor/compare/v0.1.31...v0.1.32) (2026-12-06)
+
+### 🐛 Bug Fixes
+
+* no list flash when a card's tab switches to Watch page > Ambient mode (the list keeps its own layer) ([e521a79](https://github.com/desumax/visual-settings-editor/commit/e521a7910ef8d22d51a9be367c0ec33acd5535e5))
+* the in-app screen, card menu and preview keep their own layer, so no part goes missing for a frame when a motion ends on slower phones ([e1af04f](https://github.com/desumax/visual-settings-editor/commit/e1af04fa15a70a5bd6f3ab90461e0a22a2976e05))
+
 ## [0.1.31](https://github.com/desumax/visual-settings-editor/compare/v0.1.30...v0.1.31) (2026-12-05)
 
 ### ✨ New Features

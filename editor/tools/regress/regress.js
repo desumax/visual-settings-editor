@@ -9049,6 +9049,27 @@ const CHECKS = [
     },
   },
   {
+    name: "list-keeps-its-layer-through-a-tab-switch",
+    report: "Dec 6 (Max): in Watch page, switching to Ambient mode flashed everything in the settings list (one blank frame on the phone as the list's slide-in ended and its layer was dropped); other cards may be affected",
+    async run() {
+      // every card with tabs, every tab: during the slide-in and once it has ended, the list stays promoted (will-change),
+      // so the end of the slide-in never makes the browser draw the whole list again into the page
+      const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); setPicker(false); quickSection("watch"); await new Promise(r => setTimeout(r, 900)); });
+      const bad = await p.evaluate(async () => { const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+        const promoted = () => /opacity/.test(getComputedStyle($("list")).willChange) && /transform/.test(getComputedStyle($("list")).willChange);
+        for (const g of GROUPS.filter(g => g.tabs && g.tabs.length > 1)) for (const [id] of g.tabs) {
+          if (!SECTIONS.some(s => s.id === id)) continue;
+          switchSection(id); let mid = null; await wait(200); mid = promoted(); await wait(700);
+          if (section !== id) { out.push(`${id}: setup: not shown`); continue; }
+          if (!mid || !promoted()) out.push(`${g.title} > ${id}: the list has no layer of its own ${mid ? "after" : "during"} its slide-in`); }
+        return out; });
+      ok(!bad.length, bad.slice(0, 10).join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "glass-held-has-no-seam-and-tabs-swell-less",
     report: "Dec 5 (Max): pressing and holding Glass toggles and the top bar's icon buttons showed a vertical line down the middle of the glass (not on tabs, Original / Morphe or the menu's toggles); the tabs' pill should swell 15% less on a press; then buttons and icons bend 1.5 times as much (not toggles or tabs)",
     async run() {

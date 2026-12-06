@@ -9049,6 +9049,31 @@ const CHECKS = [
     },
   },
   {
+    name: "big-moving-parts-keep-their-layer",
+    report: "Dec 6 (Max): in Watch page, switching to Ambient mode flashed everything in the settings list (one blank frame on the phone as the list's slide-in ended and its layer was dropped); other cards may be affected",
+    async run() {
+      // every card with tabs, every tab: during the slide-in and once it has ended, the list stays promoted (will-change),
+      // so the end of the slide-in never makes the browser draw the whole list again into the page
+      const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); setPicker(false); quickSection("watch"); await new Promise(r => setTimeout(r, 900)); });
+      const bad = await p.evaluate(async () => { const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+        const promoted = () => /opacity/.test(getComputedStyle($("list")).willChange) && /transform/.test(getComputedStyle($("list")).willChange);
+        for (const g of GROUPS.filter(g => g.tabs && g.tabs.length > 1)) for (const [id] of g.tabs) {
+          if (!SECTIONS.some(s => s.id === id)) continue;
+          switchSection(id); let mid = null; await wait(200); mid = promoted(); await wait(700);
+          if (section !== id) { out.push(`${id}: setup: not shown`); continue; }
+          if (!mid || !promoted()) out.push(`${g.title} > ${id}: the list has no layer of its own ${mid ? "after" : "during"} its slide-in`); }
+        // (Dec 6 code review) the other big parts that move keep theirs at rest too, on the menu and on a screen: the
+        // screen (card growth, Back swipe), the card menu (its growth out of the Back arrow) and the preview (tab slides)
+        const big = where => { for (const [sel, need] of [[".editor", /transform/], ["#picker", /transform/], ["#stage", /transform/]]) { const e = document.querySelector(sel); if (!e || !need.test(getComputedStyle(e).willChange)) out.push(`${where}: ${sel} has no layer of its own at rest (will-change ${e && getComputedStyle(e).willChange})`); } };
+        big("a screen"); setPicker(true); await wait(1500); big("the card menu"); setPicker(false); await wait(1500); big("back on a screen");
+        return out; });
+      ok(!bad.length, bad.slice(0, 10).join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "glass-held-has-no-seam-and-tabs-swell-less",
     report: "Dec 5 (Max): pressing and holding Glass toggles and the top bar's icon buttons showed a vertical line down the middle of the glass (not on tabs, Original / Morphe or the menu's toggles); the tabs' pill should swell 15% less on a press; then buttons and icons bend 1.5 times as much (not toggles or tabs)",
     async run() {

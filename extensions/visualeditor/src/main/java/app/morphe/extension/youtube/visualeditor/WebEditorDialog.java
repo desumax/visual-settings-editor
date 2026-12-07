@@ -313,18 +313,40 @@ final class WebEditorDialog extends Dialog {
             web.postVisualStateCallback(1, new WebView.VisualStateCallback() {
                 @Override
                 public void onComplete(long requestId) {
-                    reveal();
+                    afterPresented(WebEditorDialog.this::reveal);
                 }
             });
         } catch (Throwable ex) {
-            reveal();
+            afterPresented(this::reveal);
             return;
         }
-        root.postDelayed(this::reveal, REVEAL_WAIT_MS);
+        root.postDelayed(() -> afterPresented(this::reveal), REVEAL_WAIT_MS);
     }
 
-    /** How long the reveal waits for the WebView's drawn frame at most (about 6 frames). */
-    private static final long REVEAL_WAIT_MS = 100;
+    /**
+     * Runs once the window's next frame has been handed to the screen, plus one more frame. The WebView having the
+     * page's screen only means its NEXT frame shows it; the window's alpha goes through the window manager on its
+     * own clock, so showing the window right away could show the frame before (phone round entry2: 3 of 10 light
+     * runs still showed a dark undrawn frame for 34 to 56 ms, each when the page was ready early).
+     */
+    private void afterPresented(Runnable then) {
+        if (revealed || destroyed) return;
+        // (the commit callback's thread is not promised: back to the main thread first)
+        Runnable nextFrame = () -> root.post(() -> android.view.Choreographer.getInstance().postFrameCallback(t -> then.run()));
+        try {
+            Window w = getWindow();
+            if (Build.VERSION.SDK_INT >= 29 && w != null) {
+                w.getDecorView().getViewTreeObserver().registerFrameCommitCallback(nextFrame);
+                w.getDecorView().invalidate(); // a frame to commit, also when nothing else draws
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        android.view.Choreographer.getInstance().postFrameCallback(t -> nextFrame.run());
+    }
+
+    /** How long the reveal waits for the WebView's drawn frame at most (about 10 frames). */
+    private static final long REVEAL_WAIT_MS = 160;
 
     private void reveal() {
         if (revealed || destroyed) return;
@@ -468,6 +490,10 @@ final class WebEditorDialog extends Dialog {
         public void backdrop(String hex) {
             try {
                 int c = 0xFF000000 | (Integer.parseInt(hex.replace("#", "").substring(0, 6), 16) & 0xFFFFFF);
+                try {
+                    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(ytDark ? "backdrop_dark" : "backdrop_light", c).apply();
+                } catch (Throwable ignored) {
+                }
                 if (c == backdrop) return;
                 backdrop = c;
                 Utils.runOnMainThread(() -> {
@@ -1087,6 +1113,14 @@ final class WebEditorDialog extends Dialog {
      * screen showed while the editor came in on a light YouTube).
      */
     static int themeBackground(Activity activity) {
+        // The page's own colour from the last visit in this theme (it can differ from Morphe's: phone round entry2
+        // filmed Morphe's pure black under the page's own dark colour for 100 ms)
+        boolean dark = isYouTubeDark(activity);
+        try {
+            int seen = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(dark ? "backdrop_dark" : "backdrop_light", 0);
+            if (seen != 0) return seen;
+        } catch (Throwable ignored) {
+        }
         // Morphe keeps it in ThemeUtils (its theme colour settings); older builds had it in Utils.
         for (String owner : new String[]{"app.morphe.extension.shared.theme.ThemeUtils", "app.morphe.extension.shared.Utils"}) {
             try {
@@ -1095,8 +1129,11 @@ final class WebEditorDialog extends Dialog {
             } catch (Throwable ignored) {
             }
         }
-        return isYouTubeDark(activity) ? 0xFF0F0F0F : 0xFFFFFFFF;
+        return dark ? 0xFF0F0F0F : 0xFFFFFFFF;
     }
+
+    /** Where the page's last colour is kept per theme (two ints). */
+    private static final String PREFS = "morphe_visual_editor_entry";
 
     static boolean isYouTubeDark(Activity activity) {
         try {

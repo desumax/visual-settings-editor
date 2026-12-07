@@ -1861,6 +1861,11 @@ const CHECKS = [
       ok(!/root\.setAlpha\(0f\)/.test(ctor), "the editor's view is hidden with alpha 0, so its WebView draws nothing until the reveal");
       ok(/lp\.alpha = 0f;[\s\S]*setAttributes\(lp\)/.test(ctor) && /lp\.alpha = 1f;[\s\S]*setAttributes\(lp\)/.test(reveal), "the editor's window is not what hides it until the reveal");
       ok(/public void ready\(\) \{[^}]*revealOnceDrawn/.test(dlg) && /postVisualStateCallback\([\s\S]*reveal\(\)/.test(dlg), "the reveal does not wait for the WebView to have the page's first screen");
+      // phone round entry2: showing the window right after the WebView had the screen still showed the frame before
+      // (3 of 10 light runs), and Morphe's theme colour (pure black) sat under the page's own dark colour
+      ok(/onComplete\(long requestId\) \{\s*afterPresented\(/.test(dlg) && /registerFrameCommitCallback/.test(dlg.slice(dlg.indexOf("private void afterPresented"))), "the window shows before the WebView's drawn frame has gone to the screen");
+      const tb = dlg.slice(dlg.indexOf("static int themeBackground"), dlg.indexOf("static boolean isYouTubeDark"));
+      ok(/backdrop_dark/.test(tb) && tb.indexOf("backdrop_dark") < tb.indexOf("ThemeUtils") && /putInt\(ytDark \? "backdrop_dark"/.test(dlg), "the colour behind the editor is not the page's own colour from the last visit");
       ok(/app\.morphe\.extension\.shared\.theme\.ThemeUtils/.test(dlg.slice(dlg.indexOf("static int themeBackground"))), "the colour behind the editor is not read from Morphe's ThemeUtils (its theme colours)");
       ok(/out\.put\("backdrop"/.test(dlg), "the page is not told the colour behind it");
       // the page: before it knows its colour it shows the WebView's own (the app's YouTube colour), never a dark one

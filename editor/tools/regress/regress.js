@@ -1848,6 +1848,32 @@ const CHECKS = [
     },
   },
   {
+    name: "entering-shows-only-the-editors-drawn-frame",
+    report: "Dec 7 (Max): the black flash on opening the redesign settings still happens, most visible in light mode (filmed: #0f0f0f for 4-10 frames in every light run, from the WebView's first frames)",
+    async run() {
+      // native code (no headless run): the editor's view at alpha 0 was never drawn, so its WebView drew nothing until
+      // the reveal and showed an empty dark frame first. The window is what hides now (the WebView keeps drawing out of
+      // sight), and it shows once the WebView has the page's first screen (its visual state callback).
+      const J = path.join(VE, "..", "extensions", "visualeditor", "src", "main", "java", "app", "morphe", "extension", "youtube", "visualeditor");
+      const dlg = fs.readFileSync(path.join(J, "WebEditorDialog.java"), "utf8");
+      const ctor = dlg.slice(dlg.indexOf("WebEditorDialog(Activity activity) {"), dlg.indexOf("public void show() {"));
+      const reveal = dlg.slice(dlg.indexOf("private void reveal() {"), dlg.indexOf("private static final long ENTER_MS"));
+      ok(!/root\.setAlpha\(0f\)/.test(ctor), "the editor's view is hidden with alpha 0, so its WebView draws nothing until the reveal");
+      ok(/lp\.alpha = 0f;[\s\S]*setAttributes\(lp\)/.test(ctor) && /lp\.alpha = 1f;[\s\S]*setAttributes\(lp\)/.test(reveal), "the editor's window is not what hides it until the reveal");
+      ok(/public void ready\(\) \{[^}]*revealOnceDrawn/.test(dlg) && /postVisualStateCallback\([\s\S]*reveal\(\)/.test(dlg), "the reveal does not wait for the WebView to have the page's first screen");
+      ok(/app\.morphe\.extension\.shared\.theme\.ThemeUtils/.test(dlg.slice(dlg.indexOf("static int themeBackground"))), "the colour behind the editor is not read from Morphe's ThemeUtils (its theme colours)");
+      ok(/out\.put\("backdrop"/.test(dlg), "the page is not told the colour behind it");
+      // the page: before it knows its colour it shows the WebView's own (the app's YouTube colour), never a dark one
+      const pre = fs.readFileSync(path.join(VE, "app", "app-pre.js"), "utf8");
+      ok(/LIVE\.backdrop[\s\S]{0,120}--app-bg/.test(pre), "the page does not wear the app's colour from its first paint");
+      const { p, ctx } = await open("app/index.html", { light: true });
+      const bg = await p.evaluate(() => { const r = document.documentElement; r.style.removeProperty("--app-bg"); const c = getComputedStyle(r).backgroundColor; applyAppColors(); return c; });
+      const m = bg.match(/[\d.]+/g).map(Number), clear = m.length === 4 && m[3] === 0;
+      ok(clear || m[0] + m[1] + m[2] > 600, `before the page knows its colour it shows ${bg} behind the editor`);
+      await ctx.close();
+    },
+  },
+  {
     name: "menu-card-opens-without-a-flash",
     report: "Nov 26: every card on the main menu animates open and then pops/flashes",
     async run() {

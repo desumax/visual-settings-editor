@@ -124,8 +124,11 @@ final class WebEditorDialog extends Dialog {
         root = new FrameLayout(activity);
         root.setBackgroundColor(backdrop);
         // Until the page has drawn, the editor shows nothing at all: YouTube's settings stay on
-        // screen (no black gap), then the editor comes in as one motion (reveal).
-        root.setAlpha(0f);
+        // screen (no black gap), then the editor comes in as one motion (reveal). The window is
+        // what is hidden (its alpha, below), not this view: a view at alpha 0 is never drawn, so the
+        // WebView drew nothing until the reveal and showed a dark empty frame for up to 110 ms first
+        // (Max, Dec 7: a black flash on entering, filmed in every light run). Hidden this way the
+        // WebView keeps drawing out of sight and the reveal shows its finished frame.
         // Keep the editor inside the status bar and navigation bar (edge-to-edge is enforced on
         // new Android versions, which drew test 1 under the status bar).
         root.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -226,6 +229,10 @@ final class WebEditorDialog extends Dialog {
             w.setStatusBarColor(0); // YouTube's bars show through too until the reveal
             w.setNavigationBarColor(0);
             w.setWindowAnimations(0); // appears at once over the settings list, no pop-in
+            // drawn but out of sight until the page has drawn its first screen (reveal)
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.alpha = 0f;
+            w.setAttributes(lp);
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
             if (Build.VERSION.SDK_INT >= 30) {
@@ -295,6 +302,30 @@ final class WebEditorDialog extends Dialog {
         }
     }
 
+    /**
+     * The page says its first screen is laid out: the window shows once the WebView has that screen on its
+     * next frame (its visual state callback), so the first frame seen is the finished one. A WebView that
+     * never answers is shown after REVEAL_WAIT_MS anyway.
+     */
+    private void revealOnceDrawn() {
+        if (revealed || destroyed) return;
+        try {
+            web.postVisualStateCallback(1, new WebView.VisualStateCallback() {
+                @Override
+                public void onComplete(long requestId) {
+                    reveal();
+                }
+            });
+        } catch (Throwable ex) {
+            reveal();
+            return;
+        }
+        root.postDelayed(this::reveal, REVEAL_WAIT_MS);
+    }
+
+    /** How long the reveal waits for the WebView's drawn frame at most (about 6 frames). */
+    private static final long REVEAL_WAIT_MS = 100;
+
     private void reveal() {
         if (revealed || destroyed) return;
         revealed = true;
@@ -304,7 +335,12 @@ final class WebEditorDialog extends Dialog {
         // leave motion played backwards (app-post.js morpheEnter, Android's 450 ms screen timing). Then the window turns dark
         // and the list hides, as before.
         root.setTranslationY(0f);
-        root.setAlpha(1f);
+        Window win = getWindow();
+        if (win != null) {
+            WindowManager.LayoutParams lp = win.getAttributes();
+            lp.alpha = 1f;
+            win.setAttributes(lp);
+        }
         web.evaluateJavascript("window.morpheEnter && window.morpheEnter()", null);
         root.postDelayed(() -> {
             if (destroyed) return;
@@ -397,6 +433,8 @@ final class WebEditorDialog extends Dialog {
                 out.put("meta", new JSONObject(meta));
                 out.put("confirmTitle", confirmTitle());
                 out.put("ytDark", ytDark);
+                // the colour behind everything, which the page wears from its first paint (app-pre.js)
+                out.put("backdrop", String.format("#%06x", backdrop & 0xFFFFFF));
                 String accent = systemAccent(activity);
                 if (accent != null) out.put("accent", accent);
                 JSONObject device = deviceInfo(activity);
@@ -437,6 +475,14 @@ final class WebEditorDialog extends Dialog {
                     root.setBackgroundColor(c);
                     web.setBackgroundColor(c);
                     Window w = getWindow();
+                    if (!revealed) {
+                        // the settings screen behind, seen while it slides in, takes the page's exact colour too
+                        try {
+                            Window aw = activity.getWindow();
+                            if (aw != null) aw.getDecorView().setBackgroundColor(c);
+                        } catch (Throwable ignored) {
+                        }
+                    }
                     if (revealed && w != null) {
                         w.setBackgroundDrawable(new ColorDrawable(c));
                         w.setStatusBarColor(c);
@@ -455,7 +501,7 @@ final class WebEditorDialog extends Dialog {
 
         @JavascriptInterface
         public void ready() {
-            Utils.runOnMainThread(WebEditorDialog.this::reveal);
+            Utils.runOnMainThread(WebEditorDialog.this::revealOnceDrawn);
         }
 
         /**
@@ -1041,10 +1087,13 @@ final class WebEditorDialog extends Dialog {
      * screen showed while the editor came in on a light YouTube).
      */
     static int themeBackground(Activity activity) {
-        try {
-            Object v = Utils.class.getMethod("getAppBackgroundColor").invoke(null);
-            if (v instanceof Integer c) return 0xFF000000 | c;
-        } catch (Throwable ignored) {
+        // Morphe keeps it in ThemeUtils (its theme colour settings); older builds had it in Utils.
+        for (String owner : new String[]{"app.morphe.extension.shared.theme.ThemeUtils", "app.morphe.extension.shared.Utils"}) {
+            try {
+                Object v = Class.forName(owner).getMethod("getAppBackgroundColor").invoke(null);
+                if (v instanceof Integer c) return 0xFF000000 | c;
+            } catch (Throwable ignored) {
+            }
         }
         return isYouTubeDark(activity) ? 0xFF0F0F0F : 0xFFFFFFFF;
     }

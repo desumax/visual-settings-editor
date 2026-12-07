@@ -109,6 +109,8 @@ if (INAPP) {
   // follows YouTube's theme and accent colours; layout.js ytDark, misc.js youHue). An older app sends neither:
   // the page then follows the phone's light or dark setting, as YouTube does by default.
   if (LIVE && typeof LIVE.ytDark === "boolean") window.__ytDark = LIVE.ytDark;
+  // the colour behind the page (the app's own guess of YouTube's background), worn at once until layout.js sets the exact one
+  if (LIVE && /^#[0-9a-f]{6}$/i.test(LIVE.backdrop || "")) document.documentElement.style.setProperty("--app-bg", LIVE.backdrop);
   if (LIVE && LIVE.accent) { const h = hexHue(LIVE.accent); if (h !== null) window.__youHue = h; }
   // what the app knows about the phone, for the glass design's device check (glassclass.js): exact RAM, Android's
   // low-RAM flag, the media performance class, the chip. An older app sends none: the page judges by itself.

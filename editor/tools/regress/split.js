@@ -21,10 +21,10 @@ if (!list || list.type !== "ArrayExpression" || !list.elements.length) { console
 // through the harness object, so a check sees the value the run set
 const LIVE = ["BASE", "browser"];
 const sm = eslintScope.analyze(ast, { ecmaVersion: 2024 }), edits = [];
-for (const v of sm.globalScope.variables) {
-  if (!LIVE.includes(v.name)) continue;
-  for (const r of v.references) { const [a, b] = r.identifier.range; if (a >= list.range[0] && b <= list.range[1]) edits.push([a, b, "h." + v.name]); }
-}
+const inList = r => { const [a, b] = r.identifier.range; return a >= list.range[0] && b <= list.range[1]; };
+// (declared in regress.js before the split, or already read from h once the runner was rewritten)
+const liveRefs = [...sm.globalScope.variables.filter(v => LIVE.includes(v.name)).flatMap(v => v.references), ...sm.globalScope.through.filter(r => LIVE.includes(r.identifier.name))];
+for (const r of liveRefs) if (inList(r)) edits.push([...r.identifier.range, "h." + r.identifier.name]);
 // a check that found files next to regress.js: the same files from the editor's folder
 const DIRNAME = [['path.join(__dirname, "../../web/js")', 'path.join(VE, "web", "js")'], ['require("path").join(__dirname, "..", "extract_catalogue.py")', 'require("path").join(VE, "tools", "extract_catalogue.py")']];
 const textOf = (a, b) => {

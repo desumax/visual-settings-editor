@@ -212,7 +212,7 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
    list once more into the page in that frame; with the preview's big blurs and the wheels' blurred numbers on screen
    that took longer than a frame on the phone and the list showed blank. Measured on the phone: 4 of 4 switches
    flashed, 0 of 8 with this. */
-#list:not(:has(.typing7)) { will-change: opacity, transform; } /* (not while a card is typed in: it is lifted over the preview, outside the list) */
+#list:not(:has(.typing7)) { will-change: opacity; } /* (not while a card is typed in: it is lifted over the preview, outside the list) */
 @container ed (min-width: 600px) {
   .content { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 var(--sp-l); padding: 0 var(--sp-l); align-items: start; }
   .stick { top: var(--sp-l); margin-top: var(--sp-l); padding-top: 0; border-radius: var(--r-l); overflow: hidden; box-shadow: none; }

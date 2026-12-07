@@ -25,7 +25,7 @@ import "./layout.js"; // runs first: the files keep their old order (tools/esm/c
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { LS } from "./core.js";
-import { GLIDE_REDUCED } from "./list.js";
+import { GLIDE_REDUCED, TOGGLE_PACE } from "./list.js";
 import { theme, lensSplit, GLASS_LOOK_PROPS, glassStyled, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
 
 // (the tabs' pill swells 15 % less than the other parts' glass: Max, Dec 5)
@@ -402,8 +402,11 @@ function liquidFrame() {
     if (s.resettle) { s.resettle = false; lqSettle(s); if (!liquidSessions.has(s)) continue; }
     // a long frame (the editor drawing the pick) counts as one short step: the glass carries on from where it was
     // instead of jumping ahead to catch up with the clock (Max, Dec 2: it looked hitchy)
-    const real = now - s.last, dt = Math.min(STEP_MAX, real); s.last = now; if (real > dt) { s.change += real - dt; s.downAt += real - dt; }
-    s.p = liquidPress(now - s.change, s.held, s.from);
+    const real = now - s.last, dt0 = Math.min(STEP_MAX, real); s.last = now; if (real > dt0) { s.change += real - dt0; s.downAt += real - dt0; }
+    // a setting's toggle changes at TOGGLE_PACE once the finger has let go (list.js; Max, Dec 7: too fast); the press
+    // under the finger keeps its speed
+    const pace = (!s.held || s.letGo) && (s.kind.name === "switch" || s.kind.name === "pills") ? TOGGLE_PACE : 1, dt = dt0 * pace;
+    s.p = liquidPress((now - s.change) * pace, s.held, s.from);
     if (s.kind.edgeScroll && s.held && !s.letGo && !s.cancel && now - s.downAt >= EDGE_HOLD) lqEdgeScroll(s, dt);
     lqSpring(s, "cx", s.tx, dt);
     if (s.held && !s.letGo && !s.kind.keepSize && !s.kind.single && s.fy != null) {
@@ -416,10 +419,10 @@ function liquidFrame() {
       s.tw = A.w + (B.w - A.w) * t; s.th = A.h + (B.h - A.h) * t; lqSpring(s, "w", s.tw, dt); lqSpring(s, "h", s.th, dt); s.ty = A.y + A.h / 2 + (B.y + B.h / 2 - A.y - A.h / 2) * t;
     } else { lqSpring(s, "w", s.tw, dt); lqSpring(s, "h", s.th, dt); }
     lqSpring(s, "cy", s.ty, dt);
-    if (s.letGo) { if (Math.abs(s.tx - s.cx) > 1.5 || Math.abs(s.ty - s.cy) > 1.5 || now - s.downAt < PRESS_MS) s.arrived = null; else if (!s.arrived) s.arrived = now; if (s.arrived && (now - s.arrived >= ARRIVE_HOLD || s.moved)) lqRelease(s); }
+    if (s.letGo) { if (Math.abs(s.tx - s.cx) > 1.5 || Math.abs(s.ty - s.cy) > 1.5 || now - s.downAt < PRESS_MS / pace) s.arrived = null; else if (!s.arrived) s.arrived = now; if (s.arrived && (now - s.arrived >= ARRIVE_HOLD || s.moved)) lqRelease(s); }
     lqDraw(s);
     // the landing: once the spring has settled on the part's own place and size
-    if (!s.held && now - s.change >= RELEASE_MS && Math.abs(s.tx - s.cx) < .3 && Math.abs(s.ty - s.cy) < .3 && Math.abs(s.tw - s.w) < .3 && (!s.redrawnAt || now - s.redrawnAt > 200)) liquidLand(s);
+    if (!s.held && now - s.change >= RELEASE_MS / pace && Math.abs(s.tx - s.cx) < .3 && Math.abs(s.ty - s.cy) < .3 && Math.abs(s.tw - s.w) < .3 && (!s.redrawnAt || now - s.redrawnAt > 200)) liquidLand(s);
   }
   if (liquidSessions.size) liquidRaf = requestAnimationFrame(liquidFrame);
 }
@@ -580,22 +583,40 @@ addEventListener("pointerdown", e => {
   // (the sub-settings pill opens its list on a locked card too)
   if (!box || box.closest(".lenscopy, [disabled]") || !box.matches(".kidbtn") && box.closest(".dis, .off") || !$("phone").contains(box)) return;
   const kind = liquidKind(box); if (!kind) return;
+  // a press on an option grid's empty room (the cell after its last pill, the gaps) is no press on a pill: the glass
+  // stays where it is (Max, Dec 7, Swipe overlay style: pressed to scroll in the empty fourth row's second cell, the
+  // glass went there)
+  if (kind.name === "pills" && !kind.items(box).some(i => i.contains(e.target))) return;
+  const p = { box, kind, id: e.pointerId, x: e.clientX, y: e.clientY };
+  // A finger on a setting's toggle or pills may be starting a scroll of the list: the glass waits TAP_SLOP_MS (Android's
+  // tap timeout) before it shows, and a scroll in that time never wakes it (Max, Dec 7: pressing and scrolling over
+  // choice pills, the glass briefly went to the pill under the finger and came back). A lift in that time is a tap: the
+  // glass starts then and plays it as usual.
+  if (e.pointerType !== "mouse" && (kind.name === "pills" || kind.name === "switch")) { lqWaitStop(); lqWait = { ...p, t: setTimeout(() => { const w = lqWait; lqWait = null; if (w) lqBegin(w); }, TAP_SLOP_MS) }; return; }
+  lqBegin(p);
+}, true);
+const TAP_SLOP_MS = 100, lqScrolls = (e, p) => Math.abs(e.clientY - p.y) > 10 && Math.abs(e.clientY - p.y) > Math.abs(e.clientX - p.x) * 1.2;
+let lqWait = null;
+function lqWaitStop() { if (lqWait) { clearTimeout(lqWait.t); lqWait = null; } }
+function lqBegin({ box, kind, id, x, y }) {
+  if (!box.isConnected) return;
   let s = lqSessionOf(box, kind);
   if (s && !s.held && !s.settling) s = null;
   if (s) { s.held = true; s.from = s.p; s.change = performance.now(); s.letGo = false; s.picked = false; s.cancel = false; s.settling = false; s.downAt = performance.now(); s.moved = false; s.arrived = null; }
   else { s = liquidStart(box, kind); if (!s) return; }
-  s.downX = e.clientX; lqPressed = { s, id: e.pointerId, x: e.clientX, y: e.clientY };
-  liquidMove(s, e.clientX, e.clientY);
-}, true);
+  s.downX = x; lqPressed = { s, id, x, y };
+  liquidMove(s, x, y);
+}
 addEventListener("pointermove", e => {
+  if (lqWait && e.pointerId === lqWait.id) { if (lqScrolls(e, lqWait)) lqWaitStop(); else { lqWait.mx = e.clientX; lqWait.my = e.clientY; } return; }
   if (!lqPressed || e.pointerId !== lqPressed.id) return; const s = lqPressed.s;
   // a mostly vertical move is a scroll of the list: the glass lets go, nothing is picked
-  if (Math.abs(e.clientY - lqPressed.y) > 10 && Math.abs(e.clientY - lqPressed.y) > Math.abs(e.clientX - lqPressed.x) * 1.2) { liquidCancel(); return; }
+  if (lqScrolls(e, lqPressed)) { liquidCancel(); return; }
   liquidMove(s, e.clientX, e.clientY);
 }, true);
 function liquidCancel() { if (!lqPressed) return; const s = lqPressed.s; lqPressed = null; s.cancel = true; s.letGo = false; lqHome(s); lqRelease(s); }
-addEventListener("pointerup", e => { if (!lqPressed || e.pointerId !== lqPressed.id) return; const s = lqPressed.s; liquidUp(s); if (!s.kind.single) liquidHold = { s, t: performance.now() }; lqPressed = null; }, true);
-addEventListener("pointercancel", e => { if (lqPressed && e.pointerId === lqPressed.id) liquidCancel(); }, true);
+addEventListener("pointerup", e => { if (lqWait && e.pointerId === lqWait.id) { const w = lqWait; lqWaitStop(); lqBegin(w); if (lqPressed && w.mx != null) liquidMove(lqPressed.s, w.mx, w.my); } if (!lqPressed || e.pointerId !== lqPressed.id) return; const s = lqPressed.s; liquidUp(s); if (!s.kind.single) liquidHold = { s, t: performance.now() }; lqPressed = null; }, true);
+addEventListener("pointercancel", e => { if (lqWait && e.pointerId === lqWait.id) lqWaitStop(); if (lqPressed && e.pointerId === lqPressed.id) liquidCancel(); }, true);
 // the press's own click: held back for a choice (the glass makes it on letting go)
 let liquidHold = null;
 addEventListener("click", e => {
@@ -661,8 +682,9 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   lqEdgeScroll: () => lqEdgeScroll, liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, lqAttr: () => lqAttr,
   lqAttrs: () => lqAttrs, liquidLand: () => liquidLand, lqFinish: () => lqFinish, liquidEnd: () => liquidEnd,
   liquidGlide: () => liquidGlide, lqPressed: () => lqPressed, liquidClickOk: () => liquidClickOk,
-  liquidCancel: () => liquidCancel, liquidHold: () => liquidHold, liquidWarmT: () => liquidWarmT,
-  liquidWarm: () => liquidWarm },
+  TAP_SLOP_MS: () => TAP_SLOP_MS, lqScrolls: () => lqScrolls, lqWait: () => lqWait, lqWaitStop: () => lqWaitStop,
+  lqBegin: () => lqBegin, liquidCancel: () => liquidCancel, liquidHold: () => liquidHold,
+  liquidWarmT: () => liquidWarmT, liquidWarm: () => liquidWarm },
   { lqBendMap: v => (lqBendMap = v), lqCapMaps: v => (lqCapMaps = v), lqDecoded: v => (lqDecoded = v),
   lt7Find: v => (lt7Find = v), liquidKind: v => (liquidKind = v), lqFillRect: v => (lqFillRect = v),
   lqRects: v => (lqRects = v), lqPicked: v => (lqPicked = v), liquidN: v => (liquidN = v),
@@ -676,5 +698,6 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   liquidFrame: v => (liquidFrame = v), lqDraw: v => (lqDraw = v), lqAttr: v => (lqAttr = v),
   lqAttrs: v => (lqAttrs = v), liquidLand: v => (liquidLand = v), lqFinish: v => (lqFinish = v),
   liquidEnd: v => (liquidEnd = v), liquidGlide: v => (liquidGlide = v), lqPressed: v => (lqPressed = v),
-  liquidClickOk: v => (liquidClickOk = v), liquidCancel: v => (liquidCancel = v), liquidHold: v => (liquidHold = v),
+  liquidClickOk: v => (liquidClickOk = v), lqWait: v => (lqWait = v), lqWaitStop: v => (lqWaitStop = v),
+  lqBegin: v => (lqBegin = v), liquidCancel: v => (liquidCancel = v), liquidHold: v => (liquidHold = v),
   liquidWarmT: v => (liquidWarmT = v), liquidWarm: v => (liquidWarm = v) });

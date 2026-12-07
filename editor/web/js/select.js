@@ -322,7 +322,7 @@ function changeRefused(k, before) {
 // story stops and the screen shows the result, marked; a tap on its card or turning it off plays the story again (Max,
 // Dec 6: Show Replay slower button turned on still only played its story, and the button was nowhere on the player)
 // (Max chose, Dec 6: the cards that add or remove a button on a screen the preview draws for their tab)
-const SHOWS_RESULT = new Set(["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search"]);
+const SHOWS_RESULT = new Set(["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search", "morphe_fullscreen_video_scale_button"]);
 const resultShown = k => SHOWS_RESULT.has(k) && shown(k) && !!document.querySelector(`#stage [data-k="${CSS.escape(k)}"]`);
 function afterChange(k, before, sure) {
   if (changeRefused(k, before)) return;

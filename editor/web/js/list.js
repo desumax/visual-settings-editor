@@ -1088,6 +1088,8 @@ const whereOf = x => { const s = sectionOf(x); return s !== section ? ` (${esc(S
 // a choice's name in the list the setting shows (the version's own choices first, then the catalogue's), so a rule naming
 // two choices names both (Max, Dec 2: Glass miniplayer said only "Minimal 2" was needed, though Minimal works too)
 const entryLabelOf = (x, v) => (entriesFor(x) || []).find(e => String(e.value) === v)?.label || (PREF[x].entries || []).find(e => String(e.value) === v)?.label;
+// up to three settings by name, more as "“A” or 4 other settings" (the lock line stays short)
+const fewNames = keys => keys.length > 3 ? `“${shownTitle(keys[0])}” or ${keys.length - 1} other settings` : keys.map(x => `“${shownTitle(x)}”`).join(" or ");
 function shortNeed(k) {
   if (!classicParentsOk(k)) {
     // Morphe's "any of these" parents are all named (Max, Dec 2: Use on any external display named only Automotive
@@ -1104,14 +1106,24 @@ function shortNeed(k) {
   if (keys.length === 1) {
     const x = keys[0], vals = [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
     const ls = vals.map(v => entryLabelOf(x, v)).filter(Boolean);
-    if (ls.length) return `Needs ${ls.map(l => `“${l}”`).join(" or ")} in ${shownTitle(x)}`;
-    if (PREF[x].type === "boolean") return `Needs ${shownTitle(x)} ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}`;
+    if (ls.length) return `Needs ${ls.map(l => `“${l}”`).join(" or ")} in “${shownTitle(x)}”`;
+    const nl = notVals(c, x).map(v => entryLabelOf(x, v)).filter(Boolean);
+    if (nl.length) return `Needs “${shownTitle(x)}” other than ${nl.map(l => `“${l}”`).join(" or ")}`;
+    if (PREF[x].type === "boolean") return `Needs “${shownTitle(x)}” ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}`;
   } else if (keys.length > 1 && c.includes("||")) {
     // one value in any of several settings (a Speed swipe zone on the left, right or top): they are marked
     const ls = [...new Set(keys.flatMap(x => [...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => entryLabelOf(x, m[1]))))];
     if (ls.length === 1 && ls[0]) return `Needs “${ls[0]}” in one of the marked settings`;
+    // any choice but one in any of several settings (a swipe gesture other than Off on the left, right or top)
+    const nl = [...new Set(keys.flatMap(x => notVals(c, x).map(v => entryLabelOf(x, v))))];
+    // any of several switches on (a DeArrow title place)
+    if (!ls.length && !nl.length && keys.every(x => PREF[x].type === "boolean") && !/!\s*\(?S\(/.test(c)) { const on = stateWord(keys[0], true);
+      return keys.some(x => sectionOf(x) === section) ? `Needs one of the marked settings ${on}` : `Needs ${fewNames(keys)} ${on}`; }
+    if (!ls.length && nl.length === 1 && nl[0]) return keys.some(x => sectionOf(x) === section) ? `Needs one of the marked settings other than “${nl[0]}”` : `Needs ${fewNames(keys)} other than “${nl[0]}”`;
   }
-  return /S\("/.test(String(PREF[k].availability || "")) ? "Parent setting must be enabled" : "Not available with the current settings";
+  // the setting to change, named, never "Parent setting must be enabled" (Max, Dec 7: the lock with no named setting)
+  const b = blockerOf(k); if (b) return `Needs a change in “${shownTitle(b)}”`;
+  return "Not available with the current settings";
 }
 // Part of what the setting does is done by a patch this build doesn't have (app-pre.js markPartPatches; Max, Dec 3:
 // "Hide movies section" On, movies still on Home without "Hide ads"): the card says so in the warning colour,
@@ -1142,11 +1154,17 @@ function splitAnd(rule) {
   out.push(r.slice(from).trim());
   return out.filter(Boolean);
 }
+// In the app the row's rule is Morphe's live answer wrapped around the catalogue's (app-pre.js applyLive and
+// simulateAvailability); the words come from the catalogue's own rule, kept in __catRules (Max, Dec 7: on the phone
+// a lock that needs two settings said only "Parent setting must be enabled": the wrapper hid the rule's "and"s)
+const ruleText = k => { const c = window.__catRules; return c && k in c ? c[k] : PREF[k] && PREF[k].availability; };
 function unmetClauses(k) {
-  const av = PREF[k] && PREF[k].availability; if (!av) return [];
+  const av = ruleText(k); if (!av) return [];
   const get = ruleVal;
   return splitAnd(av).filter(c => { try { return !evalRule(c, get); } catch { return true; } });
 }
+// the values a rule says a setting must NOT have (S("x") != "OFF")
+const notVals = (c, x) => [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*!==?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
 function clauseText(c) {
   const keys = [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x));
   if (!keys.length) return "";
@@ -1154,9 +1172,14 @@ function clauseText(c) {
   const one = x => {
     const vals = [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
     if (vals.length) { const ls = vals.map(v => label(x, v)).filter(Boolean); return `“${esc(shownTitle(x))}” set to ${ls.length ? ls.join(" or ") : vals.join(" or ")}${whereOf(x)}`; }
+    const nv = notVals(c, x); if (nv.length) { const ls = nv.map(v => label(x, v) || v); return `“${esc(shownTitle(x))}” set to anything but ${ls.join(" or ")}${whereOf(x)}`; }
     if (PREF[x].type === "boolean") return `“${esc(shownTitle(x))}” ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}${whereOf(x)}`;
     return `a different “${esc(shownTitle(x))}”${whereOf(x)}`;
   };
+  // several settings, any of them not one value (a swipe gesture other than Off on the left, right or top): named once
+  const nv = keys.map(x => notVals(c, x).map(v => label(x, v) || v).join(" or ")), wh = keys.map(whereOf);
+  if (keys.length > 1 && c.includes("||") && nv[0] && nv.every(v => v === nv[0]) && wh.every(w => w === wh[0]))
+    return `one of ${keys.map(x => `“${esc(shownTitle(x))}”`).join(", ").replace(/, ([^,]*)$/, " or $1")} set to anything but ${nv[0]}${wh[0]}`;
   return keys.length === 1 ? one(keys[0]) : (c.includes("||") ? "one of " : "") + keys.map(one).join(c.includes("||") ? " or " : " and ");
 }
 // The setting to visit so that k becomes available.
@@ -2506,7 +2529,7 @@ function syncLocked(k) {
   const before = shownHeads(list); let changed = false;
   list.querySelectorAll(".gunit").forEach(box => {
     const row = box.classList.contains("row") ? box : box.querySelector(":scope > .row"); if (!row) return;
-    const want = row.dataset.row === k || !row.classList.contains("dis"), out = isOut(box);
+    const want = row.dataset.row === k || !row.classList.contains("dis") || lockedFromAfar(row.dataset.row), out = isOut(box);
     if (want && out) {
       box.getAnimations().forEach(a => a.cancel()); box.classList.remove("gone", "going"); lastGone.keys.delete(row.dataset.row); changed = true;
       syncGroups(list); fitOpts(box); listQuiet(() => fitLines(box)); sizeAnim(box, true);
@@ -2614,6 +2637,9 @@ function gSpring(t, k, z) {
   const e = Math.exp(-w0 * s); return [1 - e * (1 + w0 * s), w0 * s * e];
 }
 const gLerp = (a, b, p) => a + (b - a) * p;
+// the settings' toggles (switches, two-way toggles, option pills: off/on, show/hide...) change 15 % slower than the
+// motions were drawn (Max, Dec 7: "current animation is too fast"); the glass design's toggles too (liquid.js)
+const TOGGLE_PACE = .85;
 // each motion: the blobs at d ms from the old place f to the new place t ({x, y, w, h} in the box)
 const GLIDE_MOTION = {
   // D1 "Smooth pour" (Max chose it, Nov 23): the drop travels on a critically damped spring; the old
@@ -2843,8 +2869,9 @@ function glideRun(box, f, t, o) {
   if (liquidGlide(box, f, t, o)) return;
   if (GLIDE_REDUCED.matches || Math.hypot(t.x - f.x, t.y - f.y) < 1 && Math.abs(t.w - f.w) < 1) { if (o.done) o.done(false); return; }
   const M = GLIDE_MOTION[glideStyle] || GLIDE_MOTION.pour, goo = M.goo && gooFilter(M.goo, o.rim);
-  const STEP = 1000 / 60, frames = [];
-  for (let d = 0; d < M.end; d += STEP) frames.push(M.draw(f, t, d));
+  // (a setting's toggle, in the list or a popup list, moves at TOGGLE_PACE of the motion's speed: Max, Dec 7, too fast)
+  const STEP = 1000 / 60, frames = [], pace = box.closest("#list, #dlgBox") ? TOGGLE_PACE : 1;
+  for (let d = 0; d < M.end / pace; d += STEP) frames.push(M.draw(f, t, d * pace));
   frames.push([{ x: t.x, y: t.y, w: t.w, h: t.h }]);
   // a motion's last frames that no longer move (under half a pixel from the end) are dropped: the control's
   // own fill takes over as soon as the colour has landed, not a quarter second later
@@ -3017,7 +3044,7 @@ function glassSwitchGlide(x, f, t) {
     // thumb's top edge until the very end, a 1 px flick once the track's green got deeper (Max, Dec 2: glass contrast)
     { offset: .985, transform: "translateX(0px) scale(1)", backgroundColor: bg, boxShadow: rim },
     { transform: "translateX(0px) scale(1)", backgroundColor: bg, boxShadow: rim },
-  ], { pseudoElement: "::after", duration: SW_GLIDE_MS, easing: "cubic-bezier(.3, .7, .25, 1)" });
+  ], { pseudoElement: "::after", duration: SW_GLIDE_MS / TOGGLE_PACE, easing: "cubic-bezier(.3, .7, .25, 1)" });
   a.onfinish = a.oncancel = () => { if (x._swAnim === a) x._swAnim = null; };
 }
 // The Original/Morphe toggle in the top bar
@@ -3067,10 +3094,15 @@ const OPT_PAD = 6; // the least room beside a pill's text
 const LCHIP_CHROME = 8 + 2 + 22 + 2; // left padding, gap, remove button, right padding (4 speeds a row in a ~300px card)
 addEventListener("resize", () => { clearTimeout(fitOpts._t); fitOpts._t = setTimeout(() => listQuiet(() => { fitOpts(); fitLines($("list")); }), 120); });
 if (document.fonts) document.fonts.ready.then(() => listQuiet(() => fitLines($("list"))));
+// A locked setting whose lock is a setting on another tab stays listed, with its lock, its "Needs ..." line and the button
+// to that setting: nothing on its own tab can unlock it, so hidden it was nowhere to be found (Max, Dec 7: Hide 'Lock
+// screen' menu, locked by the Settings button in Player > Controls, and the other entries of the Settings button's
+// menu: Player menu showed none of them, search found one, squeezed into half a box with no way to unlock it)
+const lockedFromAfar = k => { const b = blockerOf(k); return !!b && sectionOf(b) !== section; };
 function hideLocked(list) {
   const gone = new Set();
   list.querySelectorAll(".row.dis[data-row]").forEach(r => {
-    const k = r.dataset.row; if (k === selected || r.closest(".kids") || editorRuleUnmet(k)?.keepShown) return;
+    const k = r.dataset.row; if (k === selected || r.closest(".kids") || editorRuleUnmet(k)?.keepShown || lockedFromAfar(k)) return;
     const unit = r.parentElement.classList.contains("unit") && r.parentElement.firstElementChild === r ? r.parentElement : r;
     unit.classList.add("gone", "gunit"); gone.add(k);
   });
@@ -3946,8 +3978,8 @@ export { listQuiet, growWaitArm, growRelease, renderBar, pickDirty, setPickLeavi
   listJSON, listItems, lchPeek, setLchPeek, inlineSwOf, listChoose, listAdd, listRemove, listSet, needText,
   unmetClauses, blockerOf, availKeys, dependsOn, isNote, choiceDialog, textDialog, orderDialog, colCss, colorPop,
   runActionRow, FILE_PICK, slideLine, pickedFiles, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed,
-  renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, afterGlides, glideStop,
-  toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching, setQuery, setSearch,
+  renderList, syncLocked, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE_PACE, afterGlides,
+  glideStop, toggleGlide, modeButtons, pickSnap, pickGlide, optSnap, optGlide, unlockFx, searching, setQuery, setSearch,
   openResult, renderInspector, renderAll, commit, commitAnswer, pendingRestart, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS,
   cssVar, setDlgOnClose, openDialog, lowFit, closeDialog, popFrom, leaveHost, restartDialog, pendingDialog,
   LIST_DESIGNS, designPopup, seg3, seg3Snap, placeSeg3, dialogBody, confirmedKeys, heldKeys, holdWarning, flushWarning,
@@ -3993,17 +4025,18 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords, wwToggle: () => wwToggle,
   listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0, listRemove: () => listRemove,
   listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf, entryLabelOf: () => entryLabelOf,
-  shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
-  editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, unmetClauses: () => unmetClauses,
-  clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT,
-  namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent,
-  ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
-  IE_KINDS: () => IE_KINDS, ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText,
-  SEL_ENTS: () => SEL_ENTS, choiceDialog: () => choiceDialog, resetGuard: () => resetGuard,
-  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
-  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
-  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
-  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
+  fewNames: () => fewNames, shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText,
+  editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd, ruleText: () => ruleText,
+  unmetClauses: () => unmetClauses, notVals: () => notVals, clauseText: () => clauseText, blockerOf: () => blockerOf,
+  NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys,
+  dependsOn: () => dependsOn, borrowedParent: () => borrowedParent, ACTION_ROWS: () => ACTION_ROWS,
+  NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD, IE_KINDS: () => IE_KINDS,
+  ieKeys: () => ieKeys, exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
+  choiceDialog: () => choiceDialog, resetGuard: () => resetGuard, drawsPicture: () => drawsPicture,
+  textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST, MF_SAMPLE: () => MF_SAMPLE,
+  menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog, orderDialog: () => orderDialog,
+  slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor, colCss: () => colCss,
+  hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
   importExportDialog: () => importExportDialog, SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting,
   seriesBackupDialog: () => seriesBackupDialog, seriesCompletionDialog: () => seriesCompletionDialog,
   actionFor: () => actionFor, runActionRow: () => runActionRow, LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK,
@@ -4034,26 +4067,26 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   syncLocked: () => syncLocked, optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills,
   fitOpts: () => fitOpts, GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle,
   setGlideStyle: () => setGlideStyle, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
-  GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts, gooFilter: () => gooFilter, gRect: () => gRect,
-  glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF, GLIDE_LAND: () => GLIDE_LAND,
-  GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint, settledPaint: () => settledPaint,
-  GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy, afterGlides: () => afterGlides,
-  glideStop: () => glideStop, settled: () => settled, settledBg: () => settledBg, settledRim: () => settledRim,
-  INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun, inkClear: () => inkClear,
-  GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade, GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES,
-  glideWords: () => glideWords, glideRun: () => glideRun, thumbBox: () => thumbBox, toggleGlide: () => toggleGlide,
-  thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL, SW_GLIDE_MS: () => SW_GLIDE_MS,
-  glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons, pickSnap: () => pickSnap,
-  pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap, optGlide: () => optGlide,
-  OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME, hideLocked: () => hideLocked, HEADS: () => HEADS,
-  isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
-  syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
-  mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
-  unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
-  carryUnlocks: () => carryUnlocks, LOCK_SVG: () => LOCK_SVG, LOCK_COVER: () => LOCK_COVER, withLock: () => withLock,
-  lockHost: () => lockHost, lockOpening: () => lockOpening, lockClosed: () => lockClosed, ulkLens: () => ulkLens,
-  ULK_LENS: () => ULK_LENS, ulkLensRaf: () => ulkLensRaf, ULK_SPLIT: () => ULK_SPLIT,
-  ULK_SPLIT_MAX: () => ULK_SPLIT_MAX, ulkLensQ: () => ulkLensQ, lockLens: () => lockLens,
+  TOGGLE_PACE: () => TOGGLE_PACE, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
+  gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF,
+  GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint,
+  settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy,
+  afterGlides: () => afterGlides, glideStop: () => glideStop, settled: () => settled, settledBg: () => settledBg,
+  settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep, inkRun: () => inkRun,
+  inkClear: () => inkClear, GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade,
+  GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES, glideWords: () => glideWords, glideRun: () => glideRun,
+  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
+  SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
+  pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
+  optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME,
+  lockedFromAfar: () => lockedFromAfar, hideLocked: () => hideLocked, HEADS: () => HEADS, isOut: () => isOut,
+  headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
+  syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
+  ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
+  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, carryUnlocks: () => carryUnlocks, LOCK_SVG: () => LOCK_SVG,
+  LOCK_COVER: () => LOCK_COVER, withLock: () => withLock, lockHost: () => lockHost, lockOpening: () => lockOpening,
+  lockClosed: () => lockClosed, ulkLens: () => ulkLens, ULK_LENS: () => ULK_LENS, ulkLensRaf: () => ulkLensRaf,
+  ULK_SPLIT: () => ULK_SPLIT, ULK_SPLIT_MAX: () => ULK_SPLIT_MAX, ulkLensQ: () => ulkLensQ, lockLens: () => lockLens,
   lockLensBuild: () => lockLensBuild, ulkLensFrame: () => ulkLensFrame, stripUnlock: () => stripUnlock,
   searching: () => searching, query: () => query, setQuery: () => setQuery, searchFromMenu: () => searchFromMenu,
   setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE, SEARCH_SAME: () => SEARCH_SAME,

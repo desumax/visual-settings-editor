@@ -14,12 +14,19 @@ import { liveScenario, playScenario, stopScenario } from "./stories/section-orde
 import { stopDemo } from "./demos/engine.js";
 import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
 import { sectionOf } from "./stories/members.js";
-import { renderBar, chooseCard, groupTogglePut, markTab, setCustomOrder, applyOrder, setGroupOrder, pickSuppress,
-  setPicker, setStageStale, renderStage, sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose,
-  listAdd, listRemove, listSet, blockerOf, availKeys, choiceDialog, textDialog, orderDialog, colCss, colorPop,
-  runActionRow, FILE_PICK, slideLine, pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList, GLIDE_REDUCED,
-  toggleGlide, modeButtons, optSnap, optGlide, searching, setQuery, setSearch, openResult, commit, setCardTap,
-  DLG_CLOSE_MS, openDialog, lowFit, closeDialog, popFrom, designPopup, seg3Snap, borrowPopup } from "./list.js";
+import { renderBar, chooseCard, groupTogglePut } from "./list.js";
+import { markTab, setCustomOrder, applyOrder, setGroupOrder, pickSuppress, setPicker, setStageStale,
+  renderStage } from "./list-menu.js";
+import { sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd, listRemove,
+  listSet } from "./list-controls.js";
+import { blockerOf, availKeys } from "./list-needs.js";
+import { choiceDialog, textDialog, orderDialog, colCss, colorPop, runActionRow } from "./list-dialogs.js";
+import { FILE_PICK, slideLine } from "./list-fit.js";
+import { pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList } from "./list-render.js";
+import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide } from "./list-glide.js";
+import { searching, setQuery, setSearch, openResult, commit } from "./list-search.js";
+import { setCardTap, DLG_CLOSE_MS, openDialog, lowFit, closeDialog, popFrom } from "./list-popups.js";
+import { designPopup, seg3Snap, borrowPopup } from "./list-changes.js";
 import { snack, touchSel, highlight, flashRow, takeMeHigh, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, changeRefused, afterChange, fromColor,
   ensureMod, coerce, quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
@@ -481,7 +488,7 @@ $("list").addEventListener("input", e => {
   }
 });
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-color]"); if (b && !b.disabled) { e.stopPropagation(); select(b.dataset.color, "list"); colorPop(b.dataset.color); } });
-// A colour while it is picked (colorPop, list.js): saved and drawn at once, like a slider's steps; done: the
+// A colour while it is picked (colorPop, list-dialogs.js): saved and drawn at once, like a slider's steps; done: the
 // picker closed (OK, or the colour put back), which saves it for good and settles the preview.
 // The other dialogs that hold a value until OK (text, buttons order) draw it the same way while it is edited
 // (the preview must follow a value as it changes, not once it is accepted).

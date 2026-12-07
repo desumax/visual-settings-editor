@@ -10,7 +10,7 @@ import { fading } from "../scenes/sections.js";
 import { VE, DEVICE_VOLUME_LEVELS } from "../stories/version.js";
 import { LOOP_MS, demoStep, setDemoStep, DEMO_TYPE, demoOnGhost, setDemoOnGhost, dT, dEvery, onDemoStop, stopDemo,
   label, finger, keepRest, toRest, place, hideF, tapAt, fmt, setSeek, showPill, nothing7 } from "./engine.js";
-import { stageHold } from "../list.js";
+import { stageHold } from "../list-menu.js";
 
 const DEMOS = {
   morphe_tap_to_seek(on) {

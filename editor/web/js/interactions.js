@@ -1,6 +1,6 @@
 "use strict";
 // Snackbar, proxies, flashes, scrolling the preview to an element, and the selection ring.
-import "./list.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./list-changes.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { esc, A, STALE_VALUES, isNewKey, isNewVal, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
@@ -8,7 +8,10 @@ import { AWAY, SCN, SCN_KNOWS, moveEase } from "./stories/kit.js";
 import { availOk } from "./stories/version.js";
 import { stopScenario } from "./stories/section-order.js";
 import { PARENT_OF } from "./stories/members.js";
-import { availKeys, syncLocked, renderInspector, progScrollUntil, setProgScrollUntil } from "./list.js";
+import { availKeys } from "./list-needs.js";
+import { syncLocked } from "./list-render.js";
+import { renderInspector } from "./list-search.js";
+import { progScrollUntil, setProgScrollUntil } from "./list-changes.js";
 import { fT, unghost } from "./select.js";
 import { cancelPress } from "./press.js";
 
@@ -550,7 +553,7 @@ function rubberBand(sc, topEl, botEl) {
   const stopBounce = () => { if (bounce) { bounce.forEach(a => a.cancel()); bounce = null; } };
   const stopFling = () => { if (flingRaf) { cancelAnimationFrame(flingRaf); flingRaf = 0; } };
   // Every move the finger (or its fling) makes is handed to sc.__ownMove with how far the list really went:
-  // on a touch screen the top bar follows only these (list.js barFollow). Whatever else moves the list (the
+  // on a touch screen the top bar follows only these (list-changes.js barFollow). Whatever else moves the list (the
   // page keeping a card in place while one above it changes size, a jump to a setting) never moves the bar.
   // (never a position that is not a number: scrollTop = NaN put the list at its top for one frame)
   const scrollTo = y => { if (!Number.isFinite(y)) return 0; selfUntil = performance.now() + 120; const b = sc.scrollTop; sc.scrollTop = y; const d = sc.scrollTop - b; if (d && sc.__ownMove) sc.__ownMove(d); return d; };
@@ -591,7 +594,7 @@ function rubberBand(sc, topEl, botEl) {
   // a box inside the list that scrolls up and down itself keeps the finger
   const innerY = t => { for (let e = t; e && e !== sc && e.nodeType === 1; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true; return false; };
   // The top bar comes back only from the preview (scrolling up in the list leaves it hidden, a swipe down
-  // on the live preview brings it back; list.js barFollow reads where the finger started). A preview window that
+  // on the live preview brings it back; list-changes.js barFollow reads where the finger started). A preview window that
   // scrolls by itself keeps the finger, so while the bar is hidden its first swipe down only brings the bar back:
   // the next one scrolls the window.
   let barGrab = null;

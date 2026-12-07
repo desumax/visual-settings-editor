@@ -11,7 +11,8 @@ import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, labAttr, cropCut, autoCrop, setScKey, 
   toldInside, scCollect, setScCollect, startCollected } from "./kit.js";
 import { entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
-import { stageStale, renderStage, sameVal } from "../list.js";
+import { stageStale, renderStage } from "../list-menu.js";
+import { sameVal } from "../list-controls.js";
 
 // ------------------------------------------------------------------ section order with the new ones
 {

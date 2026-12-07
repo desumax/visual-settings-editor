@@ -11,10 +11,13 @@ import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store,
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
-import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker, setPicker, GLIDE_REDUCED, afterGlides, searching,
-  openResult, commit, commitAnswer, pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog,
-  leaveHost, restartDialog, pendingDialog, placeSeg3, dialogBody, confirmedKeys, heldKeys,
-  flushWarning } from "./list.js";
+import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker } from "./list.js";
+import { setPicker } from "./list-menu.js";
+import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
+import { searching, openResult, commit, commitAnswer } from "./list-search.js";
+import { pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
+  pendingDialog } from "./list-popups.js";
+import { placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list-changes.js";
 import { snack } from "./interactions.js";
 import { select, quickSection } from "./select.js";
 import { glassTier, glassLowEnd, layoutPos, liquidSync } from "./layout.js";
@@ -35,7 +38,7 @@ if (INAPP) {
     if (MorpheApp.preview && keys.length && window.__simAnswer) setTimeout(window.__simAnswer, window.__simDelay ?? SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
     for (const k of keys) {
       if (!(k in LIVE.values)) continue;
-      if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list.js)
+      if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list-changes.js)
       // a change the editor already asked about in its own dialog (confirmChange) is saved without Morphe
       // asking again; every other change of such a setting still gets the app's question
       const sure = confirmedKeys.delete(k) && typeof MorpheApp.setConfirmed === "function";
@@ -113,7 +116,7 @@ if (INAPP) {
       requestAnimationFrame(simWatch);
     })();
   }
-  // The leave and reopen prompts (restartDialog, pendingDialog in list.js) run Morphe's own actions here.
+  // The leave and reopen prompts (restartDialog, pendingDialog in list-popups.js) run Morphe's own actions here.
   leaveHost.restart = () => { try { MorpheApp.restart(); } catch (e) { /* ignore */ } };
   leaveHost.saveForLater = () => { savePendingForLater(); try { MorpheApp.close(); } catch (e) { /* ignore */ } };
   leaveHost.reset = leaving => { resetPendingChanges(); if (leaving) { try { MorpheApp.close(); } catch (e) { /* ignore */ } } else snack("Changes reset"); };
@@ -237,7 +240,7 @@ if (INAPP) {
   }, true);
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
   function setMenu(on, src) {
-    if (on && !nav.menu) flushWarning(); // the menu covers the card: its question now (holdWarning, list.js)
+    if (on && !nav.menu) flushWarning(); // the menu covers the card: its question now (holdWarning, list-changes.js)
     if (!on && window.__drawBehind) window.__drawBehind(); // the screen behind the menu, not drawn yet at start (boot.js)
     stopGrow(); // a screen still growing out of its card is in place at once
     if ($("picker")._pop) $("picker")._pop.finish(); // and so is a menu still growing out of the Back arrow
@@ -455,7 +458,7 @@ if (INAPP) {
   window.__inoutTiming = { MOVE_MS, FADE_IN, FADE_OUT, EXTRA_SLOW_IN }; // (the checks read it)
   setTimeout(() => window.morpheEnter(), 600);
   const leave = () => {
-    if (flushWarning(leave)) return; // a card's question first; OK goes on leaving (holdWarning, list.js)
+    if (flushWarning(leave)) return; // a card's question first; OK goes on leaving (holdWarning, list-changes.js)
     if (pendingRestart().length) { leaveBack(); return restartDialog(); }
     leaveOut(() => { try { MorpheApp.close(); } catch (e) { /* ignore */ } });
   };
@@ -475,7 +478,7 @@ if (INAPP) {
   // Import / Export opens as one of the editor's dialogs, in the editor's design and motion
   // (Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
   // applies through the same Setting API as every change here; the file buttons open Morphe's own row.
-  const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter"]); // (list.js ACTION_ROWS run)
+  const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter"]); // (list-dialogs.js ACTION_ROWS run)
   // Morphe's own rows can change settings behind the editor: Import / Export applies the pasted or
   // imported text on Save (AbstractPreferenceFragment.importSettingsText, Setting.importFromJSON),
   // and Morphe may add more such rows. When the editor gets the screen back after one (its dialog or a

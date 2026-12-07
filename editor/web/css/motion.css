@@ -11,7 +11,7 @@
 .dprev .group { margin: 0; }
 .dprev .row { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
 .dprev .row .sum { display: none; }
-/* glideRun (list.js): the blobs that carry a choice's colour, over the box and under its labels */
+/* glideRun (list-glide.js): the blobs that carry a choice's colour, over the box and under its labels */
 .glayer { position: absolute; left: 0; top: 0; pointer-events: none; }
 .glayer > i { position: absolute; left: 0; top: 0; contain: layout style; will-change: transform, opacity; transform-origin: 0 0; }
 .seg3.gliding .seg3-th, .lt7.gliding > i { visibility: hidden; }
@@ -37,7 +37,7 @@
 .tabs7.gliding > .tab7[aria-selected="true"] { background: var(--m-c-high, #272727) !important; color: var(--m-on, #f1f1f1) !important; transition-property: none !important; } /* it changes look at once (a fade from white showed as a grey pill) */
 .theme-yt .tabs7.gliding > .tab7[aria-selected="true"] { background: #272727 !important; color: #f1f1f1 !important; }
 .theme-glass .tabs7.gliding > .tab7[aria-selected="true"] { background: var(--g-ctl) !important; }
-/* (its shading fades in with the glide: list.js glideShade) */
+/* (its shading fades in with the glide: list-glide.js glideShade) */
 /* (phone only): the tapped tab's grey was drawn over the moving white, which popped to the front
    when it landed. A tab still springing back from its press (:active scale, glass brightness) has a transform
    or filter, and such a part paints after the fill layer. While the fill moves no tab carries either, so the
@@ -50,7 +50,7 @@
 .theme-yt .tab7 { --tab-ink: #0f0f0f; }
 .theme-glass .tab7 { --tab-ink: #111; }
 .tab7 > .ol > .tx { transition: color .16s var(--ease); }
-/* while the fill moves each label's colour is its share under the fill (list.js inkFollow), set every frame:
+/* while the fill moves each label's colour is its share under the fill (list-glide.js inkFollow), set every frame:
    nothing eases it on top (quick tab switches left labels white on the white fill) */
 .tabs7.gliding > .tab7 > .ol > .tx { transition: none !important; }
 /* the glass lens on the parts the fill passes over (tabs, and chosen thumbs in Full) bent the moving fill

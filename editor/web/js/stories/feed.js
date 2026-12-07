@@ -8,7 +8,7 @@ import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, holdAt } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chips7, tgt7, nav7, sheetRows, x7, clock7, check7, fingerOn, MARK_T, markGone,
   hidePage, feed7, search7, you7, player7, chat7 } from "./kit-more.js";
-import { lchPeek } from "../list.js";
+import { lchPeek } from "../list-controls.js";
 
 // ---------- Home feed
 // The feed goes stale while you are away. Stock: YouTube pulls a refresh by itself and your place is gone.
@@ -201,7 +201,7 @@ scen("feed", "feed_view_count", (box, on) => {
 // "Your Premium benefits" takes Get YouTube Premium's place for a Premium member.
 const YOU_MENU = [[["play", "Your videos"], ["dl", "Downloads"], ["tv", "Your movies & TV"], ["clip", "Your clips"], ["music", "Your courses"]], [["shop", "Get YouTube Premium"], ["dollar", "Purchases and memberships"]], [["timer", "Time watched"], ["eye", "Your data in YouTube"], ["help", "Help & feedback"]]];
 const youFilter = v => String(v || "").split("\n").map(x => x.trim()).filter(Boolean);
-// The toggle just switched (or the name just tapped, lchPeek in list.js): that item alone is marked and leaves
+// The toggle just switched (or the name just tapped, lchPeek in list-controls.js): that item alone is marked and leaves
 // (Hide) or comes back (Show) where it sits; the items the filter already removes are gone from the start.
 // With nothing just switched, every item the filter removes is marked and leaves, as before.
 function menuFocus(k, v, prev) {

@@ -10,8 +10,12 @@ import { baseline, setBaseline, setTrayOpen } from "./scenes/sections.js";
 import { YT_VERSIONS, YT_EXPERIMENTAL, ytVersion, setYtVersion, applyVersion } from "./stories/version.js";
 import { SB_BEHAVIOUR, SB_CATS } from "./stories/sponsorblock.js";
 import { buildMembers } from "./stories/members.js";
-import { renderBar, customOrder, setCustomOrder, applyOrder, groupOrder, setGroupOrder, renderStage, renderList,
-  renderInspector, renderAll, commit, pendingRestart, pendingDialog, borrowed } from "./list.js";
+import { renderBar } from "./list.js";
+import { customOrder, setCustomOrder, applyOrder, groupOrder, setGroupOrder, renderStage } from "./list-menu.js";
+import { renderList } from "./list-render.js";
+import { renderInspector, renderAll, commit } from "./list-search.js";
+import { pendingRestart, pendingDialog } from "./list-popups.js";
+import { borrowed } from "./list-changes.js";
 import { theme, setTheme, UI_DESIGNS, applyTheme, applyLayout, DEVICES, device_, setDevice_,
   applyDevice } from "./layout.js";
 import { runTutorial, tick } from "./tutorial.js";

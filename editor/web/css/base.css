@@ -125,7 +125,7 @@ html:not(.touchwait) .secpill:active { transform: scale(.96); }
 .pick .pi { width: 36px; height: 36px; border-radius: var(--r-m); background: var(--m-c-highest); display: grid; place-items: center; flex: none; }
 .pick .pi svg { width: 20px; height: 20px; fill: var(--m-primary); }
 .pick .pt { font-size: calc(16.8px * var(--tx, 1)); font-weight: 500; }
-.pick:not(.gcard) > span:not(.pi) { min-width: 0; } /* the words column is the card's room, not its longest word: a long title shrinks to fit (list.js fitWords) instead of running past the card */
+.pick:not(.gcard) > span:not(.pi) { min-width: 0; } /* the words column is the card's room, not its longest word: a long title shrinks to fit (list-menu.js fitWords) instead of running past the card */
 .pick .ps { font-size: calc(11.5px * var(--tx, 1)); color: var(--m-on-var); margin-top: 1px; }
 .scrimfull { position: absolute; inset: 0; background: rgba(0,0,0,.35); z-index: 35; opacity: 0; pointer-events: none; transition: opacity var(--dur) var(--ease); }
 .scrimfull.open { opacity: 1; pointer-events: auto; }
@@ -166,7 +166,7 @@ html #pickGrid .pg.pgroups.pvis:not(.nx) .gcard .pi svg { width: 23px; height: 2
 .gcard .gc-t { font-size: calc(18px * var(--tx, 1)); font-weight: 700; line-height: 1.25; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gcard .gc-tabs { display: flex; flex-direction: column; }
 .gcard .gc-tabs span { font-size: calc(12.5px * var(--tx, 1) * var(--gts, 1)); line-height: calc(16.5px * var(--gts, 1)); color: var(--m-on-var, #aaa); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* grouped: the six cards fill the menu without scrolling (list.js fitMenu sets --gch, the row height, and --gz,
+/* grouped: the six cards fill the menu without scrolling (list-menu.js fitMenu sets --gch, the row height, and --gz,
    the zoom of each card's contents, from the space the menu has; --gcl spreads the lines in a tall card).
    On the web the menu then reaches down to the bottom of the screen, as the app's menu page does. */
 html #pickGrid.gfit .pg.pgroups.pvis:not(.nx) { flex: none; grid-auto-rows: var(--gch); }
@@ -228,6 +228,6 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
 .pvtoast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 /* No text in the editor can be selected (a long press in the main menu selected text, which broke picking
    things, and its handles showed in front of an opened card until the editor was left). Typing fields and the export's
-   JSON (selectPre in list.js) stay selectable. */
+   JSON (selectPre in list-search.js) stay selectable. */
 #phone, #phone * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #phone :is(input, textarea, [contenteditable]:not([contenteditable="false"]), #json, #json *) { -webkit-user-select: text; user-select: text; }

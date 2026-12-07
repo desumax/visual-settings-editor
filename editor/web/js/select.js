@@ -18,10 +18,16 @@ import { playScenario, stopScenario } from "./stories/section-order.js";
 import { stopDemo, label, ENDSCREEN_SEL } from "./demos/engine.js";
 import { DEMOS, startDemo } from "./demos/gestures.js";
 import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectionOf } from "./stories/members.js";
-import { setPickLeaving, stageHold, setStageHold, renderCount, setStageStale, renderStage, hugWidth, sameVal,
-  inlineSwOf, needText, dependsOn, lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList,
-  modeButtons, unlockFx, searching, renderInspector, renderAll, commit, holdWarning, flushWarning, warnCard,
-  heldWarnKey, progScrollUntil, setProgScrollUntil } from "./list.js";
+import { setPickLeaving } from "./list.js";
+import { stageHold, setStageHold, renderCount, setStageStale, renderStage } from "./list-menu.js";
+import { hugWidth } from "./list-words.js";
+import { sameVal, inlineSwOf } from "./list-controls.js";
+import { needText, dependsOn } from "./list-needs.js";
+import { lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList } from "./list-render.js";
+import { modeButtons, unlockFx } from "./list-glide.js";
+import { searching, renderInspector, renderAll, commit } from "./list-search.js";
+import { holdWarning, flushWarning, warnCard, heldWarnKey, progScrollUntil,
+  setProgScrollUntil } from "./list-changes.js";
 import { snack, unsupported, previewToast, previewToastOff, proxyEls, highlight, setSkipReveal, lastFlash,
   parentFlashFor, setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget, flashParents, revealInStage,
   fitRing, wakeRings, guideLock, scrollRowIntoView } from "./interactions.js";
@@ -327,7 +333,7 @@ const resultShown = k => SHOWS_RESULT.has(k) && shown(k) && !!document.querySele
 function afterChange(k, before, sure) {
   if (changeRefused(k, before)) return;
   // a setting Morphe asks about before it leaves its default: the editor asks in its own dialog once the card is
-  // left (holdWarning, list.js)
+  // left (holdWarning, list-changes.js)
   if (sure !== true) holdWarning(k, before, inlineSwOf(k) || k);
   if (peekKid && kidVisible(peekKid)) setPeekKid(null);
   if (peekPar && sectionKeys().filter(x => PARENT_OF[x] === peekPar || DIRECT_PARENT[x] === peekPar).every(kidVisible)) setPeekPar(null); // unlocked: shown as usual

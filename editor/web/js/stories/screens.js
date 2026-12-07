@@ -15,7 +15,7 @@ import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, short7
   markGone, hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
 import { youFilter, menuFocus, menuMarks, wholeHit } from "./feed.js";
 import { watch7 } from "./playback.js";
-import { sameVal } from "../list.js";
+import { sameVal } from "../list-controls.js";
 
 // ---------- other screens
 // Fullscreen ads: the ad that covers the whole screen as a video opens. Its red outline runs round the whole ad

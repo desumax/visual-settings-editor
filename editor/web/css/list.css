@@ -40,7 +40,7 @@
 .row.offstate .kind svg { fill: var(--m-outline); }
 .row .txt { flex: 1; min-width: 0; }
 .row .ttl { font-size: calc(15px * var(--tx, 1)); line-height: 1.3; color: var(--m-on); }
-/* a title measured on one line, and its words while they glide to new places (fitTitles, titleReflow in list.js) */
+/* a title measured on one line, and its words while they glide to new places (fitTitles, titleReflowAll in list-fit.js) */
 .row > .txt > .ttl.tone { white-space: nowrap; width: max-content; }
 .row > .txt > .ttl .twm { display: inline-block; }
 .row > .txt > .ttl .tghost { position: absolute; margin: 0; pointer-events: none; white-space: nowrap; }
@@ -60,7 +60,7 @@
 .row .sum { interpolate-size: allow-keywords; }
 .row .sum.open { max-height: max-content; }
 .row .sum ul.cols2 { columns: 2; column-gap: 1.4em; margin: 2px 0 0; padding: 0; list-style: none; white-space: normal; } .row .sum ul.cols2 li { break-inside: avoid; position: relative; padding-left: .9em; } .row .sum ul.cols2 li::before { content: "•"; position: absolute; left: 0; }
-.row .sum ul.cols2.packed { columns: auto; display: flex; gap: 0 1.4em; } .row .sum ul.cols2.packed > li.col { padding: 0; flex: 0 0 var(--c1); min-width: 0; } .row .sum ul.cols2.packed > li.col + li.col { flex: 1 1 0; } .row .sum ul.cols2.packed > li.col::before { content: none; } .row .sum ul.cols2.packed ul { margin: 0; padding: 0; list-style: none; } .row.listUnder > .side { align-self: flex-start; } .row .sum ul.cols2.measure { columns: auto; display: block; } .row .sum ul.cols2.measure li { display: table; white-space: nowrap; } /* packed by width: list.js packBullets */
+.row .sum ul.cols2.packed { columns: auto; display: flex; gap: 0 1.4em; } .row .sum ul.cols2.packed > li.col { padding: 0; flex: 0 0 var(--c1); min-width: 0; } .row .sum ul.cols2.packed > li.col + li.col { flex: 1 1 0; } .row .sum ul.cols2.packed > li.col::before { content: none; } .row .sum ul.cols2.packed ul { margin: 0; padding: 0; list-style: none; } .row.listUnder > .side { align-self: flex-start; } .row .sum ul.cols2.measure { columns: auto; display: block; } .row .sum ul.cols2.measure li { display: table; white-space: nowrap; } /* packed by width: list-fit.js packBullets */
 /* one card height for every setting with a description (title + two lines), one for those without */
 .row:has(> .txt > .sum) { min-height: 70px; }
 .row:not(:has(> .txt > .sum)) { min-height: 56px; }
@@ -90,7 +90,7 @@ html:not(.touchwait) .goto:active { transform: scale(.96); }
 input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .row .ctl.side input[type=number] { width: 64px; height: 30px; text-align: center; padding: 0 8px; border-radius: 999px; }
-/* colour settings: a pill of the colour (a checkerboard shows through what is see-through); it opens colorPop (list.js) */
+/* colour settings: a pill of the colour (a checkerboard shows through what is see-through); it opens colorPop (list-dialogs.js) */
 .colpill { --chk: conic-gradient(#bbb 25%, #eee 0 50%, #bbb 0 75%, #eee 0) 0 0 / 10px 10px; width: 44px; height: 26px; padding: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; background: linear-gradient(var(--c), var(--c)), var(--chk); cursor: pointer; flex: none; }
 .colpill:disabled { opacity: .38; cursor: default; }
 .row .ctl.side .val { min-width: 0; text-align: center; font-size: calc(9.5px * var(--tx, 1)); line-height: 1.1; }
@@ -139,7 +139,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .ctl textarea { min-height: 54px; resize: vertical; font-family: var(--mono); font-size: calc(12px * var(--tx, 1)); }
 .fallback .ctl { flex-wrap: nowrap; }
 /* the shared list editor (speeds, filter words, whitelists): chips plus an add field */
-/* a list's names as toggles (listChoices in list.js), two to a line like a family of switches */
+/* a list's names as toggles (listChoices in list-controls.js), two to a line like a family of switches */
 .ctl.lch2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin-top: 8px; }
 .ctl.lch2.one { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .lchc { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 34px; }
@@ -162,7 +162,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .resetbtn.lreset { flex: none; height: 26px; margin: -3px 0; padding: 0 10px 0 7px; background: var(--m-c-highest); }
 .resetbtn.lreset:hover:not(:disabled) { background: var(--m-c-highest); filter: brightness(1.15); }
 .resetbtn.lreset:disabled { background: var(--m-c-highest); }
-/* a sole list's Reset under its switch's toggle (soleList in list.js): closed it takes no room (its margin
+/* a sole list's Reset under its switch's toggle (soleList in list-render.js): closed it takes no room (its margin
    cancels the column's gap); it opens with the drop-down's own timing (.kids in workbench.css) while the
    switch is on, and the column, centred in the row, lifts the toggle by half of it */
 .sreset { display: grid; grid-template-rows: 0fr; margin-top: -6px; opacity: 0; transition: grid-template-rows 280ms var(--ease), margin-top 280ms var(--ease), opacity 280ms var(--ease); }
@@ -173,7 +173,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .row > .side:has(> .sreset) { margin: -6px -6px -6px 0; align-items: center; } .row .side:has(> .sreset) > :is(.lt7, .sw) { margin-right: 0; } .sreset > div { justify-content: center; } /* Reset centred under its toggle (Comments carousel filter); the toggle's overhang moves to the pair */ /* the pair may use the row's padding: a short card keeps its height and its toggle rises like the others */
 .lerr { grid-column: 1 / -1; flex-basis: 100%; font-size: calc(11.5px * var(--tx, 1)); color: var(--m-error); }
 /* the list editor's field (Custom filter was not animated): it widens and lights up while typed in, its
-   + comes up once there is something to add, a message slides in under it (list.js listFlip/listNope move the chips) */
+   + comes up once there is something to add, a message slides in under it (list-controls.js listFlip/listNope move the chips) */
 .ladd { transition: border-color var(--dur, .2s) ease, background-color var(--dur, .2s) ease, box-shadow var(--dur, .2s) ease; }
 .ladd:focus-within { border-style: solid; border-color: var(--m-primary); background-color: color-mix(in srgb, var(--m-primary) 8%, transparent); }
 .ctl .ladd input.lin { transition: width var(--spring-dur) var(--spring); }
@@ -230,7 +230,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
    margin below (12 to 16 px) collapses with this one, so dialogs that had their room keep it */
 .dlgscrim:not(.low) > .dlg > .acts { margin-top: 12px; }
 .dbtn { height: 52px; border-radius: 999px; border: 0; font-size: calc(14px * var(--tx, 1)); font-weight: 600; cursor: pointer; }
-.dbtn:disabled { opacity: .38; cursor: default; } /* a Reset or Default with nothing to reset (list.js resetGuard) */
+.dbtn:disabled { opacity: .38; cursor: default; } /* a Reset or Default with nothing to reset (list-dialogs.js resetGuard) */
 .dbtn.primary { background: var(--m-primary); color: var(--m-on-primary); }
 .dbtn.tonal { background: var(--m-secondary-c); color: #D8E3F8; }
 html:not(.touchwait) .dbtn:active { transform: scale(.98); }
@@ -361,7 +361,7 @@ html:not(.touchwait) .dbtn:active { transform: scale(.98); }
 .tut .ok.show { opacity: 1; transform: none; pointer-events: auto; }
 .tut .wait { font-size: calc(12px * var(--tx, 1)); color: var(--m-outline); height: 16px; }
 
-/* Import / Export, as Morphe's dialog (list.js importExportDialog) */
+/* Import / Export, as Morphe's dialog (list-dialogs.js importExportDialog) */
 /* a text setting's dialog field (textDialog), drawn like Import / Export's text */
 .dlg .dtext { display: block; resize: none; overflow: hidden; max-height: 40vh; word-break: break-all; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
 .dlg .dtext:focus { outline-color: var(--m-primary); }
@@ -389,7 +389,7 @@ html:not(.touchwait) .actpill:active { filter: brightness(1.25); }
 .theme-m3 .group > .row, .theme-m3 .group > .shared, .theme-m3 .group > .unit > .row:first-child, .theme-m3 .group > .zgrid, .theme-m3 .group > * + .zgrid, .theme-m3 .zgrid + * { border-top: 0; }
 .theme-m3 .group > .row:is(.sel, .selout)::before, .theme-m3 .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
 
-/* a focused field scrolled under the pinned preview hides its caret (list.js caretCheck) */
+/* a focused field scrolled under the pinned preview hides its caret (list-changes.js caretCheck) */
 #list .caretoff { caret-color: transparent !important; }
 
 /* ---------- value wheel (press.js wheelHTML): a drum of values turning about its level axis, upright at the
@@ -441,7 +441,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .dlgscrim > .dlg { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 @media (orientation: landscape) and (max-height: 520px) { .dlgscrim { padding: 12px 24px; } }
 
-/* The colour picker (colorPop, list.js). .low: it sits under the preview, which stays in view and undimmed; beside the
+/* The colour picker (colorPop, list-dialogs.js). .low: it sits under the preview, which stays in view and undimmed; beside the
    preview (wide layouts) it sits over the list's column. */
 .dlgscrim.low { place-items: end center; padding-top: calc(var(--dlg-top, 0px) + 8px); padding-left: calc(var(--dlg-left, 0px) + 12px); padding-right: 12px; padding-bottom: calc(12px + var(--dlg-kb, 0px)); }
 /* (the dim keeps to below the preview even when a tall dialog rises over it, lowFit --dlg-dim: the preview stays bright
@@ -484,7 +484,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .ctl .ladd input.lin[data-lin$="_channel_whitelist"] { width: 132px; }
 .ctl .ladd:focus-within input.lin[data-lin$="_channel_whitelist"], .ctl .ladd.has input.lin[data-lin$="_channel_whitelist"] { width: 210px; }
 .ctl.lst .lhint { grid-column: 1 / -1; justify-self: start; margin-left: calc(-1 * var(--lcenter, 0px)); font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); }
-/* an info note (isNote, list.js): Morphe's explaining text, drawn as plain text with an info icon between
+/* an info note (isNote, list-dialogs.js): Morphe's explaining text, drawn as plain text with an info icon between
    the cards, never as a card or pill (those are for settings). Every design. */
 #list .row.note { background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding-top: 4px; padding-bottom: 4px; }
 #list > .row.note::before, #list > .row.note::after { display: none; }
@@ -494,7 +494,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 #list .row.note .linkbtn { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; min-height: 0; color: var(--m-primary); text-decoration: underline; text-underline-offset: 2px; }
 #list .row.note .linkbtn svg { display: none; }
 /* Navigation buttons order, Toolbar buttons order: the card's button shows the buttons in their order; the dialog
-   lists them with Morphe's drag handles (list.js orderDialog) */
+   lists them with Morphe's drag handles (list-dialogs.js orderDialog) */
 /* (as wide as what it shows, not the card's width: the empty space looked awkward) */
 .selbtn.ordbtn { width: auto; max-width: 100%; justify-content: flex-start; gap: 14px; }
 .ordbtn .ordic { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; }
@@ -510,7 +510,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .ordh { width: 48px; height: 48px; flex: none; display: grid; place-items: center; touch-action: none; cursor: grab; }
 .ordh svg { width: 24px; height: 24px; }
 
-/* Settings menu filter (list.js menuFilterDialog): YouTube's settings items with a Hide / Show switch each */
+/* Settings menu filter (list-dialogs.js menuFilterDialog): YouTube's settings items with a Hide / Show switch each */
 .mfrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .mfrow .mfl { flex: 1; min-width: 0; }
 .mfrow.cat .mfl { font-weight: 500; }

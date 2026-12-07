@@ -2,7 +2,7 @@
 // The page's own DOM helpers: $ and paint() (every redraw of the editor's UI), and textSwap.
 import "./hooks.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { GLIDE_REDUCED } from "./list.js";
+import { GLIDE_REDUCED } from "./list-glide.js";
 
 const $ = id => document.getElementById(id);
 // Every redraw of the editor's own UI goes through paint(), always in the same order:

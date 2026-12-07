@@ -5,7 +5,7 @@ import { expose } from "../env.js";
 import { SECTIONS, grouped, groupOf, A, PREF, CAT, section, state, classicParentsOk } from "../core.js";
 import { inVersion, availOk } from "./version.js";
 import { MEMBERS, setMEMBERS } from "../demos/more.js";
-import { unmetClauses, availKeys } from "../list.js";
+import { unmetClauses, availKeys } from "../list-needs.js";
 
 function inScope(p, scopes) { return scopes.some(([s, sub]) => p.screen === s && (p.subScreen || null) === sub); }
 // Settings without a preview or animation that sit in the main list of a Morphe screen but belong with

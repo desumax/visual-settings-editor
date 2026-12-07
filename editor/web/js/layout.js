@@ -5,8 +5,10 @@ import { INAPP, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, mode, state, LS, store } from "./core.js";
 import { lchHex, youHue, themeColor } from "./stories/misc.js";
-import { listQuiet, renderBar, fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, openDialog, closeDialog,
-  barStays } from "./list.js";
+import { listQuiet, renderBar } from "./list.js";
+import { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle } from "./list-glide.js";
+import { openDialog, closeDialog } from "./list-popups.js";
+import { barStays } from "./list-changes.js";
 import { snack } from "./interactions.js";
 import { glassClass, glassFacts } from "./glassclass.js"; // (outside the load order: plain functions, tools/glassperf/classcheck.mjs runs them in Node)
 

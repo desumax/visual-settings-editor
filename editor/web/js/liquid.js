@@ -25,7 +25,7 @@ import "./layout.js"; // runs first: the files keep their old order (tools/esm/c
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { LS } from "./core.js";
-import { GLIDE_REDUCED, TOGGLE_PACE } from "./list.js";
+import { GLIDE_REDUCED, TOGGLE_PACE } from "./list-glide.js";
 import { theme, lensSplit, GLASS_LOOK_PROPS, glassStyled, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
 
 // (the tabs' pill swells 15 % less than the other parts' glass)
@@ -553,7 +553,7 @@ function liquidEnd(s) {
   if (lqPressed && lqPressed.s === s) lqPressed = null;
   s.done.forEach(d => { try { d && d(false); } catch (e) { console.error(e); } });
 }
-// A change glideRun would glide (list.js): in the Glass design these controls move by the glass instead. A change made
+// A change glideRun would glide (list-glide.js): in the Glass design these controls move by the glass instead. A change made
 // by a press already has its glass (it carries on to the new part); a change from elsewhere (a key, the tutorial, the
 // app) presses and lets go at once, from the old place. true: the glass took it.
 function liquidGlide(box, f, t, o) {

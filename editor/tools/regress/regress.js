@@ -9240,7 +9240,9 @@ const CHECKS = [
       const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true });
       await p.evaluate(async () => { uiPick("glass"); setPicker(false); quickSection("watch"); await new Promise(r => setTimeout(r, 900)); });
       const bad = await p.evaluate(async () => { const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
-        const promoted = () => /opacity/.test(getComputedStyle($("list")).willChange) && /transform/.test(getComputedStyle($("list")).willChange);
+        // (opacity is what keeps the layer; a will-change transform on the list re-rastered the controls at the end of every
+        // toggle glide by a sub-pixel, the check toggle-glides-land-without-a-jump: Dec 7)
+        const promoted = () => /opacity/.test(getComputedStyle($("list")).willChange) && !/transform/.test(getComputedStyle($("list")).willChange);
         for (const g of GROUPS.filter(g => g.tabs && g.tabs.length > 1)) for (const [id] of g.tabs) {
           if (!SECTIONS.some(s => s.id === id)) continue;
           switchSection(id); let mid = null; await wait(200); mid = promoted(); await wait(700);

@@ -541,8 +541,13 @@ function rubberBand(sc, topEl, botEl) {
   // more than half the list's height; measured in finger px past the end
   const RUBBER_K = .5;
   const rubber = d => { const D = sc.clientHeight || 600, x = Math.abs(d); return Math.sign(d) * (1 - 1 / (x * .55 / D + 1)) * D * RUBBER_K; };
-  const put = (el, y) => { el.style.translate = y ? `0 ${y}px` : ""; };
-  const stopBounce = () => { if (bounce) { bounce.cancel(); bounce = null; } };
+  // Past the bottom the whole content moves up (topEl), and a part pinned at its top (the preview) is moved back
+  // down by as much, so only the list seems to stretch. Moving the list itself made Chrome lose about 200 px of the
+  // scroller's room while it was moved: the list was put back 200 px every frame of the pull, then pulled again
+  // (Max, Dec 7: a short list hitched instead of stretching when scrolled down; long lists at their end too).
+  const BOT = botEl === topEl ? topEl : { bottom: true }, pinned = () => [...topEl.children].filter(c => getComputedStyle(c).position === "sticky");
+  const put = (el, y) => { if (el === BOT && el !== topEl) { put(topEl, y); pinned().forEach(k => put(k, -y)); return; } el.style.translate = y ? `0 ${y}px` : ""; };
+  const stopBounce = () => { if (bounce) { bounce.forEach(a => a.cancel()); bounce = null; } };
   const stopFling = () => { if (flingRaf) { cancelAnimationFrame(flingRaf); flingRaf = 0; } };
   // Every move the finger (or its fling) makes is handed to sc.__ownMove with how far the list really went:
   // on a touch screen the top bar follows only these (list.js barFollow). Whatever else moves the list (the
@@ -558,14 +563,15 @@ function rubberBand(sc, topEl, botEl) {
   // back to rest on a critically damped spring from offset y (px) with velocity v (px/s)
   const settle = (el, y, v = 0) => {
     stopBounce(); put(el, 0);
-    const w = 16, fr = [];
-    for (let t = 0; t <= .5; t += 1 / 60) { const x = (y + (v + w * y) * t) * Math.exp(-w * t); fr.push({ translate: `0 ${x.toFixed(2)}px` }); }
-    fr.push({ translate: "0 0px" });
-    bounce = el.animate(fr, { duration: 500, easing: "linear" });
-    bounce.onfinish = () => { bounce = null; };
+    const w = 16, xs = [];
+    for (let t = 0; t <= .5; t += 1 / 60) xs.push((y + (v + w * y) * t) * Math.exp(-w * t));
+    xs.push(0);
+    const run = (e, k) => e.animate(xs.map(x => ({ translate: `0 ${(x * k).toFixed(2)}px` })), { duration: 500, easing: "linear" });
+    const all = el === BOT && el !== topEl ? [run(topEl, 1), ...pinned().map(e => run(e, -1))] : [run(el, 1)];
+    bounce = all; all[0].onfinish = () => { if (bounce === all) bounce = null; };
   };
   // a fling that runs into an end goes on a little past it, then comes back (at most about 17 px)
-  const hitEnd = (atTop, vel) => { if (!RUBBER_REDUCED.matches) settle(atTop ? topEl : botEl, 0, Math.min(3000, Math.abs(vel)) * .5 * RUBBER_K * (atTop ? 1 : -1)); };
+  const hitEnd = (atTop, vel) => { if (!RUBBER_REDUCED.matches) settle(atTop ? topEl : BOT, 0, Math.min(3000, Math.abs(vel)) * .5 * RUBBER_K * (atTop ? 1 : -1)); };
   const fling = v => {
     stopFling();
     const plan = flingPlan(v); if (!(plan.dur > 16) || Math.abs(plan.dist) < 1) return;
@@ -594,7 +600,7 @@ function rubberBand(sc, topEl, botEl) {
     sc.__fromStage = !!(e.target.closest && e.target.closest("#stick"));
     barGrab = sc.__fromStage && e.touches.length === 1 && innerY(e.target) && sc.__barHidden && sc.__barHidden() ? { y: e.touches[0].clientY, done: false } : null;
     const caught = !!flingRaf;
-    eatEnd(); stopFling(); stopBounce(); put(topEl, 0); put(botEl, 0);
+    eatEnd(); stopFling(); stopBounce(); put(topEl, 0); put(BOT, 0);
     if (e.touches.length !== 1 || innerY(e.target) || (e.target.closest && e.target.closest(".wheel:not(.off)"))) { pull = null; return; } // a value wheel turns under the finger instead
     const t = e.touches[0];
     pull = { x: t.clientX, y: t.clientY, s0: sc.scrollTop, on: false, pts: [], caught, over: 0, at: null };
@@ -626,9 +632,9 @@ function rubberBand(sc, topEl, botEl) {
     while (pull.pts.length > 2 && now - pull.pts[0][0] > 100) pull.pts.shift();
     if (!pull.over) { const ext = shifted(pull.at); if (Math.abs(ext) > .5) pull.s0 += ext; }
     const R = room(), s = pull.s0 - (t.clientY - pull.y) * SCROLL_K, rub = !RUBBER_REDUCED.matches;
-    put(topEl, 0); put(botEl, 0); pull.over = 0;
+    put(topEl, 0); put(BOT, 0); pull.over = 0;
     if (s < 0 && rub) { scrollTo(0); pull.over = rubber(-s / SCROLL_K); pull.el = topEl; put(topEl, pull.over); }
-    else if (s > R && rub) { scrollTo(R); pull.over = -rubber((s - R) / SCROLL_K); pull.el = botEl; put(botEl, pull.over); }
+    else if (s > R && rub) { scrollTo(R); pull.over = -rubber((s - R) / SCROLL_K); pull.el = BOT; put(BOT, pull.over); }
     else scrollTo(Math.max(0, Math.min(R, s)));
     pull.at = sc.scrollTop;
   }, { passive: false });

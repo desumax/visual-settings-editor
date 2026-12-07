@@ -9459,6 +9459,42 @@ const CHECKS = [
       await ctx.close();
     },
   },
+  {
+    name: "list-stretches-past-its-end-without-jumping-back",
+    report: "Dec 7 (Max): \"when settings list scroll is small like in 'player menu' tab ... scrolling down hitches and stutters the settings list, instead of being a smooth overreach or bounce animation\" (\"when the settings list is short and I try to scroll down, it hitches\")",
+    async run() {
+      // A finger pulls the list up past its end, in Player menu (its locked YouTube's entries listed or not) and in the
+      // shortest tab that scrolls: the list stays at its end and only stretches, the preview stays put. Moving the
+      // list itself made Chrome lose ~200 px of the scroller's room: every frame of the pull put the list back 200 px.
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const bad = [];
+      const cases = await p.evaluate(async () => { setPicker(false); const out = [];
+        for (const sc of SECTIONS) { quickSection(sc.id); await new Promise(r => setTimeout(r, 250)); const R = $("scroller").scrollHeight - $("scroller").clientHeight; if (R > 40) out.push([sc.id, R]); }
+        out.sort((a, b) => a[1] - b[1]); return [["flyout", "", 0], ["flyout", "morphe_hide_settings_button", 0], [out[0][0], "", 0]]; });
+      for (const [sec, on] of cases) {
+        const r = await p.evaluate(async ([sec, on]) => {
+          const wait = ms => new Promise(r => setTimeout(r, ms)); if (on) { setPref(on, true); commit(); } quickSection(sec); await wait(900);
+          const sc = $("scroller"); sc.scrollTop = 1e5; await wait(300); const R = sc.scrollTop;
+          const el = document.elementFromPoint(200, 700), T = y => new Touch({ identifier: 7, target: el, clientX: 200, clientY: y });
+          const fire = (type, y) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [T(y)], targetTouches: type === "touchend" ? [] : [T(y)], changedTouches: [T(y)] }));
+          const stick = $("stick"), s0 = stick.getBoundingClientRect().top, row = [...document.querySelectorAll("#list .row[data-row]")].pop(), tops = [], lows = [], sticks = [];
+          let on2 = true; (function f() { if (!on2) return; lows.push(sc.scrollTop); tops.push(row.getBoundingClientRect().top); sticks.push(stick.getBoundingClientRect().top); requestAnimationFrame(f); })();
+          fire("touchstart", 700); for (let i = 1; i <= 20; i++) { await new Promise(r => requestAnimationFrame(r)); fire("touchmove", 700 - i * 12); }
+          await wait(50); fire("touchend", 460); await wait(700); on2 = false; if (on) { setPref(on, false); commit(); }
+          let back = 0; for (let i = 1; i < tops.length; i++) if (tops[i] - tops[i - 1] > back && i < 24) back = tops[i] - tops[i - 1];
+          return { R, minTop: Math.min(...lows), back: Math.round(back), stick: Math.round(Math.max(...sticks.map(v => Math.abs(v - s0)))), moved: Math.round(tops[0] - Math.min(...tops)) };
+        }, [sec, on]);
+        const name = `${sec}${on ? " (with " + on + ")" : ""}`;
+        if (r.moved < 5) bad.push(`${name}: setup: the pull did not stretch the list (${JSON.stringify(r)})`);
+        if (r.minTop < r.R - 2) bad.push(`${name}: the list jumped back from its end at ${r.R} to ${r.minTop} during the pull`);
+        if (r.back > 3) bad.push(`${name}: the last card went back down ${r.back} px in one frame while the finger pulled up`);
+        if (r.stick > 1) bad.push(`${name}: the preview moved ${r.stick} px during the pull`);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];
 
 (async () => {

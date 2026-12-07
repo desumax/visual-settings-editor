@@ -122,7 +122,9 @@ module.exports = [
         await ctx.close(); }
       { const ctx = await h.browser.newContext({ viewport: { width: 412, height: 896 }, colorScheme: "dark" }); const p = await ctx.newPage();
         await routeFonts(p);
-        await p.addInitScript(() => { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); window.__ytDark = false; });
+        await p.addInitScript(() => { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1");
+          // the App view's MorpheApp stand-in answers as the app does when YouTube is light (state().ytDark false)
+          let app; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => app, set: v => { const st = v.state; v.state = () => JSON.stringify({ ...JSON.parse(st()), ytDark: false }); app = v; } }); });
         await p.goto(h.BASE + "app/index.html"); await sleep(2000);
         const lite = await p.evaluate(() => $("phone").classList.contains("lite"));
         ok(lite, "app: YouTube said light (ytDark false) on a dark phone, but the editor stayed dark");

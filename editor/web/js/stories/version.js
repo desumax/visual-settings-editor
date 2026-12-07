@@ -1,7 +1,7 @@
 "use strict";
 // The YouTube version model (which settings and defaults a version has), and settings' availability rules.
 import "./player.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "../env.js";
+import { ext, expose } from "../env.js";
 import { STOCK, PREF, CAT, selected, setSelected, state, setPref, defaults, V, parentsOk, unitOf } from "../core.js";
 import { baseline } from "../scenes/sections.js";
 
@@ -28,7 +28,7 @@ const unknownAssume = name => !/spoof/i.test(name); // device checks pass; "is s
 // Morphe; inside the app the live Setting.isAvailable() answer is used instead.
 const previewIsTablet = () => { const a = document.getElementById("app"); return !a || Math.min(a.clientWidth, a.clientHeight) >= 600; };
 // U("sdkInt"): the Android API level (Glass menus needs Android 12): the phone's own in the app, else a current Android
-const deviceSdk = () => (window.__device && +window.__device.sdk) || 36;
+const deviceSdk = () => (ext.device && +ext.device.sdk) || 36;
 const deviceCheck = name => name === "isTablet" ? previewIsTablet() : name === "sdkInt" ? deviceSdk() : unknownAssume(name);
 const needsTablet = k => /U\("isTablet"\)/.test(String(PREF[k]?.availability || "")) && !previewIsTablet();
 // Settings that only do something on one kind of device are left out where they do nothing,

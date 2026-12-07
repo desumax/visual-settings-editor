@@ -1,7 +1,7 @@
 "use strict";
 // Theme colours, tablet layout, devices and UI scale.
 import "./press.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { INAPP, expose } from "./env.js";
+import { INAPP, ext, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, mode, state, LS, store } from "./core.js";
 import { lchHex, youHue, themeColor } from "./stories/misc.js";
@@ -46,7 +46,7 @@ const webViewMajor = () => (/\bChrome\/(\d+)/.exec(navigator.userAgent) || [])[1
 // The device's class, worked out once per visit (glassclass.js; the GPU probe itself is kept per WebView build)
 let glassGC = null;
 function glassDevice() {
-  if (!glassGC) { let f = null; try { f = glassFacts(LS, { app: window.__device || null }); glassGC = glassClass(f); } catch (e) { glassGC = { tier: 1, cls: "", flagship: false, noWarn: false, low: false, why: ["check failed: " + e.message] }; } glassGC.facts = f; }
+  if (!glassGC) { let f = null; try { f = glassFacts(LS, { app: ext.device || null }); glassGC = glassClass(f); } catch (e) { glassGC = { tier: 1, cls: "", flagship: false, noWarn: false, low: false, why: ["check failed: " + e.message] }; } glassGC.facts = f; }
   return glassGC;
 }
 // a flagship never gets the slow warning, and starts at Full (a Snapdragon 8 Gen 5 was
@@ -500,13 +500,13 @@ function setGlassForce(v) {
 // Every design also follows whether YouTube is light or dark right now ("All designs follow
 // YouTube"; his YouTube was light and the editor dark): the light theme takes the Light theme colour
 // setting and each design's light version (.phone.lite, base.css / theme-youtube.css / glass.css).
-// Light or dark: in the app, YouTube's own answer (WebEditorDialog state().ytDark, app-pre.js window.__ytDark);
+// Light or dark: in the app, YouTube's own answer (WebEditorDialog state().ytDark, app-pre.js ext.ytDark);
 // on the web and in the App view, the preview's "YouTube theme" choice (Device = this computer's scheme, as
 // YouTube's own "Use device theme"), shared by both pages through localStorage.
 const YT_THEME_KEY = LS + "-yttheme";
 const ytThemePick = () => { try { const v = localStorage.getItem(YT_THEME_KEY); return v === "dark" || v === "light" ? v : "device"; } catch { return "device"; } };
 function ytDark() {
-  if (typeof window.__ytDark === "boolean") return window.__ytDark;
+  if (typeof ext.ytDark === "boolean") return ext.ytDark;
   const v = ytThemePick();
   return v === "device" ? !(window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) : v === "dark";
 }
@@ -514,7 +514,7 @@ function setYtTheme(v) {
   try { if (v === "dark" || v === "light") localStorage.setItem(YT_THEME_KEY, v); else localStorage.removeItem(YT_THEME_KEY); } catch { /* storage unavailable */ }
   ytThemeChanged();
 }
-function ytThemeChanged() { if (typeof window.__ytDark === "boolean") return; applyAppColors(); renderAgain(); }
+function ytThemeChanged() { if (typeof ext.ytDark === "boolean") return; applyAppColors(); renderAgain(); }
 // the preview pictures that draw YouTube's own light or dark (App look) are drawn again
 function renderAgain() { try { window.commit && window.commit(); } catch { /* not booted yet */ } }
 if (window.matchMedia) { try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (ytThemePick() === "device") ytThemeChanged(); }); } catch { /* old engine */ } }

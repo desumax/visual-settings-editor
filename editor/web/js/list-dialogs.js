@@ -1,7 +1,7 @@
 "use strict";
 // Action rows and the editor's own dialogs: import and export, text, menu filter, colour, Series Tracker, links.
 import "./list-needs.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { INAPP, expose } from "./env.js";
+import { INAPP, ext, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, esc, isNewVal, NEW_TAG, PREF, state, setPref, store, defaults, V, shownTitle, ROW_TOGGLES,
   tapFeel } from "./core.js";
@@ -281,7 +281,7 @@ function importExportDialog() {
   $("iexCopy").onclick = () => { try { navigator.clipboard.writeText(ta.value).catch(() => { ta.select(); document.execCommand("copy"); }); } catch { try { ta.select(); document.execCommand("copy"); } catch { /* no clipboard */ } } snack("Copied to clipboard"); closeDialog(); };
   $("dBack").onclick = closeDialog;
   // in the app the files go through Morphe's own Import / Export (it holds the system's file pickers)
-  if (window.__morpheAction) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); window.__morpheAction("morphe_pref_import_export"); }; return; }
+  if (ext.morpheAction) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); ext.morpheAction("morphe_pref_import_export"); }; return; }
   $("iexOut").onclick = () => {
     try {
       const a = document.createElement("a"), d = new Date(), pad = x => String(x).padStart(2, "0");

@@ -1,7 +1,7 @@
 "use strict";
 // The design sample popup, change confirmations and warnings, resets, and the bar that hides on scroll.
 import "./list-popups.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "./env.js";
+import { ext, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, esc, SECTIONS, PREF, section, changedPrefs, state, setPref, setPrefs, LS, defaults, parentsOk,
   classicParentsOk, design, shownTitle } from "./core.js";
@@ -102,7 +102,7 @@ const confirmedKeys = new Set();
 function confirmChange(k, before, go) {
   const p = PREF[k];
   if (!p || !p.dialog || sameVal(state[k], defaults[k]) || sameVal(state[k], before)) return false;
-  openDialog(`<h2 id="dlgTitle">${esc(window.__confirmTitle || "Do you wish to proceed?")}</h2><div class="dbody">${dialogBody(p.dialog)}</div>
+  openDialog(`<h2 id="dlgTitle">${esc(ext.confirmTitle || "Do you wish to proceed?")}</h2><div class="dbody">${dialogBody(p.dialog)}</div>
     <div class="acts"><button class="dbtn primary" data-dlg-ok>OK</button><button class="dbtn tonal" data-dlg-cancel>Cancel</button></div>`);
   const box = $("dlgBox"); box.onclick = box.onchange = null; box.dataset.confirm = k;
   setDlgOnClose(() => { delete box.dataset.confirm; setPref(k, before); changedPrefs.delete(k); commit(); });

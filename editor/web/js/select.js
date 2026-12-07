@@ -1,7 +1,7 @@
 "use strict";
 // Selecting a setting (focus path), ghosts, toggling and navigating to a setting.
 import "./interactions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "./env.js";
+import { ext, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { esc, SECTIONS, lastTab, groupOf, A, selected, section, mode, PREF, CAT, setSelected, setModeValue, setSection,
   changedPrefs, state, setPref, ghosts, NEEDS, lentTo, defaults, isHideKey, shown, parentsOk, title, shownTitle,
@@ -374,7 +374,7 @@ function quickSection(id) {
   if (id === section) return;
   stopDemo(); stopScenario();
   setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null); setTrayOpen(false); lastTab[groupOf(id).id] = id;
-  window.__drawBehind = null; // drawn here, not the old screen first (boot.js)
+  ext.drawBehind = null; // drawn here, not the old screen first (boot.js)
   $("scroller").scrollTop = 0;
   setPickLeaving(true); try { renderAll(); } finally { setPickLeaving(false); } // the menu itself is drawn again once it is out of sight
 }

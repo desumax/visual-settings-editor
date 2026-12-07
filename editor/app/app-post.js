@@ -2,7 +2,7 @@
 // In-app mode, part 2 (loaded after boot.js). Every change the editor stores is sent to Morphe's
 // own settings; Back and Restart go to the app.
 import "./app-pre.js"; import "./boot.js"; // run first: the files keep their old order (tools/esm/convert.js)
-import { INAPP } from "./env.js";
+import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { motion } from "./motion.js";
@@ -34,30 +34,30 @@ if (INAPP) {
     changedPrefs.clear();
     fileSave();
     if (!Object.keys(PREF).length) return;
-    if (!started) { started = true; window.__snapCat && window.__snapCat(); carryPending(); return; }
-    if (MorpheApp.preview && keys.length && window.__simAnswer) setTimeout(window.__simAnswer, window.__simDelay ?? SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
+    if (!started) { started = true; ext.snapCat && ext.snapCat(); carryPending(); return; }
+    if (MorpheApp.preview && keys.length && ext.simAnswer) setTimeout(ext.simAnswer, SIM_ANSWER_MS); // (the App view: Morphe's answer, simulated below)
     for (const k of keys) {
       if (!(k in LIVE.values)) continue;
       if (heldKeys.has(k)) { changedPrefs.add(k); continue; } // waits for its question (holdWarning, list-changes.js)
       // a change the editor already asked about in its own dialog (confirmChange) is saved without Morphe
       // asking again; every other change of such a setting still gets the app's question
       const sure = confirmedKeys.delete(k) && typeof MorpheApp.setConfirmed === "function";
-      try { if (sure) MorpheApp.setConfirmed(__morpheKey(k), JSON.stringify(state[k])); else MorpheApp.set(__morpheKey(k), JSON.stringify(state[k])); } catch (e) { /* ignore */ }
+      try { if (sure) MorpheApp.setConfirmed(ext.morpheKey(k), JSON.stringify(state[k])); else MorpheApp.set(ext.morpheKey(k), JSON.stringify(state[k])); } catch (e) { /* ignore */ }
     }
   };
   // Changes saved earlier that still wait for a restart (Morphe keeps the values YouTube runs with):
   // they count as changed from the start, so the restart prompt on leaving lists them again, and
-  // window.__pendingAtOpen holds them for the prompt shown when the editor opens.
-  window.__pendingAtOpen = [];
+  // pendingAtOpen holds them for the prompt shown when the editor opens.
+  const pendingAtOpen = [];
   function carryPending() {
     let p = {};
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = __editorKey(mk); if (k in PREF) { baseline[k] = p[mk]; __pendingAtOpen.push(k); } }
-    if (__pendingAtOpen.length) { renderBar(); pendingDialog(__pendingAtOpen); } // "Changes not applied yet": apply and restart, continue, or reset
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF) { baseline[k] = p[mk]; pendingAtOpen.push(k); } }
+    if (pendingAtOpen.length) { renderBar(); pendingDialog(pendingAtOpen); } // "Changes not applied yet": apply and restart, continue, or reset
   }
   // Leaving with "Save for later": the values are already saved; Morphe keeps the list for next time.
   window.savePendingForLater = () => {
-    const o = {}; for (const k of pendingRestart()) o[__morpheKey(k)] = baseline[k];
+    const o = {}; for (const k of pendingRestart()) o[ext.morpheKey(k)] = baseline[k];
     try { MorpheApp.savePending(JSON.stringify(o)); } catch (e) { /* older app */ }
   };
   // "Reset": every change waiting for a restart goes back to the value YouTube runs with.
@@ -69,7 +69,7 @@ if (INAPP) {
   };
   // Morphe kept another value (a confirmation was declined, or the value was refused).
   window.morpheSetValue = (k, json) => {
-    k = __editorKey(k); // Morphe's key for a setting the editor knows under another (app-pre.js)
+    k = ext.editorKey(k); // Morphe's key for a setting the editor knows under another (app-pre.js)
     if (!(k in PREF)) return;
     try { loadPrefs({ [k]: JSON.parse(json) }); } catch (e) { return; }
     afterGlides(commit);
@@ -84,17 +84,17 @@ if (INAPP) {
   // once, in the same redraw as the tap, as the web preview does. Morphe's answer still has the last word: where it
   // agrees nothing is drawn again, where it differs the row follows it. A row the catalogue reads wrongly on this build
   // keeps Morphe's value until a change turns the catalogue's verdict on it.
-  const catNow = k => { const r = (window.__catRules || {})[k]; let ok = true; try { ok = !r || !!evalRule(r, ruleVal); } catch (e) { /* a rule of another build */ } return ok && catalogueParentsOk(k); };
+  const catNow = k => { const r = (ext.catRules || {})[k]; let ok = true; try { ok = !r || !!evalRule(r, ruleVal); } catch (e) { /* a rule of another build */ } return ok && catalogueParentsOk(k); };
   const ansCat = {}; // the catalogue's verdict on each row when Morphe last answered
   const guessing = k => k in ansCat && catNow(k) !== ansCat[k];
-  const snapCat = () => { for (const k in __liveAvail) ansCat[k] = catNow(k); };
-  window.__snapCat = snapCat;
-  window.__availLive = k => (__liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : __liveAvail[k] !== false);
-  override("classicParentsOk", k => (__liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
+  const snapCat = () => { for (const k in ext.liveAvail) ansCat[k] = catNow(k); };
+  ext.snapCat = snapCat;
+  ext.availLive = k => (ext.liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : ext.liveAvail[k] !== false);
+  override("classicParentsOk", k => (ext.liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
   window.morpheAvailability = map => {
-    const shown = k => [__availLive(k), classicParentsOk(k)].join();
-    const before = {}; for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail) before[k] = shown(k); }
-    for (const mk in map) { const k = __editorKey(mk); if (k in __liveAvail) __liveAvail[k] = map[mk]; }
+    const shown = k => [ext.availLive(k), classicParentsOk(k)].join();
+    const before = {}; for (const mk in map) { const k = ext.editorKey(mk); if (k in ext.liveAvail) before[k] = shown(k); }
+    for (const mk in map) { const k = ext.editorKey(mk); if (k in ext.liveAvail) ext.liveAvail[k] = map[mk]; }
     snapCat();
     const changed = Object.keys(before).some(k => before[k] !== shown(k));
     if (changed) afterGlides(commitAnswer); // (arrives a moment after the change: the control's glide lands first, and a running animation of the preview carries on, list.js)
@@ -103,15 +103,15 @@ if (INAPP) {
   // every saved change (store.save above) (the phone's answer comes back through the bridge a moment later)
   const SIM_ANSWER_MS = 120;
   if (MorpheApp.preview) {
-    const simMap = () => { const m = {}; for (const k in window.__simRules || {}) m[k] = !!(evalRule(__simRules[k], ruleVal) && catalogueParentsOk(k)); return m; };
-    window.__simAnswer = () => window.morpheAvailability(simMap());
-    window.__simSeed = () => { for (const [k, v] of Object.entries(simMap())) __liveAvail[k] = v; snapCat(); };
+    const simMap = () => { const m = {}; for (const k in ext.simRules || {}) m[k] = !!(evalRule(ext.simRules[k], ruleVal) && catalogueParentsOk(k)); return m; };
+    ext.simAnswer = () => window.morpheAvailability(simMap());
+    ext.simSeed = () => { for (const [k, v] of Object.entries(simMap())) ext.liveAvail[k] = v; snapCat(); };
     // a value set without a save (the checks set values straight) gets its answer too, once per change: on the phone
     // every change is saved, and Morphe answers each
     let simSeen = "", simDue = 0;
     (function simWatch() {
       const sig = changedPrefs.size ? [...changedPrefs].map(k => k + "=" + JSON.stringify(V(k))).join("|") : "";
-      if (sig && sig !== simSeen && !simDue) { simSeen = sig; simDue = setTimeout(() => { simDue = 0; window.__simAnswer(); }, SIM_ANSWER_MS); }
+      if (sig && sig !== simSeen && !simDue) { simSeen = sig; simDue = setTimeout(() => { simDue = 0; ext.simAnswer(); }, SIM_ANSWER_MS); }
       if (!sig) simSeen = "";
       requestAnimationFrame(simWatch);
     })();
@@ -241,7 +241,7 @@ if (INAPP) {
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
   function setMenu(on, src) {
     if (on && !nav.menu) flushWarning(); // the menu covers the card: its question now (holdWarning, list-changes.js)
-    if (!on && window.__drawBehind) window.__drawBehind(); // the screen behind the menu, not drawn yet at start (boot.js)
+    if (!on && ext.drawBehind) ext.drawBehind(); // the screen behind the menu, not drawn yet at start (boot.js)
     stopGrow(); // a screen still growing out of its card is in place at once
     if ($("picker")._pop) $("picker")._pop.finish(); // and so is a menu still growing out of the Back arrow
     // the card just tapped, before the menu goes: its screen grows out of it (cardGrow)
@@ -454,8 +454,7 @@ if (INAPP) {
   // The screen behind the menu (its preview and list, boot.js) is drawn once the editor has grown in, never during
   // the growth: drawn 400 ms after ready it landed in the growth's last frames as one 66-100 ms frame (phone rounds
   // entry2 to entry4, Dec 7), once the app began showing the editor a few frames after ready.
-  const drawBehindSoon = () => setTimeout(() => { if (window.__drawBehind) window.__drawBehind(); }, 60);
-  window.__inoutTiming = { MOVE_MS, FADE_IN, FADE_OUT, EXTRA_SLOW_IN }; // (the checks read it)
+  const drawBehindSoon = () => setTimeout(() => { if (ext.drawBehind) ext.drawBehind(); }, 60);
   setTimeout(() => window.morpheEnter(), 600);
   const leave = () => {
     if (flushWarning(leave)) return; // a card's question first; OK goes on leaving (holdWarning, list-changes.js)
@@ -474,7 +473,7 @@ if (INAPP) {
   // Action rows (import / export, export logs, links...): a tap runs Morphe's own row, so its
   // dialog or screen opens exactly as in the regular settings. Search results lead to them too.
   const runAction = k => { try { MorpheApp.action(k); actionRan = true; } catch (e) { snack("Update the visual editor patch to use this"); } };
-  window.__morpheAction = runAction;
+  ext.morpheAction = runAction;
   // Import / Export opens as one of the editor's dialogs, in the editor's design and motion
   // (Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
   // applies through the same Setting API as every change here; the file buttons open Morphe's own row.
@@ -520,13 +519,13 @@ if (INAPP) {
   window.morpheReloadValues = () => {
     let live; try { live = JSON.parse(MorpheApp.state()); } catch (e) { return; }
     const vals = (live && live.values) || {}, next = {};
-    for (const mk in vals) { const k = __editorKey(mk); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
+    for (const mk in vals) { const k = ext.editorKey(mk); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
     const any = Object.keys(next).length > 0;
     if (any) { loadPrefs(next); Object.assign(baseline, next); }
     // what now waits for a restart: the baseline is the value YouTube still runs with
     let p = {}, had = pendingRestart().length;
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = __editorKey(mk); if (k in PREF) baseline[k] = p[mk]; }
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF) baseline[k] = p[mk]; }
     if (any) commit(); else if (pendingRestart().length !== had) renderBar();
   };
   const backFromAction = () => { if (!actionRan || document.hidden) return; actionRan = false; setTimeout(window.morpheReloadValues, 60); };
@@ -534,7 +533,7 @@ if (INAPP) {
   document.addEventListener("visibilitychange", backFromAction);
   document.addEventListener("click", e => {
     const row = e.target.closest("#list [data-row]");
-    if (!row || !__liveActions.has(row.dataset.row) || OWN_DIALOG.has(row.dataset.row)) return;
+    if (!row || !ext.liveActions.has(row.dataset.row) || OWN_DIALOG.has(row.dataset.row)) return;
     // a locked row is not run (Morphe's row is greyed out too and only answered "Not available right now":
     // Custom font file): the tap goes on as on any locked card, which says what unlocks it
     if (!parentsOk(row.dataset.row)) return;
@@ -785,6 +784,6 @@ if (INAPP) {
   // The screen behind the menu is drawn after the app has faded the editor in (boot.js).
   requestAnimationFrame(() => requestAnimationFrame(() => {
     try { MorpheApp.ready(); } catch (e) { /* older app */ }
-    setTimeout(() => { if (window.__drawBehind) window.__drawBehind(); }, GLIDE_REDUCED.matches ? 400 : 2000); // (no growth with reduced motion; 2 s: an app that never shows the editor)
+    setTimeout(() => { if (ext.drawBehind) ext.drawBehind(); }, GLIDE_REDUCED.matches ? 400 : 2000); // (no growth with reduced motion; 2 s: an app that never shows the editor)
   }));
 }

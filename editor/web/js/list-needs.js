@@ -1,7 +1,7 @@
 "use strict";
 // What a locked setting needs: its lock line and the rule's unmet parts.
 import "./list-controls.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "./env.js";
+import { ext, expose } from "./env.js";
 import { I, esc, PREF, section, state, SHOWS_NOTHING_UNLESS, classicParentsOk, shownTitle, stateWord } from "./core.js";
 import { needsTablet, evalRule, inVersion, deviceWhy, ruleVal } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
@@ -73,9 +73,9 @@ function splitAnd(rule) {
   return out.filter(Boolean);
 }
 // In the app the row's rule is Morphe's live answer wrapped around the catalogue's (app-pre.js applyLive and
-// simulateAvailability); the words come from the catalogue's own rule, kept in __catRules (on the phone
+// simulateAvailability); the words come from the catalogue's own rule, kept in ext.catRules (on the phone
 // a lock that needs two settings said only "Parent setting must be enabled": the wrapper hid the rule's "and"s)
-const ruleText = k => { const c = window.__catRules; return c && k in c ? c[k] : PREF[k] && PREF[k].availability; };
+const ruleText = k => { const c = ext.catRules; return c && k in c ? c[k] : PREF[k] && PREF[k].availability; };
 function unmetClauses(k) {
   const av = ruleText(k); if (!av) return [];
   const get = ruleVal;

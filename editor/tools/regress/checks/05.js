@@ -530,7 +530,7 @@ module.exports = [
         let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values: { morphe_navigation_buttons_order: "", morphe_toolbar_buttons_order: "", morphe_test_custom_row: "" }, version: "", meta }); } });
       });
       await p.goto(h.BASE + "app/index.html"); await sleep(1500);
-      const r = await p.evaluate(() => ({ acts: [...__liveActions], order: PREF.morphe_navigation_buttons_order?.type, tool: PREF.morphe_toolbar_buttons_order?.type }));
+      const r = await p.evaluate(() => ({ acts: [...ext.liveActions], order: PREF.morphe_navigation_buttons_order?.type, tool: PREF.morphe_toolbar_buttons_order?.type }));
       ok(r.acts.includes("morphe_test_custom_row"), `setup: a custom row of Morphe's did not become a row that opens Morphe's editor: ${JSON.stringify(r)}`);
       ok(!r.acts.some(k => /_buttons_order$/.test(k)) && r.order === "string" && r.tool === "string", `a buttons order row opens Morphe's own dialog in the app: ${JSON.stringify(r)}`);
       await p.evaluate(async () => { setPicker(false); goToSetting("morphe_navigation_buttons_order"); await new Promise(r => setTimeout(r, 1400)); });
@@ -606,12 +606,12 @@ module.exports = [
         const K = "morphe_custom_speed_menu", KID = "morphe_restore_old_speed_menu";
         await p.evaluate(async ([d, K]) => { theme = "glass"; applyTheme(); glassForced = 1; glassTierApply(); design = d; setPicker(false); renderAll(); goToSetting(K); await new Promise(r => setTimeout(r, 1400)); }, [d, K]);
         // Morphe's availability for the setting it unlocks, as the app keeps it; its answer to a change comes a moment later
-        await p.evaluate(KID => { __liveAvail[KID] = true; window.__mv = 0; const t0 = performance.now(); const f = () => { if (performance.now() - t0 > 1500) return;
+        await p.evaluate(KID => { ext.liveAvail[KID] = true; window.__mv = 0; const t0 = performance.now(); const f = () => { if (performance.now() - t0 > 1500) return;
           if (document.querySelector("#list .glayer, #list glide-layer, #list .lqhold") || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")) window.__mv++; requestAnimationFrame(f); }; requestAnimationFrame(f); }, KID);
         const t = await p.$(`#list [data-row="${K}"] .lt7, #list [data-row="${K}"] .sw`); ok(!!t, `${d}: setup: no toggle on Custom playback speed menu`);
         await t.tap(); await sleep(90);
         await p.evaluate(KID => morpheAvailability({ [KID]: false }), KID); await sleep(1600);
-        const r = await p.evaluate(([K, KID]) => ({ frames: window.__mv, val: state[K], avail: __liveAvail[KID] }), [K, KID]);
+        const r = await p.evaluate(([K, KID]) => ({ frames: window.__mv, val: state[K], avail: ext.liveAvail[KID] }), [K, KID]);
         ok(r.val === false && r.avail === false, `${d}: setup: the change or Morphe's answer did not land: ${JSON.stringify(r)}`);
         ok(r.frames >= 12, `${d}: the toggle's glide was cut off by Morphe's answer (${r.frames} frames of motion)`);
         ok(!errors.length, errors.join("; "));
@@ -662,7 +662,7 @@ module.exports = [
     async run() {
       for (const light of [true, false]) {
         const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, light });
-        await p.evaluate(async light => { window.__ytDark = !light; theme = "glass"; applyTheme(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1400)); }, light);
+        await p.evaluate(async light => { ext.ytDark = !light; theme = "glass"; applyTheme(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1400)); }, light);
         const r = await p.evaluate(() => {
           const rgba = c => { const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(c) || []; return m.length ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
           const drop = e => getComputedStyle(e).boxShadow.split(/,(?![^(]*\))/).some(x => !/inset/.test(x) && /px/.test(x) && !/^\s*none/.test(x));

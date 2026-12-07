@@ -1,7 +1,7 @@
 "use strict";
 // Stories: rolling numbers, exit fullscreen, ads, app look, snackbar, playback, DeArrow.
 import "./miniplayer-gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "../env.js";
+import { ext, expose } from "../env.js";
 import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, def, mode, selected, V, C } from "../core.js";
 import { SCENES } from "../scenes/shared.js";
 import { scen, device, playerArea, situation, at, fingerTo, tapF } from "./kit.js";
@@ -103,7 +103,7 @@ const YOU_SEED_HUE = 290; // Android's fallback seed #1B6EF3, as a CIE LCh hue
 // In the app, the phone's own Material You accent (system_accent1_500, WebEditorDialog state().accent) gives
 // the hue, so Material You themes show the colours the phone really has (the redesign follows his
 // accent colours); the web preview keeps Android's fallback seed.
-function youHue() { const h = window.__youHue; return typeof h === "number" && isFinite(h) ? h : YOU_SEED_HUE; }
+function youHue() { const h = ext.youHue; return typeof h === "number" && isFinite(h) ? h : YOU_SEED_HUE; }
 function hexHue(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim()); if (!m) return null;
   const n = parseInt(m[1], 16), lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };

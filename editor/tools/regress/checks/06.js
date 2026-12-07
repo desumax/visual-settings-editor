@@ -850,7 +850,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
-        window.__ytDark = false; applyAppColors();
+        ext.ytDark = false; applyAppColors();
         const lum = c => { const m = c.match(/[\d.]+/g); if (!m) return null; const [r, g, b, a = 1] = m.map(Number); return { l: (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, a }; };
         const bad = [];
         for (const k of ["morphe_disable_layout_updates", "morphe_copy_comments", "morphe_live_stream_dvr", "morphe_narrow_navigation_buttons"]) {
@@ -867,7 +867,7 @@ module.exports = [
           }
           stopScenario();
         }
-        window.__ytDark = undefined; applyAppColors();
+        ext.ytDark = undefined; applyAppColors();
         return [...new Set(bad)];
       });
       ok(!r.length, `dark words on dark parts of story phones in a light YouTube: ${r.join(" | ")}`);

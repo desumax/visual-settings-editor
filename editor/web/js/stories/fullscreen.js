@@ -68,7 +68,6 @@ function pillOffText(t) {
   }
   if (!best || least > here * .1) return; // no clear place in this phone: it stays (moving it from one text onto another helps nobody)
   t.style.top = (t.offsetTop + best / k) + "px"; t.style.bottom = "auto";
-  (window.__offText = window.__offText || []).push([t.textContent.trim().slice(0, 30), Math.round(best / k)]);
 }
 // Two pills in one phone never sit on each other. Pills keep one size on screen, so in a phone drawn
 // small they are bigger next to it, and two that fit side by side (or one under the other) in a large
@@ -228,7 +227,6 @@ function diffFlash(box) {
   // a part inside another flashing part flashes with it, not on its own
   const all = hits.flat(), top = all.filter(e => !all.some(o => o !== e && o.contains(e)));
   top.forEach(e => { if (!e.matches(NEW_SEL)) setTimeout(() => flash7(e), NEW_FLASH_MS); });
-  if (window.__dfLog) window.__dfLog(top);
 }
 // A small part the story brings in later by fading it up from nothing (a voice line, a label) flashes as
 // it appears, like a part added later; messages and taps are left out.
@@ -236,7 +234,7 @@ function revealFlash(e) {
   const d = e.closest(".dev"); if (!d || e.closest(".toastin") || e.matches(".tap7, .rip7, [class*='tap'], [class*='finger'], [class*='ripple']")) return;
   const dr = d.getBoundingClientRect();
   if (!smallPart(e, d, dr.width * dr.height)) return;
-  flash7(e); if (window.__rvLog) window.__rvLog(e);
+  flash7(e);
 }
 // Parts faded up together (the rows of a list coming in, one after the other) are the list arriving, not one part
 // changing: none of them flashes. Each flashing on its own made the list pulse and jump as it settled

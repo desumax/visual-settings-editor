@@ -1020,8 +1020,9 @@ const CHECKS = [
           const row = w.closest(".row"), ttl = row.querySelector(".ttl"), ctl = w.closest(".ctl");
           // the card without the wheel, its words kept at the width they have beside the wheel: a long title (or one
           // with a New tag) wraps beside a wheel as beside a switch, which is not the wheel making the card taller
-          const col = ttl.parentElement, cw = col.style.width;
-          const h = row.offsetHeight; col.style.width = col.getBoundingClientRect().width + "px"; ctl.style.display = "none"; const bare = row.offsetHeight; ctl.style.display = ""; col.style.width = cw;
+          // (the wheel sits inside the words' column, so each line of words keeps its own width)
+          const words = [...ttl.parentElement.children].filter(x => x !== ctl), ws = words.map(x => x.style.width);
+          const h = row.offsetHeight; const wd = words.map(x => x.getBoundingClientRect().width); words.forEach((x, i) => (x.style.width = wd[i] + "px")); ctl.style.display = "none"; const bare = row.offsetHeight; ctl.style.display = ""; words.forEach((x, i) => (x.style.width = ws[i]));
           const wb = w.getBoundingClientRect(), tb = ttl.getBoundingClientRect();
           out.push({ k: w.dataset.wheel, beside: wb.left >= tb.right - 1 && wb.top < tb.bottom, taller: h - bare, fill: +(wb.height / h).toFixed(2), upright: wb.height > wb.width });
         }

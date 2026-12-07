@@ -119,7 +119,12 @@
       s.markCut = q(".tgt7.mark7:not(.in7)", canvas).some(e => { const d = e.closest(".dev"); if (!d) return false; const r = e.getBoundingClientRect(), o = d.getBoundingClientRect(), k = o.width / (d.offsetWidth || 1), c = d.clientLeft * k, b = { left: o.left + c, right: o.right - c, top: o.top + c, bottom: o.bottom - c }; return [r.left - b.left < 2.5, b.right - r.right < 2.5, r.top - b.top < 2.5, b.bottom - r.bottom < 2.5].filter(Boolean).length >= 2; });
       const pg = canvas.querySelector(".prog"); if (pg) s.prog = { r: rect(pg), op: opacityOf(pg, stick) };
       const sides = q(".duo7.gen > .dl7 > .side", canvas);
-      if (sides.length === 2) s.sides = sides.map(x => x.innerHTML.replace(/ id="[^"]*"/g, ""));
+      // the markup, and how each part an animation moves stands now: a story that shows its difference by animating
+      // (a status bar sliding away on one side) keeps the same markup on both sides; only finished motions count, so two
+      // sides playing the same motion a moment apart are not told apart
+      const moved = x => x.getAnimations({ subtree: true }).filter(a => a.playState === "finished").map(a => a.effect && a.effect.target).filter(Boolean)
+        .map(el => { const c = getComputedStyle(el); return `${el.className}:${c.opacity}|${c.transform}|${c.clipPath}|${c.translate}|${c.scale}`; }).join(";");
+      if (sides.length === 2) s.sides = sides.map(x => x.innerHTML.replace(/ id="[^"]*"/g, "") + "#" + moved(x));
       s.ask = !!canvas.querySelector(".ask7");
     } else {
       const root = stage.firstElementChild;
@@ -348,7 +353,12 @@
       // the two sides must differ at some point, and the story must start promptly
       const duo = cmp.filter(s => s.sides && !s.ask);
       if (duo.length > 4) {
-        if (!duo.some(s => s.sides[0] !== s.sides[1])) add("sides-same", 0, "the two phones never differ");
+        // values that look like the default in every story situation, so both phones are right to match:
+        //   Force animations Always on: Default leaves it to YouTube's server, which plays them on most phones (the story's)
+        //   Notification icon Original: Match app icon (the default) shows the original glyph while the app icon is the original
+        const SAME_BY_DESIGN = new Set(["force_animations=ALWAYS_ON", "custom_branding_notification_icon=ORIGINAL"]);
+        if (SAME_BY_DESIGN.has(job.key.replace(/^morphe_/, "") + "=" + job.value)) { /* both phones are meant to match */ }
+        else if (!duo.some(s => s.sides[0] !== s.sides[1])) add("sides-same", 0, "the two phones never differ");
         else {
           // comparisons loop now (Max, Nov 20): the end is the last frame before the next round starts
           const roundEnd = ss[0].t + SC_FADE + SC_TOTAL - 20, inRound = duo.filter(s => s.t < roundEnd), last = (inRound.length ? inRound : duo)[(inRound.length ? inRound : duo).length - 1];

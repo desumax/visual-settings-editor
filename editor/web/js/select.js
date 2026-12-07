@@ -47,7 +47,7 @@ function openFor(k) {
   return true;
 }
 // selQuiet: the setting is already selected and only its value moved (a wheel coming to rest, the next
-// press on the same wheel, a typed value): no green flash (Max, Nov 28: the part flashed at the end of
+// press on the same wheel, a typed value): no green flash (the part flashed at the end of
 // every turn of a wheel; it flashes on the first press and when the card is pressed, not after each change)
 let selQuiet = false;
 function selectQuiet(k, from) { selQuiet = true; try { select(k, from); } finally { selQuiet = false; } }
@@ -74,8 +74,8 @@ function select(k, from, arrive = false) {
   const dropGhost = prevSel && prevSel !== k && ghosts.has(prevSel) ? prevSel : null, renders = renderCount;
   // A comparison that opens at once covers the preview: the preview is not redrawn under it for the
   // new selection (a sub-option of a player button drew that button in place, a sub-screen switched).
-  // That redraw showed through the comparison as it faded in, a jump just as the card was tapped (Max,
-  // round 142, "Show only in fullscreen": "an awkward hitch or pre-animation"), and cost a frame. The
+  // That redraw showed through the comparison as it faded in, a jump just as the card was tapped
+  // ("Show only in fullscreen": "an awkward hitch or pre-animation"), and cost a frame. The
   // preview catches up when the comparison closes (stopScenario).
   const covered = !!(SCN[k] && from);
   const redraw = () => { if (covered) setStageStale(true); else renderStage(); };
@@ -133,7 +133,7 @@ const stageEls = k => document.querySelectorAll(`#stage [data-k="${k}"]`);
 function clearGhost(k) { (ghostTimers.get(k) || []).forEach(clearTimeout); ghostTimers.delete(k); ghosts.delete(k); fading.delete(k); stageEls(k).forEach(e => { e.classList.remove("leaving", "ghost-out"); e.getAnimations().forEach(a => a.cancel()); }); }
 function ghost(k, grow = true) {
   // a part still folding away (you came back quickly) unfolds again from where it is, not from nothing
-  // or at full size at once (Max, Nov 24: quick switching made the previews clip each other)
+  // or at full size at once (quick switching made the previews clip each other)
   const already = ghosts.has(k);
   stageEls(k).forEach(sizeSnap);
   clearGhost(k);
@@ -155,7 +155,7 @@ function focusControl(k) {
   const row = document.querySelector(`[data-row="${k}"]`); if (!row) return;
   const ctl = row.querySelector("input,select,textarea,button.opt");
   row.classList.remove("nudge"); void row.offsetWidth; row.classList.add("nudge");
-  // (a text box is not given the keyboard: that takes a press on the box itself, Max, Dec 1)
+  // (a text box is not given the keyboard: that takes a press on the box itself)
   if (ctl && !ctl.matches("input[type=text], input.lin, textarea")) setTimeout(() => ctl.focus({ preventScroll: true }), 250);
 }
 const canToggle = k => { const p = PREF[k]; return !!p && (OFF_LIST.has(k) || p.type === "boolean" || entriesFor(k).length > 0); };
@@ -192,7 +192,7 @@ function toggle(k) {
   if (visual && !wasShown && nowShown && !DEMOS[k]) setQuietFlashUntil(Date.now() + SIZE_MS); // (its one flash comes once it has unfolded, below)
   afterChange(k, before);
   if (visual && !wasShown && nowShown) stageEls(k).forEach(e => { if (wasGhost || e.closest(".tray")) { e.classList.remove("reveal"); void e.offsetWidth; e.classList.add("reveal"); } else if (!DEMOS[k]) sizeAnim(e, true); }); // a part with a demo is brought in by the demo itself: unfolding it at the same time clipped it as the demo began (Seekbar thumbnails, round 139)
-  // a part shown again lights up once it has unfolded, as a newly picked one does (Max, Dec 1: the item brought
+  // a part shown again lights up once it has unfolded, as a newly picked one does (the item brought
   // back on the Explore menu never flashed)
   if (visual && !wasShown && nowShown && !DEMOS[k]) setTimeout(() => { if (selected === k && shown(k)) stageEls(k).forEach(e => { if (!e.classList.contains("flash")) flashStage(e); }); }, SIZE_MS + 60);
 }
@@ -209,7 +209,7 @@ function axisOf(el) {
 // One size motion per part at a time. A new one starts from where the running one has the part now
 // (sizeSnap reads that before anything cancels it), and only the latest motion may lift the clipping:
 // an unfold that finished under a fold used to drop overflow:hidden, and the folding part's content
-// painted over its neighbours (quick switching between Shorts settings, Max, Nov 24).
+// painted over its neighbours (quick switching between Shorts settings).
 function sizeSnap(el) {
   const a = el._sizeA; if (!a || a.playState !== "running" || el._sizeFrom) return;
   const r = el.getBoundingClientRect(); el._sizeFrom = { w: r.width, h: r.height, o: +getComputedStyle(el).opacity };
@@ -266,7 +266,7 @@ function holdRow(k) {
     const r0 = document.querySelector(`#list [data-row="${k}"]`); if (!r0) return;
     // the height it grows to is the one it ends at: a description the change made long unfolds two frames later
     // (unfold), so it is measured unfolded here; measured folded, the card grew to the short height and then
-    // jumped the rest at the end (Max, Dec 2: App name's Custom adds a line to the description)
+    // jumped the rest at the end (App name's Custom adds a line to the description)
     const [h2, unfoldMs] = unfoldedHeight(r0); if (Math.abs(h2 - h) > .5) r0.animate([{ height: h + "px", overflow: "hidden" }, { height: h2 + "px", overflow: "hidden" }], { duration: Math.max(220, unfoldMs), easing: "cubic-bezier(.2,0,0,1)" });
     // held for a moment, frame by frame: the preview resizing, a demo or comparison starting and late
     // redraws all land after this call; a finger or wheel on the list lets go at once
@@ -281,7 +281,7 @@ function holdRow(k) {
     hold();
   };
 }
-// Morphe's own rows check some values and say why they refuse one, or that they took it (Max, Dec 3: "All toasts
+// Morphe's own rows check some values and say why they refuse one, or that they took it ("All toasts
 // morphe settings natively shows should show in our redesign menus too"). The catalogue names the row's class and
 // its messages (extract_catalogue.py change_messages, "onChange"); each class's check is ported here from its Java.
 // A refused value goes back to what it was, as Morphe's row keeps the old one; the message is Morphe's own text.
@@ -319,9 +319,9 @@ function changeRefused(k, before) {
   return true;
 }
 // A setting whose story ends in something the preview's own screen draws (a button added to the player): turned on, the
-// story stops and the screen shows the result, marked; a tap on its card or turning it off plays the story again (Max,
-// Dec 6: Show Replay slower button turned on still only played its story, and the button was nowhere on the player)
-// (Max chose, Dec 6: the cards that add or remove a button on a screen the preview draws for their tab)
+// story stops and the screen shows the result, marked; a tap on its card or turning it off plays the story again
+// (Show Replay slower button turned on still only played its story, and the button was nowhere on the player)
+// (the cards that add or remove a button on a screen the preview draws for their tab)
 const SHOWS_RESULT = new Set(["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search", "morphe_fullscreen_video_scale_button"]);
 const resultShown = k => SHOWS_RESULT.has(k) && shown(k) && !!document.querySelector(`#stage [data-k="${CSS.escape(k)}"]`);
 function afterChange(k, before, sure) {
@@ -363,7 +363,7 @@ function coerce(k, v) { const t = PREF[k].type; if (t === "integer" || t === "lo
 
 // Opening a screen from a menu that covers the editor (the app's card menu): the new screen is drawn
 // at once, before the menu goes, so nothing of the screen that was open before shows for a moment
-// (Max, Nov 24: Player > back > App flashed the Player preview's frame, a hitch on every card).
+// (Player > back > App flashed the Player preview's frame, a hitch on every card).
 function quickSection(id) {
   if (id === section) return;
   stopDemo(); stopScenario();
@@ -375,7 +375,7 @@ function quickSection(id) {
 const menuCovers = () => document.documentElement.classList.contains("menupage");
 const parts0 = () => [$("stage"), $("list")];
 // A switch still waiting for its screen (the 120 ms the old one takes to slide out): a newer one replaces it,
-// so only the last tab tapped is drawn (Max, Nov 30: quick taps between Fullscreen and Seekbar & gestures made
+// so only the last tab tapped is drawn (quick taps between Fullscreen and Seekbar & gestures made
 // the tabs flip back and forth, every queued switch re-marking its own tab as it was drawn).
 let switching = null;
 function switchSection(id, after) {
@@ -401,7 +401,7 @@ function switchSection(id, after) {
     if (h0 && h1 && Math.abs(h1 - h0) > 2) {
       box.getAnimations().forEach(a => a.cancel());
       // the new preview is drawn at its full height at once: while the frame grows to it, what does not fit
-      // yet is cut at the frame (Max, Nov 30: Fullscreen to Player menu drew the preview's text through the
+      // yet is cut at the frame (Fullscreen to Player menu drew the preview's text through the
       // tab row under it for about 80 ms)
       const a = box.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 260, easing: "cubic-bezier(.2,0,0,1)" });
       box.classList.add("sizing"); a.onfinish = a.oncancel = () => { if (!box.getAnimations().some(x => x !== a && x.playState === "running" && x.effect && x.effect.getKeyframes().some(k => k.height))) box.classList.remove("sizing"); };
@@ -415,7 +415,7 @@ function switchSection(id, after) {
 // A sub-screen of Morphe's menu (a search result such as "Post buttons") opens at the setting that stands
 // for it: one with the screen's own name, else one whose name starts with it ("Post buttons layout"), else
 // its main switch. Every setting of that screen flashes on arrival, so the result reads as the whole
-// screen and not as the one card it landed on (Max, round 137: "Post buttons" led to "Comment button").
+// screen and not as the one card it landed on ("Post buttons" led to "Comment button").
 const screenKids = k => CAT.preferences.filter(p => p.subScreen === k && p.type && p.type !== "screen" && inVersion(p.key) && sectionOf(p.key));
 // null when no setting carries the screen's name: then no single card stands for it (goToSetting)
 function screenLead(k) {

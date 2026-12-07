@@ -75,7 +75,7 @@ if (INAPP) {
   // parents say. Not available: the catalogue's parents explain it if they can, otherwise the
   // availability rule (which reads the native value, see applyLive) locks it.
   const catalogueParentsOk = classicParentsOk;
-  // The guess (Max, Dec 2: Channel tab filter opened only once its parent's toggle had landed, about 0.6 s after the
+  // The guess (Channel tab filter opened only once its parent's toggle had landed, about 0.6 s after the
   // tap, in the App view and on the phone; Morphe's answer is waited for, and the redraw then waits for the glide):
   // a change that turns the catalogue's verdict on a row (its rule and parents) around unlocks or locks that row at
   // once, in the same redraw as the tap, as the web preview does. Morphe's answer still has the last word: where it
@@ -124,12 +124,12 @@ if (INAPP) {
   // says whether the menu is the page, and nav.go moves the state and writes its <html> classes.
   const pickerToggle = setPicker;
   const menuTitle = document.createElement("div");
-  menuTitle.className = "menutitle"; menuTitle.setAttribute("aria-hidden", "true"); // no title (Max, Nov 30); it stays as the space that keeps Reset order at the right
+  menuTitle.className = "menutitle"; menuTitle.setAttribute("aria-hidden", "true"); // no title; it stays as the space that keeps Reset order at the right
   $("secPill").before(menuTitle);
   // Reset order (list.js, shown while the menu is open) sits between the title and search
   menuTitle.after($("barOrd"));
   $("secPill").onclick = null; $("secPill").removeAttribute("aria-haspopup"); $("secPill").tabIndex = -1;
-  // One owner for every motion between the menu page and a screen (Max, Nov 28: App > Miscellaneous, Back,
+  // One owner for every motion between the menu page and a screen (App > Miscellaneous, Back,
   // then Browsing quickly flashed the main menu over the new screen, and the opening animation was skipped).
   // The screen's growth took its card from the press recorded at pointerdown (cardTap). A tap that landed
   // while the Back motion was still finishing had no card (the menu behind a sliding screen takes no
@@ -160,7 +160,7 @@ if (INAPP) {
   const menuPart = x => (x && x.closest ? x.closest("#picker button, #picker [data-sec], #picker [data-group], #picker input, #picker a, #picker label") : null);
   // From the moment a Back swipe is let go the menu is the page, also where the old screen still slides
   // over it: a quick tap is aimed at the card that is about to be there.
-  // A press does not end the motion (Max's phone, Nov 28, recorded with the trace: it did, so the old
+  // A press does not end the motion (the phone, recorded with the trace: it did, so the old
   // screen vanished in one step and the plain menu, with its own top bar, was drawn for as long as the finger
   // was down, one frame, before the next screen began to grow: the flash). The motion goes on under the
   // finger; when the finger lifts, the click ends it, is aimed, and starts the growth in the same step, so
@@ -261,12 +261,12 @@ if (INAPP) {
     // underneath). Closing: the menu doesn't shrink into a button, the screen grows from its card instead.
     pickerToggle(on, on ? (src === undefined ? null : src) : null);
     // the menu growing out of the Back arrow grows over the screen, which stays drawn under it until the menu
-    // covers it (Max's phone, Nov 30, recorded: the screen went at once, an empty frame, then the menu grew)
+    // covers it (the phone, recorded: the screen went at once, an empty frame, then the menu grew)
     const pop = on && $("picker")._pop;
     if (pop) { growPop = pop; nav.go("menuGrow", "out of " + (src.id || "a button")); pop.finished.catch(() => {}).then(() => { if (nav.is("menuGrow") && growPop === pop) nav.go("menu", "its growth ended"); /* (unless a newer one runs) */ }); }
     $("app").style.setProperty("--abh", document.querySelector(".appbar").offsetHeight + "px");
     // The top bar's parts that have just appeared fade in: with the screen's growth when there is one (they
-    // stood there at full strength while the screen was still unseen), else over a few frames. On Max's phone
+    // stood there at full strength while the screen was still unseen), else over a few frames. On the phone
     // (Nov 28, recorded) a part shown at once was sometimes drawn half-made on its first frame, as a
     // blurred blob without its icon; at no strength that frame is not seen.
     if (arrow && bm) {
@@ -285,7 +285,7 @@ if (INAPP) {
   }
   const BAR_IN_MS = 140, BAR_ARROW_MS = 260, GROWN_AT = .7, GROW_STEPS = 24, CUT_END = .94;
   let barArrowN = 0, growPop = null; // (share of the growth's time after which the screen covers the menu; the menu's growth out of the arrow)
-  // A card opens its screen the way a popup opens from its button (Max, Nov 25: "cards on the main menu also
+  // A card opens its screen the way a popup opens from its button ("cards on the main menu also
   // have a pop-in animation with the appropriate morph effect"): the screen starts as the card, in its
   // place and with its round corners, and grows to the whole page with the soft spring while the menu stays
   // still underneath. Going back stays the Back swipe (or the arrow).
@@ -299,7 +299,7 @@ if (INAPP) {
       if (p.y >= limit) out.push(el); else if (depth < 2 && p.y + hh > limit) walk(el, depth + 1); } };
     walk($("list"), 0); out.forEach(el => el.classList.add("growlater")); return out;
   }
-  // How a card opens on this device (Max, Dec 3: "the glass intensity gets automatically adjusted ... the output of
+  // How a card opens on this device ("the glass intensity gets automatically adjusted ... the output of
   // this decision can also influence this part of the drawing work by performing cheapening tricks on lower end
   // devices"; he chose all levels). It follows the glass level the page already picked for the device (layout.js,
   // glassTier, lowered when frames are slow) in every design, and the low-end device check:
@@ -320,7 +320,7 @@ if (INAPP) {
     if (ed._grow) ed._grow.cancel();
     nav.go("growing", "out of its card");
     const lvl = growLevel(), app = $("app"); app.dataset.grow = lvl; // (app.css: what rests while it grows)
-    // Max, Nov 26 evening: the top two cards began their growth at the top edge of the menu, not at their
+    // the top two cards began their growth at the top edge of the menu, not at their
     // own. The screen started at the card's width but at its own tall shape, centred on the card: far taller
     // than the card, so over the top cards it ran past the menu's top (and past the bottom over the lowest).
     // It now starts as the card exactly: scaled to the card's width, centred on it, and cut to the card's
@@ -330,11 +330,11 @@ if (INAPP) {
     const dx = (r.left + r.width / 2 - b.left - b.width / 2) / k, dy = (r.top + r.height / 2 - b.top - b.height / 2) / k;
     const cut = Math.max(0, (h - r.height / k / s0) / 2) / h; // (the share of the screen's height cut off at the top and at the bottom)
     ed.style.transformOrigin = "50% 50%";
-    // The card's shape is not a clip that changes every frame (Max, Dec 1: "opening most of the cards appears
+    // The card's shape is not a clip that changes every frame ("opening most of the cards appears
     // sluggish"; the emulator, measured: the rounded clip-path made the WebView raster the whole screen again at
     // every frame of the growth, 33 to 50 ms frames). Only transforms and opacity move; the cut ends a little
     // before the growth (CUT_END) so the soft spring's overshoot past the end does not open a gap.
-    // Max, Dec 3 (card opens still hitch, App on its Snackbar tab most): the content's stretch (#scroller scaleY up to
+    // (card opens still hitch, App on its Snackbar tab most): the content's stretch (#scroller scaleY up to
     // about 2) made the WebView draw it again and again at new sizes while it grew (headless: twice the raster work
     // of the same growth without it; the emulator: 2.5 times the GPU images on a later App open). The card's shape
     // is now cut by two clips that only slide: the screen (overflow, its bottom corners) slides up by half the cut and
@@ -353,12 +353,12 @@ if (INAPP) {
         opacity: Math.min(1, p / .22) });
       kfSc.push({ offset: p, transform: `translateY(${2 * t}px)` });
     }
-    // The corners stay the card's own size for the whole growth, so they are drawn once (Max, Dec 2: still not smooth;
+    // The corners stay the card's own size for the whole growth, so they are drawn once (still not smooth;
     // the emulator, measured: the corners opening out frame by frame made the WebView paint and raster the screen
     // again at every frame, about 200 ms of GPU work per open, 33 to 117 ms frames). They go when it ends. (The top
     // two on the content's clip, the bottom two on the screen.)
     if (lvl !== "low") ed.style.borderRadius = sc.style.borderRadius = rad + "px";
-    // Max, Dec 3 ("229 drawings per open sounds extreme ... animation/smoothness has priority, other things can load
+    // ("229 drawings per open sounds extreme ... animation/smoothness has priority, other things can load
     // immediately after it ends"): the list below the first screen was drawn too, while the screen grew (headless:
     // the list's layer was most of each open's raster work, Watch page 176 of 261 tiles, though the growth shows the
     // top of the screen only). The parts of the list that start below the screen are left undrawn until it ends.
@@ -366,19 +366,19 @@ if (INAPP) {
     const a = ed._grow = motion.play(ed, "grow", kfEd, timing);
     const clip = motion.play(sc, "clip", kfSc, timing);
     a._clip = clip;
-    // Max, Nov 26 (every card: "animates open and then pops/flashes"). The new screen is drawn in the same
+    // (every card: "animates open and then pops/flashes"). The new screen is drawn in the same
     // moment, so the first frame came late and the growth was already halfway (46% -> 82% in one frame):
     // it now waits, as the card, until the first frame is drawn and starts from there.
     __trace.mark("grow", `waits as the card at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`);
     a.pause(); clip.pause(); bar.forEach(x => x.pause());
     liquidSync(0); // the new screen's glass, dealt now while it waits as the card (layout.js liquidSoon waits for the end)
     requestAnimationFrame(() => requestAnimationFrame(() => { bar.forEach(x => x.play()); if (ed._grow === a) { a.play(); clip.play(); __trace.mark("grow", "plays"); covered(); } }));
-    // Max's phone, Nov 29 (recorded with debug off, then traced): a tap within about 0.6 s of a Back showed
+    // (recorded with debug off, then traced): a tap within about 0.6 s of a Back showed
     // the whole menu for one frame near the end of the growth. At about 92% the WebView makes a new mask for
     // the screen's card-shaped clip, and after a Back it was sometimes drawn before it was ready: for that
     // frame the screen was not drawn and the menu under it showed through. By GROWN_AT the screen covers the
     // menu, which then is put away (html.grown, app.css), so nothing is left to show through.
-    // Max, Dec 3 (the preview's top two corners flashed twice next to its rounded top): the soft spring takes the
+    // (the preview's top two corners flashed twice next to its rounded top): the soft spring takes the
     // screen past the whole page and back, so its round corners came into view once on the way out and once on the
     // way back, and after GROWN_AT the menu behind them is put away, so they showed the black page under it. The
     // corners now go square as soon as the screen first reaches the page's whole width (it is the page's size then,
@@ -403,12 +403,12 @@ if (INAPP) {
   const searchOpen = openResult;
   override("openResult", k => { const s = nav.menu && sectionOf(k); if (s && s !== section) quickSection(s); setMenu(false); searchOpen(k); });
 
-  // Leaving the editor (Max, Nov 25: "too abrupt", the window went white and then animated): the editor
+  // Leaving the editor ("too abrupt", the window went white and then animated): the editor
   // shrinks a little and fades into the dark background first, and the app then closes Morphe's settings
   // over a dark screen (WebEditorDialog.leaveSettings). A Back swipe on the menu page (leavePeek below)
   // follows the finger the same way before it lets go.
   const phone = $("app"); // (#phone and #devwrap are pinned with transform: none !important in app.css)
-  // Timing (Max, Dec 5: "match the official YouTube app navigation timing"): YouTube opens and closes its screens with
+  // Timing ("match the official YouTube app navigation timing"): YouTube opens and closes its screens with
   // Android's own activity motion (frameworks/base core/res/res/anim activity_open_enter / activity_close_exit): the
   // move runs 450 ms on fast_out_extra_slow_in, and the screen fades in 50 to 133 ms in (out 35 to 118 ms in on
   // closing), linearly. The editor keeps its own shape (it grows from 90% with round corners, shrinks back on
@@ -472,8 +472,8 @@ if (INAPP) {
   // dialog or screen opens exactly as in the regular settings. Search results lead to them too.
   const runAction = k => { try { MorpheApp.action(k); actionRan = true; } catch (e) { snack("Update the visual editor patch to use this"); } };
   window.__morpheAction = runAction;
-  // Import / Export opens as one of the editor's dialogs, in the editor's design and motion (Max, Nov 25:
-  // Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
+  // Import / Export opens as one of the editor's dialogs, in the editor's design and motion
+  // (Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
   // applies through the same Setting API as every change here; the file buttons open Morphe's own row.
   const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter"]); // (list.js ACTION_ROWS run)
   // Morphe's own rows can change settings behind the editor: Import / Export applies the pasted or
@@ -486,7 +486,7 @@ if (INAPP) {
   // app calls morpheReloadValues itself once it has noted them.
   // A simple dialog of Morphe's own (a row's "Reset?", a value to type), opened by one of its rows: the app
   // keeps it open but unseen and hands its title, texts, fields and buttons over, and the editor shows it as
-  // one of its own dialogs, growing out of the row that was tapped (Max, Nov 28: "Videos hidden, all time"
+  // one of its own dialogs, growing out of the row that was tapped ("Videos hidden, all time"
   // opened a plain white box; every such box should follow the redesign). A button here presses Morphe's
   // button with what was typed, so Morphe's own code does the work; leaving the dialog cancels Morphe's.
   // Returns true: the app shows Morphe's dialog itself when the page does not answer.
@@ -532,12 +532,12 @@ if (INAPP) {
   document.addEventListener("click", e => {
     const row = e.target.closest("#list [data-row]");
     if (!row || !__liveActions.has(row.dataset.row) || OWN_DIALOG.has(row.dataset.row)) return;
-    // a locked row is not run (Morphe's row is greyed out too and only answered "Not available right now": Max,
-    // Dec 2, Custom font file): the tap goes on as on any locked card, which says what unlocks it
+    // a locked row is not run (Morphe's row is greyed out too and only answered "Not available right now":
+    // Custom font file): the tap goes on as on any locked card, which says what unlocks it
     if (!parentsOk(row.dataset.row)) return;
     e.stopPropagation(); select(row.dataset.row, "list"); runAction(row.dataset.row);
   }, true);
-  // Back swipe, iOS-like (Max, Nov 24, every design): while the Back gesture is held on a screen, the
+  // Back swipe, iOS-like (every design): while the Back gesture is held on a screen, the
   // screen follows the finger sideways with a shadow on its edge, and the card menu comes in behind it
   // from a little to the side (parallax) and brightens. Letting go slides the screen the rest of the way
   // and the menu takes over; swiping back in springs it back (--spring). The app forwards the system
@@ -552,10 +552,10 @@ if (INAPP) {
   const peekW = () => (peek && peek.w) || ed.offsetWidth || innerWidth;
   // f: how far the screen has gone (0 = in place, 1 = gone)
   // the screen's own top bar parts (its icon, Reset, Original / Morphe) leave with the screen: they fade as it
-  // slides away, on the same clock, the way they fade in with its growth (Max, Nov 30: on Back they stood still
+  // slides away, on the same clock, the way they fade in with its growth (on Back they stood still
   // for the whole slide and then swapped in one step)
   const barParts = () => [...document.querySelectorAll(".appbar .secpill, .appbar #btnReset, .appbar .seg")];
-  // ...and the menu's own top bar comes in on that clock (Max, Nov 30: leaving a card, the main menu's bar
+  // ...and the menu's own top bar comes in on that clock (leaving a card, the main menu's bar
   // changed out of time with the slide; the phone: search jumped to the right edge in one frame after it).
   // barMorph holds the bar in the screen's layout (.barmorph, app.css) while search moves to where the menu
   // puts it and Reset order fades in at its menu place; at f = 1 it looks exactly like the menu's bar, which
@@ -564,7 +564,7 @@ if (INAPP) {
   // Where the menu puts them is worked out from the bar alone (search last at its right edge, Reset order just
   // before it, both centred in the bar), with the class on the bar only: trying the menu's layout on the
   // whole page (classes on html) restyled every row of the screen at the swipe's first frame, a hitch at the
-  // start of every Back on a long screen (Max, Nov 30: the App card, also when swiping slowly).
+  // start of every Back on a long screen (the App card, also when swiping slowly).
   const barMorphStart = () => {
     barMorphEnd();
     const bar = document.querySelector(".appbar"), sr = $("btnSearch"), o = $("barOrd");
@@ -583,7 +583,7 @@ if (INAPP) {
     bm = { sr, o, bar, dx: (s1 - s0.left) / k, base: +os.opacity || 1, fades: f && bk ? [o, f] : [o] }; bm.fades.forEach(x => { x._bmBase = +getComputedStyle(x).opacity || 1; }); /* each from its own look: a greyed Reset order stays greyed */
     sr.style.transition = "none"; bm.fades.forEach(x => { x.style.transition = "none"; }); // it follows the finger itself (its press spring made it trail)
   };
-  // The screen's parts and the menu's parts take turns, never both at once (Max, Dec 1: "top bar animation is
+  // The screen's parts and the menu's parts take turns, never both at once ("top bar animation is
   // broken when leaving a card back to main menu"; the emulator, recorded: Disable redesign faded in over the
   // half-faded screen pill at the same place, Reset order over Original / Morphe, and search slid over Reset
   // while it was still there, three labels stacked for 5 frames). The screen's parts are gone by BAR_OUT of
@@ -624,7 +624,7 @@ if (INAPP) {
     if (typeof x === "number" && isFinite(x)) return Math.min(1, Math.max(0, (peek.edge === 1 ? peek.x - x : x - peek.x) / peekW()));
     return Math.min(1, Math.max(0, p)) * .45; // an older app: the progress only
   };
-  // Back to the plain page in one frame, with nothing transitioning (Max, Nov 24: a back swipe started and
+  // Back to the plain page in one frame, with nothing transitioning (a back swipe started and
   // then cancelled flashed the screen, and a see-through copy of the menu faded out over it: the menu went
   // back above the screen while its closing fade, and its cards' fades, still ran). closeMenu: the menu
   // behind is put away at once (a cancelled swipe); otherwise it stays as the page (the swipe went through).

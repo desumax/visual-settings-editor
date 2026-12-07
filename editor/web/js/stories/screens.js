@@ -19,14 +19,14 @@ import { sameVal } from "../list.js";
 
 // ---------- other screens
 // Fullscreen ads: the ad that covers the whole screen as a video opens. Its red outline runs round the whole ad
-// (it went round the two lines of text in its middle, Max, Dec 1: "improve the red outline"), and the ad fades away
+// (it went round the two lines of text in its middle, "improve the red outline"), and the ad fades away
 // over the page instead of folding up.
 hidePage("ads", "hide_fullscreen_ads", "", player7(3) + row7(2, "Up next") + row7(4, "Up next") + `<div class="tgt7 fade7" style="position:absolute;inset:0;background:#fff;color:#111;z-index:4;display:grid;grid-template-rows:auto 1fr auto;padding:5px 6px 8px;font-size:6px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="padding:1px 4px;border-radius:3px;background:#f2c200;color:#111;font-size:5.5px">Ad · 0:05</b>${ico7("close", 7, "#555")}</div><div style="display:grid;justify-items:center;align-content:center;gap:4px;text-align:center"><span style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#5b8def,#9b6bf2);display:grid;place-items:center">${ico7("clock", 14, "#fff")}</span><b style="font-size:7.5px">Pocket Planner</b><span style="color:#666">Plan your week in a minute</span></div><span style="justify-self:stretch;text-align:center;padding:3px 0;border-radius:8px;background:#065fd4;color:#fff;font-weight:700">Install</span></div>`);
 hidePage("channel", "hide_channel_tab", "A channel page", top7("Fjord & Timber", ["search", "more"]) + `<div style="height:18px;border-radius:2px;background:${ART[3]}"></div><div style="display:flex;gap:5px;font-size:5.5px;white-space:nowrap;border-bottom:1px solid #333;padding-bottom:2px"><span style="flex:none">Home</span><span style="flex:none">Videos</span>${tgt7("<span>Shorts</span>", 1)}${tgt7("<span>Store</span>", 1)}</div>` + row7(2, "Building a tiny cabin"), { hidden: "Channel tabs you filtered are removed" });
 // Channel tab filter (LayoutComponentsFilter.hideChannelTab): a tab whose whole name is a line of the filter
 // (any case) is left out of the channel's tab row; the last tab left always stays. The row scrolls sideways
 // like YouTube's, turned so the pressed or switched name is in view; that tab alone is marked and leaves (Hide)
-// or comes back (Show), the tabs the filter already takes out are gone from the start (Max, Dec 2: pressing a
+// or comes back (Show), the tabs the filter already takes out are gone from the start (pressing a
 // list's names showed nothing).
 const CH_TABS = ["Home", "Videos", "Shorts", "Live", "Podcasts", "Courses", "Playlists", "Posts", "Community", "Store", "Releases", "Membership"];
 scen("channel", "hide_channel_tab_filter_strings", (box, v, prev) => {
@@ -42,10 +42,10 @@ scen("channel", "hide_channel_tab_filter_strings", (box, v, prev) => {
   return "";
 });
 scen("look", "disable_layout_updates", (box, on) => {
-  situation("YouTube tests a new layout on you"); // no blue line (Max, Nov 20)
+  situation("YouTube tests a new layout on you"); // no blue line
   box.innerHTML = device("port", pageRows(feed7(`<div class="ly7" style="display:grid;gap:5px;transition:opacity .3s">${big7(3, "Building a tiny cabin")}${row7(4, "Night train to Bodø")}</div>`)));
   const dev = box.querySelector(".dev"), ly = dev.querySelector(".ly7");
-  // the server's message stays to be read before the outcome (Max, round 9: it showed for 1/20 s, as a flash, because
+  // the server's message stays to be read before the outcome (it showed for 1/20 s, as a flash, because
   // the lead-in trim moved the outcome to the start: at(0, KEEP) keeps the wait)
   toast7(dev, "Server: try layout B", "50%");
   at(0, KEEP);
@@ -55,7 +55,7 @@ scen("look", "disable_layout_updates", (box, on) => {
 // A phone's status bar in the stories: the clock left, wifi and battery right, on black (YouTube's status bar over its
 // pages). extra: more of its style (a story that moves it).
 const sbar7 = (extra = "") => `<div class="sb7" style="position:absolute;left:0;right:0;top:0;height:8px;background:#000;color:#fff;font-size:5px;display:flex;justify-content:space-between;align-items:center;padding:0 5px;z-index:3;${extra}"><span>9:41</span><span style="display:flex;gap:2px;align-items:center">${ico7("wifi", 6)}<i style="width:8px;height:4px;border:1px solid #fff;border-radius:1px;box-sizing:border-box;background:linear-gradient(90deg,#fff 70%,transparent 70%)"></i></span></div>`;
-// Fix status bar covering the top bars (HideStatusBarPatch, FIX_STATUS_BAR_LAYOUT, on by default; Max, Dec 2: checked
+// Fix status bar covering the top bars (HideStatusBarPatch, FIX_STATUS_BAR_LAYOUT, on by default; checked
 // against Morphe's code): on the phones where YouTube's classes read its edge-to-edge flag differently
 // (useEdgeToEdgeTopBar, issue 2969), the window is drawn behind the status bar while the top bar makes no room for it,
 // so the status bar covers the top bar (the logo and its buttons slip under it); and the player, given the status
@@ -75,7 +75,7 @@ scen("look", "fix_status_bar_layout", (box, on) => {
   at(1420, () => { f.classList.remove("show"); wp.animate([{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
   return "";
 });
-// Keep player below display cutout (HideStatusBarPatch, morphe_hide_status_bar_avoid_cutout; Max, Dec 2, round 16:
+// Keep player below display cutout (HideStatusBarPatch, morphe_hide_status_bar_avoid_cutout; round 16:
 // "make animation"): a video plays in portrait on a phone with a camera punch hole, and the status bar is hidden
 // (Hide status bar, which this one needs). The status bar slides away; Off, the video moves up into its room and the
 // camera hole sits over the picture; On, the video stays below the cutout and an empty black bar is left at the top.
@@ -91,11 +91,11 @@ scen("look", "hide_status_bar_avoid_cutout", (box, on) => {
   at(800, () => { if (!on) { const v = q(".wv7"); v.style.transition = `top ${380 * scStretch}ms cubic-bezier(.2,.8,.2,1)`; v.style.top = "0px"; } });
   return "";
 });
-// Hide status bar in tabletop mode (HideStatusBarPatch.TabletopStatusBar; Max, Dec 2: no animation): a foldable is
+// Hide status bar in tabletop mode (HideStatusBarPatch.TabletopStatusBar; no animation): a foldable is
 // half folded while a video plays. YouTube's tabletop layout puts the video on the upper half and its controls on the
 // lower half; On, the status bar goes away while that layout shows and the video takes its room (Hide status bar,
 // which hides it everywhere, locks this one).
-// The phone itself folds (Max, Dec 2, round 14: the animation was not very good): the two halves have their own frame,
+// The phone itself folds (the animation was not very good): the two halves have their own frame,
 // the upper one stays upright and the lower one is laid down towards you, as on a table, so it reads as a foldable.
 scen("look", "hide_status_bar_tabletop", (box, on) => {
   const hinge = 84; // the fold, across the middle of the screen
@@ -128,7 +128,7 @@ scen("look", "hide_status_bar_tabletop", (box, on) => {
   });
   return "";
 });
-// Enable gradient loading screen (ThemePatch.gradientLoadingScreenEnabled turns on YouTube's own flag; Max, Dec 2: no
+// Enable gradient loading screen (ThemePatch.gradientLoadingScreenEnabled turns on YouTube's own flag; no
 // animation): YouTube is opened from the home screen, and while its feed loads the placeholders are YouTube's solid
 // grey boxes, or, On, boxes with a light gradient sweeping across them; then the videos come in.
 scen("look", "gradient_loading_screen", (box, on) => {
@@ -157,10 +157,10 @@ scen("look", "gradient_loading_screen", (box, on) => {
 // message is YouTube's own snackbar: a bar the width of the screen less its margins, sliding up from the
 // bottom and resting right on the navigation bar (Morphe removes the extra room YouTube left under it),
 // shown for YouTube's fixed time, one message at a time. Off is Android's toast: a small pill with the app
-// icon, floating well above the bottom, fading in and out. No lines (Max, Nov 25): the phones tell it.
+// icon, floating well above the bottom, fading in and out. No lines: the phones tell it.
 // Show messages in YouTube snackbar (NativeSnackbarPatch): On, YouTube's own snackbar (AddToToastAction) rests
 // right on the navigation bar; Off, Android's toast with the app's icon. Copying the link three times in a
-// row (Max, Nov 25 14:35: loop it 3x, 10% faster). Each message comes in and goes with its own animation
+// row (loop it 3x, 10% faster). Each message comes in and goes with its own animation
 // (WAAPI: the On side's transition used to start late and leave the bar half under the navigation bar).
 const SNACK_LOOP = 2900, SNACK_N = 3; // one copy and its message, 10% quicker than the 3.2 s it was
 scen("look", "native_snackbar", (box, on) => {
@@ -201,14 +201,14 @@ scen("look", "show_menu_icons", (box, on) => {
   at(550, () => { dev.querySelector(".ms7").style.transform = "none"; f.classList.remove("show"); }); // the finger leaves, so the list reads clearly
   return on ? "Each Morphe settings section has its icon" : "Morphe settings sections are text only";
 });
-// The version YouTube is told (Spoof app version, and its target: Max, Dec 2, the target had no story; its default is
+// The version YouTube is told (Spoof app version, and its target: the target had no story; its default is
 // the one Morphe's patch sets, 20.13.41): the About line turns from the version YouTube really is (the preview's
 // version) to the older one.
 function spoofStory(box, ver) {
   box.innerHTML = device("port", pageRows(top7("Settings", ["search"]) + `<div style="display:grid;gap:3px;font-size:6.5px"><div>About</div><div style="color:#aaa">App version YouTube sees</div><b class="v7 chg7" style="font-size:8px;transition:opacity .25s">${ytVersion}</b></div>` + feed7(big7(3, ""))));
   const v = box.querySelector(".dev .v7");
   at(300, () => { if (!ver) return; v.style.opacity = 0; later(() => { v.textContent = ver; v.style.opacity = 1; }, 260); });
-  // (no message pill naming what the version brings back, Max, Nov 25: the version shown is the story)
+  // (no message pill naming what the version brings back, the version shown is the story)
 }
 const spoofLabel = val => { const e = entriesFor("morphe_spoof_app_version_target").find(x => sameVal(x.value, val)); return String(e ? e.label : val).split(" - ")[0]; };
 scen("look", "spoof_app_version", (box, on) => { spoofStory(box, on && spoofLabel(V("morphe_spoof_app_version_target"))); return ""; });
@@ -219,8 +219,8 @@ scen("look", "spoof_app_version_target", (box, v) => { spoofStory(box, spoofLabe
 // dark theme unless it is App default (then nothing changes there, and the light theme is shown); when the
 // other theme's colour is too close to the stock white / black to see, Light pink / Material You (Primary)
 // stand in so the change can be seen.
-// (Max, Nov 25: the look must follow the theme settings as Morphe's code does; it used to show a made-up teal.)
-// (Max, Dec 2: Off and On did nothing: the words only changed colour where they stood. The You page is opened from
+// (the look must follow the theme settings as Morphe's code does; it used to show a made-up teal.)
+// (Off and On did nothing: the words only changed colour where they stood. The You page is opened from
 // the feed, so both phones move, and the feed, its navigation bar and the You page are written in the stock colour or
 // the other theme's.)
 scen("look", "theme_color_change_foreground", (box, on) => {
@@ -239,7 +239,7 @@ scen("look", "theme_color_change_foreground", (box, on) => {
   at(920, () => { f.classList.remove("show"); yu.animate([{ opacity: 0, transform: "translateX(16px)" }, { opacity: 1, transform: "none" }], { duration: 300 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
   return "";
 });
-// The phone's home screen, one drawing for every story that leaves YouTube or opens it (Max, Dec 1: Background play
+// The phone's home screen, one drawing for every story that leaves YouTube or opens it (Background play
 // said "Home screen" in grey on a plain box; the one drawn for Autoplay in background is used everywhere): wallpaper,
 // status bar, clock widget, app tiles with their glyphs, a search bar and a dock whose last tile is YouTube (o.app:
 // another tile there, class ic7, so a story can tap it; o.grid: other apps in place of the tiles).
@@ -254,7 +254,7 @@ function homeScreen7(o = {}) {
     + `<div style="position:absolute;left:8px;right:8px;bottom:30px;height:11px;border-radius:6px;background:rgba(255,255,255,.88);display:flex;align-items:center;gap:3px;padding:0 4px;box-sizing:border-box">${ico7("search", 6, "#5f6368")}<i style="flex:1"></i>${ico7("mic", 6, "#5f6368")}</div>`
     + `<div style="position:absolute;left:5px;right:5px;bottom:6px;height:18px;border-radius:7px;background:rgba(255,255,255,.14);display:flex;justify-content:space-around;align-items:center">${dock}</div>`;
 }
-// Startup animation (Max, Nov 25: it did nothing): opening the app from the home screen, as Morphe plays it.
+// Startup animation (it did nothing): opening the app from the home screen, as Morphe plays it.
 // Drawn from SplashAnimationPatch and Morphe's own animation file (custom-branding/raw/morphe_startup_animation
 // .json, 42 frames at 60 fps): the Morphe mark's left pillar (#1E5AA8) and right pillar (#00AFAE) grow up from
 // their feet with a small overshoot (frames 0-18 and 3-21), the wave (gradient #1E5AA8 to #00AFAE) rises 26 units
@@ -294,7 +294,7 @@ const SPLASH_RIVE = new Set(["RIVE_GLOW", "RIVE_GLOW_MORPHE", "RIVE_GLOW_MORPHE_
 // play for Startup animation duration, sped up or slowed down to end then, ThemePatch.getRiveSplashScreenDuration)
 const splashLen = (style, glowMs) => style === "DISABLED" ? 220 : SPLASH_RIVE.has(style) ? Math.max(200, Number(glowMs) || 1200)
   : /^MORPHE/.test(style) ? F60(42) + 120 : 1000;
-// Both phones of a comparison open the app at the same moment (Max, Dec 2: the two sides' timings did not match): the
+// Both phones of a comparison open the app at the same moment (the two sides' timings did not match): the
 // shorter style plays its animation and keeps its logo up until the longer one ends, so with a Glow style on either
 // side, Startup animation duration sets when both open.
 function splashStory(box, style, glowMs, other) {
@@ -343,7 +343,7 @@ function splashStory(box, style, glowMs, other) {
     show(end);
   });
 }
-// Continue watching on startup (PlaybackSessionPatch, Morphe 2.5.0-dev.8; Max, Dec 2: a new setting, animate): the
+// Continue watching on startup (PlaybackSessionPatch, Morphe 2.5.0-dev.8; a new setting, animate): the
 // video you were watching and its queue are saved on the phone; when YouTube is opened again it comes back in the
 // miniplayer where you left it, paused (patch_startSessionPaused). Off, YouTube opens on its home feed alone. The
 // story opens YouTube from the home screen; the miniplayer is drawn as the picked Miniplayer type draws it (a strip
@@ -364,7 +364,7 @@ scen("miniplayer", "miniplayer_restore_session", (box, on) => {
   at(600, () => { f.classList.remove("show"); app.animate([{ opacity: 0, clipPath: `circle(0 at ${ix}px ${iy}px)` }, { opacity: 1, clipPath: `circle(${Math.hypot(W, H)}px at ${ix}px ${iy}px)` }], { duration: 320 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
   // the saved video comes back in the miniplayer, paused where it was left
   at(1150, () => { const m = dev.querySelector(".rs7"); if (m) m.animate([{ opacity: 0, transform: "translateY(10px) scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 420 * scStretch, easing: getComputedStyle(document.documentElement).getPropertyValue("--spring").trim() || "ease-out", fill: "forwards" }); });
-  // it waits paused (Max, Dec 3: "paused or playing?"; Morphe: "opens it paused when YouTube starts"); a tap plays it on
+  // it waits paused ("paused or playing?"; Morphe: "opens it paused when YouTube starts"); a tap plays it on
   // from where it was left, the play sign turning to pause and the red line moving on
   if (on) {
     const m = dev.querySelector(".rs7"), pp = m.querySelector(".pp7"), pr = m.querySelector(".pr7");
@@ -385,7 +385,7 @@ scen("look", "custom_filter", (box, on) => {
 });
 // Morphe adds a Series page to History (series/HistoryUi, HistorySwitcher) with the series you follow
 hidePage("look", "series_tracker", "", top7("History", ["search", "more"]) + `<div style="display:flex;gap:3px">${chip7("All", true)}${tgt7(chip7("Series"), 1)}</div>` + tgt7(`<div style="display:flex;gap:4px;align-items:center;padding:3px;border-radius:3px;background:#1b1b1b"><div style="width:22px;height:13px;border-radius:2px;background:${ART[3]};flex:none"></div><div style="flex:1;min-width:0;font-size:6px">Cabin build · 3 of 12${bar7(25, "#ff0033", 2)}</div></div>`) + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats"), { invert: true });
-// ---------- Car displays (ChangeFormFactorPatch, patches/car: CarDisplay, CarNavigationBar; Max, Dec 2: needed
+// ---------- Car displays (ChangeFormFactorPatch, patches/car: CarDisplay, CarNavigationBar; needed
 // animations). YouTube parked on a car display (Android Auto, DriveDeck) is drawn on a wide screen in a dashboard
 // bezel; "any external display" is drawn on a monitor. The phone layout there is YouTube's phone feed stretched to
 // the screen (one huge video per row); the automotive layout is the car form factor's grid of large tiles.
@@ -393,7 +393,7 @@ const CAR_BEZEL = "border-radius:8px;border:4px solid #262626;box-shadow:0 2px 0
 const MON_BEZEL = "border-radius:3px;border:3px solid #3a3a3a;border-bottom-width:6px;background:#000";
 const CAR_TITLES = ["Building a tiny cabin", "Night train to Bodø", "Rain on a tin roof", "Lo-fi beats", "Why ice is slippery", "Fjord timelapse"];
 const carNav = () => `<div class="cn7" style="position:absolute;left:0;right:0;bottom:0;height:14px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:space-around;align-items:center;overflow:hidden">${["home", "shorts", "subs", "you"].map(n => ico7(n, 7)).join("")}<i class="cnt7" style="position:absolute;left:0;top:0;height:1px;width:0;background:#3ea6ff"></i></div>`;
-// fit: the first video a little shorter so the title under it is whole (Automotive layout on car displays; Max, Dec 2).
+// fit: the first video a little shorter so the title under it is whole (Automotive layout on car displays).
 // The auto-hide stories keep it cut by the bar on purpose: hiding the bar is what brings it into view.
 const carPhoneUI = (fit) => `<div class="cpg7" style="position:absolute;left:0;right:0;top:0;bottom:14px;background:#0f0f0f;padding:4px 10px;font-size:6px;color:#ddd;display:grid;grid-auto-rows:max-content;gap:3px;overflow:hidden">${top7()}<div style="height:${fit ? 52 : 60}px;border-radius:3px;background:${ART[3]}"></div><div>${CAR_TITLES[0]}</div><div style="height:60px;border-radius:3px;background:${ART[4]}"></div></div>`;
 const carAutoUI = () => `<div class="cpg7" style="position:absolute;left:0;right:0;top:0;bottom:14px;background:#0f0f0f;padding:5px 8px;font-size:6.5px;color:#ddd;display:grid;grid-auto-rows:max-content;gap:4px;overflow:hidden"><b style="font-size:8px">Home</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">${[3, 4, 6, 2, 5, 1].map((a, i) => `<div><div style="height:25px;border-radius:3px;background:${ART[a]}"></div><div style="margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${CAR_TITLES[i]}</div></div>`).join("")}</div></div>`;
@@ -405,10 +405,10 @@ function carOpen(box, bezel, auto, asCar = false, fit = false) {
   at(300, () => dev.querySelector(".cs7").animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 420 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
   return dev;
 }
-// Any external display (Max, Dec 2, round 14: the story was not right, it looked like the car screen): a monitor on its
+// Any external display (the story was not right, it looked like the car screen): a monitor on its
 // stand with the phone in front of it on a cable. The phone is plugged in, the monitor comes on, and YouTube opens
 // there in the layout that display gets (the phone keeps its own screen).
-// asCar (Use on any external display On; Max, Dec 2: "not made clear what the ON option does"): Morphe counts the monitor
+// asCar (Use on any external display On; "not made clear what the ON option does"): Morphe counts the monitor
 // as a car display (CarDisplay.isCarDisplay, CAR_DISPLAY_ANY: "every display other than the phone screen ... including
 // a TV or a monitor"). A car badge pops up on the monitor's corner as the screen comes on, so the two sides differ by it
 // at a glance, and the screen shows the layout a car display gets.
@@ -458,7 +458,7 @@ function carAutoHide(box, hide, delayS, bezel = CAR_BEZEL, auto = !!V("morphe_ch
 }
 scen("look", "change_form_factor_car_display_hide_navigation_bar", (box, on) => { carAutoHide(box, on, Number(V("morphe_change_form_factor_car_display_hide_navigation_bar_delay")) || 5); return ""; });
 scen("look", "change_form_factor_car_display_hide_navigation_bar_delay", (box, v) => { carAutoHide(box, true, Number(v) || 5); return ""; });
-// ---------- Series Tracker (SeriesTrackerPatch, youtube/series; Max, Dec 2: its switches needed stories, read from
+// ---------- Series Tracker (SeriesTrackerPatch, youtube/series; its switches needed stories, read from
 // Morphe's code). The Series page lists the playlists you follow, each with the episode you are on and where in it
 // ("Episode %1$s · %2$s"), "Up to date" when none is left.
 const serCard = (name, art, sub, prog, cls = "") => `<div class="${cls}" style="display:flex;gap:4px;align-items:center;padding:3px;border-radius:4px;background:#1b1b1b"><div style="width:22px;height:13px;border-radius:2px;background:${ART[art]};flex:none;position:relative;overflow:hidden"><i class="sp7" style="position:absolute;left:0;bottom:0;height:1.5px;width:${prog}%;background:#f03"></i></div><div style="min-width:0;flex:1;font-size:6px;line-height:1.25"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${name}</div><div class="se7" style="color:#aaa;font-size:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:2px;align-items:center">${sub}</div></div></div>`;
@@ -476,7 +476,7 @@ function serMove(card, sub, prog) {
 const navL7 = tabs => `<div class="nvl7" style="position:absolute;left:0;right:0;bottom:0;height:18px;background:#0f0f0f;border-top:1px solid #222;display:flex;align-items:center;padding:0 2px;font-size:4px;color:#ddd;z-index:2">${tabs.map(([i, t, c]) => `<span class="${c || ""}" style="flex:1;min-width:0;display:grid;justify-items:center;gap:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">${ico7(i, 7)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${t}</span></span>`).join("")}</div>`;
 // Show Series in navigation bar (HistoryNavigation): a Series button, YouTube's playlists icon, sits before You and
 // opens the Series page. Off, the bar is YouTube's own: a red X marks where the Series button would be, and nothing
-// opens (Max, Dec 2, round 14: Off opened the You page instead).
+// opens (Off opened the You page instead).
 scen("look", "series_tracker_show_navigation_button", (box, on) => {
   const tabs = [["home", "Home"], ["shorts", "Shorts"], ["plus", ""], ["subs", "Subscriptions"], ["plist", "Series", "sn7"], ["you", "You", "yo7"]];
   box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))) + navL7(tabs)
@@ -512,7 +512,7 @@ scen("look", "series_tracker_show_button", (box, on) => {
 // Record followed-series progress (RecordingPolicy, PlaybackSession): an episode of a series you follow plays from
 // 5:10 to 7:55 and is closed; On, the Series page has kept the place (Episode 4 · 7:55). Off, this phone records no
 // playback at all (RecordingPolicy.allows is false), so the page has no position for any episode: every series
-// offers Episode 1 at 0:00 and no row has a progress bar, before and after (Max, Dec 2: Off showed the progress
+// offers Episode 1 at 0:00 and no row has a progress bar, before and after (Off showed the progress
 // recorded anyway, only later).
 scen("look", "series_tracker_record_followed_progress", (box, on) => {
   box.innerHTML = device("port", `<div class="sr7" style="position:absolute;inset:0">${pageRows(on ? seriesRows7() : seriesRowsUnrecorded7())}</div>`
@@ -549,7 +549,7 @@ scen("look", "series_tracker_completion", (box) => {
     const e5 = dev.querySelector(".ep5"); e5.style.transition = "color .3s"; e5.style.color = "#f1f1f1"; });
   return "";
 });
-// Toolbar navigation tabs (ClassicSubscriptionsLayoutPatch.filterBrowseTabs, Max, Dec 1: checked against Morphe's code).
+// Toolbar navigation tabs (ClassicSubscriptionsLayoutPatch.filterBrowseTabs, checked against Morphe's code).
 // YouTube's A/B layout puts tabs at the top of Home ("Home, Subscriptions, Music, Live, More") in place of the filter
 // bar, and Subscriptions is no navigation button. Disabling the tabs removes only the Subscriptions tab (the others are
 // the filter bar) and puts Subscriptions back in the navigation bar, before You; the Subscriptions feed it opens shows
@@ -598,7 +598,7 @@ scen("ambient", "bypass_ambient_mode_restrictions", (box, on) => {
 // Dim while scrolling (Morphe AmbientLightController): a touch on the page below the player, or the page
 // scrolling after it, dims the light to a quarter (DIMMED_STRENGTH 64 of 256) in 180 ms; while the page
 // scrolls the player gets shorter and crops the video. When nothing has been touched for the Dim duration
-// the light comes back over 1.6 s (RESTORE_DURATION_MS). Off: the light stays as it is. (Max, Nov 25: the
+// the light comes back over 1.6 s (RESTORE_DURATION_MS). Off: the light stays as it is. (the
 // story did not actually show scrolling; no sentences.)
 SCN_HOLD.morphe_enhanced_ambient_mode_dim_while_scrolling = 3600;
 scen("ambient", "enhanced_ambient_mode_dim_while_scrolling", (box, on) => {
@@ -623,7 +623,7 @@ scen("ambient", "enhanced_ambient_mode_dim_while_scrolling", (box, on) => {
   at(2000, () => { if (on) { lit.style.transition = `opacity ${1600 * scStretch}ms ease`; lit.style.opacity = .8; } }); // nothing touched: the light comes back
   return "";
 });
-// The sample film of the two stories below (Max, Nov 28: "a good animation to change live with a sample video on
+// The sample film of the two stories below ("a good animation to change live with a sample video on
 // repeat"): three shots with strong colours, a cut every AMB_CUT ms, over and over. The light follows them the way
 // AmbientLightController blends each captured picture into the shown one: with Light smoothing at 0 a cut is taken
 // over at once (SCENE_CUT_DIFFERENCE), otherwise keep = exp(-elapsed / smoothing), so about a third of a change is
@@ -661,7 +661,7 @@ scen("ambient", "enhanced_ambient_mode_smoothing", (box, v) => {
 // (DIMMED_STRENGTH 64 of 256) in 180 ms, and every further scroll starts the wait again; the light comes back, over
 // 1.6 s (RESTORE_DURATION_MS), once nothing has been touched for this many seconds. With 0 only the scroll itself
 // dims it (a touch does not) and it comes back 200 ms after the scroll ends (SCROLL_END_MS).
-// One clear round a change (Max, Nov 30: turning the wheel set off no scroll, and the up-and-down loop that carried
+// One clear round a change (turning the wheel set off no scroll, and the up-and-down loop that carried
 // on through a change was confusing): every new value starts the round over on both phones at once. The finger
 // scrolls the page up straight away, the light dims, waits its time and comes back; the page then fades back to
 // its top and the round plays again. No sentences.
@@ -697,7 +697,7 @@ scen("ambient", "enhanced_ambient_mode_dim_duration", (box, v, other) => {
   run(f, [fing(fy[0], 0, 0), fing(fy[0], 1, 150), fing(fy[0], 1, 350, ease), fing(fy[1], 1, 1100), fing(fy[1], 0, 1220), fing(fy[1], 0, C)]);
   return "";
 });
-// Ambient mode in fullscreen (Max, Nov 28: check it against Morphe's code). AmbientModePatch.getFullScreenBackgroundColor:
+// Ambient mode in fullscreen (check it against Morphe's code). AmbientModePatch.getFullScreenBackgroundColor:
 // in fullscreen YouTube tints the player's background with the video's colours, and the patch forces it to plain
 // black. The background only shows where the video does not fill the screen, so the light sits in the bars beside
 // the video and nowhere else (the old drawing had a glow all around a small video). The bars take the share of the
@@ -711,24 +711,24 @@ scen("ambient", "disable_fullscreen_ambient_mode", (box, on) => {
   at(300, () => { if (on) dev.querySelector(".am7").style.opacity = 0; });
   return "";
 });
-// Auto captions visibility (Max, Nov 23 PM): a video with auto-generated captions starts muted, then the
+// Auto captions visibility: a video with auto-generated captions starts muted, then the
 // sound comes on. The caption line shows in the part of the story the choice allows: always, never, only
 // with sound, or only while muted.
 // Morphe (AutoCaptionsPatch): two moments turn captions on by themselves: a video previewing muted in the
 // feed, and a video starting with sound on the watch page. Each option picks which of the two may show
-// them (Max, Nov 24: the old story played both on one video, as if unmuting were the trigger).
+// them (the old story played both on one video, as if unmuting were the trigger).
 // "Always show" keeps YouTube's own (both); the CC button still works by hand in every case.
-// Round 136 (Max: "the last two buttons I don't think it's what they do"), read again from AutoCaptionsPatch:
+// Round 136 ("the last two buttons I don't think it's what they do"), read again from AutoCaptionsPatch:
 //   disableAutoCaptions: the caption track YouTube selects by itself when a video loads is kept only by
 //     BOTH_ENABLED and WITH_VOLUME_ONLY ("Show when unmuted");
 //   disableMuteAutoCaptions: YouTube's "captions when the phone's volume is at zero" feature stays on only
 //     for BOTH_ENABLED and WITHOUT_VOLUME_ONLY ("Show when muted").
 // So the two moments are one video: it starts with the volume up, then the phone's volume goes to zero.
 // Two readouts under the video keep both answers on screen, so every option ends different.
-// Round 137 (Max: hard to read): no small print. The two moments are two videos on one screen, each with a
+// Round 137 (hard to read): no small print. The two moments are two videos on one screen, each with a
 // readout in the standard pill size (volume up / volume at zero) and its caption line drawn large or not at
 // all; the second one lights up after the first, and both stay, so every option ends on its own picture.
-SCN_HOLD.morphe_auto_captions_style = 2560; // 20% faster (Max, round 139)
+SCN_HOLD.morphe_auto_captions_style = 2560; // 20% faster
 SCN_KNOWS.morphe_auto_captions_style = new Set(["DEFAULT"]); // drawn below: YouTube decides at both moments
 scen("captions", "auto_captions_style", (box, v) => {
   situation("A video starts with sound, and with the phone's volume at zero");
@@ -777,7 +777,7 @@ for (const [k, sit, html] of [
   hidePage("comments", k, sit, player7(5) + (isChat ? (/donators/.test(k) ? tgt7(html) + msgs : msgs + tgt7(html)) + input("Chat…")
     : top7("Comments", ["sort", "close"]) + tgt7(html) + (/none_yet/.test(k) ? input("Add a comment…") : cmt7(2, "Lovely build!"))));
 }
-// Comments section in Home feed (Max, Nov 28: refine from Morphe's code). CommentsFilter.isFiltered: the comments
+// Comments section in Home feed (refine from Morphe's code). CommentsFilter.isFiltered: the comments
 // group (video_metadata_carousel, _comments, teaser_carousel_with_controller) inside a path that starts with
 // video_lockup_with_attachment.e, the feed's video card that carries an attachment. So it is the comments teaser
 // attached to a video's own card (its count, a top comment, the pager of the teaser carousel), and only that part
@@ -798,7 +798,7 @@ scen("shorts", "disable_shorts_resuming_on_startup", (box, on) => {
   box.innerHTML = device("port", `<div style="position:absolute;inset:0;display:grid;place-items:center;background:#000"><div style="width:24px;height:17px;border-radius:5px;background:#ff0033;display:grid;place-items:center">${ico7("play", 10)}</div></div>`);
   const dev = box.querySelector(".dev");
   at(700, () => { dev.innerHTML = on ? pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))) + nav7() : `<div style="position:absolute;inset:0;background:${ART[5]}"></div><div style="position:absolute;right:4px;bottom:20px;display:grid;gap:4px">${ico7("like", 10)}${ico7("comment", 10)}${ico7("share", 10)}</div>` + nav7(); });
-  return ""; // no lines (Max, Nov 25): the phones show where the app opens
+  return ""; // no lines: the phones show where the app opens
 });
 for (const [k, where, page] of [
   ["hide_shorts_channel", "A channel page", top7("Fjord & Timber", ["search", "more"]) + `<div style="display:flex;gap:6px;font-size:6px"><span>Videos</span><span>Live</span></div>`],
@@ -808,7 +808,7 @@ for (const [k, where, page] of [
   hidePage("shorts", k, where, page + row7(2, "Building a tiny cabin") + tgt7(`<div><div style="display:flex;gap:3px;align-items:center;font-size:6.5px">${ico7("shorts", 8, "#ff0033")}<b>Shorts</b></div><div style="display:flex;gap:3px;margin-top:2px">${[5, 6, 7].map(i => `<div style="width:18px;height:30px;border-radius:2px;background:${ART[i]}"></div>`).join("")}</div></div>`) + row7(4, "Night train to Bodø"));
 // ShortsFilter.hideShortsNotification: a push notification that opens a Short never shows (phone's shade)
 // Android's notification shade: each notification one compact card (app line, one-line title and text, its
-// thumbnail), so both sit well above the half phone's fade (Max, Nov 29: still too hidden in the App view)
+// thumbnail), so both sit well above the half phone's fade (still too hidden in the App view)
 hidePage("shorts", "hide_shorts_notifications", "", `<div style="position:absolute;inset:0;background:#1a1d24;padding:7px 5px;display:grid;gap:3px;grid-template-columns:minmax(0,1fr);align-content:start;font-size:6px"><div style="display:flex;justify-content:space-between;font-size:6px;color:#aaa"><span>9:41</span><span>Sun, Nov 29</span></div>${[["Fjord & Timber uploaded", "Night train to Bodø", 4, 0], ["New Short from Fjord & Timber", "Roof day!", 5, 1]].map(([t, x, i, sh]) => { const n = `<div style="display:flex;gap:4px;align-items:center;padding:3px 4px;border-radius:6px;background:#2a2e38"><span style="width:9px;height:9px;border-radius:50%;background:#ff0033;display:grid;place-items:center;flex:none">${ico7("play", 5)}</span><div style="flex:1;min-width:0;line-height:1.25"><div style="font-size:5px;color:#aaa">YouTube · now</div><b style="display:block">${t}</b><div style="color:#ccc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x}</div></div><div style="width:${sh ? 9 : 16}px;height:${sh ? 15 : 10}px;border-radius:2px;background:${ART[i]};flex:none"></div></div>`; return sh ? tgt7(n) : n; }).join("")}</div>`, { raw: true });
 // ShortsFilter: the Shorts shelf inside a video's description panel (EngagementPanel.isDescription), not a Short's caption
 hidePage("shorts", "hide_shorts_video_description", "", player7(3) + `<div style="display:grid;gap:3px;background:#1b1b1b;border-radius:4px;padding:4px;font-size:6px"><b style="font-size:6.5px">Description</b><div style="color:#ccc">Roof day! Part 4 of the cabin build.</div>` + tgt7(`<div><div style="display:flex;gap:3px;align-items:center">${ico7("shorts", 8, "#ff0033")}<b>Shorts</b></div><div style="display:flex;gap:3px;margin-top:2px">${[5, 6, 7].map(i => `<div style="width:16px;height:27px;border-radius:2px;background:${ART[i]};flex:none"></div>`).join("")}</div></div>`) + `<div style="color:#aaa">Chapters</div></div>`);
@@ -816,10 +816,10 @@ hidePage("shorts", "hide_shorts_search_suggestions", "A Short", `<div style="pos
 // ShortsAutoplayPatch: the setting decides only while the Short plays in a picture-in-picture window; at its end
 // On plays the next Short, Off plays the same one again (repeat)
 scen("shorts", "shorts_autoplay_background", (box, on) => {
-  // Max, Nov 29 17:11 ("incomplete and unclear"): a home screen with the Short in its picture-in-picture
+  // ("incomplete and unclear"): a home screen with the Short in its picture-in-picture
   // window, big enough to read; each Short plays to its end twice. On, the next Short slides up in the window
   // with its own name; Off, the same Short starts again under a loop mark
-  // the home screen (Max, Nov 30: "poor, redesign it"): wallpaper, status bar, clock widget, app tiles with their
+  // the home screen ("poor, redesign it"): wallpaper, status bar, clock widget, app tiles with their
   // glyphs, a search bar and a dock, the Short's window floating over the tiles at the right
   const sh = (a, ch, t) => `<div class="pv8" style="position:absolute;inset:0;background:${ART[a]}"><div style="position:absolute;left:4px;right:4px;bottom:6px;font-size:5.5px;line-height:1.25;text-shadow:0 1px 2px #000"><b style="display:block">${ch}</b>${t}</div></div>`;
   box.innerHTML = device("port", homeScreen7()
@@ -845,7 +845,7 @@ scen("shorts", "shorts_autoplay_background", (box, on) => {
 // Disable background play: leaving the app during a Short, the Short shrinks into its icon on the home screen
 // (the same home screen as Autoplay in background); On, it pauses; Off, it keeps playing in the background, shown
 // as the media pill at the top of the screen: the Short's picture, its name, sound bars moving and its time running
-// (Max, Dec 1: the Short left too fast, twice as slow now; the playing side shows the Short playing in a pill)
+// (the Short left too fast, twice as slow now; the playing side shows the Short playing in a pill)
 scen("shorts", "shorts_disable_background_playback", (box, on) => {
   box.innerHTML = device("port", homeScreen7() + `<div class="sv7" style="position:absolute;inset:0;background:${ART[5]};transform-origin:84% 91%;z-index:2"></div>`);
   const dev = box.querySelector(".dev"), sv = dev.querySelector(".sv7"), LEAVE = 760;
@@ -866,7 +866,7 @@ scen("shorts", "shorts_disable_background_playback", (box, on) => {
   return "";
 });
 scen("shorts", "shorts_remember_playback_speed", (box, on) => {
-  situation("Changing speed on a Short, then swiping"); // no blue line (Max, Nov 20)
+  situation("Changing speed on a Short, then swiping"); // no blue line
   // the whole story: the Short plays at 1×, you set 1.5× on it (both phones), then swipe. The next
   // Short brings its own readout: still 1.5× when remembered, back to 1× when not.
   const sp = (t, cls = "") => `<div class="sp7 toastin ${cls}" style="top:8px">${t}</div>`;
@@ -894,14 +894,14 @@ scen("shorts", "hide_shorts_live_streams", (box, on) => {
 // Morphe (QuickActionsMarginPatch): the quick actions container under the fullscreen seekbar gets a top
 // margin of this many dp (Math.round(dp * density) px; 0 leaves YouTube's own). The row stays at the bottom
 // of the screen, so the space opens above it: the seekbar and time go up. True to scale: the drawn phone is
-// a landscape phone 412 dp tall (Realme GT 8 Pro), so a dp is its height / 412 px (Max, Nov 25: match the
+// a landscape phone 412 dp tall (Realme GT 8 Pro), so a dp is its height / 412 px (match the
 // scale). The dp label sits on the row's line, right of the buttons, so it never crosses the seekbar.
 // a phone's inner height, measured once per phone size: reading it from a phone just drawn laid the whole
-// page out again at every value of a slider (Max, Nov 25: the wheel lagged)
+// page out again at every value of a slider (the wheel lagged)
 const DEV_INNER = {};
 const devInnerH = dev => DEV_INNER[dev.style.height + "/" + dev.className] ??= dev.clientHeight;
 scen("watch", "quick_actions_top_margin", (box, v) => {
-  // no blue or white lines (Max, Nov 25): the drawing and the dp labels say it
+  // no blue or white lines: the drawing and the dp labels say it
   const m = Number(v) || 0, live = scLive;
   const qa = ["like", "dislike", "comment", "save", "share", "plist"].map(n => `<span style="flex:none;display:grid;place-items:center;width:15px;height:10px;border-radius:5px;background:rgba(255,255,255,.16)">${ico7(n, 6, "#fff")}</span>`).join("");
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div style="position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.55))"></div>
@@ -932,7 +932,7 @@ scen("watch", "quick_actions_top_margin", (box, v) => {
   return "";
 });
 scen("fullscreen", "swipe_ignore_when_locked", (box, on) => {
-  situation("Swiping while the screen is locked"); // no blue line (Max, Nov 20)
+  situation("Swiping while the screen is locked"); // no blue line
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div class="toastin" style="top:6px">${ico7("lock", 9)} Locked</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   at(300, () => fingerTo(f, W * .82, H * .7)); at(500, () => fingerTo(f, W * .82, H * .3, 500));
@@ -948,13 +948,13 @@ scen("fullscreen", "swipe_lowest_value_enable_auto_brightness", (box, on) => {
   return on ? "Below the lowest level, brightness switches to automatic" : "It stays at the lowest level (stock)";
 });
 scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
-  situation("Leaving fullscreen after dimming the video"); // no blue line (Max, Nov 20)
+  situation("Leaving fullscreen after dimming the video"); // no blue line
   box.innerHTML = device("land", `<div class="br7" style="position:absolute;inset:0;background:${ART[3]};filter:brightness(.45)"></div>`);
   const dev = box.querySelector(".dev");
   at(600, () => { rotate(dev, "port"); dev.innerHTML = pageRows(player7(3) + row7(2, "") + row7(4, "")); dev.querySelector(".pg7").style.filter = on ? "none" : "brightness(.45)"; toast7(dev, on ? "Bright again" : "Still dimmed", "72%"); }); // short words, no row titles: these turned phones are small and the pill covered them
   return on ? "Brightness goes back to your system level outside fullscreen" : "The swipe brightness stays everywhere (stock)";
 });
-// ---------- App icon and Notification icon (Max, Dec 2: "the live preview doesn't show how any of the icons look")
+// ---------- App icon and Notification icon ("the live preview doesn't show how any of the icons look")
 // Morphe's play mark (custom-branding drawable/morphe_adaptive_foreground_play.xml, 512 units)
 const MORPHE_PLAY = {
   a: "M338.522,191.141L130,389.345c0,20.488 23.813,33.294 42.863,23.05L254,368.764l84.523,-47.939 66.871,-39.951C414.496,275.434 420,266.055 420,255.983c0,-10.072 -5.504,-19.451 -14.606,-24.889z",
@@ -1004,11 +1004,11 @@ function appIconTile(val, size, cls = "") {
   const art = v in MORPHE_ICON_BG ? morpheIconArt(v) : `<svg viewBox="0 0 48 48" style="width:100%;height:100%;display:block">${(YT_ICON_ART[v] || YT_ICON_ART.ORIGINAL)()}</svg>`;
   return `<span class="${cls}" data-icon="${v}" style="${box}">${art}</span>`;
 }
-// App icon and App name: the top of the home screen (Max, Dec 2: the faded half phone, a bigger icon, the app once,
+// App icon and App name: the top of the home screen (the faded half phone, a bigger icon, the app once,
 // not in the grid and the dock too), the app in the first row among a few others with its name under it.
 // App icon: the other side's icon (or Original) is there first; then the launcher swaps it for this side's icon: the
 // old one shrinks away and the new one springs up in its place.
-// App name (Max, Dec 2: Custom did nothing): the name under the icon changes to this side's. Custom is the name
+// App name (Custom did nothing): the name under the icon changes to this side's. Custom is the name
 // typed into the "App name" patch option while patching (BaseCustomBrandingPatch customName; the choice is only
 // in Morphe's list when one was given, and Morphe has no field for it in the app): in the app the launcher's own
 // label for it (MorpheApp.icon("label", value)), here a name typed in letter by letter.
@@ -1021,7 +1021,7 @@ function appNameOf(v) {
   if (hit && sameVal(hit.value, last) && /^custom$/i.test(hit.label)) return { name: CUSTOM_NAME_SAMPLE, custom: true };
   return { name: hit ? hit.label : "YouTube", custom: false };
 }
-// (cols: App name has three columns, so the names under the icons have more room and read larger: Max, Dec 2)
+// (cols: App name has three columns, so the names under the icons have more room and read larger)
 function homeAppScreen(box, icon, name, cols = 4) {
   const app = (ic, label, cls = "") => `<span style="display:grid;justify-items:center;gap:3px;width:100%;min-width:0"><span style="position:relative;width:${APP_TILE}px;height:${APP_TILE}px">${ic}</span><span class="${cls}" style="position:relative;font-size:var(--anm-fs, 5.4px);line-height:1.3;color:#fff;white-space:var(--anm-ws, nowrap);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:var(--anm-d, block);-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;min-height:var(--anm-mh, 0);text-shadow:0 1px 1px rgba(0,0,0,.5)">${label}</span></span>`;
   const other7 = (n, c, label) => app(`<i style="position:absolute;inset:0;border-radius:6px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 12)}</i>`, label);
@@ -1029,7 +1029,7 @@ function homeAppScreen(box, icon, name, cols = 4) {
   const others = [["image", "#ea4335", "Photos"], ["music", "#f29900", "Music"], ["clock", "#5f6368", "Clock"], ["search", "#9334e6", "Search"], ["gear", "#80868b", "Settings"], ["bookmark", "#00897b", "Notes"], ["chat", "#1a73e8", "Chat"]].map(o => other7(...o));
   const cells = cols === 3 ? [others[0], app(mine, esc(name), "anm7"), ...others.slice(1, 6)] : [others[0], others[1], app(mine, esc(name), "anm7"), ...others.slice(2)];
   // three columns: the names may take two lines, centred, as a launcher wraps a long app name, and the grid uses the
-  // whole width (Max, Dec 2, round 16: "YouTube" read cut off in the second column, YouTube Morphe more so)
+  // whole width ("YouTube" read cut off in the second column, YouTube Morphe more so)
   // (every name keeps room for two lines and sits at the top of it, so a name that changes length moves no icon)
   const big = cols === 3 ? "--anm-fs:6.2px;--anm-ws:normal;--anm-d:-webkit-box;--anm-mh:2.6em;align-items:start;" : "";
   const side = cols === 3 ? 1 : 3;
@@ -1039,7 +1039,7 @@ function homeAppScreen(box, icon, name, cols = 4) {
 }
 function appIconStory(box, v, other) {
   const was = other != null && !sameVal(other, v) ? String(other) : String(v) === "ORIGINAL" ? "LIGHT" : "ORIGINAL";
-  // three columns, as App name has (Max, round 8, App icon: "3 columns of icons instead of 4?")
+  // three columns, as App name has (App icon: "3 columns of icons instead of 4?")
   const dev = homeAppScreen(box, was, appNameOf(V("morphe_custom_branding_name")).name, 3);
   if (was === String(v)) return "";
   at(650, () => dev.querySelectorAll(".aic7").forEach(host => {
@@ -1108,7 +1108,7 @@ scen("look", "custom_branding_notification_icon", (box, v) => {
   at(300, () => dev.querySelector(".sbn7").animate([{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1.25)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 380 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
   at(900, () => fingerTo(f, W * .5, 4));
   at(1150, () => fingerTo(f, W * .5, H * .45, 190 * scStretch));
-  // (Max, Dec 2: the shade opens in half the time it took, 420 ms, with the finger pulling it)
+  // (the shade opens in half the time it took, 420 ms, with the finger pulling it)
   at(1150, () => dev.querySelector(".sh7n").animate([{ transform: "translateY(-100%)" }, { transform: "none" }], { duration: 210 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }));
   at(1650, () => f.classList.remove("show"));
   return "";
@@ -1171,7 +1171,7 @@ function ghostQuick7(state = "Off") {
   const card = (ic, t, sub) => `<div style="display:flex;gap:5px;align-items:center;padding:4px;border-radius:5px;background:#333">${ico7(ic, 10)}<div style="min-width:0"><b style="font-size:6.5px">${t}</b><div style="color:#aaa;font-size:5.5px">${sub}</div></div></div>`;
   return `<div class="dim7" style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div><div class="dlg7" style="${DLG7_BOX};top:18%"><b style="font-size:7.5px">Ghost mode</b>${card("ghost", "Ghost mode active · " + state, "Tap to toggle Ghost mode")}${card("timer", "Timed Ghost mode", "Tap to choose duration")}<div style="display:flex;justify-content:space-between;color:#3ea6ff;font-size:6.5px"><span>All settings</span><span>Close</span></div></div>`;
 }
-// ---------- New in Morphe 2.5 (Max, Dec 3: stories for the New tab, each from Morphe's code)
+// ---------- New in Morphe 2.5 (stories for the New tab, each from Morphe's code)
 // CommentsFilter: "communities_entrypoint.e", the card that leads to the channel's community, among the comments
 hidePage("comments", "hide_comments_visit_the_community_section", "Comments under a video", player7(5) + top7("Comments", ["sort", "close"]) + cmt7(2, "Lovely build!")
   + tgt7(`<div style="display:flex;gap:4px;align-items:center;padding:3px 4px;border-radius:4px;background:#1b1b1b;font-size:6px;line-height:1.25">${ico7("chat", 8)}<div><b>Visit the community</b><div style="color:#aaa;font-size:5.5px">Fjord & Timber · 12K members</div></div></div>`) + cmt7(3, "The roof looks solid"));
@@ -1201,7 +1201,7 @@ hidePage("seekbar", "hide_auto_generated_chapters", "A video with auto-generated
   + miniSeek(30, [22, 48, 74]).replace(/<i style/g, '<i class="tgt7" style')
   + miniTime(`0:42 / 12:07 <span class="tgt7" style="display:inline-block;margin-left:3px">· The roof ›</span>`), { dev: "land", raw: true });
 
-// Ghost mode's three buttons, each in the tab whose preview shows it (Max, Dec 3: own tab + buttons where they show).
+// Ghost mode's three buttons, each in the tab whose preview shows it (own tab + buttons where they show).
 // GhostPlayToolbarButton: a compact ghost toggle beside the top bar's icons, drawn at 72 % strength while Ghost mode is
 // off (tap switches it, hold opens its quick menu); Morphe hides it on Shorts and while typing a search
 scen("nav", "ghost_play_toolbar_button", (box, on) => {
@@ -1221,7 +1221,7 @@ scen("nav", "ghost_play_toolbar_button", (box, on) => {
 hidePage("feed", "ghost_play_flyout_button", "A video's ⋮ menu in the feed", feed7(big7(3, "Building a tiny cabin", "", "height:18px"))
   + `<div style="background:#212121;border-radius:6px 6px 0 0;padding:3px 4px;display:grid;gap:0;margin:0 -6px -6px;font-size:7px">${item7("queue", "Play next in queue")}${tgt7(item7("ghost", "Play in Ghost mode"))}${item7("clock", "Save to Watch later")}${item7("plist", "Save to playlist")}${item7("share", "Share")}</div>`, { invert: true });
 
-// ---------- Miscellaneous (Max, Dec 3, engine+ round 2: stories approved for settings the live preview can't show)
+// ---------- Miscellaneous (engine+ round 2: stories approved for settings the live preview can't show)
 // The app opening from the home screen, as the other startup stories draw it: the finger taps YouTube in the dock and
 // the app grows out of its icon. Returns the phone.
 function openYouTube7(box, page) {

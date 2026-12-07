@@ -107,7 +107,7 @@ final class WebEditorDialog extends Dialog {
     private final NativeDialogMirror mirror;
     /**
      * YouTube is dark right now (its own Appearance setting, or the phone's when YouTube follows it).
-     * Every design of the page follows it (Max, Dec 1), so the page is told (state().ytDark).
+     * Every design of the page follows it, so the page is told (state().ytDark).
      */
     private final boolean ytDark;
     /** The page's background colour, which the window behind it takes (the page sends it, MorpheApp.backdrop). */
@@ -127,7 +127,7 @@ final class WebEditorDialog extends Dialog {
         // screen (no black gap), then the editor comes in as one motion (reveal). The window is
         // what is hidden (its alpha, below), not this view: a view at alpha 0 is never drawn, so the
         // WebView drew nothing until the reveal and showed a dark empty frame for up to 110 ms first
-        // (Max, Dec 7: a black flash on entering, filmed in every light run). Hidden this way the
+        // (a black flash on entering, filmed in every light run). Hidden this way the
         // WebView keeps drawing out of sight and the reveal shows its finished frame.
         // Keep the editor inside the status bar and navigation bar (edge-to-edge is enforced on
         // new Android versions, which drew test 1 under the status bar).
@@ -164,7 +164,7 @@ final class WebEditorDialog extends Dialog {
         s.setTextZoom(100);
         // Android's WebView draws no text smaller than 8 px by default; the editor's small story phones use 6 to 7.5 px
         // text, which then came out wider on the phone than in the preview and wrapped ("Search settings" in Show
-        // settings search history: Max, Dec 2). With no minimum the phone draws exactly what the preview draws.
+        // settings search history). With no minimum the phone draws exactly what the preview draws.
         s.setMinimumFontSize(1);
         s.setMinimumLogicalFontSize(1);
         web.addJavascriptInterface(new Bridge(), "MorpheApp");
@@ -380,7 +380,7 @@ final class WebEditorDialog extends Dialog {
         revealed = true;
         firstInProcess = false;
         android.util.Log.i("MorpheVisualEditor", "ready after " + (SystemClock.uptimeMillis() - openedAt) + " ms");
-        // Max, Nov 26: the fade and lift of the whole WebView here hitched. The window is shown at once
+        // the fade and lift of the whole WebView here hitched. The window is shown at once
         // (the page is drawn but out of sight) and the page grows itself in on its compositor: the
         // leave motion played backwards (app-post.js morpheEnter, Android's 450 ms screen timing). Then the window turns dark
         // and the list hides, as before.
@@ -404,7 +404,7 @@ final class WebEditorDialog extends Dialog {
         }, ENTER_MS + 30);
     }
 
-    /** Length of the page's own entering motion (app-post.js MOVE_MS: Android's 450 ms screen motion, Max, Dec 5). */
+    /** Length of the page's own entering motion (app-post.js MOVE_MS: Android's 450 ms screen motion). */
     private static final long ENTER_MS = 450;
 
     // ------------------------------------------------------------------ files
@@ -746,7 +746,7 @@ final class WebEditorDialog extends Dialog {
         }
 
         /**
-         * Light taps under the finger (iOS-like feel, Max, Nov 24): the system's own haptics, so they are
+         * Light taps under the finger (iOS-like feel): the system's own haptics, so they are
          * crisp on any motor and follow the phone's touch-feedback setting. toggle: a setting switched;
          * tick: a slider step; snap: a dragged tab or card took a new place; lock: a locked setting was
          * tried; lift: a hold picked something up.
@@ -1031,7 +1031,7 @@ final class WebEditorDialog extends Dialog {
      * Morphe's import writes every key its text names, also the ones Morphe itself never exports:
      * its internal state (the cached player script hash, sign-in tokens, client ids). A text from an
      * older Morphe can carry such a line, and an out-of-date player script hash stops every video a
-     * few seconds in for up to three days (Max, Nov 24). An import made from the editor leaves that
+     * few seconds in for up to three days. An import made from the editor leaves that
      * state as it was. Only state that existed before is put back: Morphe's old setting names are
      * also "not exported", empty until an import fills them, and must stay filled so Morphe moves
      * them to the new names at its next start.
@@ -1080,7 +1080,7 @@ final class WebEditorDialog extends Dialog {
     /** Closes the editor together with the Morphe settings screen, without showing the list. */
     private void leaveSettings() {
         hiddenList = null; // stays hidden: the activity is finishing
-        // Max, Nov 25: leaving went white, then animated. The page has already faded into the editor's dark
+        // leaving went white, then animated. The page has already faded into the editor's dark
         // background; the settings screen under the editor is made that same dark, with its own views hidden,
         // so taking the editor's window away shows no change and the screen then closes as one dark page.
         try {
@@ -1137,7 +1137,7 @@ final class WebEditorDialog extends Dialog {
     /**
      * The background YouTube's settings have right now: Morphe's own colour for it (its light or dark theme colour
      * setting) when this Morphe build offers it, else YouTube's plain light or dark. The page sends the exact one
-     * once it has loaded (MorpheApp.backdrop); until then everything behind it wears this one (Max, Dec 5: a black
+     * once it has loaded (MorpheApp.backdrop); until then everything behind it wears this one (a black
      * screen showed while the editor came in on a light YouTube).
      */
     static int themeBackground(Activity activity) {
@@ -1199,7 +1199,7 @@ final class WebEditorDialog extends Dialog {
     }
 
     /**
-     * The lowest Chromium the page is written for (Max, Nov 24: 138, the last version Android 8 and
+     * The lowest Chromium the page is written for (138, the last version Android 8 and
      * 9 get, so only a WebView that never updates is older). The page checks it too (index.html),
      * for a WebView that does not say its version.
      */

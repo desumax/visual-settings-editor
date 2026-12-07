@@ -13,7 +13,7 @@ setInApp(typeof window.MorpheApp !== "undefined"); // env.js
 let LIVE = { values: {}, version: "" };
 if (INAPP) {
   document.documentElement.classList.add("inapp");
-  // The editor's flight recorder (Max, Nov 28: the main menu still flashed on the phone after a fix that
+  // The editor's flight recorder (the main menu still flashed on the phone after a fix that
   // passed every check in a desktop browser, so the cause is something only the phone has, and it has to be
   // seen there). window.__trace keeps the last events of the page: every change between the menu page and a
   // screen, every call from the app (Back, the Back gesture), presses, scroll bursts and slow frames, each
@@ -105,7 +105,7 @@ if (INAPP) {
   const some = o => !!o && typeof o === "object" && Object.keys(o).length > 0;
   try { LIVE = JSON.parse(MorpheApp.state()); liveOk = !!LIVE && some(LIVE.values) && some(LIVE.meta); } catch (e) { /* handled below */ }
   if (liveOk && LIVE.confirmTitle) window.__confirmTitle = LIVE.confirmTitle; // Morphe's "Do you wish to proceed?", in the app's language
-  // Whether YouTube is light or dark right now, and the phone's Material You accent (Max, Dec 1: every design
+  // Whether YouTube is light or dark right now, and the phone's Material You accent (every design
   // follows YouTube's theme and accent colours; layout.js ytDark, misc.js youHue). An older app sends neither:
   // the page then follows the phone's light or dark setting, as YouTube does by default.
   if (LIVE && typeof LIVE.ytDark === "boolean") window.__ytDark = LIVE.ytDark;
@@ -182,7 +182,7 @@ if (INAPP) {
   // Elsewhere the editor only leaves out rows that do nothing on this device (offDevice, a design
   // rule). The App view's stand-in (MorpheApp.preview) keeps the preview's catalogue.
   // A setting whose hiding is partly done by another patch (catalogue "alsoIn", extract_catalogue.py load_also_in;
-  // Max, Dec 3: "Hide movies section" was On and movies stayed on Home, because most of that hiding runs in the
+  // "Hide movies section" was On and movies stayed on Home, because most of that hiding runs in the
   // "Hide ads" patch, which his build may not have). A patch is in this build when one of its rows is; a patch the
   // catalogue has no row of can't be told, so it is never named. "partMissing" lists the patches to name on the card.
   const markPartPatches = (cat, exists) => {
@@ -228,11 +228,11 @@ if (INAPP) {
   // is tapped like an action row and opens Morphe's own editor for it. Numbers stay numbers.
   // (a value of code or JSON is never "words" here, whatever its key says: Morphe's own editor opens it)
   const codeLike = v => /^\s*[[{]/.test(v) || String(v).split("\n").some(t => t.length > 80 || /[{}<>;=\\`]|":/.test(t)) || String(v).split("\n").length > 60;
-  // (Navigation and Toolbar buttons order have the editor's own dialog of drag handles: list.js orderDialog; Max, Dec 2:
+  // (Navigation and Toolbar buttons order have the editor's own dialog of drag handles: list.js orderDialog;
   // Morphe's white one opened on the phone)
   const opensInMorphe = (k, m, def) => !!m.custom && m.type === "string" && !(Array.isArray(m.entries) && m.entries.length) && !/_buttons_order$/.test(k)
     && (codeLike(String(m.default ?? def ?? "")) && !/_channel_whitelist$/.test(k) || !(String(m.default ?? def ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter|color/.test(k)));
-  // The App view's stand-in plays Morphe's part in availability as the phone does (Max, Dec 2: Left swipe gesture
+  // The App view's stand-in plays Morphe's part in availability as the phone does (Left swipe gesture
   // flashed and restarted its animation on the phone only, "adjust how well it simulates so you can detect issues"):
   // a row's availability is read from the native map (__liveAvail), never from the catalogue rule directly, and the
   // map changes only when Morphe answers a change, a moment later (app-post.js simAnswer, from the catalogue's own

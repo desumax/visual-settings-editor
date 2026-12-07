@@ -26,8 +26,8 @@ async function boot() {
   addCoveredParents(CAT.preferences);
   addEditorRules(CAT.preferences);
   // Morphe writes a few descriptions as HTML (Html.fromHtml on the phone): line breaks become new lines here, and
-  // the bold parts stay bold where a description is drawn (sumHtml); the tags were shown as text (Max, Dec 1:
-  // Match whole words)
+  // the bold parts stay bold where a description is drawn (sumHtml); the tags were shown as text
+  // (Match whole words)
   for (const p of CAT.preferences) for (const f of ["summary", "summaryOn", "summaryOff"]) if (typeof p[f] === "string" && /<br\s*\/?>/i.test(p[f])) p[f] = p[f].replace(/<br\s*\/?>/gi, "\n");
   for (const p of CAT.preferences) { PREF[p.key] = p; defaults[p.key] = initialValue(p); }
   loadPrefs(defaults);

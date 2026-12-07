@@ -21,12 +21,12 @@ function snack(msg, undo) {
 }
 // A setting or a value this editor has no preview for yet (Morphe added it after the editor was written: a new
 // key the catalogue doesn't know, or a new value of a list, STALE_VALUES): picking or pressing it says so in a
-// large toast on the preview instead of lighting up the preview as if something changed (Max, Dec 2: Feed card
+// large toast on the preview instead of lighting up the preview as if something changed (Feed card
 // layout's two new choices only flashed the whole preview)
 const UNSUPPORTED_TEXT = "Preview unsupported yet";
 // no preview for it yet: a row the catalogue does not know (the app's own), a list value no story knows, or a
 // setting or value Morphe added since the previews were reviewed (isNewKey, core.js)
-// (a new setting that has been given its own animation or demo is drawn: no toast for it, Max, Dec 2)
+// (a new setting that has been given its own animation or demo is drawn: no toast for it)
 function unsupported(k, v = state[k]) { return !!PREF[k] && (!!PREF[k].live || !!(STALE_VALUES[k] && STALE_VALUES[k].has(String(v))) || (isNewKey(k) && !SCN[k] && !A[k]) || (isNewVal(k, v) && !SCN_KNOWS[k]?.has(String(v)))); }
 let toastTimer = null;
 function previewToast(msg = UNSUPPORTED_TEXT) {
@@ -39,7 +39,7 @@ function previewToast(msg = UNSUPPORTED_TEXT) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
 }
 // the toast is about the setting or value just picked: picking one the preview does draw (another pill, another
-// setting) fades it out at once instead of leaving it over that one's picture (Max, Dec 2: Auto captions
+// setting) fades it out at once instead of leaving it over that one's picture (Auto captions
 // visibility, Default to any other pill kept "Preview unsupported yet" over the animation)
 function previewToastOff() {
   const t = document.querySelector(".stick > .pvtoast"); clearTimeout(toastTimer);
@@ -53,11 +53,11 @@ $("snackUndo").onclick = () => { if (undoFn) undoFn(); undoFn = null; $("snack")
 // cycle speeds"), or a named one (the seekbar for the seekbar colour and thumb settings).
 const PROXY_K = { morphe_seekbar_custom_color: "morphe_hide_seekbar" };
 // Where a setting without a part of its own acts in the preview, so selecting it (or picking one of its
-// options) scrolls the preview there first (Max, Nov 24: scrolled down on the video page, "Video action bar
+// options) scrolls the preview there first (scrolled down on the video page, "Video action bar
 // layout" and "Like and Subscribe glow" left the action bar out of view). Its proxy part when it has one.
 const FOCUS_K = { morphe_video_action_bar_layout: '[data-k="morphe_hide_action_bar"]', morphe_disable_like_subscribe_glow: '[data-k="morphe_hide_action_bar"]' };
 // ...and the ones whose screen goes all the way back to its top instead, so the part is seen with the video,
-// title and channel above it, as when the page opens (Max, Nov 25: centring the action bar was not enough)
+// title and channel above it, as when the page opens (centring the action bar was not enough)
 const FOCUS_TOP = new Set(["morphe_video_action_bar_layout", "morphe_disable_like_subscribe_glow"]);
 function scrollStageTop() {
   let moved = false;
@@ -73,7 +73,7 @@ function proxyEls(k) {
   const q = x => [...document.querySelectorAll(`#stage [data-k="${x}"], #stage [data-also~="${x}"]`)].filter(e => e.getClientRects().length && (!e.classList.contains("off") || e.classList.contains("ghost")));
   if (q(k).length || AWAY.has(k)) return [];
   // data-proxy="<key>": a part that flashes for a setting without being its selectable part, so the
-  // setting and the ones under it all flash it the same way (the seekbar thumb's ring: Max, round 141,
+  // setting and the ones under it all flash it the same way (the seekbar thumb's ring:
   // "Custom seekbar thumb" must flash as "Thumb image" does)
   const qp = x => [...document.querySelectorAll(`#stage [data-proxy~="${x}"]`)].filter(e => e.getClientRects().length);
   if (qp(k).length) return qp(k);
@@ -85,7 +85,7 @@ function proxyEls(k) {
 // selects it, and a selected card always shows its whole description.
 // Selecting by tapping a card's control (a switch, a value pill) ends the running comparison too: it used
 // to set the selection before select() ran, so select() saw no change and the last setting's comparison
-// kept playing (Max, Nov 23: it happened only when the new setting was picked through its control)
+// kept playing (it happened only when the new setting was picked through its control)
 function touchSel(k) { if (selected === k) return; stopScenario(); if (ghosts.has(selected)) unghost(selected); setSelected(k); highlight(k, false); renderInspector(); }
 // Descriptions show two lines; a longer one is cut (with a fade) and unfolds when its setting is
 // selected, folding back when another one is. Every card keeps the same size whatever its state.
@@ -110,7 +110,7 @@ function highlight(k, flash = true, reveal = false) {
   document.querySelectorAll("#list .sum.open").forEach(e => { if (!e.closest(".row.sel")) e.classList.remove("open"); }); document.querySelectorAll(`#list [data-row="${k}"] > .txt > .sum.long:not(.open)`).forEach(unfold);
   const els = [...document.querySelectorAll(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`)];
   // a parent's part that covers the whole preview (the flying comments layer) doesn't flash for the settings
-  // under it: the whole preview lit up for every one of them, saying nothing (Max, Nov 24: Niconico comments)
+  // under it: the whole preview lit up for every one of them, saying nothing (Niconico comments)
   const proxy = els.length ? [] : proxyEls(k).filter(e => !coversStage(e));
   const finish = () => { els.forEach(e => {
     fitOutline(e);
@@ -141,7 +141,7 @@ function setParentFlashFor(v) { return (parentFlashFor = v); } // set from anoth
 function flashStage(e, times = 1) {
   if (times === 1 && Date.now() < quietFlashUntil) return;
   // a part that is folded away (hidden by its setting, drawn at no size) has nothing to light up: its glow showed
-  // around the part next to it (Max, Dec 1: on the Explore menu the previous item flashed, not the one changed)
+  // around the part next to it (on the Explore menu the previous item flashed, not the one changed)
   const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || e.classList.contains("leaving")) return;
   const big = e.offsetWidth > $("stage").clientWidth * .5 || e.offsetHeight > 80; // big components only glow
   clearTimeout(e._flashT); e.classList.remove("flash", "flat", "twice"); void e.offsetWidth;
@@ -241,7 +241,7 @@ function paintedBox(el) {
   walk(el);
   return r > l ? { l, t, r, b, best, icon: icons === 1 && items === 1 } : null;
 }
-// The ring follows the corners of what it surrounds (Max, Nov 28: the outline of a round button was a
+// The ring follows the corners of what it surrounds (the outline of a round button was a
 // rounded square; every part): a part that draws itself keeps its own corners (.rown, the outline takes
 // them); a part that only holds what it draws takes the corners of the biggest thing inside, when that
 // fills most of the ring (a pill, a round avatar or button), grown by the room between them; a lone icon
@@ -274,7 +274,7 @@ function fitRing(el) {
   const P = 3; // breathing room between the content and the ring
   const g = [u.l - box.left, u.t - box.top, box.right - u.r, box.bottom - u.b].map(x => Math.max(0, Math.round(x - P)));
   // a part marked .boxring keeps its ring on its own box, never hugging what it shows: Morphe's added navigation bar
-  // buttons pop in, and a hugging ring snapped to its shape at the end (Max, Dec 1: Search button and Settings button
+  // buttons pop in, and a hugging ring snapped to its shape at the end (Search button and Settings button
   // to work as Watch later button does, whose label fills its box)
   if (el.classList.contains("boxring") || Math.max(...g) < 8) { el.classList.remove("fit"); ringRadius(el, box, u, st); return; }
   // an unselected ghost's ring that would run into the edge of what clips it stays just inside; a
@@ -318,7 +318,7 @@ function ringTick() {
 }
 // The boxes around el that clip it (overflow other than visible), up to stop. The ring layer asks every
 // frame while a part moves; which boxes clip does not change from one frame to the next, so the list is
-// kept for a moment instead of reading every ancestor's style each frame (Max, Nov 22: performance).
+// kept for a moment instead of reading every ancestor's style each frame (performance).
 const clipCache = new WeakMap();
 function clipChain(el, stop) {
   const now = performance.now(), c = clipCache.get(el);
@@ -373,11 +373,11 @@ function syncRings() {
   if (!st || !layer) return false;
   st.querySelectorAll(".selx:not(.sel)").forEach(e => e.classList.remove("selx"));
   // nothing selected in the preview, or the preview hidden: no ring to place, and no layout to read
-  // (asking whether the preview is shown is itself a layout, so it comes second; Max, Nov 22: performance)
+  // (asking whether the preview is shown is itself a layout, so it comes second; performance)
   // (nor while a comparison covers the preview: a setting that has both a part in the preview and a
   // comparison, such as Bypass Ambient mode restrictions, drew its part's ring across the two phones)
   // a flashing part (a switch just changed it, or it is the parent of one) is placed here too: its glow
-  // was cut off by the box around it just like a ring (Max, Nov 25: Navigation bar buttons began their
+  // was cut off by the box around it just like a ring (Navigation bar buttons began their
   // hide and show with a glow clipped at the top and bottom), so the layer draws it, ring or not
   const sel = [...new Set([...st.querySelectorAll(".c.sel, .c.flash")])], live = sel.length && st.offsetParent && !$("canvas").classList.contains("show") ? sel : [];
   if (!live.length) { if (layer.firstChild) layer.replaceChildren(); ringQuick = ""; const k = ""; const ch = k !== ringKey; ringKey = k; return ch; }
@@ -393,7 +393,7 @@ function syncRings() {
   const out = [];
   // what of the ring layer can be seen: the screen and every clipping box around the preview. A ring
   // that would run past it (the preview pinned at the top of the screen after scrolling, its edge on the
-  // screen's edge) is drawn just inside instead, so no side of it ever disappears (Max, Nov 20)
+  // screen's edge) is drawn just inside instead, so no side of it ever disappears
   const V = { l: 0, t: 0, r: innerWidth, b: innerHeight };
   for (const a of clipChain(layer, document.documentElement)) {
     const q = a.getBoundingClientRect(); V.l = Math.max(V.l, q.left); V.t = Math.max(V.t, q.top); V.r = Math.min(V.r, q.right); V.b = Math.min(V.b, q.bottom);
@@ -410,13 +410,13 @@ function syncRings() {
     el.classList.toggle("selx", !!g);
     if (!g) { const q = el.getBoundingClientRect(); key += `|${q.left | 0},${q.top | 0},${q.width | 0},${q.height | 0}`; continue; }
     // a big part ("flat": it only glows, without the pop) glows here too: its own glow is hidden against the frame
-    // edge, so a full-width item lit up nothing (Max, Dec 1: on the Explore menu the item brought back did not flash)
+    // edge, so a full-width item lit up nothing (on the Explore menu the item brought back did not flash)
     const f = n => Math.round(n * 10) / 10, fl = el.classList.contains("flash");
     out.push({ el, ghost: g.ghost, ring: el.classList.contains("sel"), flash: fl ? el._flashN || 1 : 0, red: el.classList.contains("off") || el.classList.contains("ghost"), twice: el.classList.contains("twice"), css: g.hidden ? "display:none" : `left:${f(g.R.l - L.left)}px;top:${f(g.R.t - L.top)}px;width:${f(g.R.r - g.R.l)}px;height:${f(g.R.b - g.R.t)}px;border-width:${f(g.w)}px;border-radius:${g.rad.map(x => x + "px").join(" ")};clip-path:inset(${g.ins.map(x => f(x) + "px").join(" ")})` });
   }
   // each ring stays with its part: rings were handed out by place in the list, so when a part above the old one was
   // picked, the old part's glow moved onto the new one (already played, so it showed nothing) and the old part got a
-  // fresh ring that played its glow again (Max, Dec 1: on the Explore menu the previous item flashed, not the new one).
+  // fresh ring that played its glow again (on the Explore menu the previous item flashed, not the new one).
   // A ring is never moved in the layer either: moving it would restart its glow.
   const mine = new Map([...layer.children].map(r => [r._el, r]));
   const rings = out.map(o => { const r = mine.get(o.el); mine.delete(o.el); return r; });
@@ -450,7 +450,7 @@ function popOrigin(e) {
 // and needing a second scroll. Touching the list takes over at once.
 // The way back after a "Take me" (select.js afterChange returnTo) can't be interrupted: from the change until the
 // unlocked card is in place, touches, clicks, wheels and keys inside the editor are swallowed, so the list can't be
-// scrolled away or another card picked on the way (Max, Dec 2, round 17: "the user can't cancel this action, they
+// scrolled away or another card picked on the way ("the user can't cancel this action, they
 // must be directed back"). GUIDE_MAX ends it whatever happens.
 const GUIDE_MAX = 4000;
 let guideUntil = 0, guideT = 0;
@@ -480,7 +480,7 @@ function glideScrollTo(sc, targetOf, ms = 620) {
   };
   requestAnimationFrame(step);
 }
-// "Take me" on the same screen lands its target in the upper middle of the list, not the middle (Max, Dec 2, round 16):
+// "Take me" on the same screen lands its target in the upper middle of the list, not the middle:
 // the next centred move after takeMeHigh() puts the row's middle TAKE_ME_Y of the way down the list area
 const TAKE_ME_Y = .3;
 let takeMeUntil = 0;
@@ -504,9 +504,9 @@ function scrollRowIntoView(k, center) {
 }
 
 // ------------------------------------------------------------------ scrolling and rubber-band ends
-// Max, Nov 24 (every design): pulling a list past its top or bottom drags it on with growing resistance
+// (every design): pulling a list past its top or bottom drags it on with growing resistance
 // and it springs back when let go; a fling that runs into an end bounces a little past it.
-// Max, Nov 24 evening: scrolling 20% less sensitive. A finger on the list (or the screen menu) moves it
+// scrolling 20% less sensitive. A finger on the list (or the screen menu) moves it
 // SCROLL_K as far as the finger moves, and a fling leaves at SCROLL_K of the finger's speed, then slows on
 // Android's own fling curve (OverScroller's spline and friction, flingPlan), so it feels like the phone's
 // other lists, only shorter. The list does its own vertical scrolling for that: its touch-action keeps
@@ -537,14 +537,14 @@ function rubberBand(sc, topEl, botEl) {
   let pull = null, last = { s: 0, t: 0, v: 0 }, bounce = null, flingRaf = 0, selfUntil = 0;
   const room = () => Math.max(0, sc.scrollHeight - sc.clientHeight);
   sc.style.touchAction = "pan-x pinch-zoom";
-  // iOS's rubber curve, half as far (Max, Nov 24: "reduce the bounciness by 50%"): 1:2 at first, never
+  // iOS's rubber curve, half as far ("reduce the bounciness by 50%"): 1:2 at first, never
   // more than half the list's height; measured in finger px past the end
   const RUBBER_K = .5;
   const rubber = d => { const D = sc.clientHeight || 600, x = Math.abs(d); return Math.sign(d) * (1 - 1 / (x * .55 / D + 1)) * D * RUBBER_K; };
   // Past the bottom the whole content moves up (topEl), and a part pinned at its top (the preview) is moved back
   // down by as much, so only the list seems to stretch. Moving the list itself made Chrome lose about 200 px of the
   // scroller's room while it was moved: the list was put back 200 px every frame of the pull, then pulled again
-  // (Max, Dec 7: a short list hitched instead of stretching when scrolled down; long lists at their end too).
+  // (a short list hitched instead of stretching when scrolled down; long lists at their end too).
   const BOT = botEl === topEl ? topEl : { bottom: true }, pinned = () => [...topEl.children].filter(c => getComputedStyle(c).position === "sticky");
   const put = (el, y) => { if (el === BOT && el !== topEl) { put(topEl, y); pinned().forEach(k => put(k, -y)); return; } el.style.translate = y ? `0 ${y}px` : ""; };
   const stopBounce = () => { if (bounce) { bounce.forEach(a => a.cancel()); bounce = null; } };
@@ -552,12 +552,12 @@ function rubberBand(sc, topEl, botEl) {
   // Every move the finger (or its fling) makes is handed to sc.__ownMove with how far the list really went:
   // on a touch screen the top bar follows only these (list.js barFollow). Whatever else moves the list (the
   // page keeping a card in place while one above it changes size, a jump to a setting) never moves the bar.
-  // (never a position that is not a number: scrollTop = NaN put the list at its top for one frame, Max Nov 30)
+  // (never a position that is not a number: scrollTop = NaN put the list at its top for one frame)
   const scrollTo = y => { if (!Number.isFinite(y)) return 0; selfUntil = performance.now() + 120; const b = sc.scrollTop; sc.scrollTop = y; const d = sc.scrollTop - b; if (d && sc.__ownMove) sc.__ownMove(d); return d; };
   // How far something else moved the list since the finger (or the fling) last put it at `at`. The page
   // keeps the card being read in place when a card above it changes size (scroll anchoring): the finger
   // used to put the list back where it was every frame, so it jumped back and forth (text doubled up,
-  // and the jump read as scrolling the other way, which brought the top bar back; Max, Nov 26). Now the
+  // and the jump read as scrolling the other way, which brought the top bar back). Now the
   // finger and the fling carry on from where the page put it.
   const shifted = at => at == null ? 0 : sc.scrollTop - at;
   // back to rest on a critically damped spring from offset y (px) with velocity v (px/s)
@@ -590,7 +590,7 @@ function rubberBand(sc, topEl, botEl) {
   };
   // a box inside the list that scrolls up and down itself keeps the finger
   const innerY = t => { for (let e = t; e && e !== sc && e.nodeType === 1; e = e.parentElement) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return true; return false; };
-  // The top bar comes back only from the preview (Max, Dec 2: scrolling up in the list leaves it hidden, a swipe down
+  // The top bar comes back only from the preview (scrolling up in the list leaves it hidden, a swipe down
   // on the live preview brings it back; list.js barFollow reads where the finger started). A preview window that
   // scrolls by itself keeps the finger, so while the bar is hidden its first swipe down only brings the bar back:
   // the next one scrolls the window.
@@ -613,7 +613,7 @@ function rubberBand(sc, topEl, botEl) {
       else if (!barGrab.done && dy < -8) barGrab = null;
       return;
     }
-    // something inside holds this finger (a lifted menu card or tab follows it): the list stays put (Max, Dec 4: a dragged
+    // something inside holds this finger (a lifted menu card or tab follows it): the list stays put (a dragged
     // menu card drifted off the finger as the menu was pulled along under it)
     if (e.defaultPrevented && pull && !pull.on) pull = null;
     if (!pull) return;

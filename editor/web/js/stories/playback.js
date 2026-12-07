@@ -18,7 +18,7 @@ const watch7 = (inner = "") => pageRows(player7(3, inner) + `<b style="font-size
 scen("playback", "autoplay_control", (box, on) => {
   situation("A video ends");
   // the button is a text button in the player's bottom row, beside fullscreen (Morphe: AutoplayControlPatch adds it with
-  // addPlayerBottomButton, AutoplayButton shows the mode as text; Max, round 10: found by reading Morphe's code)
+  // addPlayerBottomButton, AutoplayButton shows the mode as text; found by reading Morphe's code)
   box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${ico7("cc", 8)}${ico7("gear", 8)}</span><div class="ap7" style="position:absolute;right:3px;bottom:5px;display:flex;gap:3px;align-items:center;font-size:5.5px">${on ? `<span class="new7 pl7" style="padding:1px 3px;border-radius:5px;background:rgba(0,0,0,.6)">Auto</span>` : ""}${ico7("full", 8)}</div>`));
   const dev = box.querySelector(".dev");
   toast7(dev, on ? "No suggested video starts" : "Next video starts automatically", "86%"); // (a suggested video never plays: Morphe's rule; two lines at most, the engine's pill-lines check)
@@ -28,7 +28,7 @@ scen("playback", "disable_playlist_autoplay", (box, on) => {
   situation("End of a video in a playlist");
   box.innerHTML = device("port", pageRows(player7(3, `<span class="cd7 toastin" style="top:50%;translate:0 -50%;white-space:nowrap">Next in 5</span>`) + `<b class="pl8" style="font-size:6.5px">Road trip mix · 2 / 12</b>` + row7(2, "Night train") + row7(4, "Lo-fi beats")));
   const dev = box.querySelector(".dev"), cd = dev.querySelector(".cd7");
-  // every second shows, down to 1, 10% quicker than one step per 300 ms (Max, Nov 23)
+  // every second shows, down to 1, 10% quicker than one step per 300 ms
   [4, 3, 2, 1].forEach((n, i) => at(360 + i * 270, () => { cd.textContent = "Next in " + n; }));
   at(1440, () => { cd.innerHTML = on ? `${ico7("pause", 7)} Stopped` : `${ico7("play", 7)} Playing 3 / 12`; if (!on) dev.querySelector(".pl8").textContent = "Road trip mix · 3 / 12"; });
   return on ? "Playlists stop after each video" : "Playlists play on (stock)";
@@ -37,7 +37,7 @@ scen("playback", "disable_playlist_autoplay", (box, on) => {
 // Stock: the panel jumps up on its own and buries the page. On: it waits as a small bar until tapped.
 SCN_HOLD.morphe_disable_player_popup_panels = 8400;
 scen("playback", "disable_player_popup_panels", (box) => {
-  situation("1 · You open a video from a playlist"); // no blue line (Max, Nov 20)
+  situation("1 · You open a video from a playlist"); // no blue line
   const desc = `<div class="ds7" style="display:grid;gap:3px"><b style="font-size:7px" class="tt7">Night train to Bodø</b><div style="display:flex;gap:3px">${chip7("Like")}${chip7("Share")}${chip7("Save")}</div><div style="font-size:6px;color:#aaa">Comments 312</div>${chat7([[1, "ola", "this view!"], [2, "mia", "take me there"], [3, "ken", "pure calm"]])}</div>`;
   const feed = `<div class="fd7" style="display:grid;gap:5px">${top7()}${row7(2, "Road trip mix", "", "Playlist · 12 videos")}${row7(4, "Lo-fi beats")}${row7(1, "Northern lights LIVE", `<span style="position:absolute;left:1px;bottom:1px;font-size:4.5px;background:#f03;padding:0 2px;border-radius:2px">LIVE</span>`, "1.2K watching")}${row7(5, "Cabin build")}</div>`;
   const sides = duoValues("morphe_disable_player_popup_panels");
@@ -56,7 +56,7 @@ scen("playback", "disable_player_popup_panels", (box) => {
         at(t0 + 1750, () => { dev.insertAdjacentHTML("beforeend", `<div class="cv7" style="position:absolute;left:3px;right:3px;top:54px;bottom:3px;border:1.5px dashed #ff0033;border-radius:5px;z-index:5;animation:ghostin .2s"></div>`); toast7(dev, `${ico7("spark", 7, "#ffcc00")} Opened by itself`, "13%"); });
       } else {
         // the bar stays put with a lock; only the finger's tap opens it (its pill has an icon, as the pill after it does,
-        // so the pill keeps its size through the story: Max, round 7.5, "the pill grows ... cannot happen")
+        // so the pill keeps its size through the story: "the pill grows ... cannot happen")
         at(t0 + 700, () => { const b = dev.querySelector(".pb7"); b.style.boxShadow = "0 0 0 1.5px #4caf50"; b.insertAdjacentHTML("beforeend", `<span style="position:absolute;right:-3px;top:-6px;width:11px;height:11px;border-radius:50%;background:#4caf50;display:grid;place-items:center;animation:pop .2s">${ico7("lock", 7, "#000")}</span>`); toast7(dev, `${ico7("lock", 7, "#4caf50")} Stays a small bar`, "13%"); });
         at(t0 + 1500, () => { dev.querySelectorAll(".t7").forEach(e => e.remove()); fingerTo(f, W * .5, H - 12, 0); f.style.opacity = 0; requestAnimationFrame(() => { f.style.opacity = ""; fingerTo(f, W * .5, H - 12); }); });
         at(t0 + 1900, () => tapF(f));
@@ -79,7 +79,7 @@ scen("playback", "disable_player_popup_panels", (box) => {
 // A long session with nobody touching the phone, shown as a run of videos with a clock.
 SCN_HOLD.morphe_continue_watching_prompt = 5200;
 scen("playback", "continue_watching_prompt", (box, v) => {
-  situation("Autoplay runs for hours, nobody touches the phone"); // no blue line (Max, Nov 20)
+  situation("Autoplay runs for hours, nobody touches the phone"); // no blue line
   const vids = [[3, "Building a tiny cabin"], [2, "Night train to Bodø"], [4, "Lo-fi beats to relax"], [5, "Rain on a tin roof"]];
   box.innerHTML = device("port", pageRows(player7(3, `<span class="tm7" style="position:absolute;left:3px;bottom:3px;font-size:5.5px;background:rgba(0,0,0,.6);padding:0 3px;border-radius:3px">0:58</span><span class="pz7" style="position:absolute;left:0;bottom:0;height:2px;background:#f03;width:0"></span>`) + `<b class="tt7" style="font-size:7px">Building a tiny cabin</b><div class="run7" style="display:flex;gap:2px;align-items:center;font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden">${ico7("clock", 7, "#aaa")}<span class="hrs7">0 h idle</span></div>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats")));
   const dev = box.querySelector(".dev"), pv = dev.querySelector(".pg7 > div"), pz = dev.querySelector(".pz7"), hrs = dev.querySelector(".hrs7"), run = dev.querySelector(".run7");
@@ -119,7 +119,7 @@ scen("playback", "do_not_remember_loop_video", (box, on) => {
   const bar = dev.querySelector(".lb7"), mid = dev.querySelector(".le7"), run = (to, ms) => { bar.style.transition = `width ${ms * scStretch}ms linear`; bar.style.width = to; };
   at(300, () => fingerTo(f, W * .5, H * .45)); at(600, () => tapF(f));
   at(850, () => { f.classList.remove("show"); const v = dev.querySelector(".pg7 > div"); v.style.background = ART[2]; v.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "cubic-bezier(.4,0,.2,1)" }); const l = dev.querySelector(".lp7"); if (on) l.style.background = "rgba(0,0,0,.5)"; toast7(dev, on ? "Loop is off again" : "Still looping", "80%"); });
-  // the next video plays to its end (Max, round 4: the engine's weak check; only the pills told the sides apart): Off
+  // the next video plays to its end (the engine's weak check; only the pills told the sides apart): Off
   // loops it, back to the start with the loop sign; On lets it end, the replay button over the last frame
   at(900, () => run("100%", 1000));
   at(1950, () => {
@@ -131,7 +131,7 @@ scen("playback", "do_not_remember_loop_video", (box, on) => {
   });
   // Morphe (LoopVideoButton.resetLoopButton, run as each video starts): On saves loop as off for the new video;
   // Off leaves Morphe's saved loop state alone, so it stays on (not YouTube's stock behaviour: the loop is Morphe's)
-  return ""; // no sentences under a redrawn animation (Max, Nov 25, permanent)
+  return ""; // no sentences under a redrawn animation (permanent)
 });
 // Morphe (ForceFullscreenLandscapePatch): on tablets and other large screens only (phones already open
 // fullscreen in landscape), entering fullscreen turns the screen to landscape, and leaving it brings back
@@ -216,11 +216,11 @@ scen("playback", "on_the_go", (box, on) => {
     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:3px">${ico7("prev", 9)}${seek7("seekb", 11)}<span class="pp8" style="width:21px;height:21px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center">${ico7("pause", 11)}</span>${seek7("seekf", 11)}${ico7("next", 9)}</div>
     <div style="display:flex;align-items:center;justify-content:center;gap:12px">${ico7("dl", 8)}<span class="am8 chg7">${ico7("headset", 8)}</span><b style="font-size:7px">1×</b>${ico7("queue", 8)}</div>
   </div>`;
-  // the story ends on the panel (Max, Dec 2: "not sure what's being shown": no taps on its buttons, no toasts)
+  // the story ends on the panel ("not sure what's being shown": no taps on its buttons, no toasts)
   at(1700, () => { f.classList.remove("show"); dev.querySelector(".fm7")?.remove(); dev.insertAdjacentHTML("beforeend", pnl); });
   return "";
 });
-// Sanitize video subtitle: no animation (Max, 2026-11-19)
+// Sanitize video subtitle: no animation
 // Morphe's download item in the ⋮ menu of a video in the feed
 const dlMenu7 = (icon, text) => `<div style="background:#212121;border-radius:6px 6px 0 0;padding:4px;display:grid;gap:1px">${item7("plist", "Save to playlist")}${tgt7(item7(icon, text))}${item7("share", "Share")}</div>`;
 hidePage("feed", "feed_download_flyout_button", "", feed7(big7(3, "Building a tiny cabin")) + `<div style="margin:0 -6px -6px">${dlMenu7("dl", "Download with your app")}</div>`, { invert: true });
@@ -232,7 +232,7 @@ scen("miniplayer", "seek_notification_media_prev_next", (box, on) => {
   return on ? "Previous and next seek back and forward instead" : "Previous and next change the video (stock)";
 });
 // Morphe: YouTube leaves 1440p and 4K out of the download qualities when it decides this device can't
-// play them; the setting offers them anyway (nothing to do with Premium: Max, Nov 24)
+// play them; the setting offers them anyway (nothing to do with Premium)
 scen("playback", "download_force_4k", (box, on) => {
   situation("Downloading on a phone YouTube rates below 4K");
   const q = t => `<div>${t}</div>`, extra = t => `<div class="new7" style="color:#3ea6ff">${t}</div>`;
@@ -266,8 +266,8 @@ scen("comments", "live_chat_translate", (box, on) => {
   return ""; // the chat with and without its translations says it
 });
 // Translation style: the chat arrives in its own languages and each message turns into the chosen style, the
-// translation gliding in where that style puts it (Max, Dec 1: it only flashed the preview). Each style moves
-// differently (Max, Dec 1: the first and last looked the same): "Original (translated)" adds the translation
+// translation gliding in where that style puts it (it only flashed the preview). Each style moves
+// differently (the first and last looked the same): "Original (translated)" adds the translation
 // after the words, which stay put; "(Translated) original" slides it in in front, pushing the words to the
 // right; "Translated only" lifts the words away as the translation takes their place.
 scen("comments", "live_chat_translate_style", (box, v) => {
@@ -323,7 +323,7 @@ scen("comments", "live_chat_translate_use_color", (box, on) => {
   at(150, () => { if (on) dev.querySelectorAll(".lt8").forEach(e => e.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 300 })); });
   return ""; // the drawn chat says it; no caption
 });
-// the colour itself: the translated chat in it, redrawn at once while the colour is picked (Max, Nov 29: the
+// the colour itself: the translated chat in it, redrawn at once while the colour is picked (the
 // preview showed the comments sheet, without any live chat, so the colour could not be followed)
 scen("comments", "live_chat_translate_color", (box, v) => {
   box.innerHTML = lcPage(lcChat({ tr: true, color: true, hex: v }));
@@ -358,7 +358,7 @@ scen("playback", "loop_count", (box, on) => {
   if (!on) play(3800, 3);
   return "";
 });
-// VoiceOverTranslationButton (checked against Morphe's code, Max, round 8: "verify the animation shows elements in
+// VoiceOverTranslationButton (checked against Morphe's code, "verify the animation shows elements in
 // accordance to morphe code"): the setting adds a button to the player's BOTTOM button row (addPlayerBottomButton, the
 // row of Copy video link and the other Morphe buttons, left of fullscreen), drawn like those buttons; its icon is at half
 // strength while no translation plays (setImageAlpha 128) and full once a tap turns the spoken translation on (255).
@@ -375,7 +375,7 @@ scen("playback", "vot_enabled", (box, on) => {
   return "";
 });
 // Time adjustment step (DeArrow). As Morphe draws it (DeArrowVoteDialog.showNewThumbnailDialog, checked Dec 1 when
-// Max asked whether the story follows Morphe's code): the "New thumbnail" dialog asks "Submit the frame at 1:30.00
+// checked against Morphe's code): the "New thumbnail" dialog asks "Submit the frame at 1:30.00
 // as a thumbnail?" over a copy of the frame, with four buttons, -1 s, -step, +step and +1 s (the outer ones always a
 // second, the inner ones this setting, labelled like "+0.1 s"), then Cancel and Submit. A tap seeks the video: the
 // time in the question changes at once and the frame shown is copied again 400 ms later
@@ -408,7 +408,7 @@ scen("dearrow", "dearrow_vote_time_step", (box, v) => {
 // Extract video frame from (DeArrowPatch.ThumbnailStillTime): the still capture YouTube builds into every video,
 // image 1, 2 or 3, taken a quarter, half or three quarters of the way in. The video's frames run along the top
 // with its seekbar under them and the three capture points marked; the playhead goes to the chosen one, and that
-// frame flies into the video's thumbnail below (Max, Dec 1: the setting had no animation). No sentences.
+// frame flies into the video's thumbnail below (the setting had no animation). No sentences.
 SCN_HOLD.morphe_dearrow_thumbnail_stills_time = 2200;
 const STILL_AT = { BEGINNING: .25, MIDDLE: .5, END: .75 };
 scen("dearrow", "dearrow_thumbnail_stills_time", (box, v) => {
@@ -423,7 +423,7 @@ scen("dearrow", "dearrow_thumbnail_stills_time", (box, v) => {
     cell.style.opacity = 1;
     // the frame's copy flies into the thumbnail (transform only). The copy is the thumbnail's own size and shape,
     // shrunk onto the frame at the start: drawn at the frame's size and stretched, its picture and corners were
-    // stretched too and shifted when the thumbnail took over (Max, Dec 1: the colour inside the square shifts in the
+    // stretched too and shifted when the thumbnail took over (the colour inside the square shifts in the
     // last frames)
     const k = devScale(dev), d = dev.getBoundingClientRect(), a = cell.getBoundingClientRect(), b = th.getBoundingClientRect();
     const x = (b.left - d.left) / k - dev.clientLeft, y = (b.top - d.top) / k - dev.clientTop, w = b.width / k, h = b.height / k;
@@ -443,13 +443,13 @@ SCN_HOLD.morphe_narrow_navigation_buttons = 1800;
 scen("nav", "narrow_navigation_buttons", (box, on) => {
   const tabs = [["home", "Home"], ["shorts", "Shorts"], ["plus", ""], ["subs", "Subs"], ["you", "You"]];
   box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Night train"))) + `<div class="chg7" style="position:absolute;left:0;right:0;bottom:0;height:19px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:center;align-items:center">${tabs.map(([n, t]) => `<span class="nb7" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;line-height:1;flex:1 1 0;min-width:0;transition:flex .52s var(--ease)">${ico7(n, 8)}<span>${t}</span></span>`).join("")}</div>`);
-  // Nov 24 (Max: broken): 16 px buttons filled nearly the whole 92 px bar, so both sides looked the same.
+  // Nov 24 (broken): 16 px buttons filled nearly the whole 92 px bar, so both sides looked the same.
   // The narrow side starts spread like stock and its buttons pull together to the middle, leaving
   // clear space at both ends.
-  // four plays per loop and 15% faster than v146 (Max, Nov 24): body 1800 ms (4 runs, stretch 1.3), the
+  // four plays per loop and 15% faster than v146: body 1800 ms (4 runs, stretch 1.3), the
   // pull starts at 320 x 1.3 = 416 ms (was 480) and takes .52 s (was .6)
   if (on) at(320, () => box.querySelectorAll(".nb7").forEach(e => { e.style.flex = "0 0 14px"; }));
-  return ""; // no sentences (Max, Nov 25): the bars say it
+  return ""; // no sentences: the bars say it
 });
 // Ghost mode's two icons (ghostplay/drawable): off, an outlined ghost crossed out (morphe_ghost_play_button_off); on, the
 // filled ghost with its eyes cut out (morphe_ghost_play_button_on, ico7("ghost"))
@@ -460,9 +460,9 @@ const ghostIco7 = (on, s = 8) => on ? ico7("ghost", s) : ghostOff7(s);
 // (GhostPlayPatch.toggleFromPlayerButton: Ghost mode on, the icon turns to the filled ghost and the snackbar says "Ghost
 // mode ON — videos will not affect history or recommendations"); a HOLD opens its quick controls (GhostHistoryDialog
 // .showQuickMenu, with a long-press buzz): titled Ghost mode, the power card (Ghost mode active · On), Timed Ghost mode, and
-// All settings / Close. Max, Dec 3: the hold must be animated; then: the tap too, and the icon seen from the start (it was
+// All settings / Close. the hold must be animated; then: the tap too, and the icon seen from the start (it was
 // a 7 px icon in a dark dot: now the row's size, marked from the first frame). Off: no button.
-// Max, Dec 3 (review 3): a wait, the press, a wait, then the press and hold, each in clear view; the snackbar at the bottom
+// (review 3): a wait, the press, a wait, then the press and hold, each in clear view; the snackbar at the bottom
 // (it covered the button, so the hold was hidden under it). Review 4: the snackbar lower still, and the hold's own pill.
 SCN_HOLD.morphe_ghost_play_player_button = 4600;
 scen("player", "ghost_play_player_button", (box, on) => {
@@ -479,12 +479,12 @@ scen("player", "ghost_play_player_button", (box, on) => {
   at(2700, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
   at(3100, () => f.classList.add("hold"));
   at(3900, () => { buzz(dev, true); f.classList.remove("hold", "show"); dev.querySelectorAll(".toastin").forEach(t => t.remove()); dev.insertAdjacentHTML("beforeend", ghostQuick7("On")); dev.querySelector(".dlg7").style.top = "2%"; // high, in the kept top of the phone
-    // the hold gets its black info pill too, under the quick controls (Max, Dec 3, review 4)
+    // the hold gets its black info pill too, under the quick controls
     dev.insertAdjacentHTML("beforeend", `<div class="toastin qc8" data-stay style="top:90%;z-index:7">Quick controls</div>`); keepPillIn(dev.querySelector(".qc8")); });
   return "";
 });
 
-// ---------- Ghost mode tab (GhostPlayPatch and its dialogs, Morphe 2.5; Max, Dec 3: New tab batch 2c, from Morphe's code).
+// ---------- Ghost mode tab (GhostPlayPatch and its dialogs, Morphe 2.5; New tab batch 2c, from Morphe's code).
 // A video in Ghost mode sends no watch-time or history stats (shouldBlockStats); on screen that is the player button's
 // filled ghost, the top bar toggle drawn full strength (72 % while off), and the video missing from History later.
 const ghTop7 = (active, mark = false) => top7("YouTube", ["cast", "ghost", "bell", "search"]).replace(ico7("ghost"), `<span class="gt7${mark ? " new7" : ""}" style="display:grid;opacity:${active ? 1 : .72}">${ghostIco7(active)}</span>`);
@@ -587,7 +587,7 @@ scen("ghost", "ghost_play_local_history", (box, on) => {
   ghTap(dev, f, () => dev.querySelector(".oh7"), 400, () => dev.insertAdjacentHTML("beforeend", on ? ghHist7(GH_HIST.slice(0, 2).map(r => ghCard(r)).join(""), "4 videos (3 KB) · tap to resume in Ghost mode, hold to remove", { mark: true }) : ghHist7("", "No local Ghost history yet")));
   return "";
 });
-// Local Ghost history limit: a plain row with no animation (Max, Dec 3, New tab review: "no animation needed")
+// Local Ghost history limit: a plain row with no animation (New tab review: "no animation needed")
 def("ghost", "list", "ghost_play_history_limit");
 // Open local Ghost history: the row opens the history; a tap on a video resumes it in Ghost mode where it was left
 SCN_HOLD.morphe_ghost_play_view_history = 3200;
@@ -626,7 +626,7 @@ scen("ghost", "ghost_play_anonymize_requests", (box, on) => {
   return "";
 });
 
-// Replay slower (ReplayVideoButton, Morphe 2.5; Max, Dec 3: New tab batch 2, from Morphe's code). A button in the player's
+// Replay slower (ReplayVideoButton, Morphe 2.5; New tab batch 2, from Morphe's code). A button in the player's
 // bottom row (PlayerOverlayButton.addButton): a tap rewinds the video by "Rewind duration" seconds and plays the next
 // "Slow playback duration" seconds at "Replay speed" (never faster than the speed already playing), then the normal speed
 // comes back; the button shows its active icon meanwhile, and a second tap cancels. "Swipe left to replay slower": a swipe
@@ -634,7 +634,7 @@ scen("ghost", "ghost_play_anonymize_requests", (box, on) => {
 // invalid speed or an unavailable video gets one). A 60 s video so a few seconds show on the seekbar; the story's clock
 // runs 4x faster than the video's.
 function replay7(box, { button = true, rewind = 4, slow = 3, speed = .5, swipe = false }) {
-  // (drawn zoomed in on the player's lower half, CROP7 "bot" in kit.js: SEEK_ZOOM; Max, Dec 3: the five Replay stories
+  // (drawn zoomed in on the player's lower half, CROP7 "bot" in kit.js: SEEK_ZOOM; the five Replay stories
   // "appear almost the same ... hard to tell what they do": now the jump shows as a large "−N s" over the seekbar with a
   // mark where the video was, and the slow part as a large speed readout beside the time, back to 1x when it ends)
   const LEN = 60, T0 = 30, TICK = 100, PER = .4; // video seconds per tick at 1x
@@ -677,7 +677,7 @@ scen("player", "replay_video_speed", (box, v) => replay7(box, { rewind: +V("morp
 // Off: the same swipe left on the video does nothing (the button still works)
 scen("player", "replay_video_swipe", (box, on) => { const r = replay7(box, { swipe: true, rewind: on ? 5 : 0, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 }); return r; });
 
-// Hold gesture (holdgesture/HoldGestureController, HoldGesture, HoldGestureOverlayView; Morphe 2.5; Max, Dec 3: New tab
+// Hold gesture (holdgesture/HoldGestureController, HoldGesture, HoldGestureOverlayView; Morphe 2.5; New tab
 // batch 2, from Morphe's code). Tap and hold the video: it plays at the tap and hold speed, shown in a pill at the top.
 // Then, while still holding: drag sideways to change the speed one step per "Drag sensitivity" distance (Low 26 dp, Normal
 // 18, High 12), between "Slowest speed" and "Fastest speed"; drag down (Pull down to lock, Release to lock N) to keep the
@@ -704,12 +704,12 @@ function holdg7(box, c) {
     const steps = Math.trunc(Math.abs(dx) / (o.dist * HG_PX)), n = Math.min(steps, 24);
     for (let i = 1; i <= n; i++) at(t0 + ms * i / n, () => { const s = Math.min(o.max, Math.max(o.min, speed + Math.sign(dx) * o.step)); if (s !== speed) { speed = s; pill(hgFmt(s)); buzz(dev, o.haptic); } });
   };
-  // Drag sideways, all of it (HoldGesture.adjustSpeed; Max, Dec 3: "the description does not match the animation"): right
+  // Drag sideways, all of it (HoldGesture.adjustSpeed; "the description does not match the animation"): right
   // a little, one step per sensitivity distance; farther out (past 48 dp) the finger rests and the speed keeps rising by
   // itself, a step every 210 ms, up to Fastest speed (a stronger buzz there); then back and left of the press: slower.
   if (o.plan === "full") {
-    // the way left mirrors the way right, the same steps and the same run by itself, so both take as long (Max, Dec 3:
-    // "drag to the left animation is shorter than to the right in duration. makes no sense")
+    // the way left mirrors the way right, the same steps and the same run by itself, so both take as long
+    // ("drag to the left animation is shorter than to the right in duration. makes no sense")
     const dp = d => x0 + d * HG_PX, set = s => { if (!o.swipe || s === speed) return; speed = s; pill(hgFmt(s)); buzz(dev, o.haptic); };
     const way = (t0, dir) => {
       const go = n => set(Math.min(o.max, Math.max(o.min, speed + dir * o.step * n)));
@@ -737,7 +737,7 @@ function holdg7(box, c) {
   }
   // lock plans: drag right a little, then down to lock
   drag(650, 30, 600);
-  // the finger rests below a while before lifting, so "Release to lock" can be read (Max, Dec 3: "make the pill linger longer")
+  // the finger rests below a while before lifting, so "Release to lock" can be read ("make the pill linger longer")
   at(1350, () => { fingerTo(f, x0 + 30, y0 + 22, 400); if (o.lock) pill(`Release to lock ${hgFmt(speed)}`); });
   at(2650, () => { f.classList.remove("hold", "show"); pill(""); if (o.lock) { badge(hgFmt(speed)); buzz(dev, o.haptic); } });
   if (o.plan === "badge") at(3300, () => { dev.querySelector(".ctl7").style.opacity = 0; const b = dev.querySelector(".hb7"); if (b && !o.badgeAlways) b.style.opacity = 0; });
@@ -842,7 +842,7 @@ scen("player", "fullscreen_video_alignment_button", (box, on) => {
   return "";
 });
 
-// Show video scale button (FullscreenVideoScaleButton, PlayerOverlayButton.addButton; Max, Dec 7: "make an animation using
+// Show video scale button (FullscreenVideoScaleButton, PlayerOverlayButton.addButton; "make an animation using
 // our engine"): a button in the player's bottom row, left of fullscreen (with "Show only in fullscreen" off it also shows
 // in the portrait player). Its icon is the current Video scale mode (VideoScaleMode.iconBaseName) and each tap cycles
 // Default → Stretch → Zoom → Default (cycleScaleMode), saving the setting and applying it at once
@@ -879,7 +879,7 @@ scen("player", "fullscreen_video_scale_button", (box, on) => {
 });
 
 // Video effect (VideoEffectsPatch): the video is drawn through the chosen effect's shader; Off ("") draws it as it is. The story
-// runs Morphe's own shader code with WebGL (Max, Dec 4: "Run Morphe's real shaders"): the shared functions and the effect's
+// runs Morphe's own shader code with WebGL ("Run Morphe's real shaders"): the shared functions and the effect's
 // code (catalogue videoEffects, the user's own effects in the app), on a picture the size of a phone video, with uTime
 // running, so every effect looks as it does on the phone. An effect whose code does not compile is shown plainly, as Morphe
 // does; without WebGL the colour effects fall back to a filter.
@@ -982,7 +982,7 @@ scen("playback", "video_effects_custom", (box) => {
   return "";
 });
 
-// Quick download on tap (ExternalDownloadButton.onDownloadClick; Max, Dec 3, engine+ round 2: story approved): a tap on
+// Quick download on tap (ExternalDownloadButton.onDownloadClick; engine+ round 2: story approved): a tap on
 // the download button opens the downloader app with all its options, or, with the setting on, Morphe's quick download
 // menu (showQuickDownloadMenu: a sheet with "Quick download", Video · Full HD (1080p), Audio · Medium (192 kbps), then
 // All options), which starts the download in the background. Tap and hold does the other one. Drawn with Morphe's

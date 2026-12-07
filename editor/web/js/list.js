@@ -52,7 +52,7 @@ const listTouched = new Set();
 const cardOf = n => { let e = n.nodeType === 1 ? n : n.parentElement; while (e && e.__src === undefined) e = e.parentElement; return e || null; };
 // (an attribute that ends where it started is no change: classList.remove of a class the card does not have, or a
 // grid reset and set to the same columns, still writes a record; counted, every card in a sub-option box was drawn
-// new at each tap, Max, Dec 2: the list flashed when a Swipe gesture was changed)
+// new at each tap, the list flashed when a Swipe gesture was changed)
 const listNote = recs => {
   const first = new Map();
   recs.forEach(r => {
@@ -72,7 +72,7 @@ let fitLinesRaf = 0;
 const lockDraws = r => r.target.nodeType === 1 ? !!r.target.closest(".lk7.go") && r.target.matches(".lk7.go *") : false;
 const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r)); if (!recs.length) return; listNote(recs); if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
 listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
-// A card that stops being the selected one fades its tint out (Max, Dec 1: the selection colour popped in and out):
+// A card that stops being the selected one fades its tint out (the selection colour popped in and out):
 // .selout keeps the selected look while --sel eases to 0 (list.css), whether the class was taken off the card or the
 // card was drawn again without it (paintList)
 const SEL_FADE_MS = 120;
@@ -87,7 +87,7 @@ function listQuiet(fn) { listNote(listSeen.takeRecords().filter(r => !glassOwns(
 const cardKey = e => e.matches(".unit") ? "u:" + (e.firstElementChild?.dataset.row || "") : e.matches(".shared") ? "s:" + (e.querySelector(".row")?.dataset.row || "") : e.dataset.row ? "r:" + e.dataset.row : e.dataset.h !== undefined ? "h:" + e.dataset.h : e.className;
 const srcKey = t => { const r = /data-row="([^"]+)"/.exec(t); if (r) return (t.startsWith('<div class="unit"') ? "u:" : t.startsWith('<div class="shared"') ? "s:" : "r:") + r[1]; const h = /data-h="([^"]*)"/.exec(t); return h ? "h:" + h[1] : t.slice(0, 48); };
 const lockedCard = c => c.matches(".row.dis") || (c.matches(".unit") && !!c.firstElementChild?.matches(".dis"));
-// Max, Dec 3 ("I don't understand why there are dropped frames at all", even on the low-end opening): a card tapped
+// ("I don't understand why there are dropped frames at all", even on the low-end opening): a card tapped
 // in the menu drew its whole screen in the tap, and the page laid out the whole list several times (the draw, fitting
 // the pills, the descriptions, the growth's first measure) before the growth's first frame: Feed about 250 ms of
 // script and layout in the tap at a quarter of the speed (headless, CPU 4x: over 1 s), every frame in it dropped,
@@ -195,20 +195,20 @@ function renderBar() {
   $("btnReset").disabled = mode !== "mod" || !Object.keys(PREF).some(k => JSON.stringify(state[k]) !== JSON.stringify(defaults[k]));
   // the screen menu is drawn now only while it can be seen; a change made in a screen (every tap redraws
   // the bar) leaves it for a quiet moment instead, off the tap's own frames, and opening it draws it first
-  // (and not while it is being left for a screen, select.js quickSection: on Max's phone, Nov 28, the menu
+  // (and not while it is being left for a screen, select.js quickSection: on the phone, the menu
   // was built again on the very tap that left it, so the first frame of the screen's growth showed its pill
   // rows without their words, drawn a frame late, and the tap's frame took that much longer)
   if ((pickerOpen && !pickLeaving) || !$("pickGrid").firstChild) paintPicker(); else { pickDirty = true; clearTimeout(pickLater); pickLater = setTimeout(paintPickerLater, pickLeaving ? 900 : PICK_QUIET); }
 }
 let pickDirty = false, pickLater = 0, pickLeaving = false;
 // how long the screen stays quiet before the unseen menu is drawn again (400 ms drew it between quick taps on one
-// toggle: part of the freeze tapping Niconico comments on and off made, Max, Dec 2; opening it draws it anyway)
+// toggle: part of the freeze tapping Niconico comments on and off made; opening it draws it anyway)
 const PICK_QUIET = 1200;
 // (never while a screen still grows out of its card: building the unseen menu then took frames from the growth; the
 // emulator, Dec 2)
 function paintPickerLater() { if (!pickDirty) return; if (document.querySelector(".editor")?._grow) { pickLater = setTimeout(paintPickerLater, 300); return; } if (window.requestIdleCallback) requestIdleCallback(() => { if (pickDirty && !pickerOpen) paintPicker(); }, { timeout: 1000 }); else paintPicker(); }
 function setPickLeaving(v) { return (pickLeaving = v); } // set from another file
-// No card shows as the current one until a screen has been opened from the menu (or search): Max, Nov 24,
+// No card shows as the current one until a screen has been opened from the menu (or search):
 // the first open already had a card marked (app and web view alike)
 let menuChosen = false;
 const chooseCard = () => { if (!menuChosen) { menuChosen = true; pickDirty = true; } }; // the menu is drawn again when it next shows
@@ -223,18 +223,18 @@ function paintPicker() {
     const sub = `${m.live.length + m.misc.length} settings`;
     return `<button class="pick" role="menuitem" data-sec="${x.id}" aria-current="${x.id === cur}" style="transition-delay:${Math.min(i, 12) * 12}ms"><span class="pi">${I(x.icon)}</span><span><div class="pt">${markLast(x.title, screenMark(x.id))}</div><div class="ps">${sub}</div></span></button>`;
   };
-  // a group card (design D, Max Nov 22): a rail on the left with the icon and the number of settings,
+  // a group card (design D): a rail on the left with the icon and the number of settings,
   // the group's name and one line per tab on the right
   const gpick = (x, i) => { const n = tabsOf(x).reduce((a, [t]) => a + MEMBERS[t].live.length + MEMBERS[t].misc.length, 0);
     return `<button class="pick gcard" role="menuitem" data-group="${x.id}" aria-current="${x === g}" style="transition-delay:${i * 12}ms"><span class="gc-rail"><span class="pi">${I(x.icon)}</span><span class="gc-n"><b>${n}</b><small>settings</small></span></span><span class="gc-body"><span class="gc-t">${esc(x.title)}${screenMark(x.id)}</span><span class="gc-tabs">${tabsOf(x).map(([id, t]) => `<span data-tab="${id}">${esc(t)}</span>`).join("")}</span></span></button>`; };
   const html = (grouped ? `<div class="pg pvis pgroups">${orderedGroups().map(gpick).join("")}</div>` : `<div class="pg pvis">${SECTIONS.map(pick).join("")}</div>`)
-    // Settings design (Max, Nov 30): the UI design and the list design, two rows of one look together, then
+    // Settings design: the UI design and the list design, two rows of one look together, then
     // Group screens into tabs with the Off / On toggle used everywhere else, no description; Disable redesign
     // moved to the top bar (#barOff)
     + `<div class="themerow uirow"><span class="pi">${I("palette")}</span><div class="tt">UI design${theme === "glass" && glassTier !== null ? `<small>${GLASS_TIER_NAMES[glassTier]}${typeof glassForced === "number" ? " (forced)" : ""}</small>` : ""}</div>${seg3("UI design", "ui", UI_DESIGNS, theme, uiOff())}</div>`
     + `<div class="themerow uirow"><span class="pi">${I("list")}</span><div class="tt">Settings design</div>${seg3("Settings design", "design", LIST_DESIGNS, design)}</div>`
     + `<div class="themerow simrow"><div class="themetog" data-group-toggle role="menuitemcheckbox" aria-checked="${grouped}"><span class="pi">${I("layers")}</span><div class="tt">Group screens into tabs</div>${groupToggle(grouped)}</div></div>`;
-  // Drawn again only when something in it changed (Max, Dec 3: card opens hitch, more after visiting other cards;
+  // Drawn again only when something in it changed (card opens hitch, more after visiting other cards;
   // headless: every screen change drew the whole unseen menu again a moment after the growth, 55 to 70 ms, then
   // fitted it, 26 ms, often right when Back began). The same menu with another current card only moves its mark.
   const grid = $("pickGrid"), norm = h => h.replace(/ aria-current="(?:true|false)"/g, "");
@@ -247,18 +247,18 @@ function paintPicker() {
   $("barOrd").disabled = !customOrder && !groupOrder;
   fitMenuSoon();
 }
-// Reset order sits in the top bar while the menu is open, between its title and search (Max, Nov 24: its own
+// Reset order sits in the top bar while the menu is open, between its title and search (its own
 // line under the cards cost them room; web and app alike). press.js askOrderReset; greyed out until the
 // screens have been moved.
 { const b = document.createElement("button"); b.id = "barOrd"; b.className = "ordreset barord"; b.dataset.orderReset = ""; b.title = "Hold a screen to move it. This restores Morphe's order.";
   b.innerHTML = `${I("reset")}<span class="ofl">Reset order</span>`; b.onclick = () => askOrderReset(); $("btnSearch").before(b); }
-// Disable redesign sits in the top bar while the menu is open, right of the back arrow, on one line (Max, Nov 30:
-// it took a corner of the menu's last row); press.js [data-editor-off] asks first
+// Disable redesign sits in the top bar while the menu is open, right of the back arrow, on one line
+// (it took a corner of the menu's last row); press.js [data-editor-off] asks first
 { const b = document.createElement("button"); b.id = "barOff"; b.className = "offnew baroff"; b.dataset.editorOff = "";
   b.innerHTML = `${I("power")}<span class="ofl">Disable</span>`; b.onclick = () => askEditorOff(); $("btnBack").after(b); }
 // An icon's drawing rarely fills its 24 px box evenly (a gear sits a little low, a play triangle to one
 // side), so an icon centred by its box looks off centre in a round pill: each one is moved so the
-// drawing itself is centred (Max, Nov 24: "slightly offset downwards"). For any .pi icon, whatever the set.
+// drawing itself is centred ("slightly offset downwards"). For any .pi icon, whatever the set.
 // Menu icons sit in the middle of their round pill by what is drawn, not by the icon's 24-unit box and not
 // by the outline's box either (round 137: the gauge still sat low and to the right, its outline box is not
 // where its ink is). Each drawing is painted once into a small canvas, the box of its solid pixels gives the
@@ -296,14 +296,14 @@ function centreIcons(root) {
   }));
 }
 // A mark after a screen's name, on the screen menu, a group card's title and a tab (none here). The web preview's own
-// build puts its development checkmarks there (override("screenMark"), kept off this repo: Max, Dec 1). A section
+// build puts its development checkmarks there (override("screenMark"), kept off this repo). A section
 // id or a group id comes in; the mark's HTML goes out.
 let screenMark = id => "";
 hook("screenMark", f => { screenMark = f; });
-// settings Max approved without a preview: a tab id approves all of its settings that have none, a key one setting
+// settings approved without a preview: a tab id approves all of its settings that have none, a key one setting
 const NO_PREVIEW_OK = new Set(["fullscreen", "player", "morphe_custom_seekbar_thumb_file", "morphe_swipe_seek_sensitivity"]);
 // A title's mark stays on the line of its last word: "Seekbar&Gestures" put its mark alone on a second line in
-// the web menu (Max, Nov 30). The last word and the mark share one unbreakable span; fitWords counts the mark.
+// the web menu. The last word and the mark share one unbreakable span; fitWords counts the mark.
 // A title may also break after "&" when the card is too narrow for it as one word ("Seekbar&" over "Gestures").
 const ampBreak = h => h.replace(/&amp;(?!\s)/g, "&amp;<wbr>");
 const markLast = (t, mark) => { if (!mark) return ampBreak(esc(t)); const m = /^(.*[\s&])?([^\s&]+)$/s.exec(t); return m ? `${ampBreak(esc(m[1] || ""))}<span class="wmark">${esc(m[2])}${mark}</span>` : ampBreak(esc(t)) + mark; };
@@ -317,7 +317,7 @@ function tourKeys() {
   for (const id of ids) { const m = MEMBERS[id]; if (m) for (const k of [...m.live, ...m.misc]) if ((SCN[k] || DEMOS[k]) && inVersion(k) && !out.includes(k)) out.push(k); }
   return out;
 }
-// The tour keeps its own place (Max, Nov 25: it jumped to random numbers): it used to start each step from
+// The tour keeps its own place (it jumped to random numbers): it used to start each step from
 // the selected setting, which a story, a parent or a screen still opening had often changed meanwhile.
 let tourAt = -1;
 function tourGo(d) {
@@ -399,7 +399,7 @@ function computeMorpheOrder() {
     return Object.entries(count).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
   };
   // Morphe lists its screens by key (morphe_settings_screen_01_ads … 12_video, the same order as their ids), their
-  // sub-screens by title; Miscellaneous is placed like Morphe's own Miscellaneous screen (Max, Nov 30: it came
+  // sub-screens by title; Miscellaneous is placed like Morphe's own Miscellaneous screen (it came
   // first, as localeCompare sorted its "~~~" before every letter). Plain code-point order, so "~" is last.
   const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   morpheOrder = [...SECTIONS].map(s => [s.id, rank(s.id)]).sort((a, b) => cmp(a[1], b[1])).map(x => x[0]);
@@ -411,11 +411,11 @@ function applyOrder() {
   ids.forEach(id => { const s = all.find(x => x.id === id); if (s && !SECTIONS.includes(s)) SECTIONS.push(s); });
   all.forEach(s => { if (!SECTIONS.includes(s)) SECTIONS.push(s); });
 }
-// The group cards have an order of their own (Max, Dec 4: dragging them snapped back, as their order was kept nowhere)
+// The group cards have an order of their own (dragging them snapped back, as their order was kept nowhere)
 let groupOrder = null;
 function setGroupOrder(v) { return (groupOrder = v); } // set from another file
 const orderedGroups = () => !groupOrder ? GROUPS : [...groupOrder.map(id => GROUPS.find(x => x.id === id)).filter(Boolean), ...GROUPS.filter(x => !groupOrder.includes(x.id))];
-// Hold a card, then drag it (Max, Dec 4: cards snapped unpredictably, didn't follow the finger and stuttered). The card
+// Hold a card, then drag it (cards snapped unpredictably, didn't follow the finger and stuttered). The card
 // follows the finger 1:1 on screen (the web view scales the phone), drawn once per frame, with no transition of its
 // own; the list doesn't scroll under a lifted card; the finger is followed outside the menu too (the card keeps the
 // pointer while it moves in the grid). A card trades places once the dragged card's middle is well inside it, so a
@@ -491,7 +491,7 @@ $("pickGrid").addEventListener("touchmove", e => { if (pickDrag && pickDrag.on) 
 $("pickGrid").addEventListener("contextmenu", e => { if (e.target.closest(".pick")) e.preventDefault(); });
 let pickFrom = null; // the button the screen menu grew out of (the pill, or App view's back arrow); it closes into it
 // src: the button the menu grows from (default: the button just tapped, else the screen pill); null: no
-// growth at all, the menu is already in place (the app's Back swipe drew it behind the screen, Max Nov 25:
+// growth at all, the menu is already in place (the app's Back swipe drew it behind the screen:
 // it popped in a second time, from whatever button the swipe started on)
 function setPicker(open, src) {
   if (open && !pickerOpen) flushWarning(); // the menu covers the card: its question now (holdWarning)
@@ -507,7 +507,7 @@ function setPicker(open, src) {
   if (open) fitMenu();
 }
 hook("setPicker", f => { setPicker = f; }); // set from another file
-// The card menu fills its space without scrolling while screens are grouped into tabs (Max, Nov 24: on
+// The card menu fills its space without scrolling while screens are grouped into tabs (on
 // a 6.8" phone it was a little longer than the screen; the web view's menu the same). The group cards take the height the rows under
 // them leave, split evenly, and their contents are zoomed to it: smaller on a shorter screen (or larger
 // text), a little larger on a taller one, never below MENU_ZOOM[0] (then the menu scrolls) or above [1].
@@ -547,7 +547,7 @@ function fitMenu() {
   // instead of shrinking to small print
   const sideways = pk.clientWidth > pk.clientHeight * 1.5;
   const fit = Math.max((avail - rgap * (rows - 1)) / rows, sideways ? nat : 0);
-  // every card's longest line fits its width (Max, Nov 25: "Seekbar & ge…", "Flying comm…" were cut): the
+  // every card's longest line fits its width ("Seekbar & ge…", "Flying comm…" were cut): the
   // one zoom for all cards is never more than the narrowest fit allows, even below the usual smallest
   const want = fit / nat, z0 = Math.max(.5, Math.min(want < 1 ? Math.max(MENU_ZOOM[0], want) : want, wide * .99));
   // a refit that only differs by rounding keeps the zoom it has: no visible resize of the menu's text
@@ -556,7 +556,7 @@ function fitMenu() {
   // height the zoom leaves over goes between the lines (up to 4.5 px each), the rest stays below them
   const spare = Math.max(0, rowH / z - nat), most = Math.max(...cards.map(c => c.querySelectorAll(".gc-tabs > span").length), 1);
   // The tab lines grow, the same for every card, to the largest size at which the longest of them (Seekbar&Gestures)
-  // still fits its line at this zoom and the lines still fit the card's height (Max, Nov 30: "increase the sub-menu
+  // still fits its line at this zoom and the lines still fit the card's height ("increase the sub-menu
   // size for all to a default max that doesn't cause cut-off text"), smaller than the base size when even that one would be cut on
   // a narrow phone; the height left after that goes between them.
   const L = most * 16.5, gts = Math.max(GTS_MIN, Math.min(GTS_MAX, subs.length ? subFit(z) * .97 : 1, 1 + spare / L));
@@ -567,7 +567,7 @@ function fitMenu() {
   fitWords(grid);
 }
 // A word too long for its line is never split: the text gets smaller, to the largest size at which its longest word
-// fits (Max, Nov 30: "Miscellaneous" broke before its last "s" on a menu card). Two words on two lines are fine.
+// fits ("Miscellaneous" broke before its last "s" on a menu card). Two words on two lines are fine.
 // Every wrapping title of the redesign goes through it (FIT_WORDS).
 const FIT_WORDS = "#pickGrid .pick:not(.gcard) .pt, #pickGrid .themerow .tt"; // (group card titles are fitted by fitMenu's zoom)
 const MENU_ONE_LINE = "#pickGrid .themetog .tt"; // (UI design and Settings design may take two lines beside their wide toggles)
@@ -587,7 +587,7 @@ function fitWords(root = document) {
     const ws = words.map(w => fitCtx.measureText(w).width * ls), tw = tail ? fitCtx.measureText(tail).width * ls : 0;
     if (tail && tw + markW > room) { const f = Math.max(.5, (room - markW) / tw); el.style.fontSize = (parseFloat(cs.fontSize) * Math.min(f, ...ws.map(w => w > room ? room / w : 1)) * .97).toFixed(2) + "px"; el.dataset.fw = "1"; return; }
     const longest = Math.max(0, ...ws);
-    // Group screens into tabs stays on one line: the whole label gets smaller until it fits (Max, Dec 4: "Group screens
+    // Group screens into tabs stays on one line: the whole label gets smaller until it fits ("Group screens
     // into tabs" took two lines)
     if (el.matches(MENU_ONE_LINE)) { const all = fitCtx.measureText(words.join(" ")).width * ls; if (all > room) { el.style.fontSize = (parseFloat(cs.fontSize) * room / all * .97).toFixed(2) + "px"; el.dataset.fw = "1"; } return; }
     if (longest > room) { el.style.fontSize = (parseFloat(cs.fontSize) * room / longest * .97).toFixed(2) + "px"; el.dataset.fw = "1"; }
@@ -605,7 +605,7 @@ function setStageHold(v) { return (stageHold = v); } // set from another file
 let renderCount = 0;
 let stageStale = false; // the preview skipped a redraw while a comparison covered it (select.js)
 function setStageStale(v) { return (stageStale = v); } // set from another file
-// One preview height (Max, Nov 25: the previews' heights differed from tab to tab). The player-type previews
+// One preview height (the previews' heights differed from tab to tab). The player-type previews
 // (a 16:9 video: Player, SponsorBlock, Flying comments, Seekbar, Fullscreen, Captions, End screen) and Shorts
 // (a full phone screen) keep their own; every other preview is SCENE_H tall, the tallest of them before.
 const SCENE_H = 350;
@@ -632,7 +632,7 @@ function renderStage() {
   // the Player menu: switching between the menu and one of its sheets plays like a user opening it
   const flyFrom = same && section === "flyout" ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
   // greying is a mark pass (see paint): set after a style read, .fixed7 played its opacity transition and
-  // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style, Max, Nov 23
+  // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style
   const src = scene(); st._scene = src; // (what it was drawn from: commitAnswer compares)
   paint(st, src.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers);
   const root = st.firstElementChild; if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
@@ -688,7 +688,7 @@ function markFixed(st) {
 // flash and ghost dashes belong to the card, not to the full-width wrapper, so move the card's margins
 // (and its corner radius) onto the wrapper. Layout stays the same.
 const MARGINS = ["marginTop", "marginRight", "marginBottom", "marginLeft"];
-// Performance (Max, Nov 22): every card is read first and changed after, so the preview is laid out once
+// Performance: every card is read first and changed after, so the preview is laid out once
 // instead of once per card (a read after a change makes the browser redo the layout).
 function hugComponents(root) {
   const moves = [];
@@ -698,7 +698,7 @@ function hugComponents(root) {
     if (!MARGINS.some(m => cs[m]) || c.style.padding || c.style.background) return;
     const own = getComputedStyle(ch);
     // an auto margin (a centred card) stays on the card: its computed px is only today's free room, and pinned on the
-    // wrapper it left the card at the start of a wider place (Max, Dec 1: Create button off centre in the navigation bar)
+    // wrapper it left the card at the start of a wider place (Create button off centre in the navigation bar)
     moves.push([c, ch, MARGINS.map(m => cs[m] === "auto" ? "auto" : own[m]), own.borderTopLeftRadius]);
   });
   moves.forEach(([c, ch, ms, rad]) => {
@@ -717,16 +717,16 @@ function hugsNarrow(c) {
 function hugWidth(c) { if (hugsNarrow(c)) c.style.width = "fit-content"; }
 
 // a description as drawn: escaped, with Morphe's bold and italic parts kept (its HTML descriptions, boot.js)
-// A list of short bullets ("• A" lines, six or more) is drawn in two columns (Max, Dec 4, Horizontal shelves: "they
+// A list of short bullets ("• A" lines, six or more) is drawn in two columns (Horizontal shelves: "they
 // should be all listed. perhaps in two column bullet points? for better readability and compactness")
 const sumHtml = t => { const h = s => esc(s).replace(/&lt;(\/?)(b|i)&gt;/g, "<$1$2>"), L = String(t).split("\n"), i = L.findIndex(x => /^• /.test(x)), B = i < 0 ? [] : L.slice(i);
   return B.length >= 6 && B.every(x => /^• .{1,32}$/.test(x)) ? `${i ? h(L.slice(0, i).join("\n")) : ""}<ul class="cols2">${B.map((x, n) => `<li data-i="${n}">${h(x.slice(2))}</li>`).join("")}</ul>` : h(t); };
 // Descriptions Morphe writes in code, not in the settings list (empty in the catalogue): worked out from the settings
 // as Morphe does. Spoofing side effects: SpoofVideoStreamsSideEffectsPreference.updateUI, one bullet per side effect
-// of the chosen client (Max, Dec 1: its text was empty). WebView is taken as up to date, as on a normal phone.
+// of the chosen client (its text was empty). WebView is taken as up to date, as on a normal phone.
 const SPOOF_FX = { tracks: "'Audio Track' menu is missing", stable: "Stable volume is not available", av1: "No AV1 video codec", p720: "Quality may be limited to 720p", orig: "Force original audio is not available", vr: "Sign in to Android VR is required", fail: "Playback may fail at 1 minute", early: "Playback may end 1 second early", js: "If deobfuscation fails, playback may fail", immersive: "360° VR immersive mode is not available" };
 const DYN_SUMMARY = {
-  // App name on Custom (Max, Dec 2: "this must be made clear when pressing but patching was not done, otherwise it
+  // App name on Custom ("this must be made clear when pressing but patching was not done, otherwise it
   // silently does nothing"): Custom is the name given in the "App name" patch option while patching
   // (BaseCustomBrandingPatch customName); without one Morphe leaves Custom out of its list. In the app, where the
   // launcher has that name (MorpheApp.icon("label")), nothing needs saying.
@@ -752,9 +752,9 @@ function summaryFor(k) { const p = PREF[k]; const v = V(k);
   if (tp && tp.summary != null) return fmtSum(k, tp.summary);
   if (DYN_SUMMARY[k] && !p.summary) return DYN_SUMMARY[k]();
   // a list drawn as toggles (listChoices): Morphe's "Enter ... separated by new lines" would ask for typing
-  if (p.type === "string" && isListBox(k) && !listJSON(k) && !listNumeric(k) && listNames(k)) return ""; // name lists carry no explanation line (Max, Nov 29: menu items, then the carousel filter)
+  if (p.type === "string" && isListBox(k) && !listJSON(k) && !listNumeric(k) && listNames(k)) return ""; // name lists carry no explanation line (menu items, then the carousel filter)
   if (p.type === "boolean") { const n = design === "clean" && TEXT.norm && normSum(k); if (n) return fmtSum(k, n); return cleanSum(k, fmtSum(k, typedLinesOut(k, (v ? p.summaryOn : p.summaryOff) || p.summary || ""))); } return fmtSum(k, p.summary || ""); }
-// The clean design's one shared form for a switch's description (Max, Dec 4: "not one per toggle state ... the
+// The clean design's one shared form for a switch's description ("not one per toggle state ... the
 // normalization should be standardized ... a common or shared logic"; "refine logic for future new settings to get a
 // seamless conversion"). ONE description that reads true under both positions of the toggle, built from Morphe's words
 // by the card's class, so a new or renamed setting converts by itself:
@@ -762,9 +762,9 @@ function summaryFor(k) { const p = PREF[k]; const v = V(k);
 //                            comparison ("Show the resolution ... instead of a label": review 1, it lost clarity)
 //   On | Off ("Disable X"):  what On keeps, no negation: "Prevents A from B-ing" -> "A B-ing", "Disables / Stops the A" -> "The A"
 //   Off | On (others):       what On does: no Enables / "When on," in front
-// Kept for all (review 1, Max: "I did not like you removing details on the off state, when it's mentioned originally";
+// Kept for all ("I did not like you removing details on the off state, when it's mentioned originally";
 // "turn this off instruction is critical to keep"): Morphe's sentences about the Off state stay, as "When off, ...".
-// Review 2 (Max: "We need to try to maintain the original description, just reorganize/optimize it"; "original is
+// Review 2 ("We need to try to maintain the original description, just reorganize/optimize it"; "original is
 // better" x3): Morphe's own phrasing stays where it already reads fine (", disable to swap" is kept as it is;
 // "off-screen" is not reworded; a comparison is not touched).
 // Plain words (review 1: "horizontally" -> "sideways" was liked): PLAIN_WORDS. A long inline list ("such as A, B, ...")
@@ -772,7 +772,7 @@ function summaryFor(k) { const p = PREF[k]; const v = V(k);
 // rule: the card keeps today's text and the engine (textcheck.js) flags it for written words.
 const capFirst = t => t.charAt(0).toUpperCase() + t.slice(1);
 const PLAIN_WORDS = [[/\bhorizontally\b/gi, "sideways"], [/\bvertically\b/gi, "up or down"], [/\bupwards\b/gi, "up"], [/\bdownwards\b/gi, "down"]];
-// a warning tacked on with ", which may ..." is its own sentence (Max, text review 3, Double-tap chapter skip: "the
+// a warning tacked on with ", which may ..." is its own sentence (Double-tap chapter skip: "the
 // sentences being connected makes it seem it's a continuation of the toggle function, when it's more of a warning")
 const warnApart = t => t.replace(/,\s*which (may|might|can|could) /i, (m, v) => `. ${capFirst(v.toLowerCase())} `);
 const plainWords = t => PLAIN_WORDS.reduce((s, [re, w]) => s.replace(re, m => m[0] === m[0].toUpperCase() ? capFirst(w) : w), t);
@@ -782,8 +782,8 @@ const listBullets = t => { const m = /^(.*?)\s+such as\s+(.+?)\.?$/i.exec(t); if
 const dropTitleLead = (k, t) => { const L = t.split("\n"); return L.length > 1 && /^• /.test(L[1]) && L[0].replace(/:$/, "").toLowerCase() === String(shownTitle(k)).toLowerCase() ? L.slice(1).join("\n") : t; };
 // A setting that works only with one of YouTube's own settings ("This setting only works if autoplay is turned off.
 // You can change it in YouTube: Settings → … → Autoplay next video") is locked by that setting (core.js ytAppRules,
-// whose lock line and tooltip name it), so the clean description drops the sentence once the lock carries it (Max,
-// Dec 4: Hide end screen suggested video; text check, review 1).
+// whose lock line and tooltip name it), so the clean description drops the sentence once the lock carries it
+// (Hide end screen suggested video; text check, review 1).
 const YT_NEED_LINES = /\s*[^\n]*\bonly works if [^.\n]+? is turned (?:on|off)\b[\s\S]*?change it in YouTube:[^\n]*(?:\n[^\n]*(?:→|->)[^\n]*)?/i;
 const ytNeedOut = (k, t) => (SHOWS_NOTHING_UNLESS[k] && SHOWS_NOTHING_UNLESS[k].yt ? t.replace(YT_NEED_LINES, "").trim() : t);
 function normSum(k) {
@@ -794,8 +794,8 @@ function normSum(k) {
   if (!t) return null;
   const done = x => dropTitleLead(k, listBullets(plainWords(warnApart(capFirst(x)))));
   let m;
-  // a sentence that compares ("... on two lines instead of one") stays as the clean design shows it today (Max, text
-  // reviews 1 and 2: Show resolution lost clarity without its verb, Show full video title read better without "Shows")
+  // a sentence that compares ("... on two lines instead of one") stays as the clean design shows it today
+  // (Show resolution lost clarity without its verb, Show full video title read better without "Shows")
   if (/\b(instead of|rather than)\b/i.test(t)) return null;
   if (c.labels.includes("Hide")) return (m = /^(hides|shows|hide|show)\s+(.+)/i.exec(t)) ? done(m[2]) : done(t);
   if (c.labels[0] === "On") {
@@ -807,7 +807,7 @@ function normSum(k) {
   return (m = /^enables\s+(.+)/i.exec(t)) ? done(m[1]) : done(t);
 }
 // A switch whose list under it is drawn as toggles (listChoices) drops the lines that say how to type its entries
-// (Max, Nov 30: "• Enter a keyword or full name (e.g., Ask, ...)" on Comments carousel filter); a single line left
+// ("• Enter a keyword or full name (e.g., Ask, ...)" on Comments carousel filter); a single line left
 // loses its bullet
 const namedKid = k => (KIDS[k] || []).some(x => PREF[x].type === "string" && isListBox(x) && !listJSON(x) && !listNumeric(x) && listNames(x));
 function typedLinesOut(k, t) {
@@ -817,14 +817,14 @@ function typedLinesOut(k, t) {
 }
 // "Disable X" reads "X" in the clean design, with On on the left and Off on the right, but Morphe's
 // description still tells what turning it on does ("Disables playlist and live chat panels from opening
-// automatically" under "Player popup panels: On | Off" said the opposite of the toggle; Max, Nov 23, again).
+// automatically" under "Player popup panels: On | Off" said the opposite of the toggle; again).
 // One rule for every such setting: the description names the state it describes ("Off: disables ...").
 // A setting with its own On and Off descriptions keeps them.
 // A description that says what the switch prevents by doing something ("Prevents dragging ...") reads as what
-// On allows instead, with no state in front (Max, Nov 28: remove the "Off" tag from Drag and drop and Horizontal
+// On allows instead, with no state in front (remove the "Off" tag from Drag and drop and Horizontal
 // drag gesture). Others ("Prevents feeds from refreshing ...") would not read right turned round, and keep it.
 // A title whose Hide or Show went to its toggle ("Live streams: Hide | Show") drops the same word from the start of
-// its description too: "Hides videos that are live now ..." reads "Videos that are live now ..." (Max, Dec 2: "a pass
+// its description too: "Hides videos that are live now ..." reads "Videos that are live now ..." ("a pass
 // on the descriptions to reduce redundancies like hide on the clean design which moves it to the toggle").
 function cleanSum(k, t) {
   const p = PREF[k], c = design === "clean" && cleanOf(k);
@@ -848,11 +848,11 @@ const sameVal = (a, b) => String(a) === String(b) || (a !== "" && b !== "" && a 
 function controlFor(k) {
   const p = PREF[k]; const v = V(k); const dis = !parentsOk(k) ? "disabled" : "";
   let ents = entriesFor(k).filter(e => !(OFF_LIST.has(k) && e.value === "off"));
-  // The default (the grey pill) always leads on the far left of a row of choices (Max, Nov 24: Expandable
+  // The default (the grey pill) always leads on the far left of a row of choices (Expandable
   // cards under videos, then Play next in queue type, whose default is Native queue). Lists that count
   // (speeds, qualities, sizes: most labels carry a number) keep their order, a default in the middle of a
   // scale would read wrong; so do the long ones drawn as a grid or a dropdown.
-  // A default that turns the thing off (Disable) stays at the end where Morphe puts it (Max, Nov 24: Hook/Greetings
+  // A default that turns the thing off (Disable) stays at the end where Morphe puts it (Hook/Greetings
   // had Disable first while every other SponsorBlock row ends with it).
   const offDef = ents.some(e => sameVal(e.value, defaults[k]) && OFF_CHOICE.test(String(e.label)));
   if (ents.length > 1 && ents.length <= 8 && !offDef && !sameVal(ents[0].value, defaults[k]) && ents.filter(e => /\d/.test(String(e.label))).length * 2 < ents.length)
@@ -861,7 +861,7 @@ function controlFor(k) {
   // up to 8 choices: a row of pills; 9 to 16 (icon styles, theme colours, qualities): a 3-column grid
   // of pills built from the same entries, so it follows whatever list Morphe ships; more: a dropdown
   if (ents.length && ents.length <= 16) return `<div class="ctl optgrid">${ents.map(e => `<button class="opt${NEG_WORD.has(String(e.label)) ? " neg" : ""}${sameVal(e.value, defaults[k]) ? " def" : ""}${OFF_CHOICE.test(String(e.label)) ? " offw" : ""}" data-set="${k}" data-val="${esc(e.value)}" aria-pressed="${sameVal(e.value, v)}" ${dis}><span class="ol">${esc(e.label)}${isNewVal(k, e.value) ? NEW_TAG : ""}</span></button>`).join("")}</div>`; // .ol: the label sits over the gliding colour, the colour over the pill borders
-  // more than 16: a button that opens the choices as one of the editor's own dialogs (Max, Nov 25: the system's
+  // more than 16: a button that opens the choices as one of the editor's own dialogs (the system's
   // dropdown was plain white in every design and had no pop-in), growing out of the button (openDialog)
   if (ents.length) { SEL_ENTS[k] = ents; const cur = ents.find(e => sameVal(e.value, v)); return `<div class="ctl"><button class="selbtn" data-selbtn="${k}" ${dis} aria-haspopup="listbox" aria-label="${esc(shownTitle(k))}"><span>${esc(cur ? cur.label : String(v ?? ""))}</span>${I("expand")}</button></div>`; }
   if (p.type === "integer" || p.type === "float" || p.type === "long") {
@@ -870,7 +870,7 @@ function controlFor(k) {
     // setting with one needs no entry here
     const sr = /\(?(\d+)\s*[-–]\s*(\d+)\s*(ms|dp|sp|%)?\)/.exec(String(p.summary || ""));
     // Morphe's own range and step (its SeekBarConfig, catalogue "range") win; the guesses below are for a
-    // slider the catalogue does not know yet (Max, Nov 28: correctness pass, caption size went to 300% here
+    // slider the catalogue does not know yet (correctness pass, caption size went to 300% here
     // while Morphe stops at 150%)
     const sb = p.range;
     if (sb || r || sr || /opacity|scale|strength|display_area/.test(k)) {
@@ -887,11 +887,10 @@ function controlFor(k) {
     if (isColor(k)) return `<div class="ctl side"><button class="colpill" data-color="${k}" style="--c:${colCss(v)}" ${dis} aria-label="${esc(shownTitle(k))}: ${esc(v)}"></button><span class="val" data-val-of="${k}">${esc(v)}</span></div>`;
     if (isListBox(k)) return listBox(k, dis);
     // Navigation buttons order, Toolbar buttons order: the buttons in their order, and a press opens Morphe's dialog
-    // of drag handles (orderDialog; Max, Dec 1: the description says to drag buttons, and there were none)
+    // of drag handles (orderDialog; the description says to drag buttons, and there were none)
     if (ORDER_KEYS.has(k)) return `<div class="ctl"><button class="selbtn ordbtn" data-ordbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}"><span class="ordic">${orderList(k).filter(b => b.shown).map(b => b.icon ? I(b.icon) : `<b>${esc(b.label.slice(0, 1))}</b>`).join("")}</span>${I("dragh")}</button></div>`;
     // a text value (API endpoint, Submitter name): a box that opens the value in one of the editor's dialogs, grown
-    // out of the box like every popup; the dialog rides up under the top bar while it has the keyboard (textDialog;
-    // Max, Dec 1)
+    // out of the box like every popup; the dialog rides up under the top bar while it has the keyboard (textDialog;)
     return `<div class="ctl"><button class="selbtn txtbtn" data-txtbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(v ?? "")}"><span>${esc(v ?? "")}</span>${I("pencil")}</button></div>`;
   }
   return "";
@@ -900,7 +899,7 @@ function controlFor(k) {
 // one shared editor for all of them. Each entry is a chip with a remove button, and a field at the end
 // adds one (Enter or +). It reads and writes exactly Morphe's format, the entries joined by new lines,
 // so Morphe parses what it always did.
-// Only a list of words, names or numbers becomes chips (Max, Nov 25: "Edit video effects" in Miscellaneous,
+// Only a list of words, names or numbers becomes chips ("Edit video effects" in Miscellaneous,
 // a setting this editor doesn't know that holds code, showed hundreds of removable pills of garbled code).
 // Code, JSON objects, long lines or a very long list keep a plain text field (or Morphe's own editor, app-pre.js).
 const LIST_MAX = 60;
@@ -927,7 +926,7 @@ function listItems(k, from = V(k)) {
   return parts.map(x => x.trim()).filter(Boolean);
 }
 // A list whose Morphe description names its entries ("Enter a keyword or full name (e.g., Ask, Community,
-// Hype, Listen)", Comments carousel filter) gets one toggle per name instead of typing (Max, Nov 25), two to
+// Hype, Listen)", Comments carousel filter) gets one toggle per name instead of typing, two to
 // a line like a family of switches. Hide adds the name as its own line, Show takes that line out, so the value
 // stays Morphe's newline list and Morphe matches it as before (title.contains, case as written). A line that
 // was typed before (or in Morphe) and isn't one of the names gets a toggle of its own, so nothing is lost;
@@ -940,16 +939,16 @@ const lchOff = {}; // names switched to Show in this visit that aren't Morphe's:
 // the items those menus really have (YouTube's English names). LayoutComponentsFilter: the Library / You
 // bottom menu hides an item whose name CONTAINS a line (hideAccountItem; Downloads is a video lockup the name
 // can't reach, it has its own switch), the feed flyout menu one whose WHOLE name is a line, any case
-// (isFlyoutMenuFiltered). Max, Nov 29: toggles of the real items, no box to type in.
+// (isFlyoutMenuFiltered). toggles of the real items, no box to type in.
 const LIST_NAMES = {
   morphe_hide_account_menu_filter_strings: ["Your videos", "Your movies", "Your clips", "Your courses", "Your Premium benefits", "Get YouTube Premium", "Purchases and memberships", "Time watched", "Your data in YouTube", "Help & feedback"],
-  // Channel tab filter (Max, Dec 1: as toggles): the tabs of a channel page; Morphe hides a tab whose name equals an entry
+  // Channel tab filter (as toggles): the tabs of a channel page; Morphe hides a tab whose name equals an entry
   // (LayoutComponentsFilter.hideChannelTab, any case). Community is the older name of Posts.
   morphe_hide_channel_tab_filter_strings: ["Home", "Videos", "Shorts", "Live", "Podcasts", "Courses", "Playlists", "Posts", "Community", "Store", "Releases", "Membership"],
   morphe_hide_feed_flyout_menu_filter_strings: ["Play next in queue", "Add to queue", "Save to Watch later", "Save to playlist", "Download video", "Share", "Not interested", "Don't recommend channel", "Report"],
 };
 // Switches of their own that hide an item of the same menu, drawn among the list's toggles at the item's place
-// (Max, Nov 30: Downloads sat apart under the Library / You bottom menu filter's toggles; Morphe keeps it a
+// (Downloads sat apart under the Library / You bottom menu filter's toggles; Morphe keeps it a
 // separate switch because the name filter can't reach that item). [name, switch, index in the names]
 const LIST_SWITCHES = { morphe_hide_account_menu_filter_strings: [["Downloads", "morphe_hide_account_menu_downloads", 1]] };
 // the list a switch is drawn in, while that list is drawn as toggles and the switch hangs under the same parents
@@ -968,7 +967,7 @@ function listChoices(k, dis) {
   const tog = (t, on) => design === "clean"
     ? `<button class="lt7" role="switch" data-lch="${esc(t)}" aria-checked="${on}" data-at="${on ? "l" : "r"}" data-tone="${on ? "neg" : "pos"}" ${dis} aria-label="${esc(t)}: ${on ? "Hide" : "Show"}"><i></i><span>Hide</span><span>Show</span></button>`
     : `<button class="sw" role="switch" data-lch="${esc(t)}" aria-checked="${on}" ${dis} aria-label="Hide ${esc(t)}"></button>`;
-  // long names (menu items) one to a line, so they are read whole instead of cut (Max, Nov 29)
+  // long names (menu items) one to a line, so they are read whole instead of cut
   const one = all.reduce((n, t) => n + t.length, 0) / Math.max(1, all.length) > 12;
   const cells = all.map(t => `<span class="lchc"><span class="lchn">${esc(t)}</span>${tog(t, items.includes(t))}</span>`);
   // a menu item with a switch of its own (LIST_SWITCHES): the same toggle, bound to that switch (data-sw)
@@ -990,15 +989,15 @@ function listBox(k, dis) {
   if (!listJSON(k) && !listNumeric(k) && listNames(k)) return listChoices(k, dis);
   const items = listItems(k), num = listNumeric(k);
   const chips = items.map((t, i) => `<span class="lchip" data-t="${esc(t)}">${esc(t)}${num ? "×" : ""}<button class="lx" data-lx="${i}" ${dis} aria-label="Remove ${esc(t)}">${I("close")}</button></span>`).join("");
-  // a channel whitelist (Morphe keeps channels by their ID): a channel's ID or link can be pasted here too (Max,
-  // Dec 1: there was no way to add one in the editor); the ⋮ menu of a video still adds by tapping
+  // a channel whitelist (Morphe keeps channels by their ID): a channel's ID or link can be pasted here too
+  // (there was no way to add one in the editor); the ⋮ menu of a video still adds by tapping
   if (listJSON(k)) return `<div class="ctl lst" data-lst="${k}">${chips}
     <span class="ladd"><input class="lin" data-lin="${k}" ${dis} placeholder="Channel link or ID" autocapitalize="off" spellcheck="false" aria-label="Add to ${esc(shownTitle(k))}"><button class="lplus" data-ladd="${k}" ${dis} aria-label="Add">${I("plus")}</button></span><span class="lhint">or from a video's ⋮ menu</span></div>`;
   return `<div class="ctl lst" data-lst="${k}">${chips}
     <span class="ladd"><input class="lin" data-lin="${k}" ${dis} placeholder="${num ? "Add speed" : "Add entry"}" ${num ? 'inputmode="decimal"' : ""} aria-label="Add to ${esc(shownTitle(k))}"><button class="lplus" data-ladd="${k}" ${dis} aria-label="Add">${I("plus")}</button></span></div>`;
 }
 // returns an error to show, or null once the entry is added
-// The list editor moves (Max, Nov 30: Custom filter, "this part of the UI is not animated"): a new entry grows out
+// The list editor moves (Custom filter, "this part of the UI is not animated"): a new entry grows out
 // of the field it was typed in, a removed one shrinks away where it was, the others glide to their new places, and
 // the field glides with them. One helper for every list of chips (filters, speeds, channel whitelists).
 function listFlip(k, fn, added, removed) {
@@ -1036,7 +1035,7 @@ function listNope(k, t) {
   const same = [...box.querySelectorAll(".lchip")].find(c => c.dataset.t === t || (listNumeric(k) && Number(c.dataset.t) === Number(String(t).replace(",", "."))));
   same?.animate([{ transform: "none", boxShadow: "0 0 0 0 transparent" }, { transform: "scale(1.08)", boxShadow: "0 0 0 2px var(--m-primary)", offset: .4 }, { transform: "none", boxShadow: "0 0 0 0 transparent" }], { duration: 520, easing: "ease-out" });
 }
-// Match whole words (Max, Dec 1: "no toggle"). Morphe has no switch for it: a keyword in double quotes matches only
+// Match whole words ("no toggle"). Morphe has no switch for it: a keyword in double quotes matches only
 // whole words (KeywordContentFilter). The row gets a toggle that writes those quotes into Keywords to hide: On puts
 // every keyword in quotes, and keywords added while it is on get them; Off takes them off. With every keyword quoted
 // it reads On, so the list typed by hand on the phone shows the same. With no keywords yet it remembers the choice.
@@ -1086,24 +1085,24 @@ function listRemove0(k, i) {
   ensureMod(); touchSel(k); const before = state[k]; setPref(k, es.length ? JSON.stringify(es) : ""); afterChange(k, before);
 }
 function listSet(k, items) { if (listJSON(k)) { ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.length ? JSON.stringify(items.map(n => ({ id: n, name: n }))) : ""); afterChange(k, before); return; }
-  ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.join("\n")); afterChange(k, before); } // (the keyboard stays away: typing again takes a new press on the box, Max, Dec 1)
+  ensureMod(); touchSel(k); const before = state[k]; setPref(k, items.join("\n")); afterChange(k, before); } // (the keyboard stays away: typing again takes a new press on the box)
 const whereOf = x => { const s = sectionOf(x); return s !== section ? ` (${esc(SECTIONS.find(z => z.id === s)?.title || "Miscellaneous")})` : ""; };
 // a choice's name in the list the setting shows (the version's own choices first, then the catalogue's), so a rule naming
-// two choices names both (Max, Dec 2: Glass miniplayer said only "Minimal 2" was needed, though Minimal works too)
+// two choices names both (Glass miniplayer said only "Minimal 2" was needed, though Minimal works too)
 const entryLabelOf = (x, v) => (entriesFor(x) || []).find(e => String(e.value) === v)?.label || (PREF[x].entries || []).find(e => String(e.value) === v)?.label;
 // up to three settings by name, more as "“A” or 4 other settings" (the lock line stays short)
 const fewNames = keys => keys.length > 3 ? `“${shownTitle(keys[0])}” or ${keys.length - 1} other settings` : keys.map(x => `“${shownTitle(x)}”`).join(" or ");
 function shortNeed(k) {
   if (!classicParentsOk(k)) {
-    // Morphe's "any of these" parents are all named (Max, Dec 2: Use on any external display named only Automotive
+    // Morphe's "any of these" parents are all named (Use on any external display named only Automotive
     // layout, though Auto-hide navigation bar on car displays unlocks it too), when none of them is on
     const anyPs = PREF[k].parents.filter(x => x.mode === "any" && PREF[x.key]), offAll = PREF[k].parents.filter(x => x.mode !== "any").every(x => x.mode === "not" ? !state[x.key] : !!state[x.key]);
     if (anyPs.length > 1 && offAll) return `Needs ${anyPs.map(x => `“${shownTitle(x.key)}”`).join(" or ")} ${stateWord(anyPs[0].key, true)}`;
-    const b = PREF[k].parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || PREF[k].parents[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; // the setting named, not "Parent setting" (Max, Nov 29)
+    const b = PREF[k].parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || PREF[k].parents[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; // the setting named, not "Parent setting"
   }
   if (needsTablet(k)) return "Only on tablets and large screens";
   { const er = editorRuleUnmet(k); if (er && er.short) return er.short; } // (one of YouTube's own settings: core.js ytAppRules)
-  // what unlocks it, named (Max, Nov 29: "Parent setting must be enabled" under a theme whose custom colour
+  // what unlocks it, named ("Parent setting must be enabled" under a theme whose custom colour
   // needs the choice Custom read as a switch somewhere else)
   const c = unmetClauses(k)[0], keys = c ? [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x)) : [];
   if (keys.length === 1) {
@@ -1124,11 +1123,11 @@ function shortNeed(k) {
       return keys.some(x => sectionOf(x) === section) ? `Needs one of the marked settings ${on}` : `Needs ${fewNames(keys)} ${on}`; }
     if (!ls.length && nl.length === 1 && nl[0]) return keys.some(x => sectionOf(x) === section) ? `Needs one of the marked settings other than “${nl[0]}”` : `Needs ${fewNames(keys)} other than “${nl[0]}”`;
   }
-  // the setting to change, named, never "Parent setting must be enabled" (Max, Dec 7: the lock with no named setting)
+  // the setting to change, named, never "Parent setting must be enabled" (the lock with no named setting)
   const b = blockerOf(k); if (b) return `Needs a change in “${shownTitle(b)}”`;
   return "Not available with the current settings";
 }
-// Part of what the setting does is done by a patch this build doesn't have (app-pre.js markPartPatches; Max, Dec 3:
+// Part of what the setting does is done by a patch this build doesn't have (app-pre.js markPartPatches:
 // "Hide movies section" On, movies still on Home without "Hide ads"): the card says so in the warning colour,
 // so the switch doesn't promise more than it does. Only in the app, where Morphe says which rows exist.
 const partLine = k => { const m = PREF[k] && PREF[k].partMissing; return m && m.length ? `<div class="sum need part">${I("info")}<span>Works only in part: needs the ${m.map(n => `“${esc(n)}”`).join(" and ")} patch${m.length > 1 ? "es" : ""}, which this build doesn't have</span></div>` : ""; };
@@ -1144,8 +1143,8 @@ function needText(k) {
 }
 // an editor rule (core.js SHOWS_NOTHING_UNLESS) that keeps k locked now: its own words and the setting to change
 const editorRuleUnmet = k => { const r = SHOWS_NOTHING_UNLESS[k]; return r && !evalRule(r.rule, ruleVal) ? r : null; };
-// A Morphe availability rule split at its top-level "and"s, keeping the parts that are not met now (Max,
-// Nov 25: Glass miniplayer needs a bar miniplayer AND the glass navigation bar; it said "one of these", led
+// A Morphe availability rule split at its top-level "and"s, keeping the parts that are not met now
+// (Glass miniplayer needs a bar miniplayer AND the glass navigation bar; it said "one of these", led
 // to the first only, and setting it left the card locked with nothing more to do). Each part names its
 // settings and the values that unlock it, and the lock leads to the first part still unmet.
 function splitAnd(rule) {
@@ -1158,7 +1157,7 @@ function splitAnd(rule) {
   return out.filter(Boolean);
 }
 // In the app the row's rule is Morphe's live answer wrapped around the catalogue's (app-pre.js applyLive and
-// simulateAvailability); the words come from the catalogue's own rule, kept in __catRules (Max, Dec 7: on the phone
+// simulateAvailability); the words come from the catalogue's own rule, kept in __catRules (on the phone
 // a lock that needs two settings said only "Parent setting must be enabled": the wrapper hid the rule's "and"s)
 const ruleText = k => { const c = window.__catRules; return c && k in c ? c[k] : PREF[k] && PREF[k].availability; };
 function unmetClauses(k) {
@@ -1192,7 +1191,7 @@ function blockerOf(k) {
   const er = editorRuleUnmet(k); if (er && PREF[er.lead]) return er.lead;
   const un = unmetClauses(k), first = un.length ? [...un[0].matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]) : [];
   const cands = [...new Set([...first, ...availKeys(k)])].filter(x => PREF[x] && inVersion(x));
-  // the setting Morphe's own description names first ("Requires the glass navigation bar": Max, Dec 2, Glass
+  // the setting Morphe's own description names first ("Requires the glass navigation bar": Glass
   // miniplayer took him to Miniplayer type), then one on this screen (e.g. a DeArrow title place) over one on
   // another screen
   return cands.find(x => namedIn(k, x)) || cands.find(x => sectionOf(x) === section) || cands[0] || null;
@@ -1215,12 +1214,12 @@ const ACTION_ROWS = {
   morphe_pref_import_export: { btn: "Open", icon: "copy", run: () => importExportDialog() },
   // Settings menu filter (SettingsMenuFilterPickerPreference): the editor's own dialog, in the app too (own)
   morphe_settings_menu_filter: { btn: "Open", icon: "tune", own: true, run: () => menuFilterDialog() },
-  // Series Tracker's own rows (BackupPreference, CompletionPreference; Max, Dec 2: Backup and restore did nothing, and
+  // Series Tracker's own rows (BackupPreference, CompletionPreference; Backup and restore did nothing, and
   // the phone said it was not available): in the app Morphe's own sheet opens, here its copy
   morphe_series_tracker_backup: { btn: "Open", icon: "save", run: () => seriesBackupDialog() },
   morphe_series_tracker_completion: { btn: "Edit", icon: "tune", run: () => seriesCompletionDialog() },
 };
-// Info rows (Max, Dec 1: "cards like this, that are informative, rather than having a function cannot be displayed
+// Info rows ("cards like this, that are informative, rather than having a function cannot be displayed
 // inside a settings pill as that's reserved for functions"): Morphe's rows that only explain (a screen's About text,
 // an attribution, guidelines, a note about another setting) are drawn as a plain note between the cards, with an
 // info icon and no card around them (renderList takes them out of their group; list.css .row.note).
@@ -1267,7 +1266,7 @@ function choiceDialog(k) {
   };
 }
 // Every Reset (and Default) button does nothing while there is nothing to reset: greyed out, it takes no press and opens
-// no popup (Max, Dec 1: "when there's nothing to reset (targets are already default) the pop up is not triggered and
+// no popup ("when there's nothing to reset (targets are already default) the pop up is not triggered and
 // the button does nothing on press"). Returns the check, to run again when what it resets changes.
 function resetGuard(btn, atDefault) { if (!btn) return () => {}; const f = () => { btn.disabled = !!atDefault(); }; f(); return f; }
 // A dialog whose value the preview follows while it is edited (text, buttons order) sits under the preview like the
@@ -1275,13 +1274,13 @@ function resetGuard(btn, atDefault) { if (!btn) return () => {}; const f = () =>
 // (a part of the preview of its own: a setting that only points at another one's part has nothing there to change)
 // (the buttons order: the bar it orders, ORDER_KEYS, btnorder.js)
 const drawsPicture = k => !!(SCN[k] || LIVE_HUD[k] || ORDER_KEYS.has(k) || document.querySelector(`#stage [data-k="${CSS.escape(k)}"], #stage [data-also~="${CSS.escape(k)}"]`));
-// A text setting's dialog (Max, Dec 1: "API endpoint should open the animated pop up when the box is pressed. apply
+// A text setting's dialog ("API endpoint should open the animated pop up when the box is pressed. apply
 // to any other such instances"): Morphe's own text dialog in the editor's design, grown from the box. The field
 // takes the keyboard as it opens (typeNow), and the dialog glides up under the top bar (dlgTyping, press.js).
 // OK (or Enter) keeps the text, Cancel, Back or a tap beside it leave the value as it was, Default puts Morphe's back.
 function textDialog(k) {
   const d = defaults[k];
-  // the field wraps a long value onto more lines and grows with it (Max, Dec 1: API endpoint's link was cut to one
+  // the field wraps a long value onto more lines and grows with it (API endpoint's link was cut to one
   // line); Enter still keeps the value, as a setting's text has no line breaks
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(V(k) ?? "")}</textarea>
     <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k), typing: true });
@@ -1303,7 +1302,7 @@ function textDialog(k) {
   if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); live(); tapFeel("tick"); };
   typeNow(f); // the keyboard comes up with the dialog (press.js)
 }
-// Settings menu filter (Morphe's SettingsMenuFilterPickerPreference, Max, Dec 2: it didn't open in the preview, and
+// Settings menu filter (Morphe's SettingsMenuFilterPickerPreference, it didn't open in the preview, and
 // on the phone Morphe's own list opened, out of the editor's design): the items of YouTube's own settings screen,
 // as Morphe found them the last time that screen was open (morphe_settings_menu_filter_discovered, a JSON list of
 // {parent, title}), each with a Hide / Show switch. A hidden item is a line of morphe_settings_menu_filter_strings;
@@ -1360,7 +1359,7 @@ function menuFilterDialog() {
 function orderDialog(k) {
   const row = b => `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${b.icon ? I(b.icon) : ""}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
-    <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`, { low: drawsPicture(k) }); // (Reset in red, as in the other dialogs: Max, Dec 1)
+    <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`, { low: drawsPicture(k) }); // (Reset in red, as in the other dialogs)
   // the bar in the preview takes each move at once (colorLive, press.js); Cancel, Back or a tap beside put it back
   const before = state[k], was = String(V(k) ?? ""), now = () => [...list.children].map(r => r.dataset.id).join(",");
   let moved = false;
@@ -1396,7 +1395,7 @@ function dragSort(list) {
     h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
   });
 }
-// ---------- Colour settings (Max, Nov 29: "Translated text color" opened the phone's plain white colour box, and the
+// ---------- Colour settings ("Translated text color" opened the phone's plain white colour box, and the
 // preview could not be followed while the colour changed). One picker for every colour setting, in the editor's
 // dialog design, grown from the colour pill like every popup. It sits under the preview, which stays in view and
 // undimmed, and every move of a knob is drawn there at once (colorLive, press.js). Its parts follow Morphe's own
@@ -1541,7 +1540,7 @@ function runActionRow(k) {
   const a = ACTION_ROWS[k]; if (!a) return;
   // In the app Morphe's own row runs instead (app-post.js); this is only reached on an app build that can't.
   // The App view's stand-in has no Morphe behind it (MorpheApp.preview): it gets the web's copy of Morphe's
-  // dialog, as the preview does (Max, Nov 24: Import / Export only said "Update the visual editor patch").
+  // dialog, as the preview does (Import / Export only said "Update the visual editor patch").
   const realApp = INAPP && !(window.MorpheApp && MorpheApp.preview);
   if (a.run && (!realApp || a.own)) return a.run();
   if (realApp) { snack("Update the visual editor patch to use this"); return; }
@@ -1551,8 +1550,8 @@ function runActionRow(k) {
   $("dBack").onclick = closeDialog;
 }
 // An info row Morphe opens a website from ("Tap here to open OpenRouter.ai"): the same link as a button
-// An info row whose page Morphe opens in code ("Tap here to download PotHelper"): the page it opens (Max, Dec 1:
-// PotHelper's line was not a link). PotHelper: the releases page of MorpheApp/PotHelper, where Morphe's PoToken
+// An info row whose page Morphe opens in code ("Tap here to download PotHelper"): the page it opens
+// (PotHelper's line was not a link). PotHelper: the releases page of MorpheApp/PotHelper, where Morphe's PoToken
 // provider change (#2618) sends you to install it.
 const LINK_PAGES = { morphe_external_potoken_provider_about: "github.com/MorpheApp/PotHelper/releases/latest" };
 const TAP_LINK = /\s*Tap here to (open|download) (\S+?)\.?\s*$/;
@@ -1584,7 +1583,7 @@ function kidBtnHTML(el) {
   return c.outerHTML;
 }
 const kidLock = (k, n) => `<button class="kidbtn kidoff" data-kidpeek="${k}" aria-expanded="${peekPar === k}" title="Show the ${n} locked sub-settings" aria-label="${n} sub-settings, locked: show them">${n}${I("lock")}</button>`;
-// Two columns for a family of plain switches (Max, Nov 25: Fullscreen's Action bar). A parent whose
+// Two columns for a family of plain switches (Fullscreen's Action bar). A parent whose
 // sub-settings are all on/off, at least four of them, each Morphe title ending in the same word ("Hide Like
 // button", "Hide Dislike button"), lists them two to a line, title then toggle. The shared word is dropped
 // from each title ("Like") and said once on the parent ("Action bar buttons"). It is read from Morphe's
@@ -1598,7 +1597,7 @@ function compactWord(k) {
 }
 const dropWord = (t, w) => t.replace(new RegExp(`\\s+${w}s?$`, "i"), "").replace(/'([^']+)'$/, "$1"); // 'Live chat' button: Live chat
 const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w}s`;
-// Cards grouped by where their part sits (Max, Nov 25: "a split based on location", Player → Controls had
+// Cards grouped by where their part sits ("a split based on location", Player → Controls had
 // 19 "button" cards). On a tab in AREAS, the plain on/off cards of each area share one box under the area's
 // name, two to a line, title then toggle, without the repeated word ("Cast" for "Cast button") and without
 // their descriptions. A card of that area with sub-settings (or any other control) follows right after the
@@ -1608,14 +1607,14 @@ const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w
 const AREAS = {
   player: [
     // Morphe's buttons sit where its code adds them (scenes/player.js TOP): addTopControl in the top row beside the video
-    // title, addPlayerBottomButton in the bottom row left of Fullscreen (Max, Dec 3, engine+ round 1)
+    // title, addPlayerBottomButton in the bottom row left of Fullscreen (engine+ round 1)
     ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button",
       "loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button"]],
     ["Middle area", ["hide_player_previous_next_buttons"]],
     ["Bottom area", ["hide_fullscreen_button", "mute_video_button", "video_delay_button_overlay",
       "copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "fullscreen_video_scale_button"]],
-    // the shading behind all three areas comes right after their boxes, before the Bottom area's cards (Max,
-    // Nov 25, asked twice: at the end of the list it read as not done); a card of its own (it has sub-settings)
+    // the shading behind all three areas comes right after their boxes, before the Bottom area's cards
+    // (asked twice: at the end of the list it read as not done); a card of its own (it has sub-settings)
     ["Behind the controls", ["hide_player_control_buttons_background"], { early: true }],
   ],
   shorts: [
@@ -1630,7 +1629,7 @@ const AREAS = {
       "hide_shorts_sound_metadata_label", "hide_shorts_ai_button", "hide_shorts_full_video_link_label", "hide_shorts_navigation_bar"]],
     // no part on the Shorts player: the entries of its menu, and the places Shorts can be taken out of
     // in the order the sheet in the preview lists them (Morphe's items first, then YouTube's), read left to
-    // right, top to bottom (Max, 14:35)
+    // right, top to bottom
     ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
     ["Shorts in other places", ["hide_shorts_search", "hide_shorts_search_suggestions", "hide_shorts_subscriptions", "hide_shorts_channel", "hide_shorts_history", "hide_shorts_notifications", "hide_shorts_video_description"]],
   ],
@@ -1642,9 +1641,9 @@ const AREAS = {
     ["On each comment", ["hide_comments_contexts", "hide_comments_menu_button", "hide_comments_translate_button", "hide_comments_dislike_button", "hide_live_chat_gift_button", "hide_comments_gifs_and_images", "hide_live_chat_gift_animation_and_cards"]],
     ["Live chat", ["hide_live_chat_donators_bar", "hide_live_chat_scroll_to_bottom_button", "hide_live_chat_tooltips"]],
   ],
-  // the player menu is one list: the top and bottom of it mean nothing there (Max, Nov 25), so it is split by
+  // the player menu is one list: the top and bottom of it mean nothing there, so it is split by
   // who adds the entry, Morphe's first (they sit at the top of the menu), then YouTube's in the menu's order,
-  // two to a line like every other box (Max, 14:35); Quality, Captions and Audio track keep their cards
+  // two to a line like every other box; Quality, Captions and Audio track keep their cards
   // (they have sub-settings) right after the box
   flyout: [
     ["Added by Morphe", ["pip_button_flyout", "save_to_watch_later_flyout_button", "video_delay_button_flyout"]],
@@ -1701,7 +1700,7 @@ function gatherAreas(list, rest) {
   for (let i = rest.length - 1; i >= 0; i--) if (taken.has(rest[i])) rest.splice(i, 1);
 }
 // An odd number of toggles two to a line leaves one alone on the last line, beside an empty half: the longest
-// name takes that line, so the short ones pair up above it and the free room is the least (Max, Dec 1: Live
+// name takes that line, so the short ones pair up above it and the free room is the least (Live
 // chat's Tooltips sat alone with half a line free while Scroll to bottom was cut).
 const soloLast = keys => {
   if (keys.length < 3 || keys.length % 2 === 0) return keys;
@@ -1716,7 +1715,7 @@ function areaCard(i, live) {
 // (.ovf: it fades out with an ellipsis), and a press slides it right to left to show the rest, then back.
 // What a file setting's picker takes, as Morphe's own picker does: the seekbar thumb asks for an image
 // (CustomSeekbarThumbPreference: image/*); the font asks for any file and keeps only a .ttf or .otf, with
-// Morphe's message for anything else (CustomFontFilePreference; Max, Nov 25: it said "Choose image" and took
+// Morphe's message for anything else (CustomFontFilePreference; it said "Choose image" and took
 // only images).
 const FILE_PICK = {
   image: { icon: "image", word: "image", accept: "image/*" },
@@ -1728,7 +1727,7 @@ const FIT_LINE = ":is(.kids, .shared) > .kin.duo2 .ttl, .lchn";
 const overflows = e => e.scrollWidth > e.clientWidth + 1;
 // Two columns of toggles share the width by what their names need, not half and half: short single words
 // on the left ("Hype", "Shorts") let their toggles move in, so a long name on the right ("Community") keeps
-// its letters (Max, Nov 30, Comments carousel filter). Equal halves stay whenever both columns fit in them.
+// its letters (Comments carousel filter). Equal halves stay whenever both columns fit in them.
 const PACK_COLS = ".ctl.lch2:not(.one), :is(.kids, .shared) > .kin.duo2:not(.one)";
 // (every grid is reset first and measured after, then all are set: one layout for the lot, not one per grid; the
 // emulator, Dec 2: a card's first frame laid the page out again for each grid and each title)
@@ -1739,7 +1738,7 @@ function packCols(root) {
     if (!g.offsetWidth) return;
     // (only the grid's own cells: something laid over it, out of the flow, is no cell. The lock's cover holds copies
     // of the names while it opens, and read as one cell across both columns: the names fell back to equal columns
-    // under the opening doors, then jumped back once it had gone. Max, Dec 2: Comments carousel filter.)
+    // under the opening doors, then jumped back once it had gone. Comments carousel filter.)
     const cells = [...g.children].filter(c => c.offsetWidth && c.querySelector(".lchn, .ttl") && !/^(absolute|fixed)$/.test(getComputedStyle(c).position));
     if (cells.length < 2) return;
     const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 0;
@@ -1765,10 +1764,10 @@ function packCols(root) {
   set.forEach(([g, cols, colGap]) => { g.style.gridTemplateColumns = cols; if (colGap) g.style.columnGap = colGap; });
 }
 // (every two-column grid: an area's box, a family of sub-settings, a list's names; .fit1 marks a grid put on one
-// column here, so a list drawn one to a line from the start keeps its .one; Max, Dec 2: toggles in two columns
+// column here, so a list drawn one to a line from the start keeps its .one; toggles in two columns
 // took the full toggle size, which leaves less room for the names)
 const TWO_COLS = ":is(.kids, .shared[data-area]) > .kin.duo2, .ctl.lch2:not(.one:not(.fit1))";
-// A two-column bullet list (sumHtml ul.cols2) is packed by width (Max, Dec 4 text review 2: "shortest titles go to first
+// A two-column bullet list (sumHtml ul.cols2) is packed by width ("shortest titles go to first
 // column, second column gets the longest ones but is wider by reclaiming space saved from the first ... to a) reduce 2
 // lines and b) reduce total height"). The k shortest items take a first column as wide as its longest one, the rest the
 // remaining width; each column keeps the original order. The k with the fewest rows wins, then the fewest wrapped items.
@@ -1824,7 +1823,7 @@ function fitLines(root) {
 }
 // A locked card's column (its control under the gold lock, the "Needs ..." line, Take me) stands on one axis: the
 // lock's centre. The line and the button are centred under the control, which stays where the unlocked control will be
-// (Max, Dec 4: the orange text was poorly aligned, most of all when short: it sat at the column's left edge, the
+// (the orange text was poorly aligned, most of all when short: it sat at the column's left edge, the
 // control and Take me at its right). Shifted with `translate` (--lkx), so the column keeps its width; never past the
 // card's edge (LOCK_EDGE).
 const LOCK_EDGE = 4;
@@ -1841,7 +1840,7 @@ function fitLocks(root) {
   }).filter(Boolean).flat();
   set.forEach(([e, dx]) => { if (Math.abs(dx) > .5) e.style.setProperty("--lkx", dx.toFixed(1) + "px"); });
 }
-// A card's title takes the room the card has (Max, Dec 4: "Automotive layout on car displays", "Remember playback speed
+// A card's title takes the room the card has ("Automotive layout on car displays", "Remember playback speed
 // on Shorts", "Resolution on Quality button" broke onto two lines with room left). Two causes, both fixed here for every
 // list card:
 // - the toggle, the lock and the "Needs ..." line keep a column on the right for the card's whole height, though they
@@ -1970,13 +1969,13 @@ function titleWords(row) {
   return out;
 }
 // A card whose lock came or went may lay its title out anew (the room the lock column left, TITLE_GAP): its words
-// move to their new places in step with the card easing to its new height (unlockMorph), instead of jumping (Max,
-// Dec 4: unlocking may make new room, which the title takes with an animation). The words that move fade out where they
+// move to their new places in step with the card easing to its new height (unlockMorph), instead of jumping
+// (unlocking may make new room, which the title takes with an animation). The words that move fade out where they
 // were, then fade in where they go (the others stay still), so no word ever crosses or covers another on the way.
 const REFLOW_MS = () => ULK_MS * .6;
 // Many cards at once (a switch unlocking a whole list) in passes: every card's words read, then every title split into
 // words, then all read again, then all written. Card by card, each read after the last card's writes laid the whole
-// list out again (Max, Dec 7: Settings button unlocking all of YouTube's entries dropped frames).
+// list out again (Settings button unlocking all of YouTube's entries dropped frames).
 function titleReflowAll(items) {
   if (GLIDE_REDUCED.matches) return;
   const jobs = items.map(([row, was]) => {
@@ -2016,7 +2015,7 @@ function titleReflowAll(items) {
 // line is only faded once it has moved (--mql). The press usually redraws the card a moment later, which
 // threw the sliding title away mid-slide, so every title broke off after about 0.4 s: fitLines, which runs
 // after every redraw, finds the new title by its setting and carries the slide on from the same point
-// (Max, Nov 25: "broken universally").
+// ("broken universally").
 const MQ_FADE = 10;
 let mqLast = null;
 function slideLine(e, key, from = 0) {
@@ -2037,15 +2036,15 @@ function resumeSlide() {
 function rowTitle(k) {
   if (FAMILY[k]) return AREA_OVER[k] || areaTitle(shownTitle(k), FAMILY[k]);
   // a sub-setting Morphe titles like the switch it sits under ("Library / You bottom menu filter" twice, once
-  // as "Enable ..."): it holds what the switch filters, so it is called that (Max, Nov 29: titles repeated)
-  const up = DIRECT_PARENT[k]; if (up && !FAMILY[up] && shownTitle(up) === shownTitle(k)) return listNames(k) ? "" : "Filter"; // the toggles under it need no title of their own (Max, Nov 29: remove "Items")
+  // as "Enable ..."): it holds what the switch filters, so it is called that (titles repeated)
+  const up = DIRECT_PARENT[k]; if (up && !FAMILY[up] && shownTitle(up) === shownTitle(k)) return listNames(k) ? "" : "Filter"; // the toggles under it need no title of their own (remove "Items")
   const pw = DIRECT_PARENT[k] && compactWord(DIRECT_PARENT[k]); if (pw) return dropWord(shownTitle(k), pw);
   const w = compactWord(k); return w ? withWord(shownTitle(k), w) : shownTitle(k);
 }
 // A list sub-option with no title of its own (its switch's card names it, "Comments carousel filter"): its
 // Reset sits under that switch's Off / On toggle instead of on a row of its own, sliding in while the
 // toggle rises to keep the pair centred, in step with the drop-down, only while the switch is on and its
-// drop-down open (Max, Nov 30; .sreset in list.css, every such card)
+// drop-down open (.sreset in list.css, every such card)
 const soleList = par => PREF[par] && PREF[par].type === "boolean" ? (KIDS[par] || []).find(x => isListBox(x) && DIRECT_PARENT[x] === par && !rowTitle(x)) : undefined;
 const lresetHTML = (k, dis) => { const same = String(V(k) ?? "") === String(defaults[k] ?? "") || JSON.stringify(listItems(k)) === JSON.stringify(listItems(k, defaults[k])); return `<button class="resetbtn lreset" data-lreset="${k}" ${same || dis ? "disabled" : ""} title="Restore the default list" aria-label="Restore the default list">${I("reset")}Reset</button>`; };
 function rowHTML(k, live) {
@@ -2063,13 +2062,13 @@ function rowHTML(k, live) {
   else if (isBool) right = swHTML(); // the Morphe design, and a setting the Clean design can't read: a switch
   else if (live && a.kind !== "scenario") ctl = controlFor(k);
   else if (!info) ctl = controlFor(k);
-  else if (ACTION_ROWS[k]) right = actionFor(k); // a compact pill on the right, where the toggles sit (Max, Nov 24)
+  else if (ACTION_ROWS[k]) right = actionFor(k); // a compact pill on the right, where the toggles sit
   else ctl = linkFor(k);
   if (ROW_TOGGLES[k]) { ctl = ""; right = wwToggle(k); }
   // A list setting (speeds, filter words): the chips are the control, so nothing sits on the right and
   // they get the card's full width. Its Reset is a small pill beside the title, greyed out like the
   // screen's Reset until the list differs from Morphe's own (it asks before restoring).
-  // locked (Max, Nov 23): the control is greyed out under a cover that shows only the gold lock; when the
+  // locked: the control is greyed out under a cover that shows only the gold lock; when the
   // setting unlocks, the lock breaks and the cover opens from the middle to both ends (unlockFx)
   if (dis) { if (right) right = withLock(right); else if (ctl) ctl = withLock(ctl); }
   let lreset = "";
@@ -2086,7 +2085,7 @@ function rowHTML(k, live) {
   const sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "Information")) : summaryFor(k); // the link has its own button (linkFor)
   const blk = dis ? blockerOf(k) : null;
   const bp = dis ? null : borrowedParent(k);
-  // a lock on one of YouTube's own settings leads there too (Max, Dec 5: "there's no button to take the user to the
+  // a lock on one of YouTube's own settings leads there too ("there's no button to take the user to the
   // correct setting"): in the app it opens YouTube's settings, elsewhere it says where the setting is (press.js)
   const ytLock = dis && !blk ? editorRuleUnmet(k) : null;
   const goto = ytLock && ytLock.yt ? `<button class="goto" data-ytgo="${k}" title="${esc(ytLock.need)}">Take me ${I("arrow")}</button>`
@@ -2102,7 +2101,7 @@ function rowHTML(k, live) {
     : deepKidPill(k); // same footprint as the open/close button, so the card never changes width
   const over = overOf(k) ? `<div class="over">${esc(overOf(k))}</div>` : "";
   // (a locked card shows its lock once, on its control's cover; only a card with no control to cover keeps it beside
-  // the title. Max, Dec 4: two locks on Resolution on Quality button were redundant)
+  // the title. two locks on Resolution on Quality button were redundant)
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
     <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
@@ -2110,15 +2109,15 @@ function rowHTML(k, live) {
 }
 // "Hide in comments" alone does not say what is hidden: the row carries its Morphe sub-screen's title
 // ("Filter bar") above its own. Rows of one such family that end up next to each other share one card
-// with that title once (Max, Nov 24: five small "Filter bar" titles in a row were redundant). Any family
+// with that title once (five small "Filter bar" titles in a row were redundant). Any family
 // Morphe groups this way gets it (shareCards), wherever its rows land; a lone row keeps its small title.
 // Rows Morphe tells apart only by the category heading above them ("Hide videos in Home" under Blocklist and
-// again under Warnlist: Max, Nov 29, titles repeated) carry that heading the same way.
+// again under Warnlist: titles repeated) carry that heading the same way.
 const twinTitled = k => { const p = PREF[k]; return !!p && !!p.categoryTitle && Object.values(PREF).some(q => q !== p && q.subScreen === p.subScreen && q.categoryTitle && q.categoryTitle !== p.categoryTitle && q.title === p.title); };
 // (Shorts' "Hide in Home feed & related videos" sits in Feed > Home, away from the other Shorts places: it says "Shorts")
 const OVER_AWAY = { morphe_hide_shorts_home: "Shorts" };
 // Rows of two Morphe sub-screens with the same title on one editor screen ("Hide Create button" in Navigation bar
-// and again in Toolbar: Max, Nov 29, "I don't understand") carry their sub-screen's title, so each says which bar
+// and again in Toolbar: "I don't understand") carry their sub-screen's title, so each says which bar
 // (compared by the title the row shows, so "Show Search button" and "Hide Search button" count as one; a row
 // whose title already names its sub-screen needs no caption; worked out once per design)
 let subTwins = null, subTwinsOf = "";
@@ -2132,7 +2131,7 @@ const subTwin = k => {
 };
 const overRaw = k => OVER_AWAY[k] || (/^(hide|show) in /i.test(title(k)) && PREF[k] && PREF[k].subScreenTitle ? PREF[k].subScreenTitle : twinTitled(k) ? PREF[k].categoryTitle : subTwin(k) ? PREF[k].subScreenTitle : "");
 // The line over a title says where a setting acts when another card has the same title ("Toolbar" over Toolbar's
-// Notifications button). A card inside a parent of that very name doesn't repeat it (Max, Dec 1: "Navigation bar"
+// Notifications button). A card inside a parent of that very name doesn't repeat it ("Navigation bar"
 // over Notifications button and Settings button, under the Navigation bar card).
 const overOf = k => { const o = overRaw(k); if (!o) return ""; for (let p = DIRECT_PARENT[k] || PARENT_OF[k], n = 0; p && n < 6; p = DIRECT_PARENT[p] || PARENT_OF[p], n++) if (shownTitle(p) === o || title(p) === o) return ""; return o; };
 function shareCards(cards) {
@@ -2150,7 +2149,7 @@ function shareCards(cards) {
   return out;
 }
 // A "Disable X" card shown as "X" with Off | On keeps Morphe's description as written, with no
-// "When Off:" lead-in (Max, Nov 23: dropped on every such card).
+// "When Off:" lead-in (dropped on every such card).
 // The last word of a title and the badges after it never wrap apart, so a sub-options pill can't end up alone on a line.
 // (the pieces after the title stay with its last word; fitTitles may put them on a line of their own, .tico)
 function ttlHTML(t, after) { if (!after) return esc(t); const i = t.lastIndexOf(" "); return `${esc(t.slice(0, i + 1))}<span class="nw">${esc(t.slice(i + 1))}<span class="tico">${after}</span></span>`; }
@@ -2160,8 +2159,8 @@ function ttlHTML(t, after) { if (!after) return esc(t); const i = t.lastIndexOf(
 // Measured once per screen with every hidden component drawn, so toggling never reshuffles the list.
 let posCache = { sec: null, pos: {} };
 // the settings a screen starts with, before those ordered by the preview: DeArrow opens with its About note and the
-// API endpoint it is about (Max, Dec 1)
-const SCREEN_TOP = { dearrow: ["dearrow_about", "dearrow_api_url"], sponsorblock: ["sb_about_api"] }; // (Max, Dec 1: SponsorBlock's About this screen at the very top, as on DeArrow)
+// API endpoint it is about
+const SCREEN_TOP = { dearrow: ["dearrow_about", "dearrow_api_url"], sponsorblock: ["sb_about_api"] }; // (SponsorBlock's About this screen at the very top, as on DeArrow)
 const LAYOUT = {
   fullscreen: [
     ["On the player", ["hide_video_title", "hide_live_chat_replay_button", "hide_player_related_videos_overlay", "hide_quick_actions", "fullscreen_video_scale", "fullscreen_playlist_panel"]],
@@ -2171,7 +2170,7 @@ const LAYOUT = {
     ["Entering and leaving fullscreen", ["open_videos_fullscreen", "exit_fullscreen", "force_fullscreen_landscape", "disable_fullscreen_dragged_down_gesture", "disable_fullscreen_pulled_up_gesture", "disable_fullscreen_sliding_down_gesture"]],
     ["Pinch to zoom", ["disable_fullscreen_zoom_gesture", "restore_pinch_to_zoom"]],
   ],
-  // Feed > Home holds Morphe's whole Feed screen, which lists its switches A to Z (Max, Nov 29: items seemed
+  // Feed > Home holds Morphe's whole Feed screen, which lists its switches A to Z (items seemed
   // to repeat and were grouped poorly): grouped by where each one acts in YouTube, read from Morphe's code
   feed: [
     ["Top of the feed", ["hide_youtube_doodles", "hide_latest_videos_button", "disable_auto_feed_refresh", "hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"]],
@@ -2203,7 +2202,7 @@ function stagePositions() {
   });
   st.classList.remove("measure");
   // a part drawn in another part's slot, one at a time (the top bar's Notifications button where Create is, by the swap)
-  // takes that slot's place in the list when it isn't drawn (Max, Dec 1: it sat with the navigation bar's cards)
+  // takes that slot's place in the list when it isn't drawn (it sat with the navigation bar's cards)
   for (const [k, like] of Object.entries(SAME_SLOT)) if (pos[k] === undefined && pos[like] !== undefined) pos[k] = pos[like] + 1;
   posCache = { sec: section, pos };
   return pos;
@@ -2216,7 +2215,7 @@ function byPosition(keys) {
   const rest = placeDependents([placed], keys.filter(k => at(k) === null));
   return keepTogether([...placed, ...rest]);
 }
-// Related settings sit together in a tab's list (Max, Nov 20: the three Shorts speed settings were apart),
+// Related settings sit together in a tab's list (the three Shorts speed settings were apart),
 // whatever their parts' places in the preview and whether they have a preview at all: each group lands,
 // in this order, where its first member would be. A member without a preview leaves "More settings" for
 // its group; a group with no previewed member stays together under "More settings". Members in another
@@ -2294,8 +2293,8 @@ let lastVis = { sec: null, keys: new Set() };
 const pickedFiles = {}; // images chosen with a file picker, kept for this visit only
 const KID_TURN_MS = 280; // a sub-settings pill changing its look: as long as its arrow takes to turn (workbench.css)
 const foldingKids = new Map(); // sub-option groups still folding away: their old rows, and until when
-// peekPar: a parent whose locked sub-settings are shown, locked, after a tap on its lock pill (Max, Nov 20:
-// the pill looked like a button and did nothing). Each one says what unlocks it.
+// peekPar: a parent whose locked sub-settings are shown, locked, after a tap on its lock pill
+// (the pill looked like a button and did nothing). Each one says what unlocks it.
 let peekKid = null, peekPar = null, lastOpen = new Set(), lastDis = { sec: null, keys: new Set() };
 function setPeekKid(v) { return (peekKid = v); } // set from another file
 function setPeekPar(v) { return (peekPar = v); } // set from another file
@@ -2328,12 +2327,12 @@ function renderList() {
   };
   // Settings Morphe added that have not been reviewed for the editor yet (isNewKey, core.js) are pinned to the top
   // of their screen under "New settings", with their sub-settings, instead of going to the end under "More
-  // settings", which holds the reviewed ones without an animation (Max, Dec 2: the New tag is part of the editor
+  // settings", which holds the reviewed ones without an animation (the New tag is part of the editor
   // for good: whenever Morphe adds settings, they are first on their screen until reviewed).
   const isNewTop = k => isNewKey(k) && !PARENT_OF[k];
   const unreviewed = byPlaceOf(section) ? [] : [...m.live, ...m.misc].filter(isNewTop);
   // (the note says "no preview yet" only while none of them has one: a new setting given its animation stays here
-  // until Max has reviewed it)
+  // until it has been reviewed)
   if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, shareCards(unreviewed.map(withKids)));
   const notNew = k => !unreviewed.includes(k);
   if (byPlaceOf(section)) {
@@ -2371,11 +2370,11 @@ function renderList() {
     if (unreviewed.length && live.length) parts.splice(parts.length - 1, 0, `<div class="sechead" data-h="all">Settings</div>`);
     if (rest.length) { if (ordered.length || unreviewed.length) parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`); parts.push(shareCards(rest.map(withKids))); }
   } else {
-    // (the screen you are on is not named again: Max, Dec 1, "Miscellaneous › PoToken provider" on Miscellaneous;
+    // (the screen you are on is not named again: "Miscellaneous › PoToken provider" on Miscellaneous;
     // its own settings lead without a heading, each of its sub-screens is headed by its own name)
     const here = placeLabel(section).split(" › ").pop();
-    // (settings Morphe places on no screen go without a heading too: Max, Dec 1, remove "Unplaced · 5")
-    // (settings with a story are on this screen too, in Morphe's order: Max, Dec 3, engine+ round 2, Show in-app
+    // (settings Morphe places on no screen go without a heading too: remove "Unplaced · 5")
+    // (settings with a story are on this screen too, in Morphe's order: engine+ round 2, Show in-app
     // notification for patch updates and Change share links to youtu.be were given stories and left the list)
     const at = k => CAT.preferences.findIndex(p => p.key === k), mine = [...m.misc, ...m.live].sort((a, b) => at(a) - at(b));
     const groups = Object.groupBy(mine.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
@@ -2405,7 +2404,7 @@ function renderList() {
   const wasOpen = new Map([...list.querySelectorAll(".row > .txt > .sum.open")].map(e => [e.closest(".row").dataset.row, e.getBoundingClientRect().height]));
   const headsWere = list.dataset.view === section ? shownHeads(list) : null;
   // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
-  // height and the two fade where they were, instead of the card snapping shorter (Max, Nov 23)
+  // height and the two fade where they were, instead of the card snapping shorter
   const lockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
   const textsWere = list.dataset.view === section ? rowTexts(list) : null;
   // cards whose lock may come or go keep where their title's words were (titleReflowAll)
@@ -2436,9 +2435,9 @@ function renderList() {
   closingOld.forEach((old, grp) => {
     // the parent's sub-options pill keeps its count until the fold is over, then turns into the
     // lock pill: switching it at once drew the lock mid-fold. It fades in to its own resting opacity (the
-    // lock pill is dimmed): fading to full and dropping to the dim value made it flash (Max, Nov 24)
+    // lock pill is dimmed): fading to full and dropping to the dim value made it flash
     const fold = foldingKids.get(grp), nb = list.querySelector(`[data-row="${grp}"] .kidbtn`);
-    // (a lock pill that stays one never leaves: swapped out and faded in from nothing it flashed, Max, Nov 28;
+    // (a lock pill that stays one never leaves: swapped out and faded in from nothing it flashed;
     // it eases between its two looks below, see kidWas)
     if (fold && fold.btn && nb && nb.outerHTML !== fold.btn && !(nb.matches(".kidoff") && /class="kidbtn kidoff"/.test(fold.btn))) {
       const fresh = nb.outerHTML; nb.outerHTML = fold.btn;
@@ -2482,7 +2481,7 @@ function renderList() {
   });
   // (a card just drawn takes the open state into the markup it is kept by: the next draw writes it open from the
   // start, and the card is the same one, not drawn new)
-  // Max, Dec 3 (card opens hitch): a screen drawn new (another screen, a card opened) had its open sub-options
+  // (card opens hitch): a screen drawn new (another screen, a card opened) had its open sub-options
   // unfold from nothing, 280 ms of the list changing height at every frame while the card grew out of the menu
   // (layout and a repaint of the whole list each frame; Watch page from 1900 to 3600 px). A new screen shows them
   // open at once; only a change on the same screen unfolds them.
@@ -2521,7 +2520,7 @@ function renderList() {
   titleReflowAll(reflows);
   // the classes and styles these steps gave the cards just drawn (a sub-option box open, a locked card hidden, the
   // columns packed) are how those cards are drawn, not a change to them: counted, every card holding sub-options was
-  // drawn new again at the next tap (Max, Dec 2: the list flashed when a Swipe gesture was changed). Content they
+  // drawn new again at the next tap (the list flashed when a Swipe gesture was changed). Content they
   // swapped (a closing fold showing its old rows) and anything still moving keeps the card from being kept.
   listNote(listSeen.takeRecords().filter(r => r.type !== "attributes" || !drawnNow.has(cardOf(r.target))));
 }
@@ -2563,7 +2562,7 @@ let optCtx = null;
 // Every pill in a box gets the width of the one with the longest text. When an even row would stretch
 // them far past that (a few long options, one per line), they keep that width instead of filling the line.
 // What fitPills reads from the page, read for every box before any box is changed: reading after each
-// write made the browser lay the whole list out again once per box (Max, Nov 22: performance).
+// write made the browser lay the whole list out again once per box (performance).
 function pillsMeasure(box, pills) {
   const W = box.clientWidth; if (!W || !pills.length) return null;
   const cs = getComputedStyle(pills[0]);
@@ -2577,16 +2576,16 @@ function fitPills(box, pills, textOf, chrome, tight = false, pre) {
   optCtx = optCtx || document.createElement("canvas").getContext("2d"); optCtx.font = pre.font;
   let need = Math.ceil(Math.max(...pills.map(o => optCtx.measureText(textOf(o)).width)) + chrome), colCap = Infinity;
   // A few long labels (Chinese (Simplified)) take two lines when that gains a column, so one long name
-  // does not halve the grid (Max, Nov 20). Each label's best two-line width is its widest half.
+  // does not halve the grid. Each label's best two-line width is its widest half.
   if (!tight || pills.length > 8 || pills.some(o => /\s/.test(textOf(o).trim()))) {
     const w = t => optCtx.measureText(t).width;
     const two = t => { const p = t.split(/\s+/); let b = w(t); for (let i = 1; i < p.length; i++) b = Math.min(b, Math.max(w(p.slice(0, i).join(" ")), w(p.slice(i).join(" ")))); return b; };
     const need2 = Math.ceil(Math.max(...pills.map(o => two(textOf(o)))) + chrome);
     const wraps = pills.filter(o => w(textOf(o)) + chrome > need2).length;
     // Labels of two words or more may take two lines whenever one more column saves a line of pills
-    // (Max, Nov 23 PM: Player icon style, 2 columns of 5 lines became 3 of 4), every word kept whole.
+    // (Player icon style, 2 columns of 5 lines became 3 of 4), every word kept whole.
     // (columns past the number of pills gain nothing: every pill already fitting on one line keeps its words on one
-    // line; Max, Dec 1: "Google Translate" took two lines beside DeepL with half the card empty)
+    // line; "Google Translate" took two lines beside DeepL with half the card empty)
     const colsAt = nd => Math.min(pills.length, Math.max(1, Math.floor((W + gap) / (nd + gap)))), rowsAt = c => Math.ceil(pills.length / Math.min(pills.length, c));
     const c1 = colsAt(need), c2 = Math.min(colsAt(need2), c1 + 1);
     if (colsAt(need2) > c1 && wraps <= Math.max(1, Math.floor(pills.length / 4))) need = need2; // a few long labels: as many columns as fit
@@ -2601,7 +2600,7 @@ function fitPills(box, pills, textOf, chrome, tight = false, pre) {
   if (maxCols < n) {
     const own = pills.map(o => Math.ceil(optCtx.measureText(textOf(o)).width + chrome)), sum = own.reduce((a, b) => a + b, 0) + gap * (n - 1);
     // (the room left over goes to the shorter pills, evenly: a long label keeps its own width instead of taking most
-    // of it, Max, Nov 30: "Default (160)" in Volume steps was wide and its six numbers narrow)
+    // of it, "Default (160)" in Volume steps was wide and its six numbers narrow)
     if (sum <= W) { box.style.gridTemplateColumns = own.map(w => `minmax(${w}px, 1fr)`).join(" "); box.style.justifyContent = ""; return; }
     // Short values that only just miss one line (Auto · 2160p · … · 240p) get a smaller text and the
     // least padding to stay on it, down to 10.5 px text; past that they wrap as usual.
@@ -2619,7 +2618,7 @@ function fitPills(box, pills, textOf, chrome, tight = false, pre) {
   box.style.gridTemplateColumns = fill ? `repeat(${cols}, minmax(0, 1fr))` : `repeat(${cols}, ${Math.min(need, W)}px)`;
   box.style.justifyContent = fill ? "" : "center"; // pills that don't fill the line sit in its middle
   // A list's add field stays where it starts, at the box's left, however the entries above it are laid out
-  // (Max, Nov 30, Custom filter: the field jumped to the middle when a third entry made one centred column).
+  // (Custom filter: the field jumped to the middle when a third entry made one centred column).
   if (box.classList.contains("lst")) box.style.setProperty("--lcenter", fill ? "0px" : Math.max(0, (W - cols * Math.min(need, W) - gap * (cols - 1)) / 2).toFixed(1) + "px");
 }
 function fitOpts(root = $("list")) {
@@ -2654,21 +2653,21 @@ function gSpring(t, k, z) {
 }
 const gLerp = (a, b, p) => a + (b - a) * p;
 // the settings' toggles (switches, two-way toggles, option pills: off/on, show/hide...) change 15 % slower than the
-// motions were drawn (Max, Dec 7: "current animation is too fast"); the glass design's toggles too (liquid.js)
+// motions were drawn ("current animation is too fast"); the glass design's toggles too (liquid.js)
 const TOGGLE_PACE = .85;
 // each motion: the blobs at d ms from the old place f to the new place t ({x, y, w, h} in the box)
 const GLIDE_MOTION = {
-  // D1 "Smooth pour" (Max chose it, Nov 23): the drop travels on a critically damped spring; the old
+  // D1 "Smooth pour" (the chosen one): the drop travels on a critically damped spring; the old
   // fill drains into a drop as it leaves and the drop melts into the new fill as it lands, so the colour
   // is always somewhere. Its goo neck is a little wider than goo's (stdDeviation 7, alpha 18 -7).
-  // iOS-like landing (Max, Nov 24): the new fill grows on its own spring from the moment the drop is 40% of the
+  // iOS-like landing: the new fill grows on its own spring from the moment the drop is 40% of the
   // way (113 ms); since Dec 1 it stops at its size instead of swelling 6% past it (it spilled over the pill's border).
   pour: { goo: [7, 18, -7], end: 800, draw: (f, t, d) => {
     const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
     const [p, v0] = gSpring(d, 150, 1), v = v0 * 1.6, oldK = 1 - sm(p / .55), newK = d < 113 ? 0 : Math.min(1, gSpring(d - 113, 180, .66)[0]);
     const fx = f.x + f.w / 2, fy = f.y + f.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2, hor = Math.abs(tx - fx) >= Math.abs(ty - fy);
     const bell = Math.pow(Math.max(0, 1 - Math.abs(2 * p - 1)), .35), s0 = Math.min(f.h, t.h) * .95 * bell, sp = Math.min(1, Math.abs(v) * .6);
-    // the landing stays inside the pill it lands in (Max, Dec 1, Translation provider: the bubble swelled past the
+    // the landing stays inside the pill it lands in (Translation provider: the bubble swelled past the
     // pill's border at the end of the glide, which broke the motion): the new fill grows to its size without
     // overshooting, and the drop is never wider or taller than the pill it reaches
     const dw = Math.min(s0 * (hor ? 1 + sp * .8 : 1 - sp * .2), p > .5 ? t.w : Infinity), dh = Math.min(s0 * (hor ? 1 - sp * .2 : 1 + sp * .8), p > .5 ? t.h : Infinity), on = p > .005 && p < .995 ? 1 : 0;
@@ -2701,7 +2700,7 @@ const GLIDE_MOTION = {
       { x: f.x + f.w * (1 - out) * .15, y: f.y + f.h * (1 - out) * .15, w: f.w * (1 - (1 - out) * .3), h: f.h * (1 - (1 - out) * .3), o: out }]; } },
 };
 // the goo filter of a motion ([blur, alpha gain, alpha offset]), made once per motion
-// Nov 24 round 3 (Max: a toggle's travelling pill lost the reflective glass edge, which came back only
+// Nov 24 round 3 (a toggle's travelling pill lost the reflective glass edge, which came back only
 // when the glide ended): the goo filter turns every box-shadow into nothing, so the filter now draws the
 // landing part's own rim itself (its inset shadows: a ring of n px, a highlight shifted by x/y px) around
 // the merged shape, wherever it is. The colour then looks like the part it lands on all the way.
@@ -2734,7 +2733,7 @@ function glideNow(box) {
   return best;
 }
 const GLIDE_HANDOFF = 140;
-// Nov 28 (Max: "the last frames the round colour transitions to the static squircle positions. this happens
+// Nov 28 ("the last frames the round colour transitions to the static squircle positions. this happens
 // abruptly, almost feels like a frame drop or hitch"): the goo filter draws the landed colour rounder and a
 // little larger than the part's own fill, and that difference went in one short fade after the colour had
 // stopped. Now the colour lands while it settles: over the glide's last GLIDE_LAND ms an unfiltered copy of
@@ -2756,7 +2755,7 @@ function fillPaint(cs) {
 function settledPaint(el) { const keep = el.style.transition; el.style.transition = "none"; const p = fillPaint(getComputedStyle(el)); void el.offsetWidth; el.style.transition = keep; return p; }
 // Something that redraws the list from outside a press (the app's answers that come in after a change: Morphe's
 // availability, a value it kept) waits until the controls' motions have landed: drawn over them it cut the glide and
-// the glass lens off half way (Max, Dec 2: Custom playback speed menu and App refresh rate had neither on the phone,
+// the glass lens off half way (Custom playback speed menu and App refresh rate had neither on the phone,
 // Speed change notifications, which unlocks nothing, had both). At most GLIDE_WAIT_MAX ms.
 const GLIDE_WAIT_MAX = 1200;
 const glidesBusy = () => !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer, #list .lqhold, #dlgBox .lqhold")
@@ -2770,8 +2769,8 @@ function glideStop(box) { if (box._handoff) { box._handoff.remove(); box._handof
 // its background image), radius (the thumb's corner), z (layer stacking), to (the element landed on, when it
 // has a look of its own while the colour moves), done (called once the colour has landed or the glide was
 // replaced)
-// Every glide takes the chosen element's final colour, never a value caught mid-transition (Max, Nov 24:
-// "there's a delay before it turns white"). settled(els, fn) runs a state change with the elements'
+// Every glide takes the chosen element's final colour, never a value caught mid-transition
+// ("there's a delay before it turns white"). settled(els, fn) runs a state change with the elements'
 // transitions off for that frame; settledBg(el) reads an element's settled background.
 // Only colours are held: a pressed part still eases back from its press (transform), it used to snap.
 function settled(els, fn) {
@@ -2788,7 +2787,7 @@ function settledRim(el) {
   const keep = el.style.transition; el.style.transition = "none";
   const sh = getComputedStyle(el).boxShadow; void el.offsetWidth; el.style.transition = keep; return sh;
 }
-// A tab's label is dark exactly where the white fill is under it (Max, Nov 30, and the phone recordings: quick
+// A tab's label is dark exactly where the white fill is under it (and the phone recordings: quick
 // taps left labels white on the white fill for 100 to 300 ms; then, with colours set every frame from the
 // page's own script, still light on the fill in 35 of 48 pairs, as the page is busy drawing the new tab's
 // screen while the fill moves by itself). The colours now run on the fill's own clock, where the fill does:
@@ -2809,7 +2808,7 @@ function inkPrep(box, frames, f) {
   // crosses a label strip by strip, so the letters under it are dark and the ones beside it light (one copy
   // per label faded by the share of the whole label left a quarter of a label light under the fill's edge)
   // all the places are read first and every copy is written after (reads between writes made the browser lay the
-  // row out again for each strip: about 100 style and layout passes on every tab tap on the phone, Max, Dec 2: "card
+  // row out again for each strip: about 100 style and layout passes on every tab tap on the phone, "card
   // opening ... continue optimizing"), and only the labels the fill passes over get strips (the others stay light)
   const B = box.getBoundingClientRect(), at = el => { const r = el.getBoundingClientRect(); return { x: r.left - B.left - box.clientLeft + box.scrollLeft, w: r.width }; };
   const plan = [];
@@ -2829,7 +2828,7 @@ function inkPrep(box, frames, f) {
       const c = tx.cloneNode(true); c.classList.add("inkc"); c.removeAttribute("id"); c.setAttribute("aria-hidden", "true");
       // (the strips overlap by half a pixel, so no hairline shows between two dark ones; each copy keeps the
       // label's own width on one line: given the label's width rounded to whole pixels, a two-word label a
-      // fraction of a pixel wider wrapped to two lines inside its pill for the whole glide, Max Nov 30)
+      // fraction of a pixel wider wrapped to two lines inside its pill for the whole glide)
       c.style.cssText = `position:absolute;left:${left}px;top:${top}px;width:max-content;white-space:nowrap;margin:0;color:var(--tab-ink);opacity:${kf[0].opacity};transition:none;pointer-events:none;clip-path:inset(-4px ${Math.max(0, W - z - .5).toFixed(2)}px -4px ${Math.max(0, a - .5).toFixed(2)}px)`;
       tx.parentNode.appendChild(c); items.push({ c, kf });
     }
@@ -2853,7 +2852,7 @@ function inkClear(box) {
   txs.forEach(tx => { tx.style.transition = "none"; tx.style.color = ""; }); txs.forEach(tx => void getComputedStyle(tx).color);
   requestAnimationFrame(() => txs.forEach(tx => { if (!box.querySelector(".inkc")) tx.style.transition = ""; }));
 }
-// Glass: the picked control's shading goes with its colour (Max, Dec 2: the tabs' shading in light mode appeared at
+// Glass: the picked control's shading goes with its colour (the tabs' shading in light mode appeared at
 // once): it grows under the new pick and fades from the old one over the glide's visible time, from the shading an
 // unpicked one of its row wears. (A pick changes with transitions off, settled(), so this is its only motion.)
 const GLIDE_SHADE_MS = 460;
@@ -2881,11 +2880,11 @@ function glideWords(to, from, a, z, ms) {
 function glideRun(box, f, t, o) {
   const prev = box._glide; glideStop(box); if (prev && prev.done) prev.done(true);
   if (o.to) glideShade(o.to, o.from);
-  // the Glass design's controls move by the liquid glass instead (liquid.js: HushFeed's press, Max, Dec 2)
+  // the Glass design's controls move by the liquid glass instead (liquid.js: HushFeed's press)
   if (liquidGlide(box, f, t, o)) return;
   if (GLIDE_REDUCED.matches || Math.hypot(t.x - f.x, t.y - f.y) < 1 && Math.abs(t.w - f.w) < 1) { if (o.done) o.done(false); return; }
   const M = GLIDE_MOTION[glideStyle] || GLIDE_MOTION.pour, goo = M.goo && gooFilter(M.goo, o.rim);
-  // (a setting's toggle, in the list or a popup list, moves at TOGGLE_PACE of the motion's speed: Max, Dec 7, too fast)
+  // (a setting's toggle, in the list or a popup list, moves at TOGGLE_PACE of the motion's speed: too fast)
   const STEP = 1000 / 60, frames = [], pace = box.closest("#list, #dlgBox") ? TOGGLE_PACE : 1;
   for (let d = 0; d < M.end / pace; d += STEP) frames.push(M.draw(f, t, d * pace));
   frames.push([{ x: t.x, y: t.y, w: t.w, h: t.h }]);
@@ -2898,7 +2897,7 @@ function glideRun(box, f, t, o) {
   while (frames.length > 3 && still(frames[frames.length - 2])) frames.splice(frames.length - 2, 1);
   // a colour that grows into its place without swelling past it covers it only on its last frames: the landing
   // (below) still gets its 150 ms, the colour standing in place meanwhile, so the part's rim fades in under it
-  // instead of popping in after it (Max, Dec 1, Translation provider)
+  // instead of popping in after it (Translation provider)
   const covers = fr => fr.some(b => (b.o ?? 1) > .98 && b.x <= t.x + 2 && b.y <= t.y + 2 && b.x + b.w >= t.x + t.w - 2 && b.y + b.h >= t.y + t.h - 2); // (the goo draws a colour about 2 px past its blob)
   if (goo) { let L = frames.length - 1; while (L > 0 && covers(frames[L - 1])) L--; for (let k = frames.length - 1 - L; k < 9; k++) frames.push(frames[frames.length - 1]); }
   // the goo filter turns a see-through colour (a glass switch's off thumb) to nothing: the blobs are
@@ -2911,7 +2910,7 @@ function glideRun(box, f, t, o) {
   layer.style.cssText = `z-index:${o.z ?? 0};width:${box.scrollWidth}px;height:${box.scrollHeight}px${goo ? `;filter:url(#${goo})` : ""}`;
   // Only transform and opacity move, so the compositor plays the glide by itself: a phone draws the new
   // screen on the main thread while a tab's glide runs, and a glide that animated sizes and corners froze
-  // there and skipped half its way (Max, Nov 24: "changed but not fixed"). Each blob is drawn once at its
+  // there and skipped half its way ("changed but not fixed"). Each blob is drawn once at its
   // resting size (or its largest, if it melts away) and scaled from there; a colour change is a second
   // blob in the old colour fading out on top.
   const n = Math.max(...frames.map(fr => fr.length)), R = o.radius ?? 999, last = frames.length - 1, mid = Math.round(last * .4);
@@ -2965,7 +2964,7 @@ function glideRun(box, f, t, o) {
     }
   } else if (o.alpha) anims.push(layer.animate([{ opacity: o.alpha[0] }, { opacity: o.alpha[1], offset: .4 }, { opacity: o.alpha[1] }], { duration: last * STEP, fill: "forwards" }));
   // The goo filter draws the colour a little larger and rounder than its blobs, and it merged with the landed fill
-  // past the border of the pill it lands in (Max, Dec 1, Translation provider: "the bubble expands and it surrounds
+  // past the border of the pill it lands in (Translation provider: "the bubble expands and it surrounds
   // over the borders of the static pill"). The layer is clipped to the pill as the colour arrives: each frame's clip
   // reaches past the pill as far as the blobs still do (twice that, so nothing still on its way is cut), and is the
   // pill's own shape once every blob is inside it. (Only transform, opacity and clip-path move: all three run on
@@ -2984,13 +2983,13 @@ function glideRun(box, f, t, o) {
   box.prepend(layer); if (settle) box.prepend(settle); // the copy under the moving colour
   box.classList.add("gliding");
   // the words of the part it lands on keep an unpicked part's colour until the colour covers them for good, then
-  // turn to their picked colour as it lands (Max, Dec 2, Dark theme background: the picked pill's words turned green
+  // turn to their picked colour as it lands (Dark theme background: the picked pill's words turned green
   // at the tap, while the colour was still on its way); tabs have their own strip-by-strip ink (inkPrep)
   if (o.to && !ink) { let L = last; while (L > 0 && covers(frames[L - 1])) L--; const a = glideWords(o.to, o.from, L / last, Math.min(last, L + GLIDE_WORDS_FRAMES) / last, last * STEP); if (a) anims.push(a); }
   const g = box._glide = { layer, settle, anims, done: o.done, path, to: settle && o.to };
   if (ink) anims.push(...inkRun(box, ink, null, last * STEP));
   // the control's own fill comes back without its transitions (done turns them off for a frame)
-  // Nov 24 (Max: the static part popped in at the end, and a glass thumb got its rim back at once): the
+  // Nov 24 (the static part popped in at the end, and a glass thumb got its rim back at once): the
   // control's own fill, rim and label colour come back under the landed colour, which then fades out over
   // GLIDE_HANDOFF ms instead of vanishing in one frame
   anims[0].onfinish = () => {
@@ -3010,7 +3009,7 @@ function glideRun(box, f, t, o) {
     layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GLIDE_HANDOFF, easing: "ease-out", fill: "forwards" }).onfinish = () => { layer.remove(); if (box._handoff === layer) box._handoff = null; };
   };
 }
-// Every two-state toggle glides like the other choices (Max, Nov 23: "Group screens into tabs" and the
+// Every two-state toggle glides like the other choices ("Group screens into tabs" and the
 // Original/Morphe toggle still slid on their own). One helper for all of them: a switch (.sw, its thumb is
 // ::after), the Original/Morphe toggle (.seg and the tutorial's .tseg, ::before) and the two-way toggle
 // (.lt7 > i). put(v) sets the control to a state; was and now are the two states. Used by the list, the
@@ -3040,7 +3039,7 @@ function thumbSettle(x) {
   const th = x.matches(".lt7") && x.querySelector(":scope > i");
   x.getAnimations({ subtree: true }).forEach(a => { if (!(a instanceof CSSTransition) || a.transitionProperty !== "transform") return; const e = a.effect; if (th ? e.target === th : (e.target === x && /^::(before|after)$/.test(e.pseudoElement || ""))) a.finish(); });
 }
-// A glass switch's thumb travels as a lens (Max, Dec 1: the glass switch showed no effect): the thumb itself moves
+// A glass switch's thumb travels as a lens (the glass switch showed no effect): the thumb itself moves
 // (no glide copy), swells past the track as it goes, turns clear so the track shows through it, lifted and ringed
 // by a brighter rim, and settles back to its resting size. Transform, colour and rim only, on the thumb (::after).
 // A tap during the motion carries on from where the thumb is.
@@ -3057,7 +3056,7 @@ function glassSwitchGlide(x, f, t) {
     { offset: .18, transform: `translateX(${(from * .8).toFixed(1)}px) scale(${SW_SWELL[0]}, ${SW_SWELL[1]})`, backgroundColor: lens, boxShadow: ring },
     { offset: .62, transform: `translateX(${(from * .06).toFixed(1)}px) scale(${SW_SWELL[0]}, ${SW_SWELL[1]})`, backgroundColor: lens, boxShadow: ring },
     // at rest a moment before the end: the last sub-pixel of the shrink left one row of the lit track showing at the
-    // thumb's top edge until the very end, a 1 px flick once the track's green got deeper (Max, Dec 2: glass contrast)
+    // thumb's top edge until the very end, a 1 px flick once the track's green got deeper (glass contrast)
     { offset: .985, transform: "translateX(0px) scale(1)", backgroundColor: bg, boxShadow: rim },
     { transform: "translateX(0px) scale(1)", backgroundColor: bg, boxShadow: rim },
   ], { pseudoElement: "::after", duration: SW_GLIDE_MS / TOGGLE_PACE, easing: "cubic-bezier(.3, .7, .25, 1)" });
@@ -3088,7 +3087,7 @@ function optSnap(btn) {
   const r = now || (old ? gRect(old, box) : gRect(btn, box));
   const f = optFrom = { k: btn.dataset.set, pop: !!box.closest(".dlglist"), ...r, bg: box._glide ? box._glide.layer.firstChild.style.backgroundColor : old ? getComputedStyle(old).backgroundColor : null };
   // good for the press that took it however long the change takes (on a slow phone a change that redraws a
-  // comparison took over 0.4 s, and the glide was dropped: Max, Dec 2, Left swipe gesture and Fullscreen video
+  // comparison took over 0.4 s, and the glide was dropped: Left swipe gesture and Fullscreen video
   // scale had no animation); a press that never calls optGlide doesn't leave it to a later one
   setTimeout(() => { if (optFrom === f) optFrom = null; });
   glideStop(box);
@@ -3111,7 +3110,7 @@ const LCHIP_CHROME = 8 + 2 + 22 + 2; // left padding, gap, remove button, right 
 addEventListener("resize", () => { clearTimeout(fitOpts._t); fitOpts._t = setTimeout(() => listQuiet(() => { fitOpts(); fitLines($("list")); }), 120); });
 if (document.fonts) document.fonts.ready.then(() => listQuiet(() => fitLines($("list"))));
 // A locked setting whose lock is a setting on another tab stays listed, with its lock, its "Needs ..." line and the button
-// to that setting: nothing on its own tab can unlock it, so hidden it was nowhere to be found (Max, Dec 7: Hide 'Lock
+// to that setting: nothing on its own tab can unlock it, so hidden it was nowhere to be found (Hide 'Lock
 // screen' menu, locked by the Settings button in Player > Controls, and the other entries of the Settings button's
 // menu: Player menu showed none of them, search found one, squeezed into half a box with no way to unlock it)
 const lockedFromAfar = k => { const b = blockerOf(k); return !!b && sectionOf(b) !== section; };
@@ -3189,8 +3188,8 @@ function unlockBatch(fn) {
   if (!seeks.size) return;
   // openings picked up after a redraw carry on from where they were: those rows' own animations are moved there in the
   // next frame, before it is drawn (asking for the page's animations right in the tap made the browser work out the
-  // whole new list's styles once more: the biggest part of what tapping a parent setting on and off quickly cost, Max,
-  // Dec 2, Niconico comments)
+  // whole new list's styles once more: the biggest part of what tapping a parent setting on and off quickly cost,
+  // Niconico comments)
   const t0 = performance.now();
   requestAnimationFrame(() => {
     const late = performance.now() - t0, hits = [];
@@ -3218,8 +3217,8 @@ function unlockPlan(row, out) {
   const moving = resume ? [] : [row, row.closest(".kids")].filter(Boolean).flatMap(e => e.getAnimations())
     .filter(a => { const t = a.effect && a.effect.getComputedTiming(); return t && isFinite(t.endTime); });
   // a card out of sight (below or above the screen) opens without its doors: a switch that unlocks many cards at once
-  // played every card's opening, nearly all of them off screen, and their layers dropped frames on the phone (Max, Dec 7:
-  // Settings button unlocking all of YouTube's entries). It is simply unlocked when scrolled to.
+  // played every card's opening, nearly all of them off screen, and their layers dropped frames on the phone
+  // (Settings button unlocking all of YouTube's entries). It is simply unlocked when scrolled to.
   const unseen = !resume && !out && !moving.length && !ulkMust.has(k) && offScreen(row);
   const go = () => {
     if (!row.isConnected) return null;
@@ -3275,11 +3274,11 @@ const LOCK_COVER = `<b class="lk7" aria-hidden="true">${LOCK_SVG}</b>`;
 // the cover goes inside the control's own box (a toggle, a switch, a state chip, a box of options)
 const withLock = html => html.replace(/<\/(\w+)>\s*$/, `${LOCK_COVER}</$1>`);
 const lockHost = row => row.querySelector(".side > .lt7, .side > .sw") || row.querySelector(".txt > .ctl");
-// The opening (Max, Nov 23: design A "Doors"), in ULK_MS like the rest of the unlock: the shackle swings
+// The opening (design A "Doors"), in ULK_MS like the rest of the unlock: the shackle swings
 // open on the left door, the lock cracks down the middle and its two halves slide out to both ends with
 // the grey, like sliding doors. As they part, each door casts a shadow on the control behind it and shows
 // a lit edge, and a shade over the control lifts, so the doors read as in front of it. The control itself
-// is never moved, scaled or filtered: that made it settle and shift at the end (Max, Nov 23).
+// is never moved, scaled or filtered: that made it settle and shift at the end.
 function lockOpening(host) {
   const u = document.createElement("b");
   u.className = "lk7 go"; u.setAttribute("aria-hidden", "true");
@@ -3290,7 +3289,7 @@ function lockOpening(host) {
   return u;
 }
 const lockClosed = (host, u) => u.remove();
-// Glass (Max, Dec 1: "the glass effect on setting unlock ... doesn't have glass like refraction on the animation, just
+// Glass ("the glass effect on setting unlock ... doesn't have glass like refraction on the animation, just
 // looks frosted. we want a similar glass effect you did for toggles and tabs"): each door is clear glass that shows
 // the control behind it, bent at the door's rim by the same motion lens as the toggles (layout.js lensMap,
 // lensInstance). Each door holds a copy of the control, kept still over the control while the door slides away; the
@@ -3298,11 +3297,11 @@ const lockClosed = (host, u) => u.remove();
 // loop serves every opening at once (reads first, then writes).
 const ulkLens = new Set(), ULK_LENS = .5; let ulkLensRaf = 0;
 // When several cards open at once, only the first ULK_LENS_MAX doors on screen bend (each is a copy of the control under
-// an SVG filter, three for a split one) and only ULK_SPLIT_MAX split; the rest open as plain glass doors (Max, Dec 7:
-// Settings button unlocking YouTube's entries stepped on the phone in Glass while Original and Morphe were smooth).
+// an SVG filter, three for a split one) and only ULK_SPLIT_MAX split; the rest open as plain glass doors
+// (Settings button unlocking YouTube's entries stepped on the phone in Glass while Original and Morphe were smooth).
 const ULK_LENS_MAX = 2; // (one card: the phone still waited on the GPU with two, Dec 7)
 const ULK_SPLIT = 1, ULK_SPLIT_MAX = 2; // (red and blue bent 0 and 2 times as far as green: the doors bend gently, so the liquid glass's 0.36 did not show)
-// The doors are made in the next frame, for every opening at once (Max, Dec 2: tapping Niconico comments on and off
+// The doors are made in the next frame, for every opening at once (tapping Niconico comments on and off
 // quickly froze the page: a dozen rows unlocking, each door measured right after the last one was written, made the
 // browser lay the whole page out about 25 times per tap), and only for controls on screen.
 const ulkLensQ = [];
@@ -3358,8 +3357,8 @@ const stripUnlock = root => { root.querySelectorAll(".ulk, .lk7.go").forEach(e =
 // ------------------------------------------------------------------ search
 let searching = false, query = "";
 function setQuery(v) { return (query = v); } // set from another file
-// A search started on the screen menu and closed without opening a result goes back to the menu (Max,
-// Nov 24: it opened the screen of the last card used); search closes the menu while it is open.
+// A search started on the screen menu and closed without opening a result goes back to the menu
+// (it opened the screen of the last card used); search closes the menu while it is open.
 let searchFromMenu = false;
 function setSearch(on) {
   if (on === searching) return;
@@ -3375,7 +3374,7 @@ function setSearch(on) {
   else { $("q").blur(); renderStage(); renderList(); if (searchFromMenu) { searchFromMenu = false; setPicker(true); } }
 }
 const SEARCH_LITTLE = new Set(["a", "an", "the", "to", "in", "on", "of", "for", "and", "or", "into", "at", "by", "with"]);
-// words that stand for each other in a search (Max, Dec 1: "volume" and "sound" should find the same settings); a
+// words that stand for each other in a search ("volume" and "sound" should find the same settings); a
 // group's words only count as "the same" when typed whole, so a short prefix doesn't pull in a whole group
 const SEARCH_SAME = [["swipe", "pull", "slide", "drag", "flick"], ["zoom", "pinch"], ["hide", "remove"], ["button", "btn"], ["fullscreen", "full"],
   ["volume", "sound", "audio", "loud", "loudness", "mute"], ["brightness", "bright", "dim"], ["speed", "rate", "fast", "slow"],
@@ -3428,13 +3427,13 @@ function renderSearch() {
   const all = CAT.preferences.filter(p => inYtVersion(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key)));
   if (!q) { paint($("list"), `<div class="shint">Type to search all ${all.length} settings.</div>`); return; }
   const words = q.split(/\s+/).filter(Boolean);
-  // a search reads words the way a person types them (Max, Nov 24: "Pull up to fullscreen" found nothing):
+  // a search reads words the way a person types them ("Pull up to fullscreen" found nothing):
   // hyphens and underscores are spaces ("swipe-up", the key's "pulled_up"), word endings don't matter
   // (pulled, pulling, pull), the gesture verbs stand for each other (swipe, pull, slide, drag, flick),
   // and little words (to, the, in...) only count when nothing else is typed. Every setting's own title,
   // the title the list shows (the clean design drops Hide / Disable), its descriptions, sub-screen, tab,
   // group heading and key are searched.
-  // Dec 1 (Max: "wap thumbnail queue actions" found nothing; "volume" and "sound" should find the same): a word also
+  // Dec 1 ("wap thumbnail queue actions" found nothing; "volume" and "sound" should find the same): a word also
   // meets a setting inside one of its words, with a typo, or through a word of its group (SEARCH_SAME). Results are
   // ranked: the typed title first, then by how closely the words were met, those in the title ahead of the rest.
   const terms = searchTerms(q);
@@ -3457,7 +3456,7 @@ function renderSearch() {
   for (let i = hits.length - 1; i >= 0; i--) { const s = hits[i].p; if (s.type === "screen" && hits.some(h => h.p.subScreen === s.key && shownTitle(h.p.key) === shownTitle(s.key))) hits.splice(i, 1); }
   hits.sort((a, b) => a.score - b.score || a.near - b.near || SECTIONS.indexOf(a.sec) - SECTIONS.indexOf(b.sec));
   // the typed words are found in the plain title and only then escaped: marking the escaped text found a short
-  // word inside "&amp;" or inside an earlier <mark> (Max, Nov 30: "Help &amp;amp; feedback" in a result)
+  // word inside "&amp;" or inside an earlier <mark> ("Help &amp;amp; feedback" in a result)
   const mark = t => {
     t = String(t); const low = t.toLowerCase(), on = new Array(t.length).fill(false);
     for (const w of words) { const lw = String(w).toLowerCase(); if (!lw) continue; for (let i = low.indexOf(lw); i >= 0; i = low.indexOf(lw, i + 1)) on.fill(true, i, i + lw.length); }
@@ -3465,7 +3464,7 @@ function renderSearch() {
     return h;
   };
   // a result reads as the row it opens: the Clean design's own titles and descriptions there, Morphe's in the
-  // Morphe and Switches designs (Max, Dec 1: "compact banners" found "Hide compact banners" in Clean)
+  // Morphe and Switches designs ("compact banners" found "Hide compact banners" in Clean)
   paint($("list"), hits.length
     ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, 120).map(({ p, sec }) => {
         const par = PARENT_OF[p.key];
@@ -3550,7 +3549,7 @@ function renderAll() { renderBar(); renderStage(); renderList(); renderInspector
 function commit() { window.__drawBehind = null; applyAppColors(); renderBar(); renderStage(); renderList(); renderInspector(); store.save(); }
 // Morphe's answer after a change (the availability of every row, app-post.js morpheAvailability) redraws the list and
 // the bar, and the preview only when its own picture changes: drawn again over a running animation, the animation
-// started over half way, which on the phone flashed Left swipe gesture's overlay and cut its bar short (Max, Dec 2)
+// started over half way, which on the phone flashed Left swipe gesture's overlay and cut its bar short
 function stageDiffers() { const st = $("stage"), sc = SCENES[section]; if (!sc) return false; if (st.dataset.sec !== section || st._scene === undefined) return true; try { return sc() !== st._scene; } catch { return true; } }
 function commitAnswer() { window.__drawBehind = null; applyAppColors(); renderBar(); if (stageDiffers()) renderStage(); renderList(); renderInspector(); store.save(); }
 
@@ -3558,18 +3557,18 @@ function commitAnswer() { window.__drawBehind = null; applyAppColors(); renderBa
 // (with the values that have no row of their own but need a restart too: the Settings menu filter's list)
 const RESTART_EXTRA = ["morphe_settings_menu_filter_strings"];
 const pendingRestart = () => [...Object.keys(PREF).filter(k => PREF[k].rebootApp), ...RESTART_EXTRA.filter(k => !PREF[k] && k in state)].filter(k => JSON.stringify(state[k]) !== JSON.stringify(baseline[k]));
-// iOS-like cards (Max, Nov 24, every design): a popup grows out of the row, button or preview part that
+// iOS-like cards (every design): a popup grows out of the row, button or preview part that
 // was just tapped and shrinks back into it when it closes. It starts clipped to that part's size and
 // place and opens on the shared spring (--spring), so its text never squashes. Without a tap just before
 // it (the Back key, a timer, a popup opened from another popup) it springs up in place (CSS). Closing
 // finds the row again by its key when the list was redrawn meanwhile (a choice was made).
 let cardTap = null, cardOrigin = null, cardAnim = null;
 function setCardTap(v) { return (cardTap = v); } // set from another file
-// Nov 24 round 3 (Max: "too slow, increase animation by 50%"): 520 and 300 ms played 1.5x as fast
+// Nov 24 round 3 ("too slow, increase animation by 50%"): 520 and 300 ms played 1.5x as fast
 const DLG_OPEN_MS = 350, DLG_CLOSE_MS = 200;
 document.addEventListener("pointerdown", e => {
   const el = e.target.closest && e.target.closest("#app .row, #app button, #app .c, #app .pick");
-  // the button or pill itself when one was tapped (Max, Nov 24: it grew from the whole row, not the button),
+  // the button or pill itself when one was tapped (it grew from the whole row, not the button),
   // the row when the row was; a part too small or too wide to read as a source falls back to its row
   const row = el && el.closest(".row"), r = el && el.getBoundingClientRect();
   const own = el && (el.matches("button, .c, .pick") && r.width >= 16 && r.height >= 12 && (r.width < 300 || el.matches(".selbtn")) || !row); // a dropdown pill is the source however wide
@@ -3590,14 +3589,14 @@ function cardRect(o) {
   return r.width > 4 && r.height > 4 ? r : null;
 }
 // [the part's frame, the popup's own frame] (page px are turned into the popup's px: the preview phone is scaled).
-// Nov 24 round 2 (Max: "not very smooth or refined"): transform and opacity only, so the phone's compositor
+// Nov 24 round 2 ("not very smooth or refined"): transform and opacity only, so the phone's compositor
 // draws every frame (a moving clip was repainted each frame); the popup is scaled evenly, never squashed,
 // from about the size of the part, centred on it.
 function cardFrames(box, r) {
   const b = box.getBoundingClientRect(), k = b.width / box.offsetWidth || 1, w = box.offsetWidth || 1, h = box.offsetHeight || 1;
   // a long, flat part (a dropdown pill across the card) starts the popup no taller than about three times the
   // part: sized by its width, the popup began at 60% of its height around the pill and seemed to rise from the
-  // bottom of the screen (Max, Dec 1: Post translation language)
+  // bottom of the screen (Post translation language)
   const s0 = Math.max(.12, Math.min(.6, Math.max(r.width / k / w, r.height / k / h), 3 * r.height / k / h));
   const dx = (r.left + r.width / 2 - b.left - b.width / 2) / k, dy = (r.top + r.height / 2 - b.top - b.height / 2) / k;
   return [{ transform: `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${s0.toFixed(3)})` }, { transform: "translate(0px, 0px) scale(1)" }];
@@ -3642,7 +3641,7 @@ function openDialog(html, o = {}) {
 }
 // A low dialog with too little room under the preview (a tall preview, a short screen): its colour square gives
 // up height first (list.css), then it rises over the preview's lower part until all of it fits, instead of
-// opening with its buttons cut off (Max, Dec 2: "make the boxes/pop up adjust correctly based on space")
+// opening with its buttons cut off ("make the boxes/pop up adjust correctly based on space")
 // It also ends on the keyboard's top edge while the keyboard is up (the colour's hex box; a browser's keyboard
 // covers the page instead of shrinking it) and goes back down when it goes.
 function lowFit() {
@@ -3664,7 +3663,7 @@ function closeDialog() {
   dlg.classList.add("closing"); // stays visible while it shrinks back (taps already go through)
   cardPlay([{ ...f[1], opacity: 1 }, { offset: .55, opacity: .85 }, { ...f[0], opacity: 0 }], { duration: DLG_CLOSE_MS, easing: "cubic-bezier(.4, 0, .2, 1)" }, () => dlg.classList.remove("closing"));
 }
-// The same grow-from-the-button motion for every other popup (Max, Nov 25: the Reset dialog's popup is
+// The same grow-from-the-button motion for every other popup (the Reset dialog's popup is
 // perfect, give it to every popup menu): the screen menu from the button that opened it, the preview's
 // tray of buttons that are off from its pill. open: it grows out of src; closing: it shrinks back into src.
 // Transform and opacity only, the dialogs' timing and spring; the popup's own CSS transition is held.
@@ -3683,7 +3682,7 @@ function popFrom(el, src, open, done, spring = "--spring") {
   a.oncancel = () => { if (el._pop === a) reset(); };
   return a;
 }
-// Changes that only apply after YouTube restarts (Max, Nov 20). Values are saved as soon as they are
+// Changes that only apply after YouTube restarts. Values are saved as soon as they are
 // changed; leaving asks what to do with these: restart now, keep them for later, or reset them to the
 // values YouTube runs with. Opening the editor again with some still waiting asks the same in reverse.
 // leaveHost holds what each answer does: the web demo's versions here, the in-app editor's in app-post.js.
@@ -3730,14 +3729,14 @@ function pendingDialog(saved = []) {
   $("dGo").onclick = closeDialog;
   $("dReset").onclick = () => resetConfirm(keys.length, false, () => pendingDialog(saved));
 }
-// The menu's three-way toggles: one thumb slides to the picked option (Max, Nov 22). The picker
+// The menu's three-way toggles: one thumb slides to the picked option. The picker
 // is drawn again on every change, so the thumb starts from where the old one was (seg3From) and glides.
-// Picking a Settings list design opens a sample of it in a popup (Max, Nov 23 PM: the sample under the
+// Picking a Settings list design opens a sample of it in a popup (the sample under the
 // toggle showed all the time; it now shows when the design is picked, says what it is, and closes with
 // OK). A real card of the list drawn in the picked design: two settings, so a switch and a choice both
 // show; it is drawn by rowHTML itself, so it always matches the list. It doesn't react to taps.
 const DESIGN_SAMPLE = ["morphe_hide_cast_button", "morphe_hide_autoplay_button"];
-// Two designs (Max, Dec 4): the press-and-hold "Morphe" design (Shown / Hidden chips) is gone, and the switch
+// Two designs: the press-and-hold "Morphe" design (Shown / Hidden chips) is gone, and the switch
 // design took its name, since Morphe's own settings are plain switches. Its id stays "toggles", so saved
 // choices keep working; a saved "classic" opens as it (boot.js).
 const LIST_DESIGNS = [["toggles", "Morphe"], ["clean", "Clean"]];
@@ -3763,7 +3762,7 @@ function designPopup() {
 const seg3 = (label, attr, opts, cur, off = []) => `<div class="seg3" role="radiogroup" aria-label="${label}" data-seg="${attr}"><i class="seg3-th"></i>${opts.map(([id, t]) => `<button role="radio" data-${attr}="${id}" aria-checked="${cur === id}"${off.includes(id) ? ' aria-disabled="true"' : ""}>${t}</button>`).join("")}</div>`;
 let seg3From = {};
 // only: the toggle that was tapped. The others keep still: a glide from where they already are still plays the Glass
-// design's liquid press on them (Max, Dec 4: switching Settings or UI design in Glass, both toggles reacted)
+// design's liquid press on them (switching Settings or UI design in Glass, both toggles reacted)
 function seg3Snap(root = $("pickGrid"), only = null) { root.querySelectorAll(".seg3.th").forEach(seg => { if (only && seg !== only) return; const th = seg.querySelector(".seg3-th"), now = glideNow(seg); seg3From[seg.dataset.seg] = now ? [now.x, now.w] : [th.offsetLeft, th.offsetWidth]; glideStop(seg); }); }
 let seg3Ruler = null;
 function seg3KeepWidth(seg) {
@@ -3774,8 +3773,8 @@ function seg3KeepWidth(seg) {
     + px(ss.paddingLeft) + px(ss.paddingRight) + px(ss.borderLeftWidth) + px(ss.borderRightWidth);
 }
 function placeSeg3(root = $("pickGrid")) {
-  // UI design and Settings design: one length for both three-way toggles, the longer one's (Max, Nov 30)
-  // Settings design lost its third choice on Dec 4; Max: the toggles keep their length, for symmetry. So the
+  // UI design and Settings design: one length for both three-way toggles, the longer one's
+  // Settings design lost its third choice on Dec 4; the toggles keep their length, for symmetry. So the
   // length is also never under that of the three choices it had (SEG3_KEEP, measured as text in the buttons' own
   // font and padding, so nothing is added to the menu to measure it).
   const twins = [...root.querySelectorAll(".themerow.uirow .seg3")];
@@ -3815,7 +3814,7 @@ function dialogBody(t) {
 }
 // Some settings ask before they leave their default (Morphe's userDialogMessage: Spoof video streams, Change
 // form factor, the launcher icon...). Morphe shows its own dialog for that, a plain box in the phone's colours;
-// in the app the editor showed Android's (Max, Nov 28: every such box should follow the redesign). The question
+// in the app the editor showed Android's (every such box should follow the redesign). The question
 // is asked here, in the editor's dialog and with Morphe's text, before the change is drawn or saved: OK goes on
 // with it, anything else puts the value back. confirmedKeys: changes already confirmed here, so the app saves
 // them without asking a second time (app-post.js). Returns true while it is asking.
@@ -3831,7 +3830,7 @@ function confirmChange(k, before, go) {
   box.querySelector("[data-dlg-ok]").onclick = () => { dlgOnClose = null; delete box.dataset.confirm; closeDialog(); confirmedKeys.add(k); go(); };
   return true;
 }
-// The question waits until the card is left (Max, Dec 2, App icon: "the toggles only trigger the warning window if
+// The question waits until the card is left (App icon: "the toggles only trigger the warning window if
 // the user a) leaves the card/changes tab or b) taps on another setting card ... this avoids the spam while the user
 // is deciding"; for every setting Morphe asks about). A choice is drawn and kept on the card at once; the question
 // comes when another card is selected, the screen changes, the menu opens or the editor is left, about the value the
@@ -3864,7 +3863,7 @@ function flushWarning(then) {
 const warnCard = () => warnHeld && warnHeld.card, heldWarnKey = () => warnHeld && warnHeld.k;
 // Settings from other screens changed through the popup count as part of this screen for Reset.
 const borrowed = {};
-// Every setting it still needs is in the popup, in the order Morphe's rule names them (Max, Dec 2, round 14: Glass
+// Every setting it still needs is in the popup, in the order Morphe's rule names them (Glass
 // miniplayer's popup offered only the glass navigation bar; Minimal or Minimal 2 in Miniplayer type comes first).
 function borrowPopup(k, target) {
   const un = parentsOk(k) || !classicParentsOk(k) ? [] : unmetClauses(k);
@@ -3885,7 +3884,7 @@ function borrowPopup(k, target) {
     const r = box.querySelector(".dlglist"); if (r) r.innerHTML = rows();
     // The list behind takes the change once the popup has gone: redrawn under it, every card it unlocked (all of
     // YouTube's entries for Settings button) opened behind the popup's frosted glass, which had to blur the moving
-    // list again on every frame (Max, Dec 7: dropped frames, Glass design). Now the cards open in plain sight.
+    // list again on every frame (dropped frames, Glass design). Now the cards open in plain sight.
     if (!parentsOk(k)) { commit(); return; }
     setTimeout(() => { // (the unlocked setting shows in the popup a moment first)
       closeDialog();
@@ -3944,7 +3943,7 @@ window.addEventListener("resize", () => { if (barStays()) $("app").classList.rem
 { const bar = document.querySelector(".appbar"); if (bar && window.ResizeObserver) new ResizeObserver(() => $("app").style.setProperty("--abh", bar.offsetHeight + "px")).observe(bar); }
 {
   let lastY = 0, acc = 0, barMoveUntil = 0;
-  // Nov 24 (Max: after Show on Mute button the top bar stayed hidden at the top of the list; only a small
+  // Nov 24 (after Show on Mute button the top bar stayed hidden at the top of the list; only a small
   // scroll down and up again brought it back): a hidden bar at the top, or over a list too short to
   // scroll past it, is never right. Scrolls that came during a jump, a hold or the bar's own move were
   // ignored, and once the list sits at its top no scroll can come any more (pulling past the end only
@@ -3961,7 +3960,7 @@ window.addEventListener("resize", () => { if (barStays()) $("app").classList.rem
   ["pointerup", "pointercancel", "touchend", "touchcancel"].forEach(t => document.addEventListener(t, () => { barCheck(); setTimeout(barCheck, 360); }, { passive: true, capture: true }));
   if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(barCheck)).observe($("content"));
   // A text field's caret is drawn by the phone above everything: a focused field scrolled up under the
-  // pinned preview showed its blinking caret over the preview (Max, Nov 25). Its caret is hidden while
+  // pinned preview showed its blinking caret over the preview. Its caret is hidden while
   // the field is under the preview (or the top bar), and comes back when it scrolls out again.
   const caretCheck = () => {
     const f = document.activeElement;
@@ -3991,7 +3990,7 @@ window.addEventListener("resize", () => { if (barStays()) $("app").classList.rem
     if (y < 8) want = false;
     // hidden, the list grows by the bar's height: it must still scroll past the bar then, or barCheck brings it back
     else if (acc > 24 && room > abh + 24 && sc.scrollHeight - sc.clientHeight - abh > abh + 24) want = true;
-    else if (acc < -24 && sc.__fromStage) want = false; // only from the preview (Max, Dec 2): scrolling up in the list leaves it hidden
+    else if (acc < -24 && sc.__fromStage) want = false; // only from the preview: scrolling up in the list leaves it hidden
     if (want !== hid) { app.classList.toggle("barhidden", want); acc = 0; barMoveUntil = performance.now() + 320; }
   };
   $("scroller").__barHidden = () => $("app").classList.contains("barhidden");
@@ -3999,8 +3998,8 @@ window.addEventListener("resize", () => { if (barStays()) $("app").classList.rem
   // a wheel or trackpad over the preview counts as the preview's, as a finger there does
   $("scroller").addEventListener("wheel", e => { $("scroller").__fromStage = !!(e.target.closest && e.target.closest("#stick")); }, { passive: true, capture: true });
   // On a touch screen the list moves under the finger (and its fling) through rubberBand, which tells the bar
-  // each move it makes, in the moment it makes it. Max saw the bar hide and come back on one swipe (Nov 25,
-  // Miscellaneous; again Nov 26): the scroll events it read also carried the page's own adjustments (a card
+  // each move it makes, in the moment it makes it. The bar hid and came back on one swipe (in
+  // Miscellaneous): the scroll events it read also carried the page's own adjustments (a card
   // above growing or shrinking, the end of the list coming closer) and those read as scrolling the other way.
   $("scroller").__ownMove = barFollow;
   $("scroller").addEventListener("scroll", () => {

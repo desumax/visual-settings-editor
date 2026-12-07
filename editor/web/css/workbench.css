@@ -198,8 +198,12 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 .kidbtn svg { display: block; width: 16px; height: 16px; fill: currentColor; transition: transform 280ms var(--ease); }
 .kidbtn[aria-expanded="true"] svg { transform: rotate(180deg); }
 /* unlock */
-.row.unlock { animation: unlockbg 530ms var(--ease); } /* in step with the lock, now .56 s: 20% faster than .7 s (Max, Nov 23) */
-@keyframes unlockbg { 0% { background: rgba(144,216,137,0); } 25% { background: rgba(144,216,137,.16); } 100% { background: rgba(144,216,137,0); } }
+/* in step with the lock, now .56 s: 20% faster than .7 s (Max, Nov 23). The green comes and goes on a layer of its own
+   (opacity), under the card's words: an animated background repainted every unlocking card on every frame, which with a
+   switch unlocking many at once dropped frames (Max, Dec 7: "Settings button" unlocking all of YouTube's entries) */
+.row.unlock { animation: none; isolation: isolate; }
+.row.unlock::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgba(144,216,137,.16); pointer-events: none; opacity: 0; animation: unlockbg 530ms var(--ease); }
+@keyframes unlockbg { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
 /* Locked (Max, Nov 23): the control is greyed out under a cover that shows only the gold lock, the colour
    of the "Parent setting must be..." line. Unlocking breaks the lock and opens the cover from the middle
    to both ends like sliding doors, in the unlock's .7 s (ULK_MS). */
@@ -243,8 +247,16 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 @keyframes lkA-sh { 0% { transform: none; } 10% { transform: translateY(1.5px); } 28%, 100% { transform: translateY(-1.5px) rotate(-75deg); } }
 @keyframes lkA-pop { 0% { transform: none; } 12% { transform: scale(1.16); } 26%, 100% { transform: none; } }
 /* the doors crack open a little, hold for a beat with the gap showing the toggle deep behind, then slide */
-@keyframes lkA-l { 0%, 30% { transform: none; box-shadow: none; } 38% { transform: translateX(-5px) scale(1.03); box-shadow: 7px 0 10px -3px rgba(0,0,0,.85), inset -1.5px 0 0 rgba(255,255,255,.22); } 46% { transform: translateX(-7px) scale(1.04); box-shadow: 8px 0 12px -3px rgba(0,0,0,.85), inset -1.5px 0 0 rgba(255,255,255,.22); animation-timing-function: cubic-bezier(.55,0,.25,1); } 100% { transform: translateX(-104%) scale(1.04); box-shadow: 10px 0 14px -3px rgba(0,0,0,0), inset -1.5px 0 0 rgba(255,255,255,0); } }
-@keyframes lkA-r { 0%, 30% { transform: none; box-shadow: none; } 38% { transform: translateX(5px) scale(1.03); box-shadow: -7px 0 10px -3px rgba(0,0,0,.85), inset 1.5px 0 0 rgba(255,255,255,.22); } 46% { transform: translateX(7px) scale(1.04); box-shadow: -8px 0 12px -3px rgba(0,0,0,.85), inset 1.5px 0 0 rgba(255,255,255,.22); animation-timing-function: cubic-bezier(.55,0,.25,1); } 100% { transform: translateX(104%) scale(1.04); box-shadow: -10px 0 14px -3px rgba(0,0,0,0), inset 1.5px 0 0 rgba(255,255,255,0); } }
+/* The doors move with transform only, and their shadow and lit edge (.lkds, one per door, just above it) come and go
+   with opacity, so the whole opening runs on the compositor: animating box-shadow kept every door on the main thread
+   and repainted it each frame, which dropped frames when a switch unlocked many cards at once (Max, Dec 7) */
+@keyframes lkA-l { 0%, 30% { transform: none; } 38% { transform: translateX(-5px) scale(1.03); } 46% { transform: translateX(-7px) scale(1.04); animation-timing-function: cubic-bezier(.55,0,.25,1); } 100% { transform: translateX(-104%) scale(1.04); } }
+@keyframes lkA-r { 0%, 30% { transform: none; } 38% { transform: translateX(5px) scale(1.03); } 46% { transform: translateX(7px) scale(1.04); animation-timing-function: cubic-bezier(.55,0,.25,1); } 100% { transform: translateX(104%) scale(1.04); } }
+@keyframes lkA-ds { 0%, 30% { opacity: 0; } 38% { opacity: 1; } 46% { opacity: 1; animation-timing-function: cubic-bezier(.55,0,.25,1); } 100% { opacity: 0; } }
+.lk7.go .lkh { box-shadow: none !important; } /* (their shadows are .lkds) */
+.lk7.go .lkds { position: absolute; top: 0; bottom: 0; width: calc(50% + .5px); pointer-events: none; }
+.lk7.go .lkds.l { left: 0; border-top-left-radius: inherit; border-bottom-left-radius: inherit; box-shadow: 8px 0 12px -3px rgba(0,0,0,.85), inset -1.5px 0 0 rgba(255,255,255,.22); animation-name: lkA-l, lkA-ds; }
+.lk7.go .lkds.r { right: 0; border-top-right-radius: inherit; border-bottom-right-radius: inherit; box-shadow: -8px 0 12px -3px rgba(0,0,0,.85), inset 1.5px 0 0 rgba(255,255,255,.22); animation-name: lkA-r, lkA-ds; }
 @keyframes lkA-fade { 0%, 74% { opacity: 1; } 100% { opacity: 0; } }
 /* the shade over the control behind lifts as the doors clear it */
 @keyframes lkA-shade { 0%, 36% { opacity: 1; } 90%, 100% { opacity: 0; } }

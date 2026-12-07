@@ -9418,6 +9418,43 @@ const CHECKS = [
     },
   },
   {
+    name: "many-cards-unlocking-at-once-stay-on-the-compositor",
+    report: "Dec 7 (Max): turning on Settings button from the Take me pop-up, the unlock animation of all the pills (YouTube's entries) slows down and drops frames; reported before; optimise it and every similar case",
+    async run() {
+      for (const design of ["glass", "m3", "yt"]) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, light: true });
+        await p.evaluate(async design => {
+          if (design === "glass") setGlassForce(2); setTheme(design); applyTheme();
+          setPicker(false); setPref("morphe_hide_settings_button", true); commit();
+          const keys = Object.keys(PREF).filter(k => /^morphe_hide_player_flyout_/.test(k) && inVersion(k) && blockerOf(k) === "morphe_hide_settings_button");
+          switchSection(sectionOf(keys[0])); await new Promise(r => setTimeout(r, 1200));
+        }, design);
+        await browser.startTracing(p, { categories: ["devtools.timeline", "blink.user_timing"] });
+        const r = await p.evaluate(async () => {
+          performance.mark("ulk-a"); setPref("morphe_hide_settings_button", false); commit(); performance.mark("ulk-b");
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await new Promise(r => setTimeout(r, 60));
+          // (animations read now, while all of them run; door places once the cards have their new heights)
+          const anims0 = document.getAnimations().filter(a => /^(unlock|lk)/.test(a.animationName || ""));
+          await new Promise(r => setTimeout(r, 340));
+          const sc = $("scroller").getBoundingClientRect(), PLAIN = new Set(["transform", "opacity", "offset", "easing", "composite", "computedOffset"]);
+          const anims = anims0;
+          const slow = [...new Set(anims.flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k).filter(x => !PLAIN.has(x)).map(x => `${a.animationName}:${x}`))))];
+          const doors = [...document.querySelectorAll("#list .lk7.go")], off = doors.filter(d => { const q = d.closest(".row").getBoundingClientRect(); return q.bottom < sc.top - 24 || q.top > sc.bottom + 24; }).length;
+          return { anims: anims.length, slow, doors: doors.length, off };
+        });
+        const ev = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
+        const mk = n => (ev.find(e => e.name === n) || {}).ts, a = mk("ulk-a"), b = mk("ulk-b");
+        const forced = a && b ? ev.filter(e => e.name === "Layout" && e.ts > a && e.ts < b).length : -1;
+        if (r.anims < 5) throw new Error(`${design}: setup: only ${r.anims} unlock animations running`);
+        ok(!r.slow.length, `${design}: the unlock animates properties the compositor can't (each frame repaints every unlocking card): ${r.slow.join(", ")}`);
+        ok(r.doors > 0 && !r.off, `${design}: ${r.off} of ${r.doors} cards open their doors off screen`);
+        ok(forced >= 0 && forced <= 12, `${design}: the tap that unlocks 19 cards lays the list out ${forced} times (cards read one by one after the last one's writes)`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "every-lock-names-the-setting-and-leads-to-it",
     report: "Dec 7 (Max): \"when I go to 'player menu' there is no option. but when I search 'lock screen' menu and press it ... suddenly it's there locked. it sits inside a box ... pressing on it returns a toast ... but this locked setting has a missing 'take me' button and logic, like missing orange sentence. investigate and address globally, maybe there's more\" (Hide 'Lock screen' menu and the other YouTube's entries, locked by Settings button in Player controls)",
     async run() {

@@ -1971,13 +1971,20 @@ function titleWords(row) {
 // Dec 4: unlocking may make new room, which the title takes with an animation). The words that move fade out where they
 // were, then fade in where they go (the others stay still), so no word ever crosses or covers another on the way.
 const REFLOW_MS = () => ULK_MS * .6;
-function titleReflow(row, was) {
-  const now = was && titleWords(row); if (!now || GLIDE_REDUCED.matches) return;
-  // (matched by word, and the pieces by kind: the lock that went with the lock is not there to move)
-  const by = new Map([...now].filter(([key, q]) => was.has(key) && (Math.abs(q[0] - was.get(key)[0]) > 1 || Math.abs(q[1] - was.get(key)[1]) > 1)));
-  if (!by.size) return;
-  const t = row.querySelector(":scope > .txt > .ttl"), moved = [], ghosts = [];
-  listQuiet(() => {
+function titleReflow(row, was) { titleReflowAll([[row, was]]); }
+// Many cards at once (a switch unlocking a whole list) in passes: every card's words read, then every title split into
+// words, then all read again, then all written. Card by card, each read after the last card's writes laid the whole
+// list out again (Max, Dec 7: Settings button unlocking all of YouTube's entries dropped frames).
+function titleReflowAll(items) {
+  if (GLIDE_REDUCED.matches) return;
+  const jobs = items.map(([row, was]) => {
+    const now = was && titleWords(row); if (!now) return null;
+    // (matched by word, and the pieces by kind: the lock that went with the lock is not there to move)
+    const by = new Map([...now].filter(([key, q]) => was.has(key) && (Math.abs(q[0] - was.get(key)[0]) > 1 || Math.abs(q[1] - was.get(key)[1]) > 1)));
+    return by.size ? { row, was, by, t: row.querySelector(":scope > .txt > .ttl"), moved: [], ghosts: [] } : null;
+  }).filter(Boolean);
+  if (!jobs.length) return;
+  listQuiet(() => jobs.forEach(({ t, moved }) => {
     let i = 0; const nodes = []; titleTokens(t, (e, n) => nodes.push(e || n));
     nodes.forEach(n => {
       if (n.nodeType === 1) { moved.push([n, n.getAttribute("class") || n.tagName]); return; }
@@ -1986,17 +1993,21 @@ function titleReflow(row, was) {
       n.replaceWith(f);
     });
     moved.forEach(([e]) => e.classList.add("twm"));
-  });
+  }));
   // (a ghost is placed in the card, the nearest box with a position: where the word's box was, from where its letters were)
-  const rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1;
-  const plan = moved.map(([e, key]) => { const q = by.get(key); if (!q) return null; const w = was.get(key), b = e.getBoundingClientRect();
-    return { e, x: w[0] + (b.left - rr.left) / k - q[0], y: w[1] + (b.top - rr.top) / k - q[1] }; }).filter(Boolean);
-  listQuiet(() => plan.forEach(p => { const g = p.e.cloneNode(true); g.classList.add("tghost"); g.setAttribute("aria-hidden", "true"); g.style.left = p.x + "px"; g.style.top = p.y + "px"; t.appendChild(g); ghosts.push([g, p]); }));
+  jobs.forEach(j => {
+    const rr = j.row.getBoundingClientRect(), k = rr.width / j.row.offsetWidth || 1;
+    j.plan = j.moved.map(([e, key]) => { const q = j.by.get(key); if (!q) return null; const w = j.was.get(key), b = e.getBoundingClientRect();
+      return { e, x: w[0] + (b.left - rr.left) / k - q[0], y: w[1] + (b.top - rr.top) / k - q[1] }; }).filter(Boolean);
+  });
   const opt = { duration: REFLOW_MS(), easing: "cubic-bezier(.4,0,.2,1)" };
-  const anims = plan.map(p => p.e.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], opt));
-  ghosts.forEach(([g]) => anims.push(g.animate([{ opacity: 1 }, { opacity: 0, offset: .45 }, { opacity: 0 }], { ...opt, fill: "forwards" })));
-  const done = () => listQuiet(() => { if (!t.isConnected) return; ghosts.forEach(([g]) => g.remove()); t.querySelectorAll(".tw").forEach(s => s.replaceWith(s.textContent)); t.normalize(); t.querySelectorAll(".twm").forEach(e => e.classList.remove("twm")); });
-  Promise.all(anims.map(a => a.finished.catch(() => {}))).then(done);
+  jobs.forEach(({ t, plan, ghosts }) => {
+    listQuiet(() => plan.forEach(p => { const g = p.e.cloneNode(true); g.classList.add("tghost"); g.setAttribute("aria-hidden", "true"); g.style.left = p.x + "px"; g.style.top = p.y + "px"; t.appendChild(g); ghosts.push([g, p]); }));
+    const anims = plan.map(p => p.e.animate([{ opacity: 0 }, { opacity: 0, offset: .45 }, { opacity: 1 }], opt));
+    ghosts.forEach(([g]) => anims.push(g.animate([{ opacity: 1 }, { opacity: 0, offset: .45 }, { opacity: 0 }], { ...opt, fill: "forwards" })));
+    const done = () => listQuiet(() => { if (!t.isConnected) return; ghosts.forEach(([g]) => g.remove()); t.querySelectorAll(".tw").forEach(s => s.replaceWith(s.textContent)); t.normalize(); t.querySelectorAll(".twm").forEach(e => e.classList.remove("twm")); });
+    Promise.all(anims.map(a => a.finished.catch(() => {}))).then(done);
+  });
 }
 // The slide goes far enough for the last letter to clear the fade at the right edge (it stopped 6 px
 // past the edge, so a short overflow like "Course progress" never showed its end), and the start of the
@@ -2500,8 +2511,12 @@ function renderList() {
   if (lastDis.sec === section) unlockBatch(() => { carryUnlocks(list); lastDis.keys.forEach(k => { if (!dis.has(k)) { const r = list.querySelector(`[data-row="${k}"]`); if (r && !r.dataset.ulk && !r.classList.contains("hide")) unlockFx(r); } }); });
   else unlocking.clear();
   lastDis = { sec: section, keys: dis };
-  lockedWas.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]:not(.dis)`); if (r) unlockMorph(r, w); });
-  titlesWere.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && !r.classList.contains("hide")) titleReflow(r, w); });
+  // (all heights read first, then every card written: read card by card after the last one's writes, each read made the
+  // browser lay the whole list out again, 19 times for Settings button unlocking YouTube's entries)
+  const morphs = []; lockedWas.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]:not(.dis)`); if (r) morphs.push([r, w, r.offsetHeight]); });
+  morphs.forEach(([r, w, h1]) => unlockMorph(r, w, h1));
+  const reflows = []; titlesWere.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && !r.classList.contains("hide")) reflows.push([r, w]); });
+  titleReflowAll(reflows);
   // the classes and styles these steps gave the cards just drawn (a sub-option box open, a locked card hidden, the
   // columns packed) are how those cards are drawn, not a change to them: counted, every card holding sub-options was
   // drawn new again at the next tap (Max, Dec 2: the list flashed when a Swipe gesture was changed). Content they
@@ -2509,8 +2524,7 @@ function renderList() {
   listNote(listSeen.takeRecords().filter(r => r.type !== "attributes" || !drawnNow.has(cardOf(r.target))));
 }
 // the unlocking card: height from the locked card's to its own, the old side column fading in place
-function unlockMorph(r, w) {
-  const h1 = r.offsetHeight;
+function unlockMorph(r, w, h1 = r.offsetHeight) {
   if (!h1) return;
   const ghost = w.side; ghost.classList.add("sidefade"); ghost.querySelectorAll("button").forEach(b => { b.disabled = true; b.tabIndex = -1; });
   ghost.style.cssText = `position:absolute;left:${w.x}px;top:${w.y}px;width:${w.w}px;margin:0;pointer-events:none;z-index:3`;
@@ -3201,8 +3215,13 @@ function unlockPlan(row, out) {
   // inside the control's own box (centred by CSS), so it can't drift from it whatever the layout does.
   const moving = resume ? [] : [row, row.closest(".kids")].filter(Boolean).flatMap(e => e.getAnimations())
     .filter(a => { const t = a.effect && a.effect.getComputedTiming(); return t && isFinite(t.endTime); });
+  // a card out of sight (below or above the screen) opens without its doors: a switch that unlocks many cards at once
+  // played every card's opening, nearly all of them off screen, and their layers dropped frames on the phone (Max, Dec 7:
+  // Settings button unlocking all of YouTube's entries). It is simply unlocked when scrolled to.
+  const unseen = !resume && !out && !moving.length && offScreen(row);
   const go = () => {
     if (!row.isConnected) return null;
+    if (unseen) { row.querySelectorAll(".ulk, .lk7").forEach(e => e.remove()); unlocking.delete(k); return null; }
     if (!resume && moving.length) unlocking.set(k, performance.now()); // the opening plays whole once the row stops moving
     const el = performance.now() - unlocking.get(k); if (el >= ULK_MS) return null;
     // locked again mid-opening: the row's own locked cover stays, the opening fades over it
@@ -3225,6 +3244,12 @@ function unlockPlan(row, out) {
     Promise.all(moving.map(a => a.finished.catch(() => {}))).then(once); setTimeout(once, 700);
     return null;
   };
+}
+// a row wholly outside the list's visible part (with a little margin)
+function offScreen(row) {
+  const sc = $("scroller"); if (!sc) return false;
+  const v = sc.getBoundingClientRect(), r = row.getBoundingClientRect();
+  return r.height > 0 && (r.bottom < v.top - 24 || r.top > v.bottom + 24);
 }
 // after a redraw: running unlocks carry on on the new rows (only while the setting is still unlocked)
 function carryUnlocks(list) {
@@ -3255,7 +3280,8 @@ function lockOpening(host) {
   const u = document.createElement("b");
   u.className = "lk7 go"; u.setAttribute("aria-hidden", "true");
   const half = side => `<span class="lkh ${side}"><span class="lkc">${LOCK_SVG}</span><i class="lkab"></i></span>`;
-  u.innerHTML = `<span class="lkshade"></span>` + half("l") + half("r");
+  // each door's shadow and lit edge right above it (and under the other door), faded rather than animated (workbench.css)
+  u.innerHTML = `<span class="lkshade"></span>` + half("l") + `<i class="lkds l"></i>` + half("r") + `<i class="lkds r"></i>`;
   host.appendChild(u);
   return u;
 }

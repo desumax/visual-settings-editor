@@ -9451,7 +9451,7 @@ const CHECKS = [
         if (r.anims < 5) throw new Error(`${design}: setup: only ${r.anims} unlock animations running`);
         ok(!r.slow.length, `${design}: the unlock animates properties the compositor can't (each frame repaints every unlocking card): ${r.slow.join(", ")}`);
         ok(r.doors > 0 && !r.off, `${design}: ${r.off} of ${r.doors} cards open their doors off screen`);
-        ok(r.lens.n <= 4 && r.lens.split <= 2, `${design}: ${r.lens.n} doors bend at once (${r.lens.split} split red and blue): too many filtered copies for a phone (Max, Dec 7: Glass stepped)`);
+        ok(r.lens.n <= 2 && r.lens.split <= 2, `${design}: ${r.lens.n} doors bend at once (${r.lens.split} split red and blue): too many filtered copies for a phone (Max, Dec 7: Glass stepped)`);
         ok(forced >= 0 && forced <= 12, `${design}: the tap that unlocks 19 cards lays the list out ${forced} times (cards read one by one after the last one's writes)`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();

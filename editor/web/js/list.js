@@ -67,7 +67,10 @@ const listNote = recs => {
 let fitLinesRaf = 0;
 // (not what the press glass writes: it draws, every frame of a press, and the title under it was fitted again every
 // frame, moving the part the glass was drawn over: glassOwns)
-const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r)); if (!recs.length) return; listNote(recs); if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
+// (nor what an unlock's doors write every frame, inside .lk7.go: the lens copies' places and the rim's colour; fitted
+// again every frame of a mass unlock, Dec 7)
+const lockDraws = r => r.target.nodeType === 1 ? !!r.target.closest(".lk7.go") && r.target.matches(".lk7.go *") : false;
+const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r)); if (!recs.length) return; listNote(recs); if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
 listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
 // A card that stops being the selected one fades its tint out (Max, Dec 1: the selection colour popped in and out):
 // .selout keeps the selected look while --sel eases to 0 (list.css), whether the class was taken off the card or the
@@ -3298,7 +3301,7 @@ const ulkLens = new Set(), ULK_LENS = .5; let ulkLensRaf = 0;
 // When several cards open at once, only the first ULK_LENS_MAX doors on screen bend (each is a copy of the control under
 // an SVG filter, three for a split one) and only ULK_SPLIT_MAX split; the rest open as plain glass doors (Max, Dec 7:
 // Settings button unlocking YouTube's entries stepped on the phone in Glass while Original and Morphe were smooth).
-const ULK_LENS_MAX = 4;
+const ULK_LENS_MAX = 2; // (one card: the phone still waited on the GPU with two, Dec 7)
 const ULK_SPLIT = 1, ULK_SPLIT_MAX = 2; // (red and blue bent 0 and 2 times as far as green: the doors bend gently, so the liquid glass's 0.36 did not show)
 // The doors are made in the next frame, for every opening at once (Max, Dec 2: tapping Niconico comments on and off
 // quickly froze the page: a dozen rows unlocking, each door measured right after the last one was written, made the

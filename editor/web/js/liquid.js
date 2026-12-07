@@ -636,7 +636,8 @@ function liquidWarm() {
   const ph = $("phone"), seen = new Set(); let todo = null;
   const step = dl => {
     liquidWarmT = 0; if (liquidTier() < 1) return;
-    if (document.querySelector(".editor")?._grow || document.documentElement.matches(".peekback, .cardgrow")) { liquidWarmT = requestIdleCallback(step, { timeout: 2000 }); return; }
+    // (nor while cards unlock: it took 3.5 ms of every frame of the doors opening, Dec 7)
+    if (document.querySelector(".editor")?._grow || document.documentElement.matches(".peekback, .cardgrow") || document.querySelector("#list .lk7.go")) { liquidWarmT = requestIdleCallback(step, { timeout: 2000 }); return; }
     if (!todo) todo = [...ph.querySelectorAll(LIQUID_CTL)];
     while (todo.length && (dl.didTimeout || dl.timeRemaining() > 4)) {
       const box = todo.shift(); if (!box.isConnected || !box.offsetWidth || box.closest(".lenscopy")) continue;

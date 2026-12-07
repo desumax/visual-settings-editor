@@ -9049,13 +9049,85 @@ const CHECKS = [
     },
   },
   {
+    name: "video-scale-button-story-cycles-the-three-modes",
+    report: "Dec 7 (Max): Show video scale button had no animation; make one with the engine (FullscreenVideoScaleButton: bottom row, each tap cycles Default, Stretch, Zoom)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const r = await p.evaluate(async () => { setPicker(false); goToSetting("morphe_fullscreen_video_scale_button"); const seen = new Set(), icons = new Set(), t0 = performance.now();
+        while (performance.now() - t0 < 4200) { const v = [...document.querySelectorAll("#canvas .vsv7")].map(e => e.style.transform); v.forEach(x => seen.add(x)); document.querySelectorAll("#canvas .vsb7 path").forEach(e => icons.add(e.getAttribute("d"))); await new Promise(r => setTimeout(r, 50)); }
+        return { story: $("canvas").classList.contains("show"), modes: [...seen], icons: icons.size }; });
+      ok(r.story, "choosing Show video scale button plays no story");
+      ok(r.modes.length >= 3 && r.icons >= 3, `the button's story does not cycle Default, Stretch and Zoom with their icons: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "option-grid-empty-cell-press-leaves-the-glass",
+    report: "Dec 7 (Max): Swipe overlay style (two columns, the last row with one pill): pressing the empty cell to scroll moved the glass pill there; pressing and scrolling over the pills, the glass briefly changed and came back",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const K = "morphe_swipe_overlay_style";
+      const at = await p.evaluate(async K => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); setPref("morphe_swipe_left_zone", "BRIGHTNESS"); commit(); goToSetting(K); await new Promise(r => setTimeout(r, 1500));
+        const g = document.querySelector(`#list [data-row="${K}"] .ctl.optgrid`); if (!g) return null; g.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 700));
+        const o = [...g.querySelectorAll(":scope > .opt")], last = o[o.length - 1].getBoundingClientRect(), gr = g.getBoundingClientRect();
+        if (gr.right - last.right < last.width * .6) return { full: true };
+        return { x: (last.right + gr.right) / 2, y: last.y + last.height / 2, was: o.findIndex(e => e.getAttribute("aria-pressed") === "true") }; }, K);
+      ok(at && !at.full, `setup: no empty cell after the last pill of Swipe overlay style ${JSON.stringify(at)}`);
+      await p.mouse.move(at.x, at.y); await p.mouse.down(); await sleep(350);
+      const glass = await p.evaluate(() => liquidSessions.size); await p.mouse.up(); await sleep(900);
+      const now = await p.evaluate(K => [...document.querySelectorAll(`#list [data-row="${K}"] .ctl.optgrid > .opt`)].findIndex(e => e.getAttribute("aria-pressed") === "true"), K);
+      ok(!glass, "a press on the empty cell of Swipe overlay style's pills started the glass");
+      // a finger that lands on another pill and scrolls the list (Max, Dec 7): the glass never shows
+      const scroll = await p.evaluate(async K => { const g = document.querySelector(`#list [data-row="${K}"] .ctl.optgrid`), o = [...g.querySelectorAll(":scope > .opt")].find(e => e.getAttribute("aria-pressed") !== "true"), q = o.getBoundingClientRect();
+        const ev = (type, y) => o.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: q.x + q.width / 2, clientY: y, button: 0, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1 }));
+        let seen = 0; const watch = () => { seen = Math.max(seen, liquidSessions.size); }; const id = setInterval(watch, 5);
+        ev("pointerdown", q.y + q.height / 2); await new Promise(r => setTimeout(r, 40)); ev("pointermove", q.y + q.height / 2 + 14); await new Promise(r => setTimeout(r, 30)); ev("pointermove", q.y + q.height / 2 + 40);
+        await new Promise(r => setTimeout(r, 200)); ev("pointercancel", q.y + q.height / 2 + 40); await new Promise(r => setTimeout(r, 300)); clearInterval(id); return seen; }, K);
+      ok(!scroll, "a finger scrolling the list from a pill of Swipe overlay style woke the glass");
+      ok(now === at.was, `a press on the empty cell changed the pick (${at.was} -> ${now})`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "settings-toggles-change-15-percent-slower",
+    report: "Dec 7 (Max): every toggle of the settings (off/on, show/hide...) changed too fast; slow it by 15 %",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      // the same glide in a setting's toggle and in the tabs (not a setting's toggle): the toggle's takes 1 / .85 as long
+      const plain = await p.evaluate(async () => { uiPick("morphe"); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500));
+        const a = document.querySelector('#list [data-row="morphe_hide_share_button"] .side > :is(.lt7, .sw)'), b = $("tabs"), f = { x: 0, y: 0, w: 40, h: 20 }, t = { x: 60, y: 0, w: 40, h: 20 };
+        const dur = box => { glideRun(box, f, t, { bg: "rgb(200, 0, 0)" }); const d = box._glide && box._glide.anims[0] && box._glide.anims[0].effect.getTiming().duration; glideStop(box); return d; };
+        return [dur(a), dur(b)]; });
+      ok(plain[0] && plain[1], `setup: no glide ${JSON.stringify(plain)}`);
+      const r1 = plain[0] / plain[1];
+      ok(r1 > 1.08 && r1 < 1.24, `a setting's toggle glides ${r1.toFixed(2)} times as long as the same glide elsewhere (want about 1 / .85: its fixed landing frames keep it a little under)`);
+      // the glass design: the glass's slide to the new pick, stepped on a fixed clock, in a two-way toggle and in the tabs
+      const glass = await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500));
+        const now = performance.now.bind(performance), raf = window.requestAnimationFrame; let T = now();
+        const steps = box => { const items = [...box.querySelectorAll(":scope > span, :scope > .tab7")].filter(e => e.offsetWidth); const on = items.find(e => e.matches('[aria-selected="true"], .on') || e.getAttribute("aria-pressed") === "true") || items[items.length - 1];
+          const other = items.find(e => e !== on && Math.abs(e.getBoundingClientRect().x - on.getBoundingClientRect().x) > 20) || items[0], br = box.getBoundingClientRect(), q = other.getBoundingClientRect();
+          performance.now = () => T; window.requestAnimationFrame = () => 0;
+          try { liquidGlide(box, { x: q.x - br.x + box.scrollLeft, y: q.y - br.y, w: q.width, h: q.height }, null, {}); T += 4; liquidFrame(); const s = [...liquidSessions].find(x => x.box === box); if (!s) return null;
+            const d0 = Math.abs(s.tx - s.cx); if (d0 < 5) return { d0 }; let n = 0; while (Math.abs(s.tx - s.cx) > d0 * .1 && n < 500) { T += 4; liquidFrame(); n++; } liquidCancel(); return { n, d0 }; }
+          finally { performance.now = now; window.requestAnimationFrame = raf; } };
+        const a = document.querySelector('#list [data-row="morphe_hide_share_button"] .side > .lt7'); return { toggle: a && steps(a), tabs: steps($("tabs")) }; });
+      ok(glass.toggle && glass.toggle.n && glass.tabs && glass.tabs.n, `setup: no glass slide measured ${JSON.stringify(glass)}`);
+      const r2 = glass.toggle.n / glass.tabs.n;
+      ok(r2 > 1.12 && r2 < 1.24, `a setting's glass toggle slides ${r2.toFixed(2)} times as long as the tabs' glass (want 1 / .85 = 1.18): ${JSON.stringify(glass)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "turning-on-a-button-card-shows-the-button",
     report: "Dec 6 (Max): Show Replay slower button turned on (or off) only played its story and the button was nowhere in the preview; turned on, the story should stop and the player show the button, and a tap on the card or turning it off should play the story again",
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { touch: true });
       const out = [];
       // (and the other cards that add a button on a screen their tab's preview draws: Max chose that scope, Dec 6)
-      for (const K of ["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search"]) {
+      for (const K of ["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search", "morphe_fullscreen_video_scale_button"]) {
         await p.evaluate(async K => { setPicker(false); setPref("morphe_ghost_play_enabled", true); setPref(K, false); commit(); goToSetting(K); await new Promise(r => setTimeout(r, 1500)); }, K);
         const st = () => p.evaluate(K => ({ story: $("canvas").classList.contains("show"), btn: !!document.querySelector(`#stage [data-k="${K}"]`), on: !!state[K] }), K);
         const sw = async () => { await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .side > :is(.sw, .lt7)`).click(), K); await sleep(900); };
@@ -9301,6 +9373,122 @@ const CHECKS = [
         }, d);
         if (!r.rows) bad.push(`${d}: no locked card seen`);
         if (r.out.length) bad.push(`${d}: ${r.out.length} locked cards show a value as chosen: ${r.out.slice(0, 6).join(", ")}`);
+      }
+      ok(!bad.length, bad.join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "every-lock-names-the-setting-and-leads-to-it",
+    report: "Dec 7 (Max): \"when I go to 'player menu' there is no option. but when I search 'lock screen' menu and press it ... suddenly it's there locked. it sits inside a box ... pressing on it returns a toast ... but this locked setting has a missing 'take me' button and logic, like missing orange sentence. investigate and address globally, maybe there's more\" (Hide 'Lock screen' menu and the other YouTube's entries, locked by Settings button in Player controls)",
+    async run() {
+      const bad = [];
+      // 1. locked from another tab: still listed, one per row, with its "Needs ..." line and its button
+      {
+        const { p, ctx, errors } = await open("app/index.html");
+        const r = await p.evaluate(async () => {
+          setPicker(false); setPref("morphe_hide_settings_button", true); commit();
+          const keys = Object.keys(PREF).filter(k => /^morphe_hide_player_flyout_/.test(k) && inVersion(k) && blockerOf(k) === "morphe_hide_settings_button");
+          switchSection(sectionOf(keys[0])); await new Promise(r => setTimeout(r, 900));
+          const vis = e => !!e && e.offsetHeight > 0 && getComputedStyle(e).visibility !== "hidden";
+          const out = { n: keys.length, missing: [], noNeed: [], noGo: [] };
+          for (const k of keys) { const row = document.querySelector(`#list [data-row="${k}"]`);
+            if (!vis(row)) { out.missing.push(k); continue; }
+            if (!vis(row.querySelector(".need3"))) out.noNeed.push(k);
+            if (!vis(row.querySelector(".goto"))) out.noGo.push(k); }
+          // and nowhere a lock line that names nothing
+          out.vague = Object.keys(PREF).filter(k => inVersion(k) && PREF[k].type && !parentsOk(k) && /Parent setting must be enabled/.test(shortNeed(k)));
+          out.glass = parentsOk("morphe_glass_menus");
+          return out;
+        });
+        if (r.n < 5) bad.push(`setup: only ${r.n} YouTube's entries locked by Settings button`);
+        if (r.missing.length) bad.push(`${r.missing.length} locked cards left out of their tab: ${r.missing.slice(0, 4).join(", ")}`);
+        if (r.noNeed.length) bad.push(`${r.noNeed.length} locked cards without their "Needs" line: ${r.noNeed.slice(0, 4).join(", ")}`);
+        if (r.noGo.length) bad.push(`${r.noGo.length} locked cards without a button to the setting: ${r.noGo.slice(0, 4).join(", ")}`);
+        if (r.vague.length) bad.push(`locks that name no setting in the App view: ${r.vague.slice(0, 6).join(", ")}`);
+        if (!r.glass) bad.push("Glass menus locked in the App view (its Android 12 rule read as words)");
+        if (errors.length) bad.push(errors.join("; "));
+        await ctx.close();
+      }
+      // 2. on the phone (Morphe's live answers wrap the rule): the lock still names the settings
+      {
+        const ctx = await browser.newContext({ viewport: { width: 412, height: 915 } });
+        const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
+        await p.addInitScript(() => {
+          try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
+          const B = (available, d = false) => ({ type: "boolean", available, default: d }), E = (available, d) => ({ type: "enum", available, default: d });
+          const meta = { morphe_hide_settings_button: B(true), morphe_disable_ambient_mode: B(true), morphe_hide_player_flyout_ambient_mode: B(false),
+            morphe_miniplayer_type: E(true, "DEFAULT"), morphe_navigation_bar_glass: B(true), morphe_miniplayer_glass: B(false),
+            morphe_swipe_left_zone: E(true, "OFF"), morphe_swipe_right_zone: E(true, "OFF"), morphe_swipe_top_zone: E(true, "OFF"), morphe_swipe_overlay_style: E(false, "HORIZONTAL") };
+          const values = { morphe_hide_settings_button: true, morphe_disable_ambient_mode: false, morphe_hide_player_flyout_ambient_mode: false, morphe_miniplayer_type: "DEFAULT", morphe_navigation_bar_glass: false, morphe_miniplayer_glass: false, morphe_swipe_left_zone: "OFF", morphe_swipe_right_zone: "OFF", morphe_swipe_top_zone: "OFF", morphe_swipe_overlay_style: "HORIZONTAL" };
+          let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values, version: "", meta }); } });
+        });
+        await p.goto(BASE + "app/index.html"); await sleep(1500);
+        const r = await p.evaluate(() => Object.fromEntries([["morphe_hide_player_flyout_ambient_mode", "morphe_hide_settings_button"], ["morphe_miniplayer_glass", "morphe_miniplayer_type"], ["morphe_swipe_overlay_style", "morphe_swipe_left_zone"]]
+          .map(([k, x]) => [k, { ok: parentsOk(k), short: shortNeed(k), need: needText(k), names: shortNeed(k).includes(shownTitle(x)) && needText(k).includes(shownTitle(x)) }])));
+        for (const [k, v] of Object.entries(r)) if (v.ok || !v.names || /Parent setting must be enabled/.test(v.short)) bad.push(`on the phone ${k} says "${v.short}" / "${v.need}"`);
+        if (errors.length) bad.push(errors.join("; "));
+        await ctx.close();
+      }
+      ok(!bad.length, bad.join("; "));
+    },
+  },
+  {
+    name: "blurred-toasts-keep-their-layer-after-coming-in",
+    report: "Dec 7 (Max): \"toasts with blur at the bottom of the screen appear incorrectly. after they finish animating into appearance, their blur effect changes, so it appears like a hitch\"",
+    async run() {
+      // Glass: every part that blurs what is behind it and fades in (the toast at the bottom, the dialogs) keeps its own
+      // layer once it is in, so the end of its motion never makes the browser draw its blur again another way; the number
+      // pill at the bottom too
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const r = await p.evaluate(async () => {
+        uiPick("glass"); setPicker(false); await new Promise(r => setTimeout(r, 800));
+        snack("In YouTube: Settings → Playback → Autoplay next video"); await new Promise(r => setTimeout(r, 700));
+        const pill = document.createElement("div"); pill.className = "vpill"; document.querySelector(".app").appendChild(pill);
+        const out = [], seen = [];
+        for (const e of document.querySelectorAll("*")) { const cs = getComputedStyle(e); if (cs.backdropFilter === "none" || !e.offsetHeight) continue;
+          const fades = /opacity|all/.test(cs.transitionProperty) && cs.transitionDuration.split(",").some(d => parseFloat(d) > 0) || e === pill;
+          if (!fades) continue; const name = `${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]}`; seen.push(name);
+          if (!/transform/.test(cs.willChange) || !/opacity/.test(cs.willChange)) out.push(`${name} (will-change: ${cs.willChange})`); }
+        pill.remove(); return { out, seen };
+      });
+      ok(r.seen.includes("div.snack") && r.seen.includes("div.vpill"), `setup: the Glass toast or number pill has no blur: ${r.seen.join(", ")}`);
+      ok(!r.out.length, `blurred parts that come in drop their layer once in (their blur is drawn again another way): ${r.out.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "list-stretches-past-its-end-without-jumping-back",
+    report: "Dec 7 (Max): \"when settings list scroll is small like in 'player menu' tab ... scrolling down hitches and stutters the settings list, instead of being a smooth overreach or bounce animation\" (\"when the settings list is short and I try to scroll down, it hitches\")",
+    async run() {
+      // A finger pulls the list up past its end, in Player menu (its locked YouTube's entries listed or not) and in the
+      // shortest tab that scrolls: the list stays at its end and only stretches, the preview stays put. Moving the
+      // list itself made Chrome lose ~200 px of the scroller's room: every frame of the pull put the list back 200 px.
+      const { p, ctx, errors } = await open("app/index.html", { touch: true });
+      const bad = [];
+      const cases = await p.evaluate(async () => { setPicker(false); const out = [];
+        for (const sc of SECTIONS) { quickSection(sc.id); await new Promise(r => setTimeout(r, 250)); const R = $("scroller").scrollHeight - $("scroller").clientHeight; if (R > 40) out.push([sc.id, R]); }
+        out.sort((a, b) => a[1] - b[1]); return [["flyout", "", 0], ["flyout", "morphe_hide_settings_button", 0], [out[0][0], "", 0]]; });
+      for (const [sec, on] of cases) {
+        const r = await p.evaluate(async ([sec, on]) => {
+          const wait = ms => new Promise(r => setTimeout(r, ms)); if (on) { setPref(on, true); commit(); } quickSection(sec); await wait(900);
+          const sc = $("scroller"); sc.scrollTop = 1e5; await wait(300); const R = sc.scrollTop;
+          const el = document.elementFromPoint(200, 700), T = y => new Touch({ identifier: 7, target: el, clientX: 200, clientY: y });
+          const fire = (type, y) => el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [T(y)], targetTouches: type === "touchend" ? [] : [T(y)], changedTouches: [T(y)] }));
+          const stick = $("stick"), s0 = stick.getBoundingClientRect().top, row = [...document.querySelectorAll("#list .row[data-row]")].pop(), tops = [], lows = [], sticks = [];
+          let on2 = true; (function f() { if (!on2) return; lows.push(sc.scrollTop); tops.push(row.getBoundingClientRect().top); sticks.push(stick.getBoundingClientRect().top); requestAnimationFrame(f); })();
+          fire("touchstart", 700); for (let i = 1; i <= 20; i++) { await new Promise(r => requestAnimationFrame(r)); fire("touchmove", 700 - i * 12); }
+          await wait(50); fire("touchend", 460); await wait(700); on2 = false; if (on) { setPref(on, false); commit(); }
+          let back = 0; for (let i = 1; i < tops.length; i++) if (tops[i] - tops[i - 1] > back && i < 24) back = tops[i] - tops[i - 1];
+          return { R, minTop: Math.min(...lows), back: Math.round(back), stick: Math.round(Math.max(...sticks.map(v => Math.abs(v - s0)))), moved: Math.round(tops[0] - Math.min(...tops)) };
+        }, [sec, on]);
+        const name = `${sec}${on ? " (with " + on + ")" : ""}`;
+        if (r.moved < 5) bad.push(`${name}: setup: the pull did not stretch the list (${JSON.stringify(r)})`);
+        if (r.minTop < r.R - 2) bad.push(`${name}: the list jumped back from its end at ${r.R} to ${r.minTop} during the pull`);
+        if (r.back > 3) bad.push(`${name}: the last card went back down ${r.back} px in one frame while the finger pulled up`);
+        if (r.stick > 1) bad.push(`${name}: the preview moved ${r.stick} px during the pull`);
       }
       ok(!bad.length, bad.join("; "));
       ok(!errors.length, errors.join("; "));

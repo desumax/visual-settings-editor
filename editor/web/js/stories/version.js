@@ -27,7 +27,9 @@ const unknownAssume = name => !/spoof/i.test(name); // device checks pass; "is s
 // shown on (CSS px stand in for dp), so a phone-only or tablet-only setting locks the way it does in
 // Morphe; inside the app the live Setting.isAvailable() answer is used instead.
 const previewIsTablet = () => { const a = document.getElementById("app"); return !a || Math.min(a.clientWidth, a.clientHeight) >= 600; };
-const deviceCheck = name => name === "isTablet" ? previewIsTablet() : unknownAssume(name);
+// U("sdkInt"): the Android API level (Glass menus needs Android 12): the phone's own in the app, else a current Android
+const deviceSdk = () => (window.__device && +window.__device.sdk) || 36;
+const deviceCheck = name => name === "isTablet" ? previewIsTablet() : name === "sdkInt" ? deviceSdk() : unknownAssume(name);
 const needsTablet = k => /U\("isTablet"\)/.test(String(PREF[k]?.availability || "")) && !previewIsTablet();
 // Settings that only do something on one kind of device are left out where they do nothing (Max, Nov 20),
 // so the list matches the phone or tablet the editor runs on, and they come back when the size changes.
@@ -163,13 +165,13 @@ export { YT_VERSIONS, YT_EXPERIMENTAL, ytVersion, setYtVersion, previewIsTablet,
   RUNTIME_ENTRIES, OFF_LIST, offListPick, entriesFor, DEVICE_VOLUME_LEVELS, applyVersion, coerceVal };
 expose({ YT_VERSIONS: () => YT_VERSIONS, YT_EXPERIMENTAL: () => YT_EXPERIMENTAL, ytVersion: () => ytVersion,
   setYtVersion: () => setYtVersion, vNum: () => vNum, ytAtLeast: () => ytAtLeast, ytV: () => ytV,
-  unknownAssume: () => unknownAssume, previewIsTablet: () => previewIsTablet, deviceCheck: () => deviceCheck,
-  needsTablet: () => needsTablet, DEVICE_ONLY: () => DEVICE_ONLY, tabletLayout: () => tabletLayout,
-  offDevice: () => offDevice, isDefault: () => isDefault, compiled: () => compiled, evalRule: () => evalRule,
-  inYtVersion: () => inYtVersion, inVersion: () => inVersion, deviceWhy: () => deviceWhy, YT_APP: () => YT_APP,
-  ytApp: () => ytApp, ytAppVal: () => ytAppVal, setYtApp: () => setYtApp, addYtApp: () => addYtApp,
-  ruleVal: () => ruleVal, availOk: () => availOk, VE: () => VE, LANGS: () => LANGS, CAP_LINE: () => CAP_LINE,
-  speedList: () => speedList, displayHz: () => displayHz, vfxEffects: () => vfxEffects,
+  unknownAssume: () => unknownAssume, previewIsTablet: () => previewIsTablet, deviceSdk: () => deviceSdk,
+  deviceCheck: () => deviceCheck, needsTablet: () => needsTablet, DEVICE_ONLY: () => DEVICE_ONLY,
+  tabletLayout: () => tabletLayout, offDevice: () => offDevice, isDefault: () => isDefault, compiled: () => compiled,
+  evalRule: () => evalRule, inYtVersion: () => inYtVersion, inVersion: () => inVersion, deviceWhy: () => deviceWhy,
+  YT_APP: () => YT_APP, ytApp: () => ytApp, ytAppVal: () => ytAppVal, setYtApp: () => setYtApp,
+  addYtApp: () => addYtApp, ruleVal: () => ruleVal, availOk: () => availOk, VE: () => VE, LANGS: () => LANGS,
+  CAP_LINE: () => CAP_LINE, speedList: () => speedList, displayHz: () => displayHz, vfxEffects: () => vfxEffects,
   RUNTIME_ENTRIES: () => RUNTIME_ENTRIES, OFF_LIST: () => OFF_LIST, offListPick: () => offListPick,
   entriesFor: () => entriesFor, DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS, deviceEntry: () => deviceEntry,
   versionDefault: () => versionDefault, applyVersion: () => applyVersion, coerceVal: () => coerceVal },

@@ -134,7 +134,10 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .shared[data-area] .over { display: none; } /* the box says where; a lone sub-screen row takes its title (AREA_OVER) */
 :is(.kids, .shared) > .kin.duo2.one { grid-template-columns: minmax(0, 1fr); } /* titles too long for two columns (fitLines) */ /* an area with one plain card: it spans the box */
 :is(.kids, .shared) > .kin.duo2 > .row:not(.pressing)::after { display: none; }
-:is(.kids, .shared) > .kin.duo2 > .row :is(.sum, .need3, .goto) { display: none; }
+:is(.kids, .shared) > .kin.duo2 > .row .sum, :is(.kids, .shared) > .kin.duo2 > .row:not(.dis) :is(.need3, .goto) { display: none; }
+/* a locked card in two columns takes the whole width, with its "Needs ..." line and its button to the setting that
+   unlocks it (Max, Dec 7: Hide 'Lock screen' menu sat in half a box with neither) */
+:is(.kids, .shared) > .kin.duo2 > .row.dis { grid-column: 1 / -1; }
 :is(.kids, .shared) > .kin.duo2 .ttl { font-size: calc(14px * var(--tx, 1)); }
 /* toggles in two columns keep the size of every other toggle (Max, Dec 2: Channel page's were smaller than Explore menu's) */
 /* a title beside a toggle stays on one line: when it doesn't fit it fades out with an ellipsis under the

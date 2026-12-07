@@ -196,6 +196,10 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 
 .snack { position: absolute; left: 12px; right: 12px; bottom: 14px; background: var(--m-on); color: #1A1C1E; border-radius: var(--r-s); padding: 10px 12px 10px 16px; font-size: calc(13px * var(--tx, 1)); display: flex; gap: 10px; align-items: center; z-index: 60; transform: translateY(140%); opacity: 0; transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); box-shadow: 0 6px 20px rgba(0,0,0,.5); }
 .snack.show { transform: none; opacity: 1; }
+/* the toasts and the number pill at the bottom keep their own layer once they have come in, as the dialogs do: Glass
+   blurs what is behind them, and the layer dropped at the end of the motion made the browser draw that blur again
+   another way, so it changed right after the toast arrived (Max, Dec 7: "their blur effect changes ... like a hitch") */
+.snack, .vpill { will-change: transform, opacity; }
 .snack .m { flex: 1; min-width: 0; line-height: 1.35; }
 .snack code { font-family: var(--mono); font-size: calc(11px * var(--tx, 1)); color: #555; word-break: break-all; }
 .snack button { border: 0; background: transparent; color: #005FAC; font-weight: 600; cursor: pointer; padding: 6px 8px; }

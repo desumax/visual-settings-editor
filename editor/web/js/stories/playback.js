@@ -842,6 +842,42 @@ scen("player", "fullscreen_video_alignment_button", (box, on) => {
   return "";
 });
 
+// Show video scale button (FullscreenVideoScaleButton, PlayerOverlayButton.addButton; Max, Dec 7: "make an animation using
+// our engine"): a button in the player's bottom row, left of fullscreen (with "Show only in fullscreen" off it also shows
+// in the portrait player). Its icon is the current Video scale mode (VideoScaleMode.iconBaseName) and each tap cycles
+// Default → Stretch → Zoom → Default (cycleScaleMode), saving the setting and applying it at once
+// (FullscreenVideoScalePatch.applyScale): Default leaves the picture letterboxed as YouTube draws it, Stretch fills the
+// screen for any shape by distorting the picture, Zoom covers the screen uniformly and crops it. Off: no button. (A film
+// in cinema width on a phone on its side, as the alignment button's story, so the three modes differ; Morphe's icons.)
+const VS_ICON = { DEFAULT: "M800,360L800,264.62Q800,255.38 792.31,247.69Q784.62,240 775.38,240L680,240L680,200L775.38,200Q803,200 821.5,218.5Q840,237 840,264.62L840,360L800,360ZM120,360L120,264.62Q120,237 138.5,218.5Q157,200 184.62,200L280,200L280,240L184.62,240Q175.38,240 167.69,247.69Q160,255.38 160,264.62L160,360L120,360ZM680,760L680,720L775.38,720Q784.62,720 792.31,712.31Q800,704.62 800,695.38L800,600L840,600L840,695.38Q840,723 821.5,741.5Q803,760 775.38,760L680,760ZM184.62,760Q157,760 138.5,741.5Q120,723 120,695.38L120,600L160,600L160,695.38Q160,704.62 167.69,712.31Q175.38,720 184.62,720L280,720L280,760L184.62,760ZM273.85,606.15L273.85,353.85L686.15,353.85L686.15,606.15L273.85,606.15ZM313.85,566.15L646.15,566.15L646.15,393.85L313.85,393.85L313.85,566.15Z",
+  STRETCH: "M160,800L160,520L200,520L200,732.46L732.46,200L520,200L520,160L800,160L800,440L760,440L760,227.54L227.54,760L440,760L440,800L160,800Z",
+  ZOOM: "M160,800L160,600L200,600L200,731.69L344,587.69L372.31,616L228.31,760L360,760L360,800L160,800ZM600,800L600,760L731.69,760L587.69,616L616,587.69L760,731.69L760,600L800,600L800,800L600,800ZM344,372.31L200,228.31L200,360L160,360L160,160L360,160L360,200L228.31,200L372.31,344L344,372.31ZM616,372.31L587.69,344L731.69,200L600,200L600,160L800,160L800,360L760,360L760,228.31L616,372.31Z" };
+const vsIco7 = (v, s = 10) => `<svg viewBox="0 0 960 960" width="${s}" height="${s}" style="display:block;fill:#fff"><path d="${VS_ICON[v] || VS_ICON.DEFAULT}"/></svg>`;
+const VS_NEXT = { DEFAULT: "STRETCH", STRETCH: "ZOOM", ZOOM: "DEFAULT" };
+// the cinema-width film (AL_H % of the screen's height): Default as it is, Stretch only taller, Zoom taller and wider
+const vsScale = v => { const k = (100 / AL_H).toFixed(3); return v === "STRETCH" ? `scale(1, ${k})` : v === "ZOOM" ? `scale(${k})` : "scale(1)"; };
+SCN_HOLD.morphe_fullscreen_video_scale_button = 4200;
+scen("player", "fullscreen_video_scale_button", (box, on) => {
+  let v = String(V("morphe_fullscreen_video_scale") || "DEFAULT"); if (!VS_ICON[v]) v = "DEFAULT";
+  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:#000"></div><div class="vsv7" style="position:absolute;left:0;right:0;top:${(100 - AL_H) / 2}%;height:${AL_H}%;background:${ART[0]};background-size:cover;transition:transform .45s var(--ease)"></div>
+    <div style="position:absolute;inset:0;background:rgba(0,0,0,.35)">
+      <b style="position:absolute;left:6%;top:7%;font-size:7px;font-weight:500">Night train to Bodø</b>
+      <span style="position:absolute;right:5%;bottom:calc(16% + 5px);display:flex;gap:5px;align-items:center">${on ? `<span class="vsb7 new7" style="display:grid;place-items:center;width:11px;height:11px">${vsIco7(v)}</span>` : ""}${ico7("full", 9)}</span>
+      ${miniTime("21:40 / 1:52:05")}${miniSeek(19)}</div>`);
+  const dev = box.querySelector(".dev"), vid = dev.querySelector(".vsv7");
+  vid.style.transform = vsScale(v);
+  if (!on) return "";
+  const f = box.querySelector("#scFinger"), b = dev.querySelector(".vsb7");
+  at(0, KEEP);
+  at(600, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
+  [1000, 1900, 2800].forEach(t => {
+    at(t, () => tapF(f));
+    at(t + 100, () => { v = VS_NEXT[v]; b.innerHTML = vsIco7(v); vid.style.transform = vsScale(v); });
+  });
+  at(3200, () => f.classList.remove("show"));
+  return "";
+});
+
 // Video effect (VideoEffectsPatch): the video is drawn through the chosen effect's shader; Off ("") draws it as it is. The story
 // runs Morphe's own shader code with WebGL (Max, Dec 4: "Run Morphe's real shaders"): the shared functions and the effect's
 // code (catalogue videoEffects, the user's own effects in the app), on a picture the size of a phone video, with uTime
@@ -986,8 +1022,8 @@ expose({ watch7: () => watch7, panel7: () => panel7, seek7: () => seek7, dlMenu7
   HG_PX: () => HG_PX, hgFmt: () => hgFmt, holdg7: () => holdg7, HG_SENS: () => HG_SENS, HG_STEP: () => HG_STEP,
   hgNow: () => hgNow, TR_LINES: () => TR_LINES, trTime: () => trTime, trPanel7: () => trPanel7, clip7: () => clip7,
   copyTr7: () => copyTr7, AL_ICON: () => AL_ICON, alIco7: () => alIco7, AL_NEXT: () => AL_NEXT, AL_H: () => AL_H,
-  alTop: () => alTop, alPage7: () => alPage7, VFX_CSS: () => VFX_CSS, VFX_RES: () => VFX_RES,
-  vfxShader: () => vfxShader, vfxDraw: () => vfxDraw, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST,
-  TRASH7: () => TRASH7 },
+  alTop: () => alTop, alPage7: () => alPage7, VS_ICON: () => VS_ICON, vsIco7: () => vsIco7, VS_NEXT: () => VS_NEXT,
+  vsScale: () => vsScale, VFX_CSS: () => VFX_CSS, VFX_RES: () => VFX_RES, vfxShader: () => vfxShader,
+  vfxDraw: () => vfxDraw, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST, TRASH7: () => TRASH7 },
   { lcChat: v => (lcChat = v), replay7: v => (replay7 = v), holdg7: v => (holdg7 = v), copyTr7: v => (copyTr7 = v),
   alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v), vfxDraw: v => (vfxDraw = v) });

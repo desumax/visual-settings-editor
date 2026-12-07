@@ -111,7 +111,7 @@
           r.h = r.b - r.t;
         }
         const m = getComputedStyle(dev).transform.match(/^matrix\(([^,]+), ([^,]+)/);
-        s.devs.push({ id: idOf(dev), r, raw, side, clip: clipOf(dev, stick), turning: !!m && Math.abs(parseFloat(m[2])) > .02 });
+        s.devs.push({ id: idOf(dev), r, raw, side, clip: clipOf(dev, stick), turning: !!m && Math.abs(parseFloat(m[2])) > .02, trembling: dev.getAnimations().some(x => /^buzz/.test(x.animationName || "") && x.playState === "running") });
         artOf(dev, r, s.art);
       });
       // a red "mark" outline drawn outside a part that fills its phone: the phone cuts all but one side,
@@ -308,8 +308,9 @@
       }
       // phones cut by the preview box, or drawn over the progress line
       if (s.shown && s.t > 500) {
-        // (a phone that is turning: its corners sweep a few px past the box for a moment, which is the turn)
-        for (const d of s.devs) { const c = d.clip, cut = Math.max(c.l - d.r.l, d.r.r - c.r, c.t - d.r.t, d.r.b - c.b); if (cut > (d.turning ? 8 : 2.5)) add("phone-clipped", s.t, `a phone is cut by ${Math.round(cut)}px (${c.by})`, "fail", "phone"); }
+        // (a phone that is turning, or trembling for a haptic buzz (.buzz, 120 ms): its corners sweep a few px past
+        // the box for a moment, which is the motion)
+        for (const d of s.devs) { const c = d.clip, cut = Math.max(c.l - d.r.l, d.r.r - c.r, c.t - d.r.t, d.r.b - c.b); if (cut > (d.turning || d.trembling ? 8 : 2.5)) add("phone-clipped", s.t, `a phone is cut by ${Math.round(cut)}px (${c.by})`, "fail", "phone"); }
         if (s.prog && s.prog.r.w > 2) for (const d of s.devs) if (!d.turning && inter(d.r, { ...s.prog.r, t: s.prog.r.t - 1 }) > 2) add("progress-covered", s.t, "a phone is drawn over the progress line");
       }
       // a jump cut: something that sat still, moved in one step, and sits still again

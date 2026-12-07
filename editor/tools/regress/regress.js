@@ -9452,6 +9452,28 @@ const CHECKS = [
         ok(!errors.length, errors.join("; "));
         await ctx.close();
       }
+      // the Take me popup (the way Max did it): the cards open once the popup has gone, not under its frosted glass
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, light: true });
+      const q = await p.evaluate(async () => {
+        const w = ms => new Promise(r => setTimeout(r, ms));
+        setGlassForce(2); setTheme("glass"); applyTheme();
+        setPicker(false); setPref("morphe_hide_settings_button", true); commit();
+        const keys = Object.keys(PREF).filter(k => /^morphe_hide_player_flyout_/.test(k) && inVersion(k) && blockerOf(k) === "morphe_hide_settings_button");
+        switchSection(sectionOf(keys[0])); await w(1200);
+        const go = document.querySelector(`#list [data-row="${keys[0]}"] [data-goto]`); if (!go) return { setup: "no Change it here button" };
+        go.click(); await w(500);
+        const sw = document.querySelector('#dlgBox [data-sw="morphe_hide_settings_button"], #dlgBox [data-set="morphe_hide_settings_button"]'); if (!sw) return { setup: "no Settings button in the popup" };
+        const opt = sw.matches("[data-sw]") ? sw : document.querySelector('#dlgBox button.opt[data-set="morphe_hide_settings_button"][data-val="false"]') || sw;
+        opt.click();
+        let under = 0; const t0 = performance.now();
+        while (performance.now() - t0 < 1400) { if ($("dlg").classList.contains("open") && document.querySelector("#list .row.unlock, #list .lk7.go")) under++; await w(30); }
+        return { under, unlocked: keys.filter(k => parentsOk(k)).length, open: $("dlg").classList.contains("open") };
+      });
+      ok(!q.setup, "popup: setup: " + q.setup);
+      ok(q.unlocked > 5 && !q.open, `popup: Settings button turned on in the popup did not unlock the cards and close it (${JSON.stringify(q)})`);
+      ok(!q.under, "popup: the cards opened under the popup's frosted glass, which blurs the moving list again every frame");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
     },
   },
   {

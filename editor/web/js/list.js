@@ -3218,7 +3218,7 @@ function unlockPlan(row, out) {
   // a card out of sight (below or above the screen) opens without its doors: a switch that unlocks many cards at once
   // played every card's opening, nearly all of them off screen, and their layers dropped frames on the phone (Max, Dec 7:
   // Settings button unlocking all of YouTube's entries). It is simply unlocked when scrolled to.
-  const unseen = !resume && !out && !moving.length && offScreen(row);
+  const unseen = !resume && !out && !moving.length && !ulkMust.has(k) && offScreen(row);
   const go = () => {
     if (!row.isConnected) return null;
     if (unseen) { row.querySelectorAll(".ulk, .lk7").forEach(e => e.remove()); unlocking.delete(k); return null; }
@@ -3245,6 +3245,8 @@ function unlockPlan(row, out) {
     return null;
   };
 }
+// settings whose card must play its opening wherever it is (the one a popup was opened for)
+const ulkMust = new Set();
 // a row wholly outside the list's visible part (with a little margin)
 function offScreen(row) {
   const sc = $("scroller"); if (!sc) return false;
@@ -3872,8 +3874,18 @@ function borrowPopup(k, target) {
     if (sure !== true && confirmChange(x, was[x], () => after(x, true))) return; // asks first (the question takes the popup's place)
     if (sectionOf(x) !== section) (borrowed[section] = borrowed[section] || new Set()).add(x);
     const r = box.querySelector(".dlglist"); if (r) r.innerHTML = rows();
-    commit();
-    if (parentsOk(k)) setTimeout(() => { closeDialog(); const row = document.querySelector(`[data-row="${k}"]`); if (row) { scrollRowIntoView(k); unlockFx(row); } select(k); }, 350);
+    // The list behind takes the change once the popup has gone: redrawn under it, every card it unlocked (all of
+    // YouTube's entries for Settings button) opened behind the popup's frosted glass, which had to blur the moving
+    // list again on every frame (Max, Dec 7: dropped frames, Glass design). Now the cards open in plain sight.
+    if (!parentsOk(k)) { commit(); return; }
+    setTimeout(() => {
+      closeDialog();
+      setTimeout(() => {
+        const row0 = document.querySelector(`[data-row="${k}"]`); if (row0) scrollRowIntoView(k);
+        ulkMust.add(k); commit(); // (the card asked for opens even while the scroll is still bringing it into view)
+        const row = document.querySelector(`[data-row="${k}"]`); if (row) unlockFx(row); ulkMust.delete(k); select(k);
+      }, DLG_CLOSE_MS + 20);
+    }, 350);
   };
   box.onclick = e => {
     if (e.target.id === "dDone") return closeDialog();

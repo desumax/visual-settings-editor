@@ -559,7 +559,7 @@ SCN_HOLD.morphe_ghost_play_external_links = 4200;
 scen("ghost", "ghost_play_external_links", (box, v) => {
   situation("A YouTube link tapped in a chat app");
   const mode = String(v || "NORMAL");
-  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center;font-size:7px;font-weight:700">${ico7("back", 7)}<span style="width:11px;height:11px;border-radius:50%;background:${AV[2]}"></span>Ola</div><div style="justify-self:start;max-width:80%;background:#2b2b2b;border-radius:6px;padding:3px 5px;font-size:6.5px">you have to see this cabin 😍</div><div class="lk7" style="justify-self:start;max-width:80%;background:#2b2b2b;border-radius:6px;padding:3px 5px;font-size:6.5px;color:#8ab4f8;text-decoration:underline">youtu.be/8kT3cabin</div>`));
+  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center;font-size:7px;font-weight:700">${ico7("back", 7)}<span style="width:11px;height:11px;border-radius:50%;background:${AV[2]};flex:none"></span>Ola</div><div style="justify-self:start;max-width:80%;background:#2b2b2b;border-radius:6px;padding:3px 5px;font-size:6.5px">you have to see this cabin 😍</div><div class="lk7" style="justify-self:start;max-width:80%;background:#2b2b2b;border-radius:6px;padding:3px 5px;font-size:6.5px;color:#8ab4f8;text-decoration:underline">youtu.be/8kT3cabin</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   const open = ghost => { const p = ghGo(dev, ghWatch7(ghost), "gw7"); if (ghost) p.querySelector(".gb7").classList.add("new7"); };
   if (mode !== "ASK") { ghTap(dev, f, () => dev.querySelector(".lk7"), 400, () => open(mode === "GHOST")); return ""; }
@@ -610,7 +610,7 @@ scen("ghost", "ghost_play_manage_channels", (box) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   ghTap(dev, f, () => dev.querySelector(".ad8"), 500, () => {
     dev.querySelector(".ta8").textContent = "Added (1)"; dev.querySelector(".ad8").textContent = "Added"; dev.querySelector(".ad8").style.background = "rgba(255,255,255,.11)"; dev.querySelector(".ad8").style.color = "#fff";
-    dev.querySelector(".em8").outerHTML = `<div style="display:flex;gap:4px;align-items:center;font-size:6.5px"><span style="width:11px;height:11px;border-radius:50%;background:${AV[3]}"></span><b>Fjord &amp; Timber</b></div>`;
+    dev.querySelector(".em8").outerHTML = `<div style="display:flex;gap:4px;align-items:center;font-size:6.5px"><span style="width:11px;height:11px;border-radius:50%;background:${AV[3]};flex:none"></span><b>Fjord &amp; Timber</b></div>`;
     toast7(dev, 'Added "Fjord & Timber" to auto-ghost channels', "90%");
   });
   at(2300, () => { dev.querySelectorAll(".dim7,.dlg7,.toastin").forEach(e => e.remove()); const g = dev.querySelector(".gb7"); g.innerHTML = ghostIco7(true, 9); g.classList.add("new7"); });

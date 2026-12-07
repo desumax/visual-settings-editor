@@ -9431,6 +9431,8 @@ const CHECKS = [
         }, design);
         await browser.startTracing(p, { categories: ["devtools.timeline", "blink.user_timing"] });
         const r = await p.evaluate(async () => {
+          // (Glass: how many doors bend at once, and how many split red and blue: each is a filtered copy of the control)
+          const lens = { n: 0, split: 0 }, t1 = performance.now(), lf = () => { lens.n = Math.max(lens.n, ulkLens.size); lens.split = Math.max(lens.split, [...ulkLens].filter(L => document.querySelectorAll(`#${L.inst.id} feDisplacementMap`).length === 3).length); if (performance.now() - t1 < 900) requestAnimationFrame(lf); }; requestAnimationFrame(lf);
           performance.mark("ulk-a"); setPref("morphe_hide_settings_button", false); commit(); performance.mark("ulk-b");
           await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await new Promise(r => setTimeout(r, 60));
           // (animations read now, while all of them run; door places once the cards have their new heights)
@@ -9440,7 +9442,8 @@ const CHECKS = [
           const anims = anims0;
           const slow = [...new Set(anims.flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k).filter(x => !PLAIN.has(x)).map(x => `${a.animationName}:${x}`))))];
           const doors = [...document.querySelectorAll("#list .lk7.go")], off = doors.filter(d => { const q = d.closest(".row").getBoundingClientRect(); return q.bottom < sc.top - 24 || q.top > sc.bottom + 24; }).length;
-          return { anims: anims.length, slow, doors: doors.length, off };
+          await new Promise(r => setTimeout(r, 600));
+          return { anims: anims.length, slow, doors: doors.length, off, lens };
         });
         const ev = JSON.parse((await browser.stopTracing()).toString()).traceEvents;
         const mk = n => (ev.find(e => e.name === n) || {}).ts, a = mk("ulk-a"), b = mk("ulk-b");
@@ -9448,6 +9451,7 @@ const CHECKS = [
         if (r.anims < 5) throw new Error(`${design}: setup: only ${r.anims} unlock animations running`);
         ok(!r.slow.length, `${design}: the unlock animates properties the compositor can't (each frame repaints every unlocking card): ${r.slow.join(", ")}`);
         ok(r.doors > 0 && !r.off, `${design}: ${r.off} of ${r.doors} cards open their doors off screen`);
+        ok(r.lens.n <= 4 && r.lens.split <= 2, `${design}: ${r.lens.n} doors bend at once (${r.lens.split} split red and blue): too many filtered copies for a phone (Max, Dec 7: Glass stepped)`);
         ok(forced >= 0 && forced <= 12, `${design}: the tap that unlocks 19 cards lays the list out ${forced} times (cards read one by one after the last one's writes)`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();

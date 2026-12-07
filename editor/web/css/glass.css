@@ -188,7 +188,7 @@ html:not(.touchwait) .theme-glass .ctl input[type=range]:active::-moz-range-thum
 /* the doors' rim splits red (up and left) and blue (down and right) as strongly as they bend (list.js ulkLensFrame
    draws it on .lkab: the door's own shadow is its opening animation's) */
 .lk7.go .lkab { display: none; }
-.theme-glass .lk7.go .lkab { display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; mix-blend-mode: screen; }
+.theme-glass .lk7.go .lkab.lkrim { display: block; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; mix-blend-mode: screen; }
 .theme-glass .lk7.go .lkshade { background: rgba(0,0,0,.18); box-shadow: inset 0 0 9px 3px rgba(0,0,0,.3); } /* (the gap between the doors: the control deep behind the glass) */
 .theme-glass .ctl > .lk7:not(.go), .theme-glass .ctl > .lk7.go .lkh { background-color: var(--lk-glass); }
 .theme-glass .lki .lkk, .theme-glass .ctl > .lk7 .lkk { fill: #1b1d2b; }
@@ -258,6 +258,8 @@ html:not(.touchwait) .lt7.lqhold[data-at="r"]:active > i { transform: translateX
 .theme-glass .wheel.wbend > .wtrack { visibility: hidden; }
 /* the unlock's doors in glass: each holds a copy of the control, bent by the motion lens (lockLens, list.js); it shows
    as the doors start to part, under the lock's halves */
+/* (the copy reads nothing behind it: a knob's backdrop filter inside the door's SVG filter made one more surface per door, every frame) */
+.lkcopy, .lkcopy *, .lkcopy *::before, .lkcopy *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .lk7.go .lkcopy { position: absolute !important; left: 0; top: 0; margin: 0 !important; transform-origin: 0 0; pointer-events: none; animation-name: lkA-copy; }
 @keyframes lkA-copy { 0%, 30% { opacity: 0; } 38%, 100% { opacity: 1; } }
 

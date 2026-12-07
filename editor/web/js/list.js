@@ -3295,7 +3295,11 @@ const lockClosed = (host, u) => u.remove();
 // copy's lens follows the door. It shows once the doors start to part and bends only while they move. One frame
 // loop serves every opening at once (reads first, then writes).
 const ulkLens = new Set(), ULK_LENS = .5; let ulkLensRaf = 0;
-const ULK_SPLIT = 1, ULK_SPLIT_MAX = 12; // (red and blue bent 0 and 2 times as far as green: the doors bend gently, so the liquid glass's 0.36 did not show)
+// When several cards open at once, only the first ULK_LENS_MAX doors on screen bend (each is a copy of the control under
+// an SVG filter, three for a split one) and only ULK_SPLIT_MAX split; the rest open as plain glass doors (Max, Dec 7:
+// Settings button unlocking YouTube's entries stepped on the phone in Glass while Original and Morphe were smooth).
+const ULK_LENS_MAX = 4;
+const ULK_SPLIT = 1, ULK_SPLIT_MAX = 2; // (red and blue bent 0 and 2 times as far as green: the doors bend gently, so the liquid glass's 0.36 did not show)
 // The doors are made in the next frame, for every opening at once (Max, Dec 2: tapping Niconico comments on and off
 // quickly froze the page: a dozen rows unlocking, each door measured right after the last one was written, made the
 // browser lay the whole page out about 25 times per tap), and only for controls on screen.
@@ -3317,15 +3321,18 @@ function lockLensBuild() {
   // then the writes. On Full glass the doors split red and blue as the liquid glass does (ULK_SPLIT of the bend), for
   // the first ULK_SPLIT_MAX doors on screen; more at once (a parent with dozens of sub-settings) bend in one pass
   let split = +($("phone").dataset.gt || 0) >= 2 ? ULK_SPLIT_MAX : 0;
-  for (const P of plans) for (const [d, dw, dh] of P.doors) {
+  let room = ULK_LENS_MAX - [...ulkLens].filter(L => L.c.isConnected).length;
+  for (const P of plans) for (const [d, dw, dh] of (room >= P.doors.length ? (room -= P.doors.length, P.doors) : [])) { // (both doors of a card, or neither)
     const c = P.host.cloneNode(true);
     c.querySelectorAll(".lk7, glide-layer, .glayer, .lqbub").forEach(e => e.remove()); c.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
     c.removeAttribute("id"); c.classList.add("lkcopy"); c.classList.remove("gliding", "glanding", "lqhold", "lensing", "lqflat"); c.setAttribute("aria-hidden", "true"); c.inert = true;
     c.style.width = P.w + "px"; c.style.height = P.h + "px"; c.style.color = P.col;
     d.prepend(c);
-    ulkLens.add({ host: P.host, d, c, t0: P.t0, rim: split > 0 ? d.querySelector(".lkab") : null, inst: lensInstance(c, lensMap(dw, dh, P.rad, LENS_MOTION), P.w, P.h, { split: split-- > 0 ? ULK_SPLIT : 0, idle: true }) });
+    ulkLens.add({ host: P.host, d, c, t0: P.t0, rim: split > 0 ? rimOn(d.querySelector(".lkab")) : null, inst: lensInstance(c, lensMap(dw, dh, P.rad, LENS_MOTION), P.w, P.h, { split: split-- > 0 ? ULK_SPLIT : 0, idle: true }) });
   }
 }
+// the rim's red and blue edge is drawn (and blended) only on the doors that split (glass.css .lkab.lkrim)
+const rimOn = ab => { if (ab) ab.classList.add("lkrim"); return ab; };
 function ulkLensFrame() {
   ulkLensRaf = 0; if (ulkLensQ.length) lockLensBuild(); const now = performance.now(), live = [];
   for (const L of ulkLens) {

@@ -70,7 +70,6 @@ const deviceWhy = k => DEVICE_ONLY[k] === "phone" ? "Only on phones" : "Only on 
 const YT_APP = {}; // id -> { title, where, def, want }
 const ytApp = {};
 const ytAppVal = id => (id in ytApp ? ytApp[id] : YT_APP[id] ? YT_APP[id].def : null);
-function setYtApp(id, v) { ytApp[id] = v; }
 function addYtApp(id, info) { YT_APP[id] = info; }
 // a value a rule reads: a Morphe setting's, or one of YouTube's own (YT_APP)
 const ruleVal = x => (x in PREF ? V(x) : x in YT_APP ? ytAppVal(x) : null);
@@ -169,13 +168,13 @@ expose({ YT_VERSIONS: () => YT_VERSIONS, YT_EXPERIMENTAL: () => YT_EXPERIMENTAL,
   deviceCheck: () => deviceCheck, needsTablet: () => needsTablet, DEVICE_ONLY: () => DEVICE_ONLY,
   tabletLayout: () => tabletLayout, offDevice: () => offDevice, isDefault: () => isDefault, compiled: () => compiled,
   evalRule: () => evalRule, inYtVersion: () => inYtVersion, inVersion: () => inVersion, deviceWhy: () => deviceWhy,
-  YT_APP: () => YT_APP, ytApp: () => ytApp, ytAppVal: () => ytAppVal, setYtApp: () => setYtApp,
-  addYtApp: () => addYtApp, ruleVal: () => ruleVal, availOk: () => availOk, VE: () => VE, LANGS: () => LANGS,
-  CAP_LINE: () => CAP_LINE, speedList: () => speedList, displayHz: () => displayHz, vfxEffects: () => vfxEffects,
-  RUNTIME_ENTRIES: () => RUNTIME_ENTRIES, OFF_LIST: () => OFF_LIST, offListPick: () => offListPick,
-  entriesFor: () => entriesFor, DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS, deviceEntry: () => deviceEntry,
+  YT_APP: () => YT_APP, ytApp: () => ytApp, ytAppVal: () => ytAppVal, addYtApp: () => addYtApp, ruleVal: () => ruleVal,
+  availOk: () => availOk, VE: () => VE, LANGS: () => LANGS, CAP_LINE: () => CAP_LINE, speedList: () => speedList,
+  displayHz: () => displayHz, vfxEffects: () => vfxEffects, RUNTIME_ENTRIES: () => RUNTIME_ENTRIES,
+  OFF_LIST: () => OFF_LIST, offListPick: () => offListPick, entriesFor: () => entriesFor,
+  DEVICE_VOLUME_LEVELS: () => DEVICE_VOLUME_LEVELS, deviceEntry: () => deviceEntry,
   versionDefault: () => versionDefault, applyVersion: () => applyVersion, coerceVal: () => coerceVal },
   { ytVersion: v => (ytVersion = v), setYtVersion: v => (setYtVersion = v), evalRule: v => (evalRule = v),
-  setYtApp: v => (setYtApp = v), addYtApp: v => (addYtApp = v), displayHz: v => (displayHz = v),
-  vfxEffects: v => (vfxEffects = v), entriesFor: v => (entriesFor = v), deviceEntry: v => (deviceEntry = v),
-  versionDefault: v => (versionDefault = v), applyVersion: v => (applyVersion = v), coerceVal: v => (coerceVal = v) });
+  addYtApp: v => (addYtApp = v), displayHz: v => (displayHz = v), vfxEffects: v => (vfxEffects = v),
+  entriesFor: v => (entriesFor = v), deviceEntry: v => (deviceEntry = v), versionDefault: v => (versionDefault = v),
+  applyVersion: v => (applyVersion = v), coerceVal: v => (coerceVal = v) });

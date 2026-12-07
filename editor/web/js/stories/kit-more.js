@@ -22,8 +22,7 @@ const chip7 = (t, hi) => `<span class="pl7" style="flex:none;padding:2px 5px;bor
 const chips7 = (list) => `<div style="display:flex;gap:3px;overflow:hidden">${list.map((t, i) => chip7(t, i === 0)).join("")}</div>`;
 const tgt7 = (html, w) => `<div class="tgt7${w ? " w7" : ""}">${html}</div>`;
 // A Short filling the phone: video, its channel line at the bottom and the action column on the right.
-// Messages on it go in the free middle (SHORT_PILL), never over the channel line at the bottom.
-const SHORT_PILL = "44%";
+// Messages on it go in the free middle, never over the channel line at the bottom.
 // A swipe to the next Short (shared): the one on screen slides up while the next slides in under the
 // finger, together, as in the app. The next one used to pop in only after the screen had gone black,
 // which read as the picture being replaced. What belongs to a Short (its speed readout, a LIVE badge)
@@ -129,11 +128,11 @@ const chat7 = (rows) => rows.map(([c, n, t]) => `<div style="display:flex;gap:3p
 export { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, short7, nav7, sheetRows, x7, flashX7, clock7,
   check7, fingerOn, MARK_T, markGone, hidePage, feed7, search7, you7, player7, chat7 };
 expose({ ico7: () => ico7, top7: () => top7, row7: () => row7, big7: () => big7, item7: () => item7, chip7: () => chip7,
-  chips7: () => chips7, tgt7: () => tgt7, SHORT_PILL: () => SHORT_PILL, swipeShort7: () => swipeShort7,
-  short7: () => short7, nav7: () => nav7, sheetRows: () => sheetRows, x7: () => x7, flashX7: () => flashX7,
-  clock7: () => clock7, check7: () => check7, calmFlash: () => calmFlash, fingerOn: () => fingerOn,
-  atEdges7: () => atEdges7, MARK_T: () => MARK_T, markGone: () => markGone, hidePage: () => hidePage,
-  feed7: () => feed7, search7: () => search7, you7: () => you7, player7: () => player7, chat7: () => chat7 },
+  chips7: () => chips7, tgt7: () => tgt7, swipeShort7: () => swipeShort7, short7: () => short7, nav7: () => nav7,
+  sheetRows: () => sheetRows, x7: () => x7, flashX7: () => flashX7, clock7: () => clock7, check7: () => check7,
+  calmFlash: () => calmFlash, fingerOn: () => fingerOn, atEdges7: () => atEdges7, MARK_T: () => MARK_T,
+  markGone: () => markGone, hidePage: () => hidePage, feed7: () => feed7, search7: () => search7, you7: () => you7,
+  player7: () => player7, chat7: () => chat7 },
   { swipeShort7: v => (swipeShort7 = v), x7: v => (x7 = v), clock7: v => (clock7 = v), check7: v => (check7 = v),
   calmFlash: v => (calmFlash = v), fingerOn: v => (fingerOn = v), atEdges7: v => (atEdges7 = v),
   markGone: v => (markGone = v), hidePage: v => (hidePage = v) });

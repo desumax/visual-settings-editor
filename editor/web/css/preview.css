@@ -246,8 +246,6 @@
 .duo7.gen .dl7 > span.ask { font-size: calc(var(--duopill) * .9 / var(--dsc, 1.7)); line-height: 1.55; white-space: nowrap; overflow: visible; max-width: none; background: #1a73e8; }
 .ask7 { box-sizing: border-box; border-radius: 12px; border: 2px dashed #555; background: rgba(255,255,255,.03); display: grid; place-items: center; padding: 6px; }
 /* the outline of a faded half phone fades at the same end, over the same length (--fade7) */
-.ask7.asktop7 { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
-.ask7.askbot7 { -webkit-mask-image: linear-gradient(transparent, #000 26px); mask-image: linear-gradient(transparent, #000 26px); }
 .ask7 > span { font-size: calc(var(--duopill) * .9 / var(--dsc, 1.7)); font-weight: 600; color: #fff; background: #1a73e8; border-radius: .7em; padding: .42em .75em; text-align: center; line-height: 1.25; }
 .duo7.gen .dl7 > span.ask:empty { display: none; }
 .ctl .opt.nudge7 { animation: nudge7 .9s var(--ease) 2; }
@@ -259,11 +257,6 @@
 .dev.txt7 .say7 { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 6px; text-align: center; color: #fff; font-size: calc(9px * var(--tx, 1)); line-height: 1.3; text-wrap: balance; }
 .dev.txt7 .say7 b { font-size: calc(11px * var(--tx, 1)); font-weight: 600; }
 .dev.txt7 .say7 span { color: #e8e8e8; }
-.dev.card7 { border: 1px solid #3a3a3a; border-radius: 10px; background: #1b1b1b; }
-.dev.card7 .tx7 { position: absolute; inset: 0; padding: 10px 8px; display: grid; align-content: start; gap: 7px; font-size: calc(8px * var(--tx, 1)); line-height: 1.3; color: #ddd; }
-.dev.card7 .tx7 b { font-size: calc(9.5px * var(--tx, 1)); color: #fff; margin-bottom: 2px; }
-.dev.card7 .tx7 div { position: relative; padding-left: 8px; }
-.dev.card7 .tx7 div::before { content: ""; position: absolute; left: 0; top: .5em; width: 3px; height: 3px; border-radius: 50%; background: #aaa; }
 .duo7.gen > .dl7 > .sf7:empty { display: none; }
 /* an outcome told as an info pill under the phone (kit.js footPill): black with the edge of the pills under phones,
    a little smaller than a caption (Max, round 9, Autoplay Shorts) */
@@ -299,9 +292,6 @@
 .psign7.on { opacity: 1; scale: 1; }
 .psign7 svg { width: 36px; height: 36px; fill: #fff; }
 .shint7 { display: inline-flex; align-items: center; gap: 6px; }
-.sharrow7 { display: inline-grid; animation: sharrow7 .9s var(--ease) infinite; }
-.sharrow7 svg { width: 14px; height: 14px; fill: currentColor; }
-@keyframes sharrow7 { 0%, 100% { translate: 0 2px; } 50% { translate: 0 -3px; } }
 /* a Short's Like button turning on (double-tap to like demo) */
 .pbtn.liked7 { background: #f1f1f1 !important; animation: liked7 .36s var(--ease); }
 .pbtn.liked7 svg, .pbtn.liked7 svg path { fill: #0f0f0f !important; stroke: none !important; }

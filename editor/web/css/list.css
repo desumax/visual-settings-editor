@@ -186,7 +186,6 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 @starting-style { .lerr { opacity: 0; transform: translateY(-4px); } }
 .lchip.lghost { box-sizing: border-box; }
 .ctl a.opt.linkbtn { display: inline-flex; align-items: center; gap: 6px; color: var(--m-primary, #3ea6ff); text-decoration: none; width: max-content; } .ctl a.opt.linkbtn svg { width: 16px; height: 16px; fill: currentColor; } /* an info row's website (linkFor) */
-.ctl .opt.actbtn { display: inline-flex; align-items: center; gap: 6px; color: var(--m-primary, #3ea6ff); width: max-content; } .ctl .opt.actbtn svg { width: 16px; height: 16px; fill: currentColor; } /* a row that runs something in Morphe (actionFor) */
 .lhint { grid-column: 1 / -1; flex-basis: 100%; font-size: calc(12px * var(--tx, 1)); line-height: 1.35; color: var(--m-on-var, #aaa); } /* a list filled from somewhere else (channel whitelists): where to add to it */
 /* option pills always wrap onto new lines and grow with their text, so it never spills past the border */
 .fallback .ctl:has(.opt) { flex-wrap: wrap; }

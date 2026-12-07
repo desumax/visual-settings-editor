@@ -141,7 +141,6 @@ function themeInk(dark, get = V) {
   const appDefault = (typeof mode !== "undefined" && mode === "orig") || t === "APP_DEFAULT";
   return !appDefault && get("morphe_theme_color_change_foreground") ? themeColor(!dark, get) : dark ? "#f1f1f1" : "#0f0f0f";
 }
-const THEME_DARK = THEME_FIXED_DARK; // (kept for older callers)
 // The App look preview shows the light theme while a light theme setting is the one selected (YouTube shows
 // one theme at a time; the light one is how the light background setting can be seen), the dark one otherwise.
 const LIGHT_LOOK = new Set(["morphe_theme_color_light", "morphe_theme_color_light_custom"]);
@@ -196,7 +195,7 @@ expose({ statusBar: () => statusBar, THEME_FIXED_DARK: () => THEME_FIXED_DARK,
   ANDROID_COLOR_NAMES: () => ANDROID_COLOR_NAMES, androidColor: () => androidColor, lchHex: () => lchHex,
   YOU_SEED_HUE: () => YOU_SEED_HUE, youHue: () => youHue, hexHue: () => hexHue, youColor: () => youColor,
   themeColor: () => themeColor, indicatorColor: () => indicatorColor, themeInk: () => themeInk,
-  THEME_DARK: () => THEME_DARK, LIGHT_LOOK: () => LIGHT_LOOK },
+  LIGHT_LOOK: () => LIGHT_LOOK },
   { statusBar: v => (statusBar = v), androidColor: v => (androidColor = v), lchHex: v => (lchHex = v),
   youHue: v => (youHue = v), hexHue: v => (hexHue = v), youColor: v => (youColor = v),
   themeColor: v => (themeColor = v), indicatorColor: v => (indicatorColor = v), themeInk: v => (themeInk = v) });

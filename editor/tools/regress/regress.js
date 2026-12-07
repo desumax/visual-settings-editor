@@ -9049,13 +9049,14 @@ const CHECKS = [
     },
   },
   {
-    name: "turning-on-a-player-button-shows-it-on-the-player",
+    name: "turning-on-a-button-card-shows-the-button",
     report: "Dec 6 (Max): Show Replay slower button turned on (or off) only played its story and the button was nowhere in the preview; turned on, the story should stop and the player show the button, and a tap on the card or turning it off should play the story again",
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { touch: true });
       const out = [];
-      for (const K of ["morphe_replay_video_button", "morphe_ghost_play_player_button"]) {
-        await p.evaluate(async K => { setPicker(false); if (K === "morphe_ghost_play_player_button") setPref("morphe_ghost_play_enabled", true); setPref(K, false); commit(); goToSetting(K); await new Promise(r => setTimeout(r, 1500)); }, K);
+      // (and the other cards that add a button on a screen their tab's preview draws: Max chose that scope, Dec 6)
+      for (const K of ["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search"]) {
+        await p.evaluate(async K => { setPicker(false); setPref("morphe_ghost_play_enabled", true); setPref(K, false); commit(); goToSetting(K); await new Promise(r => setTimeout(r, 1500)); }, K);
         const st = () => p.evaluate(K => ({ story: $("canvas").classList.contains("show"), btn: !!document.querySelector(`#stage [data-k="${K}"]`), on: !!state[K] }), K);
         const sw = async () => { await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .side > :is(.sw, .lt7)`).click(), K); await sleep(900); };
         const card = async () => { const xy = await p.evaluate(K => { const q = document.querySelector(`#list [data-row="${K}"] .sum`).getBoundingClientRect(); return [q.x + 20, q.y + q.height / 2]; }, K); await p.touchscreen.tap(xy[0], xy[1]); await sleep(900); };

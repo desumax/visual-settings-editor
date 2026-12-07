@@ -446,8 +446,12 @@ if (INAPP) {
     const a = motion.play(phone, "inout", [{ transform: AWAY.transform, borderRadius: AWAY.borderRadius }, { transform: "scale(1)", borderRadius: "0px" }], { duration: MOVE_MS, easing: EXTRA_SLOW_IN });
     motion.play(phone, "inoutfade", [{ opacity: 0 }, { opacity: 1 }], { ...FADE_IN, easing: "linear", fill: "backwards" });
     phone.style.transform = phone.style.opacity = phone.style.borderRadius = "";
-    a.onfinish = a.oncancel = () => { phone.style.transformOrigin = ""; };
+    a.onfinish = a.oncancel = () => { phone.style.transformOrigin = ""; drawBehindSoon(); };
   };
+  // The screen behind the menu (its preview and list, boot.js) is drawn once the editor has grown in, never during
+  // the growth: drawn 400 ms after ready it landed in the growth's last frames as one 66-100 ms frame (phone rounds
+  // entry2 to entry4, Dec 7), once the app began showing the editor a few frames after ready.
+  const drawBehindSoon = () => setTimeout(() => { if (window.__drawBehind) window.__drawBehind(); }, 60);
   window.__inoutTiming = { MOVE_MS, FADE_IN, FADE_OUT, EXTRA_SLOW_IN }; // (the checks read it)
   setTimeout(() => window.morpheEnter(), 600);
   const leave = () => {
@@ -778,6 +782,6 @@ if (INAPP) {
   // The screen behind the menu is drawn after the app has faded the editor in (boot.js).
   requestAnimationFrame(() => requestAnimationFrame(() => {
     try { MorpheApp.ready(); } catch (e) { /* older app */ }
-    setTimeout(() => { if (window.__drawBehind) window.__drawBehind(); }, 400);
+    setTimeout(() => { if (window.__drawBehind) window.__drawBehind(); }, GLIDE_REDUCED.matches ? 400 : 2000); // (no growth with reduced motion; 2 s: an app that never shows the editor)
   }));
 }

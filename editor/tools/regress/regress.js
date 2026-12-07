@@ -1867,6 +1867,10 @@ const CHECKS = [
       // entry3: 1 undrawn frame in the earliest-ready runs, and a long frame at the end of the growth (format change)
       ok(/PRESENTED_FRAMES = [3-9]/.test(dlg) && /MIN_HIDDEN_MS - SystemClock\.uptimeMillis\(\)/.test(dlg), "the window shows right after the first drawn frame, however early the page was ready");
       ok(/setFormat\(android\.graphics\.PixelFormat\.TRANSLUCENT\)/.test(ctor), "the editor's window changes its format from see-through to opaque at the end of its growth");
+      ok(/PRESENTED_FRAMES_COLD = \d+/.test(dlg) && /coldStart \? PRESENTED_FRAMES_COLD/.test(dlg), "the first editor since YouTube started (cold WebView) shows as early as a warm one");
+      // entry4: the screen behind the menu was drawn 400 ms after ready, inside the growth's last frames (one 66-100 ms frame)
+      const post = fs.readFileSync(path.join(VE, "app", "app-post.js"), "utf8");
+      ok(/a\.onfinish = a\.oncancel = \(\) => \{[^}]*drawBehindSoon\(\)/.test(post) && !/__drawBehind\(\); \}, 400\);/.test(post), "the screen behind the menu is drawn at a fixed time after ready, which can fall inside the editor's growth");
       const tb = dlg.slice(dlg.indexOf("static int themeBackground"), dlg.indexOf("static boolean isYouTubeDark"));
       ok(/backdrop_dark/.test(tb) && tb.indexOf("backdrop_dark") < tb.indexOf("ThemeUtils") && /putInt\(ytDark \? "backdrop_dark"/.test(dlg), "the colour behind the editor is not the page's own colour from the last visit");
       ok(/app\.morphe\.extension\.shared\.theme\.ThemeUtils/.test(dlg.slice(dlg.indexOf("static int themeBackground"))), "the colour behind the editor is not read from Morphe's ThemeUtils (its theme colours)");

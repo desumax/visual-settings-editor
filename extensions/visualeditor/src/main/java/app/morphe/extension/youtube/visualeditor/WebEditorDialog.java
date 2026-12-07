@@ -334,7 +334,9 @@ final class WebEditorDialog extends Dialog {
      * runs still showed a dark undrawn frame for 34 to 56 ms, each when the page was ready early).
      */
     private void afterPresented(Runnable then) {
-        afterPresented(then, PRESENTED_FRAMES);
+        // the first editor since YouTube started (a cold WebView) draws more frames out of sight: entry4 filmed its
+        // one remaining undrawn frame there
+        afterPresented(then, coldStart ? PRESENTED_FRAMES_COLD : PRESENTED_FRAMES);
     }
 
     private void afterPresented(Runnable then, int frames) {
@@ -363,7 +365,10 @@ final class WebEditorDialog extends Dialog {
     }
 
     /** Frames the window draws out of sight after the WebView has the page's screen, before it shows. */
-    private static final int PRESENTED_FRAMES = 3;
+    private static final int PRESENTED_FRAMES = 3, PRESENTED_FRAMES_COLD = 6;
+    /** No editor has shown in this process yet. */
+    private static boolean firstInProcess = true;
+    private final boolean coldStart = firstInProcess;
     /** The editor stays out of sight at least this long after it was made (its ready time was 114 to 275 ms on the phone). */
     private static final long MIN_HIDDEN_MS = 150;
 
@@ -373,6 +378,7 @@ final class WebEditorDialog extends Dialog {
     private void reveal() {
         if (revealed || destroyed) return;
         revealed = true;
+        firstInProcess = false;
         android.util.Log.i("MorpheVisualEditor", "ready after " + (SystemClock.uptimeMillis() - openedAt) + " ms");
         // Max, Nov 26: the fade and lift of the whole WebView here hitched. The window is shown at once
         // (the page is drawn but out of sight) and the page grows itself in on its compositor: the

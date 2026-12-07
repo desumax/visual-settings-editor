@@ -1864,6 +1864,9 @@ const CHECKS = [
       // phone round entry2: showing the window right after the WebView had the screen still showed the frame before
       // (3 of 10 light runs), and Morphe's theme colour (pure black) sat under the page's own dark colour
       ok(/onComplete\(long requestId\) \{\s*afterPresented\(/.test(dlg) && /registerFrameCommitCallback/.test(dlg.slice(dlg.indexOf("private void afterPresented"))), "the window shows before the WebView's drawn frame has gone to the screen");
+      // entry3: 1 undrawn frame in the earliest-ready runs, and a long frame at the end of the growth (format change)
+      ok(/PRESENTED_FRAMES = [3-9]/.test(dlg) && /MIN_HIDDEN_MS - SystemClock\.uptimeMillis\(\)/.test(dlg), "the window shows right after the first drawn frame, however early the page was ready");
+      ok(/setFormat\(android\.graphics\.PixelFormat\.TRANSLUCENT\)/.test(ctor), "the editor's window changes its format from see-through to opaque at the end of its growth");
       const tb = dlg.slice(dlg.indexOf("static int themeBackground"), dlg.indexOf("static boolean isYouTubeDark"));
       ok(/backdrop_dark/.test(tb) && tb.indexOf("backdrop_dark") < tb.indexOf("ThemeUtils") && /putInt\(ytDark \? "backdrop_dark"/.test(dlg), "the colour behind the editor is not the page's own colour from the last visit");
       ok(/app\.morphe\.extension\.shared\.theme\.ThemeUtils/.test(dlg.slice(dlg.indexOf("static int themeBackground"))), "the colour behind the editor is not read from Morphe's ThemeUtils (its theme colours)");

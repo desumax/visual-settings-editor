@@ -229,6 +229,10 @@ final class WebEditorDialog extends Dialog {
             w.setStatusBarColor(0); // YouTube's bars show through too until the reveal
             w.setNavigationBarColor(0);
             w.setWindowAnimations(0); // appears at once over the settings list, no pop-in
+            // Always a see-through surface: the window turns opaque once the editor is in (reveal), and a format
+            // change from see-through to opaque makes the window manager build a new surface, a long frame
+            // right at the end of the editor's growth (phone rounds entry2 and entry3: 78 to 100 ms each time)
+            w.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
             // drawn but out of sight until the page has drawn its first screen (reveal)
             WindowManager.LayoutParams lp = w.getAttributes();
             lp.alpha = 0f;
@@ -330,20 +334,38 @@ final class WebEditorDialog extends Dialog {
      * runs still showed a dark undrawn frame for 34 to 56 ms, each when the page was ready early).
      */
     private void afterPresented(Runnable then) {
+        afterPresented(then, PRESENTED_FRAMES);
+    }
+
+    private void afterPresented(Runnable then, int frames) {
         if (revealed || destroyed) return;
+        if (frames <= 0) {
+            // never sooner than MIN_HIDDEN_MS after the editor was made: the WebView's first frames out of sight
+            // can still be undrawn (phone round entry3: 1 dark frame, only in the 2 runs that were ready earliest)
+            long wait = openedAt + MIN_HIDDEN_MS - SystemClock.uptimeMillis();
+            Runnable last = () -> android.view.Choreographer.getInstance().postFrameCallback(t -> then.run());
+            if (wait > 0) root.postDelayed(last, wait);
+            else last.run();
+            return;
+        }
         // (the commit callback's thread is not promised: back to the main thread first)
-        Runnable nextFrame = () -> root.post(() -> android.view.Choreographer.getInstance().postFrameCallback(t -> then.run()));
+        Runnable next = () -> root.post(() -> afterPresented(then, frames - 1));
         try {
             Window w = getWindow();
             if (Build.VERSION.SDK_INT >= 29 && w != null) {
-                w.getDecorView().getViewTreeObserver().registerFrameCommitCallback(nextFrame);
+                w.getDecorView().getViewTreeObserver().registerFrameCommitCallback(next);
                 w.getDecorView().invalidate(); // a frame to commit, also when nothing else draws
                 return;
             }
         } catch (Throwable ignored) {
         }
-        android.view.Choreographer.getInstance().postFrameCallback(t -> nextFrame.run());
+        android.view.Choreographer.getInstance().postFrameCallback(t -> next.run());
     }
+
+    /** Frames the window draws out of sight after the WebView has the page's screen, before it shows. */
+    private static final int PRESENTED_FRAMES = 3;
+    /** The editor stays out of sight at least this long after it was made (its ready time was 114 to 275 ms on the phone). */
+    private static final long MIN_HIDDEN_MS = 150;
 
     /** How long the reveal waits for the WebView's drawn frame at most (about 10 frames). */
     private static final long REVEAL_WAIT_MS = 160;

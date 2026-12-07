@@ -1,6 +1,6 @@
 "use strict";
 // Which settings each tab holds (buildMembers), sub-options (buildKids) and each setting's tab (sectionOf).
-import "./playback.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./playback-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { SECTIONS, grouped, groupOf, A, PREF, CAT, section, state, classicParentsOk } from "../core.js";
 import { inVersion, availOk } from "./version.js";

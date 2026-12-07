@@ -144,6 +144,18 @@ const KEEP_SPLITS = [
     ["list-popups", "// ------------------------------------------------------------------ restart handling", "The restart prompt, and popups that grow out of what was tapped."],
     ["list-changes", "function designPreview(", "The design sample popup, change confirmations and warnings, resets, and the bar that hides on scroll."],
   ] },
+  { src: "stories/screens.js", pieces: [
+    ["stories/screens", null, "Stories: app look, navigation, ambient mode, captions, comments, Shorts and other screens."],
+    ["stories/screens-car", "// ---------- Car displays", "Stories: car displays (ChangeFormFactorPatch)."],
+    ["stories/screens-series", "// ---------- Series Tracker", "Stories: Series Tracker."],
+    ["stories/screens-icons", "// ---------- App icon and Notification icon", "Stories: App icon and Notification icon."],
+    ["stories/screens-more", "// ---------- New in Morphe 2.5", "Stories: settings new in Morphe 2.5, and Miscellaneous settings the live preview can't show."],
+  ] },
+  { src: "stories/playback.js", pieces: [
+    ["stories/playback", null, "Stories: playback."],
+    ["stories/playback-ghost", "// ---------- Ghost mode tab", "Stories: the Ghost mode tab (GhostPlayPatch and its dialogs)."],
+    ["stories/playback-more", "// ---------- New in Morphe 2.5, batch 2d", "Stories: Copy transcript, video alignment, video effects (Morphe 2.5)."],
+  ] },
 ];
 function splitKeep({ src: name, pieces }) {
   const src = path.join(JS, name);
@@ -164,6 +176,15 @@ function splitKeep({ src: name, pieces }) {
   return `${name} -> ${pieces.map(([n]) => n + ".js").join(", ")}`;
 }
 
-const did = [...SPLITS.map(splitFile), splitDom() && "list.js -> dom.js", ...KEEP_SPLITS.map(splitKeep)].filter(Boolean);
+// an id counter the icons count up from another file now: a function in its owner does it (seams.js gives
+// setters for plain writes only)
+function markCounter() {
+  const own = path.join(JS, "stories/screens.js"), icons = path.join(JS, "stories/screens-icons.js");
+  if (!fs.existsSync(icons) || !read(icons).includes("(++markN)")) return false;
+  fs.writeFileSync(own, read(own).replace("let markN = 0;\n", "let markN = 0;\nfunction nextMarkN() { return ++markN; } // a new id for each drawn mark, also for the icons in screens-icons.js\n"));
+  fs.writeFileSync(icons, read(icons).split("(++markN)").join("nextMarkN()"));
+  return true;
+}
+const did = [...SPLITS.map(splitFile), splitDom() && "list.js -> dom.js", ...KEEP_SPLITS.map(splitKeep), markCounter() && "markN counter"].filter(Boolean);
 console.log(did.length ? "split: " + did.join(", ") : "split: nothing to do");
 cp.execFileSync(process.execPath, [path.join(__dirname, "convert.js")], { stdio: "inherit" });

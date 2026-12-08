@@ -1666,4 +1666,49 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "new-tab-review-dec8-shorts-screen-play-all-glass-live-chapters-opening",
+    report: "Dec 8 (New tab review): Shorts stories draw the Shorts screen; Posts swipes twice; Reverse order plays the list from the last video to the first; Glass menus shows three kinds of menus; live streams follow Hide live streams; SponsorBlock chapters marks its chapters; the starting state is held",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const out = {};
+        await play("morphe_hide_shorts_posts", 500);
+        out.ui = devs().map(d => d.querySelectorAll(".sv7 .sca7 .shr7").length);
+        out.early = devs().map(d => d.querySelectorAll(".sv7").length);
+        await wait(3400);
+        out.posts = devs().map(d => { const v = [...d.querySelectorAll(".sv7")].pop(); return v ? !!v.querySelector(".sca7") : null; });
+        await play("morphe_play_all_button_reverse", 4600);
+        out.playAll = devs().map(d => (d.querySelector(".pln7") || {}).textContent);
+        await play("morphe_glass_menus", 600);
+        const kinds = new Set(); for (let i = 0; i < 12; i++) { devs().forEach(d => d.querySelectorAll(".gsh7").forEach(m => kinds.add(m.dataset.kind))); await wait(400); }
+        out.kinds = [...kinds];
+        setPref("morphe_hide_live_streams", true); commit(); await play("morphe_hide_videos_by_views_home", 900);
+        out.live = devs().map(d => /watching/.test(d.textContent));
+        setPref("morphe_hide_live_streams", false); commit(); await play("morphe_hide_videos_by_views_home", 900);
+        out.liveBack = devs().map(d => /watching/.test(d.textContent));
+        setPref("morphe_sb_chapters", "COMBINE"); commit(); await play("morphe_sb_chapters", 1200);
+        out.sbMarks = devs().map(d => d.querySelectorAll(".sbl7 .sbc7 span[style*='#00d400']").length);
+        out.sbColours = devs().map(d => [...d.querySelectorAll(".sbk7 i")].some(i => /0, 212, 0|00d400/i.test(i.getAttribute("style") || "")));
+        setPref("morphe_sb_chapters", "PREFER_ORIGINAL"); commit();
+        await play("morphe_restore_old_cast_behavior", 700);
+        out.castEarly = devs().map(d => /Roof day!/.test((d.querySelector(".plt7") || {}).textContent || ""));
+        stopScenario(); return out;
+      });
+      ok(r.ui.every(n => n === 1), `Every Shorts phone draws the Shorts screen (action column with Share): ${JSON.stringify(r.ui)}`);
+      ok(r.early.every(n => n === 1), `The first Short is held before the swipe: ${JSON.stringify(r.early)}`);
+      ok(r.posts.every(x => x === true), `Posts: after two swipes both phones are on a Short: ${JSON.stringify(r.posts)}`);
+      ok(r.playAll.some(t => /1 \/ 5/.test(t)) && r.playAll.some(t => /5 \/ 5/.test(t)), `Reverse order: On reaches the first video, Off stays on the last: ${JSON.stringify(r.playAll)}`);
+      ok(["menu", "player", "popup"].every(k => r.kinds.includes(k)), `Glass menus shows three kinds of menus: ${JSON.stringify(r.kinds)}`);
+      ok(r.live.every(x => !x) && r.liveBack.every(Boolean), `Live streams follow Hide live streams: ${JSON.stringify([r.live, r.liveBack])}`);
+      ok(r.sbMarks.some(n => n > 0) && r.sbColours.every(Boolean), `SponsorBlock chapters: marked chapters on Combine, SponsorBlock colours on the seekbar: ${JSON.stringify([r.sbMarks, r.sbColours])}`);
+      ok(r.castEarly.every(x => !x), `Restore old Cast behavior: both phones still cast the first video 0.7 s in: ${JSON.stringify(r.castEarly)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

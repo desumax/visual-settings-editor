@@ -768,6 +768,13 @@ const atNow = (ms, f, side) => clock.after("steps", ms * scStretch, () => { cons
 // any idle lead-in trimmed: the first thing that happens comes at most LEAD_MS after the phones appear,
 // in every story, whatever times it was written with (an 0.8 s wait with nothing moving read as lag).
 const LEAD_MS = 60; // no delays anywhere, a story starts as its button is pressed
+// ...except the starting state, which must be seen before it changes (New tab review, Dec 8, Restore old Cast behavior:
+// "the initial part ... is too short ... it's important the engine shows/considers the initial state with enough time"):
+// a comparison's first step comes OPEN_LEAD_MS after the phones appear (a slider's live redraw keeps LEAD_MS). A story
+// that needs more holds it with at(0, KEEP); the engine flags a first change before 1 s (codecheck "opening").
+const OPEN_LEAD_MS = 400;
+let liveRedraw = false;
+function setLiveRedraw(v) { return (liveRedraw = v); } // set from another file (section-order.js liveScenario)
 let scCollect = null;
 function setScCollect(v) { return (scCollect = v); } // set from another file
 const at = (ms, f) => { if (scCollect) { scCollect.push([ms, f, scSide]); return; } return atNow(ms, f, scSide); };
@@ -780,7 +787,7 @@ const KEEP = () => {};
 function startCollected(list) {
   // a story that turns its phone keeps a 300 ms lead: a turn started while the pair is still settling into
   // place left a phone cut by the edge of the preview (animcheck phone-clipped, round 137)
-  const lead = list.length ? Math.max(0, Math.min(...list.map(x => x[0])) - (scTurns ? 300 : LEAD_MS)) : 0, due = new Map();
+  const lead = list.length ? Math.max(0, Math.min(...list.map(x => x[0])) - (scTurns ? Math.max(300, OPEN_LEAD_MS) : liveRedraw ? LEAD_MS : OPEN_LEAD_MS)) : 0, due = new Map();
   list.forEach(([ms, f, side]) => { const t = ms - lead; if (!due.has(t)) due.set(t, []); due.get(t).push([f, side]); });
   due.forEach((steps, t) => clock.after("steps", t * scStretch, () => steps.forEach(([f, side]) => {
     const p = scSide; scSide = side;
@@ -830,8 +837,8 @@ export { SC_HOLD, SC_FADE, SCN_HOLD, AWAY, SCN, SCN_KNOWS, scen, DEV_SIZE, labAt
   scKey, setScKey, cropOf, devBand, device, playerArea, setOrient, rotate, setScDrawing, fitScale, inPair, MOVE_MS,
   setPairMs, moveEase, pairSnap, fitDev, devScale, scStretch, scSide, setScStretch, setScSide, scAgain, setScAgain,
   scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS, toldInside, situation, buzz, later,
-  scCollect, setScCollect, at, KEEP, startCollected, fingerShow, fingerTo, tapF, miniSeek, miniTime, miniVideo,
-  haptic };
+  setLiveRedraw, scCollect, setScCollect, at, KEEP, startCollected, fingerShow, fingerTo, tapF, miniSeek, miniTime,
+  miniVideo, haptic };
 expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOLD, AWAY: () => AWAY, SCN: () => SCN,
   SCN_KNOWS: () => SCN_KNOWS, scen: () => scen, DEV_SIZE: () => DEV_SIZE, labLook: () => labLook,
   labAttr: () => labAttr, footPill: () => footPill, duo7: () => duo7, CROP_CUT: () => CROP_CUT,
@@ -856,10 +863,11 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS,
   toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS,
   hapticGates: () => hapticGates, hapticGate: () => hapticGate, buzz: () => buzz, later: () => later,
-  atNow: () => atNow, LEAD_MS: () => LEAD_MS, scCollect: () => scCollect, setScCollect: () => setScCollect,
-  at: () => at, KEEP: () => KEEP, startCollected: () => startCollected, FINGER_FADE: () => FINGER_FADE,
-  fingerShow: () => fingerShow, fingerTo: () => fingerTo, tapF: () => tapF, miniSeek: () => miniSeek,
-  miniTime: () => miniTime, miniVideo: () => miniVideo, haptic: () => haptic },
+  atNow: () => atNow, LEAD_MS: () => LEAD_MS, OPEN_LEAD_MS: () => OPEN_LEAD_MS, liveRedraw: () => liveRedraw,
+  setLiveRedraw: () => setLiveRedraw, scCollect: () => scCollect, setScCollect: () => setScCollect, at: () => at,
+  KEEP: () => KEEP, startCollected: () => startCollected, FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow,
+  fingerTo: () => fingerTo, tapF: () => tapF, miniSeek: () => miniSeek, miniTime: () => miniTime,
+  miniVideo: () => miniVideo, haptic: () => haptic },
   { autoCrop: v => (autoCrop = v), scKey: v => (scKey = v), setScKey: v => (setScKey = v), devBand: v => (devBand = v),
   device: v => (device = v), pillUnder: v => (pillUnder = v), pfPlace: v => (pfPlace = v),
   pillProbe: v => (pillProbe = v), pillsMatch: v => (pillsMatch = v), pillSet: v => (pillSet = v),
@@ -876,5 +884,6 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   scTurns: v => (scTurns = v), setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v),
   pairMemo: v => (pairMemo = v), setScPlaying: v => (setScPlaying = v), situation: v => (situation = v),
   setFoot: v => (setFoot = v), hapticGate: v => (hapticGate = v), buzz: v => (buzz = v),
-  scCollect: v => (scCollect = v), setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v),
-  fingerShow: v => (fingerShow = v), fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });
+  liveRedraw: v => (liveRedraw = v), setLiveRedraw: v => (setLiveRedraw = v), scCollect: v => (scCollect = v),
+  setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v),
+  fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });

@@ -6,7 +6,7 @@ import { esc, ART, CAT, V } from "../core.js";
 import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime } from "./kit.js";
 import { vfxEffects } from "./version.js";
 import { scLive } from "./section-order.js";
-import { pageRows, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
+import { pageRows, cmt7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, short7, fingerOn, hidePage, player7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
 import { ghTap } from "./playback-ghost.js";
@@ -283,6 +283,7 @@ SCN_HOLD.morphe_restore_old_cast_behavior = 3400;
 scen("player", "restore_old_cast_behavior", (box, on) => {
   box.innerHTML = device("port", pageRows(castPl7(3, true, "Building a tiny cabin") + `<div class="nx7">${row7(2, "Roof day!")}</div>` + row7(4, "Night train to Bodø")));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(0, KEEP); // both phones cast first: that state is held before the tap (New tab review: +20 %)
   ghTap(dev, f, () => dev.querySelector(".nx7"), 700, () => {
     const pl = dev.querySelector(".plv7");
     pl.outerHTML = castPl7(2, on, "").replace(/<b class="plt7"[^]*$/, "");
@@ -311,19 +312,42 @@ scen("player", "cast_ad_free_codecs", (box, v) => { const q = CAST_H[String(V("m
 // screen is darkened by Dim (the dialog window's dim amount). Off, YouTube's own opaque menu over its usual dim.
 // Phone px per dp: the upright phone's drawing is 86 px wide for a phone 412 dp wide.
 const GLASS_DP = 86 / 412;
-function glassMenu7(box, glass, over = {}) {
+// Glass menus reaches every kind of menu (GlassMenusPatch: the bottom sheets, such as a video's menu and the player
+// settings; the dialogs that are a panel at the bottom; Morphe's own sheets; in YouTube also the popup menus). The
+// Glass menus story shows three in turn (New tab review: "should show more menus affected ... it shows only one kind"):
+// a video's ⋮ menu over Home, the player settings over the watch page, and a popup menu (the comments' sort menu), which
+// dims nothing behind it. The sliders keep the ⋮ menu, the one the comparison is about.
+const GLASS_KINDS = {
+  menu: () => ({ page: pageRows(top7() + chips7(["All", "Music", "Live", "Gaming"]) + big7(3, "Building a tiny cabin") + big7(4, "Night train to Bodø") + big7(1, "Roof day!")), sheet: true,
+    rows: item7("queue", "Play next in queue") + item7("clock", "Save to Watch later") + item7("plist", "Save to playlist") + item7("dl", "Download video") + item7("share", "Share") + item7("flag", "Report") }),
+  player: () => ({ page: pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>` + chips7(["48K", "Share", "Save", "Clip"]) + row7(2, "Roof day!") + row7(4, "Night train to Bodø") + row7(1, "Clearing the site")), sheet: true,
+    rows: item7("tune", "Quality · Auto (1080p)") + item7("speed", "Playback speed · Normal") + item7("cc", "Captions · Off") + item7("lock", "Lock screen") + item7("gear", "Additional settings") }),
+  popup: () => ({ page: pageRows(player7(4) + top7("Comments", ["sort", "close"]) + cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2") + cmt7(1, "What wood is the roof?") + cmt7(5, "Night train next?")), sheet: false,
+    rows: `<div style="padding:1px 0">Top comments</div><div style="padding:1px 0">Newest first</div>` }),
+};
+function glassMenu7(box, glass, over = {}, kinds = ["menu"]) {
   const val = (k, d) => Number(over[k] ?? V("morphe_" + k) ?? d);
   const o = glass ? Math.max(0, Math.min(100, val("glass_menus_opacity", 30))) : 100;
   const bl = glass ? Math.max(4, Math.min(60, val("glass_menus_blur", 24))) : 0;
   const dm = glass ? Math.max(0, Math.min(80, val("glass_menus_dim", 20))) / 100 : .5;
   const fill = glass ? `rgba(29,29,29,${o / 100})` : "#212121";
-  box.innerHTML = device("port", pageRows(top7() + chips7(["All", "Music", "Live", "Gaming"]) + big7(3, "Building a tiny cabin") + big7(4, "Night train to Bodø") + big7(1, "Roof day!"))
-    + `<div class="gdim7" style="position:absolute;inset:0;background:rgba(0,0,0,${dm});z-index:4"></div>`
-    + `<div class="gsh7${glass ? " new7" : ""}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glass ? `backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);-webkit-backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.19);` : ""}${scLive ? "" : "animation:sheetup .25s var(--ease)"}">
-      <i style="width:14px;height:2px;border-radius:1px;background:#777;justify-self:center;margin-bottom:3px"></i>${item7("queue", "Play next in queue")}${item7("clock", "Save to Watch later")}${item7("plist", "Save to playlist")}${item7("dl", "Download video")}${item7("share", "Share")}${item7("flag", "Report")}</div>`);
+  const glassCss = glass ? `backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);-webkit-backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.19);` : "";
+  const draw = (kind, first) => {
+    const k = GLASS_KINDS[kind](), anim = scLive && first ? "" : `animation:${k.sheet ? "sheetup" : "ghostin"} .25s var(--ease)`;
+    const menu = k.sheet
+      ? `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">
+      <i style="width:14px;height:2px;border-radius:1px;background:#777;justify-self:center;margin-bottom:3px"></i>${k.rows}</div>`
+      : `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;right:5px;top:66px;z-index:5;border-radius:4px;padding:3px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">${k.rows}</div>`;
+    // (a popup menu dims nothing behind it, with or without the glass)
+    return k.page + (k.sheet ? `<div class="gdim7" style="position:absolute;inset:0;background:rgba(0,0,0,${dm});z-index:4"></div>` : "") + menu;
+  };
+  box.innerHTML = device("port", `<div class="gk7" style="position:absolute;inset:0">${draw(kinds[0], true)}</div>`);
+  const holder = box.querySelector(".gk7");
+  if (kinds.length > 1) { at(0, KEEP); kinds.slice(1).forEach((kind, i) => at(1500 * (i + 1), () => { holder.innerHTML = draw(kind, false); })); }
   return "";
 }
-scen("look", "glass_menus", (box, on) => glassMenu7(box, on));
+SCN_HOLD.morphe_glass_menus = 4400;
+scen("look", "glass_menus", (box, on) => glassMenu7(box, on, {}, ["menu", "player", "popup"]));
 // the three sliders draw the glass menu at the value being set (Glass menus is their parent, so it is on)
 for (const k of ["glass_menus_opacity", "glass_menus_blur", "glass_menus_dim"]) scen("look", k, (box, v) => glassMenu7(box, true, { [k]: v }));
 // ---------- Playlists (batch 2g, from Morphe's code)
@@ -350,8 +374,30 @@ function plAuto7(box, back, title, playAll) {
 }
 SCN_HOLD.morphe_reverse_playlist_autoplay = 3000;
 scen("playback", "reverse_playlist_autoplay", (box, on) => plAuto7(box, on, "Cabin build"));
-SCN_HOLD.morphe_play_all_button_reverse = 3600;
-scen("playback", "play_all_button_reverse", (box, on) => plAuto7(box, on, "Fjord &amp; Timber · Play all", true));
+// Play all's Reverse order (PlayAllButton.isReversePlaylist; New tab review: "the animation should show the very last and
+// very first item on the list"): Play all opens the channel's uploads, newest first, at the video playing, here the
+// channel's first upload, the last of the list. Off, the list has nothing after it: the video ends and playback stops.
+// On, autoplay goes backwards through the whole list, from the last video up to the first (the newest).
+SCN_HOLD.morphe_play_all_button_reverse = 4200;
+scen("playback", "play_all_button_reverse", (box, on) => {
+  const vids = [...PL_VIDS].reverse(); // newest first, as the uploads playlist lists them
+  const row = (i, [a, t], cur) => `<div class="plr7" data-i="${i}" style="display:flex;gap:4px;align-items:center;padding:1.5px 2px;border-radius:3px;transition:background .2s;${cur ? "background:#2a2a2a" : ""}"><span style="width:6px;font-size:5px;color:#aaa;text-align:center">${cur ? ico7("play", 5) : i + 1}</span><div style="width:24px;height:13px;border-radius:2px;background:${ART[a % ART.length]};flex:none"></div><span style="font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span></div>`;
+  const pab = `<span class="pab7" style="position:absolute;right:4px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.45)">${ico7("queue", 7)}</span>`;
+  box.innerHTML = device("port", pageRows(player7(vids[4][0], `<i class="plp7" style="position:absolute;left:0;bottom:0;height:2px;width:55%;background:#f00"></i>${pab}`)
+    + `<div class="plb7" style="border-radius:4px;background:#1b1b1b;padding:3px;display:grid;gap:1px;opacity:0;transition:opacity .25s"><b style="font-size:6.5px">Fjord &amp; Timber · Play all</b><span class="pln7" style="font-size:5px;color:#aaa;margin-bottom:2px">Uploads · 5 / 5</span>${vids.map((v, i) => row(i, v, i === 4)).join("")}</div>`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pb = dev.querySelector(".plp7");
+  const playOn = (to, t) => at(t, () => {
+    dev.querySelectorAll(".plr7").forEach(r => { const i = +r.dataset.i; r.style.background = i === to ? "#2a2a2a" : ""; r.firstElementChild.innerHTML = i === to ? ico7("play", 5) : String(i + 1); r.classList.toggle("new7", i === to); });
+    dev.querySelector(".plv7").style.background = ART[vids[to][0] % ART.length]; dev.querySelector(".pln7").textContent = `Uploads · ${to + 1} / 5`;
+    pb.style.transition = "none"; pb.style.width = "0"; void pb.offsetWidth; pb.style.transition = `width ${380 * scStretch}ms linear`; pb.style.width = "100%";
+  });
+  at(0, KEEP); at(700, () => fingerOn(dev, f, dev.querySelector(".pab7"))); at(1050, () => tapF(f));
+  at(1250, () => { f.classList.remove("show"); dev.querySelector(".plb7").style.opacity = 1; });
+  at(1600, () => { pb.style.transition = `width ${500 * scStretch}ms linear`; pb.style.width = "100%"; });
+  if (!on) { at(2150, () => dev.querySelector(".plv7").insertAdjacentHTML("beforeend", `<span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("restart", 9)}</span>`)); return ""; }
+  [3, 2, 1, 0].forEach((to, n) => playOn(to, 2150 + n * 450));
+  return "";
+});
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({ TR_LINES: () => TR_LINES, trTime: () => trTime, trPanel7: () => trPanel7, clip7: () => clip7,
@@ -360,8 +406,8 @@ expose({ TR_LINES: () => TR_LINES, trTime: () => trTime, trPanel7: () => trPanel
   vsScale: () => vsScale, VFX_CSS: () => VFX_CSS, VFX_RES: () => VFX_RES, vfxShader: () => vfxShader,
   vfxDraw: () => vfxDraw, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST, TRASH7: () => TRASH7,
   CAST_TV: () => CAST_TV, castPl7: () => castPl7, CAST_H: () => CAST_H, castBlur: () => castBlur,
-  castTv7: () => castTv7, castCap: () => castCap, GLASS_DP: () => GLASS_DP, glassMenu7: () => glassMenu7,
-  PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7 },
+  castTv7: () => castTv7, castCap: () => castCap, GLASS_DP: () => GLASS_DP, GLASS_KINDS: () => GLASS_KINDS,
+  glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7 },
   { copyTr7: v => (copyTr7 = v), alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v),
   vfxDraw: v => (vfxDraw = v), castTv7: v => (castTv7 = v), glassMenu7: v => (glassMenu7 = v),
   plAuto7: v => (plAuto7 = v) });

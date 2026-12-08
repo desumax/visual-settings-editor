@@ -8,7 +8,7 @@ import { esc, SECTIONS, grouped, hintOk, hintFailed, PREF, selected, section, de
 import { SCENES } from "../scenes/shared.js";
 import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, labAttr, cropCut, autoCrop, setScKey, cropOf, setScDrawing, fitDev, scSide,
   setScStretch, setScSide, setScAgain, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS,
-  toldInside, scCollect, setScCollect, startCollected } from "./kit.js";
+  toldInside, setLiveRedraw, scCollect, setScCollect, startCollected } from "./kit.js";
 import { entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
 import { stageStale, renderStage } from "../list-menu.js";
@@ -106,7 +106,7 @@ function liveGlide(k, v) {
 }
 function liveScenario(k, before) {
   cancelAnimationFrame(liveRaf);
-  liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (selected !== k || !SCN[k]) return; scLive = true; try { playScenario(k, before === undefined || sameVal(before, V(k)) ? undefined : before); } finally { scLive = false; } });
+  liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (selected !== k || !SCN[k]) return; scLive = true; setLiveRedraw(true); try { playScenario(k, before === undefined || sameVal(before, V(k)) ? undefined : before); } finally { scLive = false; setLiveRedraw(false); } });
 }
 function playScenario(k, prevValue) {
   const fn = SCN[k]; if (!fn) return;

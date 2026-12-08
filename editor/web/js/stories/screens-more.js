@@ -105,7 +105,7 @@ scen("misc", "replace_links_with_shortener", (box, on) => {
   // (a long link breaks only after "shorts/", so the video id stays whole on its line)
   const si = V("morphe_sanitize_sharing_links") === false ? "?si=Qk3" : "", link = (on ? "youtu.be/" : "youtube.com/shorts/<wbr>") + "cAb1n" + si;
   box.innerHTML = device("port", short7(4));
-  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), share = dev.querySelector(".pg7 > div:nth-child(2)").lastElementChild;
+  const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), share = dev.querySelector(".pg7 .shr7 i");
   const tile = (n, t, cls = "") => `<span class="${cls}" style="display:grid;justify-items:center;gap:2px;font-size:5.5px;white-space:nowrap"><i style="width:15px;height:15px;border-radius:50%;background:#3f3f3f;display:grid;place-items:center">${ico7(n, 8)}</i>${t}</span>`;
   at(300, () => fingerOn(dev, f, share));
   at(600, () => tapF(f));

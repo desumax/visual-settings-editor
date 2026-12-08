@@ -542,12 +542,16 @@ const durSec = t => { const p = String(t).split(/[:.]/); return p.length < 2 || 
 const durOut = (sec, min, max) => sec > 0 && ((min > 0 && sec < min * 60) || (max > 0 && sec > max * 60)); // isOutsideRange
 const durRange = () => { const min = +V("morphe_hide_videos_by_duration_minimum") || 0, max = +V("morphe_hide_videos_by_duration_maximum") || 0; return min <= 0 && max <= 0 ? [5, 0] : [min, max]; };
 const durBadge = t => `<span style="position:absolute;right:1px;bottom:1px;padding:0 1.5px;border-radius:1.5px;background:${t === "LIVE" ? "#cc0000" : "rgba(0,0,0,.8)"};font-size:4.5px;line-height:1.3;font-weight:600">${t}</span>`;
-const durRows = (min, max) => DUR_VIDS.map(([i, t, d]) => { const r = row7(i, t, durBadge(d), d === "LIVE" ? "Fjord & Timber · watching now" : ""); return durOut(durSec(d), min, max) ? tgt7(r) : r; }).join("");
+// A live stream in these feeds follows Hide live streams, the related setting (New tab review: "livestreams here are to
+// be affected by the livestream hide in home setting"). Its filter (LayoutComponentsFilter liveStream: a feed or search
+// lockup with the LIVE badge icon) checks no page, so on it is gone from both phones in all three feeds
+const liveGone = place => !!place && !!V("morphe_hide_live_streams");
+const durRows = (min, max, place) => DUR_VIDS.filter(v => !(v[2] === "LIVE" && liveGone(place))).map(([i, t, d]) => { const r = row7(i, t, durBadge(d), d === "LIVE" ? "Fjord & Timber · watching now" : ""); return durOut(durSec(d), min, max) ? tgt7(r) : r; }).join("");
 for (const [k, page] of Object.entries({
   home: rows => feed7(rows),
   search: rows => search7("cabin", rows),
   subscriptions: rows => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + rows,
-})) hidePage("feed", "hide_videos_by_duration_" + k, "", () => page(durRows(...durRange())));
+})) hidePage("feed", "hide_videos_by_duration_" + k, "", () => page(durRows(...durRange(), k)));
 // Minimum and Maximum: plain rows with no animation (New tab review: "no animation needed for this, skip")
 def("feed", "list", "hide_videos_by_duration_minimum hide_videos_by_duration_maximum");
 
@@ -558,12 +562,12 @@ def("feed", "list", "hide_videos_by_duration_minimum hide_videos_by_duration_max
 const VIEW_VIDS = [[3, "Building a tiny cabin", 48000, "48K views"], [1, "First try at a knot", 312, "312 views"], [4, "Night train to Bodø", 4700000, "4.7M views"], [2, "Rain on a tin roof", 860, "860 views"], [6, "Fjord timelapse", 0, "1.2K watching"]];
 const viewRange = () => { const min = +V("morphe_hide_videos_by_views_minimum") || 0, max = +V("morphe_hide_videos_by_views_maximum") || 0; return min <= 0 && max <= 0 ? [1000, 0] : [min, max]; };
 const viewOut = (n, min, max) => n > 0 && ((min > 0 && n < min) || (max > 0 && n > max));
-const viewRows = (min, max) => VIEW_VIDS.map(([i, t, n, sub]) => { const r = row7(i, t, n ? "" : durBadge("LIVE"), "Fjord & Timber · " + sub); return viewOut(n, min, max) ? tgt7(r) : r; }).join("");
+const viewRows = (min, max, place) => VIEW_VIDS.filter(v => !(!v[2] && liveGone(place))).map(([i, t, n, sub]) => { const r = row7(i, t, n ? "" : durBadge("LIVE"), "Fjord & Timber · " + sub); return viewOut(n, min, max) ? tgt7(r) : r; }).join("");
 for (const [k, page] of Object.entries({
   home: rows => feed7(rows),
   search: rows => search7("cabin", rows),
   subscriptions: rows => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + rows,
-})) hidePage("feed", "hide_videos_by_views_" + k, "", () => page(viewRows(...viewRange())));
+})) hidePage("feed", "hide_videos_by_views_" + k, "", () => page(viewRows(...viewRange(), k)));
 // Minimum and Maximum: plain rows like the duration filter's
 def("feed", "list", "hide_videos_by_views_minimum hide_videos_by_views_maximum");
 
@@ -724,9 +728,9 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare,
   kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES,
   DUR_VIDS: () => DUR_VIDS, durSec: () => durSec, durOut: () => durOut, durRange: () => durRange,
-  durBadge: () => durBadge, durRows: () => durRows, VIEW_VIDS: () => VIEW_VIDS, viewRange: () => viewRange,
-  viewOut: () => viewOut, viewRows: () => viewRows, RYU: () => RYU, ryuName: () => ryuName, ryuPage7: () => ryuPage7,
-  POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES },
+  durBadge: () => durBadge, liveGone: () => liveGone, durRows: () => durRows, VIEW_VIDS: () => VIEW_VIDS,
+  viewRange: () => viewRange, viewOut: () => viewOut, viewRows: () => viewRows, RYU: () => RYU, ryuName: () => ryuName,
+  ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
   youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v),
   ryuPage7: v => (ryuPage7 = v) });

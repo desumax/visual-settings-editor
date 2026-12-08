@@ -2,7 +2,7 @@
 // Selecting a setting (focus path), ghosts, toggling and navigating to a setting.
 import "./interactions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "./env.js";
-import { $ } from "./dom.js";
+import { $, stageSel } from "./dom.js";
 import { esc, SECTIONS, lastTab, groupOf, A, selected, section, mode, PREF, CAT, setSelected, setModeValue, setSection,
   changedPrefs, state, setPref, ghosts, NEEDS, lentTo, defaults, isHideKey, shown, parentsOk, title, shownTitle,
   ROW_TOGGLES, clock, tapFeel } from "./core.js";
@@ -113,7 +113,7 @@ function select(k, from, arrive = false) {
   if (DEMOS[k]) startDemo(k); else stopDemo();
   if (SCN[k] && from) playScenario(k);
   const a = A[k];
-  const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === section && !CUSTOM_KEYS.has(k) && !document.querySelector(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`);
+  const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === section && !CUSTOM_KEYS.has(k) && !document.querySelector(stageSel(k));
   if (notApplicable && SCENES[section]) {
     const why = k === "morphe_hide_end_screen_suggested_video" ? "Appears only while YouTube's own Autoplay next video is off."
       : k === "morphe_hide_autoplay_preview" ? "Appears only when autoplay is on."
@@ -123,7 +123,7 @@ function select(k, from, arrive = false) {
 }
 function pointToParents(k) {
   // wait for the element's own flash (it may first scroll into view), then flash everything together
-  const onStage = document.querySelector(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`);
+  const onStage = document.querySelector(stageSel(k));
   if (!onStage || selected !== k || (lastFlash.k === k && Date.now() - lastFlash.t < 200)) return flashParents(k);
   setParentFlashFor(k);
   fT(() => { if (parentFlashFor === k) flashParents(k); }, 1500);
@@ -347,7 +347,7 @@ function afterChange(k, before, sure) {
   if (unsup) previewToast();
   else {
     // the whole preview only pulses when nothing in it stands for this setting
-    const sb = document.querySelector(".stagebox"); if (sb && !document.querySelector(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`) && !proxyEls(k).length) { sb.classList.remove("changed"); void sb.offsetWidth; sb.classList.add("changed"); }
+    const sb = document.querySelector(".stagebox"); if (sb && !document.querySelector(stageSel(k)) && !proxyEls(k).length) { sb.classList.remove("changed"); void sb.offsetWidth; sb.classList.add("changed"); }
     if (own) { if (SCN[own]) playScenario(own); } else if (SCN[k]) { if (resultShown(k)) stopScenario(); else playScenario(k, before); }
   }
   // teleport back to the setting that was waiting on this one
@@ -367,13 +367,16 @@ function fromColor(k, hex) { const cur = String(state[k] || ""); const alpha = c
 function ensureMod() { if (mode === "orig") { setModeValue("mod"); modeButtons("orig", "mod"); } }
 function coerce(k, v) { const t = PREF[k].type; if (t === "integer" || t === "long" || t === "float") return Number(v); if (t === "boolean") return v === true || v === "true"; return v; }
 
+// a screen opened fresh: nothing selected or peeked, the tray closed, and it is its group's last tab
+function resetToSection(id) { setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null); setTrayOpen(false); lastTab[groupOf(id).id] = id; }
+
 // Opening a screen from a menu that covers the editor (the app's card menu): the new screen is drawn
 // at once, before the menu goes, so nothing of the screen that was open before shows for a moment
 // (Player > back > App flashed the Player preview's frame, a hitch on every card).
 function quickSection(id) {
   if (id === section) return;
   stopDemo(); stopScenario();
-  setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null); setTrayOpen(false); lastTab[groupOf(id).id] = id;
+  resetToSection(id);
   ext.drawBehind = null; // drawn here, not the old screen first (boot.js)
   $("scroller").scrollTop = 0;
   setPickLeaving(true); try { renderAll(); } finally { setPickLeaving(false); } // the menu itself is drawn again once it is out of sight
@@ -401,7 +404,7 @@ function switchSection(id, after) {
   const me = switching = { h0, timer: 0 };
   me.timer = setTimeout(() => {
     if (switching !== me) return; switching = null;
-    setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null); setTrayOpen(false); lastTab[groupOf(id).id] = id;
+    resetToSection(id);
     $("scroller").scrollTop = 0; renderAll();
     const h1 = shown(box) ? box.offsetHeight : 0;
     if (h0 && h1 && Math.abs(h1 - h0) > 2) {
@@ -471,9 +474,10 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   unfoldedHeight: () => unfoldedHeight, SUM_UNFOLD_MS: () => SUM_UNFOLD_MS, holdRow: () => holdRow,
   CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE, changeRefused: () => changeRefused,
   SHOWS_RESULT: () => SHOWS_RESULT, resultShown: () => resultShown, afterChange: () => afterChange,
-  fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce, quickSection: () => quickSection,
-  menuCovers: () => menuCovers, parts0: () => parts0, switching: () => switching, switchSection: () => switchSection,
-  screenKids: () => screenKids, screenLead: () => screenLead, goToSetting: () => goToSetting },
+  fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce, resetToSection: () => resetToSection,
+  quickSection: () => quickSection, menuCovers: () => menuCovers, parts0: () => parts0, switching: () => switching,
+  switchSection: () => switchSection, screenKids: () => screenKids, screenLead: () => screenLead,
+  goToSetting: () => goToSetting },
   { openFor: v => (openFor = v), selQuiet: v => (selQuiet = v), selectQuiet: v => (selectQuiet = v),
   focusSetting: v => (focusSetting = v), select: v => (select = v), pointToParents: v => (pointToParents = v),
   lend: v => (lend = v), clearGhost: v => (clearGhost = v), ghost: v => (ghost = v), unghost: v => (unghost = v),
@@ -481,5 +485,5 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   sizeSnap: v => (sizeSnap = v), sizeAnim: v => (sizeAnim = v), unfoldedHeight: v => (unfoldedHeight = v),
   holdRow: v => (holdRow = v), changeRefused: v => (changeRefused = v), afterChange: v => (afterChange = v),
   fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v), coerce: v => (coerce = v),
-  quickSection: v => (quickSection = v), switching: v => (switching = v), switchSection: v => (switchSection = v),
-  screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });
+  resetToSection: v => (resetToSection = v), quickSection: v => (quickSection = v), switching: v => (switching = v),
+  switchSection: v => (switchSection = v), screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });

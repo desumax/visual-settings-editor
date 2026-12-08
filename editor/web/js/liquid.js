@@ -26,7 +26,8 @@ import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { LS } from "./core.js";
 import { GLIDE_REDUCED, TOGGLE_PACE } from "./list-glide.js";
-import { theme, lensSplit, GLASS_LOOK_PROPS, glassStyled, lensCopyOf, liquidSoon, glassSample } from "./layout.js";
+import { theme, lensDefs, lensDisp, lensOnly, lensSplit, GLASS_LOOK_PROPS, glassStyled, lensCopyOf, liquidSoon,
+  glassSample } from "./layout.js";
 
 // (the tabs' pill swells 15 % less than the other parts' glass)
 const SWELL = .3, BTN_SWELL = .22, TAB_PILL_SWELL = SWELL * .85, BTN_BEND = 1.5, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
@@ -156,10 +157,9 @@ function lqPicked(s) {
 // ---- the filter: the words' copy bent by the map; Full glass three passes (red, green, blue apart), Light one ----
 let liquidN = 0;
 function liquidFilter(copy, tier, caps) {
-  let defs = $("lensDefs"); if (!defs) { document.body.insertAdjacentHTML("beforeend", '<svg id="lensDefs" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs></defs></svg>'); defs = $("lensDefs"); }
+  let defs = lensDefs();
   const id = "liq" + liquidN++, W = copy.offsetWidth + 120, H = copy.offsetHeight + 120;
-  const disp = out => `<feDisplacementMap in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"${out ? ` result="${out}"` : ""}/>`;
-  const only = (inp, row, out) => `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${out}"/>`;
+  const disp = lensDisp, only = lensOnly;
   const img = (r, w) => `<feImage href="" x="0" y="0" width="${w}" height="1" preserveAspectRatio="none" result="${r}"/>`;
   const map = `<feFlood flood-color="rgb(128,128,128)" result="n"/>${img("i", 1)}<feComposite in="i" in2="n" operator="over" result="${caps ? "m0" : "m"}"/>`
     + (caps ? `${img("il", 0)}<feComposite in="il" in2="m0" operator="over" result="m1"/>${img("ir", 0)}<feComposite in="ir" in2="m1" operator="over" result="m"/>` : "");

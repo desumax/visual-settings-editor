@@ -2,7 +2,7 @@
 // Snackbar, proxies, flashes, scrolling the preview to an element, and the selection ring.
 import "./list-changes.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $ } from "./dom.js";
+import { $, stageSel } from "./dom.js";
 import { esc, A, STALE_VALUES, isNewKey, isNewVal, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
 import { AWAY, SCN, SCN_KNOWS, moveEase } from "./stories/kit.js";
 import { availOk } from "./stories/version.js";
@@ -10,6 +10,7 @@ import { stopScenario } from "./stories/section-order.js";
 import { PARENT_OF } from "./stories/members.js";
 import { availKeys } from "./list-needs.js";
 import { syncLocked } from "./list-render.js";
+import { GLIDE_REDUCED } from "./list-glide.js";
 import { renderInspector } from "./list-search.js";
 import { progScrollUntil, setProgScrollUntil } from "./list-changes.js";
 import { fT, unghost } from "./select.js";
@@ -73,7 +74,7 @@ function focusEls(k) {
 }
 const coversStage = e => { const s = $("stage").getBoundingClientRect(), r = e.getBoundingClientRect(); return r.width * r.height > s.width * Math.min(s.height, 420) * .8; };
 function proxyEls(k) {
-  const q = x => [...document.querySelectorAll(`#stage [data-k="${x}"], #stage [data-also~="${x}"]`)].filter(e => e.getClientRects().length && (!e.classList.contains("off") || e.classList.contains("ghost")));
+  const q = x => [...document.querySelectorAll(stageSel(x))].filter(e => e.getClientRects().length && (!e.classList.contains("off") || e.classList.contains("ghost")));
   if (q(k).length || AWAY.has(k)) return [];
   // data-proxy="<key>": a part that flashes for a setting without being its selectable part, so the
   // setting and the ones under it all flash it the same way (the seekbar thumb's ring:
@@ -111,7 +112,7 @@ function highlight(k, flash = true, reveal = false) {
   document.querySelectorAll(".sel").forEach(e => e.classList.remove("sel", "selx")); wakeRings(); syncLocked(k);
   document.querySelectorAll(`[data-k="${k}"], [data-row="${k}"], [data-also~="${k}"]`).forEach(e => e.classList.add("sel"));
   document.querySelectorAll("#list .sum.open").forEach(e => { if (!e.closest(".row.sel")) e.classList.remove("open"); }); document.querySelectorAll(`#list [data-row="${k}"] > .txt > .sum.long:not(.open)`).forEach(unfold);
-  const els = [...document.querySelectorAll(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`)];
+  const els = [...document.querySelectorAll(stageSel(k))];
   // a parent's part that covers the whole preview (the flying comments layer) doesn't flash for the settings
   // under it: the whole preview lit up for every one of them, saying nothing (Niconico comments)
   const proxy = els.length ? [] : proxyEls(k).filter(e => !coversStage(e));
@@ -124,7 +125,7 @@ function highlight(k, flash = true, reveal = false) {
   const finishAll = () => { finish0(); lastFlash = { k, t: Date.now() }; if (parentFlashFor === k) flashParents(k); };
   if (!reveal || skipReveal) { skipReveal = false; return finishAll(); }
   // wait until a growing (ghost-revealed or restored) element has its full size, then scroll to it
-  const liveEls = () => [...document.querySelectorAll(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`)];
+  const liveEls = () => [...document.querySelectorAll(stageSel(k))];
   // a setting with no part of its own still scrolls to where it acts (focusEls), without an outline of its own
   const go = () => { if (selected !== k) return; const live = liveEls(); els.splice(0, els.length, ...live); fT(finishAll, (!live.length && FOCUS_TOP.has(k) ? scrollStageTop() : revealInStage(live.length ? live : focusEls(k))) ? 340 : 0); };
   fT(() => {
@@ -156,7 +157,7 @@ function flashStage(e, times = 1) {
 function flashRow(el) { clearTimeout(el._attnT); el.classList.remove("attn"); void el.offsetWidth; el.classList.add("attn"); el._attnT = setTimeout(() => el.classList.remove("attn"), FLASH_MS * 2 + 40); }
 // The setting and its element(s) flash together: used when arriving at a setting (search, "Take me there").
 function flashTarget(k) {
-  document.querySelectorAll(`#stage [data-k="${k}"], #stage [data-also~="${k}"]`).forEach(e => flashStage(e, 2));
+  document.querySelectorAll(stageSel(k)).forEach(e => flashStage(e, 2));
   document.querySelectorAll(`[data-row="${k}"]`).forEach(el => { if (el.offsetParent) flashRow(el); });
 }
 // Only the parents that actually block k: "Hide snackbar" is already off, so it does not flash
@@ -173,7 +174,7 @@ function flashParents(k) {
   parentFlashFor = null;
   flashTarget(k);
   for (const key of blockingParents(k)) {
-    document.querySelectorAll(`#stage [data-k="${key}"], #stage [data-also~="${key}"]`).forEach(e => flashStage(e, 2));
+    document.querySelectorAll(stageSel(key)).forEach(e => flashStage(e, 2));
     document.querySelectorAll(`[data-row="${key}"]`).forEach(flashRow);
   }
 }
@@ -516,7 +517,7 @@ function scrollRowIntoView(k, center) {
 // only sideways panning (strips, sliders) and pinch for the browser; a scrolling box inside it keeps its
 // own native scrolling. At the top the whole page moves (preview and list); at the bottom only the list
 // moves, under the pinned preview. Mouse wheels and trackpads scroll natively.
-const RUBBER_REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
+const RUBBER_REDUCED = GLIDE_REDUCED; // the same query (list-glide.js)
 const SCROLL_K = .8;
 // Android's fling (SplineOverScroller): the distance and time a fling at v px/s travels, and the shape of
 // its slowing down (a table of the position along the way, 0 to 1)

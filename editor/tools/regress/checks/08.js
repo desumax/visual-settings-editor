@@ -1771,4 +1771,31 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "list-labels-leave-the-phones-their-full-size-and-glass-menus-chapters-leave-new",
+    report: "Dec 9 (Max): Show SponsorBlock chapters \"no, maximize the phone sizes. work on reducing pill size/width and text size inside the pill\"; \"review done, apply final touches. send them to the correct tab\"",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const out = { stillNew: ["morphe_glass_menus", "morphe_glass_menus_screen", "morphe_sb_chapters"].filter(isNewKey), rows: [] };
+        for (const v of ["NEVER", "PREFER_SPONSORBLOCK", "COMBINE"]) { setPref("morphe_sb_chapters", v); commit(); setPicker(false); goToSetting("morphe_sb_chapters"); await wait(300); select("morphe_sb_chapters", "list"); await wait(1500);
+          const g = document.querySelector("#canvas .scbox .duo7.gen"), sc = parseFloat(g.style.scale) || 1, ds = [...g.querySelectorAll(".dl7 > .side > .dev")].map(d => d.getBoundingClientRect());
+          // the size the two phones would get with no labels at all, laid out as they are
+          const row = g.dataset.lay !== "column", w = (row ? ds.reduce((a, b) => a + b.width, 0) : Math.max(...ds.map(b => b.width))) / sc, h = (row ? Math.max(...ds.map(b => b.height)) : ds.reduce((a, b) => a + b.height, 0)) / sc;
+          // every choice's words inside its pill
+          const over = [...g.querySelectorAll(".dl7 > span[data-sz] > .dlx7")].filter(x => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1).map(x => x.textContent);
+          out.rows.push({ v, sc, alone: fitScale(w + 8, h, true), over }); }
+        setPref("morphe_sb_chapters", "PREFER_ORIGINAL"); commit(); stopScenario(); return out;
+      });
+      ok(!r.stillNew.length, `Glass menus and Show SponsorBlock chapters are out of New: ${JSON.stringify(r.stillNew)}`);
+      ok(r.rows.every(x => Math.abs(x.sc / r.rows[0].sc - 1) < .01), `Show SponsorBlock chapters: one phone size for every choice: ${JSON.stringify(r.rows.map(x => x.sc))}`);
+      // (the room of the longest choice drew the phones at 85 % of this)
+      ok(r.rows.every(x => x.sc >= x.alone * .97), `Show SponsorBlock chapters: the phones as large as they alone would be: ${JSON.stringify(r.rows.map(x => [x.sc, +x.alone.toFixed(3)]))}`);
+      ok(r.rows.every(x => !x.over.length), `every choice's words fit inside its pill: ${JSON.stringify(r.rows.map(x => x.over))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

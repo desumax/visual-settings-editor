@@ -69,15 +69,23 @@ const DUO_LABEL = {
 // shows it: the whole name was cut off over the phone, Spoof app version target)
 const duoLabel = (k, v, ents = entriesFor(k)) => { const short = l => l && /^\d[\d.]*\d - /.test(l) ? l.split(" - ")[0] : l;
   return DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : "")); };
-// The longest label any choice of a list setting gives its phone: every label keeps that one's room, unseen (preview.css
-// span[data-sz]), so the pair is drawn at one size whatever choice is compared (Max, Dec 8, Show SponsorBlock chapters:
-// "the second loop changes the scale of the two phones, this is not allowed ... the rest like text must adapt to the
-// space provided"). A list of up to 12 choices; an on/off setting has its two words and needs none.
+// The room every label of a list setting keeps beside its phone: the default choice's label, which every pair
+// shows under its left phone. Each label keeps that room, unseen (preview.css span[data-sz]), so the pair is drawn
+// at one size whatever choice is compared (Max, Dec 8, Show SponsorBlock chapters: "the second loop changes the
+// scale of the two phones, this is not allowed ... the rest like text must adapt to the space provided"), and the
+// phones as large as that pair gets: a longer choice's words get smaller inside it (kit.js fitDuoText), they don't
+// take the phones' room (Max, Dec 9: "no, maximize the phone sizes. work on reducing pill size/width and text size
+// inside the pill"; the longest choice's room had drawn every pair 15 % smaller). A list of 3 to 12 choices; an
+// on/off setting has its two words and needs none.
 const DUO_SIZER_MAX = 12;
 function duoSizer(k) {
   const p = PREF[k]; if (!p || p.type === "boolean") return "";
   const ents = entriesFor(k); if (ents.length < 3 || ents.length > DUO_SIZER_MAX) return "";
-  return ents.map(e => String(duoLabel(k, e.value, ents))).reduce((a, b) => b.length > a.length ? b : a, "");
+  const labs = ents.map(e => String(duoLabel(k, e.value, ents))), d = String(duoLabel(k, defaults[k], ents));
+  // beside the phones the room is as narrow as its longest word (preview.css): the longest word of any choice, so no
+  // choice has a word wider than the room
+  const word = labs.join(" ").split(/\s+/).reduce((a, b) => b.length > a.length ? b : a, "");
+  return d.split(/\s+/).some(w => w.length >= word.length) ? d : d + " " + word;
 }
 function duoValues(k, prev) {
   const p = PREF[k];
@@ -174,7 +182,7 @@ function playScenario(k, prevValue) {
       const foot = fn(box, V(k), prevValue);
       if (foot && !scTold) canvas.querySelector(".foot").textContent = foot;
     } else {
-      const sz = duoSizer(k), len = l => Math.max(String(l).length, sz.length); // (the size class from the longest choice too)
+      const sz = duoSizer(k), len = l => sz ? sz.length : String(l).length; // (every label the size class of the room it keeps)
       box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span ${labAttr(l, `${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${len(l) > 14 ? "xlong" : len(l) > 8 ? "long" : ""}`)}${sz ? ` data-sz="${esc(sz)}"><span class="dlx7">${esc(l)}</span>` : `>${esc(l)}`}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
       box.querySelectorAll(".dl7").forEach((cell, i) => {
         if (i && askOnly) return askSide(cell); // waiting for a choice: an outline instead of the right phone (see below)

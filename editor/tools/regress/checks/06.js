@@ -417,7 +417,9 @@ module.exports = [
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const r = await p.evaluate(async () => {
         const out = {};
-        for (const sec of ["feed", "look", "behaviour"]) {
+        // (three screens that still have New settings: one loses its last when Max approves them, Look on Dec 9)
+        const secs = Object.keys(MEMBERS).filter(sec => [...MEMBERS[sec].live, ...MEMBERS[sec].misc].some(k => isNewKey(k) && !PARENT_OF[k])).slice(0, 3);
+        for (const sec of secs) {
           setPicker(false); quickSection(sec); await new Promise(r => setTimeout(r, 1100));
           const seq = [...document.querySelectorAll("#list .sechead, #list .gtitle, #list .subhead, #list [data-row]")].filter(e => !e.closest(".kin")).map(e => e.dataset.row || "#" + (e.dataset.h || ""));
           const want = [...MEMBERS[sec].live, ...MEMBERS[sec].misc].filter(k => isNewKey(k) && !PARENT_OF[k] && document.querySelector(`#list [data-row="${k}"]`));

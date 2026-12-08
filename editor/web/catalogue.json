@@ -28375,8 +28375,6 @@
    "morphe_disable_loudness_normalization",
    "morphe_download_audio_language",
    "morphe_download_quality_about",
-   "morphe_glass_menus",
-   "morphe_glass_menus_screen",
    "morphe_hide_videos_by_views_about",
    "morphe_hide_videos_by_views_maximum",
    "morphe_hide_videos_by_views_minimum",
@@ -28385,7 +28383,6 @@
    "morphe_navigation_bar_glass_bottom_margin",
    "morphe_navigation_bar_glass_edge",
    "morphe_restore_old_playlist_button",
-   "morphe_sb_chapters",
    "morphe_smooth_seekbar",
    "morphe_spoof_video_streams_player_js_quack",
    "morphe_spoof_video_streams_player_js_scriptlets",
@@ -28404,6 +28401,9 @@
    ]
   },
   "reviewed": [
+   "morphe_glass_menus",
+   "morphe_glass_menus_screen",
+   "morphe_sb_chapters",
    "morphe_cast_ad_free_cast_menu",
    "morphe_cast_ad_free_codecs",
    "morphe_cast_ad_free_quality",

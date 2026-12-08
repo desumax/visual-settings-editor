@@ -244,9 +244,11 @@
 .duo7.gen .dl7 > span.xlong { font-size: calc(var(--duopill) * .8 / var(--dsc, 1.7)); padding-block: calc(var(--duopill) / var(--dsc, 1.7) * .4911); }
 /* a list setting's label keeps the room of its longest choice, unseen (section-order.js duoSizer): the pair keeps one size
    whatever choice is compared */
-.duo7.gen .dl7 > span[data-sz] { display: inline-grid; place-items: center; }
-.duo7.gen .dl7 > span[data-sz]::before { content: attr(data-sz); grid-area: 1 / 1; visibility: hidden; }
-.duo7.gen .dl7 > span[data-sz] > .lt7 { grid-area: 1 / 1; }
+/* (the unseen longest choice is the span's own content, so the span wraps and sizes as with that label in every layout;
+   the label shown lies over it, centred, with the span's padding) */
+.duo7.gen .dl7 > span[data-sz] { position: relative; }
+.duo7.gen .dl7 > span[data-sz]::before { content: attr(data-sz); visibility: hidden; }
+.duo7.gen .dl7 > span[data-sz] > .dlx7 { position: absolute; inset: 0; padding: inherit; display: flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; }
 .duo7.gen .dl7 > span.ask { font-size: calc(var(--duopill) * .9 / var(--dsc, 1.7)); line-height: 1.55; white-space: nowrap; overflow: visible; max-width: none; background: #1a73e8; }
 .ask7 { box-sizing: border-box; border-radius: 12px; border: 2px dashed #555; background: rgba(255,255,255,.03); display: grid; place-items: center; padding: 6px; }
 /* the outline of a faded half phone fades at the same end, over the same length (--fade7) */

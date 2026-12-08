@@ -71,7 +71,7 @@ const AREAS = {
     ["Top area", ["hide_shorts_auto_dubbed_label"]],
     ["Middle area", ["hide_shorts_gesture_hints", "hide_shorts_paused_overlay_buttons"]],
     // Morphe's Clear Screen and Download buttons sit above Like; the labels switch acts on the whole column, last
-    ["Right side", ["shorts_clear_screen_button", "shorts_download_action_button", "hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button", "hide_shorts_action_button_labels"]],
+    ["Right side", ["shorts_clear_screen_button", "shorts_download_action_button", "hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button", "hide_shorts_action_button_labels"], { inOrder: true }],
     // the pills above the channel name, the channel bar, the title and what is under it, the navigation bar
     // 'New posts' is one of the suggested actions (ShortsFilter suggestedAction: box pencil icon), the pills above the channel
     ["Bottom area", ["hide_shorts_upcoming_button", "hide_shorts_save_sound_button", "hide_shorts_new_posts_button", "hide_shorts_use_sound_button", "hide_shorts_use_template_button", "hide_shorts_effect_button", "hide_shorts_green_screen_button",
@@ -81,7 +81,7 @@ const AREAS = {
     // no part on the Shorts player: the entries of its menu, and the places Shorts can be taken out of
     // in the order the sheet in the preview lists them (Morphe's items first, then YouTube's), read left to
     // right, top to bottom
-    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
+    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"], { inOrder: true }],
     ["Shorts in other places", ["hide_shorts_search", "hide_shorts_search_suggestions", "hide_shorts_subscriptions", "hide_shorts_channel", "hide_shorts_history", "hide_shorts_notifications", "hide_shorts_video_description"]],
   ],
   // the comments sheet scrolls, so its areas are its parts, top to bottom
@@ -145,7 +145,7 @@ function gatherAreas(list, rest) {
     // a card that is one of a Morphe sub-screen's "Hide in ..." rows, alone in its box, goes by that
     // sub-screen's title ("In channel page" of Filter bar, in the Channel tab: Filter bar)
     box.forEach(k => { const o = overOf(k); if (o && !box.some(x => x !== k && overOf(x) === o)) AREA_OVER[k] = o; });
-    out.push("@area:" + (AREA_BOX.push({ name, keys: box }) - 1), ...after);
+    out.push("@area:" + (AREA_BOX.push({ name, keys: box, inOrder: !!(opt && opt.inOrder) }) - 1), ...after);
   }
   list.splice(0, list.length, ...out, ...list.filter(k => !taken.has(k)));
   for (let i = rest.length - 1; i >= 0; i--) if (taken.has(rest[i])) rest.splice(i, 1);
@@ -153,6 +153,8 @@ function gatherAreas(list, rest) {
 // An odd number of toggles two to a line leaves one alone on the last line, beside an empty half: the longest
 // name takes that line, so the short ones pair up above it and the free room is the least (Live
 // chat's Tooltips sat alone with half a line free while Scroll to bottom was cut).
+// (not in a box whose order is the screen's own, { inOrder: true }: the Shorts menu's entries in the menu's order, the
+// Right side's buttons top to bottom, Clear Screen above Like)
 const soloLast = keys => {
   if (keys.length < 3 || keys.length % 2 === 0) return keys;
   const len = k => String(shownTitle(k)).length, at = keys.reduce((m, k, j) => len(k) > len(keys[m]) ? j : m, 0);
@@ -160,7 +162,7 @@ const soloLast = keys => {
 };
 function areaCard(i, live) {
   const a = AREA_BOX[i]; if (!a) return "";
-  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${soloLast(a.keys).map(k => rowHTML(k, live(k))).join("")}</div></div>`;
+  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${(a.inOrder ? a.keys : soloLast(a.keys)).map(k => rowHTML(k, live(k))).join("")}</div></div>`;
 }
 // One-line titles beside toggles (two-column cells, a list's name toggles): one that doesn't fit is marked
 // (.ovf: it fades out with an ellipsis), and a press slides it right to left to show the rest, then back.

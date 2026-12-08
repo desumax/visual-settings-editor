@@ -1730,6 +1730,7 @@ module.exports = [
         await rowsOf("shorts");
         out.shortsBox = ["morphe_shorts_clear_screen_button", "morphe_shorts_download_action_button", "morphe_hide_shorts_action_button_labels"].map(k => document.querySelector(`#list [data-row="${k}"]`)?.closest("[data-area]")?.dataset.area || "");
         out.shortsMenu = document.querySelector('#list [data-row="morphe_shorts_autoplay_flyout_button"]')?.closest("[data-area]")?.dataset.area || "";
+        out.rightOrder = [...document.querySelectorAll('#list [data-area="Right side"] [data-row]')].map(e => e.dataset.row.replace("morphe_", ""));
         await rowsOf("comments");
         out.topics = document.querySelector('#list [data-row="morphe_hide_comments_topics"]')?.closest("[data-area]")?.dataset.area || "";
         const beh = await rowsOf("behaviour"), kidsOf = k => [...document.querySelectorAll(`#list [data-kids-of="${k}"] [data-row]`)].map(e => e.dataset.row);
@@ -1742,7 +1743,9 @@ module.exports = [
         // Show SponsorBlock chapters: the phones keep one size for every choice
         const scales = [];
         for (const v of ["NEVER", "PREFER_SPONSORBLOCK", "COMBINE"]) { setPref("morphe_sb_chapters", v); commit(); setPicker(false); goToSetting("morphe_sb_chapters"); await wait(300); select("morphe_sb_chapters", "list"); await wait(1200);
-          scales.push(document.querySelector("#canvas .scbox .duo7.gen")?.style.scale); }
+          scales.push(document.querySelector("#canvas .scbox .duo7.gen")?.style.scale);
+          // (the label shown over the unseen longest one is plain words, not drawn as another control)
+          document.querySelectorAll("#canvas .dl7 > span[data-sz] > .dlx7").forEach(x => { const c = getComputedStyle(x); if (c.backgroundColor !== "rgba(0, 0, 0, 0)" || c.position !== "absolute") out.labelLook = c.backgroundColor + " " + c.position; }); }
         out.scales = scales; setPref("morphe_sb_chapters", "PREFER_ORIGINAL"); commit();
         // Glass menus: four kinds of menus, each a long list, the popup inside its phone
         setPicker(false); goToSetting("morphe_glass_menus"); await wait(300); select("morphe_glass_menus", "list");
@@ -1755,12 +1758,14 @@ module.exports = [
       ok(!r.stillNew.length && !r.notReviewed.length, `approved settings lose the New tag and are listed as reviewed: ${JSON.stringify([r.stillNew, r.notReviewed])}`);
       ok(JSON.stringify(r.feed) === JSON.stringify(["Video menu (⋮)", "Community posts", "Videos in the feed", "Top of the feed"]), `Home: each approved setting under its caption: ${JSON.stringify(r.feed)}`);
       ok(r.shortsBox.every(a => a === "Right side") && r.shortsMenu === "Shorts menu", `Shorts: Clear Screen, Download and the labels in the Right side box, Autoplay in the Shorts menu box: ${JSON.stringify([r.shortsBox, r.shortsMenu])}`);
+      ok(r.rightOrder[0] === "shorts_clear_screen_button" && r.rightOrder[1] === "shorts_download_action_button" && r.rightOrder[2] === "hide_shorts_like_button" && r.rightOrder.at(-1) === "hide_shorts_action_button_labels", `Shorts Right side box top to bottom, Clear Screen and Download above Like: ${JSON.stringify(r.rightOrder)}`);
       ok(r.topics === "Top of the sheet", `Comments: Topics in the Top of the sheet box: ${r.topics}`);
       ok(JSON.stringify(r.reverse) === JSON.stringify(["morphe_reverse_playlist_autoplay", "morphe_play_all_button_reverse"]), `Behaviour: the two reverse settings right after Autoplay control: ${JSON.stringify(r.reverse)}`);
       ok(r.disabledComments === "morphe_hide_disabled_comments_button", `Actions: Disabled Comments button right after the Comments button: ${r.disabledComments}`);
       ok(!r.escapes.length, `no string file escapes left in the catalogue: ${JSON.stringify(r.escapes.slice(0, 3))}`);
       ok(r.scales.length === 3 && r.scales.every(s => s && Math.abs(s / r.scales[0] - 1) < .01), // (the pair's fit settles within half a percent; the old labels changed it by 17 %)
          `Show SponsorBlock chapters: the phones keep one size for every choice: ${JSON.stringify(r.scales)}`);
+      ok(!r.labelLook, `Show SponsorBlock chapters: the label is plain words over the room it keeps: ${r.labelLook}`);
       ok(["menu", "player", "playlist", "popup"].every(k => r.kinds[k] >= 6) && r.popupInside, `Glass menus: four long menus, the popup inside its phone: ${JSON.stringify([r.kinds, r.popupInside])}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();

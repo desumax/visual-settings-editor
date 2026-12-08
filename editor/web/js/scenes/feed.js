@@ -30,7 +30,7 @@ SCENES.feed = () => {
     ${abNote}
     <div style="display:flex;align-items:center;padding:8px 6px 4px 12px;gap:4px">
       ${C("hide_youtube_doodles", doodle, { style: "display:flex;align-items:center" })}<div class="plainlogo" style="display:flex;align-items:center;gap:4px">${logo}</div>
-      <div style="flex:1"></div>${C("hide_cast_button", I("cast", "ico", 'style="margin:0 8px"'))}${I("bell", "ico", 'style="margin:0 8px"')}${I("search", "ico", 'style="margin:0 8px"')}
+      <div style="flex:1"></div>${C("hide_toolbar_cast_button", I("cast", "ico", 'style="margin:0 8px"'))}${I("bell", "ico", 'style="margin:0 8px"')}${I("search", "ico", 'style="margin:0 8px"')}
     </div>
     ${C("hide_filter_bar_in_feed", `<div style="display:flex;gap:8px;padding:10px 12px;overflow-x:auto;scrollbar-width:none">${["All", "Music", "Live", "Gaming", "Podcasts", "Trains"].map((t, i) => `<span class="chip" style="${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : ""}">${t}</span>`).join("")}</div>`, { blk: 1 })}
     ${vcard(0, { prog: 64 })}

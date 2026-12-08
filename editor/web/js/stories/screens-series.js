@@ -448,6 +448,52 @@ scen("shorts", "hide_shorts_live_streams", (box, on) => {
   at(1100, () => f.classList.remove("show"));
   return "";
 });
+// ---------- New in Morphe 2.5/2.6, batch 2e: Shorts (each from Morphe's code)
+// Hide posts (ShortsFilter.filterSequenceResponse, CONTENT_TYPE_POST): a channel's post is a page of the Shorts
+// sequence; Morphe takes it out of the server's answer, so the swipe brings the next Short instead. Off shows the
+// post page: the channel line, the post's words and picture, its like and comment counts
+const POST7 = `<div style="position:absolute;inset:0;background:#0f0f0f;display:grid;align-content:center;padding:0 7px;gap:4px;font-size:6px">
+  <div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[2]}"></span><b>Fjord &amp; Timber</b><span style="color:#aaa">· 2 days ago</span></div>
+  <div style="line-height:1.3">Roof is on! Which colour for the door?</div>
+  <div style="height:58px;border-radius:4px;background:${ART[2]}"></div>
+  <div style="display:flex;gap:7px;align-items:center;color:#ccc">${ico7("like", 7)}<span>1.2K</span>${ico7("dislike", 7)}${ico7("comment", 7)}<span>86</span></div></div>`;
+scen("shorts", "hide_shorts_posts", (box, on) => {
+  box.innerHTML = device("port", `<div class="sv7" style="position:absolute;inset:0;background:${ART[5]};transition:transform .4s var(--ease)"></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  at(400, () => fingerTo(f, W * .5, H * .7)); at(600, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, on ? ART[6] : "#0f0f0f", 400, on ? "" : POST7); });
+  at(1100, () => f.classList.remove("show"));
+  return "";
+});
+// Disable horizontal swiping (ShortsFilter.filterSequenceResponse, HORIZONTAL_SEQUENCE_PARAMS_PATH): YouTube can open a
+// Short as the first page of a carousel of Shorts swiped sideways. Morphe removes the carousel's params, so it is a
+// regular Short: Off a swipe to the left brings the next Short in from the right, On the Short stays
+scen("shorts", "disable_shorts_horizontal_swiping", (box, on) => {
+  box.innerHTML = device("port", `<div class="hz7" style="position:absolute;inset:0;background:${ART[5]}"></div><div class="hz7n" style="position:absolute;inset:0;background:${ART[6]};transform:translateX(100%)"></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  at(400, () => fingerTo(f, W * .8, H * .5));
+  at(600, () => {
+    fingerTo(f, W * .2, H * .5, 400);
+    if (on) return;
+    const d = Math.round(400 * scStretch), o = { duration: d, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" };
+    dev.querySelector(".hz7").animate([{ transform: "none" }, { transform: "translateX(-100%)" }], o);
+    dev.querySelector(".hz7n").animate([{ transform: "translateX(100%)" }, { transform: "none" }], o);
+  });
+  at(1100, () => f.classList.remove("show"));
+  return "";
+});
+// Enable scrolling in incognito (EnableShortsIncognitoScrollingPatch.overrideIncognito): YouTube flags Shorts requests
+// made in incognito, and the server answers them with a "Recommendations are off" page, so the swipe after the first
+// Short ends there. On, Morphe drops the flag (the request goes out signed out, with the incognito visitor id) and
+// the next recommended Short comes. YouTube's incognito bar sits at the bottom of the screen
+const INCOG7 = `<div style="position:absolute;left:0;right:0;bottom:0;height:13px;background:#212121;display:flex;align-items:center;justify-content:center;font-size:5.5px;color:#ddd;z-index:3">You're incognito</div>`;
+scen("shorts", "enable_shorts_incognito_scrolling", (box, on) => {
+  box.innerHTML = device("port", `<div class="sv7" style="position:absolute;inset:0;background:${ART[5]};transition:transform .4s var(--ease)"></div>${INCOG7}`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  const off7 = `<div style="position:absolute;inset:0 0 13px;display:grid;place-content:center;justify-items:center;gap:3px;padding:0 10px;text-align:center"><b style="font-size:7px">Recommendations are off</b></div>`;
+  at(400, () => fingerTo(f, W * .5, H * .7)); at(600, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, on ? ART[6] : "#0f0f0f", 400, on ? "" : off7); });
+  at(1100, () => f.classList.remove("show"));
+  return "";
+});
 // Morphe (QuickActionsMarginPatch): the quick actions container under the fullscreen seekbar gets a top
 // margin of this many dp (Math.round(dp * density) px; 0 leaves YouTube's own). The row stays at the bottom
 // of the screen, so the space opens above it: the seekbar and time go up. True to scale: the drawn phone is
@@ -516,5 +562,6 @@ scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
 expose({ serCard: () => serCard, seriesRows7: () => seriesRows7, seriesRowsUnrecorded7: () => seriesRowsUnrecorded7,
   serMove: () => serMove, navL7: () => navL7, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
   AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
-  ambDim: () => ambDim, DEV_INNER: () => DEV_INNER, devInnerH: () => devInnerH },
+  ambDim: () => ambDim, POST7: () => POST7, INCOG7: () => INCOG7, DEV_INNER: () => DEV_INNER,
+  devInnerH: () => devInnerH },
   { serMove: v => (serMove = v), ambFilm: v => (ambFilm = v) });

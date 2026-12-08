@@ -1533,4 +1533,67 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "new-tab-batch-2e-shorts-and-casting",
+    report: "Dec 8 (New tab, batch 2e): Show 'Clear Screen' button, Show Download button, Hide action button labels, Autoplay in the Shorts menu, Hide posts, Disable horizontal swiping, Enable scrolling in incognito, Hide Cast button (top bar), and the Casting settings drawn from Morphe's code",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const live = async (k, v) => { setPref(k, v); commit(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 600)); return document.getElementById("stage"); };
+        const out = {};
+        // the Shorts column: Morphe's two buttons above like, all inside the stage, below its top bar
+        let st = await live("morphe_shorts_clear_screen_button", true);
+        const sh = st.querySelector("#shortsStage"), S = sh.getBoundingClientRect();
+        const col = [...sh.querySelectorAll('[data-k="morphe_shorts_clear_screen_button"], [data-k="morphe_shorts_download_action_button"], [data-k="morphe_hide_shorts_like_button"]')].map(e => e.getBoundingClientRect().top);
+        out.column = { order: col.length === 3 && col[0] < col[1] && col[1] < col[2], top: col[0] - S.top, words: sh.textContent.includes("Clear Screen") };
+        st = await live("morphe_hide_shorts_action_button_labels", true);
+        const t = st.querySelector("#shortsStage").textContent;
+        out.labels = { counts: t.includes("12K") && t.includes("341"), words: /Share|Remix|Clear Screen|Download/.test(st.querySelector('[data-k="morphe_hide_shorts_action_button_labels"]').textContent) };
+        setPref("morphe_hide_shorts_action_button_labels", false); commit();
+        setPref("morphe_shorts_autoplay", true); commit();
+        st = await live("morphe_shorts_autoplay_flyout_button", true);
+        const rows = [...st.querySelectorAll(".shsheet span")].map(s => s.textContent);
+        out.flyout = { at: rows.indexOf("Autoplay Shorts · On"), speed: rows.indexOf("Playback speed") };
+        setPref("morphe_shorts_autoplay", false); commit();
+        st = await live("morphe_hide_toolbar_cast_button", true);
+        out.toolbar = { off: !!st.querySelector('[data-k="morphe_hide_toolbar_cast_button"].off'), playerKey: !st.querySelector('[data-k="morphe_hide_cast_button"]') };
+        setPref("morphe_hide_toolbar_cast_button", false); commit();
+        await play("morphe_hide_shorts_posts", 1400);
+        out.posts = devs().map(d => /Which colour/.test(d.textContent));
+        await play("morphe_disable_shorts_horizontal_swiping", 1400);
+        out.swipe = devs().map(d => { const n = d.querySelector(".hz7n"); return n ? Math.round(n.getBoundingClientRect().left - d.getBoundingClientRect().left) : null; });
+        await play("morphe_enable_shorts_incognito_scrolling", 1400);
+        out.incog = devs().map(d => /Recommendations are off/.test(d.textContent));
+        await play("morphe_cast_ad_free_cast_menu", 1600);
+        out.menu = devs().map(d => ({ sheet: /Select a device/.test(d.textContent), noAds: /\(no ads\)/.test(d.textContent) }));
+        await play("morphe_restore_old_cast_behavior", 1800);
+        out.restore = devs().map(d => ({ casting: !!d.querySelector(".cst7"), title: (d.querySelector(".plt7") || {}).textContent }));
+        // a list story compares the default with the chosen value (the last phone)
+        const cq = () => devs().map(d => (d.querySelector(".cq7") || {}).textContent).pop();
+        setPref("morphe_cast_ad_free_quality", "P2160"); setPref("morphe_cast_ad_free_codecs", "H264"); commit(); await play("morphe_cast_ad_free_quality", 500);
+        out.quality = [cq()]; setPref("morphe_cast_ad_free_codecs", "VP9"); commit(); await play("morphe_cast_ad_free_quality", 500); out.quality.push(cq());
+        setPref("morphe_cast_ad_free_quality", "P1080"); setPref("morphe_cast_ad_free_codecs", "H264"); commit(); await play("morphe_cast_ad_free_codecs", 500);
+        out.codecs = [cq()]; setPref("morphe_cast_ad_free_codecs", "AV1"); commit(); await play("morphe_cast_ad_free_codecs", 500); out.codecs.push(cq());
+        setPref("morphe_cast_ad_free_codecs", "VP9"); commit();
+        stopScenario(); return out;
+      });
+      ok(r.column.order && r.column.top >= 30 && r.column.words, `Clear Screen then Download sit above like, below the Short's top bar: ${JSON.stringify(r.column)}`);
+      ok(r.labels.counts && !r.labels.words, `Hide action button labels: counts stay, words go: ${JSON.stringify(r.labels)}`);
+      ok(r.flyout.at === r.flyout.speed + 1, `Autoplay in the Shorts menu: "Autoplay Shorts · On" right after Playback speed: ${JSON.stringify(r.flyout)}`);
+      ok(r.toolbar.off && r.toolbar.playerKey, `Hide Cast button (top bar) hides the top bar's Cast button, which no longer follows the player's setting: ${JSON.stringify(r.toolbar)}`);
+      ok(r.posts.filter(Boolean).length === 1, `Hide posts: only one side swipes to the post: ${JSON.stringify(r.posts)}`);
+      ok(r.swipe.length === 2 && r.swipe.some(x => x < 15) && r.swipe.some(x => x > 50), `Disable horizontal swiping: only one side brings the next Short in from the right: ${JSON.stringify(r.swipe)}`);
+      ok(r.incog.filter(Boolean).length === 1, `Enable scrolling in incognito: only one side ends at Recommendations are off: ${JSON.stringify(r.incog)}`);
+      ok(r.menu.every(m => m.sheet) && r.menu.filter(m => m.noAds).length === 1, `Cast menu: both open it, one lists the (no ads) device: ${JSON.stringify(r.menu)}`);
+      ok(r.restore.every(x => x.title === "Roof day!") && r.restore.filter(x => x.casting).length === 1, `Restore old Cast behavior: one side keeps casting the picked video: ${JSON.stringify(r.restore)}`);
+      ok(r.quality[0] === "1080p" && r.quality[1] === "2160p (4K)", `Video quality 2160p: H.264 caps the TV at 1080p, VP9 plays 4K: ${JSON.stringify(r.quality)}`);
+      ok(r.codecs[0] === "1080p" && r.codecs[1] === "2160p (4K)", `Video codecs: H.264 1080p, the others 4K: ${JSON.stringify(r.codecs)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

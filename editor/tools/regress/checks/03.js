@@ -507,10 +507,12 @@ module.exports = [
           const px = imgs.map(i => { cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(i, 0, 0); return cx.getImageData(0, 0, cv.width, cv.height).data; });
           return px.slice(1).map((q, i) => { const a = px[i]; let n = 0; for (let j = 0; j < a.length; j += 4) if (Math.max(Math.abs(a[j] - q[j]), Math.abs(a[j + 1] - q[j + 1]), Math.abs(a[j + 2] - q[j + 2])) > 24) n++; return n; });
         }, shots);
-        const late = diffs.map((d, i) => [d, times[i]]).filter(([, t]) => t === null || t >= dur - 60);
+        const late = diffs.map((d, i) => [d, times[i], i]).filter(([, t]) => t === null || t >= dur - 60);
         ok(late.length > 4 && times.includes(null), `${k}/${th}: setup: the glide's end was not filmed (${shots.length} frames)`);
         const worst = late.reduce((m, x) => x[0] > m[0] ? x : m, [0, 0]);
         if (worst[0] > LIMIT) bad.push(`${k}/${th}: ${worst[0]} pixels changed in one frame at ${worst[1] === null ? "the end" : Math.round(worst[1]) + " of " + Math.round(dur) + " ms"}`);
+        // (on GitHub, where pictures can't be fetched, the two frames go into the log as PNG data)
+        if (worst[0] > LIMIT && process.env.GITHUB_ACTIONS) console.log(`FRAMES ${k}/${th} ${shots[worst[2]]} ${shots[worst[2] + 1]}`);
         await ctx.close();
       }
       ok(!bad.length, "a glide ends with a jump: " + bad.join("; "));

@@ -250,8 +250,16 @@ function fitWords(root = document) {
     if (tail && tw + markW > room) { const f = Math.max(.5, (room - markW) / tw); el.style.fontSize = (parseFloat(cs.fontSize) * Math.min(f, ...ws.map(w => w > room ? room / w : 1)) * .97).toFixed(2) + "px"; el.dataset.fw = "1"; return; }
     const longest = Math.max(0, ...ws);
     // Group screens into tabs stays on one line: the whole label gets smaller until it fits ("Group screens
-    // into tabs" took two lines)
-    if (el.matches(MENU_ONE_LINE)) { const all = fitCtx.measureText(words.join(" ")).width * ls; if (all > room) { el.style.fontSize = (parseFloat(cs.fontSize) * room / all * .97).toFixed(2) + "px"; el.dataset.fw = "1"; } return; }
+    // into tabs" took two lines). The canvas width can differ a little from the line the page draws (a machine's
+    // font rendering), so the drawn line is counted too and the label gets smaller still while it wraps.
+    if (el.matches(MENU_ONE_LINE)) {
+      const all = fitCtx.measureText(words.join(" ")).width * ls, size = parseFloat(cs.fontSize);
+      let f = all > room ? room / all * .97 : 1;
+      if (f < 1) { el.style.fontSize = (size * f).toFixed(2) + "px"; el.dataset.fw = "1"; }
+      const rg = document.createRange(); rg.selectNodeContents(el);
+      for (let i = 0; i < 6 && el.firstChild && new Set([...rg.getClientRects()].map(r => Math.round(r.top))).size > 1; i++) { f *= .97; el.style.fontSize = (size * f).toFixed(2) + "px"; el.dataset.fw = "1"; }
+      return;
+    }
     if (longest > room) { el.style.fontSize = (parseFloat(cs.fontSize) * room / longest * .97).toFixed(2) + "px"; el.dataset.fw = "1"; }
   });
 }

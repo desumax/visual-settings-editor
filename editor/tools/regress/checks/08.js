@@ -1633,4 +1633,37 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "new-tab-batch-2g-menus-chapters-dearrow",
+    report: "Dec 8 (New tab, batch 2g): comments, miniplayer, playlists, Account switcher shortcut, Show mark as watched in menus, Open post images in fullscreen, Show seek buttons in feeds, Show full video title, Show SponsorBlock chapters, Disable Home button feed refresh, Clean up titles drawn from Morphe's code",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const out = {};
+        await play("morphe_mark_as_watched_flyout_button", 2600);
+        out.watched = devs().map(d => /Mark as watched/.test(d.textContent) || (d.querySelector(".wp7") || {}).style?.width === "100%");
+        await play("morphe_dearrow_clean_up_titles", 1500);
+        out.titles = devs().map(d => [...d.querySelectorAll(".dt7")].map(t => t.textContent));
+        await play("morphe_you_button_account_switcher", 1600);
+        out.acct = devs().map(d => /Add account/.test(d.textContent));
+        setPref("morphe_sb_chapters", "COMBINE"); commit(); await play("morphe_sb_chapters", 1200);
+        out.combine = devs().map(d => (d.querySelector(".sbt7") || {}).textContent || "").pop();
+        setPref("morphe_sb_chapters", "PREFER_ORIGINAL"); commit();
+        await play("morphe_playback_in_feeds_seek_buttons", 400);
+        out.seek = devs().map(d => !!d.querySelector(".skf7"));
+        stopScenario(); return out;
+      });
+      ok(r.watched.filter(Boolean).length === 1, `Mark as watched: only one side has the menu item: ${JSON.stringify(r.watched)}`);
+      ok(r.titles.some(t => t.includes("I built a tiny house in 24 hours")) && r.titles.some(t => t.includes("I BUILT A TINY HOUSE IN 24 HOURS!!! 🔥🔥")), `Clean up titles: Morphe's cleaned title on one side only: ${JSON.stringify(r.titles)}`);
+      ok(r.acct.filter(Boolean).length === 1, `Account switcher shortcut: the switcher opens on one side: ${JSON.stringify(r.acct)}`);
+      ok(/Squaring the logs|Building the frame|Intro/.test(r.combine), `SponsorBlock chapters, Combine: a chapter title is shown: ${r.combine}`);
+      ok(r.seek.filter(Boolean).length === 1, `Seek buttons in feeds: shown on one side: ${JSON.stringify(r.seek)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

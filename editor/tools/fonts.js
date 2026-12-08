@@ -25,4 +25,8 @@ async function routeFonts(page) {
     return m ? r.fulfill({ status: 200, contentType: "font/woff2", body: fs.readFileSync(file(+m[1])) }) : r.abort();
   });
 }
-module.exports = { routeFonts, robotoFound: () => !!dir };
+// Text is drawn with grey edges, as on the phone (Android never uses coloured LCD edges). GitHub's runners drew
+// LCD text, so text that came off its own layer at the end of a glide changed its edges in one frame and
+// toggle-glides-land-without-a-jump failed there only.
+const PHONE_TEXT = ["--disable-lcd-text"];
+module.exports = { routeFonts, robotoFound: () => !!dir, PHONE_TEXT };

@@ -23,7 +23,7 @@ const CHECKS = fs.readdirSync(path.join(__dirname, "checks")).filter(f => /^\d+\
 (async () => {
   const dir = buildSite(), srv = await serve(dir);
   h.BASE = `http://localhost:${srv.address().port}/`;
-  h.browser = await chromium.launch();
+  h.browser = await chromium.launch({ args: require("../fonts.js").PHONE_TEXT });
   let fails = 0;
   for (const c of CHECKS.filter((c, i) => (!ONLY || ONLY.split(",").some(o => c.name.includes(o))) && i % SHARDS === SHARD - 1)) {
     const t0 = Date.now();

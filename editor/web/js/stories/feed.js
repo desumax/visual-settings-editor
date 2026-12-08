@@ -551,6 +551,37 @@ for (const [k, page] of Object.entries({
 // Minimum and Maximum: plain rows with no animation (New tab review: "no animation needed for this, skip")
 def("feed", "list", "hide_videos_by_duration_minimum hide_videos_by_duration_maximum");
 
+// View count filter (ViewCountFilter, Morphe 2.6; New tab batch 2f, from Morphe's code): the same three places as the
+// duration filter, read from the video's shortened view count ("4.7M", rounded: 1.2K is 1200). A video with fewer views
+// than Minimum or more than Maximum (0 = none) is removed where its switch is on; Shorts too; live streams show viewers,
+// so they stay. Minimum's default is 1,000; with both at 0 nothing goes, so the stories use that 1,000 then.
+const VIEW_VIDS = [[3, "Building a tiny cabin", 48000, "48K views"], [1, "First try at a knot", 312, "312 views"], [4, "Night train to Bodø", 4700000, "4.7M views"], [2, "Rain on a tin roof", 860, "860 views"], [6, "Fjord timelapse", 0, "1.2K watching"]];
+const viewRange = () => { const min = +V("morphe_hide_videos_by_views_minimum") || 0, max = +V("morphe_hide_videos_by_views_maximum") || 0; return min <= 0 && max <= 0 ? [1000, 0] : [min, max]; };
+const viewOut = (n, min, max) => n > 0 && ((min > 0 && n < min) || (max > 0 && n > max));
+const viewRows = (min, max) => VIEW_VIDS.map(([i, t, n, sub]) => { const r = row7(i, t, n ? "" : durBadge("LIVE"), "Fjord & Timber · " + sub); return viewOut(n, min, max) ? tgt7(r) : r; }).join("");
+for (const [k, page] of Object.entries({
+  home: rows => feed7(rows),
+  search: rows => search7("cabin", rows),
+  subscriptions: rows => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>` + rows,
+})) hidePage("feed", "hide_videos_by_views_" + k, "", () => page(viewRows(...viewRange())));
+// Minimum and Maximum: plain rows like the duration filter's
+def("feed", "list", "hide_videos_by_views_minimum hide_videos_by_views_maximum");
+
+// Return YouTube Username (ReturnYouTubeUsernamePatch, Morphe 2.6; New tab batch 2f, from Morphe's code): where YouTube
+// shows only a channel's handle (a comment's author, the line under a video's title, a Short's channel, a feed card's
+// first line), the handle is swapped for the channel's name, in the chosen format: the name, "name (@handle)" or
+// "@handle (name)". The handle shows until the name is fetched. Drawn on a video's page with its comments.
+const RYU = [["@fjordtimber", "Fjord & Timber"], ["@maya.builds", "Maya Builds"], ["@railnorth", "Rail North"]];
+const ryuName = (h, n, on, fmt) => !on ? h : fmt === "CHANNEL_NAME_AND_HANDLE" ? `${n} (${h})` : fmt === "HANDLE_AND_CHANNEL_NAME" ? `${h} (${n})` : n;
+function ryuPage7(box, on, fmt) {
+  const nm = i => `<span class="${on ? "new7" : ""}">${esc(ryuName(...RYU[i], on, fmt))}</span>`;
+  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">${nm(0)} · 48K views</div>`
+    + top7("Comments", ["sort", "close"]) + cmt7(2, `<span style="font-size:5.5px;color:#aaa">${nm(1)} · 2h</span><br>Lovely build!`) + cmt7(4, `<span style="font-size:5.5px;color:#aaa">${nm(2)} · 5h</span><br>That view at 3:12`)));
+  return "";
+}
+scen("comments", "return_youtube_username", (box, on) => ryuPage7(box, on, String(V("morphe_return_youtube_username_display_format") || "CHANNEL_NAME")));
+scen("comments", "return_youtube_username_display_format", (box, v) => ryuPage7(box, true, String(v || "CHANNEL_NAME")));
+
 // Expandable cards under videos (LayoutComponentsFilter, expandable_metadata / inline_expander): the cards
 // that fold open under a video's title, such as the AI summary ("PAfeedback_genai") and the chapter or
 // music card. Hide summary card only removes the summary; Hide all removes every one of them. A card that
@@ -581,6 +612,8 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare,
   kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES,
   DUR_VIDS: () => DUR_VIDS, durSec: () => durSec, durOut: () => durOut, durRange: () => durRange,
-  durBadge: () => durBadge, durRows: () => durRows },
+  durBadge: () => durBadge, durRows: () => durRows, VIEW_VIDS: () => VIEW_VIDS, viewRange: () => viewRange,
+  viewOut: () => viewOut, viewRows: () => viewRows, RYU: () => RYU, ryuName: () => ryuName, ryuPage7: () => ryuPage7 },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
-  youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v) });
+  youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v),
+  ryuPage7: v => (ryuPage7 = v) });

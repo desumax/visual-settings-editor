@@ -1596,4 +1596,41 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "new-tab-batch-2f-glass-menus-views-channel-names",
+    report: "Dec 8 (New tab, batch 2f): Enable glass menus with Opacity, Blur and Dim, Hide Home videos by views (and search, Subscriptions), Show channel names and Channel name format drawn from Morphe's code",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
+        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
+        const out = {};
+        await play("morphe_glass_menus", 900);
+        out.glass = devs().map(d => { const m = d.querySelector(".gsh7"); return m ? { blur: /blur/.test(m.style.backdropFilter || m.style.webkitBackdropFilter || ""), bg: m.style.background } : null; });
+        setPref("morphe_glass_menus", true); setPref("morphe_glass_menus_blur", 60); commit(); await play("morphe_glass_menus_blur", 900);
+        out.blur = devs().map(d => (d.querySelector(".gsh7") || {}).style?.backdropFilter || "").pop();
+        setPref("morphe_glass_menus_dim", 60); commit(); await play("morphe_glass_menus_dim", 900);
+        out.dim = devs().map(d => (d.querySelector(".gdim7") || {}).style?.background || "").pop();
+        ["morphe_glass_menus_blur", "morphe_glass_menus_dim"].forEach(k => setPref(k, k.endsWith("blur") ? 24 : 20)); setPref("morphe_glass_menus", false); commit();
+        await play("morphe_hide_videos_by_views_home", 1600);
+        out.views = devs().map(d => [...d.querySelectorAll(".tgt7")].filter(t => getComputedStyle(t).display !== "none" && t.getBoundingClientRect().height > 2).map(t => t.textContent.match(/\d[\d.]*K? (views|watching)/)?.[0]));
+        await play("morphe_return_youtube_username", 600);
+        out.names = devs().map(d => /Maya Builds/.test(d.textContent) ? "name" : /@maya\.builds/.test(d.textContent) ? "handle" : "?");
+        setPref("morphe_return_youtube_username", true); setPref("morphe_return_youtube_username_display_format", "HANDLE_AND_CHANNEL_NAME"); commit(); await play("morphe_return_youtube_username_display_format", 600);
+        out.fmt = devs().map(d => d.textContent.includes("@maya.builds (Maya Builds)")).pop();
+        setPref("morphe_return_youtube_username", false); setPref("morphe_return_youtube_username_display_format", "CHANNEL_NAME"); commit();
+        stopScenario(); return out;
+      });
+      ok(r.glass.length === 2 && r.glass.filter(g => g && g.blur).length === 1 && r.glass.some(g => g && g.bg.includes("33, 33, 33")), `Glass menus: one side blurs behind a see-through menu, the other is YouTube's solid menu: ${JSON.stringify(r.glass)}`);
+      ok(/blur\(12\.5\dpx\)/.test(r.blur), `Blur 60 dp is drawn at the phone's scale: ${r.blur}`);
+      ok(/0\.6\)/.test(r.dim), `Dim 60 % darkens the screen by 0.6: ${r.dim}`);
+      ok(r.views.some(v => v.length === 0) && r.views.some(v => v.length === 2 && v.includes("312 views") && v.includes("860 views")), `View count filter: the 312 and 860 view videos go on one side only: ${JSON.stringify(r.views)}`);
+      ok(r.names.includes("name") && r.names.includes("handle"), `Show channel names: one side shows handles, the other names: ${JSON.stringify(r.names)}`);
+      ok(r.fmt, "Channel name format: @handle (Channel name) is drawn");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

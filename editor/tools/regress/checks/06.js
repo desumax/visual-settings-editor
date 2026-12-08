@@ -440,7 +440,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const r = await p.evaluate(async () => {
-        const keys = Object.keys(PREF).filter(isNewKey), before = Object.fromEntries(keys.map(k => [k, sectionOf(k)]));
+        // (the New settings and the ones approved since: once most New settings were approved, the New ones alone were too few)
+        const keys = [...new Set([...Object.keys(PREF).filter(isNewKey), ...(CAT.newSince.reviewed || []).filter(k => PREF[k] && !isNote(k) && PREF[k].type !== "screen")])], before = Object.fromEntries(keys.map(k => [k, sectionOf(k)]));
         SECTIONS.push({ id: "t_place", icon: "list", title: "Test", scopes: [], byPlace: true, keys: () => keys });
         buildMembers(); setPicker(false); quickSection("t_place"); await new Promise(r => setTimeout(r, 1200));
         const heads = [...document.querySelectorAll("#list .gtitle")].map(e => e.dataset.h);

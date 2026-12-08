@@ -6,7 +6,7 @@ import { esc, ART, CAT, V } from "../core.js";
 import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime } from "./kit.js";
 import { vfxEffects } from "./version.js";
 import { scLive } from "./section-order.js";
-import { pageRows, cmt7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
+import { pageRows, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, short7, fingerOn, hidePage, player7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
 import { ghTap } from "./playback-ghost.js";
@@ -312,18 +312,29 @@ scen("player", "cast_ad_free_codecs", (box, v) => { const q = CAST_H[String(V("m
 // screen is darkened by Dim (the dialog window's dim amount). Off, YouTube's own opaque menu over its usual dim.
 // Phone px per dp: the upright phone's drawing is 86 px wide for a phone 412 dp wide.
 const GLASS_DP = 86 / 412;
-// Glass menus reaches every kind of menu (GlassMenusPatch: the bottom sheets, such as a video's menu and the player
-// settings; the dialogs that are a panel at the bottom; Morphe's own sheets; in YouTube also the popup menus). The
-// Glass menus story shows three in turn (New tab review: "should show more menus affected ... it shows only one kind"):
-// a video's ⋮ menu over Home, the player settings over the watch page, and a popup menu (the comments' sort menu), which
+// Glass menus reaches every kind of menu (GlassMenusPatch: onBottomSheetDialog, the bottom sheets such as a video's menu
+// and the player settings; onAddToPlaylistView, Save to playlist; onPopupWindow / onListPopupWindow, the popup menus;
+// onDialogShown, dialogs that are a panel). The story shows four in turn, each a long list over colourful thumbnails so
+// the see-through, blurred glass reads (New tab review: "should show more menus affected"; then "increase glass effect
+// inside the animation, provide more menus that list more items, the one for comments is too small"): a video's ⋮ menu
+// over Home, the player settings over the watch page, Save to playlist, and a popup menu (a playlist's Sort menu), which
 // dims nothing behind it. The sliders keep the ⋮ menu, the one the comparison is about.
+// (the brightest thumbnails, the lake at dusk, the meadow with the sun, the red one, the city: behind a dark menu their
+// colours and shapes show through, blurred, where the plain ones read as a grey menu either way)
+const glassFeed7 = () => big7(0, "Lake at dusk") + big7(7, "Meadow in June") + big7(5, "Roof day!") + big7(3, "Building a tiny cabin") + big7(6, "Aurora timelapse");
 const GLASS_KINDS = {
-  menu: () => ({ page: pageRows(top7() + chips7(["All", "Music", "Live", "Gaming"]) + big7(3, "Building a tiny cabin") + big7(4, "Night train to Bodø") + big7(1, "Roof day!")), sheet: true,
-    rows: item7("queue", "Play next in queue") + item7("clock", "Save to Watch later") + item7("plist", "Save to playlist") + item7("dl", "Download video") + item7("share", "Share") + item7("flag", "Report") }),
-  player: () => ({ page: pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>` + chips7(["48K", "Share", "Save", "Clip"]) + row7(2, "Roof day!") + row7(4, "Night train to Bodø") + row7(1, "Clearing the site")), sheet: true,
-    rows: item7("tune", "Quality · Auto (1080p)") + item7("speed", "Playback speed · Normal") + item7("cc", "Captions · Off") + item7("lock", "Lock screen") + item7("gear", "Additional settings") }),
-  popup: () => ({ page: pageRows(player7(4) + top7("Comments", ["sort", "close"]) + cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2") + cmt7(1, "What wood is the roof?") + cmt7(5, "Night train next?")), sheet: false,
-    rows: `<div style="padding:1px 0">Top comments</div><div style="padding:1px 0">Newest first</div>` }),
+  menu: () => ({ page: pageRows(top7() + chips7(["All", "Music", "Live", "Gaming"]) + glassFeed7()), sheet: true,
+    rows: item7("queue", "Play next in queue") + item7("clock", "Save to Watch later") + item7("plist", "Save to playlist") + item7("dl", "Download video") + item7("share", "Share")
+      + item7("block", "Not interested") + item7("minusc", "Don't recommend channel") + item7("flag", "Report") }),
+  player: () => ({ page: pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>` + chips7(["48K", "Share", "Save", "Clip"]) + glassFeed7()), sheet: true,
+    rows: item7("tune", "Quality · Auto (1080p)") + item7("speed", "Playback speed · Normal") + item7("cc", "Captions · Off") + item7("timer", "Sleep timer · Off") + item7("loop", "Loop video · Off")
+      + item7("vol", "Stable volume · On") + item7("lock", "Lock screen") + item7("gear", "Additional settings") + item7("help", "Help & feedback") }),
+  playlist: () => ({ page: pageRows(player7(2) + `<b style="font-size:7px">Night train to Bodø</b>` + chips7(["12K", "Share", "Save", "Clip"]) + glassFeed7()), sheet: true,
+    rows: `<b style="font-size:7px;padding:0 0 2px">Save video to...</b>` + ["Watch later", "Cabin builds", "Train journeys", "Lo-fi to work to", "Roof ideas", "Northern lights", "Weekend list"]
+      .map((t, i) => `<div style="display:flex;gap:5px;align-items:center;padding:2px 0">${ico7(i === 1 ? "check" : "plus", 7)}<span style="flex:1">${t}</span>${ico7(i ? "list" : "clock", 6, "#aaa")}</div>`).join("") }),
+  popup: () => ({ page: pageRows(top7("Cabin builds", ["cast", "search", "more"]) + `<div style="display:flex;gap:3px">${chip7("Play all", true)}${chip7("Shuffle")}${chip7("Sort")}</div>` + glassFeed7()), sheet: false,
+    rows: ["Manual", "Date added (newest)", "Date added (oldest)", "Most popular", "Date published (newest)", "Date published (oldest)"]
+      .map((t, i) => `<div style="padding:2.5px 0;overflow-wrap:break-word${i === 0 ? ";font-weight:700" : ""}">${t}</div>`).join("") }),
 };
 function glassMenu7(box, glass, over = {}, kinds = ["menu"]) {
   const val = (k, d) => Number(over[k] ?? V("morphe_" + k) ?? d);
@@ -337,7 +348,7 @@ function glassMenu7(box, glass, over = {}, kinds = ["menu"]) {
     const menu = k.sheet
       ? `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">
       <i style="width:14px;height:2px;border-radius:1px;background:#777;justify-self:center;margin-bottom:3px"></i>${k.rows}</div>`
-      : `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;right:5px;top:66px;z-index:5;border-radius:4px;padding:3px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">${k.rows}</div>`;
+      : `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;left:10px;right:4px;top:30px;z-index:5;border-radius:5px;padding:4px 7px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">${k.rows}</div>`;
     // (a popup menu dims nothing behind it, with or without the glass)
     return k.page + (k.sheet ? `<div class="gdim7" style="position:absolute;inset:0;background:rgba(0,0,0,${dm});z-index:4"></div>` : "") + menu;
   };
@@ -346,8 +357,8 @@ function glassMenu7(box, glass, over = {}, kinds = ["menu"]) {
   if (kinds.length > 1) { at(0, KEEP); kinds.slice(1).forEach((kind, i) => at(1500 * (i + 1), () => { holder.innerHTML = draw(kind, false); })); }
   return "";
 }
-SCN_HOLD.morphe_glass_menus = 4400;
-scen("look", "glass_menus", (box, on) => glassMenu7(box, on, {}, ["menu", "player", "popup"]));
+SCN_HOLD.morphe_glass_menus = 6400;
+scen("look", "glass_menus", (box, on) => glassMenu7(box, on, {}, ["menu", "player", "playlist", "popup"]));
 // the three sliders draw the glass menu at the value being set (Glass menus is their parent, so it is on)
 for (const k of ["glass_menus_opacity", "glass_menus_blur", "glass_menus_dim"]) scen("look", k, (box, v) => glassMenu7(box, true, { [k]: v }));
 // ---------- Playlists (batch 2g, from Morphe's code)
@@ -406,8 +417,8 @@ expose({ TR_LINES: () => TR_LINES, trTime: () => trTime, trPanel7: () => trPanel
   vsScale: () => vsScale, VFX_CSS: () => VFX_CSS, VFX_RES: () => VFX_RES, vfxShader: () => vfxShader,
   vfxDraw: () => vfxDraw, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST, TRASH7: () => TRASH7,
   CAST_TV: () => CAST_TV, castPl7: () => castPl7, CAST_H: () => CAST_H, castBlur: () => castBlur,
-  castTv7: () => castTv7, castCap: () => castCap, GLASS_DP: () => GLASS_DP, GLASS_KINDS: () => GLASS_KINDS,
-  glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7 },
+  castTv7: () => castTv7, castCap: () => castCap, GLASS_DP: () => GLASS_DP, glassFeed7: () => glassFeed7,
+  GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7 },
   { copyTr7: v => (copyTr7 = v), alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v),
   vfxDraw: v => (vfxDraw = v), castTv7: v => (castTv7 = v), glassMenu7: v => (glassMenu7 = v),
   plAuto7: v => (plAuto7 = v) });

@@ -70,7 +70,8 @@ const AREAS = {
   shorts: [
     ["Top area", ["hide_shorts_auto_dubbed_label"]],
     ["Middle area", ["hide_shorts_gesture_hints", "hide_shorts_paused_overlay_buttons"]],
-    ["Right side", ["hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button"]],
+    // Morphe's Clear Screen and Download buttons sit above Like; the labels switch acts on the whole column, last
+    ["Right side", ["shorts_clear_screen_button", "shorts_download_action_button", "hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button", "hide_shorts_action_button_labels"]],
     // the pills above the channel name, the channel bar, the title and what is under it, the navigation bar
     // 'New posts' is one of the suggested actions (ShortsFilter suggestedAction: box pencil icon), the pills above the channel
     ["Bottom area", ["hide_shorts_upcoming_button", "hide_shorts_save_sound_button", "hide_shorts_new_posts_button", "hide_shorts_use_sound_button", "hide_shorts_use_template_button", "hide_shorts_effect_button", "hide_shorts_green_screen_button",
@@ -80,12 +81,12 @@ const AREAS = {
     // no part on the Shorts player: the entries of its menu, and the places Shorts can be taken out of
     // in the order the sheet in the preview lists them (Morphe's items first, then YouTube's), read left to
     // right, top to bottom
-    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
+    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
     ["Shorts in other places", ["hide_shorts_search", "hide_shorts_search_suggestions", "hide_shorts_subscriptions", "hide_shorts_channel", "hide_shorts_history", "hide_shorts_notifications", "hide_shorts_video_description"]],
   ],
   // the comments sheet scrolls, so its areas are its parts, top to bottom
   comments: [
-    ["Top of the sheet", ["hide_live_chat_top_fans_button", "hide_comments_info_button", "hide_comments_filter_bar_options", "hide_live_chat_timed_reactions", "hide_live_chat_ai_chat_summary",
+    ["Top of the sheet", ["hide_live_chat_top_fans_button", "hide_comments_info_button", "hide_comments_filter_bar_options", "hide_comments_topics", "hide_live_chat_timed_reactions", "hide_live_chat_ai_chat_summary",
       "hide_comments_community_guidelines", "hide_comments_channel_guidelines", "hide_subscribers_community_guidelines", "hide_comments_by_members_header"]],
     ["Comment box", ["hide_comments_emoji_button", "hide_comments_timestamp_button", "hide_comments_gif_button", "hide_comments_thanks_button", "hide_comments_create_a_short_button"]],
     ["On each comment", ["hide_comments_contexts", "hide_comments_menu_button", "hide_comments_translate_button", "hide_comments_dislike_button", "hide_live_chat_gift_button", "hide_comments_gifs_and_images", "hide_live_chat_gift_animation_and_cards"]],

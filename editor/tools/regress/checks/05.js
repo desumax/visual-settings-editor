@@ -879,7 +879,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const r = await p.evaluate(async () => {
-        const out = { src: CAT.source, since: CAT.newSince && CAT.newSince.keys.length };
+        const out = { src: CAT.source, since: CAT.newSince && CAT.newSince.keys.length + (CAT.newSince.reviewed || []).length }; // (new since the review, still New or approved since)
         setPicker(false); quickSection("feed"); await new Promise(r => setTimeout(r, 1200));
         const tags = [...document.querySelectorAll("#list .tag.new")];
         out.valTags = tags.filter(t => t.closest(".opt")).map(t => t.closest(".opt").dataset.val);
@@ -891,7 +891,9 @@ module.exports = [
         o.click(); await new Promise(r => setTimeout(r, 300)); out.valueToast = toast(); out.valueFlash = fl;
         mo.disconnect(); await new Promise(r => setTimeout(r, 2600)); // (the toast has gone)
         // (a new setting that has an animation of its own shows it instead: 23b9aa9)
-        const rk = out.rowTags.find(k => parentsOk(k) && !SCN[k] && !A[k] && document.querySelector(`#list [data-row="${k}"]`)?.offsetParent); out.rowKey = rk;
+        // (a New setting with no preview: on Home while it has one, else on Behaviour, once Home's were approved)
+        const plain = () => [...document.querySelectorAll("#list .tag.new")].filter(t => !t.closest(".opt")).map(t => t.closest("[data-row]").dataset.row).find(k => parentsOk(k) && !SCN[k] && !A[k] && document.querySelector(`#list [data-row="${k}"]`)?.offsetParent);
+        let rk = plain(); if (!rk) { setPicker(false); quickSection("behaviour"); await new Promise(r => setTimeout(r, 1200)); rk = plain(); } out.rowKey = rk;
         document.querySelector(`#list [data-row="${rk}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 500));
         return out;
       });

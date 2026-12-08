@@ -27,6 +27,14 @@ OUT = Path(sys.argv[2])
 SINCE = Path(sys.argv[3]) if len(sys.argv) > 3 else None
 
 # --------------------------------------------------------------- strings
+# Android string resources escape @ ? ' " with a backslash, and write \n \t \uXXXX: the escapes are not part of the text
+# (Max, Dec 8: Channel name format showed "\@handle (Channel name)"). Array items too, which kept every escape.
+def android_unescape(v):
+    v = v.strip()
+    if len(v) > 1 and v[0] == '"' and v[-1] == '"': v = v[1:-1]
+    return re.sub(r'\\(u[0-9a-fA-F]{4}|.)', lambda m: chr(int(m.group(1)[1:], 16)) if m.group(1)[0] == "u" and len(m.group(1)) == 5
+                  else {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), v)
+
 def load_strings():
     strings, arrays = {}, {}
     base = ROOT / "patches/src/main/resources/addresources/values"
@@ -43,9 +51,9 @@ def load_strings():
                 if el.tag == "string":
                     v = "".join(el.itertext()).strip()
                     if len(v) > 1 and v[0] == '"' and v[-1] == '"': v = v[1:-1]
-                    strings[name] = v.replace("\\'", "'").replace('\\"', '"').replace("\\n", "\n")
+                    strings[name] = android_unescape(v)
                 elif el.tag == "string-array":
-                    arrays[name] = [ "".join(i.itertext()).strip() for i in el.findall("item") ]
+                    arrays[name] = [android_unescape("".join(i.itertext()).strip()) for i in el.findall("item")]
     return strings, arrays
 
 STRINGS, ARRAYS = load_strings()
@@ -460,7 +468,12 @@ def named_arg(body, name):
     m = re.search(r'\b%s\s*=\s*"([^"]+)"' % name, body)
     return m.group(1) if m else None
 
-PATCH_NAME_RE = re.compile(r'(?:val\s+(\w+)\s*=\s*)?(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=\s*"([^"]+)"(?:\s*,\s*description\s*=\s*((?:"[^"]*"\s*\+?\s*)+))?', re.S)
+# a Kotlin description written as "..." + "..." literals, with their escapes (\" inside cut the description short)
+def kotlin_text(src):
+    if not src: return ""
+    lits = re.findall(r'"((?:[^"\\]|\\.)*)"', src)
+    return re.sub(r'\\(.)', lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), "".join(lits)).strip()
+PATCH_NAME_RE = re.compile(r'(?:val\s+(\w+)\s*=\s*)?(?:bytecodePatch|resourcePatch|patch)\s*\(\s*name\s*=\s*"([^"]+)"(?:\s*,\s*description\s*=\s*((?:"(?:[^"\\]|\\.)*"\s*\+?\s*)+))?', re.S)
 
 SCREEN_REF = re.compile(r'\bPreferenceScreen\.([A-Z][A-Z_]+)\b')
 
@@ -525,7 +538,7 @@ def load_prefs():
         rel = str(f.relative_to(ROOT))
         calls = calls_cache.setdefault(f, scan_calls(text))
         close_of = brace_map(text)
-        patch_names = [(m.start(), m.group(2), re.sub(r'"\s*\+\s*"', "", (m.group(3) or "")).strip().strip('"')) for m in PATCH_NAME_RE.finditer(text)]
+        patch_names = [(m.start(), m.group(2), kotlin_text(m.group(3))) for m in PATCH_NAME_RE.finditer(text)]
         file_screens = sorted(set(SCREEN_REF.findall(text)) - {"SHORTS_PLAYER"})
         file_helpers = [h for h in SCREEN_HELPERS if re.search(r'\b%s\(' % h, text)]
         for callee, o, c in calls:

@@ -65,6 +65,20 @@ const DUO_LABEL = {
   morphe_continue_watching_prompt: { DEFAULT: "Asks to continue", DISABLED: "Never asks", ALWAYS_COUNTDOWN: "Countdown only" },
   morphe_niconico_comments_max_length: { 100: "No limit" }, // Settings.NICONICO_COMMENTS_MAX_LENGTH_NO_LIMIT
 };
+// a choice's label under its phone (a choice named "version - what it brings back" is labelled by its version, as its phone
+// shows it: the whole name was cut off over the phone, Spoof app version target)
+const duoLabel = (k, v, ents = entriesFor(k)) => { const short = l => l && /^\d[\d.]*\d - /.test(l) ? l.split(" - ")[0] : l;
+  return DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : "")); };
+// The longest label any choice of a list setting gives its phone: every label keeps that one's room, unseen (preview.css
+// span[data-sz]), so the pair is drawn at one size whatever choice is compared (Max, Dec 8, Show SponsorBlock chapters:
+// "the second loop changes the scale of the two phones, this is not allowed ... the rest like text must adapt to the
+// space provided"). A list of up to 12 choices; an on/off setting has its two words and needs none.
+const DUO_SIZER_MAX = 12;
+function duoSizer(k) {
+  const p = PREF[k]; if (!p || p.type === "boolean") return "";
+  const ents = entriesFor(k); if (ents.length < 3 || ents.length > DUO_SIZER_MAX) return "";
+  return ents.map(e => String(duoLabel(k, e.value, ents))).reduce((a, b) => b.length > a.length ? b : a, "");
+}
 function duoValues(k, prev) {
   const p = PREF[k];
   // an on/off setting is compared under the same words, on the same sides, as its card's toggle
@@ -75,10 +89,7 @@ function duoValues(k, prev) {
     if (!c) return [[false, "Off"], [true, "On"]];
     const [l0, l1] = c.labels; return NEG_WORD.has(l0) ? [[false, l0], [true, l1]] : [[true, l1], [false, l0]];
   }
-  // (a choice named "version - what it brings back" is labelled by its version, as its phone shows it: the whole name
-  // was cut off over the phone, Spoof app version target)
-  const short = l => l && /^\d[\d.]*\d - /.test(l) ? l.split(" - ")[0] : l;
-  const ents = entriesFor(k), lab = v => DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : ""));
+  const ents = entriesFor(k), lab = v => duoLabel(k, v, ents);
   const d = defaults[k], cur = V(k);
   // a clearer contrast than the next step up for a few settings (2x vs 4x speed)
   if (DUO_OTHER[k] !== undefined && sameVal(cur, d) && (prev === undefined || sameVal(prev, d))) return [[d, lab(d)], [DUO_OTHER[k], lab(DUO_OTHER[k])]];
@@ -163,7 +174,8 @@ function playScenario(k, prevValue) {
       const foot = fn(box, V(k), prevValue);
       if (foot && !scTold) canvas.querySelector(".foot").textContent = foot;
     } else {
-      box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span ${labAttr(l, `${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${String(l).length > 14 ? "xlong" : String(l).length > 8 ? "long" : ""}`)}>${esc(l)}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
+      const sz = duoSizer(k), len = l => Math.max(String(l).length, sz.length); // (the size class from the longest choice too)
+      box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span ${labAttr(l, `${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${len(l) > 14 ? "xlong" : len(l) > 8 ? "long" : ""}`)}${sz ? ` data-sz="${esc(sz)}"><span class="lt7">${esc(l)}</span>` : `>${esc(l)}`}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
       box.querySelectorAll(".dl7").forEach((cell, i) => {
         if (i && askOnly) return askSide(cell); // waiting for a choice: an outline instead of the right phone (see below)
         const side = { i, foot: cell.querySelector(".sf7") };
@@ -209,10 +221,12 @@ export { DUO_OTHER, DUO_UNIT, duoValues, scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE,
   stopScenario };
 expose({ SC_TOTAL: () => SC_TOTAL, FOOT_OFF: () => FOOT_OFF, askOnly: () => askOnly, SCN_NO_FLASH: () => SCN_NO_FLASH,
   SCN_SELF_DUO: () => SCN_SELF_DUO, SCN_RUNS: () => SCN_RUNS, DUO_OTHER: () => DUO_OTHER, DUO_UNIT: () => DUO_UNIT,
-  duoShown: () => duoShown, DUO_LABEL: () => DUO_LABEL, duoValues: () => duoValues, scLive: () => scLive,
-  liveRaf: () => liveRaf, liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
+  duoShown: () => duoShown, DUO_LABEL: () => DUO_LABEL, duoLabel: () => duoLabel, DUO_SIZER_MAX: () => DUO_SIZER_MAX,
+  duoSizer: () => duoSizer, duoValues: () => duoValues, scLive: () => scLive, liveRaf: () => liveRaf,
+  liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
   LIVE_GLIDE_EASE: () => LIVE_GLIDE_EASE, liveGlide: () => liveGlide, liveScenario: () => liveScenario,
   playScenario: () => playScenario, scClose: () => scClose, stopScenario: () => stopScenario },
-  { askOnly: v => (askOnly = v), duoValues: v => (duoValues = v), scLive: v => (scLive = v),
-  liveRaf: v => (liveRaf = v), liveGlide: v => (liveGlide = v), liveScenario: v => (liveScenario = v),
-  playScenario: v => (playScenario = v), scClose: v => (scClose = v), stopScenario: v => (stopScenario = v) });
+  { askOnly: v => (askOnly = v), duoSizer: v => (duoSizer = v), duoValues: v => (duoValues = v),
+  scLive: v => (scLive = v), liveRaf: v => (liveRaf = v), liveGlide: v => (liveGlide = v),
+  liveScenario: v => (liveScenario = v), playScenario: v => (playScenario = v), scClose: v => (scClose = v),
+  stopScenario: v => (stopScenario = v) });

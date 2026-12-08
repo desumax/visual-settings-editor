@@ -1711,4 +1711,59 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "new-tab-round-finished-approved-settings-placed-labels-clean-one-size-long-glass-menus",
+    report: "Dec 8 (Max): \"review finished ... remove the new tag, move them to their appropriate final tab and best place on the list\"; Channel name format \"showing \\\"\\\\@handle\\\" on the green pill\"; Show SponsorBlock chapters \"the second loop changes the scale of the two phones, this is not allowed\"; Glass menus \"increase glass effect ... provide more menus that list more items, the one for comments is too small\"",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const out = {};
+        const APPROVED = "cast_ad_free_cast_menu cast_ad_free_codecs cast_ad_free_quality dearrow_clean_up_titles disable_comment_replies_collapse disable_home_button_feed_refresh disable_shorts_horizontal_swiping enable_shorts_incognito_scrolling glass_menus_blur glass_menus_dim glass_menus_opacity hide_chapters_button hide_comments_topics hide_disabled_comments_button hide_shorts_action_button_labels hide_shorts_posts hide_toolbar_cast_button hide_videos_by_views_home hide_videos_by_views_search hide_videos_by_views_subscriptions mark_as_watched_flyout_button miniplayer_disable_auto_move_on_scroll miniplayer_snap_to_sides open_post_images_fullscreen play_all_button_reverse playback_in_feeds_seek_buttons restore_old_cast_behavior return_youtube_username return_youtube_username_display_format reverse_playlist_autoplay shorts_autoplay_flyout_button shorts_clear_screen_button shorts_download_action_button show_full_video_title video_effect you_button_account_switcher".split(" ").map(k => "morphe_" + k);
+        out.stillNew = APPROVED.filter(isNewKey); out.notReviewed = APPROVED.filter(k => !(CAT.newSince.reviewed || []).includes(k));
+        // where they sit: in the box or under the caption of their part of the screen, next to their relatives
+        const rowsOf = async sec => { setPicker(false); quickSection(sec); await wait(1100); return [...document.querySelectorAll("#list .subhead, #list [data-row]")].map(e => e.dataset.row || "#" + e.dataset.h); };
+        const capOf = (seq, k) => { const i = seq.indexOf(k); for (let j = i; j >= 0; j--) if (seq[j].startsWith("#")) return seq[j].slice(1); return i < 0 ? "missing" : ""; };
+        const feed = await rowsOf("feed");
+        out.feed = ["morphe_mark_as_watched_flyout_button", "morphe_open_post_images_fullscreen", "morphe_playback_in_feeds_seek_buttons", "morphe_disable_home_button_feed_refresh"].map(k => capOf(feed, k));
+        await rowsOf("shorts");
+        out.shortsBox = ["morphe_shorts_clear_screen_button", "morphe_shorts_download_action_button", "morphe_hide_shorts_action_button_labels"].map(k => document.querySelector(`#list [data-row="${k}"]`)?.closest("[data-area]")?.dataset.area || "");
+        out.shortsMenu = document.querySelector('#list [data-row="morphe_shorts_autoplay_flyout_button"]')?.closest("[data-area]")?.dataset.area || "";
+        await rowsOf("comments");
+        out.topics = document.querySelector('#list [data-row="morphe_hide_comments_topics"]')?.closest("[data-area]")?.dataset.area || "";
+        const beh = await rowsOf("behaviour"), kidsOf = k => [...document.querySelectorAll(`#list [data-kids-of="${k}"] [data-row]`)].map(e => e.dataset.row);
+        const ac = beh.indexOf("morphe_autoplay_control") + 1 + kidsOf("morphe_autoplay_control").length;
+        out.reverse = beh.slice(ac, ac + 2);
+        const watch = await rowsOf("watch");
+        out.disabledComments = watch[watch.indexOf("morphe_hide_comments_button") + 1];
+        // no backslash escape of Morphe's string files left in any title, description or choice
+        out.escapes = CAT.preferences.flatMap(p => [p.title, p.summary, p.summaryOn, p.summaryOff, p.patchDescription, ...(p.entries || []).map(e => e.label)]).filter(t => typeof t === "string" && /\\[@?'"]/.test(t));
+        // Show SponsorBlock chapters: the phones keep one size for every choice
+        const scales = [];
+        for (const v of ["NEVER", "PREFER_SPONSORBLOCK", "COMBINE"]) { setPref("morphe_sb_chapters", v); commit(); setPicker(false); goToSetting("morphe_sb_chapters"); await wait(300); select("morphe_sb_chapters", "list"); await wait(1200);
+          scales.push(document.querySelector("#canvas .scbox .duo7.gen")?.style.scale); }
+        out.scales = scales; setPref("morphe_sb_chapters", "PREFER_ORIGINAL"); commit();
+        // Glass menus: four kinds of menus, each a long list, the popup inside its phone
+        setPicker(false); goToSetting("morphe_glass_menus"); await wait(300); select("morphe_glass_menus", "list");
+        const kinds = {}; let inside = true;
+        for (let i = 0; i < 30; i++) { document.querySelectorAll("#canvas .dev .gsh7").forEach(m => { const n = m.querySelectorAll(":scope > div").length; kinds[m.dataset.kind] = Math.max(kinds[m.dataset.kind] || 0, n);
+          if (m.dataset.kind === "popup") { const a = m.getBoundingClientRect(), d = m.closest(".dev").getBoundingClientRect(); if (a.left < d.left - .5 || a.right > d.right + .5) inside = false; } }); await wait(300 * scStretch); }
+        out.kinds = kinds; out.popupInside = inside;
+        stopScenario(); return out;
+      });
+      ok(!r.stillNew.length && !r.notReviewed.length, `approved settings lose the New tag and are listed as reviewed: ${JSON.stringify([r.stillNew, r.notReviewed])}`);
+      ok(JSON.stringify(r.feed) === JSON.stringify(["Video menu (⋮)", "Community posts", "Videos in the feed", "Top of the feed"]), `Home: each approved setting under its caption: ${JSON.stringify(r.feed)}`);
+      ok(r.shortsBox.every(a => a === "Right side") && r.shortsMenu === "Shorts menu", `Shorts: Clear Screen, Download and the labels in the Right side box, Autoplay in the Shorts menu box: ${JSON.stringify([r.shortsBox, r.shortsMenu])}`);
+      ok(r.topics === "Top of the sheet", `Comments: Topics in the Top of the sheet box: ${r.topics}`);
+      ok(JSON.stringify(r.reverse) === JSON.stringify(["morphe_reverse_playlist_autoplay", "morphe_play_all_button_reverse"]), `Behaviour: the two reverse settings right after Autoplay control: ${JSON.stringify(r.reverse)}`);
+      ok(r.disabledComments === "morphe_hide_disabled_comments_button", `Actions: Disabled Comments button right after the Comments button: ${r.disabledComments}`);
+      ok(!r.escapes.length, `no string file escapes left in the catalogue: ${JSON.stringify(r.escapes.slice(0, 3))}`);
+      ok(r.scales.length === 3 && r.scales.every(s => s && Math.abs(s / r.scales[0] - 1) < .01), // (the pair's fit settles within half a percent; the old labels changed it by 17 %)
+         `Show SponsorBlock chapters: the phones keep one size for every choice: ${JSON.stringify(r.scales)}`);
+      ok(["menu", "player", "playlist", "popup"].every(k => r.kinds[k] >= 6) && r.popupInside, `Glass menus: four long menus, the popup inside its phone: ${JSON.stringify([r.kinds, r.popupInside])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

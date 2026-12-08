@@ -136,7 +136,7 @@ function renderSearch() {
   // a result reads as the row it opens: the Clean design's own titles and descriptions there, Morphe's in the
   // Morphe and Switches designs ("compact banners" found "Hide compact banners" in Clean)
   paint($("list"), hits.length
-    ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, 120).map(({ p, sec }) => {
+    ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, 120).map(({ p }) => {
         const par = PARENT_OF[p.key];
         const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${placeLabel(resSection(p.key))}${par ? ` › ${shownTitle(par)}` : ""}`;
         const off = offDevice(p.key);

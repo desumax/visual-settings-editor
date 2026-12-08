@@ -92,7 +92,7 @@ button { font: inherit; color: inherit; }
 .iconbtn:hover { background: rgba(227,226,230,.08); }
 html:not(.touchwait) .iconbtn:active { transform: scale(.92); }
 .iconbtn svg { width: 24px; height: 24px; fill: var(--m-on); }
-.secpill { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 999px; border: 0; background: var(--m-c-high); cursor: pointer; min-width: 0; flex: 1 1 auto; max-width: max-content; transition: background var(--dur) var(--ease), transform var(--spring-dur) var(--spring); }
+.secpill { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 999px; border: 0; background: var(--m-c-high); cursor: pointer; min-width: 0; max-width: max-content; transition: background var(--dur) var(--ease), transform var(--spring-dur) var(--spring); }
 .secpill:hover { background: var(--m-c-highest); }
 html:not(.touchwait) .secpill:active { transform: scale(.96); }
 .secpill svg { width: 20px; height: 20px; fill: var(--m-primary); flex: none; }
@@ -117,7 +117,7 @@ html:not(.touchwait) .secpill:active { transform: scale(.96); }
 .picker { position: absolute; left: 8px; right: 8px; top: 54px; z-index: 40; background: var(--m-c-high); border-radius: var(--r-li); padding: var(--sp-s); box-shadow: 0 12px 36px rgba(0,0,0,.55);
   transform-origin: 60px 0; opacity: 0; transform: scale(.95) translateY(-6px); pointer-events: none; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); max-height: calc(100% - 70px); overflow: auto; }
 .picker.open { opacity: 1; transform: none; pointer-events: auto; }
-.picker .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px; }
+.picker .grid { display: grid; gap: 4px; }
 .pick { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-m); border: 0; background: transparent; text-align: left; cursor: pointer; opacity: 0; transform: translateY(-4px); transition: background var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .picker.open .pick { opacity: 1; transform: none; }
 .pick:hover { background: rgba(227,226,230,.06); }
@@ -139,7 +139,7 @@ html:not(.touchwait) .secpill:active { transform: scale(.96); }
 .stick.grouped .tabs7 { display: flex; }
 .stick.noscene .stagebox { display: none; }
 .stick.noscene .tabs7 { padding-top: 8px; }
-.tab7 { flex: none; height: 32px; padding: 0 calc(12px - (var(--tx, 1) - 1) * 40px); border-radius: 8px; border: 0; background: var(--m-c-high, #272727); color: var(--m-on, #f1f1f1); font: inherit; font-size: calc(13.5px * var(--tx, 1)); font-weight: 500; cursor: pointer; transition: background .2s, color .2s; }
+.tab7 { flex: none; height: 32px; padding: 0 calc(12px - (var(--tx, 1) - 1) * 40px); border-radius: 8px; border: 0; background: var(--m-c-high, #272727); color: var(--m-on, #f1f1f1); font: inherit; font-size: calc(13.5px * var(--tx, 1)); font-weight: 500; cursor: pointer; }
 .tab7 { touch-action: pan-x; user-select: none; -webkit-user-select: none; transition: transform .15s; }
 .tab7.lift { transform: scale(1.08); box-shadow: 0 4px 12px rgba(0,0,0,.6); outline: 2px solid var(--m-primary, #3ea6ff); position: relative; z-index: 2; }
 .tab7[aria-selected="true"] { background: var(--m-on, #f1f1f1); color: var(--m-bg, #0f0f0f); }

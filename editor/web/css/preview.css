@@ -186,7 +186,7 @@
 /* the Off / On labels over a pair: one size on screen for every comparison (--duopill), whatever the pair's
    scale (--dsc), so a pair without captions grows its phones, not its labels */
 :root { --duopill: 12px; }
-.dl7 > span { font-size: calc(var(--duopill) / var(--dsc, 1.7)); font-weight: 600; color: #fff; background: #3a3a3a; border-radius: .7em; padding: 0 .75em; line-height: 1.55; }
+.dl7 > span { font-size: calc(var(--duopill) / var(--dsc, 1.7)); font-weight: 600; color: #fff; background: #3a3a3a; border-radius: .7em; line-height: 1.55; }
 .dl7 > span.on { background: var(--on-green); color: var(--on-green-ink); } /* the same colours as the list toggles */
 .dl7 > span.neg { background: #5c2b2b; color: #ffd9d6; }
 /* the invisible copy fitDev measures: final sizes, no transitions, never painted */

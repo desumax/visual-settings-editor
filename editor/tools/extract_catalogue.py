@@ -154,9 +154,6 @@ def load_settings():
         text = (ROOT / f).read_text()
         texts.append(text)
         # remember the "// Section" comment that precedes each declaration
-        section = None
-        for line_no, line in enumerate(text.splitlines()):
-            pass
         sections = [(m.start(), m.group(1).strip()) for m in re.finditer(r'^\s*//\s*([A-Z][^\n]{0,40})$', text, re.M)]
         for m in SETTING_RE.finditer(text):
             decl_t, field, cls, key, rest = m.groups()

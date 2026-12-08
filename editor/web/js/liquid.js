@@ -286,7 +286,7 @@ function liquidStart(box, kind, from) {
   Object.assign(s, { cx: lmid(r0), cy: r0.y + r0.h / 2, w: r0.w, h: r0.h, tx: lmid(r0), ty: r0.y + r0.h / 2, tw: r0.w, th: r0.h });
   lqStyle(s, fill); s.radius = Math.min(s.radius, rest.w / 2, rest.h / 2); s.mw = rest.w; s.mh = rest.h; s.mr = s.radius;
   lqBind(s);
-  const its = s.items, picked = lqPicked(s), other = its.find(e => e !== picked) || its[0];
+  const its = s.items, picked = lqPicked(s);
   s.inset = kind.inset ? lqWordInset(its) : 0;
   const mids = its.map(e => lmid(lrel(box, e))); s.minX = Math.min(...mids); s.maxX = Math.max(...mids);
   if (kind.name === "switch") { const inset = Math.min(rest.x, box.clientWidth - rest.x - rest.w); s.minX = inset + rest.w / 2; s.maxX = box.clientWidth - inset - rest.w / 2; }

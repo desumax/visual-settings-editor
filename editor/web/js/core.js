@@ -20,7 +20,6 @@ import { SCN } from "./stories/kit.js";
 import { inVersion, addYtApp, availOk, OFF_LIST } from "./stories/version.js";
 import { DEMOS } from "./demos/gestures.js";
 import { isNote } from "./list-dialogs.js";
-"use strict";
 // Data, state and shared helpers: icons, screens, adapters, list designs, the component helper and the animation clock.
 // The editor is split into plain scripts loaded in order (see index.html); they share one global scope.
 

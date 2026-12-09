@@ -643,26 +643,39 @@ const WHEEL_H = 17, WHEEL_DEG = 24, WHEEL_SIDE = 4, WHEEL_R = WHEEL_H / 2 / Math
 const wheelFmt = (v, step) => step < 1 ? String(Math.round(v * 100) / 100) : String(Math.round(v));
 // finger px per value: 9 px over a 0 to 100 range, scaled with the range (twice as far for 0 to 50), within
 // what a finger can still place (1.5 px) and what still turns at all (40 px); an open-ended number counts as 0 to 100
+// A count that spans orders of magnitude (View count filter's Minimum / Maximum views: a few hundred views to
+// millions) turns through round numbers: 0, then 1, 1.5, 2, 3, 5 and 7.5 of each power of ten from 100 up, so a turn
+// of the wheel crosses real view counts (one value at a time, the wheel stood at 1,000 to 1,001: "a light rejection
+// animation as I scroll the wheel" could never show). A number typed in the pill stays as typed, shown in the middle.
+const COUNT_WHEEL = /_views_(minimum|maximum)$/, COUNT_STEPS = [1, 1.5, 2, 3, 5, 7.5];
+const countAt = i => i <= 0 ? 0 : COUNT_STEPS[(i - 1) % 6] * 10 ** (2 + Math.floor((i - 1) / 6));
+function countIdx(v) { if (!(v > 0)) return 0; let i = 0; while (countAt(i + 1) <= v) i++; const a = countAt(i), b = countAt(i + 1); return i + (v - a) / (b - a); }
+const wheelVal = (w, i) => w.scale ? countAt(i) : w.min + i * w.step;
+const wheelIdx = (w, v) => w.scale ? countIdx(Number(v)) : (Number(v) - w.min) / w.step;
+const wheelTxt = (w, v) => w.scale ? Number(v).toLocaleString("en-US") : wheelFmt(v, w.step);
+// a typed count between two of the round ones: the wheel rests on the nearer one and shows the typed number there
+const offScale = (w, pos) => w.scale && Math.abs(pos - Math.round(pos)) > 1e-6;
 const wheelPx = w => Math.max(1.5, Math.min(40, 9 * 100 / (isFinite(w.n) && w.n > 0 ? w.n : 100)));
 function wheelHTML(k, min, max, step, v, dis) {
-  return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}" data-pos="${(Number(v) - min) / step}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}"${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${wheelItems(min, max, step, (Number(v) - min) / step)}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${wheelItems(min, max, step, (Number(v) - min) / step)}</div></b></div>`;
+  const w = { k, min, max, step, scale: COUNT_WHEEL.test(k), n: isFinite(max) ? Math.round((max - min) / step) : Infinity }, p0 = wheelIdx(w, v), pos = offScale(w, p0) ? Math.round(p0) : p0, exact = pos !== p0 ? Number(v) : null;
+  return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}"${w.scale ? ' data-scale="count"' : ""} data-pos="${pos}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}"${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${wheelItems(w, pos, exact)}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${wheelItems(w, pos, exact)}</div></b></div>`;
 }
 // the values around pos (a fractional index): each placed on the drum (y = R sin a), squeezed and faded
 // toward the top and bottom; the glass design blurs them too
-function wheelItem(i, pos, min, step) {
+function wheelItem(i, pos, w, exact = null) {
   const a = (i - pos) * WHEEL_DEG, rad = a * Math.PI / 180, c = Math.cos(rad), y = WHEEL_R * Math.sin(rad);
   const near = Math.max(0, 1 - Math.abs(i - pos));
-  return { txt: wheelFmt(min + i * step, step), css: `transform:translateY(${y.toFixed(1)}px) scaleY(${Math.max(.05, c).toFixed(3)});opacity:${Math.abs(a) >= 90 ? 0 : (.2 + .8 * c * c * c).toFixed(3)};--wb:${(Math.min(1, Math.abs(a) / 70) * 2.2).toFixed(2)}px;--wn:${near.toFixed(2)}` };
+  return { txt: wheelTxt(w, exact != null && i === pos ? exact : wheelVal(w, i)), css: `transform:translateY(${y.toFixed(1)}px) scaleY(${Math.max(.05, c).toFixed(3)});opacity:${Math.abs(a) >= 90 ? 0 : (.2 + .8 * c * c * c).toFixed(3)};--wb:${(Math.min(1, Math.abs(a) / 70) * 2.2).toFixed(2)}px;--wn:${near.toFixed(2)}` };
 }
-function wheelItems(min, max, step, pos) {
-  const n = isFinite(max) ? Math.round((max - min) / step) : Infinity, out = [];
+function wheelItems(w, pos, exact) {
+  const n = w.n, out = [];
   for (let i = Math.round(pos) - WHEEL_SIDE; i <= Math.round(pos) + WHEEL_SIDE; i++) {
     if (i < 0 || i > n) { out.push(`<span class="wi gone"></span>`); continue; }
-    const it = wheelItem(i, pos, min, step); out.push(`<span class="wi" style="${it.css}">${it.txt}</span>`);
+    const it = wheelItem(i, pos, w, exact); out.push(`<span class="wi" style="${it.css}">${it.txt}</span>`);
   }
   return out.join("");
 }
-const wheelOf = el => { const d = el.dataset; return { k: d.wheel, min: Number(d.min), max: Number(d.max), step: Number(d.step), n: isFinite(Number(d.max)) ? Math.round((Number(d.max) - Number(d.min)) / Number(d.step)) : Infinity }; };
+const wheelOf = el => { const d = el.dataset; return { k: d.wheel, min: Number(d.min), max: Number(d.max), step: Number(d.step), scale: d.scale === "count", n: isFinite(Number(d.max)) ? Math.round((Number(d.max) - Number(d.min)) / Number(d.step)) : Infinity }; };
 // The wheel's glass motion lens: while the numbers turn, its copy of the drum (.wmag) is bent at the band's
 // edges, more the faster it turns, and the bend dies away within a moment of it stopping, so a resting
 // number is never bent ("it's not supposed to refract when static"). layout.js lensMap/lensInstance.
@@ -710,14 +723,16 @@ function wheelLens(el, pos) {
   L.raf = requestAnimationFrame(tick);
 }
 function wheelPaint(el, pos) {
-  const w = wheelOf(el); el.dataset.pos = pos; wheelLens(el, pos);
+  const w = wheelOf(el); let exact = null;
+  if (offScale(w, pos) && !el._turning) { exact = Number(el.parentElement.querySelector(".wsrc")?.value); pos = Math.round(pos); }
+  el.dataset.pos = pos; wheelLens(el, pos);
   const base = Math.round(pos) - WHEEL_SIDE;
   for (const tr of el.querySelectorAll(".wtrack")) { // the wheel's own track and its glass lens's copy (lensCopy, layout.js)
   const spans = tr.children;
   for (let j = 0; j < spans.length; j++) {
     const i = base + j, s = spans[j];
     if (i < 0 || i > w.n) { if (!s.classList.contains("gone")) { s.className = "wi gone"; s.removeAttribute("style"); s.textContent = ""; } continue; }
-    const it = wheelItem(i, pos, w.min, w.step);
+    const it = wheelItem(i, pos, w, exact);
     if (s.classList.contains("gone")) s.className = "wi";
     if (s.textContent !== it.txt) s.textContent = it.txt;
     s.style.cssText = it.css;
@@ -727,7 +742,7 @@ function wheelPaint(el, pos) {
 // the hidden input takes the value: input while it turns, change once it rests
 function wheelSet(el, idx, final) {
   const w = wheelOf(el), src = el.parentElement.querySelector(".wsrc"); if (!src) return;
-  const v = wheelFmt(w.min + idx * w.step, w.step);
+  const v = wheelFmt(wheelVal(w, idx), w.step);
   if (src.value !== v) { src.value = v; el.setAttribute("aria-valuenow", v); tapFeel("tick"); src.dispatchEvent(new Event("input", { bubbles: true })); }
   if (final && "before" in src.dataset) src.dispatchEvent(new Event("change", { bubbles: true }));
 }
@@ -735,7 +750,7 @@ function wheelSet(el, idx, final) {
 $("list").addEventListener("input", e => {
   const t = e.target; if (!t.classList || !t.classList.contains("wsrc")) return;
   const el = t.parentElement.querySelector(".wheel"); if (!el || el._turning) return;
-  const w = wheelOf(el), i = (Number(t.value) - w.min) / w.step; if (isFinite(i)) wheelPaint(el, i);
+  const w = wheelOf(el), i = wheelIdx(w, t.value); if (isFinite(i)) wheelPaint(el, i);
 }, true);
 const wheelClamp = (w, p) => Math.max(0, Math.min(w.n, p));
 // over: how far (in values) a fling carries past the value it comes to rest on before it settles back
@@ -881,6 +896,8 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag, TAB_GLASS_HOLD: () => TAB_GLASS_HOLD,
   askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H,
   WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
+  COUNT_WHEEL: () => COUNT_WHEEL, COUNT_STEPS: () => COUNT_STEPS, countAt: () => countAt, countIdx: () => countIdx,
+  wheelVal: () => wheelVal, wheelIdx: () => wheelIdx, wheelTxt: () => wheelTxt, offScale: () => offScale,
   wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
   wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE,
   wheelRim: () => wheelRim, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet,
@@ -897,7 +914,8 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   dlgTypeDrop: v => (dlgTypeDrop = v), typeNow: v => (typeNow = v), colRaf: v => (colRaf = v),
   colNext: v => (colNext = v), liveDrop: v => (liveDrop = v), colorLive: v => (colorLive = v),
   askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v), setMode: v => (setMode = v),
-  wheelHTML: v => (wheelHTML = v), wheelItem: v => (wheelItem = v), wheelItems: v => (wheelItems = v),
-  wheelRim: v => (wheelRim = v), wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v),
-  wheelSet: v => (wheelSet = v), backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v),
-  vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });
+  countIdx: v => (countIdx = v), wheelHTML: v => (wheelHTML = v), wheelItem: v => (wheelItem = v),
+  wheelItems: v => (wheelItems = v), wheelRim: v => (wheelRim = v), wheelLens: v => (wheelLens = v),
+  wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v), backFor: v => (backFor = v),
+  wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v),
+  vEditClose: v => (vEditClose = v) });

@@ -1926,4 +1926,54 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec9-review-3-views-wheel-rejects-launcher-actions-named-and-drawn",
+    report: "Dec 9 12:05 (Max): \"Maximum views\" and \"Minimum views\" need some kind of light rejection animation as I scroll the wheel; Action 1 to 5 in New: what do they do, why are they named like that, why do they have no animation",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        // Minimum views: the feed of view counts, the ones under the value rejected; the wheel turns through round counts
+        setPref("morphe_hide_videos_by_views_home", true); commit();
+        const k = "morphe_hide_videos_by_views_minimum"; setPicker(false); goToSetting(k); await wait(400); select(k, "list"); await wait(800);
+        const rows = () => [...document.querySelectorAll("#stage [data-views]")].map(e => [+e.dataset.views, e.className]);
+        const rej = c => /\brj7\b/.test(c);
+        out.r0 = rows().map(([n, c]) => n + (rej(c) ? "x" : ""));
+        const w = document.querySelector(`.wheel[data-wheel="${k}"]`), src = w && w.parentElement.querySelector(".wsrc");
+        if (w) { w.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true })); await wait(900); }
+        out.notch = V(k) != null ? String(V(k)) : null;
+        // three notches more (2,000, 3,000, 5,000): the 4.8K video is rejected the moment the wheel passes its count
+        out.moving = false; out.seen = [];
+        for (let i = 0; i < 3; i++) { const w2 = document.querySelector(`.wheel[data-wheel="${k}"]`); if (w2) w2.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true })); if (i < 2) await wait(700); } // (the card is drawn again after each value)
+        for (let i = 0; i < 60 && !out.moving; i++) { await wait(25); const c = (rows().find(([n]) => n === 4800) || [])[1] || ""; out.seen.push(c); out.moving = /\brjin7\b/.test(c) && rej(c); }
+        await wait(600);
+        out.r1 = rows().map(([n, c]) => n + (rej(c) ? "x" : ""));
+        setPref(k, 1000); setPref("morphe_hide_videos_by_views_home", false); commit();
+        // Action 1 to 5: named after their place in the launcher, each with its story: the finger lifts on that place and
+        // what it ran shows
+        out.titles = [1, 2, 3, 4, 5].map(n => typeof shownTitle === "function" ? shownTitle(`morphe_hold_gesture_launcher_slot_${n}`) : null);
+        out.design = typeof design === "string" ? design : null;
+        out.stories = [1, 2, 3, 4, 5].filter(n => typeof SCN === "object" && SCN[`morphe_hold_gesture_launcher_slot_${n}`]).length;
+        const play = async (key, val) => { if (val) { setPref(key, val); commit(); } setPicker(false); goToSetting(key); await wait(300); select(key, "list");
+          const seen = { places: 0, snack: [] }; const t0 = performance.now();
+          while (performance.now() - t0 < 7000 * scStretch) { await wait(100); const ds = [...document.querySelectorAll("#canvas .dev:not(.pt7)")], last = ds[ds.length - 1]; if (!last) continue;
+            seen.places = Math.max(seen.places, last.querySelectorAll(".hla7").length); last.querySelectorAll(".snk7").forEach(x => { const t = x.textContent.trim(); if (!seen.snack.includes(t)) seen.snack.push(t); }); }
+          stopScenario(); if (val) { setPref(key, PREF[key].default); commit(); } return seen; };
+        out.s1 = await play("morphe_hold_gesture_launcher_slot_1", "SCREENSHOT");
+        out.s5 = await play("morphe_hold_gesture_launcher_slot_5", "WATCH_LATER");
+        return out;
+      });
+      ok(JSON.stringify(r.r0) === JSON.stringify(["2900000", "486000", "48000", "4800", "860x"]), `Minimum views 1,000: the feed shows its view counts and only the 860 views video is rejected: ${JSON.stringify(r.r0)}`);
+      ok(r.notch === "1500", `the views wheel turns through round counts (1,000 then 1,500): ${r.notch}`);
+      ok(r.moving, `a video the new value rejects moves (rjin7) as it greys: ${JSON.stringify(r.seen)}`);
+      ok(JSON.stringify(r.r1) === JSON.stringify(["2900000", "486000", "48000", "4800x", "860x"]), `Minimum views 5,000: the 4.8K video is rejected too: ${JSON.stringify(r.r1)}`);
+      ok(r.design !== "clean" || r.titles.every((t, i) => t === ["1st", "2nd", "3rd", "4th", "5th"][i] + " action from the left"), `Action 1 to 5 are named by their place in the launcher: ${JSON.stringify(r.titles)}`);
+      ok(r.stories === 5, `each of Action 1 to 5 has its story: ${r.stories}`);
+      ok(r.s1.places === 4 && r.s1.snack.some(t => /^Frame saved/.test(t)), `Action 1 set to Save frame: 4 places, and the frame-saved snackbar after the lift: ${JSON.stringify(r.s1)}`);
+      ok(r.s5.places === 5 && r.s5.snack.some(t => /watch later/i.test(t)), `Action 5 set to Save to Watch later: 5 places, and its snackbar: ${JSON.stringify(r.s5)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

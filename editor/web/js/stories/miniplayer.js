@@ -3,7 +3,7 @@
 import "./watch.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, C } from "../core.js";
-import { SCENES } from "../scenes/shared.js";
+import { SCENES, SCENE_ABSENT } from "../scenes/shared.js";
 import { glassPaint, glassAlpha } from "../scenes/nav.js";
 import { navBarStatic, navBarGlassStatic } from "../scenes/miniplayer.js";
 import { VE } from "./version.js";
@@ -11,6 +11,7 @@ import { VE } from "./version.js";
 // ------------------------------------------------------------------ miniplayer, one design per type
 // the miniplayer itself stands for its type and for every look setting: selecting one rings it
 const MINI_LOOKS = "miniplayer_disable_rounded_corners miniplayer_glass miniplayer_docked miniplayer_opacity miniplayer_width_dip";
+SCENE_ABSENT.miniplayer = k => /^morphe_miniplayer_/.test(k) ? "Not part of the current miniplayer type." : "";
 SCENES.miniplayer = () => {
   const type = V("morphe_miniplayer_type");
   const round = !VE("morphe_miniplayer_disable_rounded_corners");

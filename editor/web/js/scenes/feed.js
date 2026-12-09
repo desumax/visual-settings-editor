@@ -2,8 +2,10 @@
 // The home feed.
 import "./player.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { I, esc, ART, VIDEOS, thumb, av, selected, V, C } from "../core.js";
-import { SCENES } from "./shared.js";
+import { SCENES, SCENE_SEL } from "./shared.js";
 
+// the Default layout's note shows while Feed card layout is selected (abNote)
+SCENE_SEL.feed = (k, prev) => k === "morphe_feed_card_layout" || prev === "morphe_feed_card_layout";
 SCENES.feed = () => {
   const layout = V("morphe_feed_card_layout");
   // Default leaves it to YouTube's A/B test, which on most accounts now sends the card layout

@@ -181,7 +181,7 @@ function renderBar() {
   $("secLabel").textContent = grouped ? g.title : s.title; textSwap($("secLabel"), labWas);
   $("secIcon").innerHTML = `<path d="${P[grouped ? g.icon : s.icon] || P.list}"/>`;
   renderTabs();
-  $("btnReset").disabled = mode !== "mod" || !Object.keys(PREF).some(k => JSON.stringify(state[k]) !== JSON.stringify(defaults[k]));
+  $("btnReset").disabled = mode !== "mod" || !Object.keys(PREF).some(k => state[k] !== defaults[k] && JSON.stringify(state[k]) !== JSON.stringify(defaults[k]));
   // the screen menu is drawn now only while it can be seen; a change made in a screen (every tap redraws
   // the bar) leaves it for a quiet moment instead, off the tap's own frames, and opening it draws it first
   // (and not while it is being left for a screen, select.js quickSection: on the phone, the menu

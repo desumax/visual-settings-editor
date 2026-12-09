@@ -233,8 +233,9 @@ function packTry(w, W, gap, em) {
   }
   return best;
 }
+const bulletsAfterFont = new Set(); // roots already waiting for the font: one repack each when it is in, not one per call
 function packBullets(root) {
-  if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => packBullets(root)); // (widths change once the font is in)
+  if (document.fonts && document.fonts.status !== "loaded" && !bulletsAfterFont.has(root)) { bulletsAfterFont.add(root); document.fonts.ready.then(() => { bulletsAfterFont.delete(root); packBullets(root); }); } // (widths change once the font is in)
   root.querySelectorAll(".sum ul.cols2").forEach(ul => {
     const row = ul.closest(".row"), side = row && row.querySelector(":scope > .side");
     const sum = ul.closest(".sum"); if (row) row.classList.remove("listUnder"); sum.style.marginRight = sum.style.marginTop = ""; // (the description box takes the room, as it clips its height)
@@ -492,13 +493,14 @@ expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () 
   FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, boxable: () => boxable,
   gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK,
   FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS, packCols: () => packCols,
-  TWO_COLS: () => TWO_COLS, packTry: () => packTry, packBullets: () => packBullets, fitLines: () => fitLines,
-  LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE,
-  titlePill: () => titlePill, titleSet: () => titleSet, titlePillPlace: () => titlePillPlace,
-  LENS_NODES: () => LENS_NODES, titleInk: () => titleInk, titleClear: () => titleClear, titleFits: () => titleFits,
-  titleSig: () => titleSig, titleUse: () => titleUse, fitTitles: () => fitTitles, titleTokens: () => titleTokens,
-  titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS, titleReflowAll: () => titleReflowAll,
-  MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide },
+  TWO_COLS: () => TWO_COLS, packTry: () => packTry, bulletsAfterFont: () => bulletsAfterFont,
+  packBullets: () => packBullets, fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks,
+  TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
+  titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES, titleInk: () => titleInk,
+  titleClear: () => titleClear, titleFits: () => titleFits, titleSig: () => titleSig, titleUse: () => titleUse,
+  fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
+  titleReflowAll: () => titleReflowAll, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
+  resumeSlide: () => resumeSlide },
   { deepKidPill: v => (deepKidPill = v), kidBtnHTML: v => (kidBtnHTML = v), compactWord: v => (compactWord = v),
   areaTitle: v => (areaTitle = v), FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v),
   AREA_OVER: v => (AREA_OVER = v), gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v),

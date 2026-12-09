@@ -367,7 +367,8 @@ function renderList() {
     // (settings Morphe places on no screen go without a heading too: remove "Unplaced · 5")
     // (settings with a story are on this screen too, in Morphe's order: engine+ round 2, Show in-app
     // notification for patch updates and Change share links to youtu.be were given stories and left the list)
-    const at = k => CAT.preferences.findIndex(p => p.key === k), mine = [...m.misc, ...m.live].sort((a, b) => at(a) - at(b));
+    const pos = new Map(); CAT.preferences.forEach((p, i) => { if (!pos.has(p.key)) pos.set(p.key, i); });
+    const at = k => pos.has(k) ? pos.get(k) : -1, mine = [...m.misc, ...m.live].sort((a, b) => at(a) - at(b));
     const groups = Object.groupBy(mine.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
     if (unreviewed.length && groups[""]) parts.push(`<div class="sechead" data-h="all">Settings</div>`); // (after New settings, the screen's own ones)
     for (const g of Object.keys(groups).sort()) parts.push(...(g ? [`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`] : []), shareCards(groups[g].map(withKids)));

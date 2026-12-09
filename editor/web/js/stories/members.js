@@ -42,6 +42,7 @@ function buildMembers() {
   // a screen that lists settings of other screens again (a SECTIONS entry with keys(): they keep their own screen)
   for (const s of SECTIONS) if (s.keys) MEMBERS[s.id].misc = s.keys().filter(k => PREF[k] && inVersion(k));
   buildKids();
+  secIndexOf = null; // membership changed: sectionOf0 indexes it again
 }
 // Sub-options: a setting that depends on another setting of the same screen sits under it,
 // offset, and only shows while that dependency is met. MANUAL_PARENT adds groupings that
@@ -160,7 +161,17 @@ function kidVisible(k, depth = 0, from = null) {
   return !d || !PARENT_OF[d] || depth > 6 || kidVisible(d, depth + 1, k);
 }
 const sectionKeys = () => MEMBERS[section] ? [...MEMBERS[section].live, ...MEMBERS[section].misc] : [];
-const sectionOf0 = k => SECTIONS.find(s => !s.keys && (MEMBERS[s.id].live.includes(k) || MEMBERS[s.id].misc.includes(k)))?.id || "misc";
+// a key's screen: the first screen (in SECTIONS order, leaving out the ones that list other screens' settings
+// again) whose members hold it. Indexed once per membership (buildMembers) instead of a scan per call
+// (search, the list's grouping and locks look it up for every row).
+let secIndex = null, secIndexOf = null;
+const sectionOf0 = k => {
+  if (secIndexOf !== MEMBERS) {
+    secIndex = new Map(); secIndexOf = MEMBERS;
+    for (const s of SECTIONS) if (!s.keys) for (const x of [...MEMBERS[s.id].live, ...MEMBERS[s.id].misc]) if (!secIndex.has(x)) secIndex.set(x, s.id);
+  }
+  return secIndex.get(k) || "misc";
+};
 // A Morphe sub-screen (Captions, Miniplayer...) is not a row: it leads to the editor screen that
 // holds most of its settings.
 const screenSecCache = {};
@@ -184,9 +195,11 @@ expose({ inScope: () => inScope, MISC_HOME: () => MISC_HOME, buildMembers: () =>
   MANUAL_PARENT: () => MANUAL_PARENT, NOT_PARENT: () => NOT_PARENT, NO_NEST: () => NO_NEST,
   DIRECT_PARENT: () => DIRECT_PARENT, PARENT_OF: () => PARENT_OF, KIDS: () => KIDS, buildKids: () => buildKids,
   availBlockedByParent: () => availBlockedByParent, kidVisible: () => kidVisible, sectionKeys: () => sectionKeys,
-  sectionOf0: () => sectionOf0, screenSecCache: () => screenSecCache, screenSection: () => screenSection,
-  sectionOf: () => sectionOf, placeLabel: () => placeLabel },
+  secIndex: () => secIndex, secIndexOf: () => secIndexOf, sectionOf0: () => sectionOf0,
+  screenSecCache: () => screenSecCache, screenSection: () => screenSection, sectionOf: () => sectionOf,
+  placeLabel: () => placeLabel },
   { inScope: v => (inScope = v), buildMembers: v => (buildMembers = v), DIRECT_PARENT: v => (DIRECT_PARENT = v),
   PARENT_OF: v => (PARENT_OF = v), KIDS: v => (KIDS = v), buildKids: v => (buildKids = v),
   availBlockedByParent: v => (availBlockedByParent = v), kidVisible: v => (kidVisible = v),
-  screenSection: v => (screenSection = v), placeLabel: v => (placeLabel = v) });
+  secIndex: v => (secIndex = v), secIndexOf: v => (secIndexOf = v), screenSection: v => (screenSection = v),
+  placeLabel: v => (placeLabel = v) });

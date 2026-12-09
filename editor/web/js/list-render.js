@@ -169,8 +169,9 @@ function stagePositions() {
   posCache = { sec: section, pos };
   return pos;
 }
-function byPosition(keys) {
-  const pos = stagePositions(), idx = new Map(keys.map((k, i) => [k, i]));
+// pos: the preview's places, when already measured (planList)
+function byPosition(keys, pos = stagePositions()) {
+  const idx = new Map(keys.map((k, i) => [k, i]));
   const at = k => pos[k] !== undefined ? pos[k] : null;
   const placed = keys.filter(k => at(k) !== null).sort((a, b) => at(a) - at(b) || idx.get(a) - idx.get(b));
   const rest = placeDependents([placed], keys.filter(k => at(k) === null));
@@ -226,6 +227,69 @@ function setPeekPar(v) { return (peekPar = v); } // set from another file
 const collapsed = new Set();
 // a screen whose settings come from all over (SECTIONS entry with byPlace) lists them under where each one lives
 const byPlaceOf = id => !!SECTIONS.find(s => s.id === id)?.byPlace;
+// Settings Morphe added that have not been reviewed for the editor yet (isNewKey, core.js) are pinned to the top
+// of their screen under "New settings", with their sub-settings, instead of going to the end under "More
+// settings", which holds the reviewed ones without an animation (the New tag is part of the editor
+// for good: whenever Morphe adds settings, they are first on their screen until reviewed).
+function planNew(sec) {
+  const m = MEMBERS[sec];
+  return byPlaceOf(sec) ? [] : [...m.live, ...m.misc].filter(k => isNewKey(k) && !PARENT_OF[k]);
+}
+// The order of a screen's list below its New settings (unreviewed, planNew), without drawing anything or
+// touching the page: the parts renderList draws, in order. A part is a heading ({ head: "all" } Settings,
+// { head: "more" } More settings, { place, n } a place's title and count) or a run of cards ({ cards }: a
+// setting's key, "@area:<n>" for an area box, or { cap } for a caption). pos: the preview's places
+// (stagePositions) for the screens ordered by them. sec is the screen being drawn (gatherAreas notes its area
+// boxes, list-fit.js).
+function planList(sec, unreviewed, pos) {
+  const m = MEMBERS[sec], plan = [];
+  const notNew = k => !unreviewed.includes(k);
+  if (byPlaceOf(sec)) {
+    // a screen listing settings from all over (byPlace): each group is headed by where its settings live
+    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k] || !m.misc.includes(PARENT_OF[k])), k => placeLabel(sectionOf(k)));
+    for (const g of Object.keys(groups).sort()) plan.push({ place: g, n: groups[g].length }, { cards: groups[g] });
+  } else if (sec !== "misc") {
+    const top = m.live.filter(k => !PARENT_OF[k] && notNew(k));
+    // in the clean design a setting whose title can't be converted keeps Morphe's look, at the end
+    const ordered0 = byPosition(top, pos), ordered = [...ordered0.filter(k => !cleanBroken(k)), ...ordered0.filter(cleanBroken)];
+    const rest = m.misc.filter(k => !PARENT_OF[k] && notNew(k));
+    relate(ordered, rest);
+    gatherAreas(ordered, rest);
+    // settings a screen opens with, whatever their preview (SCREEN_TOP)
+    const first = (SCREEN_TOP[sec] || []).filter(x => ordered.includes(x) || rest.includes(x));
+    first.forEach(x => [ordered, rest].forEach(a => { const i = a.indexOf(x); if (i >= 0) a.splice(i, 1); }));
+    let live = [];
+    const lay = LAYOUT[sec];
+    if (lay) {
+      // screens with a lot of related settings get small captions so it is clear what belongs together
+      // a caption can take settings without a preview too: they leave "More settings" for it
+      const used = new Set(), caps = lay.map(([cap, ks]) => [cap, ks.filter(x => ordered.includes(x) || rest.includes(x))]);
+      caps.forEach(([, inSec]) => inSec.forEach(x => { const i = rest.indexOf(x); if (i >= 0) rest.splice(i, 1); }));
+      caps.forEach(([, inSec]) => inSec.forEach(x => used.add(x)));
+      // settings not in a caption join the related ones (see placeDependents); only the rest go first
+      const left = placeDependents(caps.map(c => c[1]), ordered.filter(x => !used.has(x)));
+      for (const [cap, inSec] of caps) if (inSec.length) live.push({ cap }, ...inSec);
+      live = [...left, ...live];
+    } else live = ordered;
+    live = [...first, ...live];
+    if (unreviewed.length && live.length) plan.push({ head: "all" });
+    if (live.length) plan.push({ cards: live });
+    if (rest.length) { if (ordered.length || unreviewed.length) plan.push({ head: "more" }); plan.push({ cards: rest }); }
+  } else {
+    // (the screen you are on is not named again: "Miscellaneous › PoToken provider" on Miscellaneous;
+    // its own settings lead without a heading, each of its sub-screens is headed by its own name)
+    const here = placeLabel(sec).split(" › ").pop();
+    // (settings Morphe places on no screen go without a heading too: remove "Unplaced · 5")
+    // (settings with a story are on this screen too, in Morphe's order: engine+ round 2, Show in-app
+    // notification for patch updates and Change share links to youtu.be were given stories and left the list)
+    const at0 = new Map(); CAT.preferences.forEach((p, i) => { if (!at0.has(p.key)) at0.set(p.key, i); });
+    const at = k => at0.has(k) ? at0.get(k) : -1, mine = [...m.misc, ...m.live].sort((a, b) => at(a) - at(b));
+    const groups = Object.groupBy(mine.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
+    if (unreviewed.length && groups[""]) plan.push({ head: "all" }); // (after New settings, the screen's own ones)
+    for (const g of Object.keys(groups).sort()) plan.push(...(g ? [{ place: g, n: groups[g].length }] : []), { cards: groups[g] });
+  }
+  return plan;
+}
 function renderList() {
   if (searching) return renderSearch();
   const m = MEMBERS[section];
@@ -250,62 +314,19 @@ function renderList() {
     }
     return out;
   };
-  // Settings Morphe added that have not been reviewed for the editor yet (isNewKey, core.js) are pinned to the top
-  // of their screen under "New settings", with their sub-settings, instead of going to the end under "More
-  // settings", which holds the reviewed ones without an animation (the New tag is part of the editor
-  // for good: whenever Morphe adds settings, they are first on their screen until reviewed).
-  const isNewTop = k => isNewKey(k) && !PARENT_OF[k];
-  const unreviewed = byPlaceOf(section) ? [] : [...m.live, ...m.misc].filter(isNewTop);
+  // the New settings first (planNew), drawn before planList notes the screen's area boxes (gatherAreas): their
+  // rows are drawn with the boxes of the screen drawn before, as they always were
+  const unreviewed = planNew(section);
   // (the note says "no preview yet" only while none of them has one: a new setting given its animation stays here
   // until it has been reviewed)
   if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, shareCards(unreviewed.map(withKids)));
-  const notNew = k => !unreviewed.includes(k);
-  if (byPlaceOf(section)) {
-    // a screen listing settings from all over (byPlace): each group is headed by where its settings live
-    const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k] || !m.misc.includes(PARENT_OF[k])), k => placeLabel(sectionOf(k)));
-    for (const g of Object.keys(groups).sort()) parts.push(`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`, shareCards(groups[g].map(withKids)));
-  } else if (section !== "misc") {
-    const top = m.live.filter(k => !PARENT_OF[k] && notNew(k));
-    // in the clean design a setting whose title can't be converted keeps Morphe's look, at the end
-    const ordered0 = byPosition(top), ordered = [...ordered0.filter(k => !cleanBroken(k)), ...ordered0.filter(cleanBroken)];
-    const rest = m.misc.filter(k => !PARENT_OF[k] && notNew(k));
-    relate(ordered, rest);
-    gatherAreas(ordered, rest);
-    // settings a screen opens with, whatever their preview (SCREEN_TOP)
-    const first = (SCREEN_TOP[section] || []).filter(x => ordered.includes(x) || rest.includes(x));
-    first.forEach(x => [ordered, rest].forEach(a => { const i = a.indexOf(x); if (i >= 0) a.splice(i, 1); }));
-    let live = [];
-    const lay = LAYOUT[section];
-    if (lay) {
-      // screens with a lot of related settings get small captions so it is clear what belongs together
-      // a caption can take settings without a preview too: they leave "More settings" for it
-      const used = new Set(), caps = lay.map(([cap, ks]) => [cap, ks.filter(x => ordered.includes(x) || rest.includes(x))]);
-      caps.forEach(([, inSec]) => inSec.forEach(x => { const i = rest.indexOf(x); if (i >= 0) rest.splice(i, 1); }));
-      caps.forEach(([, inSec]) => inSec.forEach(x => used.add(x)));
-      // settings not in a caption join the related ones (see placeDependents); only the rest go first
-      const left = placeDependents(caps.map(c => c[1]), ordered.filter(x => !used.has(x))).map(withKids);
-      for (const [cap, inSec] of caps) {
-        const body = inSec.map(withKids);
-        if (body.length) live.push(`<div class="subhead" data-h="${esc(cap)}">${esc(cap)}</div>`, ...body);
-      }
-      live = [...left, ...live];
-    } else live = ordered.map(withKids);
-    live = [...first.map(withKids), ...live];
-    if (live.length) parts.push(shareCards(live));
-    if (unreviewed.length && live.length) parts.splice(parts.length - 1, 0, `<div class="sechead" data-h="all">Settings</div>`);
-    if (rest.length) { if (ordered.length || unreviewed.length) parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`); parts.push(shareCards(rest.map(withKids))); }
-  } else {
-    // (the screen you are on is not named again: "Miscellaneous › PoToken provider" on Miscellaneous;
-    // its own settings lead without a heading, each of its sub-screens is headed by its own name)
-    const here = placeLabel(section).split(" › ").pop();
-    // (settings Morphe places on no screen go without a heading too: remove "Unplaced · 5")
-    // (settings with a story are on this screen too, in Morphe's order: engine+ round 2, Show in-app
-    // notification for patch updates and Change share links to youtu.be were given stories and left the list)
-    const pos = new Map(); CAT.preferences.forEach((p, i) => { if (!pos.has(p.key)) pos.set(p.key, i); });
-    const at = k => pos.has(k) ? pos.get(k) : -1, mine = [...m.misc, ...m.live].sort((a, b) => at(a) - at(b));
-    const groups = Object.groupBy(mine.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
-    if (unreviewed.length && groups[""]) parts.push(`<div class="sechead" data-h="all">Settings</div>`); // (after New settings, the screen's own ones)
-    for (const g of Object.keys(groups).sort()) parts.push(...(g ? [`<div class="gtitle" data-h="${esc(g)}">${esc(g)} · <span class="gn">${groups[g].length}</span></div>`] : []), shareCards(groups[g].map(withKids)));
+  // the preview's places, measured here for the screens ordered by them (stagePositions reads the page)
+  const pos = !byPlaceOf(section) && section !== "misc" ? stagePositions() : null;
+  for (const pt of planList(section, unreviewed, pos)) {
+    if (pt.cards) parts.push(shareCards(pt.cards.map(c => typeof c === "string" ? withKids(c) : `<div class="subhead" data-h="${esc(c.cap)}">${esc(c.cap)}</div>`)));
+    else if (pt.head === "all") parts.push(`<div class="sechead" data-h="all">Settings</div>`);
+    else if (pt.head === "more") parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`);
+    else parts.push(`<div class="gtitle" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span></div>`);
   }
   const list = $("list");
   // sub-options that are about to fold away keep their old look (no locks popping in) while they
@@ -493,13 +514,14 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
   KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
   lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
-  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph,
-  lastGone: () => lastGone, syncLocked: () => syncLocked },
+  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, planNew: () => planNew, planList: () => planList,
+  renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
+  syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v),
   subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
   posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),
   relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),
   lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
   lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
-  renderList: v => (renderList = v), unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v),
-  syncLocked: v => (syncLocked = v) });
+  planNew: v => (planNew = v), planList: v => (planList = v), renderList: v => (renderList = v),
+  unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v) });

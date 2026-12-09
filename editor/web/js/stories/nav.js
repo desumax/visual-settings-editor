@@ -6,7 +6,7 @@ import { ART, def, PREF, slid, V } from "../core.js";
 import { navBar, setNavBar, glassPaint } from "../scenes/nav.js";
 import { SCN_HOLD, scen, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
-import { ico7, top7, row7, item7, nav7 } from "./kit-more.js";
+import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ navigation: glass bar
 // Drawn from YouTubeGlassNavigationBar, GlassNavigationBarLayout and GlassCapsuleDrawable (dark style):
@@ -97,11 +97,9 @@ SCN_HOLD.morphe_navigation_bar_animations = 1800;
 // setting had no animation. One story for both buttons: tap, its page slides in and out, then a hold opens the
 // other page. Pages are titles and rows only (no sentences).
 {
-  const PAGES = {
-    morphe: ["Morphe", [["home", "Feed"], ["play", "Player"], ["shorts", "Shorts"], ["dollar", "Ads"], ["more", "Miscellaneous"]]],
-    youtube: ["Settings", [["gear", "General"], ["you", "Account"], ["play", "Autoplay"], ["tune", "Video quality"], ["bell", "Notifications"]]],
-  };
-  const page7 = id => { const [t, rows] = PAGES[id]; return `<div class="sp7" style="position:absolute;inset:0;background:#0f0f0f;padding:6px;display:grid;grid-auto-rows:max-content;gap:3px;font-size:6.5px;color:#ddd;transform:translateX(102%);transition:transform .38s var(--ease);z-index:4"><div style="display:flex;gap:4px;align-items:center;height:12px">${ico7("back")}<b style="font-size:7.5px">${t}</b></div>${rows.map(([i, r]) => item7(i, r)).join("")}</div>`; };
+  // Morphe's page is drawn as this editor's redesign (kit-more.js morpheMenu7) and YouTube's as its plain list
+  // (ytSettings7): which page each press opens can be told at a glance (Max, Dec 9)
+  const page7 = id => (id === "morphe" ? morpheMenu7("sp7") : ytSettings7("sp7")).replace('z-index:4"', 'z-index:4;transform:translateX(102%);transition:transform .38s var(--ease)"');
   const story = toolbar => (box, on) => {
     const top = toolbar ? top7("YouTube", ["bell", "search", "gear"]) : top7();
     box.innerHTML = device("port", pageRows(top + row7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")) + nav7(toolbar ? undefined : ["home", "shorts", "plus", "subs", "gear", "you"]));

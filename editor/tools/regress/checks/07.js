@@ -13,7 +13,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_series_tracker_show_navigation_button"; setPref("morphe_series_tracker", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
         await new Promise(r => setTimeout(r, 2200));
-        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const x = d.querySelector(".x7"), slot = d.querySelector(".sn7"); let at = false;
+        const out = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const x = d.querySelector(".x7"), slot = d.querySelector(".sn7"); let at = false;
           if (x && slot) { const a = x.getBoundingClientRect(), b = slot.getBoundingClientRect(); at = Math.abs((a.left + a.right) / 2 - (b.left + b.right) / 2) < 3; }
           const pg = d.querySelector(".pg2"); return { x: !!x, at, opened: !!pg && +getComputedStyle(pg).opacity > .5 }; });
         stopScenario(); return { out, vals: duoValues(k).map(v => v[0]) };
@@ -79,7 +79,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_change_form_factor_car_display_any"; setPref("morphe_change_form_factor_car_display", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
         await new Promise(r => setTimeout(r, 1400));
-        const out = [...document.querySelectorAll("#canvas .dev")].map(d => ({ monitor: !!d.querySelector(".scr7"), phone: !!d.querySelector(".mph7"), lit: +getComputedStyle(d.querySelector(".cs7")).opacity, auto: !!d.querySelector(".scr7 .cpg7 b") && /Home/.test(d.querySelector(".scr7 .cpg7").textContent.slice(0, 8)) }));
+        const out = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => ({ monitor: !!d.querySelector(".scr7"), phone: !!d.querySelector(".mph7"), lit: +getComputedStyle(d.querySelector(".cs7")).opacity, auto: !!d.querySelector(".scr7 .cpg7 b") && /Home/.test(d.querySelector(".scr7 .cpg7").textContent.slice(0, 8)) }));
         stopScenario(); return { out, vals: duoValues(k).map(v => v[0]) };
       });
       const off = r.vals.findIndex(v => v === false), on = 1 - off;
@@ -178,7 +178,7 @@ module.exports = [
         for (const v of [3, 5]) {
           setPref(k, v); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
           await new Promise(r => setTimeout(r, 3200));
-          out[v] = { vals: duoValues(k).map(x => String(x[0])), names: [...document.querySelectorAll("#canvas .dev .anm7")].map(e => e.textContent), crop: [...document.querySelectorAll("#canvas .dev")].map(d => d.classList.contains("crop7")) };
+          out[v] = { vals: duoValues(k).map(x => String(x[0])), names: [...document.querySelectorAll("#canvas .dev .anm7")].map(e => e.textContent), crop: [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => d.classList.contains("crop7")) };
         }
         stopScenario(); setPref(k, defaults[k]); return out;
       });
@@ -198,7 +198,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_custom_branding_icon"; setPref(k, "DARK"); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
         await new Promise(r => setTimeout(r, 2000));
-        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const k7 = d.getBoundingClientRect().width / d.offsetWidth; return { crop: d.classList.contains("crop7"), apps: d.querySelectorAll(".aic7, .dic7").length, tile: Math.round(d.querySelector(".aic7").getBoundingClientRect().width / k7) }; });
+        const out = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const k7 = d.getBoundingClientRect().width / d.offsetWidth; return { crop: d.classList.contains("crop7"), apps: d.querySelectorAll(".aic7, .dic7").length, tile: Math.round(d.querySelector(".aic7").getBoundingClientRect().width / k7) }; });
         stopScenario(); setPref(k, defaults[k]); return out;
       });
       ok(r.length === 2 && r.every(d => d.crop), `both phones should be faded half phones: ${JSON.stringify(r)}`);

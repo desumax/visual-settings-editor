@@ -16,8 +16,8 @@ import { sumHtml, DYN_SUMMARY, summaryFor } from "./list-words.js";
 import { fmtSum, controlFor, isListBox, listItems, inlineSwOf, listNames, wwToggle } from "./list-controls.js";
 import { shortNeed, partLine, needText, editorRuleUnmet, blockerOf, availKeys, borrowedParent } from "./list-needs.js";
 import { ACTION_ROWS, isNote, NOTE_CARD, actionFor, LINK_PAGES, TAP_LINK, linkFor } from "./list-dialogs.js";
-import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, dropWord, withWord, areaTitle, FAMILY, AREA_OVER,
-  gatherAreas, areaCard, fitLines, titleWords, titleReflowAll } from "./list-fit.js";
+import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, kidTitle, dropWord, withWord, areaRowTitle, FAMILY,
+  AREA_OVER, gatherAreas, areaCard, fitLines, titleWords, titleReflowAll } from "./list-fit.js";
 import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
   mergeZonePreview, unlocking, ULK_MS, unlockBatch, unlockFx, carryUnlocks } from "./list-glide.js";
 import { withLock, stripUnlock } from "./list-lock.js";
@@ -27,11 +27,12 @@ import { sizeAnim } from "./select.js";
 
 // the title a row shows in the list: shortened in a two-column family, the family's word added to its parent
 function rowTitle(k) {
-  if (FAMILY[k]) return AREA_OVER[k] || areaTitle(shownTitle(k), FAMILY[k]);
+  if (FAMILY[k]) return AREA_OVER[k] || areaRowTitle(k);
   // a sub-setting Morphe titles like the switch it sits under ("Library / You bottom menu filter" twice, once
   // as "Enable ..."): it holds what the switch filters, so it is called that (titles repeated)
   const up = DIRECT_PARENT[k]; if (up && !FAMILY[up] && shownTitle(up) === shownTitle(k)) return listNames(k) ? "" : "Filter"; // the toggles under it need no title of their own (remove "Items")
   const pw = DIRECT_PARENT[k] && compactWord(DIRECT_PARENT[k]); if (pw) return dropWord(shownTitle(k), pw);
+  const kt = kidTitle(k); if (kt) return kt; // (the word most of its group's titles end in, said by none of them)
   const w = compactWord(k); return w ? withWord(shownTitle(k), w) : shownTitle(k);
 }
 // A list sub-option with no title of its own (its switch's card names it, "Comments carousel filter"): its

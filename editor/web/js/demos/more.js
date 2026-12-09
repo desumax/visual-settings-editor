@@ -151,8 +151,8 @@ scen("channel", "channel_search", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth;
   const top = dev.querySelector(".top7"), body = dev.querySelector(".body7"), hit = dev.querySelector(on ? ".chb7" : ".ysb7");
   // the button's middle across, its lower edge down: the hand sits lower, under the button (pageRows pads 6px;
-  // finger lower; Dec 2: a little lower again, and a little to the left)
-  const tx = hit.offsetLeft + 7 + 6 - 2, ty = 6 + 13 + 3;
+  // finger lower; Dec 2: a little lower again, and a little to the left; Dec 9: slightly down and slightly left again)
+  const tx = hit.offsetLeft + 7 + 6 - 4, ty = 6 + 13 + 5;
   at(150, () => fingerTo(f, tx, ty));
   at(500, () => { tapF(f); hit.style.background = "rgba(255,255,255,.2)"; });
   // the field opens out of the tapped button, its hint fades in

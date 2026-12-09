@@ -236,3 +236,13 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
    JSON (selectPre in list-search.js) stay selectable. */
 #phone, #phone * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #phone :is(input, textarea, [contenteditable]:not([contenteditable="false"]), #json, #json *) { -webkit-user-select: text; user-select: text; }
+
+/* View count filter: a video Minimum / Maximum views rejects (scenes/feed.js viewsFeed): a small shake as it greys,
+   its count in red; a video let back in fades up again */
+.vrow7 { transition: none; }
+.rj7 { opacity: .32; filter: grayscale(1); }
+.rj7 .vc7 { color: #ff4e45; }
+.rjin7 { animation: rjin7 .34s ease-out; }
+.rjout7 { animation: rjout7 .28s ease-out; }
+@keyframes rjin7 { 0% { opacity: 1; filter: none; translate: 0; } 25% { translate: -4px 0; } 55% { translate: 3px 0; } 80% { translate: -1px 0; } 100% { opacity: .32; filter: grayscale(1); translate: 0; } }
+@keyframes rjout7 { from { opacity: .32; filter: grayscale(1); } to { opacity: 1; filter: none; } }

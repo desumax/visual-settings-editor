@@ -66,12 +66,12 @@ const LAYOUT = Object.fromEntries(Object.entries({
   // Feed > Home holds Morphe's whole Feed screen, which lists its switches A to Z (items seemed
   // to repeat and were grouped poorly): grouped by where each one acts in YouTube, read from Morphe's code
   feed: [
-    ["Top of the feed", ["hide_youtube_doodles", "hide_latest_videos_button", "disable_auto_feed_refresh", "hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"]],
-    ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button", "playback_in_feeds"]],
+    ["Top of the feed", ["hide_youtube_doodles", "hide_latest_videos_button", "disable_auto_feed_refresh", "disable_home_button_feed_refresh", "hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"]],
+    ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button", "playback_in_feeds", "playback_in_feeds_seek_buttons"]],
     ["Tapping a video", ["feed_long_press_menu", "queue_type"]],
-    ["Video menu (⋮)", ["hide_feed_flyout_menu", "ask_summarize_flyout_menu", "feed_download_flyout_button", "ads_channel_whitelist_flyout_menu", "playback_speed_channel_whitelist_flyout_menu"]],
+    ["Video menu (⋮)", ["hide_feed_flyout_menu", "ask_summarize_flyout_menu", "feed_download_flyout_button", "ads_channel_whitelist_flyout_menu", "playback_speed_channel_whitelist_flyout_menu", "mark_as_watched_flyout_button"]],
     ["Shelves and sections", ["hide_shorts_home", "hide_horizontal_shelves", "hide_mix_playlists", "hide_movies_section", "hide_ticket_shelf", "hide_playables", "hide_surveys", "hide_compact_banner"]],
-    ["Community posts", ["hide_community_posts", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "post_translate"]],
+    ["Community posts", ["hide_community_posts", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "open_post_images_fullscreen", "post_translate"]],
     ["Search", ["hide_floating_microphone_button", "hide_search_term_thumbnails", "hide_you_may_like_section", "hide_artist_cards", "hide_album_cards", "hide_channel_buttons", "hide_image_shelf", "hide_web_search_results", "hide_show_more_button", "hide_help_feedback_menu"]],
     ["Subscriptions and notifications", ["hide_subscribed_channels_bar", "hide_notifications_menu_header", "hide_invite_to_message_card"]],
     ["You tab", ["hide_account_menu", "hide_handle", "hide_history_shelf", "hide_get_premium_button"]],
@@ -91,6 +91,12 @@ const RELATED = [
   ["shorts_playback_speed_default", "shorts_remember_playback_speed", "shorts_playback_speed_flyout_button"],
   ["shorts_autoplay", "shorts_autoplay_background", "shorts_disable_background_playback"],
   ["hide_shorts_flyout_audio_track", "hide_shorts_flyout_captions", "shorts_download_flyout_button"],
+  // what the Shorts feed brings next when you swipe
+  ["hide_shorts_posts", "disable_shorts_horizontal_swiping", "enable_shorts_incognito_scrolling"],
+  // Player controls: the two casting settings side by side (the Cast button itself is in the Top area box)
+  ["cast_ad_free_cast_menu", "cast_ad_free_quality", "cast_ad_free_codecs", "restore_old_cast_behavior"],
+  // Watch page: the title, and what a tap on it does
+  ["copy_video_title", "show_full_video_title"],
   // Video & audio
   ["playback_speed_default", "custom_speed_menu", "remember_playback_speed_last_selected", "disable_playback_speed_music", "playback_speed_channel_whitelist"],
   ["video_quality_default_wifi", "video_quality_default_mobile", "remember_video_quality_last_selected", "prioritize_video_quality", "advanced_video_quality_menu", "hide_premium_video_quality"],
@@ -99,6 +105,7 @@ const RELATED = [
   // Watch page: Ambient mode first, its fullscreen switch next to it, then Enhanced (which replaces it) with its options
   ["disable_ambient_mode", "bypass_ambient_mode_restrictions", "disable_fullscreen_ambient_mode", "enhanced_ambient_mode"],
   // Behaviour
+  ["autoplay_control", "reverse_playlist_autoplay", "play_all_button_reverse", "restore_old_playlist_button"], // (the playlist's button with the playlist settings)
   ["do_not_remember_loop_video", "loop_count", "loop_count_clear"],
   ["download_force_4k", "download_mode"],
   // Look
@@ -111,7 +118,7 @@ const RELATED = [
   ["preferred_caption_language", "secondary_caption_language", "auto_translate_additional_languages"],
 ].map(g => g.map(layoutKey));
 // NEXT_TO: settings that belong right after another one wherever their own parts sit: key -> the key it follows
-const NEXT_TO = layoutKeyed({ custom_speed_menu: "playback_speed_default" }, layoutKey);
+const NEXT_TO = layoutKeyed({ custom_speed_menu: "playback_speed_default", hide_disabled_comments_button: "hide_comments_button" }, layoutKey); // (the Comments button when the video's comments are off)
 // SAME_SLOT: a part drawn in another part's slot, one at a time (the top bar's Notifications button where Create
 // is, by the swap: also MANUAL_PARENT, NO_NEST) takes that slot's place in the list when it isn't drawn (it sat
 // with the navigation bar's cards): key -> the key whose place it takes

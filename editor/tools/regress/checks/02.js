@@ -535,7 +535,7 @@ module.exports = [
       });
       ok(r.afterBottom === "morphe_hide_player_control_buttons_background", `after the Bottom area box comes ${r.afterBottom}`);
       ok(r.flyBox.length >= 8 && r.flyBox.includes("morphe_hide_player_flyout_speed"), `Player menu hide switches aren't boxed: ${r.flyBox.join(", ")}`);
-      ok(JSON.stringify(r.shortsMenu) === JSON.stringify(["shorts_playback_speed_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]), `Shorts menu order: ${r.shortsMenu.join(", ")}`);
+      ok(JSON.stringify(r.shortsMenu) === JSON.stringify(["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]), `Shorts menu order: ${r.shortsMenu.join(", ")}`);
       await ctx.close();
     },
   },
@@ -547,7 +547,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_native_snackbar";
         setPicker(false); quickSection(sectionOf(k)); await new Promise(r => setTimeout(r, 600)); select(k, "list");
-        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
         const seen = [0, 0], was = [false, false], bad = [];
         for (let t = 0; t < 9200; t += 100) {
           await new Promise(r => setTimeout(r, 100));
@@ -579,7 +579,7 @@ module.exports = [
       const r = await p.evaluate(() => {
         let cur = null; const real = window.startCollected, bad = [];
         window.startCollected = list => { cur = list; };
-        const texts = () => [...document.querySelectorAll("#canvas .dev")].slice(0, 2).map(d => [...d.querySelectorAll(".toastin")].filter(e => e.style.opacity !== "0").map(e => e.textContent.trim()).join("|"));
+        const texts = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")].slice(0, 2).map(d => [...d.querySelectorAll(".toastin")].filter(e => e.style.opacity !== "0").map(e => e.textContent.trim()).join("|"));
         let n = 0;
         try {
           for (const k of Object.keys(SCN)) {
@@ -673,7 +673,7 @@ module.exports = [
           const seen = new Set();
           for (let t = 0; t < 2600; t += 130) {
             await wait(130); words().forEach(w => seen.add(w));
-            const devs = [...document.querySelectorAll("#canvas .dev")];
+            const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
             if (k === "morphe_channel_search") { if (devs.some(d => d.innerHTML.includes("M3,11a8,8"))) out.icon = true; if (devs.length && devs.every(d => d.classList.contains("crop7"))) out.crop = true; }
             if (k === "morphe_enhanced_ambient_mode_dim_while_scrolling") devs.forEach((d, i) => {
               const c = d.querySelector(".acn7"), l = d.querySelector(".aml7"); if (!c || !l) return;

@@ -268,6 +268,15 @@ function ringRadius(el, box, u, st) {
   const r = cornerPx(u.best.st, q);
   el.style.setProperty("--ring-r", Math.round(Math.min(r + room, Math.min(box.right - box.left, box.bottom - box.top) / 2)) + "px");
 }
+// a part that is one of three or more labelled cells of a bar, side by side and as wide as each other (the navigation
+// bar's tabs, plain or glass: the glass bar lays its tabs out its own way, and there Home and Shorts still hugged
+// their labels)
+function equalCell(el) {
+  const p = el.parentElement; if (!p || !el.textContent.trim() || !getComputedStyle(p).display.includes("flex")) return false;
+  const w = el.getBoundingClientRect().width, top = el.getBoundingClientRect().top;
+  const cells = [...p.children].filter(x => x.classList.contains("c") && x.textContent.trim() && x.offsetWidth).map(x => x.getBoundingClientRect());
+  return cells.filter(q => Math.abs(q.width - w) < 1.5 && Math.abs(q.top - top) < 2).length >= 3;
+}
 function fitRing(el) {
   if (!el.isConnected || el.classList.contains("shade")) { el.classList.remove("fit"); return; }
   const st = getComputedStyle(el);
@@ -281,7 +290,10 @@ function fitRing(el) {
   // a part marked .boxring keeps its ring on its own box, never hugging what it shows: Morphe's added navigation bar
   // buttons pop in, and a hugging ring snapped to its shape at the end (Search button and Settings button
   // to work as Watch later button does, whose label fills its box)
-  if (el.classList.contains("boxring") || Math.max(...g) < 8) { el.classList.remove("fit"); ringRadius(el, box, u, st); return; }
+  // so does a labelled cell of a row of equal cells (the navigation bar's tabs, plain or glass): every cell gets the same ring, its box
+  // (Home and Shorts hugged their short labels while Subscriptions, whose label fills its cell, and Watch later
+  // were ringed on their cells: one bar, two shapes)
+  if (el.classList.contains("boxring") || equalCell(el) || Math.max(...g) < 8) { el.classList.remove("fit"); ringRadius(el, box, u, st); return; }
   // an unselected ghost's ring that would run into the edge of what clips it stays just inside; a
   // selected part's ring is drawn on the ring layer instead, which may run past the preview's border
   if (!el.classList.contains("sel")) {
@@ -696,17 +708,17 @@ expose({ snackTimer: () => snackTimer, undoFn: () => undoFn, snack: () => snack,
   flashStage: () => flashStage, flashRow: () => flashRow, flashTarget: () => flashTarget,
   blockingParents: () => blockingParents, flashParents: () => flashParents, scrollBoxes: () => scrollBoxes,
   frameFor: () => frameFor, revealInStage: () => revealInStage, paints: () => paints, paintedBox: () => paintedBox,
-  cornerPx: () => cornerPx, fills: () => fills, ringRadius: () => ringRadius, fitRing: () => fitRing,
-  ringObs: () => ringObs, watchRing: () => watchRing, clipOf: () => clipOf, fitOutline: () => fitOutline,
-  RING_ROOM: () => RING_ROOM, ringRAF: () => ringRAF, ringQuiet: () => ringQuiet, ringKey: () => ringKey,
-  ringQuick: () => ringQuick, ringEls: () => ringEls, wakeRings: () => wakeRings, ringTick: () => ringTick,
-  clipCache: () => clipCache, clipChain: () => clipChain, clipEdges: () => clipEdges, ringGeom: () => ringGeom,
-  syncRings: () => syncRings, popOrigin: () => popOrigin, GUIDE_MAX: () => GUIDE_MAX, guideUntil: () => guideUntil,
-  guideT: () => guideT, guideLock: () => guideLock, guided: () => guided, rowGlide: () => rowGlide,
-  glideScrollTo: () => glideScrollTo, TAKE_ME_Y: () => TAKE_ME_Y, takeMeUntil: () => takeMeUntil,
-  takeMeHigh: () => takeMeHigh, scrollRowIntoView: () => scrollRowIntoView, RUBBER_REDUCED: () => RUBBER_REDUCED,
-  SCROLL_K: () => SCROLL_K, FLING_NB: () => FLING_NB, FLING_POS: () => FLING_POS, flingPlan: () => flingPlan,
-  rubberBand: () => rubberBand },
+  cornerPx: () => cornerPx, fills: () => fills, ringRadius: () => ringRadius, equalCell: () => equalCell,
+  fitRing: () => fitRing, ringObs: () => ringObs, watchRing: () => watchRing, clipOf: () => clipOf,
+  fitOutline: () => fitOutline, RING_ROOM: () => RING_ROOM, ringRAF: () => ringRAF, ringQuiet: () => ringQuiet,
+  ringKey: () => ringKey, ringQuick: () => ringQuick, ringEls: () => ringEls, wakeRings: () => wakeRings,
+  ringTick: () => ringTick, clipCache: () => clipCache, clipChain: () => clipChain, clipEdges: () => clipEdges,
+  ringGeom: () => ringGeom, syncRings: () => syncRings, popOrigin: () => popOrigin, GUIDE_MAX: () => GUIDE_MAX,
+  guideUntil: () => guideUntil, guideT: () => guideT, guideLock: () => guideLock, guided: () => guided,
+  rowGlide: () => rowGlide, glideScrollTo: () => glideScrollTo, TAKE_ME_Y: () => TAKE_ME_Y,
+  takeMeUntil: () => takeMeUntil, takeMeHigh: () => takeMeHigh, scrollRowIntoView: () => scrollRowIntoView,
+  RUBBER_REDUCED: () => RUBBER_REDUCED, SCROLL_K: () => SCROLL_K, FLING_NB: () => FLING_NB, FLING_POS: () => FLING_POS,
+  flingPlan: () => flingPlan, rubberBand: () => rubberBand },
   { snackTimer: v => (snackTimer = v), undoFn: v => (undoFn = v), snack: v => (snack = v),
   unsupported: v => (unsupported = v), toastTimer: v => (toastTimer = v), previewToast: v => (previewToast = v),
   previewToastOff: v => (previewToastOff = v), scrollStageTop: v => (scrollStageTop = v), focusEls: v => (focusEls = v),
@@ -718,13 +730,13 @@ expose({ snackTimer: () => snackTimer, undoFn: () => undoFn, snack: () => snack,
   flashTarget: v => (flashTarget = v), blockingParents: v => (blockingParents = v),
   flashParents: v => (flashParents = v), scrollBoxes: v => (scrollBoxes = v), frameFor: v => (frameFor = v),
   revealInStage: v => (revealInStage = v), paintedBox: v => (paintedBox = v), ringRadius: v => (ringRadius = v),
-  fitRing: v => (fitRing = v), ringObs: v => (ringObs = v), watchRing: v => (watchRing = v), clipOf: v => (clipOf = v),
-  fitOutline: v => (fitOutline = v), ringRAF: v => (ringRAF = v), ringQuiet: v => (ringQuiet = v),
-  ringKey: v => (ringKey = v), ringQuick: v => (ringQuick = v), ringEls: v => (ringEls = v),
-  wakeRings: v => (wakeRings = v), ringTick: v => (ringTick = v), clipChain: v => (clipChain = v),
-  clipEdges: v => (clipEdges = v), ringGeom: v => (ringGeom = v), syncRings: v => (syncRings = v),
-  popOrigin: v => (popOrigin = v), guideUntil: v => (guideUntil = v), guideT: v => (guideT = v),
-  guideLock: v => (guideLock = v), rowGlide: v => (rowGlide = v), glideScrollTo: v => (glideScrollTo = v),
-  takeMeUntil: v => (takeMeUntil = v), takeMeHigh: v => (takeMeHigh = v),
-  scrollRowIntoView: v => (scrollRowIntoView = v), flingPlan: v => (flingPlan = v),
+  equalCell: v => (equalCell = v), fitRing: v => (fitRing = v), ringObs: v => (ringObs = v),
+  watchRing: v => (watchRing = v), clipOf: v => (clipOf = v), fitOutline: v => (fitOutline = v),
+  ringRAF: v => (ringRAF = v), ringQuiet: v => (ringQuiet = v), ringKey: v => (ringKey = v),
+  ringQuick: v => (ringQuick = v), ringEls: v => (ringEls = v), wakeRings: v => (wakeRings = v),
+  ringTick: v => (ringTick = v), clipChain: v => (clipChain = v), clipEdges: v => (clipEdges = v),
+  ringGeom: v => (ringGeom = v), syncRings: v => (syncRings = v), popOrigin: v => (popOrigin = v),
+  guideUntil: v => (guideUntil = v), guideT: v => (guideT = v), guideLock: v => (guideLock = v),
+  rowGlide: v => (rowGlide = v), glideScrollTo: v => (glideScrollTo = v), takeMeUntil: v => (takeMeUntil = v),
+  takeMeHigh: v => (takeMeHigh = v), scrollRowIntoView: v => (scrollRowIntoView = v), flingPlan: v => (flingPlan = v),
   rubberBand: v => (rubberBand = v) });

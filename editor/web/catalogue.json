@@ -8999,7 +8999,7 @@
      "value": "CHANNEL_NAME_AND_HANDLE"
     },
     {
-     "label": "\\@handle (Channel name)",
+     "label": "@handle (Channel name)",
      "value": "HANDLE_AND_CHANNEL_NAME"
     }
    ],
@@ -11786,7 +11786,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Disable continue watching prompt",
-   "patchDescription": "Adds an option to keep autoplay going instead of pausing with a \\",
+   "patchDescription": "Adds an option to keep autoplay going instead of pausing with a \"Continue watching\" prompt after a period of inactivity, or to always show the autoplay countdown at the end of the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/continuewatching/DisableContinueWatchingPromptPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -18087,18 +18087,20 @@
    }
   },
   {
-   "key": "morphe_hold_gesture_launcher_slot_$slot",
-   "title": null,
+   "key": "morphe_hold_gesture_launcher_slot_1",
+   "title": "Action 1",
    "summary": null,
    "summaryOn": null,
    "summaryOff": null,
    "widget": "ListPreference",
-   "type": null,
-   "default": null,
+   "type": "enum",
+   "default": "SCREEN_LOCK",
    "rebootApp": false,
    "dialog": null,
    "parents": [],
-   "customAvailability": [],
+   "customAvailability": [
+    "LauncherSlotAvailability"
+   ],
    "screen": "PLAYER",
    "screenTitle": "Player",
    "subScreen": "morphe_hold_gesture_screen",
@@ -18134,7 +18136,245 @@
     "screen": "GESTURES",
     "subScreen": "morphe_hold_gesture_screen",
     "category": null
-   }
+   },
+   "availability": "(S(\"morphe_hold_gesture\") && S(\"morphe_hold_gesture_launcher\") && S(\"morphe_hold_gesture_launcher_slot_count\") >= 1)",
+   "availabilityParents": [
+    "morphe_hold_gesture",
+    "morphe_hold_gesture_launcher",
+    "morphe_hold_gesture_launcher_slot_count"
+   ]
+  },
+  {
+   "key": "morphe_hold_gesture_launcher_slot_2",
+   "title": "Action 2",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "LOOP",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "LauncherSlotAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Lock screen",
+     "value": "SCREEN_LOCK"
+    },
+    {
+     "label": "Loop video",
+     "value": "LOOP"
+    },
+    {
+     "label": "Save frame",
+     "value": "SCREENSHOT"
+    },
+    {
+     "label": "Save to Watch later",
+     "value": "WATCH_LATER"
+    },
+    {
+     "label": "Copy link at current time",
+     "value": "TIMESTAMP_URL"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "GESTURES",
+    "subScreen": "morphe_hold_gesture_screen",
+    "category": null
+   },
+   "availability": "(S(\"morphe_hold_gesture\") && S(\"morphe_hold_gesture_launcher\") && S(\"morphe_hold_gesture_launcher_slot_count\") >= 2)",
+   "availabilityParents": [
+    "morphe_hold_gesture",
+    "morphe_hold_gesture_launcher",
+    "morphe_hold_gesture_launcher_slot_count"
+   ]
+  },
+  {
+   "key": "morphe_hold_gesture_launcher_slot_3",
+   "title": "Action 3",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "SCREENSHOT",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "LauncherSlotAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Lock screen",
+     "value": "SCREEN_LOCK"
+    },
+    {
+     "label": "Loop video",
+     "value": "LOOP"
+    },
+    {
+     "label": "Save frame",
+     "value": "SCREENSHOT"
+    },
+    {
+     "label": "Save to Watch later",
+     "value": "WATCH_LATER"
+    },
+    {
+     "label": "Copy link at current time",
+     "value": "TIMESTAMP_URL"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "GESTURES",
+    "subScreen": "morphe_hold_gesture_screen",
+    "category": null
+   },
+   "availability": "(S(\"morphe_hold_gesture\") && S(\"morphe_hold_gesture_launcher\") && S(\"morphe_hold_gesture_launcher_slot_count\") >= 3)",
+   "availabilityParents": [
+    "morphe_hold_gesture",
+    "morphe_hold_gesture_launcher",
+    "morphe_hold_gesture_launcher_slot_count"
+   ]
+  },
+  {
+   "key": "morphe_hold_gesture_launcher_slot_4",
+   "title": "Action 4",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "WATCH_LATER",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "LauncherSlotAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Lock screen",
+     "value": "SCREEN_LOCK"
+    },
+    {
+     "label": "Loop video",
+     "value": "LOOP"
+    },
+    {
+     "label": "Save frame",
+     "value": "SCREENSHOT"
+    },
+    {
+     "label": "Save to Watch later",
+     "value": "WATCH_LATER"
+    },
+    {
+     "label": "Copy link at current time",
+     "value": "TIMESTAMP_URL"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "GESTURES",
+    "subScreen": "morphe_hold_gesture_screen",
+    "category": null
+   },
+   "availability": "(S(\"morphe_hold_gesture\") && S(\"morphe_hold_gesture_launcher\") && S(\"morphe_hold_gesture_launcher_slot_count\") >= 4)",
+   "availabilityParents": [
+    "morphe_hold_gesture",
+    "morphe_hold_gesture_launcher",
+    "morphe_hold_gesture_launcher_slot_count"
+   ]
+  },
+  {
+   "key": "morphe_hold_gesture_launcher_slot_5",
+   "title": "Action 5",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "TIMESTAMP_URL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "LauncherSlotAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_hold_gesture_screen",
+   "subScreenTitle": "Hold gesture",
+   "category": null,
+   "patch": "Hold gesture",
+   "patchDescription": "Adds options to change the playback speed, to keep it and to run actions by dragging after tapping and holding the video player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/holdgesture/HoldGesturePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Lock screen",
+     "value": "SCREEN_LOCK"
+    },
+    {
+     "label": "Loop video",
+     "value": "LOOP"
+    },
+    {
+     "label": "Save frame",
+     "value": "SCREENSHOT"
+    },
+    {
+     "label": "Save to Watch later",
+     "value": "WATCH_LATER"
+    },
+    {
+     "label": "Copy link at current time",
+     "value": "TIMESTAMP_URL"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "GESTURES",
+    "subScreen": "morphe_hold_gesture_screen",
+    "category": null
+   },
+   "availability": "(S(\"morphe_hold_gesture\") && S(\"morphe_hold_gesture_launcher\") && S(\"morphe_hold_gesture_launcher_slot_count\") >= 5)",
+   "availabilityParents": [
+    "morphe_hold_gesture",
+    "morphe_hold_gesture_launcher",
+    "morphe_hold_gesture_launcher_slot_count"
+   ]
   },
   {
    "key": "morphe_hold_gesture_launcher_slot_count",
@@ -28370,70 +28610,7 @@
  },
  "newSince": {
   "source": "MorpheApp/morphe-patches@ff240eb 2026-11-23",
-  "keys": [
-   "morphe_cast_ad_free_cast_menu",
-   "morphe_cast_ad_free_codecs",
-   "morphe_cast_ad_free_quality",
-   "morphe_cast_screen",
-   "morphe_dearrow_clean_up_titles",
-   "morphe_disable_comment_replies_collapse",
-   "morphe_disable_drc_audio_stream",
-   "morphe_disable_home_button_feed_refresh",
-   "morphe_disable_loudness_normalization",
-   "morphe_disable_shorts_horizontal_swiping",
-   "morphe_download_audio_language",
-   "morphe_download_quality_about",
-   "morphe_enable_shorts_incognito_scrolling",
-   "morphe_ghost_play_screen",
-   "morphe_glass_menus",
-   "morphe_glass_menus_blur",
-   "morphe_glass_menus_dim",
-   "morphe_glass_menus_opacity",
-   "morphe_glass_menus_screen",
-   "morphe_hide_chapters_button",
-   "morphe_hide_comments_topics",
-   "morphe_hide_disabled_comments_button",
-   "morphe_hide_shorts_action_button_labels",
-   "morphe_hide_shorts_posts",
-   "morphe_hide_toolbar_cast_button",
-   "morphe_hide_videos_by_duration_about",
-   "morphe_hide_videos_by_duration_screen",
-   "morphe_hide_videos_by_views_about",
-   "morphe_hide_videos_by_views_home",
-   "morphe_hide_videos_by_views_maximum",
-   "morphe_hide_videos_by_views_minimum",
-   "morphe_hide_videos_by_views_screen",
-   "morphe_hide_videos_by_views_search",
-   "morphe_hide_videos_by_views_subscriptions",
-   "morphe_hold_gesture_launcher_slot_$slot",
-   "morphe_hold_gesture_screen",
-   "morphe_live_chat_screen",
-   "morphe_mark_as_watched_flyout_button",
-   "morphe_miniplayer_disable_auto_move_on_scroll",
-   "morphe_miniplayer_snap_to_sides",
-   "morphe_navigation_bar_glass_bottom_margin",
-   "morphe_navigation_bar_glass_edge",
-   "morphe_open_post_images_fullscreen",
-   "morphe_play_all_button_reverse",
-   "morphe_playback_in_feeds_seek_buttons",
-   "morphe_restore_old_cast_behavior",
-   "morphe_restore_old_playlist_button",
-   "morphe_return_youtube_username",
-   "morphe_return_youtube_username_display_format",
-   "morphe_return_youtube_username_screen",
-   "morphe_reverse_playlist_autoplay",
-   "morphe_sb_chapters",
-   "morphe_shorts_autoplay_flyout_button",
-   "morphe_shorts_clear_screen_button",
-   "morphe_shorts_download_action_button",
-   "morphe_show_full_video_title",
-   "morphe_smooth_seekbar",
-   "morphe_spoof_video_streams_player_js_quack",
-   "morphe_spoof_video_streams_player_js_scriptlets",
-   "morphe_spoof_video_streams_website_scriptlets",
-   "morphe_video_effect",
-   "morphe_you_button_account_switcher"
-  ],
+  "keys": [],
   "values": {
    "morphe_auto_captions_style": [
     "DEFAULT"
@@ -28447,6 +28624,33 @@
    ]
   },
   "reviewed": [
+   "morphe_download_audio_language",
+   "morphe_download_quality_about",
+   "morphe_hide_videos_by_views_about",
+   "morphe_hide_videos_by_views_maximum",
+   "morphe_hide_videos_by_views_minimum",
+   "morphe_hide_videos_by_views_screen",
+   "morphe_hold_gesture_launcher_slot_1",
+   "morphe_hold_gesture_launcher_slot_2",
+   "morphe_hold_gesture_launcher_slot_3",
+   "morphe_hold_gesture_launcher_slot_4",
+   "morphe_hold_gesture_launcher_slot_5",
+   "morphe_smooth_seekbar",
+   "morphe_spoof_video_streams_player_js_quack",
+   "morphe_spoof_video_streams_player_js_scriptlets",
+   "morphe_spoof_video_streams_website_scriptlets",
+   "morphe_disable_drc_audio_stream",
+   "morphe_disable_loudness_normalization",
+   "morphe_restore_old_playlist_button",
+   "morphe_navigation_bar_glass_bottom_margin",
+   "morphe_navigation_bar_glass_edge",
+   "morphe_glass_menus",
+   "morphe_glass_menus_screen",
+   "morphe_sb_chapters",
+   "morphe_cast_ad_free_cast_menu",
+   "morphe_cast_ad_free_codecs",
+   "morphe_cast_ad_free_quality",
+   "morphe_cast_screen",
    "morphe_change_form_factor_car_display",
    "morphe_change_form_factor_car_display_any",
    "morphe_change_form_factor_car_display_hide_navigation_bar",
@@ -28454,6 +28658,11 @@
    "morphe_copy_transcript",
    "morphe_copy_transcript_shorts_flyout",
    "morphe_copy_transcript_timestamps",
+   "morphe_dearrow_clean_up_titles",
+   "morphe_disable_comment_replies_collapse",
+   "morphe_disable_home_button_feed_refresh",
+   "morphe_disable_shorts_horizontal_swiping",
+   "morphe_enable_shorts_incognito_scrolling",
    "morphe_fullscreen_video_alignment",
    "morphe_fullscreen_video_alignment_button",
    "morphe_ghost_play_anonymize_requests",
@@ -28468,49 +28677,83 @@
    "morphe_ghost_play_mode_active",
    "morphe_ghost_play_persist_mode",
    "morphe_ghost_play_player_button",
+   "morphe_ghost_play_screen",
    "morphe_ghost_play_toolbar_button",
    "morphe_ghost_play_view_history",
+   "morphe_glass_menus_blur",
+   "morphe_glass_menus_dim",
+   "morphe_glass_menus_opacity",
    "morphe_hide_account_menu_badges",
    "morphe_hide_account_menu_liked_videos",
    "morphe_hide_account_menu_privacy_tos_footer",
    "morphe_hide_account_menu_watch_later",
    "morphe_hide_auto_generated_chapters",
+   "morphe_hide_chapters_button",
+   "morphe_hide_comments_topics",
    "morphe_hide_comments_visit_the_community_section",
+   "morphe_hide_disabled_comments_button",
    "morphe_hide_in_this_video_button",
    "morphe_hide_keyword_content_posts",
    "morphe_hide_live_chat_emoji_button",
    "morphe_hide_live_chat_shop_button",
    "morphe_hide_live_chat_thanks_button",
+   "morphe_hide_shorts_action_button_labels",
+   "morphe_hide_shorts_posts",
    "morphe_hide_status_bar_avoid_cutout",
    "morphe_hide_status_bar_tabletop",
+   "morphe_hide_toolbar_cast_button",
    "morphe_hide_toolbar_companion_button",
+   "morphe_hide_videos_by_duration_about",
    "morphe_hide_videos_by_duration_home",
    "morphe_hide_videos_by_duration_maximum",
    "morphe_hide_videos_by_duration_minimum",
+   "morphe_hide_videos_by_duration_screen",
    "morphe_hide_videos_by_duration_search",
    "morphe_hide_videos_by_duration_subscriptions",
+   "morphe_hide_videos_by_views_home",
+   "morphe_hide_videos_by_views_search",
+   "morphe_hide_videos_by_views_subscriptions",
    "morphe_hold_gesture",
    "morphe_hold_gesture_haptic_feedback",
    "morphe_hold_gesture_launcher",
    "morphe_hold_gesture_launcher_slot_count",
    "morphe_hold_gesture_lock",
    "morphe_hold_gesture_lock_badge_always",
+   "morphe_hold_gesture_screen",
    "morphe_hold_gesture_speed_max",
    "morphe_hold_gesture_speed_min",
    "morphe_hold_gesture_speed_sensitivity",
    "morphe_hold_gesture_speed_step",
    "morphe_hold_gesture_speed_swipe",
    "morphe_hold_gesture_unlock_on_video_change",
+   "morphe_live_chat_screen",
+   "morphe_mark_as_watched_flyout_button",
+   "morphe_miniplayer_disable_auto_move_on_scroll",
    "morphe_miniplayer_restore_session",
+   "morphe_miniplayer_snap_to_sides",
+   "morphe_open_post_images_fullscreen",
+   "morphe_play_all_button_reverse",
+   "morphe_playback_in_feeds_seek_buttons",
    "morphe_playlist_search",
    "morphe_replay_video_button",
    "morphe_replay_video_seconds",
    "morphe_replay_video_slow_seconds",
    "morphe_replay_video_speed",
    "morphe_replay_video_swipe",
+   "morphe_restore_old_cast_behavior",
+   "morphe_return_youtube_username",
+   "morphe_return_youtube_username_display_format",
+   "morphe_return_youtube_username_screen",
+   "morphe_reverse_playlist_autoplay",
+   "morphe_shorts_autoplay_flyout_button",
+   "morphe_shorts_clear_screen_button",
+   "morphe_shorts_download_action_button",
+   "morphe_show_full_video_title",
    "morphe_ungroup_notifications",
+   "morphe_video_effect",
    "morphe_video_effect_button_flyout",
-   "morphe_video_effects_custom"
+   "morphe_video_effects_custom",
+   "morphe_you_button_account_switcher"
   ]
  },
  "videoEffects": {

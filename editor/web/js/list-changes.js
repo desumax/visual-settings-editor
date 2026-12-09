@@ -14,7 +14,7 @@ import { sameVal } from "./list-controls.js";
 import { unmetClauses } from "./list-needs.js";
 import { rowHTML, renderList } from "./list-render.js";
 import { glideNow, fillPaint, glideStop, glideRun, optSnap, optGlide, unlockFx, ulkMust } from "./list-glide.js";
-import { searching, renderInspector, commit } from "./list-search.js";
+import { searching, backToResults, renderInspector, commit } from "./list-search.js";
 import { pendingRestart, DLG_CLOSE_MS, dlgOnClose, setDlgOnClose, openDialog, closeDialog, webLeave, restartDialog,
   DESIGN_SAMPLE, LIST_DESIGNS, SEG3_KEEP } from "./list-popups.js";
 import { snack, scrollRowIntoView } from "./interactions.js";
@@ -86,6 +86,7 @@ $("btnBack").onclick = () => {
   // web frame: the menu's bar has no room for the screen pill beside Disable redesign (base.css), so the
   // arrow puts the menu away first, as the pill did; the app's menu is its own page and Back leaves it
   if (pickerOpen && !document.documentElement.classList.contains("inapp")) return setPicker(false);
+  if (backToResults()) return; // a setting opened from the search results: back to them (list-search.js)
   if (pendingRestart().length) return restartDialog();
   webLeave("Back to Morphe settings");
 };

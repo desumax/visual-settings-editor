@@ -3,19 +3,16 @@
 import "./interactions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "./env.js";
 import { $, stageSel } from "./dom.js";
-import { esc, SECTIONS, lastTab, groupOf, A, selected, section, mode, PREF, CAT, setSelected, setModeValue, setSection,
-  changedPrefs, state, setPref, ghosts, NEEDS, lentTo, defaults, isHideKey, shown, parentsOk, title, shownTitle,
-  ROW_TOGGLES, clock, tapFeel } from "./core.js";
-import { SCENES } from "./scenes/shared.js";
+import { esc, SECTIONS, lastTab, groupOf, A, PLAYER_BUTTONS, selected, section, mode, PREF, CAT, setSelected,
+  setModeValue, setSection, changedPrefs, state, setPref, ghosts, NEEDS, lentTo, defaults, isHideKey, shown, parentsOk,
+  title, shownTitle, ROW_TOGGLES, clock, tapFeel } from "./core.js";
+import { SCENES, SCENE_SEL, SCENE_ABSENT } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
 import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
-import { FLY_SUB, flySub } from "./scenes/extras.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion, OFF_LIST, offListPick, entriesFor } from "./stories/version.js";
-import { SHORTS_SHEET } from "./stories/shorts.js";
-import { LIGHT_LOOK } from "./stories/misc.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
-import { stopDemo, label, ENDSCREEN_SEL } from "./demos/engine.js";
+import { stopDemo, label } from "./demos/engine.js";
 import { DEMOS, startDemo } from "./demos/gestures.js";
 import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, sectionKeys, sectionOf } from "./stories/members.js";
 import { setPickLeaving } from "./list.js";
@@ -85,20 +82,10 @@ function select(k, from, arrive = false) {
   // preview catches up when the comparison closes (stopScenario).
   const covered = !!(SCN[k] && from);
   const redraw = () => { if (covered) setStageStale(true); else renderStage(); };
-  if (section === "flyout" && (FLY_SUB[k] || null) !== flySub) redraw();
-  if (section === "player" && mode === "mod") {
-    // the tray of 13 buttons only opens from its own pill; selecting a hidden one previews it in place
-    if (trayOpen && from !== "stage") setTrayOpen(false);
-    // a sub-option of an off button (Swap Save and Queue, Show resolution) previews that button too
-    const cust = x => !!x && [x, PARENT_OF[x]].some(y => y && CUSTOM_KEYS.has(y));
-    if (cust(k) || cust(prevSel)) redraw();
-  }
-  if (section === "endscreen" && (ENDSCREEN_SEL.has(k) || ENDSCREEN_SEL.has(prevSel))) redraw();
-  if (section === "shorts" && (SHORTS_SHEET.has(k) || SHORTS_SHEET.has(prevSel))) redraw();
-  if (section === "feed" && (k === "morphe_feed_card_layout" || prevSel === "morphe_feed_card_layout")) redraw();
-  if (section === "captions" && (k === "morphe_secondary_caption_language" || prevSel === "morphe_secondary_caption_language")) redraw();
-  if (section === "playback" && (k === "morphe_video_delay" || prevSel === "morphe_video_delay")) redraw(); // its button shows while it is open
-  if (section === "look" && LIGHT_LOOK.has(k) !== LIGHT_LOOK.has(prevSel)) redraw(); // the light theme page (stories/misc.js)
+  // the tray of 13 buttons only opens from its own pill; selecting a hidden one previews it in place
+  if (section === "player" && mode === "mod" && trayOpen && from !== "stage") setTrayOpen(false);
+  // a scene that draws from the selection is drawn again when it changes its picture (SCENE_SEL, next to each scene)
+  if (SCENE_SEL[section] && SCENE_SEL[section](k, prevSel)) redraw();
   // a hidden setting stays revealed while it is selected; it collapses once you move to another one
   // (unless the new selection needs it, such as the hidden seekbar for Tap to seek)
   if (dropGhost && lentTo(k, dropGhost)) { ghosts.delete(dropGhost); stageEls(dropGhost).forEach(e => e.classList.remove("sel", "selx")); wakeRings(); }
@@ -115,9 +102,7 @@ function select(k, from, arrive = false) {
   const a = A[k];
   const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === section && !CUSTOM_KEYS.has(k) && !document.querySelector(stageSel(k));
   if (notApplicable && SCENES[section]) {
-    const why = k === "morphe_hide_end_screen_suggested_video" ? "Appears only while YouTube's own Autoplay next video is off."
-      : k === "morphe_hide_autoplay_preview" ? "Appears only when autoplay is on."
-      : /^morphe_miniplayer_/.test(k) ? "Not part of the current miniplayer type." : "Not shown in the current layout.";
+    const why = (SCENE_ABSENT[section] && SCENE_ABSENT[section](k)) || "Not shown in the current layout.";
     label(why, true, 2600, true);
   }
 }
@@ -327,8 +312,8 @@ function changeRefused(k, before) {
 // A setting whose story ends in something the preview's own screen draws (a button added to the player): turned on, the
 // story stops and the screen shows the result, marked; a tap on its card or turning it off plays the story again
 // (Show Replay slower button turned on still only played its story, and the button was nowhere on the player)
-// (the cards that add or remove a button on a screen the preview draws for their tab)
-const SHOWS_RESULT = new Set(["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search", "morphe_fullscreen_video_scale_button"]);
+// (the cards that add or remove a button on a screen the preview draws for their tab; the player's: core.js PLAYER_BUTTONS result)
+const SHOWS_RESULT = new Set([...PLAYER_BUTTONS.filter(b => b.result).map(b => "morphe_" + b.key), "morphe_ghost_play_toolbar_button", "morphe_comment_search"]);
 const resultShown = k => SHOWS_RESULT.has(k) && shown(k) && !!document.querySelector(`#stage [data-k="${CSS.escape(k)}"]`);
 function afterChange(k, before, sure) {
   if (changeRefused(k, before)) return;

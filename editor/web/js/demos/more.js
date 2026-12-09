@@ -5,7 +5,7 @@ import { expose } from "../env.js";
 import { $ } from "../dom.js";
 import { P, I, esc, ART, AV, VIDEOS, thumb, av, def, selected, V, entryLabel, C } from "../core.js";
 import { ICON_STYLES } from "../iconstyles.js";
-import { SCENES, videoFrame } from "../scenes/shared.js";
+import { SCENES, SCENE_SEL, videoFrame } from "../scenes/shared.js";
 import { SCN_HOLD, scen, devBand, device, playerArea, scStretch, situation, later, at, fingerTo,
   tapF } from "../stories/kit.js";
 import { speedList } from "../stories/version.js";
@@ -344,6 +344,7 @@ def("dearrow", "vis", "dearrow_titles_icon dearrow_vote_button");
 def("dearrow", "style", "dearrow_titles_home dearrow_titles_subscription dearrow_titles_search dearrow_titles_player dearrow_titles_library dearrow_casual_mode dearrow_thumbnail_stills_time");
 // Playback: the player shows what its defaults lead to (speed, quality, HDR, codec), with the
 // speed list of the custom speed menu under it.
+SCENE_SEL.playback = (k, prev) => k === "morphe_video_delay" || prev === "morphe_video_delay"; // its button shows while it is selected
 SCENES.playback = () => {
   const spd = Number(V("morphe_playback_speed_default")), q = String(V("morphe_video_quality_default_wifi")), qm = String(V("morphe_video_quality_default_mobile"));
   const hdr = !V("morphe_disable_hdr_video") || !!V("morphe_force_hdr_video");

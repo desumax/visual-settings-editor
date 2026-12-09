@@ -2145,4 +2145,53 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec9-swiping-the-tab-row-wakes-no-tab-glass",
+    report: "Dec 9 16:48 (Max): sliding the tab bar is buggy, it briefly activates the changing tab navigation on horizontal scroll attempts",
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const cdp = await ctx.newCDPSession(p);
+      const at = await p.evaluate(() => { const t = [...document.querySelectorAll("#tabs .tab7")].find(e => e.dataset.tab !== $("tabs").dataset.sel && e.getBoundingClientRect().right < innerWidth - 20); const r = t.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      const tp = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: at[1] }] });
+      await p.evaluate(() => { window.__tg = 0; const f = () => { if ([...liquidSessions].some(s => s.kind.name === "tabs")) __tg++; if (window.__tgOn) requestAnimationFrame(f); }; window.__tgOn = true; requestAnimationFrame(f); });
+      // a quick swipe along the row: the row scrolls, no glass, no tab change
+      const sec0 = await p.evaluate(() => section);
+      await tp("touchStart", at[0]); for (let i = 1; i <= 8; i++) { await sleep(12); await tp("touchMove", at[0] - i * 9); } await tp("touchEnd"); await sleep(500);
+      const swipe = await p.evaluate(() => ({ glass: __tg, section }));
+      // a tap still plays its glass and changes the tab
+      await p.evaluate(() => { __tg = 0; }); await tp("touchStart", at[0]); await sleep(60); await tp("touchEnd"); await sleep(120);
+      const tap = await p.evaluate(() => ({ glass: __tg })); await sleep(900);
+      const sec1 = await p.evaluate(() => { __tgOn = false; return section; });
+      ok(swipe.glass === 0, `the tab glass woke during a swipe along the tab row (${swipe.glass} frames)`);
+      ok(swipe.section === sec0, `a swipe along the tab row changed the tab: ${sec0} -> ${swipe.section}`);
+      ok(tap.glass > 0, "a tap on a tab plays no glass");
+      ok(sec1 !== sec0, `a tap on a tab did not change the tab (${sec1})`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec9-card-growth-lands-without-drawing-the-rest-of-the-screen-in-its-last-frame",
+    report: "Dec 9 16:48 (Max): opening main menu cards: it animates and then hitches at the very last frames; the hitch goes beyond the last frame in certain instances",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); lastTab.g_player = "player"; }); await sleep(900);
+      if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
+      await p.evaluate(() => { const ed = document.querySelector(".editor"), w = window.__gl = { held: -1, atEnd: -1, frames: 0 }; let seen = false;
+        const f = () => { const a = ed._grow; if (a) { seen = true; w.held = Math.max(w.held, document.querySelectorAll("#list .growwait").length); } else if (seen) { w.atEnd = document.querySelectorAll("#list .growwait").length; return; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await p.locator('#pickGrid [data-group="g_player"]').tap(); await sleep(2200);
+      const r = await p.evaluate(() => {
+        const sig = () => { const L = $("list"); return [L.querySelectorAll(".ctl.optgrid.tight").length, L.querySelectorAll(".sum.long").length, L.querySelectorAll(".ovf").length, L.querySelectorAll(".one.fit1").length, L.offsetHeight].join(","); };
+        const after = sig(); fitOpts($("list")); fitSums($("list")); fitLines($("list"));
+        return { ...window.__gl, left: document.querySelectorAll("#list .growwait").length, after, full: sig() };
+      });
+      ok(r.held > 3, `setup: the growth held no parts of the screen back: ${JSON.stringify(r)}`);
+      ok(r.atEnd > 0, `all ${r.held} held parts of the screen were drawn in the growth's last frame: ${JSON.stringify(r)}`);
+      ok(r.left === 0, `parts of the screen were never drawn: ${JSON.stringify(r)}`);
+      ok(r.after === r.full, `the parts drawn after the growth are not fitted as a whole fit fits them: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

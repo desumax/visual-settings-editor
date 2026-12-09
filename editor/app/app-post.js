@@ -395,7 +395,7 @@ if (INAPP) {
     // And at the end the menu under it (closed, but held in place while the screen grew) faded out over
     // the screen for 200 ms. It goes at once instead, the way the Back swipe puts it away (peekreset).
     const end = () => {
-      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel(); later.forEach(x => x.classList.remove("growlater")); delete app.dataset.grow; growRelease();
+      if (ed._grow !== a) return; ed._grow = null; ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel(); later.forEach(x => x.classList.remove("growlater")); delete app.dataset.grow; growRelease(true);
       __trace.mark("grow", a.playState === "finished" ? "ended" : "stopped early at " + Math.round(a.currentTime || 0) + " ms");
       quiet(); if (nav.is("growing", "grown")) nav.go("screen", "in place");
     };

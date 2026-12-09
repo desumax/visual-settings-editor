@@ -31,7 +31,7 @@ import { snack, touchSel, highlight, flashRow, takeMeHigh, scrollRowIntoView } f
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, changeRefused, afterChange, fromColor,
   ensureMod, coerce, quickSection, menuCovers, switchSection, goToSetting } from "./select.js";
 import { theme, uiNo, uiPick, lensMap, lensInstance, LENS_WHEEL, motionLensOK } from "./layout.js";
-import { ABERR, liquidTier, liquidCancel } from "./liquid.js";
+import { ABERR, liquidTier, TAB_GLASS_HOLD, liquidCancel } from "./liquid.js";
 import { tutOnce } from "./tutorial.js";
 
 // press handling (tap vs hold), shared by stage and list
@@ -528,7 +528,6 @@ $("secPill").onclick = () => setPicker(!pickerOpen);
 $("tabs").addEventListener("click", e => { if (tabDrag.justDragged) { tabDrag.justDragged = false; return; } const t = e.target.closest("[data-tab]"); if (!t || t.dataset.tab === ($("tabs").dataset.sel || section)) return; /* (the tab already marked: a switch to it may still be on its way) */ setReturnTo(null); markTab(t.dataset.tab); switchSection(t.dataset.tab); });
 // Tabs scroll sideways (touch, mouse wheel, mouse drag). Holding a tab lifts it; drag it to reorder.
 const tabDrag = { justDragged: false };
-const TAB_GLASS_HOLD = 200; // ms the finger stays still before a hold drives the glass instead of scrolling the row
 (() => {
   const box = $("tabs"); let st = null;
   box.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
@@ -892,16 +891,16 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   typingDrop: () => typingDrop, afterTyping: () => afterTyping, DLG_FIELDS: () => DLG_FIELDS,
   dlgTyping: () => dlgTyping, dlgTypePlace: () => dlgTypePlace, dlgTypeLift: () => dlgTypeLift,
   dlgTypeDrop: () => dlgTypeDrop, typeNow: () => typeNow, colRaf: () => colRaf, colNext: () => colNext,
-  liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag, TAB_GLASS_HOLD: () => TAB_GLASS_HOLD,
-  askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H,
-  WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
-  COUNT_WHEEL: () => COUNT_WHEEL, COUNT_STEPS: () => COUNT_STEPS, countAt: () => countAt, countIdx: () => countIdx,
-  wheelVal: () => wheelVal, wheelIdx: () => wheelIdx, wheelTxt: () => wheelTxt, offScale: () => offScale,
-  wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
-  wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE,
-  wheelRim: () => wheelRim, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet,
-  wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide,
-  vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
+  liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag, askEditorOff: () => askEditorOff,
+  askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H, WHEEL_DEG: () => WHEEL_DEG,
+  WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt, COUNT_WHEEL: () => COUNT_WHEEL,
+  COUNT_STEPS: () => COUNT_STEPS, countAt: () => countAt, countIdx: () => countIdx, wheelVal: () => wheelVal,
+  wheelIdx: () => wheelIdx, wheelTxt: () => wheelTxt, offScale: () => offScale, wheelPx: () => wheelPx,
+  wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems, wheelOf: () => wheelOf,
+  WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE, wheelRim: () => wheelRim,
+  wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp,
+  backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide, vEdit: () => vEdit,
+  valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   cancelPress: v => (cancelPress = v), move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v),
   typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),

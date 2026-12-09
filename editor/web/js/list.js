@@ -59,7 +59,10 @@ let fitLinesRaf = 0;
 // (nor what an unlock's doors write every frame, inside .lk7.go: the lens copies' places and the rim's colour; fitted
 // again every frame of a mass unlock, Dec 7)
 const lockDraws = r => r.target.nodeType === 1 ? !!r.target.closest(".lk7.go") && r.target.matches(".lk7.go *") : false;
-const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r)); if (!recs.length) return; listNote(recs); if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
+// (nor a value wheel turning: its numbers, data-pos and lens are absolute inside a fixed-size overflow:hidden drum, so
+// nothing fitLines measures depends on them; the cards are still noted as touched)
+const wheelDraws = r => { const e = r.target.nodeType === 1 ? r.target : r.target.parentElement; return !!e && !!e.closest(".wheel"); };
+const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r)); if (!recs.length) return; listNote(recs); if (recs.every(wheelDraws)) return; if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
 listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
 // A card that stops being the selected one fades its tint out (the selection colour popped in and out):
 // .selout keeps the selected look while --sel eases to 0 (list.css), whether the class was taken off the card or the
@@ -181,7 +184,7 @@ function renderBar() {
   $("secLabel").textContent = grouped ? g.title : s.title; textSwap($("secLabel"), labWas);
   $("secIcon").innerHTML = `<path d="${P[grouped ? g.icon : s.icon] || P.list}"/>`;
   renderTabs();
-  $("btnReset").disabled = mode !== "mod" || !Object.keys(PREF).some(k => JSON.stringify(state[k]) !== JSON.stringify(defaults[k]));
+  $("btnReset").disabled = mode !== "mod" || !Object.keys(PREF).some(k => state[k] !== defaults[k] && JSON.stringify(state[k]) !== JSON.stringify(defaults[k]));
   // the screen menu is drawn now only while it can be seen; a change made in a screen (every tap redraws
   // the bar) leaves it for a quiet moment instead, off the tap's own frames, and opening it draws it first
   // (and not while it is being left for a screen, select.js quickSection: on the phone, the menu
@@ -352,19 +355,19 @@ if (DEV_WEB) window.addEventListener("load", () => {
 export { cardOf, listNote, listSeen, listQuiet, growWaitArm, growTrim, growRelease, paintList, renderBar, pickDirty,
   setPickLeaving, chooseCard, groupTogglePut, paintPicker, screenMark, NO_PREVIEW_OK };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
-  lockDraws: () => lockDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut,
-  selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey,
-  lockedCard: () => lockedCard, growArm: () => growArm, growHeld: () => growHeld, growTrimAt: () => growTrimAt,
-  growWaitArm: () => growWaitArm, growBelow: () => growBelow, growHold: () => growHold, growTrim: () => growTrim,
-  growKeep: () => growKeep, growRelease: () => growRelease, paintList: () => paintList, secInfo: () => secInfo,
-  renderBar: () => renderBar, pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving,
-  PICK_QUIET: () => PICK_QUIET, paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving,
-  menuChosen: () => menuChosen, chooseCard: () => chooseCard, markCurrent: () => markCurrent,
-  groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker,
-  ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
-  NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
-  tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
-  tourOpen: () => tourOpen },
+  lockDraws: () => lockDraws, wheelDraws: () => wheelDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS,
+  selOut: () => selOut, selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey,
+  srcKey: () => srcKey, lockedCard: () => lockedCard, growArm: () => growArm, growHeld: () => growHeld,
+  growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm, growBelow: () => growBelow, growHold: () => growHold,
+  growTrim: () => growTrim, growKeep: () => growKeep, growRelease: () => growRelease, paintList: () => paintList,
+  secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty, pickLater: () => pickLater,
+  pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET, paintPickerLater: () => paintPickerLater,
+  setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen, chooseCard: () => chooseCard,
+  markCurrent: () => markCurrent, groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut,
+  paintPicker: () => paintPicker, ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons,
+  screenMark: () => screenMark, NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast,
+  DEV_WEB: () => DEV_WEB, tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo,
+  tourLabel: () => tourLabel, tourOpen: () => tourOpen },
   { fitLinesRaf: v => (fitLinesRaf = v), selOut: v => (selOut = v), listQuiet: v => (listQuiet = v),
   growArm: v => (growArm = v), growHeld: v => (growHeld = v), growTrimAt: v => (growTrimAt = v),
   growWaitArm: v => (growWaitArm = v), growBelow: v => (growBelow = v), growHold: v => (growHold = v),

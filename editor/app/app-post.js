@@ -5,7 +5,7 @@ import "./app-pre.js"; import "./boot.js"; // run first: the files keep their ol
 import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
-import { motion } from "./motion.js";
+import { cssNum, motion } from "./motion.js";
 import { esc, PREF, section, changedPrefs, state, isCompanion, loadPrefs, store, V, parentsOk,
   classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
@@ -417,7 +417,7 @@ if (INAPP) {
   // closing), linearly. The editor keeps its own shape (it grows from 90% with round corners, shrinks back on
   // leaving) on those clocks. Leaving hands over to the app once it has faded out: Android then closes the settings
   // screen with that same close motion. (Before: 170 ms both ways.)
-  const MOVE_MS = 450, FADE_IN = { delay: 50, duration: 83 }, FADE_OUT = { delay: 35, duration: 83 };
+  const MOVE_MS = cssNum("--enter-ms"), FADE_IN = { delay: 50, duration: 83 }, FADE_OUT = { delay: 35, duration: 83 };
   // fast_out_extra_slow_in (Android's path interpolator, two cubic curves) as a CSS linear() curve, sampled
   const EXTRA_SLOW_IN = (() => {
     const segs = [[[0, 0], [.05, 0], [.133333, .06], [.166666, .4]], [[.166666, .4], [.208333, .82], [.25, 1], [1, 1]]], pts = [];
@@ -450,6 +450,7 @@ if (INAPP) {
     motion.play(phone, "inoutfade", [{ opacity: 0 }, { opacity: 1 }], { ...FADE_IN, easing: "linear", fill: "backwards" });
     phone.style.transform = phone.style.opacity = phone.style.borderRadius = "";
     a.onfinish = a.oncancel = () => { phone.style.transformOrigin = ""; drawBehindSoon(); };
+    a.addEventListener("finish", () => { try { MorpheApp.entered(); } catch (e) { /* older app: its own timer does it */ } }); // (the app settles its window now; its timer is the fallback)
   };
   // The screen behind the menu (its preview and list, boot.js) is drawn once the editor has grown in, never during
   // the growth: drawn 400 ms after ready it landed in the growth's last frames as one 66-100 ms frame (phone rounds

@@ -53,7 +53,7 @@ function down(e) {
   if (e.pointerType === "mouse" && e.target.closest("#stage")) drag = { x: e.clientX, y: e.clientY, t: e.target, on: false };
   // tapping a switch flips it straight away (the row itself keeps tap = select, hold = switch)
   if (e.target.closest(".sw,.lt7")) return;
-  if (e.target.closest("input,select,textarea,button.opt,.lst,.lreset,.filepick,.goto,.kidbtn,.replay,[data-tray],.wheel")) return; // (a value wheel selects on its own press)
+  if (e.target.closest("input,select,textarea,button.opt,.lst,.lreset,.filepick,.goto,.kidbtn,[data-tray],.wheel")) return; // (a value wheel selects on its own press)
   const el = e.target.closest("[data-k]"); if (!el) return;
   const k = el.dataset.k; const from = el.closest("#stage") ? "stage" : "list";
   // holding only does something for settings it can switch (on/off, or a short list it can step
@@ -452,7 +452,6 @@ $("list").addEventListener("click", e => {
     snack(PREF[target].type === "boolean" ? `Switch <b>${esc(shownTitle(target))}</b> by holding it, and you'll be brought back` : `Change <b>${esc(shownTitle(target))}</b>, and you'll be brought back`);
     return;
   }
-  const rp = e.target.closest("[data-replay]");
   const sw = e.target.closest("[data-sw]");
   if (sw) { const k = sw.dataset.sw, own = inlineSwOf(k);
     if (own) { touchSel(own); toggle(k); return; } // Downloads among the You menu filter's toggles: that card's picture shows it

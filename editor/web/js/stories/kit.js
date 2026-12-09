@@ -3,6 +3,7 @@
 import "./plan-framing.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { $ } from "../dom.js";
+import { cssNum } from "../motion.js";
 import { I, esc, ART, A, PREF, selected, V, NEG_WORD, clock } from "../core.js";
 import { PLAN_FRAMING, PLAN_PILLS, PLAN_UNDER, PLAN_FADE, PLAN_FADE_LOW } from "./plan-framing.js";
 
@@ -53,7 +54,7 @@ const duo7 = (left, right, sides = [[false, "Off"], [true, "On"]]) => `<div clas
 // Never a story that swipes whole Shorts (.sv7): the swipe is the story, top to bottom.
 // Not for stories that turn the phone with turn() / turnTo() (their slot is sized for the whole phone);
 // rotate() is fine.
-const CROP_CUT = 44, CROP_FADE = 12; // the same lengths as --cut7 and --fade7 in preview.css
+const CROP_CUT = cssNum("--crop-cut"), CROP_FADE = cssNum("--crop-fade"); // --cut7 and --fade7 of a portrait phone (preview.css take them from base.css)
 // a story whose phone keeps more of its lower half: a shorter cut (Remove viewer discretion
 // dialog, its messages even lower, under the dialog)
 // the same for parts that reached into the fade (Nov 29 17:11, found by the faded rule once it allowed 2 px)

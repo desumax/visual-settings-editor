@@ -62,6 +62,10 @@ function placeSeg3(root = $("pickGrid")) {
     twins.forEach(t => { t.style.width = ""; });
     const w = Math.max(Math.round(seg3KeepWidth(twins[0])), ...twins.map(t => t.offsetWidth));
     twins.forEach(t => { t.style.width = Math.ceil(w) + "px"; });
+    // measured before the buttons' font was in (the catalogue loading early can win that race): the text was measured in
+    // the fallback font (a pixel off), so the toggles are placed again once the fonts are ready
+    const b = twins[0].querySelector("button");
+    if (b && document.fonts && !document.fonts.check(getComputedStyle(b).font)) document.fonts.ready.then(() => { if (root.isConnected) placeSeg3(root); });
   }
   root.querySelectorAll(".seg3").forEach(seg => {
     const th = seg.querySelector(".seg3-th"), on = seg.querySelector('[aria-checked="true"]');

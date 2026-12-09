@@ -28610,7 +28610,20 @@
  },
  "newSince": {
   "source": "MorpheApp/morphe-patches@ff240eb 2026-11-23",
-  "keys": [
+  "keys": [],
+  "values": {
+   "morphe_auto_captions_style": [
+    "DEFAULT"
+   ],
+   "morphe_feed_card_layout": [
+    "CARDS_WITH_AVATAR_GLOW",
+    "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW"
+   ],
+   "morphe_spoof_video_streams_client_type": [
+    "WEB"
+   ]
+  },
+  "reviewed": [
    "morphe_download_audio_language",
    "morphe_download_quality_about",
    "morphe_hide_videos_by_views_about",
@@ -28625,21 +28638,7 @@
    "morphe_smooth_seekbar",
    "morphe_spoof_video_streams_player_js_quack",
    "morphe_spoof_video_streams_player_js_scriptlets",
-   "morphe_spoof_video_streams_website_scriptlets"
-  ],
-  "values": {
-   "morphe_auto_captions_style": [
-    "DEFAULT"
-   ],
-   "morphe_feed_card_layout": [
-    "CARDS_WITH_AVATAR_GLOW",
-    "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW"
-   ],
-   "morphe_spoof_video_streams_client_type": [
-    "WEB"
-   ]
-  },
-  "reviewed": [
+   "morphe_spoof_video_streams_website_scriptlets",
    "morphe_disable_drc_audio_stream",
    "morphe_disable_loudness_normalization",
    "morphe_restore_old_playlist_button",

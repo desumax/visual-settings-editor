@@ -6,7 +6,7 @@
 // entries (choice labels by position). Do not edit by hand.
 import "./env.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-const TEXT = { proposed: false, norm: true }; // norm: the shared form (list.js normSum) for cards with no written words (on: Max reviewed every card it changes, text reviews 1-3, Dec 4)
+const TEXT = { proposed: false, norm: true }; // norm: the shared form (list-words.js normSum) for cards with no written words (on: every card it changes was reviewed)
 const TEXT_PLAN = {
   "morphe_autoplay_control": {"s":1,"summary":"A player button picks what plays next: playlists and queues go on, a Mix stops after a few videos, suggestions never play. Tap for the next mode, hold for the list"},
   "morphe_change_form_factor_car_display": {"s":1,"summary":"YouTube's car layout on car displays, such as Android Auto or DriveDeck"},
@@ -27,11 +27,6 @@ const TEXT_PLAN = {
   "morphe_disable_toolbar_navigation_tabs": {"s":1,"summary":"YouTube can move Subscriptions from the navigation bar to a tab at the top of Home. When off, Subscriptions stays in the navigation bar"},
   "morphe_feed_watch_later_button": {"s":1,"summary":"A Watch later button on feed thumbnails, with a check mark once the video is saved; tap to save or remove, hold for Save to playlist"},
   "morphe_hide_surveys": {"s":1,"summary":"Surveys and nudges asking how accurate your recommendations are"},
-  "morphe_hold_gesture_launcher_slot_1": {"s":1,"title":"1st action from the left","summary":"What the launcher's 1st place from the left does: hold the video, drag up, and lift the finger on it to run it"},
-  "morphe_hold_gesture_launcher_slot_2": {"s":1,"title":"2nd action from the left","summary":"What the launcher's 2nd place from the left does: hold the video, drag up, and lift the finger on it to run it"},
-  "morphe_hold_gesture_launcher_slot_3": {"s":1,"title":"3rd action from the left","summary":"What the launcher's 3rd place from the left does: hold the video, drag up, and lift the finger on it to run it"},
-  "morphe_hold_gesture_launcher_slot_4": {"s":1,"title":"4th action from the left","summary":"What the launcher's 4th place from the left does: hold the video, drag up, and lift the finger on it to run it"},
-  "morphe_hold_gesture_launcher_slot_5": {"s":1,"title":"5th action from the left","summary":"What the launcher's 5th place from the left does: hold the video, drag up, and lift the finger on it to run it"},
   "morphe_miniplayer_disable_auto_move_on_scroll": {"s":1,"summary":"The miniplayer moving out of the way while you scroll"},
   "morphe_miniplayer_disable_drag_and_drop": {"s":1,"summary":"Dragging the miniplayer to another corner of the screen"},
   "morphe_miniplayer_disable_horizontal_drag": {"s":1,"summary":"Closing the miniplayer by swiping it sideways off the screen"},

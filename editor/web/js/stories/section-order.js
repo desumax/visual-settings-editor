@@ -150,11 +150,13 @@ function playScenario(k, prevValue) {
   const L = SCN_HOLD[k] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : Math.max(1, Math.floor(SC_TOTAL / (L * 1.45))));
   const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   let vals = duoValues(k, prevValue);
-  // A list setting with several choices, opened on its default (tapping the card or its value):
-  // instead of guessing which choice to compare, the right side asks. The story starts once one
-  // is picked. Picking a choice in the list itself compares straight away.
+  // A list setting with several choices, on its default (tapping the card or its value, or picking the
+  // default again after another choice): instead of guessing which choice to compare, the right side
+  // asks. The story starts once another one is picked. Picking a choice in the list itself compares
+  // straight away. (Dec 9, Max: back on the default it used to keep the last choice's phone and its
+  // green label, "when the default option is selected [they] should disappear")
   const d = defaults[k], choices = entriesFor(k).filter(e => !sameVal(e.value, d));
-  const ask = !self && PREF[k].type !== "boolean" && choices.length > 1 && sameVal(V(k), d) && (prevValue === undefined || sameVal(prevValue, d));
+  const ask = !self && PREF[k].type !== "boolean" && choices.length > 1 && sameVal(V(k), d);
   let drawn = 0; // draws since this call: only the first one, opened by selecting the card, is not scAgain
   const draw = () => {
     setScAgain(drawn++ > 0 || prevValue !== undefined || scLive);
@@ -175,7 +177,7 @@ function playScenario(k, prevValue) {
     // its label keeps its room, unseen, so the outline sits level with the phone beside it
     cell.querySelector("span").style.visibility = "hidden";
     const dev = box.querySelector(".dl7 .dev"), c = cropOf(dev), dw = dev ? dev.style.width : "92px", dh = dev ? dev.style.height : "172px";
-    cell.querySelector(".side").innerHTML = `<div class="ask7${c ? " ask" + c + "7" : ""}" style="width:${dw};height:${c ? `calc(${dh} - ${cropCut(dev)}px)` : dh}"><span>Select an option</span></div>`;
+    cell.querySelector(".side").innerHTML = `<div class="ask7${c ? " ask" + c + "7" : ""}" style="width:${dw};height:${c ? `calc(${dh} - ${cropCut(dev)}px)` : dh}"><span>Choose an option</span></div>`;
   };
   const drawSides = () => {
     if (self) {

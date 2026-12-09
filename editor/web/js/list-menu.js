@@ -14,6 +14,7 @@ import { sectionKeys } from "./stories/members.js";
 import { pickDirty, paintPicker, screenMark } from "./list.js";
 import { hugComponents } from "./list-words.js";
 import { gRect, glideNow, settledPaint, glideStop, settled, settledBg, settledRim, glideRun } from "./list-glide.js";
+import { forgetResults } from "./list-search.js";
 import { cardTap, setCardTap, popFrom } from "./list-popups.js";
 import { placeSeg3, flushWarning } from "./list-changes.js";
 import { fitRing, watchRing, wakeRings } from "./interactions.js";
@@ -157,6 +158,7 @@ let pickFrom = null; // the button the screen menu grew out of (the pill, or App
 // it popped in a second time, from whatever button the swipe started on)
 function setPicker(open, src) {
   if (open && !pickerOpen) flushWarning(); // the menu covers the card: its question now (holdWarning)
+  if (open) forgetResults(); // Back no longer returns to the search results (list-search.js)
   const was = pickerOpen; setPickerOpen(open);
   if (open && pickDirty) paintPicker(); // a change made in a screen, not drawn yet
   if (open && !was) { const t = cardTap && performance.now() - cardTap.t < 1500 && cardTap.el; pickFrom = src !== undefined ? src : t && t.matches("button") && !t.closest("#picker") ? t : $("secPill"); setCardTap(null); }

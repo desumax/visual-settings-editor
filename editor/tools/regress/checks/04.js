@@ -95,12 +95,20 @@ module.exports = [
     name: "long-title-slide-shows-the-end",
     report: "Nov 25 (14:58): Course progress, the scrolling animation for a title that is too long is broken universally (it stopped with the last letters still under the fade)",
     async run() {
-      const { p, ctx } = await open();
+      const { p, ctx } = await open("index.html", { viewport: { width: 360, height: 896 } });
       const r = await p.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms)), k = "morphe_hide_course_progress_section";
-        packCols = () => {}; // (equal columns, so Course progress is still too long: packCols, Nov 30, gives it room)
-        setPicker(false); quickSection(sectionOf(k)); await wait(700);
-        const row = document.querySelector(`#list .kin.duo2 > [data-row="${k}"]`); if (!row) return "no pair cell";
+        // (Course progress at first; since Dec 9 a box with a third of its names cut goes one to a line, so the check takes
+        // the first name still cut in two columns, on a narrow phone)
+        const wait = ms => new Promise(r => setTimeout(r, ms)); let k = null, row = null;
+        setPicker(false);
+        // (the clean design's short names may all fit: then the classic design's, which keep "Hide ... button")
+        for (const d of ["clean", "classic"]) { if (row) break; setDesign(d);
+          for (const sec of ["player", "shorts", "comments", "fullscreen", "description", "seekbar", "channel", "nav", "flyout"]) {
+            quickSection(sec); renderAll(); await wait(700);
+            const t = [...document.querySelectorAll("#list .kin.duo2:not(.one) > [data-row] .ttl")].find(t => t.scrollWidth > t.clientWidth + 8);
+            if (t) { row = t.closest("[data-row]"); k = row.dataset.row; break; }
+          } }
+        if (!row) return "no pair cell with a cut name";
         row.scrollIntoView({ block: "center" }); await wait(300);
         const t0 = row.querySelector(".ttl"), over = t0.scrollWidth - t0.clientWidth;
         row.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));

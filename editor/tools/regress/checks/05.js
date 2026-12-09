@@ -879,6 +879,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const r = await p.evaluate(async () => {
+        // (every New setting was reviewed on Dec 9: the last fifteen reviewed are made New again for this check)
+        if (!CAT.newSince.keys.length) { CAT.newSince.keys = CAT.newSince.reviewed.slice(0, 15); newOf = null; buildMembers(); renderAll(); }
         const out = { src: CAT.source, since: CAT.newSince && CAT.newSince.keys.length + (CAT.newSince.reviewed || []).length }; // (new since the review, still New or approved since)
         setPicker(false); quickSection("feed"); await new Promise(r => setTimeout(r, 1200));
         const tags = [...document.querySelectorAll("#list .tag.new")];

@@ -104,7 +104,7 @@ const AREAS = {
     ["Top area", ["hide_shorts_auto_dubbed_label"]],
     ["Middle area", ["hide_shorts_gesture_hints", "hide_shorts_paused_overlay_buttons"]],
     // Morphe's Clear Screen and Download buttons sit above Like; the labels switch acts on the whole column, last
-    ["Right side", ["shorts_clear_screen_button", "shorts_download_action_button", "hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button", "hide_shorts_action_button_labels"], { inOrder: true }],
+    ["Right side", ["shorts_clear_screen_button", "shorts_download_action_button", "hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button", "hide_shorts_action_button_labels"]],
     // the pills above the channel name, the channel bar, the title and what is under it, the navigation bar
     // 'New posts' is one of the suggested actions (ShortsFilter suggestedAction: box pencil icon), the pills above the channel
     ["Bottom area", ["hide_shorts_upcoming_button", "hide_shorts_save_sound_button", "hide_shorts_new_posts_button", "hide_shorts_use_sound_button", "hide_shorts_use_template_button", "hide_shorts_effect_button", "hide_shorts_green_screen_button",
@@ -114,7 +114,7 @@ const AREAS = {
     // no part on the Shorts player: the entries of its menu, and the places Shorts can be taken out of
     // in the order the sheet in the preview lists them (Morphe's items first, then YouTube's), read left to
     // right, top to bottom
-    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"], { inOrder: true }],
+    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
     ["Shorts in other places", ["hide_shorts_search", "hide_shorts_search_suggestions", "hide_shorts_subscriptions", "hide_shorts_channel", "hide_shorts_history", "hide_shorts_notifications", "hide_shorts_video_description"]],
   ],
   // the comments sheet scrolls, so its areas are its parts, top to bottom
@@ -153,7 +153,7 @@ const AREAS = {
   ],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [
-    ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
+    ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "smooth_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
     ["Seeking gestures", ["tap_to_seek", "slide_to_seek", "disable_precise_seeking_gesture", "disable_chapter_skip_double_tap"]],
     ["Haptics", ["disable_haptic_feedback_chapters", "disable_haptic_feedback_precise_seeking", "disable_haptic_feedback_seek_undo", "disable_haptic_feedback_tap_and_hold", "disable_haptic_feedback_zoom"]],
   ],
@@ -201,24 +201,14 @@ function gatherAreas(list, rest) {
     const n = {}; box.forEach(k => { const w = endWord(areaTitle(shownTitle(k), name)); if (PART_WORDS.has(w)) n[w] = (n[w] || 0) + 1; });
     const [bw, bc] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [];
     if (design === "clean" && bc >= KIDWORD_MIN) box.forEach(k => { AREA_WORD[k] = bw; });
-    out.push("@area:" + (AREA_BOX.push({ name, keys: box, inOrder: !!(opt && opt.inOrder) }) - 1), ...after);
+    out.push("@area:" + (AREA_BOX.push({ name, keys: box }) - 1), ...after);
   }
   list.splice(0, list.length, ...out, ...list.filter(k => !taken.has(k)));
   for (let i = rest.length - 1; i >= 0; i--) if (taken.has(rest[i])) rest.splice(i, 1);
 }
-// An odd number of toggles two to a line leaves one alone on the last line, beside an empty half: the longest
-// name takes that line, so the short ones pair up above it and the free room is the least (Live
-// chat's Tooltips sat alone with half a line free while Scroll to bottom was cut).
-// (not in a box whose order is the screen's own, { inOrder: true }: the Shorts menu's entries in the menu's order, the
-// Right side's buttons top to bottom, Clear Screen above Like)
-const soloLast = keys => {
-  if (keys.length < 3 || keys.length % 2 === 0) return keys;
-  const len = k => String(shownTitle(k)).length, at = keys.reduce((m, k, j) => len(k) > len(keys[m]) ? j : m, 0);
-  return at === keys.length - 1 ? keys : [...keys.slice(0, at), ...keys.slice(at + 1), keys[at]];
-};
 function areaCard(i, live) {
   const a = AREA_BOX[i]; if (!a) return "";
-  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${(a.inOrder ? a.keys : soloLast(a.keys)).map(k => rowHTML(k, live(k))).join("")}</div></div>`;
+  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${a.keys.map(k => rowHTML(k, live(k))).join("")}</div></div>`;
 }
 // One-line titles beside toggles (two-column cells, a list's name toggles): one that doesn't fit is marked
 // (.ovf: it fades out with an ellipsis), and a press slides it right to left to show the rest, then back.
@@ -234,15 +224,25 @@ const FIT_LINE = ":is(.kids, .shared) > .kin.duo2 .ttl, .lchn";
 // An area box whose titles mostly don't fit two to a line (Comments: "Community Guidelines") lists them one
 // to a line instead (.one), measured again at every width, so a wide screen gets its two columns back.
 const overflows = e => e.scrollWidth > e.clientWidth + 1;
-// Two columns of toggles share the width by what their names need, not half and half: short single words
-// on the left ("Hype", "Shorts") let their toggles move in, so a long name on the right ("Community") keeps
-// its letters (Comments carousel filter). Equal halves stay whenever both columns fit in them.
+// Two columns of toggles: the longer names in the first column and the shorter ones in the second, each column in the
+// order the parts appear (Dec 9, Max, Fullscreen's Action bar: "prioritize 1st length of the name ... and 2nd order of
+// appearance", "a permanent change for all menus"). The columns then share the width by what their names need, not half
+// and half: the short names on the right let their toggles move in, so the long names on the left keep their letters
+// (Comments carousel filter). Equal halves stay whenever both columns fit in them. The places are CSS order, so the
+// rows stay where they are in the page; a grid with a card across both columns (a locked one) keeps its own order.
 const PACK_COLS = ".ctl.lch2:not(.one), :is(.kids, .shared) > .kin.duo2:not(.one)";
+// the place of each cell (by its name's width): the longer half in the first column, rows read left then right
+function colOrder(w) {
+  const long = new Set(w.map((_, i) => i).sort((a, b) => w[b] - w[a] || a - b).slice(0, Math.ceil(w.length / 2)));
+  const L = w.map((_, i) => i).filter(i => long.has(i)), S = w.map((_, i) => i).filter(i => !long.has(i)), at = [];
+  L.forEach((i, n) => { at[i] = 2 * n; }); S.forEach((i, n) => { at[i] = 2 * n + 1; });
+  return { at, cols: [L, S] };
+}
 // (every grid is reset first and measured after, then all are set: one layout for the lot, not one per grid; the
 // emulator, Dec 2: a card's first frame laid the page out again for each grid and each title)
 function packCols(root) {
   const gs = [...root.querySelectorAll(PACK_COLS)], set = [];
-  gs.forEach(g => { g.style.gridTemplateColumns = ""; g.style.columnGap = ""; });
+  gs.forEach(g => { g.style.gridTemplateColumns = ""; g.style.columnGap = ""; for (const c of g.children) if (c.style.order) c.style.order = ""; });
   gs.forEach(g => {
     if (!g.offsetWidth) return;
     // (only the grid's own cells: something laid over it, out of the flow, is no cell. The lock's cover holds copies
@@ -251,26 +251,25 @@ function packCols(root) {
     const cells = [...g.children].filter(c => c.offsetWidth && c.querySelector(".lchn, .ttl") && !/^(absolute|fixed)$/.test(getComputedStyle(c).position));
     if (cells.length < 2) return;
     const cs = getComputedStyle(g), gap = parseFloat(cs.columnGap) || 0;
-    const total = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - gap, mid = parseFloat(cs.paddingLeft) + total / 2;
+    const total = g.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - gap;
     if (cells.some(c => c.offsetWidth > total / 2 + gap + 2)) return; // a cell across both columns: leave the grid as it is
-    const need = [0, 0];
-    cells.forEach(c => {
+    // each cell's width with its whole name on one line
+    const need = cells.map(c => {
       const n = c.querySelector(".lchn, .ttl"), r = document.createRange(); r.selectNodeContents(n);
       const k = c.getBoundingClientRect().width / c.offsetWidth || 1; // (a card may be scaled mid-motion)
-      need[c.offsetLeft + c.offsetWidth / 2 < mid ? 0 : 1] = Math.max(need[c.offsetLeft + c.offsetWidth / 2 < mid ? 0 : 1], c.offsetWidth - n.clientWidth + Math.ceil(r.getBoundingClientRect().width / k) + 1);
+      return c.offsetWidth - n.clientWidth + Math.ceil(r.getBoundingClientRect().width / k) + 1;
     });
-    const [a, b] = need, half = total / 2;
-    if (a <= half && b <= half) return;
-    let c1, c2;
-    let colGap = "";
-    if (a + b <= total) { const slack = (total - a - b) / 2; c1 = a + slack; c2 = b + slack; } // both fit: the room left over shared evenly
+    const { at, cols } = colOrder(need);
+    const [a, b] = cols.map(ix => Math.max(0, ...ix.map(i => need[i]))), half = total / 2;
+    let c1 = 0, c2 = 0, colGap = "";
+    if (a <= half && b <= half) c1 = 0; // both fit in halves
+    else if (a + b <= total) { const slack = (total - a - b) / 2; c1 = a + slack; c2 = b + slack; } // both fit: the room left over shared evenly
     else if (a + b <= total + gap * .6) { c1 = a; c2 = b; colGap = (gap - (a + b - total)).toFixed(1) + "px"; } // a few px short: the gap between the columns gives them
-    else if (a < half) { c1 = a; c2 = total - a; } // the left words are short: the right column takes the rest
-    else if (b < half) { c1 = total - b; c2 = b; }
-    else return;
-    set.push([g, `minmax(0, ${c1.toFixed(1)}fr) minmax(0, ${c2.toFixed(1)}fr)`, colGap]);
+    else if (b < half) { c1 = total - b; c2 = b; } // the short names: the long column takes the rest
+    else if (a < half) { c1 = a; c2 = total - a; }
+    set.push([g, cells, at, c1 ? `minmax(0, ${c1.toFixed(1)}fr) minmax(0, ${c2.toFixed(1)}fr)` : "", colGap]);
   });
-  set.forEach(([g, cols, colGap]) => { g.style.gridTemplateColumns = cols; if (colGap) g.style.columnGap = colGap; });
+  set.forEach(([g, cells, at, cols, colGap]) => { cells.forEach((c, i) => { c.style.order = at[i]; }); if (cols) g.style.gridTemplateColumns = cols; if (colGap) g.style.columnGap = colGap; });
 }
 // (every two-column grid: an area's box, a family of sub-settings, a list's names; .fit1 marks a grid put on one
 // column here, so a list drawn one to a line from the start keeps its .one; toggles in two columns
@@ -322,8 +321,8 @@ function fitLines(root) {
   root.querySelectorAll(TWO_COLS).forEach(b => { if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
   packCols(root);
   packBullets(root);
-  const one = [...root.querySelectorAll(TWO_COLS)].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 > t.length; });
-  one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; });
+  const one = [...root.querySelectorAll(TWO_COLS)].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 >= t.length; }); // (a third of the names cut or more: one to a line, every name whole)
+  one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; for (const c of b.children) c.style.order = ""; }); // (one to a line: in the order the parts appear)
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
   lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));
   fitLocks(root);
@@ -551,8 +550,8 @@ expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () 
   kidWord: () => kidWord, kidTitle: () => kidTitle, dropWord: () => dropWord, withWord: () => withWord,
   AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaRowTitle: () => areaRowTitle, areaTitle: () => areaTitle,
   FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, AREA_WORD: () => AREA_WORD,
-  boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard,
-  FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
+  boxable: () => boxable, gatherAreas: () => gatherAreas, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK,
+  FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS, colOrder: () => colOrder,
   packCols: () => packCols, TWO_COLS: () => TWO_COLS, packTry: () => packTry, packBullets: () => packBullets,
   fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP,
   FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
@@ -565,9 +564,9 @@ expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () 
   kidWord: v => (kidWord = v), kidTitle: v => (kidTitle = v), areaRowTitle: v => (areaRowTitle = v),
   areaTitle: v => (areaTitle = v), FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v),
   AREA_OVER: v => (AREA_OVER = v), AREA_WORD: v => (AREA_WORD = v), gatherAreas: v => (gatherAreas = v),
-  areaCard: v => (areaCard = v), packCols: v => (packCols = v), packTry: v => (packTry = v),
-  packBullets: v => (packBullets = v), fitLines: v => (fitLines = v), fitLocks: v => (fitLocks = v),
-  titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v), titleInk: v => (titleInk = v),
-  titleClear: v => (titleClear = v), titleUse: v => (titleUse = v), fitTitles: v => (fitTitles = v),
-  titleWords: v => (titleWords = v), titleReflowAll: v => (titleReflowAll = v), mqLast: v => (mqLast = v),
-  slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v) });
+  areaCard: v => (areaCard = v), colOrder: v => (colOrder = v), packCols: v => (packCols = v),
+  packTry: v => (packTry = v), packBullets: v => (packBullets = v), fitLines: v => (fitLines = v),
+  fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v),
+  titleInk: v => (titleInk = v), titleClear: v => (titleClear = v), titleUse: v => (titleUse = v),
+  fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v), titleReflowAll: v => (titleReflowAll = v),
+  mqLast: v => (mqLast = v), slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v) });

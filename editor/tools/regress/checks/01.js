@@ -624,7 +624,9 @@ module.exports = [
         const kin = document.querySelector('#list [data-kids-of="morphe_hide_quick_actions"] .kin');
         const rows = kin ? [...kin.querySelectorAll(":scope > .row:not(.hide)")] : [];
         const titles = rows.map(x => x.querySelector(".ttl").textContent.trim());
-        const tops = rows.slice(0, 2).map(x => Math.round(x.getBoundingClientRect().top)), lefts = rows.slice(0, 2).map(x => Math.round(x.getBoundingClientRect().left));
+        // (the first line as drawn: the cells are placed by name length, Dec 9, so the list's order is not the page's)
+        const shown = rows.map(x => x.getBoundingClientRect()).sort((a, b) => a.top - b.top || a.left - b.left);
+        const tops = shown.slice(0, 2).map(b => Math.round(b.top)), lefts = shown.slice(0, 2).map(b => Math.round(b.left));
         return { par, duo: !!kin?.classList.contains("duo2"), titles, tops, lefts };
       });
       ok(/^Action bar buttons/.test(r.par || ""), `the parent reads "${r.par}"`);
@@ -670,7 +672,8 @@ module.exports = [
             const spec = AREAS[tab].find(([n]) => n === b.dataset.area);
             [...b.querySelectorAll(":scope > .kin > .row")].forEach(r => {
               const k = r.dataset.row;
-              if (!spec || !spec[1].includes(k.replace(/^morphe_/, ""))) bad.push(`${tab}: ${k} is in ${b.dataset.area} but not in its table`);
+              // (or a plain switch of the Morphe sub-screen the box is named after, which joins it: Live chat's Shop, Emoji, Thanks)
+              if (!spec || !(spec[1].includes(k.replace(/^morphe_/, "")) || String(PREF[k].subScreenTitle || "").toLowerCase() === b.dataset.area.toLowerCase())) bad.push(`${tab}: ${k} is in ${b.dataset.area} but not in its table`);
               if (PREF[k].type !== "boolean" || KIDS[k]) bad.push(`${tab}: ${k} (not a plain switch) is in a box`);
               const sum = r.querySelector(".sum"); if (sum && sum.offsetHeight) bad.push(`${tab}: ${k} shows its description in a box`);
               if (/\bbutton$/i.test(r.querySelector(".ttl").textContent.trim())) bad.push(`${tab}: ${k} still says button`);

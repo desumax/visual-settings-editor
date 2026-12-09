@@ -503,8 +503,7 @@ function cleanOf0(k) {
     : verb === "enable" ? (visual ? ["Hide", "Show"] : ["Off", "On"]) : ["On", "Off"];
   return { title: nice, labels };
 }
-// (the engine's clean title for a card that is no switch too: Morphe's "Action 1" to "Action 5", text-plan.js)
-const shownTitle = k => (design === "clean" && (cleanOf(k)?.title || (PREF[k] && PREF[k].type !== "boolean" && textOf(k)?.title))) || title(k);
+const shownTitle = k => (design === "clean" && cleanOf(k)?.title) || title(k);
 // The word a setting's own toggle shows for a value (Hide/Show, Off/On, or On/Off for a "Disable X"
 // turned into "X"). Every place that names a setting's state uses it, so the words always match the card.
 const stateWord = (k, on) => { const c = design === "clean" && cleanOf(k); return c ? c.labels[on ? 1 : 0] : on ? "On" : "Off"; };

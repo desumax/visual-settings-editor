@@ -14,7 +14,7 @@ import { sectionOf } from "./stories/members.js";
 import { growWaitArm, growRelease, renderBar, pickDirty, paintPicker } from "./list.js";
 import { setPicker } from "./list-menu.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
-import { searching, openResult, commit, commitAnswer } from "./list-search.js";
+import { searching, resultsBack, backToResults, openResult, commit, commitAnswer } from "./list-search.js";
 import { pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
   pendingDialog } from "./list-popups.js";
 import { placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list-changes.js";
@@ -461,7 +461,7 @@ if (INAPP) {
     if (pendingRestart().length) { leaveBack(); return restartDialog(); }
     leaveOut(() => { try { MorpheApp.close(); } catch (e) { /* ignore */ } });
   };
-  $("btnBack").onclick = () => (nav.menu ? leave() : setMenu(true, $("btnBack")));
+  $("btnBack").onclick = () => (nav.menu ? leave() : backToResults() || setMenu(true, $("btnBack"))); // (a setting opened from the search results goes back to them, list-search.js)
   $("btnBack").setAttribute("aria-label", "Back");
   // The phone's Back key: close what is open first, then go back like the arrow.
   window.morpheBack = () => {
@@ -696,6 +696,7 @@ if (INAPP) {
       lp = { edge: edge === 1 ? 1 : 0, x: typeof x === "number" && isFinite(x) ? x : (edge === 1 ? peekW() : 0), f: 0 };
       nav.go("exitPeek", "a Back swipe on the menu"); phone.style.transition = "none"; lpDraw(0); return;
     }
+    if (resultsBack()) return; // a setting opened from the search results: no menu behind it, Back returns to the results (morpheBack, the arrow)
     if (peek) { clearTimeout(peek.timer); peekEnd(true); } // (a new swipe over one still on the screen)
     const w = ed.offsetWidth || innerWidth;
     peek = { edge: edge === 1 ? 1 : 0, key: edge === 2, w, x: typeof x === "number" && isFinite(x) ? x : (edge === 1 ? w : 0), f: 0 };

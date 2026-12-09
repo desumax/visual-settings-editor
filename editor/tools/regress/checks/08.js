@@ -153,6 +153,8 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open();
       const r = await p.evaluate(() => {
+        // (every New setting was reviewed on Dec 9: the last fifteen reviewed are made New again for this check)
+        if (!CAT.newSince.keys.length) { CAT.newSince.keys = CAT.newSince.reviewed.slice(0, 15); newOf = null; buildMembers(); renderAll(); }
         const notes = (CAT.newSince?.keys || []).filter(k => PREF[k] && isNote(k));
         return { notes, tagged: notes.filter(isNewKey), settings: (CAT.newSince?.keys || []).filter(k => PREF[k] && !isNote(k) && !isNewKey(k)) };
       });
@@ -1950,7 +1952,7 @@ module.exports = [
         await wait(600);
         out.r1 = rows().map(([n, c]) => n + (rej(c) ? "x" : ""));
         setPref(k, 1000); setPref("morphe_hide_videos_by_views_home", false); commit();
-        // Action 1 to 5: named after their place in the launcher, each with its story: the finger lifts on that place and
+        // Action 1 to 5: each with its story: the finger lifts on that place and
         // what it ran shows
         out.titles = [1, 2, 3, 4, 5].map(n => typeof shownTitle === "function" ? shownTitle(`morphe_hold_gesture_launcher_slot_${n}`) : null);
         out.design = typeof design === "string" ? design : null;
@@ -1968,10 +1970,83 @@ module.exports = [
       ok(r.notch === "1500", `the views wheel turns through round counts (1,000 then 1,500): ${r.notch}`);
       ok(r.moving, `a video the new value rejects moves (rjin7) as it greys: ${JSON.stringify(r.seen)}`);
       ok(JSON.stringify(r.r1) === JSON.stringify(["2900000", "486000", "48000", "4800x", "860x"]), `Minimum views 5,000: the 4.8K video is rejected too: ${JSON.stringify(r.r1)}`);
-      ok(r.design !== "clean" || r.titles.every((t, i) => t === ["1st", "2nd", "3rd", "4th", "5th"][i] + " action from the left"), `Action 1 to 5 are named by their place in the launcher: ${JSON.stringify(r.titles)}`);
+      // (Dec 9 14:33, Max: the place names were reverted, "revert this change, including the engine code": Morphe's titles stay)
+      ok(r.titles.every((t, i) => t === `Action ${i + 1}`), `Action 1 to 5 keep Morphe's titles: ${JSON.stringify(r.titles)}`);
       ok(r.stories === 5, `each of Action 1 to 5 has its story: ${r.stories}`);
       ok(r.s1.places === 4 && r.s1.snack.some(t => /^Frame saved/.test(t)), `Action 1 set to Save frame: 4 places, and the frame-saved snackbar after the lift: ${JSON.stringify(r.s1)}`);
       ok(r.s5.places === 5 && r.s5.snack.some(t => /watch later/i.test(t)), `Action 5 set to Save to Watch later: 5 places, and its snackbar: ${JSON.stringify(r.s5)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec9-review-4-choose-an-option-search-back-long-names-first-column-new-tab-placed-launcher-caption-clear",
+    report: "Dec 9 14:33 (Max): with the default option selected the second phone and its green pill should give way to a dashed outline with \"choose an option\"; back from a search result should return to the search results; Action bar in Fullscreen: longer names in one column, shorter in the other, in the order they appear, for all menus; distribute the remaining New items; the launcher's top pill overlaps the finger and the action menu",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const box = () => ({ ask: [...document.querySelectorAll("#canvas .ask7")].map(a => a.textContent.trim()), phones: document.querySelectorAll("#canvas .dev:not(.pt7)").length });
+        // Action 1: its default, another choice, then the default again: the outline asks each time it is on the default
+        setPref("morphe_hold_gesture", true); commit();
+        const k = "morphe_hold_gesture_launcher_slot_1"; setPicker(false); goToSetting(k); await wait(500);
+        const pick = async v => { document.querySelector(`[data-row="${k}"] .opt[data-val="${v}"]`).click(); await wait(1100); return box(); };
+        out.def = await pick("SCREEN_LOCK"); out.other = await pick("LOOP"); out.back = await pick("SCREEN_LOCK");
+        stopScenario(); setPref("morphe_hold_gesture", false); commit();
+        // the launcher's caption ("Drag up to open the launcher" and Action 2): never over the places or the hand
+        const ov = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+        out.cap = { seen: 0, places: 0, hand: 0 };
+        const watch = async (key, val) => { if (val) { setPref(key, val); commit(); } setPicker(false); goToSetting(key); await wait(300); select(key, "list");
+        for (const t0 = performance.now(); performance.now() - t0 < 6000 * scStretch;) {
+          await wait(40);
+          for (const d of document.querySelectorAll("#canvas .dev:not(.pt7)")) { const c = d.querySelector(".hgl7");
+          if (!c || getComputedStyle(c).visibility === "hidden" || +getComputedStyle(c).opacity < .5) continue;
+          const cr = c.getBoundingClientRect(), area = cr.width * cr.height; out.cap.seen++;
+          d.querySelectorAll(".hla7").forEach(a => { out.cap.places = Math.max(out.cap.places, ov(cr, a.getBoundingClientRect()) / area); });
+          const f = d.querySelector(".finger"), sv = f && +getComputedStyle(f).opacity > .3 && f.querySelector("svg");
+          if (sv) { const s = sv.getBoundingClientRect(), hand = { left: s.left + .2 * s.width, top: s.top + .05 * s.height, right: s.left + .85 * s.width, bottom: s.top + .95 * s.height }; out.cap.hand = Math.max(out.cap.hand, ov(cr, hand) / area); } }
+        }
+        stopScenario(); if (val) { setPref(key, PREF[key].default); commit(); } };
+        await watch("morphe_hold_gesture_launcher"); await watch("morphe_hold_gesture_launcher_slot_2", "SCREENSHOT");
+        // search, open a result, Back: the results again, the same words, where the list stood
+        setPicker(false); document.getElementById("btnSearch").click(); await wait(400);
+        const q = document.getElementById("q"); q.value = "button"; q.dispatchEvent(new Event("input", { bubbles: true })); await wait(500);
+        document.getElementById("scroller").scrollTop = 500; await wait(100);
+        const res = document.querySelectorAll("[data-res]")[5]; out.opened = res && res.dataset.res; res.click(); await wait(900);
+        out.afterOpen = { searching, selected };
+        document.getElementById("btnBack").click(); await wait(900);
+        out.afterBack = { searching, q: q.value, results: document.querySelectorAll("[data-res]").length, top: document.getElementById("scroller").scrollTop };
+        document.getElementById("btnBack").click(); await wait(600); out.afterBack2 = { searching };
+        // Fullscreen's Action bar: the longer names in the first column, the shorter in the second, each in the bar's order
+        const par = "morphe_hide_quick_actions"; setPicker(false); goToSetting(par); await wait(800);
+        const g = document.querySelector(`[data-kids-of="${par}"] > .kin`); if (g && !g.offsetWidth) { document.querySelector(`[data-row="${par}"] .kidbtn`)?.click(); await wait(800); }
+        const cells = g ? [...g.children].filter(c => c.offsetWidth) : [], mid = g ? g.getBoundingClientRect().left + g.clientWidth / 2 : 0;
+        const nameW = c => { const r = document.createRange(); r.selectNodeContents(c.querySelector(".ttl")); return r.getBoundingClientRect().width; };
+        const col = n => cells.filter(c => (c.getBoundingClientRect().left + c.getBoundingClientRect().width / 2 < mid) === (n === 0)).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+        const [c1, c2] = [col(0), col(1)], idx = c => cells.indexOf(c);
+        out.bar = { n: cells.length, c1: c1.map(c => c.querySelector(".ttl").textContent), c2: c2.map(c => c.querySelector(".ttl").textContent),
+          longFirst: c1.length >= c2.length && Math.min(...c1.map(nameW)) >= Math.max(...c2.map(nameW)) - .5,
+          inOrder: [c1, c2].every(cs => cs.every((c, i) => !i || idx(cs[i - 1]) < idx(c))),
+          cut: cells.filter(c => c.querySelector(".ttl").scrollWidth > c.querySelector(".ttl").clientWidth + 1).map(c => c.querySelector(".ttl").textContent) };
+        // the New tab's last settings: reviewed, each in its tab (Smooth seekbar with the seekbar's parts on the player)
+        const LEFT = ["download_audio_language", "download_quality_about", "hide_videos_by_views_about", "hide_videos_by_views_maximum", "hide_videos_by_views_minimum", "hide_videos_by_views_screen", "hold_gesture_launcher_slot_1", "hold_gesture_launcher_slot_2", "hold_gesture_launcher_slot_3", "hold_gesture_launcher_slot_4", "hold_gesture_launcher_slot_5", "smooth_seekbar", "spoof_video_streams_player_js_quack", "spoof_video_streams_player_js_scriptlets", "spoof_video_streams_website_scriptlets"].map(x => "morphe_" + x);
+        out.stillNew = LEFT.filter(x => PREF[x] && isNewKey(x));
+        setPicker(false); goToSetting("morphe_smooth_seekbar"); await wait(600);
+        out.smooth = document.querySelector('[data-row="morphe_smooth_seekbar"]')?.closest("[data-area]")?.dataset.area || null;
+        return out;
+      });
+      ok(r.def.ask.length === 1 && r.def.ask[0] === "Choose an option" && r.def.phones === 1, `Action 1 on its default: one phone and the outline "Choose an option": ${JSON.stringify(r.def)}`);
+      ok(r.other.ask.length === 0 && r.other.phones === 2, `another choice: both phones: ${JSON.stringify(r.other)}`);
+      ok(r.back.ask.length === 1 && r.back.phones === 1, `back on the default: the outline again, not the last choice's phone and green label: ${JSON.stringify(r.back)}`);
+      ok(r.cap.seen > 0 && r.cap.places < .01 && r.cap.hand < .01, `the launcher's caption is clear of the places and the hand: ${JSON.stringify(r.cap)}`);
+      ok(!r.afterOpen.searching && r.afterOpen.selected === r.opened, `a search result opens its setting: ${JSON.stringify([r.opened, r.afterOpen])}`);
+      ok(r.afterBack.searching && r.afterBack.q === "button" && r.afterBack.results > 5 && Math.abs(r.afterBack.top - 500) < 60, `Back from it returns to the search results, where they stood: ${JSON.stringify(r.afterBack)}`);
+      ok(!r.afterBack2.searching, `Back again closes the search: ${JSON.stringify(r.afterBack2)}`);
+      ok(r.bar.n >= 8 && r.bar.longFirst && r.bar.inOrder, `Action bar: longer names in the first column, shorter in the second, each in order: ${JSON.stringify(r.bar)}`);
+      ok(!r.bar.cut.length, `Action bar at 412 px: no name cut: ${JSON.stringify(r.bar.cut)}`);
+      ok(!r.stillNew.length, `the New tab's last settings are reviewed: ${JSON.stringify(r.stillNew)}`);
+      ok(r.smooth === "On the player", `Smooth seekbar sits with the seekbar's parts on the player: ${r.smooth}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

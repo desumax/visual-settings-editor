@@ -2,7 +2,7 @@
 // Regression checks, part 1 (in the order they were written; reports from Nov 24 to Nov 25).
 // See ../regress.js for how they run and ../README.md for how to add one.
 const h = require("../harness.js");
-const { routeFonts, fs, path, VE, sleep, open, ok } = h;
+const { sleep, open, ok } = h;
 
 module.exports = [
   {

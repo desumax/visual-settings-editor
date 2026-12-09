@@ -770,15 +770,10 @@ module.exports = [
     name: "entering-is-leaving-reversed",
     report: "Nov 26: leaving the redesign is smooth; entering was clunky with a hitch: make it the same animation in reverse, equally smooth. Dec 5 (Max): the animation in and out matches the timing of the official YouTube app navigation (Android's screen motion: 450 ms fast_out_extra_slow_in, fade 83 ms from 50 ms in, out from 35 ms in)",
     async run() {
-      const ctx = await h.browser.newContext({ viewport: { width: 412, height: 896 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
-      const p = await ctx.newPage();
-      await routeFonts(p);
-      await p.addInitScript(() => {
-        try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
+      const { ctx, p } = await open("app/index.html", { touch: true, init: () => {
         window.__anims = []; const real = Element.prototype.animate;
         Element.prototype.animate = function (kf, o) { if (this.id === "app") window.__anims.push({ kf: JSON.parse(JSON.stringify(kf)), d: typeof o === "number" ? o : o && o.duration, delay: (o && o.delay) || 0, e: o && o.easing }); return real.call(this, kf, o); };
-      });
-      await p.goto(h.BASE + "app/index.html"); await sleep(1500);
+      } });
       const r = await p.evaluate(async () => {
         const enter = window.__anims.slice();
         window.MorpheApp = Object.assign(window.MorpheApp || {}, { close() {} });

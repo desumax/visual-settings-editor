@@ -2,7 +2,7 @@
 // Regression checks, part 5 (in the order they were written; reports from Dec 1 to Dec 2).
 // See ../regress.js for how they run and ../README.md for how to add one.
 const h = require("../harness.js");
-const { routeFonts, fs, path, VE, sleep, open, ok } = h;
+const { sleep, open, ok } = h;
 
 module.exports = [
   {
@@ -522,14 +522,8 @@ module.exports = [
     report: "Dec 2 (Max, round 8): \"Navigation buttons order\" and \"Toolbar buttons order\" opened Morphe's own white dialog on the phone, not the redesign's",
     async run() {
       // the app hands over its rows; Morphe flags the order rows "custom" (a format of its own), like any row that opens Morphe's editor
-      const ctx = await h.browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, colorScheme: "dark" });
-      const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => errors.push(e.message)); await routeFonts(p);
-      await p.addInitScript(() => {
-        try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ }
-        const meta = { morphe_navigation_buttons_order: { type: "string", custom: true, default: "" }, morphe_toolbar_buttons_order: { type: "string", custom: true, default: "" }, morphe_test_custom_row: { type: "string", custom: true, default: "" } };
-        let v; Object.defineProperty(window, "MorpheApp", { configurable: true, get: () => v, set: o => { v = o; o.preview = false; o.state = () => JSON.stringify({ values: { morphe_navigation_buttons_order: "", morphe_toolbar_buttons_order: "", morphe_test_custom_row: "" }, version: "", meta }); } });
-      });
-      await p.goto(h.BASE + "app/index.html"); await sleep(1500);
+      const meta = { morphe_navigation_buttons_order: { type: "string", custom: true, default: "" }, morphe_toolbar_buttons_order: { type: "string", custom: true, default: "" }, morphe_test_custom_row: { type: "string", custom: true, default: "" } };
+      const { ctx, p, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: { morphe_navigation_buttons_order: "", morphe_toolbar_buttons_order: "", morphe_test_custom_row: "" }, meta }) });
       const r = await p.evaluate(() => ({ acts: [...ext.liveActions], order: PREF.morphe_navigation_buttons_order?.type, tool: PREF.morphe_toolbar_buttons_order?.type }));
       ok(r.acts.includes("morphe_test_custom_row"), `setup: a custom row of Morphe's did not become a row that opens Morphe's editor: ${JSON.stringify(r)}`);
       ok(!r.acts.some(k => /_buttons_order$/.test(k)) && r.order === "string" && r.tool === "string", `a buttons order row opens Morphe's own dialog in the app: ${JSON.stringify(r)}`);

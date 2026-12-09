@@ -5,6 +5,7 @@ import { expose } from "./env.js";
 import { $, rowTexts, swapRowTexts } from "./dom.js";
 import { I, esc, SECTIONS, A, isNewKey, NEW_TAG, PREF, selected, section, CAT, defaults, V, shown, parentsOk, title,
   design, cleanOf, shownTitle, cleanBroken, ROW_TOGGLES, toggleHTML } from "./core.js";
+import { SCREEN_TOP, LAYOUT, RELATED, NEXT_TO, SAME_SLOT } from "./list-layout.js";
 import { OFF_LIST } from "./stories/version.js";
 import { sbColor, inkOn } from "./stories/sponsorblock.js";
 import { MEMBERS } from "./demos/more.js";
@@ -149,35 +150,6 @@ function ttlHTML(t, after) { if (!after) return esc(t); const i = t.lastIndexOf(
 // (doodle and top bar first). Settings without a component (scenarios) keep their order after them.
 // Measured once per screen with every hidden component drawn, so toggling never reshuffles the list.
 let posCache = { sec: null, pos: {} };
-// the settings a screen starts with, before those ordered by the preview: DeArrow opens with its About note and the
-// API endpoint it is about
-const SCREEN_TOP = { dearrow: ["dearrow_about", "dearrow_api_url"], sponsorblock: ["sb_about_api"] }; // (SponsorBlock's About this screen at the very top, as on DeArrow)
-const LAYOUT = {
-  fullscreen: [
-    ["On the player", ["hide_video_title", "hide_live_chat_replay_button", "hide_player_related_videos_overlay", "hide_quick_actions", "fullscreen_video_scale", "fullscreen_playlist_panel"]],
-    ["Swipe zones", ["swipe_left_zone", "swipe_right_zone", "swipe_top_zone", "swipe_zone_preview", "swipe_zone_width"]],
-    ["Shared by every swipe zone", ["swipe_overlay_style", "swipe_overlay_background_opacity", "swipe_overlay_progress_brightness_color", "swipe_overlay_progress_volume_color", "swipe_overlay_progress_speed_color", "swipe_text_overlay_size", "swipe_haptic_feedback", "swipe_press_to_engage", "volume_boost", "swipe_ignore_when_locked", "swipe_lowest_value_enable_auto_brightness", "swipe_save_and_restore_brightness", "swipe_threshold", "swipe_brightness_sensitivity", "swipe_volume_distance", "swipe_volume_steps"]],
-    ["Swipe to seek", ["swipe_seek"]],
-    ["Entering and leaving fullscreen", ["open_videos_fullscreen", "exit_fullscreen", "force_fullscreen_landscape", "disable_fullscreen_dragged_down_gesture", "disable_fullscreen_pulled_up_gesture", "disable_fullscreen_sliding_down_gesture"]],
-    ["Pinch to zoom", ["disable_fullscreen_zoom_gesture", "restore_pinch_to_zoom"]],
-  ],
-  // Feed > Home holds Morphe's whole Feed screen, which lists its switches A to Z (items seemed
-  // to repeat and were grouped poorly): grouped by where each one acts in YouTube, read from Morphe's code
-  feed: [
-    ["Top of the feed", ["hide_youtube_doodles", "hide_latest_videos_button", "disable_auto_feed_refresh", "hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"]],
-    ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button", "playback_in_feeds"]],
-    ["Tapping a video", ["feed_long_press_menu", "queue_type"]],
-    ["Video menu (⋮)", ["hide_feed_flyout_menu", "ask_summarize_flyout_menu", "feed_download_flyout_button", "ads_channel_whitelist_flyout_menu", "playback_speed_channel_whitelist_flyout_menu"]],
-    ["Shelves and sections", ["hide_shorts_home", "hide_horizontal_shelves", "hide_mix_playlists", "hide_movies_section", "hide_ticket_shelf", "hide_playables", "hide_surveys", "hide_compact_banner"]],
-    ["Community posts", ["hide_community_posts", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "post_translate"]],
-    ["Search", ["hide_floating_microphone_button", "hide_search_term_thumbnails", "hide_you_may_like_section", "hide_artist_cards", "hide_album_cards", "hide_channel_buttons", "hide_image_shelf", "hide_web_search_results", "hide_show_more_button", "hide_help_feedback_menu"]],
-    ["Subscriptions and notifications", ["hide_subscribed_channels_bar", "hide_notifications_menu_header", "hide_invite_to_message_card"]],
-    ["You tab", ["hide_account_menu", "hide_handle", "hide_history_shelf", "hide_get_premium_button"]],
-    ["Playlists", ["playlist_long_press_drag", "playlist_wide_drag_handles", "playlist_hide_removal_snackbar", "hide_unavailable_videos_hidden_banner"]],
-    ["Keyword filter", ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_posts", "hide_keyword_content_phrases", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"]],
-    ["AI channel filter", ["hide_aislist_blocklist_home", "hide_aislist_blocklist_search", "hide_aislist_warnlist_home", "hide_aislist_warnlist_search", "aislist_submit_flyout_menu", "hide_aislist_about", "hide_aislist_attribution"]],
-  ],
-};
 function stagePositions() {
   const st = $("stage");
   if (posCache.sec === section || st.dataset.sec !== section) return posCache.pos;
@@ -192,13 +164,11 @@ function stagePositions() {
     if (e.dataset.also && e.dataset.k && (pos[e.dataset.k] === undefined || v < pos[e.dataset.k])) pos[e.dataset.k] = v;
   });
   st.classList.remove("measure");
-  // a part drawn in another part's slot, one at a time (the top bar's Notifications button where Create is, by the swap)
-  // takes that slot's place in the list when it isn't drawn (it sat with the navigation bar's cards)
+  // a part drawn in another part's slot takes that slot's place in the list when it isn't drawn (SAME_SLOT, list-layout.js)
   for (const [k, like] of Object.entries(SAME_SLOT)) if (pos[k] === undefined && pos[like] !== undefined) pos[k] = pos[like] + 1;
   posCache = { sec: section, pos };
   return pos;
 }
-const SAME_SLOT = { morphe_hide_toolbar_notification_button: "morphe_hide_toolbar_create_button", morphe_hide_toolbar_create_button: "morphe_hide_toolbar_notification_button" };
 function byPosition(keys) {
   const pos = stagePositions(), idx = new Map(keys.map((k, i) => [k, i]));
   const at = k => pos[k] !== undefined ? pos[k] : null;
@@ -206,53 +176,17 @@ function byPosition(keys) {
   const rest = placeDependents([placed], keys.filter(k => at(k) === null));
   return keepTogether([...placed, ...rest]);
 }
-// Related settings sit together in a tab's list (the three Shorts speed settings were apart),
-// whatever their parts' places in the preview and whether they have a preview at all: each group lands,
-// in this order, where its first member would be. A member without a preview leaves "More settings" for
-// its group; a group with no previewed member stays together under "More settings". Members in another
-// tab, or that are sub-options, are left where they are. One table for every tab.
-const RELATED = [
-  // Shorts
-  ["shorts_playback_speed_default", "shorts_remember_playback_speed", "shorts_playback_speed_flyout_button"],
-  ["shorts_autoplay", "shorts_autoplay_background", "shorts_disable_background_playback"],
-  ["hide_shorts_flyout_audio_track", "hide_shorts_flyout_captions", "shorts_download_flyout_button"],
-  // Video & audio
-  ["playback_speed_default", "custom_speed_menu", "remember_playback_speed_last_selected", "disable_playback_speed_music", "playback_speed_channel_whitelist"],
-  ["video_quality_default_wifi", "video_quality_default_mobile", "remember_video_quality_last_selected", "prioritize_video_quality", "advanced_video_quality_menu", "hide_premium_video_quality"],
-  ["shorts_quality_default_wifi", "shorts_quality_default_mobile", "remember_shorts_quality_last_selected"],
-  ["video_delay", "video_delay_bluetooth_only"],
-  // Watch page: Ambient mode first, its fullscreen switch next to it, then Enhanced (which replaces it) with its options
-  ["disable_ambient_mode", "bypass_ambient_mode_restrictions", "disable_fullscreen_ambient_mode", "enhanced_ambient_mode"],
-  // Behaviour
-  ["do_not_remember_loop_video", "loop_count", "loop_count_clear"],
-  ["download_force_4k", "download_mode"],
-  // Look
-  ["theme_color_dark", "theme_color_dark_custom", "theme_color_light", "theme_color_light_custom", "theme_color_change_foreground"],
-  ["custom_font_type", "custom_font_file"],
-  ["gradient_loading_screen", "splash_screen_style", "splash_screen_duration"],
-  ["series_tracker", "series_tracker_completion", "series_tracker_backup"],
-  // Feed
-  ["hide_view_count", "feed_view_count"],
-  ["hide_community_posts", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "post_translate"],
-  ["hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"],
-  ["hide_keyword_content_home", "hide_keyword_content_subscriptions", "hide_keyword_content_search", "hide_keyword_content_comments", "hide_keyword_content_posts", "hide_keyword_content_phrases", "hide_keyword_content_about_whole_words", "hide_keyword_content_about"],
-  ["hide_aislist_blocklist_home", "hide_aislist_blocklist_search", "hide_aislist_warnlist_home", "hide_aislist_warnlist_search", "aislist_submit_flyout_menu", "hide_aislist_about", "hide_aislist_attribution"],
-  ["hide_feed_flyout_menu", "ads_channel_whitelist_flyout_menu", "ask_summarize_flyout_menu", "playback_speed_channel_whitelist_flyout_menu", "feed_download_flyout_button"],
-  ["playlist_long_press_drag", "playlist_wide_drag_handles", "playlist_hide_removal_snackbar"],
-  // Captions
-  ["preferred_caption_language", "secondary_caption_language", "auto_translate_additional_languages"],
-];
+// related settings together, in their RELATED order (list-layout.js)
 function relate(list, rest) {
   for (const g of RELATED) {
-    const ks = g.map(x => "morphe_" + x).filter(k => !PARENT_OF[k] && (list.includes(k) || rest.includes(k))); if (ks.length < 2) continue;
+    const ks = g.filter(k => !PARENT_OF[k] && (list.includes(k) || rest.includes(k))); if (ks.length < 2) continue;
     const at = Math.min(...ks.map(k => list.indexOf(k)).filter(i => i >= 0)), into = isFinite(at) ? list : rest;
     const where = isFinite(at) ? at : Math.min(...ks.map(k => rest.indexOf(k)));
     ks.forEach(k => [list, rest].forEach(l => { const i = l.indexOf(k); if (i >= 0) l.splice(i, 1); }));
     into.splice(where, 0, ...ks);
   }
 }
-// settings that belong right after another one wherever their own parts sit
-const NEXT_TO = { morphe_custom_speed_menu: "morphe_playback_speed_default" };
+// a setting right after the one it belongs with (NEXT_TO, list-layout.js)
 function keepTogether(list) {
   for (const [k, after] of Object.entries(NEXT_TO)) {
     const i = list.indexOf(k); if (i < 0 || !list.includes(after)) continue;
@@ -338,14 +272,14 @@ function renderList() {
     relate(ordered, rest);
     gatherAreas(ordered, rest);
     // settings a screen opens with, whatever their preview (SCREEN_TOP)
-    const first = (SCREEN_TOP[section] || []).map(x => "morphe_" + x).filter(x => ordered.includes(x) || rest.includes(x));
+    const first = (SCREEN_TOP[section] || []).filter(x => ordered.includes(x) || rest.includes(x));
     first.forEach(x => [ordered, rest].forEach(a => { const i = a.indexOf(x); if (i >= 0) a.splice(i, 1); }));
     let live = [];
     const lay = LAYOUT[section];
     if (lay) {
       // screens with a lot of related settings get small captions so it is clear what belongs together
       // a caption can take settings without a preview too: they leave "More settings" for it
-      const used = new Set(), caps = lay.map(([cap, ks]) => [cap, ks.map(x => "morphe_" + x).filter(x => ordered.includes(x) || rest.includes(x))]);
+      const used = new Set(), caps = lay.map(([cap, ks]) => [cap, ks.filter(x => ordered.includes(x) || rest.includes(x))]);
       caps.forEach(([, inSec]) => inSec.forEach(x => { const i = rest.indexOf(x); if (i >= 0) rest.splice(i, 1); }));
       caps.forEach(([, inSec]) => inSec.forEach(x => used.add(x)));
       // settings not in a caption join the related ones (see placeDependents); only the rest go first
@@ -554,15 +488,13 @@ export { rowHTML, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, s
 expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
   twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf,
   subTwin: () => subTwin, overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards,
-  ttlHTML: () => ttlHTML, posCache: () => posCache, SCREEN_TOP: () => SCREEN_TOP, LAYOUT: () => LAYOUT,
-  stagePositions: () => stagePositions, SAME_SLOT: () => SAME_SLOT, byPosition: () => byPosition,
-  RELATED: () => RELATED, relate: () => relate, NEXT_TO: () => NEXT_TO, keepTogether: () => keepTogether,
-  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
-  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
-  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
-  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
-  byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
-  syncLocked: () => syncLocked },
+  ttlHTML: () => ttlHTML, posCache: () => posCache, stagePositions: () => stagePositions, byPosition: () => byPosition,
+  relate: () => relate, keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike,
+  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
+  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
+  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
+  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, renderList: () => renderList, unlockMorph: () => unlockMorph,
+  lastGone: () => lastGone, syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v),
   subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
   posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),

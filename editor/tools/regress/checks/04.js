@@ -206,7 +206,8 @@ module.exports = [
         }
         return out;
       });
-      ok(r.def === "MORPHE_COLOR", `Morphe's own default here is Morphe Color, the editor starts on ${r.def}`);
+      // Morphe 2.6 (ThemePatch getDefaultStyle): Morphe Glow 1 where YouTube has Rive (21.30+), else Morphe Color
+      ok(r.def === "RIVE_GLOW_MORPHE", `Morphe's own default here is Morphe Glow 1, the editor starts on ${r.def}`);
       ok(r.FPS_60_ONE_SECOND === "morphe|yt", `Color: ${r.FPS_60_ONE_SECOND}`);
       ok(r.MORPHE_MONOCHROME === "morphe|morphe-mono", `Morphe Monochrome: ${r.MORPHE_MONOCHROME}`);
       ok(r.DISABLED === "morphe|icon", `Disabled: ${r.DISABLED}`);

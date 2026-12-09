@@ -799,7 +799,8 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const K = "morphe_splash_screen_style";
-        setPref("morphe_splash_screen_duration", 2400); setPref(K, "RIVE_GLOW_MORPHE");
+        // a Lottie style beside the default Glow (Morphe 2.6 default on 21.30+): the default itself shows "Choose an option"
+        setPref("morphe_splash_screen_duration", 2400); setPref(K, "MORPHE_COLOR");
         setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 900)); select(K, "list");
         const seen = [null, null], t0 = performance.now();
         while (performance.now() - t0 < 9000 && seen.some(v => v === null)) {

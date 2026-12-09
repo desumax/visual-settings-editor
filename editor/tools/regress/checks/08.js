@@ -2069,4 +2069,80 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec9-review-5-toolbar-pill-create-swap-nav-style-opaque-narrow-status-bar-startup-glow-search-wide-gradient",
+    report: "Dec 9 15:11 (Max): Toolbar buttons order pill should adapt to the toolbar (Cast, Companion), be centred, and the top bar should flash; Create button and the swap shift the icon not smoothly; Navigation bar style does nothing visible, Opaque locks glass but the bar does not change, and must not reset the user's options; Narrow navigation buttons sits under Glass navigation bar but is locked by it; Navigation bar animations should go back and forth; Status bar hides the info, nothing shifts, a swipe down shows it briefly; Search bar Wide and the Startup animation styles say unsupported; Startup animation: pressing the second line selects the first line; Gradient loading screen is not what the phone shows",
+    limit: 150000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const go = async (k, ms = 900) => { setPicker(false); goToSetting(k); await wait(ms); };
+        const pick = async (k, label) => { const o = [...document.querySelectorAll(`#list [data-row="${k}"] .opt`)].find(o => o.textContent.trim().replace(/New$/, "") === label); if (!o) return false; o.click(); await wait(900); return true; };
+        // Toolbar buttons order: the top bar row glows like the navigation bar does; the pill is centred and shows Cast and Companion
+        await go("morphe_toolbar_buttons_order");
+        const row = document.querySelector('#stage [data-proxy~="morphe_toolbar_buttons_order"]');
+        row?.classList.add("flash"); out.glow = row ? getComputedStyle(row, "::after").backgroundColor : null; row?.classList.remove("flash");
+        const pill = document.querySelector('[data-ordbtn="morphe_toolbar_buttons_order"]');
+        out.pill = { centre: pill ? getComputedStyle(pill.parentElement).justifyContent : null, fixed: pill ? pill.querySelectorAll(".ordfix svg").length : -1 };
+        // Create button: hiding it, the tab never grows wider than it was before it folds away
+        await go("morphe_hide_create_button", 1500);
+        const tab = document.querySelector('#stage .navbar [data-k="morphe_hide_create_button"]'), w0 = tab.getBoundingClientRect().width; let wMax = 0, t0 = performance.now();
+        toggle("morphe_hide_create_button");
+        while (performance.now() - t0 < 700) { await new Promise(r => requestAnimationFrame(r)); const t = document.querySelector('#stage .navbar [data-k="morphe_hide_create_button"]'); if (t) wMax = Math.max(wMax, t.getBoundingClientRect().width / (parseFloat(getComputedStyle(t).scale) || 1)); }
+        out.create = { w0, wMax }; await wait(400); toggle("morphe_hide_create_button"); await wait(900);
+        // Swap Create with Notifications: the old icon turns into the new one in place (a fading copy of the old one)
+        await go("morphe_swap_create_with_notifications_button", 1500);
+        toggle("morphe_swap_create_with_notifications_button"); await wait(60);
+        out.swapGhosts = document.querySelectorAll('#stage > [aria-hidden="true"]').length;
+        await wait(900); toggle("morphe_swap_create_with_notifications_button"); await wait(900);
+        // Navigation bar style: each style shows; Opaque turns glass off only while it is picked, keeping the values
+        await go("morphe_navigation_bar_style");
+        const draw = v => { setPrefs({ morphe_navigation_bar_style: v }); renderStage(); const bar = document.querySelector("#stage .navbar"), cs = getComputedStyle(bar); return { bg: cs.backgroundColor, blur: cs.backdropFilter, glass: !!document.querySelector("#stage .glassnav"), under: [...document.querySelectorAll("#stage .thumb, #stage [style*='aspect-ratio']")].some(t => t.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 4) }; };
+        out.style = Object.fromEntries(["DEFAULT", "TRANSLUCENT", "TRANSPARENT", "OPAQUE"].map(v => [v, draw(v)]));
+        setPrefs({ morphe_navigation_bar_glass: true, morphe_navigation_bar_glass_round: true }); out.opaqueGlass = draw("OPAQUE").glass; out.backGlass = draw("TRANSLUCENT").glass;
+        out.kept = [state.morphe_navigation_bar_glass, state.morphe_navigation_bar_glass_round];
+        setPrefs({ morphe_navigation_bar_glass: false, morphe_navigation_bar_glass_round: false, morphe_navigation_bar_style: "DEFAULT" }); renderStage();
+        // Narrow navigation buttons needs Glass navigation bar Off: not its sub-setting
+        out.narrow = DIRECT_PARENT.morphe_narrow_navigation_buttons || null;
+        // Navigation bar animations: three tab changes (there and back), not one
+        out.navAnim = SCN_HOLD.morphe_navigation_bar_animations || 0;
+        // Status bar: a story; the App look preview keeps the status bar (no part that folds away and moves the page up)
+        out.status = { story: !!SCN.morphe_hide_status_bar, part: 0 };
+        await go("morphe_custom_font_type"); out.status.part = document.querySelectorAll('#stage [data-k="morphe_hide_status_bar"]').length;
+        // Search bar Wide and the Startup animation's glow styles are drawn (no "Preview unsupported yet"); the logo stays beside Wide
+        out.unsup = ["morphe_searchbar_type:WIDE", "morphe_splash_screen_style:RIVE_GLOW", "morphe_splash_screen_style:RIVE_GLOW_MORPHE", "morphe_splash_screen_style:RIVE_GLOW_MORPHE_2"].filter(x => { const [k, v] = x.split(":"); return unsupported(k, v); });
+        await go("morphe_searchbar_type"); setPrefs({ morphe_searchbar_type: "WIDE" }); renderStage();
+        out.wide = { logo: !![...document.querySelectorAll("#stage b")].find(b => b.textContent === "YouTube"), box: !![...document.querySelectorAll('#stage [data-k="morphe_searchbar_type"] div')].find(d => /Search YouTube/.test(d.textContent)) };
+        setPrefs({ morphe_searchbar_type: "DISABLED" }); renderStage();
+        // Startup animation: Morphe Glow 1 is the default where the glow styles are; pressing Glow (second line) compares Glow
+        out.splashDefault = defaults.morphe_splash_screen_style;
+        await go("morphe_splash_screen_style", 1500); out.glowPicked = await pick("morphe_splash_screen_style", "Glow"); await wait(900);
+        out.splash = { state: state.morphe_splash_screen_style, labels: [...document.querySelectorAll("#canvas .dl7 > span")].map(e => e.textContent.trim()) };
+        // Gradient loading screen: coloured placeholders, not a grey shimmer
+        stopScenario(); setPrefs({ morphe_gradient_loading_screen: true }); renderStage();
+        const ph = document.querySelector('#stage [data-k="morphe_gradient_loading_screen"] div');
+        out.grad = ph ? (getComputedStyle(ph).backgroundImage.match(/rgb\(/g) || []).length : 0;
+        out.gradColour = ph ? (getComputedStyle(ph).backgroundImage.match(/rgb\((\d+), (\d+), (\d+)\)/g) || []).some(c => { const [r, g, b] = c.match(/\d+/g).map(Number); return Math.max(r, g, b) - Math.min(r, g, b) > 30; }) : false;
+        return out;
+      });
+      ok(r.glow && r.glow !== "rgba(0, 0, 0, 0)", `Toolbar buttons order: the top bar row glows when it flashes: ${r.glow}`);
+      ok(r.pill.centre === "center" && r.pill.fixed === 2, `the order pill is centred and shows Cast and Companion before the buttons it orders: ${JSON.stringify(r.pill)}`);
+      ok(r.create.wMax <= r.create.w0 + 1.5, `Create button folds away without first growing wider: ${JSON.stringify(r.create)}`);
+      ok(r.swapGhosts > 0, `Swap Create with Notifications: the old icon fades out in place as the new one comes in: ${r.swapGhosts}`);
+      const st = r.style;
+      ok(st.TRANSLUCENT.blur !== "none" && st.TRANSPARENT.bg === "rgba(0, 0, 0, 0)" && st.TRANSLUCENT.under && st.TRANSPARENT.under && !/rgba/.test(st.OPAQUE.bg), `Navigation bar style: Translucent blurs the page under the bar, Transparent shows it, Opaque paints it solid: ${JSON.stringify(st)}`);
+      ok(!r.opaqueGlass && r.backGlass && r.kept.every(Boolean), `Opaque turns the glass bar off only while it is picked, and keeps its settings: ${JSON.stringify([r.opaqueGlass, r.backGlass, r.kept])}`);
+      ok(r.narrow !== "morphe_navigation_bar_glass", `Narrow navigation buttons is not a sub-setting of Glass navigation bar: ${r.narrow}`);
+      ok(r.navAnim >= 2500, `Navigation bar animations goes back and forth between tabs: ${r.navAnim} ms`);
+      ok(r.status.story && r.status.part === 0, `Status bar is a story, and the App look preview has no status bar part that folds away: ${JSON.stringify(r.status)}`);
+      ok(!r.unsup.length, `Search bar Wide and the Startup animation glow styles are drawn: unsupported ${JSON.stringify(r.unsup)}`);
+      ok(r.wide.logo && r.wide.box, `Search bar Wide: the search box beside the logo: ${JSON.stringify(r.wide)}`);
+      ok(r.splashDefault === "RIVE_GLOW_MORPHE", `Startup animation's default is Morphe Glow 1 where the glow styles are: ${r.splashDefault}`);
+      ok(r.glowPicked && r.splash.state === "RIVE_GLOW" && r.splash.labels.includes("Glow") && !r.splash.labels.includes("Disabled"), `pressing Glow on the second line compares Glow, not Disabled: ${JSON.stringify(r.splash)}`);
+      ok(r.grad >= 4 && r.gradColour, `Gradient loading screen: coloured placeholders: ${r.grad} colours, coloured ${r.gradColour}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

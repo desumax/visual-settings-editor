@@ -286,11 +286,13 @@ scen("player", "restore_old_cast_behavior", (box, on) => {
   box.innerHTML = device("port", pageRows(castPl7(3, true, "Building a tiny cabin") + `<div class="nx7">${row7(2, "Roof day!")}</div>` + row7(4, "Night train to Bodø")));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(0, KEEP); // both phones cast first: that state is held before the tap (New tab review: +20 %)
-  ghTap(dev, f, () => dev.querySelector(".nx7"), 700, () => pageTurn7(dev, () => { // (the tapped video opens: pageTurn7)
+  // (the tapped video opens in the same watch page, as YouTube swaps it in place: a fade, never a slide sideways;
+  // New tab review Dec 9: "the transition after click is incorrect, it's not supposed to be side to side")
+  ghTap(dev, f, () => dev.querySelector(".nx7"), 700, () => pageTurn7(dev, () => {
     const pl = dev.querySelector(".plv7");
     pl.outerHTML = castPl7(2, on, "").replace(/<b class="plt7"[^]*$/, "");
     dev.querySelector(".plt7").textContent = "Roof day!";
-  }));
+  }, "fade"));
   return "";
 });
 // Video quality (CastQuality: the highest height sent, 2160 to 480) and Video codecs (CastCodecs: H.264 for every Cast
@@ -444,27 +446,34 @@ scen("behaviour", "restore_old_playlist_button", (box, on) => {
 });
 // Enable smooth seekbar (SmoothSeekbarPatch.onSeekbarDraw): YouTube moves the played part once a second; with the setting
 // it is drawn at the video's time on every frame, and a double tap seek glides there in 250 ms, slowing down
-// (SEEK_TRANSITION_DURATION_MS, remaining²). A 20 second video, so each second is a step that can be seen.
-SCN_HOLD.morphe_smooth_seekbar = 4200;
+// (SEEK_TRANSITION_DURATION_MS, remaining²). Made plain (New tab review Dec 9: "needs to be more obvious, difference is
+// hard to tell"): a 16 second video, so each of stock's once-a-second steps is a sixteenth of the bar; the seekbar is
+// zoomed in (kit.js SEEK_ZOOM list) and drawn with its round scrubber, which hops a step each second Off and slides
+// On; the double tap's "+10 s" readout sits over the bar, and Off the scrubber jumps there while On it glides.
+SCN_HOLD.morphe_smooth_seekbar = 5200; // (the first state held 0.8 s: the engine's opening rule)
 scen("seekbar", "smooth_seekbar", (box, on) => {
-  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(20)}${miniTime("0:04 / 0:20")}`);
+  const LEN = 16;
+  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(2 / LEN * 100)}${miniTime("0:02 / 0:16")}`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), mp = dev.querySelector(".mp"), tm = dev.querySelector(".mtm7"), W = dev.clientWidth, H = dev.clientHeight;
-  mp.style.transition = "none"; mp.parentElement.style.height = "4px";
-  const LEN = 20; let t0 = null, base = 4, glide = null;
-  const pct = s => Math.min(100, s / LEN * 100), fmt = s => `0:${String(Math.floor(s)).padStart(2, "0")} / 0:20`;
+  const bar = mp.parentElement; mp.style.transition = "none"; bar.style.height = "5px"; bar.style.borderRadius = "3px"; mp.style.borderRadius = "3px";
+  bar.insertAdjacentHTML("beforeend", `<i class="sth7" style="position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#ff0033;box-shadow:0 0 0 1.5px rgba(0,0,0,.35)"></i>`);
+  const th = bar.querySelector(".sth7");
+  let t0 = null, base = 2, glide = null;
+  const pct = s => Math.min(100, s / LEN * 100), fmt = s => `0:${String(Math.min(LEN, Math.floor(s))).padStart(2, "0")} / 0:16`;
   const tick = now => {
     if (!mp.isConnected) return;
-    const s = base + (now - t0) / (1000 * scStretch);
+    const s = Math.min(LEN, base + (now - t0) / (1000 * scStretch));
     let x = on ? pct(s) : pct(Math.floor(s)); // (stock: the played part moves only when the second changes)
     if (glide && on) { const k = (now - glide.t) / (250 * scStretch); if (k < 1) x = x - (x - glide.from) * (1 - k) ** 2; else glide = null; }
-    mp.style.width = x + "%"; tm.textContent = fmt(s);
+    mp.style.width = x + "%"; th.style.left = x + "%"; tm.textContent = fmt(s);
     requestAnimationFrame(tick);
   };
-  at(0, KEEP); at(200, () => { t0 = performance.now(); requestAnimationFrame(tick); });
+  at(0, KEEP); at(800, () => { t0 = performance.now(); requestAnimationFrame(tick); });
   // a double tap on the right side: ten seconds on
-  at(2200, () => fingerTo(f, W * .8, H * .45)); at(2450, () => tapF(f)); at(2620, () => tapF(f));
-  at(2700, () => { const from = parseFloat(mp.style.width); base += 10; glide = { t: performance.now(), from }; dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:8px">+10 seconds</div>`); });
-  at(3300, () => f.classList.remove("show"));
+  at(3000, () => fingerTo(f, W * .8, H * .6)); at(3250, () => tapF(f)); at(3420, () => tapF(f));
+  at(3500, () => { const from = parseFloat(mp.style.width); base += 10; glide = { t: performance.now(), from };
+    dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:auto;bottom:calc(16% + 18px);left:70%;translate:-50% 0;font-size:11px;font-weight:700">+10 s</div>`); });
+  at(4100, () => f.classList.remove("show"));
   return "";
 });
 // DRC audio and Loudness normalization (DisableDRCAudioPatch: the player stops asking for the DRC version of an audio

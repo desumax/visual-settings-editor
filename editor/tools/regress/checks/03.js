@@ -45,7 +45,7 @@ module.exports = [
     async run() {
       const { p, ctx } = await open("index.html");
       await p.evaluate(() => { setPicker(false); goToSetting("morphe_miniplayer_disable_drag_and_drop"); }); await sleep(2900);
-      const r = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => { const m = d.querySelector(".mp2"); if (!m) return null; const k = d.getBoundingClientRect().width / d.clientWidth, a = d.getBoundingClientRect(), b = m.getBoundingClientRect();
+      const r = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const m = d.querySelector(".mp2"); if (!m) return null; const k = d.getBoundingClientRect().width / d.clientWidth, a = d.getBoundingClientRect(), b = m.getBoundingClientRect();
         return { l: (b.left - a.left) / k - d.clientLeft, t: (b.top - a.top) / k - d.clientTop, r: (a.right - b.right) / k - d.clientLeft, b: (a.bottom - b.bottom) / k - d.clientTop }; }));
       ok(r.length === 2 && r.every(Boolean), `setup: expected two phones with a miniplayer, got ${JSON.stringify(r)}`);
       const corner = q => Math.min(q.l, q.r) <= 12 && Math.min(q.t, q.b) <= 12, home = q => q.r <= 12 && q.b <= 40;
@@ -446,7 +446,7 @@ module.exports = [
       const { p, ctx } = await open();
       const r = await p.evaluate(async () => {
         setPicker(false); goToSetting("morphe_remove_viewer_discretion_dialog"); await new Promise(r => setTimeout(r, 1500));
-        return [...document.querySelectorAll("#canvas .dev")].map(d => { const t = d.querySelector(".t7"), g = d.querySelector(".dlg7"), k = d.getBoundingClientRect().height / d.offsetHeight, b = d.getBoundingClientRect();
+        return [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const t = d.querySelector(".t7"), g = d.querySelector(".dlg7"), k = d.getBoundingClientRect().height / d.offsetHeight, b = d.getBoundingClientRect();
           return { k, pill: t && t.getBoundingClientRect().top, pillB: t && t.getBoundingClientRect().bottom, dlg: g && g.getBoundingClientRect().bottom, bandB: b.top + (d.clientTop + devBand(d)[1]) * k }; });
       });
       ok(r.length === 2 && r.every(x => x.pill != null), "setup: two phones with a pill");
@@ -577,7 +577,7 @@ module.exports = [
       const { p, ctx } = await open();
       const r = await p.evaluate(async () => {
         setPicker(false); quickSection("ambient"); await new Promise(r => setTimeout(r, 500)); select("morphe_disable_fullscreen_ambient_mode", "list"); await new Promise(r => setTimeout(r, 1400));
-        return [...document.querySelectorAll("#canvas .dev")].map(dev => {
+        return [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(dev => {
           const d = dev.getBoundingClientRect(), v = dev.querySelector(".fsv7")?.getBoundingClientRect(), g = dev.querySelector(".am7");
           return v && g ? { land: dev.classList.contains("land"), top: (v.top - d.top) / d.height, bottom: (d.bottom - v.bottom) / d.height, left: (v.left - d.left) / d.width, right: (d.right - v.right) / d.width, glow: +getComputedStyle(g).opacity, words: dev.querySelectorAll(".toastin").length } : null;
         });
@@ -602,7 +602,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms));
         setPicker(false); setPref("morphe_enhanced_ambient_mode", true); commit(); quickSection("ambient"); await wait(500);
-        const devs = () => [...document.querySelectorAll("#canvas .dev")], rgb = s => (s.match(/rgb\((\d+), ?(\d+), ?(\d+)\)/) || []).slice(1).map(Number);
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")], rgb = s => (s.match(/rgb\((\d+), ?(\d+), ?(\d+)\)/) || []).slice(1).map(Number);
         const gap = dev => { const a = rgb(dev.querySelector(".apl7 > div").style.background), b = rgb(dev.querySelector(".aml7").style.backgroundImage); return a.length && b.length ? Math.max(...a.map((x, i) => Math.abs(x - b[i]))) : -1; };
         // Light smoothing: the film cuts on, the light of the 0 s phone is on it, the other one trails
         const SM = "morphe_enhanced_ambient_mode_smoothing"; select(SM, "list"); await wait(900);
@@ -644,7 +644,7 @@ module.exports = [
         const wait = ms => new Promise(r => setTimeout(r, ms)), go = async (k, ms) => { quickSection(sectionOf(k)); await wait(500); select(k, "list"); await wait(ms); };
         setPicker(false);
         await go("morphe_copy_comments", 800);
-        const hold = [...document.querySelectorAll("#canvas .dev")].map(dev => { const f = dev.querySelector(".finger").getBoundingClientRect(), c = dev.querySelector(".cm7").getBoundingClientRect(); return { in: (f.top - c.top) / c.height, x: (f.left - c.left) / c.width, held: dev.querySelector(".finger").classList.contains("hold") }; });
+        const hold = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(dev => { const f = dev.querySelector(".finger").getBoundingClientRect(), c = dev.querySelector(".cm7").getBoundingClientRect(); return { in: (f.top - c.top) / c.height, x: (f.left - c.left) / c.width, held: dev.querySelector(".finger").classList.contains("hold") }; });
         // every dialog a story draws inside a phone stays inside it, with all it holds
         const dialogs = {};
         for (const [k, ms] of [["morphe_comment_search", 1300], ["morphe_copy_select_text", 1300], ["morphe_remove_viewer_discretion_dialog", 300]]) {
@@ -653,9 +653,9 @@ module.exports = [
           dialogs[k] = out;
         }
         await go("morphe_hide_comments_section_in_home_feed", 300);
-        const home = [...document.querySelectorAll("#canvas .dev")].map(dev => { const t = dev.querySelector(".tgt7"); return { teaser: !!t?.querySelector(".hfc7"), count: /Comments\s*1\.2K/.test(t?.textContent || ""), dots: t?.querySelectorAll("i").length || 0, video: !!t?.previousElementSibling?.querySelector(".th7"), sit: document.querySelector("#canvas .sit")?.textContent.trim() || "" }; });
+        const home = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(dev => { const t = dev.querySelector(".tgt7"); return { teaser: !!t?.querySelector(".hfc7"), count: /Comments\s*1\.2K/.test(t?.textContent || ""), dots: t?.querySelectorAll("i").length || 0, video: !!t?.previousElementSibling?.querySelector(".th7"), sit: document.querySelector("#canvas .sit")?.textContent.trim() || "" }; });
         await wait(1500);
-        const after = [...document.querySelectorAll("#canvas .dev")].map(dev => ({ gone: dev.querySelector(".tgt7").getBoundingClientRect().height < 2, videos: [...dev.querySelectorAll(".th7")].filter(e => e.getBoundingClientRect().height > 5).length }));
+        const after = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(dev => ({ gone: dev.querySelector(".tgt7").getBoundingClientRect().height < 2, videos: [...dev.querySelectorAll(".th7")].filter(e => e.getBoundingClientRect().height > 5).length }));
         return { hold, dialogs, home, after };
       });
       ok(r.hold.length === 2, "setup: Copy comments did not draw two phones");
@@ -1320,7 +1320,7 @@ module.exports = [
         // Off and a regular one On
         await play("morphe_hide_shorts_live_streams"); await wait(1800);
         // read by each phone's label (a Hide setting puts Hide first in the clean design)
-        out.liveShorts = [...document.querySelectorAll("#canvas .dev")].map(d => [d.closest(".dl7")?.querySelector(":scope > span")?.textContent.trim(), /LIVE/.test([...d.querySelectorAll(".sv7")].pop()?.textContent || "")]);
+        out.liveShorts = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => [d.closest(".dl7")?.querySelector(":scope > span")?.textContent.trim(), /LIVE/.test([...d.querySelectorAll(".sv7")].pop()?.textContent || "")]);
         // Autoplay in background: On shows the next Shorts' names, Off keeps the same one and shows the loop mark
         await play("morphe_shorts_autoplay_background"); let names = new Set(), loop = false;
         for (let i = 0; i < 45; i++) { await wait(130); const ps = document.querySelectorAll("#canvas .pip7"); if (ps.length === 2) { ps[1].querySelectorAll(".pv8 b").forEach(b => names.add(b.parentElement.textContent)); if (ps[0].querySelector(".lp7")) loop = true; if (ps[0].querySelectorAll(".pv8").length !== 1) loop = "two"; } }

@@ -246,7 +246,7 @@ module.exports = [
       await p.evaluate(k => { setPicker(false); goToSetting(k); select(k, "list"); }, k); await sleep(500);
       const r = await p.evaluate(async () => {
         await new Promise(r => setTimeout(r, 2600));
-        const devs = [...document.querySelectorAll("#canvas .dev")].slice(0, 2);
+        const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].slice(0, 2);
         const leave = devs.map(d => { const sv = d.querySelector(".sv7"), a = sv && sv.getAnimations()[0]; return a ? a.effect.getTiming().duration : null; });
         return { leave, pills: devs.map(d => !!d.querySelector(".np7")), bars: devs.map(d => d.querySelectorAll(".np7 .eq7 i").length) };
       });
@@ -567,7 +567,7 @@ module.exports = [
         // Android WebView's 8 px minimum font size, as the phone drew it before 0.1.25
         document.querySelectorAll("#canvas *").forEach(e => { if ([...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 8) e.style.fontSize = "8px"; });
         await new Promise(r => setTimeout(r, 200));
-        return [...document.querySelectorAll("#canvas .dev")].map(d => { const pill = [...d.querySelectorAll("span")].find(e => e.textContent.trim() === "Subscribe"); if (!pill) return null;
+        return [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const pill = [...d.querySelectorAll("span")].find(e => e.textContent.trim() === "Subscribe"); if (!pill) return null;
           const name = pill.closest(".tgt7, span").parentElement.closest("div[style*='display:flex']")?.querySelector("div[style*='flex:1']") || pill.parentElement.previousElementSibling;
           const P = pill.getBoundingClientRect(), N = name.getBoundingClientRect(), clips = getComputedStyle(name).overflow === "hidden";
           return { pillFits: pill.scrollWidth <= pill.clientWidth + 1, nameRight: (clips ? N.right : N.left + name.scrollWidth * (N.width / (name.offsetWidth || 1))) - P.left, shown: P.width > 1 }; }).filter(Boolean);
@@ -695,7 +695,7 @@ module.exports = [
       await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await sleep(1200);
       await p.evaluate(() => select("morphe_post_image_download", "list")); await sleep(2600);
       // each phone's pill is under the post's buttons (the lowest icons), not over them
-      const devs = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => {
+      const devs = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => {
         const t = d.querySelector(".t7"), icons = [...d.querySelectorAll("svg")].filter(s => !s.closest(".t7, #scFinger")).map(s => s.getBoundingClientRect().bottom);
         return { pill: t && t.getBoundingClientRect().top, row: Math.max(...icons), text: t && t.textContent };
       }));
@@ -783,7 +783,7 @@ module.exports = [
       await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await sleep(1200);
       await p.evaluate(() => select("morphe_post_image_download", "list")); await sleep(2400);
       // every button of the post's row sits within the post's width (the image above sets it)
-      const g = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => {
+      const g = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => {
         const img = [...d.querySelectorAll(".pg7 div")].find(e => e.style.height === "38px").getBoundingClientRect();
         const row = [...d.querySelectorAll(".pg7 span")].filter(s => s.style.borderRadius === "5px").map(s => s.getBoundingClientRect());
         return { l: Math.round(Math.min(...row.map(r => r.left)) - img.left), r: Math.round(img.right - Math.max(...row.map(r => r.right))), n: row.length };

@@ -3,7 +3,7 @@
 import "./list-dialogs.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
-import { I, esc, PREF, section, shownTitle, cleanBroken } from "./core.js";
+import { I, esc, PREF, section, design, shownTitle, cleanBroken } from "./core.js";
 import { OFF_LIST } from "./stories/version.js";
 import { DIRECT_PARENT, PARENT_OF, KIDS, kidVisible, sectionKeys } from "./stories/members.js";
 import { listQuiet } from "./list.js";
@@ -47,6 +47,36 @@ function compactWord(k) {
   const ks = KIDS[k]; if (!ks || ks.length < COMPACT_MIN) return "";
   if (!ks.every(x => PREF[x].type === "boolean" && !OFF_LIST.has(x) && !KIDS[x] && DIRECT_PARENT[x] === k)) return "";
   const w = lastWord(ks[0]); return w.length > 2 && ks.every(x => lastWord(x) === w) ? w : "";
+}
+// A sub-settings group whose titles mostly end in the same word ("Home button", "Shorts button" ... under Navigation bar,
+// 19 "... button" under Action bar, "... menu" under Explore button) says it on none of them in the clean design: the
+// group sits under its parent, which names the place (Max, Dec 9: "it's a permanent part of the clean design logic").
+// It is the word most of the group's titles end in, when at least KIDWORD_MIN do. A title that holds the word twice ("Swap
+// Create button with Notifications button") keeps it, and so does one that names its parent's own thing ("Narrow
+// navigation buttons" under Navigation bar: the bar's buttons as a whole). A family of plain toggles two to a line
+// (compactWord) also says it on the parent.
+// Only a word that names a kind of part (button, menu, section, colour...), on a title that names a thing, not one that says
+// what happens ("Use compact Skip button", "Drag down to lock the speed" keep every word).
+const KIDWORD_MIN = 3, PART_WORDS = new Set(["button", "menu", "section", "color", "colour", "shelf", "label", "icon", "chip", "tab", "card", "banner", "panel", "haptic"]);
+const SAYS_ACTION = /^(automatically|use|show|hide|enable|disable|drag|open|tap|swipe|allow|always|keep|remember|restore|override|change|set|separate)\b/i;
+const endWord = t => SAYS_ACTION.test(String(t).trim()) ? "" : ((/([A-Za-z]+)\W*$/.exec(String(t)) || [])[1] || "").toLowerCase().replace(/(.{4,})s$/, "$1");
+function kidWord(par) {
+  const ks = KIDS[par]; if (design !== "clean" || !ks || ks.length < KIDWORD_MIN || compactWord(par)) return "";
+  const n = {}; ks.forEach(x => { const w = endWord(shownTitle(x)); if (PART_WORDS.has(w)) n[w] = (n[w] || 0) + 1; });
+  const [w, c] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [];
+  return c >= KIDWORD_MIN ? w : "";
+}
+// the title without its group's word, or "" when it keeps it. A sub-setting one step further in also drops an "in ..." its
+// own parent already says ("Comment font size in portrait" under "Separate settings for portrait")
+function kidTitle(k) {
+  const t = shownTitle(k), dp = DIRECT_PARENT[k];
+  if (design === "clean" && dp && dp !== PARENT_OF[k]) { const pw = ((/([A-Za-z-]+)\W*$/.exec(shownTitle(dp)) || [])[1] || "");
+    const m = pw.length > 3 && new RegExp(`^(.{3,}?)\\s+(?:in|for|on) (?:the )?${pw}$`, "i").exec(t); if (m) return m[1]; }
+  const w = PARENT_OF[k] && kidWord(PARENT_OF[k]); if (!w || endWord(t) !== w) return "";
+  if ((t.match(new RegExp(`\\b${w}s?\\b`, "gi")) || []).length !== 1) return "";
+  const own = new Set(String(shownTitle(PARENT_OF[k])).toLowerCase().match(/[a-z]{4,}/g) || []); own.delete(w); own.delete(w + "s");
+  if ((t.toLowerCase().match(/[a-z]{4,}/g) || []).some(x => own.has(x))) return "";
+  return dropWord(t, w).trim();
 }
 const dropWord = (t, w) => t.replace(new RegExp(`\\s+${w}s?$`, "i"), "").replace(/'([^']+)'$/, "$1"); // 'Live chat' button: Live chat
 const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w}s`;
@@ -133,16 +163,21 @@ const AREAS = {
 // "section", "haptics"), where the menu is ("... in the Shorts menu"), a lead-in "In" ("In search results"
 // under "Shorts in other places"), and the box's own name ("Live chat tooltips" under "Live chat").
 const AREA_WORDS = /(?:\s+button)?\s+in (?:the )?(?:Shorts menu|player settings flyout)$|\s+(?:button|menu|section|haptics)$|(?<=&.*)\s+buttons$/i;
+// a box title without the part word its box shares (gatherAreas), when it holds that word once
+function areaRowTitle(k) {
+  const t = areaTitle(shownTitle(k), FAMILY[k]), w = AREA_WORD[k];
+  return w && endWord(t) === w && (t.match(new RegExp(`\\b${w}s?\\b`, "gi")) || []).length === 1 ? dropWord(t, w).trim() || t : t;
+}
 function areaTitle(t, box) {
   const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
   let d = t.replace(AREA_WORDS, "").replace(/^'([^']+)'$/, "$1").replace(/^In\s+/, "");
   if (box && d.toLowerCase().startsWith(box.toLowerCase() + " ")) d = d.slice(box.length + 1);
   return cap(d.trim() || t);
 }
-let FAMILY = {}, AREA_BOX = [], AREA_OVER = {}; // setting -> its area box's name; the boxes on the screen drawn last; titles taken from a sub-screen
+let FAMILY = {}, AREA_BOX = [], AREA_OVER = {}, AREA_WORD = {}; // setting -> its area box's name; the boxes on the screen drawn last; titles taken from a sub-screen
 const boxable = k => PREF[k]?.type === "boolean" && !KIDS[k] && !OFF_LIST.has(k) && !cleanBroken(k);
 function gatherAreas(list, rest) {
-  FAMILY = {}; AREA_BOX = []; AREA_OVER = {}; const spec = AREAS[section]; if (!spec) return;
+  FAMILY = {}; AREA_BOX = []; AREA_OVER = {}; AREA_WORD = {}; const spec = AREAS[section]; if (!spec) return;
   const pool = new Set([...list, ...rest]), taken = new Set(), out = [];
   // a plain toggle of the Morphe sub-screen a box is named after joins that box when no box lists it (Live chat's
   // Shop, Emoji and Thanks buttons, new in Morphe, had a second "Live chat" box of their own under the first,
@@ -161,6 +196,11 @@ function gatherAreas(list, rest) {
     // a card that is one of a Morphe sub-screen's "Hide in ..." rows, alone in its box, goes by that
     // sub-screen's title ("In channel page" of Filter bar, in the Channel tab: Filter bar)
     box.forEach(k => { const o = overOf(k); if (o && !box.some(x => x !== k && overOf(x) === o)) AREA_OVER[k] = o; });
+    // the part word most of the box's titles still end in, at least KIDWORD_MIN of them, as for a card's sub-settings
+    // ("Location label", "Sound metadata label", "Video link label" in Shorts' Bottom area)
+    const n = {}; box.forEach(k => { const w = endWord(areaTitle(shownTitle(k), name)); if (PART_WORDS.has(w)) n[w] = (n[w] || 0) + 1; });
+    const [bw, bc] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [];
+    if (design === "clean" && bc >= KIDWORD_MIN) box.forEach(k => { AREA_WORD[k] = bw; });
     out.push("@area:" + (AREA_BOX.push({ name, keys: box, inOrder: !!(opt && opt.inOrder) }) - 1), ...after);
   }
   list.splice(0, list.length, ...out, ...list.filter(k => !taken.has(k)));
@@ -503,27 +543,31 @@ function resumeSlide() {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, dropWord, withWord, areaTitle, FAMILY, AREA_OVER,
-  gatherAreas, areaCard, FILE_PICK, fitLines, titleWords, titleReflowAll, slideLine };
+export { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, kidTitle, dropWord, withWord, areaRowTitle, FAMILY,
+  AREA_OVER, gatherAreas, areaCard, FILE_PICK, fitLines, titleWords, titleReflowAll, slideLine };
 expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () => kidBtnHTML, kidLock: () => kidLock,
-  COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord, dropWord: () => dropWord,
-  withWord: () => withWord, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle,
-  FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, boxable: () => boxable,
-  gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK,
-  FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS, packCols: () => packCols,
-  TWO_COLS: () => TWO_COLS, packTry: () => packTry, packBullets: () => packBullets, fitLines: () => fitLines,
-  LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE,
-  titlePill: () => titlePill, titleSet: () => titleSet, titlePillPlace: () => titlePillPlace,
-  LENS_NODES: () => LENS_NODES, titleInk: () => titleInk, titleClear: () => titleClear, titleFits: () => titleFits,
-  titleSig: () => titleSig, titleUse: () => titleUse, fitTitles: () => fitTitles, titleTokens: () => titleTokens,
-  titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS, titleReflowAll: () => titleReflowAll,
-  MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide },
+  COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord,
+  KIDWORD_MIN: () => KIDWORD_MIN, PART_WORDS: () => PART_WORDS, SAYS_ACTION: () => SAYS_ACTION, endWord: () => endWord,
+  kidWord: () => kidWord, kidTitle: () => kidTitle, dropWord: () => dropWord, withWord: () => withWord,
+  AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaRowTitle: () => areaRowTitle, areaTitle: () => areaTitle,
+  FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, AREA_WORD: () => AREA_WORD,
+  boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard,
+  FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
+  packCols: () => packCols, TWO_COLS: () => TWO_COLS, packTry: () => packTry, packBullets: () => packBullets,
+  fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP,
+  FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
+  titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES, titleInk: () => titleInk,
+  titleClear: () => titleClear, titleFits: () => titleFits, titleSig: () => titleSig, titleUse: () => titleUse,
+  fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
+  titleReflowAll: () => titleReflowAll, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
+  resumeSlide: () => resumeSlide },
   { deepKidPill: v => (deepKidPill = v), kidBtnHTML: v => (kidBtnHTML = v), compactWord: v => (compactWord = v),
+  kidWord: v => (kidWord = v), kidTitle: v => (kidTitle = v), areaRowTitle: v => (areaRowTitle = v),
   areaTitle: v => (areaTitle = v), FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v),
-  AREA_OVER: v => (AREA_OVER = v), gatherAreas: v => (gatherAreas = v), areaCard: v => (areaCard = v),
-  packCols: v => (packCols = v), packTry: v => (packTry = v), packBullets: v => (packBullets = v),
-  fitLines: v => (fitLines = v), fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v),
-  titlePillPlace: v => (titlePillPlace = v), titleInk: v => (titleInk = v), titleClear: v => (titleClear = v),
-  titleUse: v => (titleUse = v), fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v),
-  titleReflowAll: v => (titleReflowAll = v), mqLast: v => (mqLast = v), slideLine: v => (slideLine = v),
-  resumeSlide: v => (resumeSlide = v) });
+  AREA_OVER: v => (AREA_OVER = v), AREA_WORD: v => (AREA_WORD = v), gatherAreas: v => (gatherAreas = v),
+  areaCard: v => (areaCard = v), packCols: v => (packCols = v), packTry: v => (packTry = v),
+  packBullets: v => (packBullets = v), fitLines: v => (fitLines = v), fitLocks: v => (fitLocks = v),
+  titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v), titleInk: v => (titleInk = v),
+  titleClear: v => (titleClear = v), titleUse: v => (titleUse = v), fitTitles: v => (fitTitles = v),
+  titleWords: v => (titleWords = v), titleReflowAll: v => (titleReflowAll = v), mqLast: v => (mqLast = v),
+  slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v) });

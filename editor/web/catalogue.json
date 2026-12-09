@@ -28611,8 +28611,6 @@
  "newSince": {
   "source": "MorpheApp/morphe-patches@ff240eb 2026-11-23",
   "keys": [
-   "morphe_disable_drc_audio_stream",
-   "morphe_disable_loudness_normalization",
    "morphe_download_audio_language",
    "morphe_download_quality_about",
    "morphe_hide_videos_by_views_about",
@@ -28624,7 +28622,6 @@
    "morphe_hold_gesture_launcher_slot_3",
    "morphe_hold_gesture_launcher_slot_4",
    "morphe_hold_gesture_launcher_slot_5",
-   "morphe_restore_old_playlist_button",
    "morphe_smooth_seekbar",
    "morphe_spoof_video_streams_player_js_quack",
    "morphe_spoof_video_streams_player_js_scriptlets",
@@ -28643,6 +28640,9 @@
    ]
   },
   "reviewed": [
+   "morphe_disable_drc_audio_stream",
+   "morphe_disable_loudness_normalization",
+   "morphe_restore_old_playlist_button",
    "morphe_navigation_bar_glass_bottom_margin",
    "morphe_navigation_bar_glass_edge",
    "morphe_glass_menus",

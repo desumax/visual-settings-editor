@@ -487,7 +487,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
         setPicker(false); goToSetting("morphe_ghost_play_player_button"); await new Promise(r => setTimeout(r, 300)); select("morphe_ghost_play_player_button", "list");
-        const on = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")][1];
+        const on = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev:not(.pt7)")][1];
         const out = { vibShare: 0, snack: null, holdPill: false };
         for (let i = 0; i < 70; i++) { await wait(80); const d = on(); if (!d) continue; const D = d.getBoundingClientRect(), k = D.width / d.offsetWidth;
           const v = d.querySelector(".vib7"); if (v) out.vibShare = Math.max(out.vibShare, v.getBoundingClientRect().width / D.width);
@@ -511,7 +511,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
         const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
-        const on = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")][1];
+        const on = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev:not(.pt7)")][1];
         const out = { runs: [] };
         for (const eng of [false, true]) { // today's framing, and the engine's (its pill rules moved the snackbar up)
           ENGINE.framing = eng; ENGINE.pills = eng;
@@ -553,7 +553,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
         const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
-        const devs = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")], all = () => [...document.querySelectorAll("#canvas .dev")];
+        const devs = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev:not(.pt7)")], all = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
         const inside = (el, d) => { const a = el.getBoundingClientRect(), b = d.getBoundingClientRect(); return a.bottom <= b.bottom + 1 && a.right <= b.right + 1 && a.left >= b.left - 1; };
         const over = el => [...el.querySelectorAll("*")].some(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow === "visible" && e.children.length === 0);
         const out = {};
@@ -600,7 +600,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
         const play = async (k) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); };
-        const devs = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev")];
+        const devs = () => [...document.querySelectorAll("#canvas .duo7.gen > .dl7 .dev:not(.pt7)")];
         const out = {};
         await play("morphe_replay_video_seconds"); await wait(150);
         out.zoom = devs().map(d => d.classList.contains("crop7") && d.classList.contains("cbot7"));
@@ -657,7 +657,7 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")]; // (not the copy a screen change fades out: kit-more.js pageTurn7)
         const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
         const out = {};
         await play("morphe_copy_transcript", 2600);
@@ -770,7 +770,7 @@ module.exports = [
         const seen = { icons: [], sheet: false, offButtons: -1 }, t0 = performance.now();
         while (performance.now() - t0 < 7000) {
           await new Promise(r => setTimeout(r, 50));
-          const devs = [...document.querySelectorAll("#canvas .dev")]; if (devs.length < 2) continue;
+          const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")]; if (devs.length < 2) continue;
           seen.offButtons = Math.max(seen.offButtons, devs[0].querySelectorAll(".wb7").length);
           const b = devs[1].querySelector(".wb7"); if (!b) continue;
           const ic = b.innerHTML.includes("M9 16.17") ? "check" : "clock"; if (seen.icons[seen.icons.length - 1] !== ic) seen.icons.push(ic);
@@ -1541,7 +1541,7 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
         const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
         const live = async (k, v) => { setPref(k, v); commit(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 600)); return document.getElementById("stage"); };
         const out = {};
@@ -1604,7 +1604,7 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
         const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
         const out = {};
         await play("morphe_glass_menus", 900);
@@ -1641,7 +1641,7 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
         const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
         const out = {};
         await play("morphe_mark_as_watched_flyout_button", 2600);
@@ -1674,7 +1674,7 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms * scStretch));
-        const devs = () => [...document.querySelectorAll("#canvas .dev")];
+        const devs = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
         const play = async (k, ms) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
         const out = {};
         await play("morphe_hide_shorts_posts", 500);
@@ -1815,7 +1815,7 @@ module.exports = [
         out.glass = ["morphe_navigation_bar_glass_bottom_margin", "morphe_navigation_bar_glass_edge"].filter(k => isNewKey(k) || ![...MEMBERS.nav.live, ...MEMBERS.nav.misc].includes(k));
         // Search within channel: the finger lands lower and further left on the button than before (13, 19 in the phone)
         { const k = "morphe_channel_search"; setPicker(false); quickSection(sectionOf(k)); await wait(400); select(k, "list"); await wait(450);
-          out.finger = [...document.querySelectorAll("#canvas .dev")].map(d => { const f = d.parentElement.querySelector("#scFinger"), hit = d.querySelector(".chb7") || d.querySelector(".ysb7"); return f && hit ? [parseFloat(f.style.left) - hit.offsetLeft, parseFloat(f.style.top)] : null; }); }
+          out.finger = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const f = d.parentElement.querySelector("#scFinger"), hit = d.querySelector(".chb7") || d.querySelector(".ysb7"); return f && hit ? [parseFloat(f.style.left) - hit.offsetLeft, parseFloat(f.style.top)] : null; }); }
         // Settings button action: the Morphe side opens Morphe's settings as redesigned, the default side YouTube's own list
         out.page = {};
         for (const k of ["morphe_show_settings_button_type", "morphe_show_toolbar_settings_button_type"]) {
@@ -1830,7 +1830,12 @@ module.exports = [
         out.companion = [!!document.querySelector('#stage [data-k="morphe_hide_toolbar_companion_button"]'), A.morphe_hide_toolbar_companion_button?.kind || ""];
         // the navigation bar's tabs share one ring shape: their cells
         out.rings = [];
-        for (const k of ["morphe_hide_home_button", "morphe_hide_shorts_button", "morphe_hide_subscriptions_button"]) { select(k); await wait(700); const e = document.querySelector(`#stage [data-k="${k}"]`); out.rings.push([k, e.classList.contains("fit")]); }
+        // (plain and glass navigation bar: the glass bar lays its tabs out its own way, Dec 9 "this was not fixed")
+        for (const glass of [false, true]) {
+          setPref("morphe_navigation_bar_glass", glass); commit(); await wait(900);
+          for (const k of ["morphe_hide_home_button", "morphe_hide_shorts_button", "morphe_hide_subscriptions_button"]) { select(k); await wait(700); const e = document.querySelector(`#stage [data-k="${k}"]`); out.rings.push([k, glass, e.classList.contains("fit")]); }
+        }
+        setPref("morphe_navigation_bar_glass", PREF.morphe_navigation_bar_glass.default); commit();
         // Comments: Live chat's buttons in the one Live chat box
         setPicker(false); quickSection("comments"); await wait(1200);
         const lc = [...document.querySelectorAll("#list .shared")].filter(b => b.dataset.share === "Live chat");
@@ -1856,9 +1861,67 @@ module.exports = [
       ok(Object.values(r.page).every(s => s[0] && s[1]), `Settings button action: YouTube's settings on the default side, Morphe's redesign on the other: ${JSON.stringify(r.page)}`);
       ok(Array.isArray(r.toolbar) && r.toolbar.every(t => t && !/button/i.test(t)), `Navigation: the top bar's parts in one Toolbar box, without "button": ${JSON.stringify(r.toolbar)}`);
       ok(r.companion[0] && r.companion[1] !== "scenario", `Companion button drawn in the top bar, no story: ${JSON.stringify(r.companion)}`);
-      ok(r.rings.every(x => !x[1]), `Home, Shorts and Subscriptions buttons ringed on their cells alike: ${JSON.stringify(r.rings)}`);
+      ok(r.rings.every(x => !x[2]), `Home, Shorts and Subscriptions buttons ringed on their cells alike, plain and glass bar: ${JSON.stringify(r.rings)}`);
       ok(Array.isArray(r.liveChat) && r.liveChat.every(t => t && !/button/i.test(t)), `Comments: Shop, Emoji and Thanks in the one Live chat box, without "button": ${JSON.stringify(r.liveChat)}`);
       ok(!r.split.length, `no box leaves rows of its Morphe screen outside, no two boxes of one name: ${JSON.stringify(r.split.slice(0, 6))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec9-review-2-repeated-word-cast-fade-labels-grow-seekbar-zoom-approved-leave-new",
+    report: "Dec 9 11:19 (Max): the four sub-setting groups repeating a word: \"yes, it's a permanent part of the clean design logic code and engine, they should automatically get flagged and changed\"; Restore old Cast behavior \"the transition after click is incorrect, it's not supposed to be side to side\"; Ad-free casting quality and codecs \"the text inside the pills can be much larger and clearer, occupying more space more dynamically\"; Smooth seekbar \"needs to be more obvious, difference is hard to tell\"; review finished",
+    limit: 180000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        const ttl = e => { const t = e.querySelector(".ttl").cloneNode(true); t.querySelectorAll(".tico, .kidbtn, svg").forEach(x => x.remove()); return t.textContent.replace(/\d+$/, "").trim(); };
+        // the clean design says a group's shared part word on none of its titles
+        out.titles = {};
+        for (const [s, ks] of [["nav", ["hide_home_button", "show_watch_later_button"]], ["watch", ["hide_like_dislike_button", "hide_share_button"]], ["explore", ["hide_music_menu"]], ["description", ["hide_featured_videos_section"]], ["shorts", ["hide_shorts_location_label"]]]) {
+          setPicker(false); quickSection(s); await wait(700);
+          ks.forEach(k => { const e = document.querySelector(`#list [data-row="morphe_${k}"]`); out.titles[k] = e ? ttl(e) : null; });
+        }
+        // every tab: no group of rows (a card's sub-settings, a box) whose titles still end in one part word three times
+        out.repeat = [];
+        for (const s of SECTIONS.filter(s => !s.keys).map(s => s.id)) {
+          setPicker(false); quickSection(s); await wait(500);
+          document.querySelectorAll("#list .kids, #list .shared").forEach(g => { const n = {};
+            [...g.querySelectorAll(":scope > .kin > [data-row], :scope > [data-row], :scope > .kin > .unit > [data-row]")].map(ttl).forEach(t => { if (/^(automatically|use|show|hide|enable|disable|drag)\b/i.test(t)) return;
+              const w = ((/([A-Za-z]+)\W*$/.exec(t) || [])[1] || "").toLowerCase().replace(/(.{4,})s$/, "$1"); if (["button", "menu", "section", "color", "label", "icon", "tab", "card", "chip", "shelf"].includes(w)) n[w] = (n[w] || 0) + 1; });
+            Object.entries(n).forEach(([w, c]) => { if (c >= 3) out.repeat.push(`${s}: ${g.dataset.kidsOf || g.dataset.share} "${w}" x${c}`); }); });
+        }
+        // Restore old Cast behavior: the tapped video comes in without anything sliding sideways
+        { const slides = [], was = Element.prototype.animate;
+          Element.prototype.animate = function (kf, o) { if (this.closest && this.closest("#canvas") && JSON.stringify(kf).includes("translateX")) slides.push(this.className); return was.call(this, kf, o); };
+          const k = "morphe_restore_old_cast_behavior"; setPicker(false); goToSetting(k); await wait(300); select(k, "list"); await wait(3000 * scStretch);
+          Element.prototype.animate = was; out.slides = slides.length; }
+        // list labels take the room beside the phones: larger words, inside the preview
+        { const k = "morphe_cast_ad_free_codecs"; setPref(k, "H264"); commit(); setPicker(false); goToSetting(k); await wait(300); select(k, "list"); await wait(1800);
+          const g = document.querySelector("#canvas .duo7.gen"), c = document.getElementById("canvas").getBoundingClientRect();
+          out.labk = parseFloat(g.style.getPropertyValue("--labk")) || 1;
+          out.inside = [...g.querySelectorAll(".dl7 > span[data-sz]")].every(s => { const q = s.getBoundingClientRect(); return q.right <= c.right + .5 && q.left >= c.left - .5; });
+          setPref(k, PREF[k].default); commit(); }
+        // Smooth seekbar: zoomed on the seekbar, with its round scrubber
+        { const k = "morphe_smooth_seekbar"; setPicker(false); goToSetting(k); await wait(300); select(k, "list"); await wait(1200);
+          const ds = [...document.querySelectorAll("#canvas .dev:not(.pt7)")]; out.zoom = ds.length === 2 && ds.every(d => d.classList.contains("crop7") && d.classList.contains("cbot7") && d.querySelector(".sth7")); }
+        stopScenario();
+        // approved: out of New, the playlist button with the playlist settings
+        out.stillNew = ["morphe_disable_drc_audio_stream", "morphe_disable_loudness_normalization", "morphe_restore_old_playlist_button"].filter(isNewKey);
+        setPicker(false); quickSection("behaviour"); await wait(800);
+        const rows = [...document.querySelectorAll("#list [data-row]")].map(e => e.dataset.row);
+        out.after = rows[rows.indexOf("morphe_restore_old_playlist_button") - 1];
+        return out;
+      });
+      const T = r.titles;
+      ok(T.hide_home_button === "Home" && T.show_watch_later_button === "Watch later" && T.hide_like_dislike_button === "Like and Dislike" && T.hide_share_button === "Share" && T.hide_music_menu === "Music" && T.hide_featured_videos_section === "Featured videos" && T.hide_shorts_location_label === "Location",
+         `the group's shared word is dropped (Navigation bar, Action bar, Explore button, Info cards section, a box): ${JSON.stringify(T)}`);
+      ok(!r.repeat.length, `no group still repeats a part word: ${JSON.stringify(r.repeat.slice(0, 6))}`);
+      ok(r.slides === 0, `Restore old Cast behavior: nothing slides sideways when the video is tapped: ${r.slides}`);
+      ok(r.labk >= 1.3 && r.inside, `list labels grow into the room beside the phones and stay inside the preview: ${JSON.stringify([r.labk, r.inside])}`);
+      ok(r.zoom, "Smooth seekbar: both phones zoomed on the seekbar, with the scrubber");
+      ok(!r.stillNew.length && r.after === "morphe_play_all_button_reverse", `DRC audio, Loudness normalization, Restore old playlist button out of New; the playlist button after Reverse order: ${JSON.stringify([r.stillNew, r.after])}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

@@ -38,8 +38,9 @@ const ytSettings7 = (cls = "") => `<div class="yts7 ${cls}" style="position:abso
 // A change to the whole screen in the middle of a story is never a cut (Max, Dec 9, Show SponsorBlock chapters: "suddenly
 // changes preview in the middle of the preview ... this is a severe bug"; the engine's film check "cut" stops it): the
 // screen as it is now is copied over the phone, the change is made under it, and the copy leaves. "slide": the next page
-// or video comes in from the right while the old one goes left (a video opening, the next video playing); "fade": the old
-// picture fades out (a menu closing, a dialog going away). el: the phone, or one part of its screen that changes on
+// or video comes in from the right while the old one goes left (the next video of a playlist playing); "fade": the old
+// picture fades out (a menu closing, a dialog going away, a video tapped in Up next: YouTube swaps it in the same watch
+// page, it never slides in sideways, Max Dec 9 on Restore old Cast behavior). el: the phone, or one part of its screen that changes on
 // its own (the player, when the next video plays and the page under it stays).
 const PAGE_TURN_MS = 320;
 function pageTurn7(el, change, how = "slide", ms = PAGE_TURN_MS) {

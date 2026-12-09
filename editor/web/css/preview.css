@@ -252,7 +252,7 @@
 /* beside the phones a list setting's label room is as narrow as its longest word and takes more lines instead: the
    phones get the width (Max, Dec 9, Show SponsorBlock chapters: "maximize the phone sizes. work on reducing pill
    size/width"; section-order.js duoSizer) */
-.duo7.gen.labout .dl7 > span[data-sz]:not(.ask), .duo7.gen.labright .dl7 > span[data-sz]:not(.ask) { width: min-content; max-width: none; overflow-wrap: normal; font-size: calc(var(--duopill) * .7 / var(--dsc, 1.7)); padding-inline: .5em; }
+.duo7.gen.labout .dl7 > span[data-sz]:not(.ask), .duo7.gen.labright .dl7 > span[data-sz]:not(.ask) { width: min-content; max-width: none; overflow-wrap: normal; font-size: calc(var(--duopill) * .7 * var(--labk, 1) / var(--dsc, 1.7)); padding-inline: .5em; } /* --labk: kit.js growLabels */
 .duo7.gen .dl7 > span[data-sz] > .dlx7.brk7 { overflow-wrap: anywhere; } /* (kit.js fitDuoText) */
 .duo7.gen .dl7 > span.ask { font-size: calc(var(--duopill) * .9 / var(--dsc, 1.7)); line-height: 1.55; white-space: nowrap; overflow: visible; max-width: none; background: #1a73e8; }
 .ask7 { box-sizing: border-box; border-radius: 12px; border: 2px dashed #555; background: rgba(255,255,255,.03); display: grid; place-items: center; padding: 6px; }

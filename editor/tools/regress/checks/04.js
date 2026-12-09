@@ -869,7 +869,7 @@ module.exports = [
         const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
         for (const k of ["morphe_shorts_autoplay_background", "morphe_shorts_disable_background_playback", "morphe_splash_screen_style"]) {
           select(k); playScenario(k); await wait(1500);
-          const devs = [...document.querySelectorAll("#canvas .dev")];
+          const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
           out[k] = devs.map(d => ({ widget: /Mon, Nov 30/.test(d.textContent), plain: /Home screen/.test(d.textContent) }));
         }
         return out;
@@ -1199,7 +1199,7 @@ module.exports = [
       await p.evaluate(() => { setPicker(false); setPref("morphe_dearrow_vote_time_step", 250); renderAll(); goToSetting("morphe_dearrow_vote_time_step"); }); await sleep(3500);
       // (Dec 1, round 4, Max: "is the animation introduced in accordance with morphe code?": Morphe's New thumbnail
       // dialog, DeArrowVoteDialog: -1 s, -step, +step, +1 s, labelled in seconds, the time in its question)
-      const r = await p.evaluate(() => ({ kind: A.morphe_dearrow_vote_time_step && A.morphe_dearrow_vote_time_step.kind, times: [...document.querySelectorAll("#stage .tq7, #canvas .tq7")].map(e => e.textContent), btns: [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".ta7")].map(e => e.textContent)).find(b => b.includes("+0.25 s")) || [] }));
+      const r = await p.evaluate(() => ({ kind: A.morphe_dearrow_vote_time_step && A.morphe_dearrow_vote_time_step.kind, times: [...document.querySelectorAll("#stage .tq7, #canvas .tq7")].map(e => e.textContent), btns: [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => [...d.querySelectorAll(".ta7")].map(e => e.textContent)).find(b => b.includes("+0.25 s")) || [] }));
       ok(r.kind === "scenario", `Time adjustment step has no story: ${JSON.stringify(r)}`);
       ok(JSON.stringify(r.btns) === JSON.stringify(["-1 s", "-0.25 s", "+0.25 s", "+1 s"]), `the buttons are not Morphe's (-1 s, -step, +step, +1 s): ${JSON.stringify(r)}`);
       ok(r.times.some(t => t.includes("1:30.25")), `two taps on + and one on - did not move the frame by one step of 250 ms: ${JSON.stringify(r)}`);

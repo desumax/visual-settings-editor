@@ -578,7 +578,7 @@ module.exports = [
         for (const k of ["morphe_miniplayer_docked", "morphe_miniplayer_restore_session"]) {
           setPicker(false); quickSection("miniplayer"); await new Promise(r => setTimeout(r, 600)); select(k, "list");
           await new Promise(r => setTimeout(r, 2600));
-          const devs = [...document.querySelectorAll("#canvas .dev")];
+          const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
           out[k] = { scn: !!SCN[k], toast: !!document.querySelector(".pvtoast.show"), devs: devs.length,
             bars: devs.map(d => { const m = d.querySelector(".mb7"); if (!m) return null; const a = m.getBoundingClientRect(), b = d.getBoundingClientRect(); return Math.round(a.left - b.left - d.clientLeft); }),
             mini: devs.map(d => { const m = d.querySelector(".rs7"); return !!m && getComputedStyle(m).opacity > .9; }) };
@@ -741,7 +741,7 @@ module.exports = [
       if (crowd.under.length !== 2 || crowd.inside.length) out.push(`Comments that would overlap: the messages are not under the two phones: ${JSON.stringify(crowd)}`);
       for (const k of ["morphe_niconico_comments_portrait_font_size", "morphe_niconico_comments_portrait_display_area", "morphe_niconico_comments_portrait_travel_duration"]) {
         await play(k);
-        const c = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev")].map(d => d.classList.contains("ctop7") && +d.dataset.cut > 60));
+        const c = await p.evaluate(() => [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => d.classList.contains("ctop7") && +d.dataset.cut > 60));
         if (!c.length || c.some(x => !x)) out.push(`${k}: the phones are not cut under the player: ${JSON.stringify(c)}`);
       }
       ok(!out.length, out.join("; "));
@@ -975,12 +975,12 @@ module.exports = [
         for (const k of ["morphe_custom_branding_icon", "morphe_custom_branding_notification_icon", "morphe_ungroup_notifications", "morphe_force_animations", "morphe_playlist_search"]) out[k] = SCN[k] ? await moves(k) : "no story";
         // the App icon story ends on the chosen icon, drawn as that icon
         setPref("morphe_custom_branding_icon", "PLAY_BLACK"); await moves("morphe_custom_branding_icon");
-        out.shown = [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".new7, .old7")].filter(e => +getComputedStyle(e).opacity > .5).map(e => e.dataset.icon).join(","));
+        out.shown = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => [...d.querySelectorAll(".new7, .old7")].filter(e => +getComputedStyle(e).opacity > .5).map(e => e.dataset.icon).join(","));
         out.playBg = (document.querySelector('#canvas [data-icon="PLAY_BLACK"] rect') || {}).getAttribute?.("fill");
         // Match app icon takes the App icon's glyph; YouTube's own icons keep YouTube's
         out.follow = ["BLACK", "PLAY", "YOUTUBE_ICON3"].map(a => { setPref("morphe_custom_branding_icon", a); return notifGlyphOf("FOLLOW"); });
         // Ungroup notifications: one row a video, On
-        for (const on of [false, true]) { setPref("morphe_ungroup_notifications", on); await moves("morphe_ungroup_notifications"); out["rows" + on] = [...document.querySelectorAll("#canvas .dev")].map(d => [...d.querySelectorAll(".nr7")].filter(e => /Fjord/.test(e.textContent)).length); }
+        for (const on of [false, true]) { setPref("morphe_ungroup_notifications", on); await moves("morphe_ungroup_notifications"); out["rows" + on] = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => [...d.querySelectorAll(".nr7")].filter(e => /Fjord/.test(e.textContent)).length); }
         stopScenario();
         return out;
       });
@@ -1069,7 +1069,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_fix_status_bar_layout"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
         await new Promise(r => setTimeout(r, 900));
-        const sides = [...document.querySelectorAll("#canvas .dev")];
+        const sides = [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
         const covered = sides.map(d => { const sb = d.querySelector(".sb7").getBoundingClientRect(), pg = d.querySelector(".pg7").getBoundingClientRect(); return Math.round((sb.bottom - pg.top) / (sb.height / 8)); });
         await new Promise(r => setTimeout(r, 1400));
         const gaps = sides.map(d => { const w = d.querySelector(".wp7 > div"); return Math.round(parseFloat(w.style.top)); });
@@ -1089,7 +1089,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const k = "morphe_hide_status_bar_tabletop"; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
         await new Promise(r => setTimeout(r, 3000));
-        const out = [...document.querySelectorAll("#canvas .dev")].map(d => { const up = d.querySelector(".hu7"), lo = d.querySelector(".lo7"); if (!up || !lo) return null;
+        const out = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => { const up = d.querySelector(".hu7"), lo = d.querySelector(".lo7"); if (!up || !lo) return null;
           const a = up.getBoundingClientRect(), b = lo.getBoundingClientRect(), sb = d.querySelector(".sb7").getBoundingClientRect();
           return { framed: getComputedStyle(up).borderTopWidth !== "0px" && getComputedStyle(lo).borderBottomWidth !== "0px", wider: Math.round(b.width - a.width), flat: +(b.height / lo.offsetHeight / (a.height / up.offsetHeight)).toFixed(2), bar: sb.bottom - a.top > sb.height }; });
         stopScenario(); return out;
@@ -1153,7 +1153,7 @@ module.exports = [
       const { p, ctx, errors } = await open("index.html");
       const r = await p.evaluate(async () => {
         const k = "morphe_series_tracker_record_followed_progress"; setPref("morphe_series_tracker", true); renderAll(); setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); stopScenario(); select(k, "list");
-        const read = () => [...document.querySelectorAll("#canvas .dev")].map(d => ({ bars: [...d.querySelectorAll(".sr7 .sp7")].map(e => Math.round(e.getBoundingClientRect().width)), subs: [...d.querySelectorAll(".sr7 .se7")].map(e => e.textContent) }));
+        const read = () => [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => ({ bars: [...d.querySelectorAll(".sr7 .sp7")].map(e => Math.round(e.getBoundingClientRect().width)), subs: [...d.querySelectorAll(".sr7 .se7")].map(e => e.textContent) }));
         await new Promise(r => setTimeout(r, 300)); const a = read();
         await new Promise(r => setTimeout(r, 4200)); const b = read();
         stopScenario(); return { a, b, vals: duoValues(k).map(x => x[0]) };

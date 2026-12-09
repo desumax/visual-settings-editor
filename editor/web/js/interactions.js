@@ -266,11 +266,14 @@ function ringRadius(el, box, u, st) {
   const r = cornerPx(u.best.st, q);
   el.style.setProperty("--ring-r", Math.round(Math.min(r + room, Math.min(box.right - box.left, box.bottom - box.top) / 2)) + "px");
 }
-// a part that is one of three or more equal cells of a row (flex 1 1 0 each, as the navigation bar's tabs) and holds a label
+// a part that is one of three or more labelled cells of a bar, side by side and as wide as each other (the navigation
+// bar's tabs, plain or glass: the glass bar lays its tabs out its own way, and there Home and Shorts still hugged
+// their labels)
 function equalCell(el) {
   const p = el.parentElement; if (!p || !el.textContent.trim() || !getComputedStyle(p).display.includes("flex")) return false;
-  const eq = x => { const s = getComputedStyle(x); return parseFloat(s.flexGrow) > 0 && parseFloat(s.flexBasis) === 0; };
-  return eq(el) && [...p.children].filter(x => x.classList.contains("c") && eq(x)).length >= 3;
+  const w = el.getBoundingClientRect().width, top = el.getBoundingClientRect().top;
+  const cells = [...p.children].filter(x => x.classList.contains("c") && x.textContent.trim() && x.offsetWidth).map(x => x.getBoundingClientRect());
+  return cells.filter(q => Math.abs(q.width - w) < 1.5 && Math.abs(q.top - top) < 2).length >= 3;
 }
 function fitRing(el) {
   if (!el.isConnected || el.classList.contains("shade")) { el.classList.remove("fit"); return; }
@@ -285,7 +288,7 @@ function fitRing(el) {
   // a part marked .boxring keeps its ring on its own box, never hugging what it shows: Morphe's added navigation bar
   // buttons pop in, and a hugging ring snapped to its shape at the end (Search button and Settings button
   // to work as Watch later button does, whose label fills its box)
-  // so does a labelled cell of a row of equal cells (the navigation bar's tabs): every cell gets the same ring, its box
+  // so does a labelled cell of a row of equal cells (the navigation bar's tabs, plain or glass): every cell gets the same ring, its box
   // (Home and Shorts hugged their short labels while Subscriptions, whose label fills its cell, and Watch later
   // were ringed on their cells: one bar, two shapes)
   if (el.classList.contains("boxring") || equalCell(el) || Math.max(...g) < 8) { el.classList.remove("fit"); ringRadius(el, box, u, st); return; }

@@ -1859,6 +1859,8 @@ module.exports = [
         const lc = [...document.querySelectorAll("#list .shared")].filter(b => b.dataset.share === "Live chat");
         out.liveChat = lc.length === 1 ? ["shop", "emoji", "thanks"].map(w => lc[0].querySelector(`[data-row="morphe_hide_live_chat_${w}_button"]`)?.querySelector(".ttl").textContent.trim() || null) : lc.length;
         // every tab: a box named after a Morphe sub-screen holds all of that sub-screen's plain rows on the tab, and no two boxes share a name
+        // (a New setting with a part in the preview waits in the tab's list until it is reviewed and placed: Morphe 2.6's
+        // Hide community posts screen, whose Home feed row has the feed's post card)
         out.split = [];
         for (const s of SECTIONS.filter(s => !s.keys).map(s => s.id)) {
           setPicker(false); quickSection(s); await wait(700);
@@ -1866,7 +1868,7 @@ module.exports = [
           for (const b of document.querySelectorAll("#list .shared")) {
             names.push(b.dataset.share); if (b.dataset.area) continue;
             const t = b.dataset.share.toLowerCase(), inside = new Set([...b.querySelectorAll("[data-row]")].map(e => e.dataset.row));
-            rows.filter(e => !inside.has(e.dataset.row) && !e.closest(".kids") && String(PREF[e.dataset.row]?.subScreenTitle || "").toLowerCase() === t).forEach(e => out.split.push(s + ": " + e.dataset.row + " outside " + b.dataset.share));
+            rows.filter(e => !inside.has(e.dataset.row) && !e.closest(".kids") && !(CAT.newSince?.keys || []).includes(e.dataset.row) && String(PREF[e.dataset.row]?.subScreenTitle || "").toLowerCase() === t).forEach(e => out.split.push(s + ": " + e.dataset.row + " outside " + b.dataset.share));
           }
           names.forEach((n, i) => { if (names.indexOf(n) !== i) out.split.push(s + ": two " + n + " boxes"); });
         }

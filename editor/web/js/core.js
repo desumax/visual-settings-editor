@@ -281,7 +281,7 @@ def("fullscreen", "overlay", "hide_player_related_videos_overlay");
 def("fullscreen", "gesture", "swipe_left_zone swipe_right_zone swipe_seek");
 def("fullscreen", "style", "fullscreen_video_scale swipe_overlay_style");
 
-def("feed", "vis", "feed_watch_later_button native_queue_thumbnail_button hide_video_labels hide_filter_bar_in_feed hide_video_thumbnail hide_seekbar_thumbnail hide_view_count hide_upload_time hide_shorts_home hide_community_posts hide_mix_playlists hide_live_streams hide_youtube_doodles");
+def("feed", "vis", "feed_watch_later_button native_queue_thumbnail_button hide_video_labels hide_filter_bar_in_feed hide_video_thumbnail hide_seekbar_thumbnail hide_view_count hide_upload_time hide_shorts_home hide_community_posts_home hide_mix_playlists hide_live_streams hide_youtube_doodles");
 def("feed", "layout", "feed_card_layout");
 
 def("shorts", "vis", "hide_shorts_like_button hide_shorts_comments_button hide_shorts_share_button hide_shorts_remix_button hide_shorts_sound_button hide_shorts_save_button hide_shorts_channel_bar hide_shorts_subscribe_button hide_shorts_join_button hide_shorts_video_title hide_shorts_sound_metadata_label hide_shorts_location_label hide_shorts_full_video_link_label hide_shorts_info_panel hide_shorts_tagged_products hide_shorts_shop_button hide_shorts_use_template_button hide_shorts_effect_button hide_shorts_green_screen_button hide_shorts_hashtag_button hide_shorts_super_thanks_button hide_shorts_ai_button hide_shorts_preview_comment hide_shorts_navigation_bar hide_shorts_use_sound_button");
@@ -290,13 +290,13 @@ def("shorts", "gesture", "disable_shorts_double_tap_to_like");
 def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button hide_navigation_new_content_dot");
 def("nav", "vis", "hide_toolbar_cast_button hide_toolbar_create_button hide_toolbar_notification_button hide_toolbar_search_button hide_toolbar_chat_button show_toolbar_settings_button hide_toolbar_companion_button");
 def("nav", "layout", "swap_create_with_notifications_button header_logo navigation_buttons_order toolbar_buttons_order");
-def("nav", "style", "narrow_navigation_buttons navigation_bar_style disable_icon_only_navigation_buttons");
+def("nav", "style", "narrow_navigation_buttons navigation_bar_style");
 
 def("comments", "vis", "hide_comments_filter_bar_options hide_live_chat_ai_chat_summary hide_comments_community_guidelines hide_comments_channel_guidelines hide_comments_emoji_button hide_comments_timestamp_button hide_comments_gif_button hide_comments_thanks_button hide_comments_create_a_short_button hide_comments_dislike_button hide_comments_translate_button hide_comments_menu_button hide_live_chat_gift_button hide_comments_info_button");
 
 def("flyout", "vis", "hide_player_flyout_quality hide_player_flyout_captions hide_player_flyout_speed hide_player_flyout_sleep_timer hide_player_flyout_loop_video hide_player_flyout_ambient_mode hide_player_flyout_lock_screen hide_player_flyout_stable_volume hide_player_flyout_audio_track hide_player_flyout_listen_with_youtube_music hide_player_flyout_watch_in_vr hide_player_flyout_on_the_go hide_player_flyout_additional_settings hide_player_flyout_help pip_button_flyout video_delay_button_flyout save_to_watch_later_flyout_button");
 
-def("captions", "style", "caption_scale secondary_caption_language");
+def("captions", "style", "secondary_caption_language");
 def("captions", "behaviour", "stable_caption_blocks");
 def("captions", "vis", "captions_in_pip");
 
@@ -312,7 +312,6 @@ const STOCK = {
   morphe_miniplayer_type: "DEFAULT",
   morphe_player_overlay_opacity: 100,
   morphe_player_control_buttons_background_opacity: 30,
-  morphe_caption_scale: 100,
   morphe_secondary_caption_language: "off",
   morphe_fullscreen_video_scale: "DEFAULT",
   morphe_video_action_bar_layout: "DEFAULT",
@@ -620,10 +619,10 @@ function tapFeel(kind) {
 export { P, I, esc, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder,
   setTabOrder, tabsOf, A, STALE_VALUES, isNewKey, isNewVal, NEW_TAG, hintOk, hintFailed, dropHints, def, PLAYER_BUTTONS,
   STOCK, KIND_NAME, mode, selected, PREF, CAT, section, setSelected, setModeValue, setSection, setCAT, changedPrefs,
-  state, slid, setPref, setPrefs, isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, store, initialValue, defaults,
-  changedOnly, isHideKey, stockOf, V, shown, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk,
-  classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE,
-  ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
+  state, slid, setPref, setPrefs, isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, store, COMPUTED_DEFAULTS,
+  initialValue, defaults, changedOnly, isHideKey, stockOf, V, shown, addCoveredParents, SHOWS_NOTHING_UNLESS,
+  addEditorRules, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord,
+  cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,

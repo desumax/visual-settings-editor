@@ -71,7 +71,7 @@ const LAYOUT = Object.fromEntries(Object.entries({
     ["Tapping a video", ["feed_long_press_menu", "queue_type"]],
     ["Video menu (⋮)", ["hide_feed_flyout_menu", "ask_summarize_flyout_menu", "feed_download_flyout_button", "ads_channel_whitelist_flyout_menu", "playback_speed_channel_whitelist_flyout_menu", "mark_as_watched_flyout_button"]],
     ["Shelves and sections", ["hide_shorts_home", "hide_horizontal_shelves", "hide_mix_playlists", "hide_movies_section", "hide_ticket_shelf", "hide_playables", "hide_surveys", "hide_compact_banner"]],
-    ["Community posts", ["hide_community_posts", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "open_post_images_fullscreen", "post_translate"]],
+    ["Community posts", ["hide_community_posts_home", "hide_community_posts_subscriptions", "hide_community_posts_channel", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "open_post_images_fullscreen", "post_translate"]],
     ["Search", ["hide_floating_microphone_button", "hide_search_term_thumbnails", "hide_you_may_like_section", "hide_artist_cards", "hide_album_cards", "hide_channel_buttons", "hide_image_shelf", "hide_web_search_results", "hide_show_more_button", "hide_help_feedback_menu"]],
     ["Subscriptions and notifications", ["hide_subscribed_channels_bar", "hide_notifications_menu_header", "hide_invite_to_message_card"]],
     ["You tab", ["hide_account_menu", "hide_handle", "hide_history_shelf", "hide_get_premium_button"]],
@@ -114,8 +114,6 @@ const RELATED = [
   ["gradient_loading_screen", "splash_screen_style", "splash_screen_duration"],
   ["series_tracker", "series_tracker_completion", "series_tracker_backup"],
   // (Feed: its captions in LAYOUT.feed keep its related settings together, in their order)
-  // Captions
-  ["preferred_caption_language", "secondary_caption_language", "auto_translate_additional_languages"],
 ].map(g => g.map(layoutKey));
 // NEXT_TO: settings that belong right after another one wherever their own parts sit: key -> the key it follows
 const NEXT_TO = layoutKeyed({ custom_speed_menu: "playback_speed_default", hide_disabled_comments_button: "hide_comments_button" }, layoutKey); // (the Comments button when the video's comments are off)

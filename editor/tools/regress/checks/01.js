@@ -901,16 +901,15 @@ module.exports = [
       await p.evaluate(async () => { setPicker(false); quickSection("nav"); await new Promise(r => setTimeout(r, 700)); });
       const tap = async k => { const t = p.locator(`#list [data-row="${k}"] .lt7, #list [data-row="${k}"] .sw`).first(); await t.scrollIntoViewIfNeeded(); await t.click(); await p.waitForTimeout(700); };
       const labels = () => p.evaluate(() => [...document.querySelectorAll('#stage .navbar [data-k="morphe_hide_navigation_button_labels"]')].filter(e => e.offsetHeight).length);
-      const K = "morphe_disable_icon_only_navigation_buttons", G = "morphe_navigation_bar_glass";
+      // Morphe 2.6 removed "Disable navigation buttons without labels" and always shows the labels (ed251671e): no
+      // card, and the labels drawn with and without the Glass navigation bar
+      const G = "morphe_navigation_bar_glass";
       const steps = [];
+      steps.push(["no card", await p.evaluate(() => document.querySelectorAll('#list [data-row="morphe_disable_icon_only_navigation_buttons"]').length ? 0 : 1)]);
       steps.push(["start", await labels()]);
-      await tap(K); steps.push(["icon only", await labels()]);
-      await tap(G); steps.push(["icon only, glass", await labels()]);
-      await tap(K); steps.push(["labels, glass", await labels()]);
-      await tap(K); steps.push(["icon only, glass again", await labels()]);
-      await tap(G); steps.push(["icon only, glass off", await labels()]);
-      await tap(K); steps.push(["labels, glass off", await labels()]);
-      const want = [true, false, false, true, false, false, true];
+      await tap(G); steps.push(["glass", await labels()]);
+      await tap(G); steps.push(["glass off", await labels()]);
+      const want = [true, true, true, true];
       ok(steps.every(([, n], i) => (n > 0) === want[i]), `labels drawn: ${JSON.stringify(steps)}`);
       await ctx.close();
     },

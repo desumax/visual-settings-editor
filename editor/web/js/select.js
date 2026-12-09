@@ -207,6 +207,11 @@ function sizeSnap(el) {
 }
 // (The open size stays measured, not auto: many stage parts have a set height of their own, and an
 // unfold to auto would end at their content's height and then jump to the set one.)
+// A part's own transitions (the navigation bar's tabs glide their flex for Narrow navigation buttons) never run
+// when its size motion starts or ends: the tab's share of the bar glided from 0 to all while the fold set its
+// width, so Create button grew to twice its size before folding, and came back half way, shrank and grew again
+// (also every Swap Create button with Notifications button turn)
+function noFlexGlide(el, change) { el.style.transition = "none"; change(); void el.offsetWidth; el.style.transition = ""; }
 function sizeAnim(el, show, ms = SIZE_MS) {
   sizeSnap(el); const from = el._sizeFrom; el._sizeFrom = null;
   if (el._sizeA) { const p = el._sizeA; el._sizeA = null; p.cancel(); }
@@ -223,14 +228,14 @@ function sizeAnim(el, show, ms = SIZE_MS) {
   else if (ax === "h") { full = { height: r.height + "px", minHeight: "0px", marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: 1 }; zero = { height: "0px", minHeight: "0px", marginTop: "0px", marginBottom: "0px", paddingTop: "0px", paddingBottom: "0px", borderTopWidth: "0px", opacity: 0 }; }
   else { full = { opacity: 1, transform: cs.transform === "none" ? "scale(1)" : cs.transform }; zero = { opacity: 0, transform: (cs.transform === "none" ? "" : cs.transform + " ") + "scale(.8)" }; }
   if (!r.width && !r.height && ax !== "none") return null;
-  el.classList.add("sizing");
+  noFlexGlide(el, () => el.classList.add("sizing"));
   let start = show ? zero : full;
   if (from && ax !== "none") { start = { ...start, opacity: from.o }; if (ax === "w") start.width = from.w + "px"; else start.height = from.h + "px"; }
   const a = el.animate([start, show ? full : zero], { duration: ms, easing: "cubic-bezier(.4,0,.2,1)", fill: show ? "none" : "forwards" });
   el._sizeA = a;
   // a collapsed element keeps overflow:hidden until it is hidden for good, otherwise its content
   // would paint at full size for a frame between the end of the animation and display:none
-  if (show) a.onfinish = a.oncancel = () => { if (el._sizeA !== a && el._sizeA) return; if (el._sizeA === a) el._sizeA = null; el.classList.remove("sizing", "sizew", "sizei"); };
+  if (show) a.onfinish = a.oncancel = () => { if (el._sizeA !== a && el._sizeA) return; if (el._sizeA === a) el._sizeA = null; noFlexGlide(el, () => el.classList.remove("sizing", "sizew", "sizei")); };
   return a;
 }
 // A card changed through its own control stays where it is on screen: whatever else moves (the preview
@@ -329,7 +334,9 @@ function afterChange(k, before, sure) {
   const unsup = unsupported(k);
   commit(); (unsup ? selectQuiet : select)(own || k); settle();
   tapFeel("toggle");
-  if (unsup) previewToast();
+  // a comparison still up shows the value picked before, under its label (Startup animation: Glow, not drawn, left the
+  // last pair up and read as Disabled picked): it closes, and the preview says the value isn't drawn
+  if (unsup) { if (SCN[k] || (own && SCN[own])) stopScenario(); previewToast(); }
   else {
     // the whole preview only pulses when nothing in it stands for this setting
     const sb = document.querySelector(".stagebox"); if (sb && !document.querySelector(stageSel(k)) && !proxyEls(k).length) { sb.classList.remove("changed"); void sb.offsetWidth; sb.classList.add("changed"); }
@@ -455,20 +462,21 @@ expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQ
   focusSetting: () => focusSetting, select: () => select, pointToParents: () => pointToParents, lend: () => lend,
   ghostTimers: () => ghostTimers, stageEls: () => stageEls, clearGhost: () => clearGhost, ghost: () => ghost,
   unghost: () => unghost, focusControl: () => focusControl, canToggle: () => canToggle, toggle: () => toggle,
-  SIZE_MS: () => SIZE_MS, axisOf: () => axisOf, sizeSnap: () => sizeSnap, sizeAnim: () => sizeAnim,
-  unfoldedHeight: () => unfoldedHeight, SUM_UNFOLD_MS: () => SUM_UNFOLD_MS, holdRow: () => holdRow,
-  CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE, changeRefused: () => changeRefused,
-  SHOWS_RESULT: () => SHOWS_RESULT, resultShown: () => resultShown, afterChange: () => afterChange,
-  fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce, resetToSection: () => resetToSection,
-  quickSection: () => quickSection, menuCovers: () => menuCovers, parts0: () => parts0, switching: () => switching,
-  switchSection: () => switchSection, screenKids: () => screenKids, screenLead: () => screenLead,
-  goToSetting: () => goToSetting },
+  SIZE_MS: () => SIZE_MS, axisOf: () => axisOf, sizeSnap: () => sizeSnap, noFlexGlide: () => noFlexGlide,
+  sizeAnim: () => sizeAnim, unfoldedHeight: () => unfoldedHeight, SUM_UNFOLD_MS: () => SUM_UNFOLD_MS,
+  holdRow: () => holdRow, CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE,
+  changeRefused: () => changeRefused, SHOWS_RESULT: () => SHOWS_RESULT, resultShown: () => resultShown,
+  afterChange: () => afterChange, fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce,
+  resetToSection: () => resetToSection, quickSection: () => quickSection, menuCovers: () => menuCovers,
+  parts0: () => parts0, switching: () => switching, switchSection: () => switchSection, screenKids: () => screenKids,
+  screenLead: () => screenLead, goToSetting: () => goToSetting },
   { openFor: v => (openFor = v), selQuiet: v => (selQuiet = v), selectQuiet: v => (selectQuiet = v),
   focusSetting: v => (focusSetting = v), select: v => (select = v), pointToParents: v => (pointToParents = v),
   lend: v => (lend = v), clearGhost: v => (clearGhost = v), ghost: v => (ghost = v), unghost: v => (unghost = v),
   focusControl: v => (focusControl = v), toggle: v => (toggle = v), axisOf: v => (axisOf = v),
-  sizeSnap: v => (sizeSnap = v), sizeAnim: v => (sizeAnim = v), unfoldedHeight: v => (unfoldedHeight = v),
-  holdRow: v => (holdRow = v), changeRefused: v => (changeRefused = v), afterChange: v => (afterChange = v),
-  fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v), coerce: v => (coerce = v),
-  resetToSection: v => (resetToSection = v), quickSection: v => (quickSection = v), switching: v => (switching = v),
-  switchSection: v => (switchSection = v), screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });
+  sizeSnap: v => (sizeSnap = v), noFlexGlide: v => (noFlexGlide = v), sizeAnim: v => (sizeAnim = v),
+  unfoldedHeight: v => (unfoldedHeight = v), holdRow: v => (holdRow = v), changeRefused: v => (changeRefused = v),
+  afterChange: v => (afterChange = v), fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v),
+  coerce: v => (coerce = v), resetToSection: v => (resetToSection = v), quickSection: v => (quickSection = v),
+  switching: v => (switching = v), switchSection: v => (switchSection = v), screenLead: v => (screenLead = v),
+  goToSetting: v => (goToSetting = v) });

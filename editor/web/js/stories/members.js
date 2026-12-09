@@ -2,7 +2,7 @@
 // Which settings each tab holds (buildMembers), sub-options (buildKids) and each setting's tab (sectionOf).
 import "./playback-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { SECTIONS, grouped, groupOf, A, PREF, CAT, section, state, classicParentsOk } from "../core.js";
+import { SECTIONS, grouped, groupOf, A, PREF, CAT, section, state, isHideKey, classicParentsOk } from "../core.js";
 import { MISC_HOME, MANUAL_PARENT, NO_NEST } from "../list-layout.js";
 import { inVersion, availOk } from "./version.js";
 import { MEMBERS, setMEMBERS } from "../demos/more.js";
@@ -81,7 +81,11 @@ function buildKids() {
       const anyPs = named.length ? [] : anyAll;
       const peers = anyPs.length > 1;
       if (peers) peersOf[k] = anyPs;
-      const ps = named.length ? named : (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x));
+      // a switch the setting needs Off doesn't hold it, unless the switch hides something (its On shows the part, as the
+      // clean design says it): Narrow navigation buttons needs Glass navigation bar Off, and sat under it, locked as soon
+      // as its parent was switched on; it belongs under Navigation bar, whose Show it does need
+      const offOnly = x => (PREF[k].parents || []).some(z => z.key === x && z.mode === "not") && !isHideKey(x);
+      const ps = named.length ? named : (PREF[k].parents || []).map(x => x.key).filter(ok).filter(x => !peers || !anyPs.includes(x)).filter(x => !offOnly(x));
       // and of a chain, the deepest: the one that needs the most of the others (Display area in portrait needs
       // Niconico comments, Show in portrait and Separate settings for portrait: it belongs under the last, which
       // needs both others; picking the first match put it under Show in portrait, above its real parent)

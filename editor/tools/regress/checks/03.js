@@ -272,7 +272,8 @@ module.exports = [
     async run() {
       const { p, ctx } = await open();
       const r = await p.evaluate(async () => {
-        const k = "morphe_caption_scale", wait = ms => new Promise(r => setTimeout(r, ms));
+        // (Caption size until Morphe 2.6 moved it into its Customize captions dialog: Player overlay opacity, a wheel with a part)
+        const k = "morphe_player_overlay_opacity", wait = ms => new Promise(r => setTimeout(r, ms));
         setPicker(false); goToSetting(k); await wait(1800);
         let n = 0; const mo = new MutationObserver(ms => ms.forEach(m => { if (m.target.classList && m.target.classList.contains("flash") && !(m.oldValue || "").includes("flash")) n++; }));
         mo.observe(document.getElementById("app"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
@@ -285,7 +286,7 @@ module.exports = [
         out.adjust = n;
         // pressing the wheel of a setting that is not selected yet: its first press flashes
         setPicker(false); goToSetting("morphe_hide_captions_button"); await wait(1800); n = 0;
-        setPicker(false); quickSection("captions"); await wait(600);
+        setPicker(false); quickSection("player"); await wait(600);
         const w2 = wh(); if (w2) { w2.scrollIntoView({ block: "center" }); await wait(300); press(w2); await wait(900); }
         out.first = w2 ? n : -1; mo.disconnect();
         return out;
@@ -302,7 +303,7 @@ module.exports = [
     async run() {
       const { p, ctx } = await open();
       const m = k => p.evaluate(async k => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 700)); const w = document.querySelector(`#list .wheel[data-wheel="${k}"]`); if (!w) return null; return [w.getBoundingClientRect().height, w.parentElement.getBoundingClientRect().height]; }, k);
-      for (const k of ["morphe_caption_scale", "morphe_enhanced_ambient_mode_dim_duration"]) {
+      for (const k of ["morphe_player_overlay_opacity", "morphe_enhanced_ambient_mode_dim_duration"]) { // (Caption size left Morphe's list in 2.6)
         const r = await m(k); ok(r, `setup: ${k} wheel not found`);
         ok(Math.abs(r[0] - r[1]) < 1.5, `${k}: the wheel is ${r[0].toFixed(0)}px in a ${r[1].toFixed(0)}px control (it should fill it)`);
       }
@@ -377,17 +378,14 @@ module.exports = [
       const { p, ctx } = await open();
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
-        for (const k of ["morphe_caption_scale", "morphe_enhanced_ambient_mode_strength", "morphe_niconico_comments_font_size", "morphe_swipe_speed_zone_height"]) {
+        for (const k of ["morphe_player_overlay_opacity", "morphe_enhanced_ambient_mode_strength", "morphe_niconico_comments_font_size", "morphe_swipe_speed_zone_height"]) {
           setPicker(false); goToSetting(k); await wait(500);
           const w = document.querySelector(`#list .wheel[data-wheel="${k}"]`); out[k] = w ? [+w.dataset.min, +w.dataset.max, +w.dataset.step] : null;
         }
-        setPrefs({ morphe_caption_scale: 300 }); const d = document.createElement("div"); d.innerHTML = SCENES.captions();
-        out.capPx = parseFloat(d.querySelector("#capLine").style.fontSize);
         return out;
       });
-      const want = { morphe_caption_scale: [30, 150, 5], morphe_enhanced_ambient_mode_strength: [10, 100, 5], morphe_niconico_comments_font_size: [12, 40, 1], morphe_swipe_speed_zone_height: [5, 75, 1] };
+      const want = { morphe_player_overlay_opacity: [0, 100, 1], morphe_enhanced_ambient_mode_strength: [10, 100, 5], morphe_niconico_comments_font_size: [12, 40, 1], morphe_swipe_speed_zone_height: [5, 75, 1] };
       for (const k in want) ok(r[k] && r[k].join() === want[k].join(), `${k} wheel runs ${r[k]} (Morphe: ${want[k]})`);
-      ok(Math.abs(r.capPx - 21) < .2, `a caption size of 300% draws ${r.capPx}px captions (Morphe clamps to 150%: 21px)`);
       await ctx.close();
     },
   },

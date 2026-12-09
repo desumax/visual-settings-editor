@@ -4,7 +4,7 @@ import "./watch.js"; // runs first: the files keep their old order (tools/esm/co
 import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, C } from "../core.js";
 import { SCENES, SCENE_ABSENT } from "../scenes/shared.js";
-import { glassPaint, glassAlpha } from "../scenes/nav.js";
+import { glassNavOn, glassPaint, glassAlpha } from "../scenes/nav.js";
 import { navBarStatic, navBarGlassStatic } from "../scenes/miniplayer.js";
 import { VE } from "./version.js";
 
@@ -20,7 +20,7 @@ SCENES.miniplayer = () => {
   // changed nothing, as its tint was near opaque over a dark part of the page
   // (with the glass bars, the video behind them is a light one, so the glass shows: a glass over a dark picture looks
   // like a plain dark bar)
-  const navGlass = !!V("morphe_navigation_bar_glass") && V("morphe_navigation_bar_style") !== "OPAQUE" && !V("morphe_hide_navigation_bar");
+  const navGlass = glassNavOn();
   const glass = !!VE("morphe_miniplayer_glass") && navGlass && /^MINIMAL_BAR/.test(type);
   const docked = !!VE("morphe_miniplayer_docked");
   const op = slid("morphe_miniplayer_opacity", VE("morphe_miniplayer_opacity")) / 100;

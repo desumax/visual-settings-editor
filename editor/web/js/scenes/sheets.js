@@ -2,7 +2,7 @@
 // The sheets over the player: comments, the player menu (flyout) and captions.
 import "./nav.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, VIDEOS, thumb, av, selected, slid, V, C } from "../core.js";
+import { I, esc, VIDEOS, thumb, av, PREF, selected, slid, V, C } from "../core.js";
 import { SCENES, SCENE_SEL, videoFrame } from "./shared.js";
 import { CAP_LINE } from "../stories/version.js";
 
@@ -65,7 +65,8 @@ SCENES.flyout = () => {
 
 SCENE_SEL.captions = (k, prev) => k === "morphe_secondary_caption_language" || prev === "morphe_secondary_caption_language";
 SCENES.captions = () => {
-  const scale = slid("morphe_caption_scale") / 100;
+  // (Morphe 2.6 moved Caption size into its Customize captions dialog: no setting of its own, captions at their size)
+  const scale = PREF.morphe_caption_scale ? slid("morphe_caption_scale") / 100 : 1;
   const sec = V("morphe_secondary_caption_language");
   const fs = (14 * scale).toFixed(1);
   return `<div class="video">${videoFrame(7)}<div class="scrim" style="opacity:.15"></div>

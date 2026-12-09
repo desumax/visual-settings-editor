@@ -68,7 +68,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 }
 
 /* round 6 */
-.c.flash::after { content: ""; position: absolute; inset: -2px; border-radius: calc(var(--ring-r, 4px) + 2px); background: rgba(76,199,100,.5); pointer-events: none; animation: cflash 480ms var(--ease) forwards; z-index: 21; }
+/* a proxy part that is not a part of its own (the top bar row for "Toolbar buttons order") glows the same way:
+   it got the flash class but had no glow, so the top bar never lit up while the bottom bar did */
+.stage [data-proxy]:not(.c) { position: relative; }
+.c.flash::after, .stage [data-proxy]:not(.c).flash::after { content: ""; position: absolute; inset: -2px; border-radius: calc(var(--ring-r, 4px) + 2px); background: rgba(76,199,100,.5); pointer-events: none; animation: cflash 480ms var(--ease) forwards; z-index: 21; }
 .c.flash.twice::after { animation-iteration-count: 2; animation-fill-mode: none; opacity: 0; }
 .c.off.flash::after, .c.ghost.flash::after { background: rgba(255,0,51,.5); }
 @keyframes cflash { from { opacity: 1; } to { opacity: 0; } }

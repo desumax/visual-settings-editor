@@ -496,7 +496,10 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* Navigation buttons order, Toolbar buttons order: the card's button shows the buttons in their order; the dialog
    lists them with Morphe's drag handles (list-dialogs.js orderDialog) */
 /* (as wide as what it shows, not the card's width: the empty space looked awkward) */
+.ctl.ordctl { justify-content: center; } /* the order pill sits in the middle of its card, as the option rows do */
 .selbtn.ordbtn { width: auto; max-width: 100%; justify-content: flex-start; gap: 14px; }
+.ordbtn .ordfix { display: flex; align-items: center; gap: 7px; opacity: .45; padding-right: 14px; margin-right: -4px; border-right: 1px solid var(--m-outline-var); }
+.ordbtn .ordfix svg { width: 16px; height: 16px; flex: none; }
 .ordbtn .ordic { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; }
 .ordbtn .ordic svg { width: 16px; height: 16px; flex: none; }
 .ordbtn .ordic b { font-size: 12px; font-weight: 500; }

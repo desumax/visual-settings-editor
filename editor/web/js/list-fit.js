@@ -142,7 +142,7 @@ const AREAS = {
   ],
   channel: [
     ["Top area", ["hide_links_preview", "hide_subscribe_button_in_channel_page", "hide_join_button", "hide_store_button", "hide_community_button"]],
-    ["Under the header", ["hide_filter_bar_in_channel_page", "hide_members_shelf", "hide_members_only_chip", "hide_posts_shelf"]],
+    ["Under the header", ["hide_filter_bar_in_channel_page", "hide_members_shelf", "hide_members_only_videos", "hide_posts_shelf"]],
   ],
   // Navigation: every part of the top bar in one box, as Morphe's Toolbar screen lists them, left to right as the top bar draws them
   // (Chat, Cast and Companion sat loose, the twins of the Navigation bar's buttons in a "Toolbar" box of their own); the

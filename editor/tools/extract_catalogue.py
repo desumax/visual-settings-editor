@@ -416,6 +416,17 @@ def guard_at(text, pos, close_of):
     conds = []
     for o, cl in close_of.items():
         if o < pos < cl: conds += _header_conds(text, o, close_of)
+    # an earlier `if (cond) { ... return@execute }` in the same block: what comes after it runs only when cond does not
+    # hold (Wide search bar: legacy targets register their own list and return, 20.31+ the full one after it; the full
+    # list was read as the legacy one's, so Wide was missing on Max's phone, Dec 9)
+    inner = min((o for o, cl in close_of.items() if o < pos < cl), key=lambda o: close_of[o] - o, default=None)
+    for o, cl in close_of.items():
+        if not (cl < pos and (inner is None or inner < o)): continue
+        if any(o2 < o < cl2 and cl2 < pos for o2, cl2 in close_of.items() if o2 != o and (inner is None or inner < o2)): continue # (only blocks directly in the same block)
+        body = text[o + 1:cl].rstrip()
+        if not re.search(r'\breturn(?:@\w+)?\s*$', body): continue
+        hc = _header_conds(text, o, close_of)
+        if hc and not re.search(r'\belse\s+if\s*\((?:[^()]|\([^()]*\))*\)$', text[max(0, o - 300):o].rstrip()): conds.append("!" + hc[0])
     line = text[text.rfind("\n", 0, pos) + 1:pos]
     m = re.search(r'if\s*\(((?:[^()]|\([^()]*\))*)\)\s*(?:preferences|\w+)?\s*(?:\+=|\.add)?', line)
     if m and _cond_js(m.group(1)): conds.append("(" + _cond_js(m.group(1)) + ")")
@@ -805,9 +816,12 @@ def suffix_variants(ek, evk, rel):
     src = (ROOT / rel).read_text(errors="ignore") if (ROOT / rel).exists() else ""
     fn = re.search(r'val\s+%s\s*=\s*(\w+)\(\)' % var, src)
     lam = fn.group(1) if fn else var
-    for f in YT_KT:
-        t = f.read_text(errors="ignore")
-        b = re.search(r'\b%s\s*=\s*\{\s*when\s*\{(.*?)\}\s*\}' % lam, t, re.S)
+    # (or the suffix picked right there: `val arrayKeySuffix = when { is_21_39_or_greater -> "_21_39" ... }`, Startup
+    # animation, whose 21.30+ and 21.39+ styles were missing, Dec 9)
+    inline = re.search(r'val\s+%s\s*=\s*when\s*\{(.*?)\}' % var, src, re.S)
+    for f in ([None] if inline else []) + YT_KT:
+        t = src if f is None else f.read_text(errors="ignore")
+        b = inline if f is None else re.search(r'\b%s\s*=\s*\{\s*when\s*\{(.*?)\}\s*\}' % lam, t, re.S)
         if not b: continue
         arms = re.findall(r'is_(\d+)_(\d+)_or_greater\s*->\s*"([^"]*)"', b.group(1))
         other = re.search(r'else\s*->\s*"([^"]*)"', b.group(1))
@@ -1004,7 +1018,9 @@ if SINCE:
         before = was.get(p["key"]) or was.get(renamed_from.get(p["key"], ""))
         if not before: new_keys.append(p["key"]); continue
         if vals(before):
-            added = [str(e["value"]) for e in p.get("entries") or [] if str(e["value"]) not in vals(before)]
+            # (every version's list counts: Wide search bar and the 21.30+ startup animations were only in a version's
+            # list, so they were never tagged New, Dec 9)
+            added = list(dict.fromkeys(v for v in sorted(vals(p), key=lambda v: [str(e["value"]) for e in (p.get("entries") or []) + [e for x in (p.get("entryVariants") or []) for e in x["entries"]]].index(v)) if v not in vals(before)))
             if added: new_vals[p["key"]] = added
     # what the catalogue being replaced still had waiting for review stays New, whatever baseline was found
     # (the watcher's baseline search can miss the reviewed version: the New list must never shrink by itself)

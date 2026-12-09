@@ -3,6 +3,7 @@
 import "./list-changes.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $, stageSel } from "./dom.js";
+import { cssNum } from "./motion.js";
 import { esc, A, STALE_VALUES, isNewKey, isNewVal, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
 import { AWAY, SCN, SCN_KNOWS, moveEase } from "./stories/kit.js";
 import { availOk } from "./stories/version.js";
@@ -138,7 +139,7 @@ let skipReveal = false;
 function setSkipReveal(v) { return (skipReveal = v); } // set from another file
 // One flash look for everything: the selected element, and the parent settings it depends on,
 // in the preview and in the list, all start on the same frame with the same pulse (FLASH_MS each).
-const FLASH_MS = 480;
+const FLASH_MS = cssNum("--flash-ms"); // (base.css: the CSS animations take the same)
 let lastFlash = { k: null, t: 0 }, parentFlashFor = null, quietFlashUntil = 0;
 function setQuietFlashUntil(v) { return (quietFlashUntil = v); } // set from another file
 function setParentFlashFor(v) { return (parentFlashFor = v); } // set from another file

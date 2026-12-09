@@ -3,6 +3,7 @@
 import "./list-fit.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $, rowTexts, swapRowTexts } from "./dom.js";
+import { cssNum } from "./motion.js";
 import { I, esc, SECTIONS, A, isNewKey, NEW_TAG, PREF, selected, section, CAT, defaults, V, shown, parentsOk, title,
   design, cleanOf, shownTitle, cleanBroken, ROW_TOGGLES, toggleHTML } from "./core.js";
 import { SCREEN_TOP, LAYOUT, RELATED, NEXT_TO, SAME_SLOT } from "./list-layout.js";
@@ -217,7 +218,7 @@ function placeDependents(lists, movable) {
 const swKey = x => x.dataset.sw ?? `${x.closest("[data-lst]")?.dataset.lst}|${x.dataset.lch}`;
 let lastVis = { sec: null, keys: new Set() };
 const pickedFiles = {}; // images chosen with a file picker, kept for this visit only
-const KID_TURN_MS = 280; // a sub-settings pill changing its look: as long as its arrow takes to turn (workbench.css)
+const KID_TURN_MS = cssNum("--kid-turn"); // a sub-settings pill changing its look: as long as its arrow takes to turn (workbench.css)
 const foldingKids = new Map(); // sub-option groups still folding away: their old rows, and until when
 // peekPar: a parent whose locked sub-settings are shown, locked, after a tap on its lock pill
 // (the pill looked like a button and did nothing). Each one says what unlocks it.

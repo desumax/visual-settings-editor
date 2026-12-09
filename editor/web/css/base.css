@@ -5,6 +5,11 @@
    dark scheme (ui/theme/Color.kt, shared/Defaults.kt); the preview itself stays YouTube. */
 :root {
   color-scheme: dark;
+  /* lengths that CSS and JS both use: JS reads them with cssNum (motion.js), so each number lives here once */
+  --kid-turn: 280ms; /* a sub-settings arrow turning, its rows folding (KID_TURN_MS, list-render.js) */
+  --flash-ms: 480ms; /* one pulse of a flash (FLASH_MS, interactions.js) */
+  --crop-cut: 44px; --crop-fade: 12px; /* a cropped phone (CROP_CUT, CROP_FADE, stories/kit.js) */
+  --enter-ms: 450ms; /* the editor entering the app (MOVE_MS, app/app-post.js; ENTER_MS, WebEditorDialog.java) */
   /* Morphe Manager dark scheme */
   --m-bg: #1A1C1E;
   --m-surface: #1A1C1E;

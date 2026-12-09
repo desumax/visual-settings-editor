@@ -392,19 +392,25 @@ final class WebEditorDialog extends Dialog {
             win.setAttributes(lp);
         }
         web.evaluateJavascript("window.morpheEnter && window.morpheEnter()", null);
-        root.postDelayed(() -> {
-            if (destroyed) return;
-            Window w = getWindow();
-            if (w != null) {
-                w.setBackgroundDrawable(new ColorDrawable(backdrop));
-                w.setStatusBarColor(backdrop);
-                w.setNavigationBarColor(backdrop);
-            }
-            hideList();
-        }, ENTER_MS + 30);
+        // The page tells when its motion has ended (Bridge.entered); this timer is the fallback, whichever comes first runs.
+        root.postDelayed(this::settleAfterEnter, ENTER_MS + 30);
     }
 
-    /** Length of the page's own entering motion (app-post.js MOVE_MS: Android's 450 ms screen motion). */
+    private boolean enterSettled;
+
+    private void settleAfterEnter() {
+        if (destroyed || enterSettled) return;
+        enterSettled = true;
+        Window w = getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(backdrop));
+            w.setStatusBarColor(backdrop);
+            w.setNavigationBarColor(backdrop);
+        }
+        hideList();
+    }
+
+    /** Length of the page's own entering motion: the same number as --enter-ms in web/css/base.css (app-post.js MOVE_MS reads it; Java cannot). */
     private static final long ENTER_MS = 450;
 
     // ------------------------------------------------------------------ files
@@ -551,6 +557,12 @@ final class WebEditorDialog extends Dialog {
         @JavascriptInterface
         public String available() {
             return LiveSettings.available().toString();
+        }
+
+        /** The page's entering motion has ended (app-post.js morpheEnter). */
+        @JavascriptInterface
+        public void entered() {
+            Utils.runOnMainThread(WebEditorDialog.this::settleAfterEnter);
         }
 
         @JavascriptInterface

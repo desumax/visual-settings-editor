@@ -5,30 +5,12 @@
 const { python } = require("../python.js");
 const { chromium } = require("playwright");
 const { routeFonts } = require("../fonts.js");
+const { buildSite, serve } = require("../lib.js");
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 
 const VE = path.resolve(__dirname, "..", "..");
 
-// ---- the site: web/ plus the App view build, as the preview is published --------------------------
-function buildSite() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "regress-"));
-  fs.cpSync(path.join(VE, "web"), dir, { recursive: true });
-  const av = dir + ".av";
-  cp.execFileSync(...python([path.join(VE, "app", "build_app_view.py"), av]), { stdio: "ignore" });
-  fs.copyFileSync(path.join(av, "appview.html"), path.join(dir, "appview.html"));
-  fs.cpSync(path.join(av, "app"), path.join(dir, "app"), { recursive: true });
-  return dir;
-}
-const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
-function serve(dir) {
-  return new Promise(res => {
-    const srv = http.createServer((q, r) => {
-      const u = decodeURIComponent(q.url.split("?")[0]), f = path.join(dir, u === "/" ? "index.html" : u);
-      fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "Content-Type": (types[path.extname(f)] || "application/octet-stream") + "; charset=utf-8" }); r.end(d); });
-    });
-    srv.listen(0, () => res(srv));
-  });
-}
+// ---- the site: web/ plus the App view build, as the preview is published (tools/lib.js) ----------------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function open(page = "index.html", opts = {}) {
   // YouTube dark unless a check asks for light (Dec 1: the editor follows YouTube light or dark; "Device" follows the colour scheme)

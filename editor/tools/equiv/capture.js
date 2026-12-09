@@ -23,7 +23,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), os = r
 const { routeFonts } = require("../fonts.js");
 const { chromium } = require("playwright");
 const HERE = __dirname, VE = path.join(HERE, "..", "..");
-const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : true); };
+const { arg } = require("../lib.js");
 const OUT = path.resolve(arg("out", path.join(os.tmpdir(), "equiv")));
 const WEB = path.resolve(arg("web", path.join(VE, "web"))), APP = path.join(path.dirname(WEB), "app");
 const TARGETS = arg("target", "both") === "both" ? ["app", "web"] : [arg("target")];

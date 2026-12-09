@@ -31,7 +31,7 @@ function cut(png, crop, dsf) {
 const { chromium } = require("playwright");
 const HERE = __dirname, VE = path.join(HERE, "..", "..");
 const MODE = process.argv[2];
-const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : true); };
+const { arg } = require("../lib.js");
 const WEB = path.resolve(arg("web", path.join(VE, "web"))), APP = path.join(path.dirname(WEB), "app");
 const TARGETS = arg("target", "both") === "both" ? ["app", "web"] : [arg("target")];
 const [VW, VH] = String(arg("size", "412x896")).split("x").map(Number);

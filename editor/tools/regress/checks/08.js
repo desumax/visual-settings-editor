@@ -1533,4 +1533,26 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "hand-typed-keys-are-morphe-settings",
+    report: "Dec 9 cleanup: the list layout tables (LAYOUT, RELATED, SAME_SLOT, MANUAL_PARENT, NEEDS, STOCK...) are typed by hand; a key Morphe renames silently drops out of them, and only AREAS was checked",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const bad = await p.evaluate(() => {
+        const all = new Set(CAT.preferences.map(q => q.key)), bad = [];
+        const tables = ["LAYOUT", "RELATED", "SCREEN_TOP", "SAME_SLOT", "NEXT_TO", "MANUAL_PARENT", "NO_NEST", "MISC_HOME", "NEEDS", "PROXY_K", "FOCUS_K", "FOCUS_TOP", "STOCK", "AREAS"];
+        for (const n of tables) {
+          const t = window[n]; if (t === undefined) { bad.push(`${n} is gone (update this check)`); continue; }
+          // every lower-case word with an underscore in the table (keys and values) is a setting key, with or without "morphe_"
+          const strs = new Set(), walk = v => { if (typeof v === "string") strs.add(v); else if (v instanceof Set || Array.isArray(v)) [...v].forEach(walk); else if (v && typeof v === "object") Object.entries(v).forEach(([k, x]) => { strs.add(k); walk(x); }); };
+          walk(t);
+          for (const s of strs) if (/^[a-z0-9_]+$/.test(s) && s.includes("_") && !all.has(s) && !all.has("morphe_" + s)) bad.push(`${n}: ${s} is not in Morphe's settings`);
+        }
+        return bad;
+      });
+      ok(!bad.length, bad.slice(0, 10).join("; "));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

@@ -14,7 +14,7 @@ const http = require("http"), fs = require("fs"), path = require("path"), os = r
 const { routeFonts } = require("../fonts.js");
 const { chromium } = require("playwright");
 const HERE = __dirname, VE = path.join(HERE, "..", ".."), WEB = path.join(VE, "web");
-const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith("--") ? process.argv[i + 1] : true); };
+const { arg, serve } = require("../lib.js");
 const OUT = path.resolve(arg("out", path.join(os.tmpdir(), "animcheck")));
 const TARGETS = arg("target", "both") === "both" ? ["app", "web"] : [arg("target")];
 const [VW, VH] = String(arg("size", "412x896")).split("x").map(Number);
@@ -31,16 +31,6 @@ const ALLOW = [
   ["morphe_disable_layout_updates", "slow-start", "the server's message is held 1 s to be read before the outcome (Max, round 9: it flashed for 1/20 s)"],
   ["morphe_swipe_press_to_engage", "sides-end-same", "both phones end on the volume overlay: the difference is the press before the swipe"],
 ];
-const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
-function serve(dir) {
-  return new Promise(res => {
-    const srv = http.createServer((q, r) => {
-      const u = decodeURIComponent(q.url.split("?")[0]), f = path.join(dir, u === "/" ? "index.html" : u);
-      fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); return; } r.writeHead(200, { "Content-Type": (types[path.extname(f)] || "application/octet-stream") + "; charset=utf-8" }); r.end(d); });
-    });
-    srv.listen(0, () => res(srv));
-  });
-}
 // The browser draws a frame only when told to (begin-frame control), and its clock only moves when
 // given a budget (virtual time). One step = let `ms` of timers run, then draw one frame at that time:
 // requestAnimationFrame, CSS transitions and scripted animations all advance by exactly `ms`, so a run

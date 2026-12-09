@@ -526,11 +526,30 @@ def resolve_var(var, f, texts, calls_cache, groups):
         if len(m) == 1: return m.pop(), None
     return None
 
+def expand_ranges(text):
+    """Kotlin builds a few preferences in a loop, `*(1..5).map { slot -> ListPreference(key = "x_$slot", ...) }`
+    (Hold gesture's launcher actions): written out once per number, as if listed by hand, so each one is a setting of
+    its own with its own title (the loop left one setting keyed "..._$slot" with no title, Dec 9)."""
+    out, pos = [], 0
+    for m in re.finditer(r'\*\((\d+)\.\.(\d+)\)\.map\s*\{\s*(\w+)\s*->', text):
+        if m.start() < pos: continue
+        depth, i = 1, m.end()
+        while i < len(text) and depth:
+            depth += {"{": 1, "}": -1}.get(text[i], 0); i += 1
+        body, end = text[m.end():i - 1].strip(), i
+        tail = re.match(r'\s*\.toTypedArray\(\)', text[end:])
+        if tail: end += tail.end()
+        v = m.group(3)
+        copies = [re.sub(r'\$\{' + v + r'\}|\$' + v + r'\b', str(n), body) for n in range(int(m.group(1)), int(m.group(2)) + 1)]
+        out.append(text[pos:m.start()]); out.append(",\n".join(copies)); pos = end
+    out.append(text[pos:])
+    return "".join(out)
+
 def load_prefs():
     prefs = {}
     kt_root = ROOT / "patches/src/main/kotlin/app/morphe/patches"
     files = list((kt_root / "youtube").rglob("*.kt")) + list((kt_root / "shared").rglob("*.kt"))
-    texts = {f: f.read_text() for f in files}
+    texts = {f: expand_ranges(f.read_text()) for f in files}
     GROUPS, FACTORY_SCREEN = build_indirections(files, texts)
     calls_cache = {}
     for f in files:
@@ -631,7 +650,7 @@ def load_also_in():
     depends on is left out. The result per key is a list of groups: any one patch of a group is enough.
     """
     kts = sorted((ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube").rglob("*.kt"))
-    ktxt = {f: f.read_text(errors="ignore") for f in kts}
+    ktxt = {f: expand_ranges(f.read_text(errors="ignore")) for f in kts}
     pv = {}  # patch val -> (file, name or None, deps)
     for f, t in ktxt.items():
         for m in re.finditer(r'\bval\s+(\w+)\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(', t):
@@ -874,7 +893,8 @@ for key, p in PREFS.items():
         rules.append((None, {"js": " || ".join('S("%s") === "%s"' % (vr["key"], v) for v in vr["values"]), "parents": [vr["key"]], "unknown": [], "param": None}))
     def bind(a, r):
         js, arg = r["js"], s.get("availabilityArgs", {}).get(a)
-        if r.get("param") and arg: js = re.sub(r'\b%s\b' % r["param"], '"%s"' % arg, js)
+        # (a number handed over stays a number: LauncherSlotAvailability(3) compares the action count with 3)
+        if r.get("param") and arg: js = re.sub(r'\b%s\b' % r["param"], arg if re.fullmatch(r'-?\d+', arg) else '"%s"' % arg, js)
         if "@param@" in js: js = js.replace("@param@", FIELD_TO_KEY.get(arg, "")) if arg in FIELD_TO_KEY else "true"
         return js
     if rules:

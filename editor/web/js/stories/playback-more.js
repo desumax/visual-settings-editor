@@ -3,7 +3,8 @@
 import "./playback-ghost.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { esc, ART, CAT, V } from "../core.js";
-import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime } from "./kit.js";
+import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
+  miniVideo } from "./kit.js";
 import { vfxEffects } from "./version.js";
 import { scLive } from "./section-order.js";
 import { pageRows, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
@@ -419,6 +420,80 @@ scen("playback", "play_all_button_reverse", (box, on) => {
   [3, 2, 1, 0].forEach((to, n) => playOn(to, 2150 + n * 450));
   return "";
 });
+// ---------- Dec 9 (special animations, from Morphe's code)
+// Restore old playlist button (PlaylistPatch.usePlaylistRoundButton: YouTube's round playlist button is a server
+// experiment; the setting turns it off, so the old bar comes back). Off: the round button floats over the watch page and
+// a tap opens the playlist as a sheet. On: the bar under the player names the next video, "Next: Roof day!", and a tap
+// opens the playlist right below the player.
+const plList7 = (cls = "") => `<div class="${cls}" style="border-radius:4px;background:#1b1b1b;padding:3px;display:grid;gap:1px"><b style="font-size:6.5px">Cabin build</b><span style="font-size:5px;color:#aaa;margin-bottom:2px">Fjord &amp; Timber · 3 / 5</span>${PL_VIDS.map(([a, t], i) => `<div style="display:flex;gap:4px;align-items:center;padding:1.5px 2px;border-radius:3px;${i === 2 ? "background:#2a2a2a" : ""}"><span style="width:6px;font-size:5px;color:#aaa;text-align:center">${i === 2 ? ico7("play", 5) : i + 1}</span><div style="width:24px;height:13px;border-radius:2px;background:${ART[a % ART.length]};flex:none"></div><span style="font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span></div>`).join("")}</div>`;
+SCN_HOLD.morphe_restore_old_playlist_button = 3000;
+scen("behaviour", "restore_old_playlist_button", (box, on) => {
+  const bar = `<div class="opb7" style="display:flex;align-items:center;gap:4px;border-radius:4px;background:#272727;padding:3px 5px"><div style="flex:1;min-width:0"><b style="font-size:6px;display:block;white-space:nowrap">Next: Roof day!</b><span style="font-size:5px;color:#aaa">Cabin build · 3 / 5</span></div>${ico7("expand", 8)}</div>`;
+  const round = `<span class="orb7" style="position:absolute;right:7px;bottom:12px;z-index:3;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#f1f1f1;box-shadow:0 1px 4px rgba(0,0,0,.6)">${ico7("queue", 11, "#0f0f0f")}</span>`;
+  box.innerHTML = device("port", pageRows(player7(3, `<i style="position:absolute;left:0;bottom:0;height:2px;width:35%;background:#f00"></i>`) + `<b style="font-size:7px">Building a tiny cabin</b>`
+    + (on ? `<div class="opw7">${bar}</div>` : "") + row7(4, "Night train to Bodø") + row7(2, "Lo-fi beats")) + (on ? "" : round));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(0, KEEP); // the button (or the bar) is seen before the tap
+  at(900, () => fingerOn(dev, f, dev.querySelector(on ? ".opb7" : ".orb7"))); at(1250, () => tapF(f));
+  at(1450, () => {
+    f.classList.remove("show");
+    if (on) { const w = dev.querySelector(".opw7"); w.innerHTML = plList7(); w.animate([{ clipPath: "inset(0 0 100% 0)", opacity: .4 }, { clipPath: "inset(0 0 0 0)", opacity: 1 }], { duration: 300 * scStretch, easing: "cubic-bezier(.4, 0, .2, 1)" }); }
+    else { dev.querySelector(".orb7").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 * scStretch, fill: "forwards" }); sheet7(dev, plList7()); }
+  });
+  return "";
+});
+// Enable smooth seekbar (SmoothSeekbarPatch.onSeekbarDraw): YouTube moves the played part once a second; with the setting
+// it is drawn at the video's time on every frame, and a double tap seek glides there in 250 ms, slowing down
+// (SEEK_TRANSITION_DURATION_MS, remaining²). A 20 second video, so each second is a step that can be seen.
+SCN_HOLD.morphe_smooth_seekbar = 4200;
+scen("seekbar", "smooth_seekbar", (box, on) => {
+  box.innerHTML = device("land", `${miniVideo(3)}${miniSeek(20)}${miniTime("0:04 / 0:20")}`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), mp = dev.querySelector(".mp"), tm = dev.querySelector(".mtm7"), W = dev.clientWidth, H = dev.clientHeight;
+  mp.style.transition = "none"; mp.parentElement.style.height = "4px";
+  const LEN = 20; let t0 = null, base = 4, glide = null;
+  const pct = s => Math.min(100, s / LEN * 100), fmt = s => `0:${String(Math.floor(s)).padStart(2, "0")} / 0:20`;
+  const tick = now => {
+    if (!mp.isConnected) return;
+    const s = base + (now - t0) / (1000 * scStretch);
+    let x = on ? pct(s) : pct(Math.floor(s)); // (stock: the played part moves only when the second changes)
+    if (glide && on) { const k = (now - glide.t) / (250 * scStretch); if (k < 1) x = x - (x - glide.from) * (1 - k) ** 2; else glide = null; }
+    mp.style.width = x + "%"; tm.textContent = fmt(s);
+    requestAnimationFrame(tick);
+  };
+  at(0, KEEP); at(200, () => { t0 = performance.now(); requestAnimationFrame(tick); });
+  // a double tap on the right side: ten seconds on
+  at(2200, () => fingerTo(f, W * .8, H * .45)); at(2450, () => tapF(f)); at(2620, () => tapF(f));
+  at(2700, () => { const from = parseFloat(mp.style.width); base += 10; glide = { t: performance.now(), from }; dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:8px">+10 seconds</div>`); });
+  at(3300, () => f.classList.remove("show"));
+  return "";
+});
+// DRC audio and Loudness normalization (DisableDRCAudioPatch: the player stops asking for the DRC version of an audio
+// format, and the normalization config gets no loudness, so the volume stays as uploaded). Nothing on the screen
+// changes in the app, so both are drawn where YouTube itself shows them: Stats for nerds (its Codecs line names the
+// DRC format, "251-drc"; its Volume / Normalized line the turned down volume) over the sound the video plays, a wave
+// of loud and quiet parts. DRC squeezes the wave: quiet parts louder, loud parts held down. Normalization turns the
+// whole wave down to the standard level.
+const WAVE = [.18, .25, .2, .9, 1, .85, .95, .3, .22, .16, .7, .98, .8, .2, .15, .25, .6, .9, .75, .3];
+function audio7(box, { drc, norm, mark }) {
+  const lvl = a => (drc ? .45 + a * .4 : a) * (norm ? .63 : 1);
+  const bars = WAVE.map((a, i) => `<i data-i="${i}" style="flex:1;border-radius:1px;background:#3ea6ff;height:${(lvl(a) * 100).toFixed(0)}%;opacity:.45;transition:opacity .15s"></i>`).join("");
+  const nerd = `<div style="position:absolute;left:5px;top:5px;padding:3px 4px;border-radius:3px;background:rgba(0,0,0,.72);font:5px/1.45 monospace;color:#eee;white-space:nowrap">`
+    + `<div>Codecs: avc1.4d401f (136) / <span${mark === "drc" ? ' class="new7"' : ""}>opus (${drc ? "251-drc" : "251"})</span></div>`
+    + `<div>Volume / Normalized: <span${mark === "norm" ? ' class="new7"' : ""}>100% / ${norm ? "63%" : "100%"}</span> (content loudness 4.0dB)</div></div>`;
+  // (the video under a dark veil: the sound is what is shown)
+  box.innerHTML = device("land", `${miniVideo(4)}<div style="position:absolute;inset:0;background:rgba(0,0,0,.6)"></div>${nerd}<div class="wv7" style="position:absolute;left:8%;right:8%;bottom:calc(16% + 8px);height:38%;display:flex;align-items:center;gap:1.5px">${bars}</div>${miniSeek(10)}`);
+  const dev = box.querySelector(".dev"), mp = dev.querySelector(".mp"), bs = [...dev.querySelectorAll(".wv7 i")];
+  at(0, KEEP);
+  at(200, () => { mp.style.transition = `width ${2600 * scStretch}ms linear`; mp.style.width = "100%"; const t0 = performance.now();
+    const step = now => { if (!mp.isConnected) return; const k = Math.min(1, (now - t0) / (2600 * scStretch)), cur = Math.floor(k * bs.length);
+      bs.forEach((b, i) => { b.style.opacity = i <= cur ? "1" : ".45"; }); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step); });
+  return "";
+}
+SCN_HOLD.morphe_disable_drc_audio_stream = 3200;
+scen("playback", "disable_drc_audio_stream", (box, off) => audio7(box, { drc: !off, norm: false, mark: "drc" }));
+SCN_HOLD.morphe_disable_loudness_normalization = 3200;
+scen("playback", "disable_loudness_normalization", (box, off) => audio7(box, { drc: false, norm: !off, mark: "norm" }));
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({ TR_LINES: () => TR_LINES, trTime: () => trTime, trPanel7: () => trPanel7, clip7: () => clip7,
@@ -428,7 +503,8 @@ expose({ TR_LINES: () => TR_LINES, trTime: () => trTime, trPanel7: () => trPanel
   vfxDraw: () => vfxDraw, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST, TRASH7: () => TRASH7,
   CAST_TV: () => CAST_TV, castPl7: () => castPl7, CAST_H: () => CAST_H, castBlur: () => castBlur,
   castTv7: () => castTv7, castCap: () => castCap, GLASS_DP: () => GLASS_DP, glassFeed7: () => glassFeed7,
-  GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7 },
+  GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7,
+  plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7 },
   { copyTr7: v => (copyTr7 = v), alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v),
   vfxDraw: v => (vfxDraw = v), castTv7: v => (castTv7 = v), glassMenu7: v => (glassMenu7 = v),
-  plAuto7: v => (plAuto7 = v) });
+  plAuto7: v => (plAuto7 = v), audio7: v => (audio7 = v) });

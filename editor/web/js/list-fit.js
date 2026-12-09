@@ -55,7 +55,7 @@ const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w
 // name, two to a line, title then toggle, without the repeated word ("Cast" for "Cast button") and without
 // their descriptions. A card of that area with sub-settings (or any other control) follows right after the
 // box, before the next area's box. The tables list Morphe's keys in the order the parts appear; a key the
-// installed Morphe doesn't have is skipped, a key Morphe adds keeps its own card after the areas, and an area
+// installed Morphe doesn't have is skipped, a key Morphe adds keeps its own card after the areas (a plain toggle of the Morphe sub-screen a box is named after joins that box), and an area
 // with one plain card still gets its box (the card then spans the box), so the areas read top to bottom. Fullscreen keeps its captions (LAYOUT).
 const AREAS = {
   player: [
@@ -114,6 +114,13 @@ const AREAS = {
     ["Top area", ["hide_links_preview", "hide_subscribe_button_in_channel_page", "hide_join_button", "hide_store_button", "hide_community_button"]],
     ["Under the header", ["hide_filter_bar_in_channel_page", "hide_members_shelf", "hide_members_only_chip", "hide_posts_shelf"]],
   ],
+  // Navigation: every part of the top bar in one box, as Morphe's Toolbar screen lists them, left to right as the top bar draws them
+  // (Chat, Cast and Companion sat loose, the twins of the Navigation bar's buttons in a "Toolbar" box of their own); the
+  // Settings button (it has a sub-setting), the logo and the order of the buttons follow right after the box
+  nav: [
+    ["Toolbar", ["header_logo", "hide_toolbar_cast_button", "hide_toolbar_companion_button", "ghost_play_toolbar_button", "hide_toolbar_chat_button", "hide_toolbar_notification_button",
+      "hide_toolbar_create_button", "hide_toolbar_search_button", "show_toolbar_settings_button", "hide_toolbar_microphone_button", "disable_toolbar_navigation_tabs", "toolbar_buttons_order"]],
+  ],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [
     ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
@@ -137,8 +144,14 @@ const boxable = k => PREF[k]?.type === "boolean" && !KIDS[k] && !OFF_LIST.has(k)
 function gatherAreas(list, rest) {
   FAMILY = {}; AREA_BOX = []; AREA_OVER = {}; const spec = AREAS[section]; if (!spec) return;
   const pool = new Set([...list, ...rest]), taken = new Set(), out = [];
+  // a plain toggle of the Morphe sub-screen a box is named after joins that box when no box lists it (Live chat's
+  // Shop, Emoji and Thanks buttons, new in Morphe, had a second "Live chat" box of their own under the first,
+  // each title still ending in "button"; the Toolbar's Chat and Cast sat loose beside a "Toolbar" box): a button
+  // Morphe adds to its Toolbar screen lands in the Toolbar box
+  const listed = new Set(spec.flatMap(([, ks]) => ks.map(x => "morphe_" + x)));
+  const joins = name => [...pool].filter(k => !listed.has(k) && boxable(k) && !PARENT_OF[k] && String(PREF[k].subScreenTitle || "").toLowerCase() === name.toLowerCase());
   for (const [name, ks0, opt] of spec) {
-    const ks = ks0.map(x => "morphe_" + x).filter(k => pool.has(k) && !taken.has(k) && !PARENT_OF[k]);
+    const ks = [...ks0.map(x => "morphe_" + x), ...joins(name)].filter(k => pool.has(k) && !taken.has(k) && !PARENT_OF[k]);
     ks.forEach(k => taken.add(k));
     const box = ks.filter(boxable), after = ks.filter(k => !boxable(k));
     // early: cards that go straight after the boxes above, ahead of the last box's own cards

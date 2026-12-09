@@ -26,10 +26,6 @@ hidePage("comments", "hide_comments_visit_the_community_section", "Comments unde
   hidePage("comments", "hide_live_chat_emoji_button", "Live chat", player7(5) + head(false) + msgs + bar(true, false));
   hidePage("comments", "hide_live_chat_thanks_button", "Live chat", player7(5) + head(false) + msgs + bar(false, true));
 }
-// NavigationBarPatch.getToolbarCastButton: when YouTube picks the Companion button (the phone as a remote for a TV) it
-// gets the Cast button instead, with the Companion button added next to it; hidden, only the Cast button stays
-hidePage("nav", "hide_toolbar_companion_button", "The top bar", top7("YouTube", ["cast", "phone", "bell", "search"]).replace(ico7("phone"), tgt7(ico7("phone"), 1))
-  + chips7(["All", "Music", "Live", "Gaming"]) + big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"));
 // LayoutComponentsFilter.showTimeBarEntryPoint: the button next to the time shows the chapter, or "In this video" (it
 // opens the transcript) for a video without chapters; this hides the "In this video" one
 hidePage("seekbar", "hide_in_this_video_button", "A video without chapters", miniVideo(3) + miniSeek(30)

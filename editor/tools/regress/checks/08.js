@@ -1798,4 +1798,69 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec9-review-slots-stories-settings-page-toolbar-box-live-chat-box-nav-rings",
+    report: "Dec 9 (Max): Hold gesture launcher slot $slot \"title appears broken\"; Restore old playlist button, Loudness normalization, DRC audio and Smooth seekbar \"need a special animation\"; Glass navigation bar bottom margin and edge \"ship it to correct tab\"; Search within channel finger \"slightly down and slightly to the left\"; Settings button action: Morphe settings \"should show our redesign\"; Navigation: Chat, Cast, Settings, Companion button \"are all in the top toolbar but they are not grouped\", \"the redundant 'button' word\", Companion \"just present/no present UI icon\", \"run the logic on all other tabs\"; Home button's green outline different from Subscriptions button",
+    limit: 180000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 412, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
+        // Hold gesture launcher: one card per slot, Morphe's own titles, no "$slot" left from its Kotlin range
+        out.slots = [1, 2, 3, 4, 5].map(n => PREF["morphe_hold_gesture_launcher_slot_" + n]?.title || null);
+        out.dollar = Object.keys(PREF).filter(k => k.includes("launcher_slot_$"));
+        // four settings with a story of their own
+        out.noStory = ["morphe_restore_old_playlist_button", "morphe_smooth_seekbar", "morphe_disable_drc_audio_stream", "morphe_disable_loudness_normalization"].filter(k => A[k]?.kind !== "scenario");
+        // the glass navigation bar's margin and edge are reviewed and listed in Navigation
+        out.glass = ["morphe_navigation_bar_glass_bottom_margin", "morphe_navigation_bar_glass_edge"].filter(k => isNewKey(k) || ![...MEMBERS.nav.live, ...MEMBERS.nav.misc].includes(k));
+        // Search within channel: the finger lands lower and further left on the button than before (13, 19 in the phone)
+        { const k = "morphe_channel_search"; setPicker(false); quickSection(sectionOf(k)); await wait(400); select(k, "list"); await wait(450);
+          out.finger = [...document.querySelectorAll("#canvas .dev")].map(d => { const f = d.parentElement.querySelector("#scFinger"), hit = d.querySelector(".chb7") || d.querySelector(".ysb7"); return f && hit ? [parseFloat(f.style.left) - hit.offsetLeft, parseFloat(f.style.top)] : null; }); }
+        // Settings button action: the Morphe side opens Morphe's settings as redesigned, the default side YouTube's own list
+        out.page = {};
+        for (const k of ["morphe_show_settings_button_type", "morphe_show_toolbar_settings_button_type"]) {
+          setPicker(false); goToSetting(k); await wait(300); select(k, "list"); let seen = [false, false];
+          for (let t = 0; t < 30; t++) { await wait(100 * scStretch); document.querySelectorAll("#canvas .dev").forEach((d, i) => { if (d.querySelector(i ? ".mrd7" : ".sp7")) seen[i] = seen[i] || (i ? true : !d.querySelector(".mrd7")); }); }
+          out.page[k] = seen; }
+        stopScenario();
+        // Navigation: every part of the top bar in one Toolbar box, titles without "button", the Companion button drawn in the top bar
+        setPicker(false); quickSection("nav"); await wait(1200);
+        const boxes = [...document.querySelectorAll("#list .shared")].filter(b => b.dataset.share === "Toolbar");
+        out.toolbar = boxes.length === 1 ? ["cast", "companion", "chat", "notification", "search", "microphone"].map(w => { const e = boxes[0].querySelector(`[data-row="morphe_hide_toolbar_${w}_button"] .ttl`); return e ? e.textContent.trim() : null; }) : boxes.length;
+        out.companion = [!!document.querySelector('#stage [data-k="morphe_hide_toolbar_companion_button"]'), A.morphe_hide_toolbar_companion_button?.kind || ""];
+        // the navigation bar's tabs share one ring shape: their cells
+        out.rings = [];
+        for (const k of ["morphe_hide_home_button", "morphe_hide_shorts_button", "morphe_hide_subscriptions_button"]) { select(k); await wait(700); const e = document.querySelector(`#stage [data-k="${k}"]`); out.rings.push([k, e.classList.contains("fit")]); }
+        // Comments: Live chat's buttons in the one Live chat box
+        setPicker(false); quickSection("comments"); await wait(1200);
+        const lc = [...document.querySelectorAll("#list .shared")].filter(b => b.dataset.share === "Live chat");
+        out.liveChat = lc.length === 1 ? ["shop", "emoji", "thanks"].map(w => lc[0].querySelector(`[data-row="morphe_hide_live_chat_${w}_button"]`)?.querySelector(".ttl").textContent.trim() || null) : lc.length;
+        // every tab: a box named after a Morphe sub-screen holds all of that sub-screen's plain rows on the tab, and no two boxes share a name
+        out.split = [];
+        for (const s of SECTIONS.filter(s => !s.keys).map(s => s.id)) {
+          setPicker(false); quickSection(s); await wait(700);
+          const rows = [...document.querySelectorAll("#list [data-row]")], names = [];
+          for (const b of document.querySelectorAll("#list .shared")) {
+            names.push(b.dataset.share); if (b.dataset.area) continue;
+            const t = b.dataset.share.toLowerCase(), inside = new Set([...b.querySelectorAll("[data-row]")].map(e => e.dataset.row));
+            rows.filter(e => !inside.has(e.dataset.row) && !e.closest(".kids") && String(PREF[e.dataset.row]?.subScreenTitle || "").toLowerCase() === t).forEach(e => out.split.push(s + ": " + e.dataset.row + " outside " + b.dataset.share));
+          }
+          names.forEach((n, i) => { if (names.indexOf(n) !== i) out.split.push(s + ": two " + n + " boxes"); });
+        }
+        return out;
+      });
+      ok(JSON.stringify(r.slots) === JSON.stringify(["Action 1", "Action 2", "Action 3", "Action 4", "Action 5"]) && !r.dollar.length, `Hold gesture launcher: Action 1 to 5, no $slot: ${JSON.stringify([r.slots, r.dollar])}`);
+      ok(!r.noStory.length, `Restore old playlist button, Smooth seekbar, DRC audio, Loudness normalization have a story: ${JSON.stringify(r.noStory)}`);
+      ok(!r.glass.length, `Glass navigation bar bottom margin and edge are reviewed, in Navigation: ${JSON.stringify(r.glass)}`);
+      ok(r.finger.length === 2 && r.finger.every(f => f && f[0] <= 10 && f[1] >= 23), `Search within channel: the finger lower and to the left (x <= 10, y >= 23 in the phone): ${JSON.stringify(r.finger)}`);
+      ok(Object.values(r.page).every(s => s[0] && s[1]), `Settings button action: YouTube's settings on the default side, Morphe's redesign on the other: ${JSON.stringify(r.page)}`);
+      ok(Array.isArray(r.toolbar) && r.toolbar.every(t => t && !/button/i.test(t)), `Navigation: the top bar's parts in one Toolbar box, without "button": ${JSON.stringify(r.toolbar)}`);
+      ok(r.companion[0] && r.companion[1] !== "scenario", `Companion button drawn in the top bar, no story: ${JSON.stringify(r.companion)}`);
+      ok(r.rings.every(x => !x[1]), `Home, Shorts and Subscriptions buttons ringed on their cells alike: ${JSON.stringify(r.rings)}`);
+      ok(Array.isArray(r.liveChat) && r.liveChat.every(t => t && !/button/i.test(t)), `Comments: Shop, Emoji and Thanks in the one Live chat box, without "button": ${JSON.stringify(r.liveChat)}`);
+      ok(!r.split.length, `no box leaves rows of its Morphe screen outside, no two boxes of one name: ${JSON.stringify(r.split.slice(0, 6))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

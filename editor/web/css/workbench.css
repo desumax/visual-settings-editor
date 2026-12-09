@@ -261,7 +261,7 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 
 /* live preview: no scrollbars (space is scarce), scrolling still works */
 .stage *, .canvas *, .phone, .phone * { scrollbar-width: none !important; }
-.stage .inner-scroll { overflow-x: hidden !important; }
+.stage .inner-scroll { overflow-x: hidden; }
 .navbar .ntab { flex: 1 1 0; min-width: 0; transition: flex .5s var(--ease), opacity var(--dur) var(--ease); }
 .navbar.narrow .ntab { flex: 0 0 52px; }
 .navbar .ntab.sizing { flex: 0 0 auto !important; }

@@ -19,7 +19,7 @@
 .ringlayer > i.flash::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(76,199,100,.5); animation: cflash var(--flash-ms) var(--ease) forwards; }
 .ringlayer > i.flash.red::after { background: rgba(255,0,51,.5); }
 .ringlayer > i.flash.twice::after { animation-iteration-count: 2; animation-fill-mode: none; opacity: 0; }
-.stage .c.selx.flash::after { display: none !important; }
+.stage .c.selx.flash::after { display: none; }
 .c.shade.sel { outline-offset: -3px; border-radius: 0; z-index: 0; }
 .c.off { opacity: 0; }
 .stage .c.dzt { transition: opacity .22s var(--ease) !important; }
@@ -207,13 +207,13 @@
    phone. Centred on the phone. The height labels took above the phones goes to the phones. */
 /* labels beside the phones sit close to them: the gaps are a few screen pixels (divided by the pair's
    scale), and a caption spans under label and phone so its width never pushes them apart */
-.duo7.gen.labout { flex-direction: row !important; align-items: center; gap: calc(8px / var(--dsc, 1.7)); }
+.duo7.gen.labout { flex-direction: row; align-items: center; gap: calc(8px / var(--dsc, 1.7)); }
 .duo7.gen.labout .dl7 { width: max-content; column-gap: calc(5px / var(--dsc, 1.7)); align-items: center; }
 .duo7.gen.labout .dl7:first-child { grid-template-columns: auto min-content; grid-template-areas: "pill dev" "cap cap"; }
 .duo7.gen.labout .dl7 + .dl7 { grid-template-columns: min-content auto; grid-template-areas: "dev pill" "cap cap"; } /* not :last-child: a gliding caption copy may follow */
 .duo7.gen.labout .dl7:first-child > span { justify-self: end; }
 .duo7.gen.labout .dl7 + .dl7 > span { justify-self: start; }
-.duo7.gen.labright { flex-direction: column !important; align-items: stretch; }
+.duo7.gen.labright { flex-direction: column; align-items: stretch; }
 .duo7.gen.labright .dl7 { width: max-content; grid-template-columns: min-content auto; grid-template-areas: "dev pill" "cap cap"; column-gap: calc(5px / var(--dsc, 1.7)); align-items: center; justify-content: start; }
 .duo7.gen.labright .dl7 > span { justify-self: start; }
 .duo7.gen.labout .dl7 > span, .duo7.gen.labright .dl7 > span { grid-area: pill; }
@@ -226,7 +226,7 @@
    (Auto captions style: "the spacing there is larger than for example the top margin") */
 .duo7.gen.labout .dl7:not(:has(> .sf7:not(:empty))), .duo7.gen.labright .dl7:not(:has(> .sf7:not(:empty))) { row-gap: 0; }
 /* captions beside the phones (portrait pairs): on the outer side, under the label, both centred on the phone */
-.duo7.gen.capside { flex-direction: row !important; align-items: stretch; gap: 6px; }
+.duo7.gen.capside { flex-direction: row; align-items: stretch; gap: 6px; }
 /* the label sits on the phone's middle line and its caption hangs under it, so the Off and On labels line
    up whatever the length of either caption (centring label and caption together put the label with the
    longer caption higher: Fix transcript) */

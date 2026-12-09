@@ -383,7 +383,7 @@ html:not(.touchwait) .actpill:active { filter: brightness(1.25); }
 .theme-m3 .group > .row:is(.sel, .selout)::before, .theme-m3 .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
 
 /* a focused field scrolled under the pinned preview hides its caret (list-changes.js caretCheck) */
-#list .caretoff { caret-color: transparent !important; }
+#list .caretoff { caret-color: transparent; }
 
 /* ---------- value wheel (press.js wheelHTML): a drum of values turning about its level axis, upright at the
    right side of the card and nearly as tall as it (it reaches into the card's padding), so the card keeps

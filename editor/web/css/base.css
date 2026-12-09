@@ -69,7 +69,7 @@ button { font: inherit; color: inherit; }
   body { padding-block: 0 16px; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
   .devwrap { width: 100%; }
   .inspector { width: auto; margin-inline: 16px; flex: 1 1 100%; }
-  .devices { display: none !important; }
+  .devices { display: none; }
 }
 
 /* ---------- device ---------- */

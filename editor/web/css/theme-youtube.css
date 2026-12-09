@@ -51,7 +51,7 @@
 .themerow .tt { flex: 1; font-size: calc(14px * var(--tx, 1)); font-weight: 500; }
 .themerow .tt small { display: block; font-size: calc(11.5px * var(--tx, 1)); color: var(--m-on-var); font-weight: 400; margin-top: 1px; }
 /* picker: always at least two columns on phones */
-.picker .grid { grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 2px)), 1fr)) !important; }
+.picker .grid { grid-template-columns: repeat(auto-fill, minmax(min(170px, calc(50% - 2px)), 1fr)); }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* tablet portrait: wide previews on top, settings in two columns below */
 @container ed (min-width: 600px) {

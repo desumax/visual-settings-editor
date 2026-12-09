@@ -26,8 +26,8 @@ import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { LS } from "./core.js";
 import { GLIDE_REDUCED, TOGGLE_PACE } from "./list-glide.js";
-import { theme, lensDefs, lensDisp, lensOnly, lensSplit, GLASS_LOOK_PROPS, glassStyled, lensCopyOf, liquidSoon,
-  glassSample } from "./layout.js";
+import { theme, lensDefs, lensDisp, lensOnly, lensSplit, GLASS_LOOK_PROPS, glassStyled, glassOwns, lensCopyOf,
+  liquidSoon, glassSample } from "./layout.js";
 
 // (the tabs' pill swells 15 % less than the other parts' glass)
 const SWELL = .3, BTN_SWELL = .22, TAB_PILL_SWELL = SWELL * .85, BTN_BEND = 1.5, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480, WARP_PX = 6, SPREAD_PX = 2.16,
@@ -653,7 +653,10 @@ function liquidWarm() {
   liquidWarmT = requestIdleCallback(step, { timeout: 2000 });
 }
 {
-  const mo = new MutationObserver(liquidWarm);
+  // (not for what the glass itself adds and removes on a press (the bubble, the lens copies), nor for a value wheel
+  // turning: neither adds a control, and the walk only draws maps by control size)
+  const wheelIn = r => { const e = r.target.nodeType === 1 ? r.target : r.target.parentElement; return !!e && !!e.closest(".wheel"); };
+  const mo = new MutationObserver(recs => { if (!recs.every(r => glassOwns(r) || wheelIn(r))) liquidWarm(); });
   ["list", "tabs", "pickGrid", "dlgBox"].forEach(id => { const e = $(id); if (e) mo.observe(e, { childList: true, subtree: true }); });
   const bar = document.querySelector(".appbar"); if (bar) mo.observe(bar, { childList: true, subtree: true });
   mo.observe($("phone"), { attributes: true, attributeFilter: ["data-gt", "class"] });

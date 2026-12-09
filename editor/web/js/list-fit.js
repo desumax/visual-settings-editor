@@ -3,7 +3,7 @@
 import "./list-dialogs.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
-import { I, esc, PREF, section, shownTitle, cleanBroken } from "./core.js";
+import { I, esc, PLAYER_BUTTONS, PREF, section, shownTitle, cleanBroken } from "./core.js";
 import { OFF_LIST } from "./stories/version.js";
 import { DIRECT_PARENT, PARENT_OF, KIDS, kidVisible, sectionKeys } from "./stories/members.js";
 import { listQuiet } from "./list.js";
@@ -47,6 +47,8 @@ function compactWord(k) {
 }
 const dropWord = (t, w) => t.replace(new RegExp(`\\s+${w}s?$`, "i"), "").replace(/'([^']+)'$/, "$1"); // 'Live chat' button: Live chat
 const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w}s`;
+// Morphe's overlay buttons of a player row, in their order in its box (core.js PLAYER_BUTTONS row and area)
+const playerAreaKeys = row => PLAYER_BUTTONS.filter(b => b.row === row && b.area).sort((a, b) => a.area - b.area).map(b => b.key);
 // Cards grouped by where their part sits ("a split based on location", Player → Controls had
 // 19 "button" cards). On a tab in AREAS, the plain on/off cards of each area share one box under the area's
 // name, two to a line, title then toggle, without the repeated word ("Cast" for "Cast button") and without
@@ -56,13 +58,11 @@ const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w
 // with one plain card still gets its box (the card then spans the box), so the areas read top to bottom. Fullscreen keeps its captions (LAYOUT).
 const AREAS = {
   player: [
-    // Morphe's buttons sit where its code adds them (scenes/player.js TOP): addTopControl in the top row beside the video
+    // Morphe's buttons sit where its code adds them (core.js PLAYER_BUTTONS row): addTopControl in the top row beside the video
     // title, addPlayerBottomButton in the bottom row left of Fullscreen (engine+ round 1)
-    ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button",
-      "loop_video_button", "pip_button_overlay", "reload_video_button", "save_to_watch_later_button", "playlist_panel_button", "play_all_button", "external_downloader_overlay_button"]],
+    ["Top area", ["hide_collapse_button", "hide_autoplay_button", "hide_captions_button", "hide_cast_button", "hide_settings_button", ...playerAreaKeys("top")]],
     ["Middle area", ["hide_player_previous_next_buttons"]],
-    ["Bottom area", ["hide_fullscreen_button", "mute_video_button", "video_delay_button_overlay",
-      "copy_video_link_button", "playback_speed_dialog_button", "video_quality_dialog_button", "fullscreen_video_scale_button"]],
+    ["Bottom area", ["hide_fullscreen_button", ...playerAreaKeys("bottom")]],
     // the shading behind all three areas comes right after their boxes, before the Bottom area's cards
     // (asked twice: at the end of the list it read as not done); a card of its own (it has sub-settings)
     ["Behind the controls", ["hide_player_control_buttons_background"], { early: true }],
@@ -489,11 +489,11 @@ export { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, dropWord, withW
   gatherAreas, areaCard, FILE_PICK, fitLines, LENS_NODES, titleWords, titleReflowAll, slideLine };
 expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () => kidBtnHTML, kidLock: () => kidLock,
   COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord, dropWord: () => dropWord,
-  withWord: () => withWord, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS, areaTitle: () => areaTitle,
-  FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER, boxable: () => boxable,
-  gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK,
-  FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS, packCols: () => packCols,
-  TWO_COLS: () => TWO_COLS, packTry: () => packTry, bulletsAfterFont: () => bulletsAfterFont,
+  withWord: () => withWord, playerAreaKeys: () => playerAreaKeys, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS,
+  areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX, AREA_OVER: () => AREA_OVER,
+  boxable: () => boxable, gatherAreas: () => gatherAreas, soloLast: () => soloLast, areaCard: () => areaCard,
+  FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows, PACK_COLS: () => PACK_COLS,
+  packCols: () => packCols, TWO_COLS: () => TWO_COLS, packTry: () => packTry, bulletsAfterFont: () => bulletsAfterFont,
   packBullets: () => packBullets, fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks,
   TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
   titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES, titleInk: () => titleInk,

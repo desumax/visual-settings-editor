@@ -3,9 +3,9 @@
 import "./interactions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "./env.js";
 import { $, stageSel } from "./dom.js";
-import { esc, SECTIONS, lastTab, groupOf, A, selected, section, mode, PREF, CAT, setSelected, setModeValue, setSection,
-  changedPrefs, state, setPref, ghosts, NEEDS, lentTo, defaults, isHideKey, shown, parentsOk, title, shownTitle,
-  ROW_TOGGLES, clock, tapFeel } from "./core.js";
+import { esc, SECTIONS, lastTab, groupOf, A, PLAYER_BUTTONS, selected, section, mode, PREF, CAT, setSelected,
+  setModeValue, setSection, changedPrefs, state, setPref, ghosts, NEEDS, lentTo, defaults, isHideKey, shown, parentsOk,
+  title, shownTitle, ROW_TOGGLES, clock, tapFeel } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
 import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
@@ -327,8 +327,8 @@ function changeRefused(k, before) {
 // A setting whose story ends in something the preview's own screen draws (a button added to the player): turned on, the
 // story stops and the screen shows the result, marked; a tap on its card or turning it off plays the story again
 // (Show Replay slower button turned on still only played its story, and the button was nowhere on the player)
-// (the cards that add or remove a button on a screen the preview draws for their tab)
-const SHOWS_RESULT = new Set(["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search", "morphe_fullscreen_video_scale_button"]);
+// (the cards that add or remove a button on a screen the preview draws for their tab; the player's: core.js PLAYER_BUTTONS result)
+const SHOWS_RESULT = new Set([...PLAYER_BUTTONS.filter(b => b.result).map(b => "morphe_" + b.key), "morphe_ghost_play_toolbar_button", "morphe_comment_search"]);
 const resultShown = k => SHOWS_RESULT.has(k) && shown(k) && !!document.querySelector(`#stage [data-k="${CSS.escape(k)}"]`);
 function afterChange(k, before, sure) {
   if (changeRefused(k, before)) return;

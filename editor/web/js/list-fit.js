@@ -16,7 +16,10 @@ import { glassPlain } from "./layout.js";
 // a lock with the count while they are hidden and the count while they show (no folding of its own).
 function deepKidPill(k) {
   if (!PARENT_OF[k]) return "";
-  const dk = sectionKeys().filter(x => DIRECT_PARENT[x] === k); if (!dk.length) return "";
+  // (only inside its parent's group: a screen that lists the sub-option without its parent, the New tab, draws it as a
+  // row of its own and its dependents as rows after it, so a pill there opened nothing: Use QuackJS showed "1", Dec 9)
+  const keys = sectionKeys(); if (!keys.includes(PARENT_OF[k])) return "";
+  const dk = keys.filter(x => DIRECT_PARENT[x] === k); if (!dk.length) return "";
   const shown = dk.filter(x => kidVisible(x) || peeking(x)).length;
   return shown ? `<span class="kidbtn kidin" aria-expanded="true" aria-label="${shown} sub-settings, shown below">${shown}${I("expand")}</span>`
     : kidLock(k, dk.length);

@@ -6,8 +6,8 @@ import { esc, ART, AV, def, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, holdAt, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, nav7, sheetRows, x7, clock7, check7, fingerOn, MARK_T,
-  markGone, hidePage, feed7, search7, you7, player7, chat7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7, check7, fingerOn,
+  MARK_T, markGone, hidePage, feed7, search7, you7, player7, chat7 } from "./kit-more.js";
 import { lchPeek } from "../list-controls.js";
 
 // ---------- Home feed
@@ -629,7 +629,7 @@ scen("feed", "mark_as_watched_flyout_button", (box, on) => {
   at(900, () => { f.classList.remove("show"); sheet7(dev, sheetRows([...(on ? [["check", "Mark as watched"]] : []), ["clock", "Save to Watch later"], ["plist", "Save to playlist"], ["dl", "Download"], ["share", "Share"], ["close", "Not interested"]])); if (on) dev.querySelector(".sh7 > div").classList.add("new7"); });
   if (!on) return "";
   at(1700, () => fingerOn(dev, f, dev.querySelector(".sh7 > div"), .3)); at(2050, () => tapF(f));
-  at(2300, () => { f.classList.remove("show"); dev.querySelectorAll(".sh7, .shs7").forEach(e => e.remove()); dev.querySelector(".wp7").style.width = "100%"; toast7(dev, "Marked as watched"); });
+  at(2300, () => { f.classList.remove("show"); pageTurn7(dev, () => dev.querySelectorAll(".sh7, .shs7").forEach(e => e.remove()), "fade"); dev.querySelector(".wp7").style.width = "100%"; toast7(dev, "Marked as watched"); }); // (the menu goes away, not cut)
   return "";
 });
 SCN_HOLD.morphe_mark_as_watched_flyout_button = 3000;

@@ -311,3 +311,5 @@
    it shows only while its own setting is selected (its demo, or its ghost), never over the other seekbar
    settings' demos, where it stood still (stuck in Slide to seek, Precise seeking gesture). */
 #stage .c[data-k="morphe_hide_player_gesture_hints"]:not(.sel, .selx, .ghost, .dzt) { visibility: hidden; }
+/* a story's page copy leaving (kit-more.js pageTurn7) shows the page as it was: its parts don't play their entry animations again */
+.dev.pt7 *, .pt7 * { animation: none !important; }

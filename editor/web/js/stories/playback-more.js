@@ -7,7 +7,8 @@ import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF,
 import { vfxEffects } from "./version.js";
 import { scLive } from "./section-order.js";
 import { pageRows, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, short7, fingerOn, hidePage, player7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage,
+  player7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
 import { ghTap } from "./playback-ghost.js";
 
@@ -284,11 +285,11 @@ scen("player", "restore_old_cast_behavior", (box, on) => {
   box.innerHTML = device("port", pageRows(castPl7(3, true, "Building a tiny cabin") + `<div class="nx7">${row7(2, "Roof day!")}</div>` + row7(4, "Night train to Bodø")));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(0, KEEP); // both phones cast first: that state is held before the tap (New tab review: +20 %)
-  ghTap(dev, f, () => dev.querySelector(".nx7"), 700, () => {
+  ghTap(dev, f, () => dev.querySelector(".nx7"), 700, () => pageTurn7(dev, () => { // (the tapped video opens: pageTurn7)
     const pl = dev.querySelector(".plv7");
     pl.outerHTML = castPl7(2, on, "").replace(/<b class="plt7"[^]*$/, "");
     dev.querySelector(".plt7").textContent = "Roof day!";
-  });
+  }));
   return "";
 });
 // Video quality (CastQuality: the highest height sent, 2160 to 480) and Video codecs (CastCodecs: H.264 for every Cast
@@ -354,7 +355,14 @@ function glassMenu7(box, glass, over = {}, kinds = ["menu"]) {
   };
   box.innerHTML = device("port", `<div class="gk7" style="position:absolute;inset:0">${draw(kinds[0], true)}</div>`);
   const holder = box.querySelector(".gk7");
-  if (kinds.length > 1) { at(0, KEEP); kinds.slice(1).forEach((kind, i) => at(1500 * (i + 1), () => { holder.innerHTML = draw(kind, false); })); }
+  if (kinds.length > 1) { at(0, KEEP); kinds.slice(1).forEach((kind, i) => {
+    // the menu on screen closes (a sheet goes down, a popup fades), the page under it changes, and the next menu opens:
+    // never one picture replaced by the next (the engine's cut check)
+    at(1500 * (i + 1) - 300, () => { const m = holder.querySelector(".gsh7"), dim = holder.querySelector(".gdim7"), d = 250 * scStretch, ease = "cubic-bezier(.4, 0, .2, 1)";
+      if (m) m.animate(m.style.top ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: "none" }, { transform: "translateY(100%)" }], { duration: d, easing: ease, fill: "forwards" });
+      if (dim) dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d, easing: ease, fill: "forwards" }); });
+    at(1500 * (i + 1), () => { holder.querySelectorAll(".gsh7, .gdim7").forEach(e => e.remove()); pageTurn7(box.querySelector(".dev"), () => { holder.innerHTML = draw(kind, false); }, "fade"); });
+  }); }
   return "";
 }
 SCN_HOLD.morphe_glass_menus = 6400;
@@ -379,7 +387,8 @@ function plAuto7(box, back, title, playAll) {
   at(lead + 1000, () => {
     const to = back ? 1 : 3;
     dev.querySelectorAll(".plr7").forEach(r => { const i = +r.dataset.i; r.style.background = i === to ? "#2a2a2a" : ""; r.firstElementChild.innerHTML = i === to ? ico7("play", 5) : String(i + 1); if (i === to) r.classList.add("new7"); });
-    dev.querySelector(".plv7").style.background = ART[PL_VIDS[to][0] % ART.length]; dev.querySelector(".pln7").innerHTML = `Fjord &amp; Timber · ${to + 1} / 5`; pb.style.transition = "none"; pb.style.width = "0";
+    pageTurn7(dev.querySelector(".plv7"), () => { dev.querySelector(".plv7").style.background = ART[PL_VIDS[to][0] % ART.length]; pb.style.transition = "none"; pb.style.width = "0"; }); // (the next video comes in)
+    dev.querySelector(".pln7").innerHTML = `Fjord &amp; Timber · ${to + 1} / 5`;
   });
   return "";
 }
@@ -399,8 +408,9 @@ scen("playback", "play_all_button_reverse", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pb = dev.querySelector(".plp7");
   const playOn = (to, t) => at(t, () => {
     dev.querySelectorAll(".plr7").forEach(r => { const i = +r.dataset.i; r.style.background = i === to ? "#2a2a2a" : ""; r.firstElementChild.innerHTML = i === to ? ico7("play", 5) : String(i + 1); r.classList.toggle("new7", i === to); });
-    dev.querySelector(".plv7").style.background = ART[vids[to][0] % ART.length]; dev.querySelector(".pln7").textContent = `Uploads · ${to + 1} / 5`;
-    pb.style.transition = "none"; pb.style.width = "0"; void pb.offsetWidth; pb.style.transition = `width ${380 * scStretch}ms linear`; pb.style.width = "100%";
+    pageTurn7(dev.querySelector(".plv7"), () => { dev.querySelector(".plv7").style.background = ART[vids[to][0] % ART.length]; pb.style.transition = "none"; pb.style.width = "0"; }); // (the next video comes in)
+    dev.querySelector(".pln7").textContent = `Uploads · ${to + 1} / 5`;
+    void pb.offsetWidth; pb.style.transition = `width ${380 * scStretch}ms linear`; pb.style.width = "100%";
   });
   at(0, KEEP); at(700, () => fingerOn(dev, f, dev.querySelector(".pab7"))); at(1050, () => tapF(f));
   at(1250, () => { f.classList.remove("show"); dev.querySelector(".plb7").style.opacity = 1; });

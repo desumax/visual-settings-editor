@@ -6,6 +6,7 @@ import { P, I, ART, SECTIONS, def, V, C } from "../core.js";
 import { SCENES, playerWith } from "../scenes/shared.js";
 import { SCN_HOLD, scen, device, scStretch, at, KEEP, miniVideo } from "./kit.js";
 import { pageRows } from "../demos/more.js";
+import { pageTurn7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ SponsorBlock
 SECTIONS.splice(SECTIONS.findIndex(s => s.id === "captions") + 1, 0, { id: "sponsorblock", icon: "skip", title: "SponsorBlock", scopes: [["SPONSORBLOCK", null]] });
@@ -117,7 +118,8 @@ scen("sponsorblock", "sb_chapters", (box, v) => {
     step();
   };
   draw(SBCH_A, 2, "Building a tiny cabin", 1122); at(0, KEEP); at(300, () => play(5, 95, 2000, 1122));
-  at(2600, () => { draw(SBCH_B, 4, "Night train to Bodø", 754); play(5, 95, 2000, 754); });
+  // (the next video comes in, it doesn't replace the first in one step: pageTurn7)
+  at(2600, () => { pageTurn7(dev, () => draw(SBCH_B, 4, "Night train to Bodø", 754)); play(5, 95, 2000, 754); });
   return "";
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

@@ -47,7 +47,7 @@
 .theme-yt .sw[aria-checked="true"] { background: rgba(76,199,100,.45); }
 .theme-yt .sw[aria-checked="true"]::after { left: 16px; top: -2px; width: 24px; height: 24px; background: var(--ring-on) none; }
 /* menu toggle for the experimental design */
-.themerow { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,.1); cursor: pointer; border-radius: 0 0 8px 8px; }
+.themerow { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 6px 4px 2px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,.1); cursor: default; border-radius: 0 0 8px 8px; }
 .themerow .tt { flex: 1; font-size: calc(14px * var(--tx, 1)); font-weight: 500; }
 .themerow .tt small { display: block; font-size: calc(11.5px * var(--tx, 1)); color: var(--m-on-var); font-weight: 400; margin-top: 1px; }
 /* picker: always at least two columns on phones */

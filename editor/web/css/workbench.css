@@ -282,14 +282,13 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !important; scale: 1.04; animation: none; will-change: translate; }
 .arranging .pick:not(.lifted) { animation: wig .28s ease-in-out infinite alternate; }
 @keyframes wig { from { rotate: -.6deg; } to { rotate: .6deg; } }
-.themerow { gap: 8px !important; padding: 6px 4px 2px !important; cursor: default !important; }
 .themetog { flex: 1; display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
 .themetog .lt7 { margin-left: auto; flex: none; }
 .themetog .lt7 > span { min-width: 52px; } /* Group screens into tabs: half as long again as the usual Off / On toggle */
 .ordreset { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1px solid rgba(255,255,255,.18); color: inherit; border-radius: 18px; padding: 7px 12px; font: 500 calc(12.5px * var(--tx, 1)) var(--font, inherit); cursor: pointer; }
 .ordreset svg { width: 16px; height: 16px; fill: currentColor; }
 .ordreset:disabled { opacity: .38; cursor: default; }
-.themerow.ordrow { justify-content: flex-end; padding-top: 4px !important; }
+.themerow.ordrow { justify-content: flex-end; padding-top: 4px; }
 .doodle { display: flex; gap: 1px; font: 800 calc(15px * var(--tx, 1))/1 inherit; }
 .doodle span { color: #fff; padding: 3px 3px; border-radius: 4px; display: inline-block; animation: dood 1.6s ease-in-out infinite; }
 .doodle span:nth-child(2) { animation-delay: .12s; } .doodle span:nth-child(3) { animation-delay: .24s; } .doodle span:nth-child(4) { animation-delay: .36s; } .doodle span:nth-child(5) { animation-delay: .48s; }

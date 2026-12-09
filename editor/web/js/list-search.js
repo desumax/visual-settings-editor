@@ -55,7 +55,11 @@ const SEARCH_SAME = [["swipe", "pull", "slide", "drag", "flick"], ["zoom", "pinc
   ["transparency", "opacity", "transparent", "see"], ["size", "scale"], ["restart", "reboot"], ["autoplay", "auto"], ["short", "shorts", "reel"],
   ["playlist", "queue"], ["like", "dislike", "vote"], ["haptic", "vibration", "vibrate"], ["clock", "time", "timestamp"]];
 const searchStem = w => { w = w.replace(/(?:ing|ed|es|s)$/, ""); if (w.length > 3) w = w.replace(/e$/, ""); return w.replace(/([b-df-hj-np-tv-z])\1$/, "$1"); };
-const searchStems = t => String(t).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
+const searchStems0 = t => String(t).toLowerCase().replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
+// (the same text gives the same stems, and a search reads about 880 settings' text at every keystroke: remembered by
+// the text itself, so a change in what a setting says, in its title or place, is simply another text)
+const stemMemo = new Map();
+const searchStems = t => { t = String(t); let r = stemMemo.get(t); if (!r) { if (stemMemo.size > 4000) stemMemo.clear(); stemMemo.set(t, r = searchStems0(t)); } return r; };
 // the typed words, each as the stems that may stand for it: [stem, how far from what was typed (0 typed, 2 a word
 // of its group)]
 function searchTerms(q) {
@@ -109,9 +113,9 @@ function renderSearch() {
   const terms = searchTerms(q);
   const hits = [];
   for (const p of all) {
-    const sec = SECTIONS.find(s => s.id === resSection(p.key));
+    const rs = resSection(p.key), sec = SECTIONS.find(s => s.id === rs);
     const tHay = searchStems(`${title(p.key)} ${shownTitle(p.key)}`);
-    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(resSection(p.key))} ${p.key}`);
+    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(rs)} ${p.key}`);
     let near = 0, ok = true;
     for (const alts of terms) {
       const inTitle = searchBest(alts, tHay), inRest = searchBest(alts, hay);
@@ -227,11 +231,12 @@ function commitAnswer() { ext.drawBehind = null; applyAppColors(); renderBar(); 
 export { searching, setQuery, setSearch, renderSearch, openResult, renderInspector, renderAll, commit, commitAnswer };
 expose({ searching: () => searching, query: () => query, setQuery: () => setQuery, searchFromMenu: () => searchFromMenu,
   setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE, SEARCH_SAME: () => SEARCH_SAME,
-  searchStem: () => searchStem, searchStems: () => searchStems, searchTerms: () => searchTerms,
-  searchEdits: () => searchEdits, searchMeet: () => searchMeet, searchBest: () => searchBest,
-  renderSearch: () => renderSearch, openResult: () => openResult, resSection: () => resSection,
-  renderInspector: () => renderInspector, selectPre: () => selectPre, renderAll: () => renderAll, commit: () => commit,
-  stageDiffers: () => stageDiffers, commitAnswer: () => commitAnswer },
+  searchStem: () => searchStem, searchStems0: () => searchStems0, stemMemo: () => stemMemo,
+  searchStems: () => searchStems, searchTerms: () => searchTerms, searchEdits: () => searchEdits,
+  searchMeet: () => searchMeet, searchBest: () => searchBest, renderSearch: () => renderSearch,
+  openResult: () => openResult, resSection: () => resSection, renderInspector: () => renderInspector,
+  selectPre: () => selectPre, renderAll: () => renderAll, commit: () => commit, stageDiffers: () => stageDiffers,
+  commitAnswer: () => commitAnswer },
   { searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
   searchFromMenu: v => (searchFromMenu = v), setSearch: v => (setSearch = v), searchTerms: v => (searchTerms = v),
   searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v), renderSearch: v => (renderSearch = v),

@@ -376,7 +376,7 @@ function splashStory(box, style, glowMs, other) {
 }
 // Continue watching on startup (PlaybackSessionPatch, Morphe 2.5.0-dev.8; a new setting, animate): the
 // video you were watching and its queue are saved on the phone; when YouTube is opened again it comes back in the
-// miniplayer where you left it, paused (patch_startSessionPaused). Off, YouTube opens on its home feed alone. The
+// miniplayer where you left it, paused (patch_startSessionPaused). Off, YouTube starts as it would (below). The
 // story opens YouTube from the home screen; the miniplayer is drawn as the picked Miniplayer type draws it (a strip
 // over the navigation bar for the minimal bars, a small floating player otherwise).
 scen("miniplayer", "miniplayer_restore_session", (box, on) => {
@@ -384,8 +384,15 @@ scen("miniplayer", "miniplayer_restore_session", (box, on) => {
   const mini = bar
     ? `<div class="rs7" style="position:absolute;left:4px;right:4px;bottom:20px;height:18px;border-radius:5px;background:#212121;display:flex;gap:4px;align-items:center;padding-right:4px;overflow:hidden;z-index:3;opacity:0"><div style="width:28px;height:18px;background:${ART[1]};flex:none"></div><span style="flex:1;min-width:0;font-size:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night train to Bodø</span><span class="pp7" style="display:grid">${ico7("play", 8)}</span>${ico7("close", 8)}<i class="pr7" style="position:absolute;left:0;bottom:0;height:1px;width:42%;background:#f03"></i></div>`
     : `<div class="rs7" style="position:absolute;right:6px;bottom:20px;width:44px;height:25px;border-radius:4px;background:${ART[1]};box-shadow:0 2px 6px #000;overflow:hidden;z-index:3;opacity:0"><span class="pp7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("play", 7)}</span><i class="pr7" style="position:absolute;left:0;bottom:0;height:1.5px;width:42%;background:#f03"></i></div>`;
+  // Off, YouTube's own start is left alone (MiniplayerPatch.disableResumingStartupMiniPlayer returns Resuming miniplayer's
+  // value): with Resuming miniplayer on, YouTube Premium's "Continue watching" card comes up on its own, as the
+  // Miniplayer tab's preview draws it; with it off, the home feed alone. On, Morphe's saved session replaces it
+  // (PlaybackSessionPatch.suppressNativeResume), whatever Resuming miniplayer is set to (Max, Dec 10: "the same
+  // regardless of on/off in Resuming miniplayer, intended?")
+  const native = !V("morphe_miniplayer_disable_resuming");
+  const premium = `<div class="rs7" style="position:absolute;left:5px;right:5px;top:24px;border-radius:6px;background:#282828;padding:3px;display:flex;gap:3px;align-items:center;z-index:3;opacity:0;box-shadow:0 2px 6px #000"><div style="width:30px;height:17px;border-radius:3px;background:${ART[1]};flex:none"></div><div style="min-width:0;flex:1"><div style="font-size:4.5px;color:#aaa">Continue watching</div><div style="font-size:5.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Building a tiny cabin</div></div>${ico7("close", 6)}</div>`;
   box.innerHTML = device("port", `<div class="hs7" style="position:absolute;inset:0">${homeScreen7()}</div>
-    <div class="app7" style="position:absolute;inset:0;opacity:0;clip-path:circle(0 at 80% 90%)">${pageRows(feed7(big7(2, "Building a tiny cabin") + row7(4, "Rain on a tin roof") + row7(5, "Why ice is slippery")))}${nav7()}${on ? mini : ""}</div>`);
+    <div class="app7" style="position:absolute;inset:0;opacity:0;clip-path:circle(0 at 80% 90%)">${pageRows(feed7(big7(2, "Building a tiny cabin") + row7(4, "Rain on a tin roof") + row7(5, "Why ice is slippery")))}${nav7()}${on ? mini : native ? premium : ""}</div>`);
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), app = dev.querySelector(".app7"), ic = dev.querySelector(".ic7"), W = dev.clientWidth, H = dev.clientHeight;
   const r = ic.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = d.width / (dev.offsetWidth || 1);
   const ix = (r.left - d.left + r.width / 2) / k - dev.clientLeft, iy = (r.top - d.top + r.height / 2) / k - dev.clientTop;

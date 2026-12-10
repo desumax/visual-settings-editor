@@ -12,7 +12,7 @@
  * Any preference without an adapter falls back to its ordinary widget under "Misc".
  */
 import "./motion.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "./env.js";
+import { INAPP, expose } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { lifetime } from "./motion.js";
@@ -213,9 +213,18 @@ const STALE_VALUES = {}; // key -> Set of values (as strings) the hints don't kn
 // Settings and list values Morphe added since the previews were last reviewed (catalogue "newSince", written by
 // tools/extract_catalogue.py): each carries a green "New" tag, and until it gets a preview a press says "Preview
 // unsupported yet" over the preview ("so I know what's new when checking")
+// In a release they stay New for a week from the day Morphe added them, then quietly leave the list (Max, Dec 10:
+// "Everything that was added in the last week of patches stays there, then quietly starts leaving the new list. This is for
+// the release build NOT FOR PREVIEW/TESTING"): catalogue newSince.added / addedValues hold the days. The preview keeps
+// them until they are reviewed (its build overrides newFresh), so Max can track what is finished.
+const NEW_DAYS = 7;
+// (only in the app: the web pages are the preview and the checks, which keep every setting New until it is reviewed)
+let newFresh = day => !INAPP || !!(window.MorpheApp && MorpheApp.preview) || !day || Date.now() - Date.parse(day + "T00:00:00Z") < NEW_DAYS * 864e5;
+hook("newFresh", f => { newFresh = f; newOf = null; });
 let newOf = null;
 const newSince = () => newOf && newOf.cat === CAT ? newOf
-  : (newOf = { cat: CAT, keys: new Set(CAT?.newSince?.keys || []), vals: Object.fromEntries(Object.entries(CAT?.newSince?.values || {}).map(([k, v]) => [k, new Set(v)])) });
+  : (newOf = { cat: CAT, keys: new Set((CAT?.newSince?.keys || []).filter(k => newFresh(CAT.newSince.added?.[k]))),
+    vals: Object.fromEntries(Object.entries(CAT?.newSince?.values || {}).map(([k, v]) => [k, new Set(v.filter(x => newFresh(CAT.newSince.addedValues?.[k]?.[x])))]).filter(([, v]) => v.size)) });
 // (an info row Morphe added with a new screen, "About Duration filter", is no setting to review: it is drawn as a plain
 // note with the settings it explains, never listed or tagged on its own)
 const isNewKey = k => newSince().keys.has(k) && !isNote(k);
@@ -636,36 +645,38 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,
   lastTab: () => lastTab, groupOf: () => groupOf, tabOrder: () => tabOrder, setTabOrder: () => setTabOrder,
-  tabsOf: () => tabsOf, A: () => A, STALE_VALUES: () => STALE_VALUES, newOf: () => newOf, newSince: () => newSince,
-  isNewKey: () => isNewKey, isNewVal: () => isNewVal, NEW_TAG: () => NEW_TAG, BROKEN: () => BROKEN,
-  hintOk: () => hintOk, hintFailed: () => hintFailed, dropHints: () => dropHints, def: () => def,
-  PLAYER_BUTTONS: () => PLAYER_BUTTONS, STOCK: () => STOCK, KIND_NAME: () => KIND_NAME, CAT: () => CAT,
-  PREF: () => PREF, mode: () => mode, section: () => section, selected: () => selected, setSelected: () => setSelected,
-  setModeValue: () => setModeValue, setSection: () => setSection, setCAT: () => setCAT, prefValues: () => prefValues,
-  changedPrefs: () => changedPrefs, state: () => state, slid: () => slid, setPref: () => setPref,
-  setPrefs: () => setPrefs, rowlessOf: () => rowlessOf, rowless: () => rowless, isCompanion: () => isCompanion,
-  loadPrefs: () => loadPrefs, ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS,
-  lentTo: () => lentTo, LS: () => LS, store: () => store, COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
-  initialValue: () => initialValue, defaults: () => defaults, changedOnly: () => changedOnly, ad: () => ad,
-  isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V, shown: () => shown, COVERED_BY: () => COVERED_BY,
-  addCoveredParents: () => addCoveredParents, SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED,
-  ytAppRules: () => ytAppRules, addEditorRules: () => addEditorRules, parentsOk: () => parentsOk,
-  classicParentsOk: () => classicParentsOk, TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title,
-  unitCache: () => unitCache, unitOf: () => unitOf, design: () => design, setDesign: () => setDesign,
-  CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf, cleanOf0: () => cleanOf0,
-  shownTitle: () => shownTitle, stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD,
-  OFF_CHOICE: () => OFF_CHOICE, ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING,
-  toggleHTML: () => toggleHTML, entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock,
-  feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
+  tabsOf: () => tabsOf, A: () => A, STALE_VALUES: () => STALE_VALUES, NEW_DAYS: () => NEW_DAYS,
+  newFresh: () => newFresh, newOf: () => newOf, newSince: () => newSince, isNewKey: () => isNewKey,
+  isNewVal: () => isNewVal, NEW_TAG: () => NEW_TAG, BROKEN: () => BROKEN, hintOk: () => hintOk,
+  hintFailed: () => hintFailed, dropHints: () => dropHints, def: () => def, PLAYER_BUTTONS: () => PLAYER_BUTTONS,
+  STOCK: () => STOCK, KIND_NAME: () => KIND_NAME, CAT: () => CAT, PREF: () => PREF, mode: () => mode,
+  section: () => section, selected: () => selected, setSelected: () => setSelected, setModeValue: () => setModeValue,
+  setSection: () => setSection, setCAT: () => setCAT, prefValues: () => prefValues, changedPrefs: () => changedPrefs,
+  state: () => state, slid: () => slid, setPref: () => setPref, setPrefs: () => setPrefs, rowlessOf: () => rowlessOf,
+  rowless: () => rowless, isCompanion: () => isCompanion, loadPrefs: () => loadPrefs, ghosts: () => ghosts,
+  SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS, store: () => store,
+  COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS, initialValue: () => initialValue, defaults: () => defaults,
+  changedOnly: () => changedOnly, ad: () => ad, isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V,
+  shown: () => shown, COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
+  SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED, ytAppRules: () => ytAppRules,
+  addEditorRules: () => addEditorRules, parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk,
+  TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title, unitCache: () => unitCache, unitOf: () => unitOf,
+  design: () => design, setDesign: () => setDesign, CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE,
+  cleanOf: () => cleanOf, cleanOf0: () => cleanOf0, shownTitle: () => shownTitle, stateWord: () => stateWord,
+  cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE,
+  ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML,
+  entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock, feelAct: () => feelAct,
+  feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
-  setTabOrder: v => (setTabOrder = v), newOf: v => (newOf = v), hintFailed: v => (hintFailed = v),
-  dropHints: v => (dropHints = v), CAT: v => (CAT = v), PREF: v => (PREF = v), mode: v => (mode = v),
-  section: v => (section = v), selected: v => (selected = v), setSelected: v => (setSelected = v),
-  setModeValue: v => (setModeValue = v), setSection: v => (setSection = v), setCAT: v => (setCAT = v),
-  slid: v => (slid = v), setPref: v => (setPref = v), setPrefs: v => (setPrefs = v), rowlessOf: v => (rowlessOf = v),
-  loadPrefs: v => (loadPrefs = v), initialValue: v => (initialValue = v), changedOnly: v => (changedOnly = v),
-  stockOf: v => (stockOf = v), shown: v => (shown = v), addCoveredParents: v => (addCoveredParents = v),
-  ytAppRules: v => (ytAppRules = v), addEditorRules: v => (addEditorRules = v), parentsOk: v => (parentsOk = v),
+  setTabOrder: v => (setTabOrder = v), newFresh: v => (newFresh = v), newOf: v => (newOf = v),
+  hintFailed: v => (hintFailed = v), dropHints: v => (dropHints = v), CAT: v => (CAT = v), PREF: v => (PREF = v),
+  mode: v => (mode = v), section: v => (section = v), selected: v => (selected = v),
+  setSelected: v => (setSelected = v), setModeValue: v => (setModeValue = v), setSection: v => (setSection = v),
+  setCAT: v => (setCAT = v), slid: v => (slid = v), setPref: v => (setPref = v), setPrefs: v => (setPrefs = v),
+  rowlessOf: v => (rowlessOf = v), loadPrefs: v => (loadPrefs = v), initialValue: v => (initialValue = v),
+  changedOnly: v => (changedOnly = v), stockOf: v => (stockOf = v), shown: v => (shown = v),
+  addCoveredParents: v => (addCoveredParents = v), ytAppRules: v => (ytAppRules = v),
+  addEditorRules: v => (addEditorRules = v), parentsOk: v => (parentsOk = v),
   classicParentsOk: v => (classicParentsOk = v), design: v => (design = v), setDesign: v => (setDesign = v),
   cleanOf: v => (cleanOf = v), cleanOf0: v => (cleanOf0 = v), toggleHTML: v => (toggleHTML = v),
   entryLabel: v => (entryLabel = v), C: v => (C = v), feelAct: v => (feelAct = v), feelLast: v => (feelLast = v),

@@ -17,8 +17,9 @@ import { fmtSum, pickControl, controlFor, isListBox, listItems, inlineSwOf, list
   wwToggle } from "./list-controls.js";
 import { shortNeed, partLine, needText, editorRuleUnmet, blockerOf, availKeys, borrowedParent } from "./list-needs.js";
 import { ACTION_ROWS, isNote, NOTE_CARD, pickable, actionFor, LINK_PAGES, TAP_LINK, linkFor } from "./list-dialogs.js";
-import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, kidTitle, dropWord, withWord, areaRowTitle, FAMILY,
-  AREA_OVER, gatherAreas, areaCard, fitLines, titleWords, titleReflowAll } from "./list-fit.js";
+import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, KIDWORD_MIN, PART_WORDS, endWord, kidTitle, dropWord,
+  withWord, areaRowTitle, FAMILY, AREA_OVER, gatherAreas, areaCard, fitLines, titleWords,
+  titleReflowAll } from "./list-fit.js";
 import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
   mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, offScreen,
   carryUnlocks } from "./list-glide.js";
@@ -30,6 +31,7 @@ import { sizeAnim } from "./select.js";
 // the title a row shows in the list: shortened in a two-column family, the family's word added to its parent
 function rowTitle(k) {
   if (FAMILY[k]) return AREA_OVER[k] || areaRowTitle(k);
+  const sw = SHARE_WORD[k], st = shownTitle(k); if (sw && endWord(st) === sw && (st.match(new RegExp(`\\b${sw}s?\\b`, "gi")) || []).length === 1) return dropWord(st, sw).trim() || st;
   // a sub-setting Morphe titles like the switch it sits under ("Library / You bottom menu filter" twice, once
   // as "Enable ..."): it holds what the switch filters, so it is called that (titles repeated)
   const up = DIRECT_PARENT[k]; if (up && !FAMILY[up] && shownTitle(up) === shownTitle(k)) return listNames(k) ? "" : "Filter"; // the toggles under it need no title of their own (remove "Items")
@@ -139,6 +141,23 @@ const overRaw = k => OVER_AWAY[k] || (/^(hide|show) in /i.test(title(k)) && PREF
 // Notifications button). A card inside a parent of that very name doesn't repeat it ("Navigation bar"
 // over Notifications button and Settings button, under the Navigation bar card).
 const overOf = k => { const o = overRaw(k); if (!o) return ""; for (let p = DIRECT_PARENT[k] || PARENT_OF[k], n = 0; p && n < 6; p = DIRECT_PARENT[p] || PARENT_OF[p], n++) if (shownTitle(p) === o || title(p) === o) return ""; return o; };
+// A run of cards under one heading (shareCards) says the part word most of their titles end in once, as a card's
+// sub-settings do (kidWord): "Home tab", "Subscriptions tab", "Search tab" under DeArrow thumbnails read Home,
+// Subscriptions, Search (Max, Dec 9: the clean design drops a word repeated across a group). Worked out on the keys
+// before they are drawn; anything that is not a key (a caption) ends a run, as in shareCards.
+let SHARE_WORD = {};
+function shareWords(list) {
+  const ks = list.map(c => typeof c === "string" && PREF[c] ? c : null); ks.forEach(k => { if (k) delete SHARE_WORD[k]; });
+  if (design !== "clean") return;
+  for (let i = 0; i < ks.length;) {
+    const o = ks[i] && overOf(ks[i]); let j = i + 1;
+    if (o) while (j < ks.length && ks[j] && overOf(ks[j]) === o) j++;
+    const run = ks.slice(i, j); i = j; if (run.length < KIDWORD_MIN) continue;
+    const n = {}; run.forEach(k => { const w = endWord(shownTitle(k)); if (PART_WORDS.has(w)) n[w] = (n[w] || 0) + 1; });
+    const [w, c] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [];
+    if (c >= KIDWORD_MIN) run.forEach(k => { SHARE_WORD[k] = w; });
+  }
+}
 function shareCards(cards) {
   const keyOf = t => { const r = /^<div class="row[^"]*" data-row="([^"]+)"/.exec(t); return r ? r[1] : null; };
   const out = [];
@@ -356,11 +375,11 @@ function renderList() {
   const unreviewed = planNew(section);
   // (the note says "no preview yet" only while none of them has one: a new setting given its animation stays here
   // until it has been reviewed)
-  if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, shareCards(unreviewed.map(withKids)));
+  if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, (shareWords(unreviewed), shareCards(unreviewed.map(withKids))));
   // the preview's places, measured here for the screens ordered by them (stagePositions reads the page)
   const pos = !byPlaceOf(section) && section !== "misc" ? stagePositions() : null;
   for (const pt of planList(section, unreviewed, pos)) {
-    if (pt.cards) parts.push(shareCards(pt.cards.map(c => typeof c === "string" ? withKids(c) : `<div class="subhead" data-h="${esc(c.cap)}">${esc(c.cap)}</div>`)));
+    if (pt.cards) shareWords(pt.cards), parts.push(shareCards(pt.cards.map(c => typeof c === "string" ? withKids(c) : `<div class="subhead" data-h="${esc(c.cap)}">${esc(c.cap)}</div>`)));
     else if (pt.head === "all") parts.push(`<div class="sechead" data-h="all">Settings</div>`);
     else if (pt.head === "more") parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`);
     else parts.push(`<div class="gtitle" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span></div>`);
@@ -575,23 +594,24 @@ export { rowHTML, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, s
 expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
   twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf,
   subTwin: () => subTwin, PLACE_WORDS: () => PLACE_WORDS, barePlace: () => barePlace, placeContext: () => placeContext,
-  overRaw: () => overRaw, overOf: () => overOf, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
-  posCache: () => posCache, stagePositions: () => stagePositions, byPosition: () => byPosition, relate: () => relate,
-  keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents,
-  swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
-  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
-  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
-  byPlaceOf: () => byPlaceOf, planNew: () => planNew, planList: () => planList, relockHold: () => relockHold,
-  relockRedraw: () => relockRedraw, relockHeld: () => relockHeld, holdRelocks: () => holdRelocks,
-  relockQuiet: () => relockQuiet, relockWoke: () => relockWoke, renderList: () => renderList,
-  unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
-  syncLocked: () => syncLocked },
+  overRaw: () => overRaw, overOf: () => overOf, SHARE_WORD: () => SHARE_WORD, shareWords: () => shareWords,
+  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, stagePositions: () => stagePositions,
+  byPosition: () => byPosition, relate: () => relate, keepTogether: () => keepTogether, condOf: () => condOf,
+  alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis,
+  pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids,
+  peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen, lastDis: () => lastDis,
+  setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed, byPlaceOf: () => byPlaceOf,
+  planNew: () => planNew, planList: () => planList, relockHold: () => relockHold, relockRedraw: () => relockRedraw,
+  relockHeld: () => relockHeld, holdRelocks: () => holdRelocks, relockQuiet: () => relockQuiet,
+  relockWoke: () => relockWoke, renderList: () => renderList, unlockMorph: () => unlockMorph,
+  relockMorph: () => relockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v),
-  subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
-  posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),
-  relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),
-  lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
-  lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
-  planNew: v => (planNew = v), planList: v => (planList = v), relockRedraw: v => (relockRedraw = v),
-  holdRelocks: v => (holdRelocks = v), renderList: v => (renderList = v), unlockMorph: v => (unlockMorph = v),
-  relockMorph: v => (relockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v) });
+  subTwinsOf: v => (subTwinsOf = v), SHARE_WORD: v => (SHARE_WORD = v), shareWords: v => (shareWords = v),
+  shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v), posCache: v => (posCache = v),
+  stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v), relate: v => (relate = v),
+  keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v), lastVis: v => (lastVis = v),
+  peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v), lastDis: v => (lastDis = v),
+  setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v), planNew: v => (planNew = v),
+  planList: v => (planList = v), relockRedraw: v => (relockRedraw = v), holdRelocks: v => (holdRelocks = v),
+  renderList: v => (renderList = v), unlockMorph: v => (unlockMorph = v), relockMorph: v => (relockMorph = v),
+  lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v) });

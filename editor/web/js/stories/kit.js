@@ -614,6 +614,15 @@ function growLabels(gen, sc, canvas) {
     if (x.scrollHeight > s.clientHeight + .5) s.style.minHeight = Math.min(devH * .9, x.scrollHeight + 2).toFixed(1) + "px"; });
   return gen.offsetWidth - was;
 }
+// which layout a pair takes, given each layout's scale (0 = not possible)
+function layPick(gen, S) {
+  let pick = S.side >= Math.max(S.row, S.column) * 1.04 ? "side" : S.row >= S.column || scTurns ? "row" : "column";
+  if (S.top >= S[pick] * 1.06) pick = "top";
+  // with the engine on, labels beside two phones side by side give way to labels on top, and the pair pays
+  // for it in size (the verdicts, Dec 2: Restore original titles and Search comments looked awkward)
+  if (ENGINE.framing && pick !== "column" && pick !== "top" && gen.querySelector(".dev[data-plan], .dev.pu7") && S.top >= S[pick] * TOP_COST) pick = "top";
+  return pick;
+}
 function fitDev(orient) {
   const canvas = $("canvas"), box = canvas.querySelector(".scbox"), gen = box && box.querySelector(".duo7.gen");
   if (gen) { // the two phones sit side by side or stacked, whichever lets them be drawn larger
@@ -634,13 +643,24 @@ function fitDev(orient) {
     // drawn, used to fix its layout for good: Nov 24, eight comparisons began with labels beside the phones)
     const memoLay = first && !resized && pairMemo && pairMemo.gen !== gen && pairMemo.k === scPlaying && pairMemo.size === canvas.clientWidth + "x" + canvas.clientHeight ? pairMemo.lay : null;
     const LAY_WH = { side: "sideWH", row: "rowWH", column: "colWH", top: "topWH" };
+    let settledLay = null;
     if (first || resized) {
       const f = (wh) => wh ? fitScale(wh[0], wh[1], true) : 0;
-      const settle = () => { for (let n = 0, m = measurePair(gen); n < 4; n++) {
-        const best = memoLay && m[LAY_WH[memoLay]] ? f(m[LAY_WH[memoLay]]) : scTurns ? Math.max(f(m.rowWH), f(m.sideWH), f(m.topWH)) : Math.max(f(m.rowWH), f(m.colWH), f(m.sideWH), f(m.topWH)), was = parseFloat(gen.style.getPropertyValue("--dsc")) || 0;
+      // labels sized for one layout: the pair's dsc follows that layout's scale until it settles
+      const conv = (m, L) => { for (let n = 0; n < 6; n++) {
+        const best = L ? f(m[LAY_WH[L]]) : scTurns ? Math.max(f(m.rowWH), f(m.sideWH), f(m.topWH)) : Math.max(f(m.rowWH), f(m.colWH), f(m.sideWH), f(m.topWH)), was = parseFloat(gen.style.getPropertyValue("--dsc")) || 0;
         gen.style.setProperty("--dsc", best.toFixed(3)); if (Math.abs(best - was) < .005) break;
         m = measurePair(gen);
-      } };
+      } return m; };
+      // the layout is chosen with the labels sized for the largest one, and the labels are then sized for the layout
+      // chosen (sized only for the largest, a pair that took another layout, labels on top larger but not by enough to
+      // win, was drawn at a scale its labels were not sized for, and the next round of the same story, sized for its
+      // real layout, came out 2% smaller: Timestamps / When paused in App view, Dec 10, "pressing the card a second time
+      // scales the phones down"). The choice is kept below: with the labels at the chosen layout's size, a close call
+      // could go the other way and flip back and forth.
+      const settle = () => { let m = measurePair(gen), L = memoLay && m[LAY_WH[memoLay]] ? memoLay : null;
+        if (!L) { m = conv(m, null); L = layPick(gen, { side: f(m.sideWH), row: f(m.rowWH), column: f(m.colWH), top: f(m.topWH) }); }
+        conv(m, L); settledLay = L; };
       // the cut is planned again once the labels have their real size: planned with the labels at the starting
       // scale, the pair measured taller than it is drawn, and the fade went deeper than the phones needed
       // (Play next in queue type: 9 px of black under the pair)
@@ -650,11 +670,7 @@ function fitDev(orient) {
     const { rowWH, colWH, sideWH, topWH } = measurePair(gen);
     const row = fitScale(rowWH[0], rowWH[1], true), col = fitScale(colWH[0], colWH[1], true), side = sideWH ? fitScale(sideWH[0], sideWH[1], true) : 0, top = fitScale(topWH[0], topWH[1], true);
     const S = { side, row, column: col, top }, WH = { side: sideWH, row: rowWH, column: colWH, top: topWH };
-    let pick = side >= Math.max(row, col) * 1.04 ? "side" : row >= col || scTurns ? "row" : "column";
-    if (top >= S[pick] * 1.06) pick = "top";
-    // with the engine on, labels beside two phones side by side give way to labels on top, and the pair pays
-    // for it in size (the verdicts, Dec 2: Restore original titles and Search comments looked awkward)
-    if (ENGINE.framing && pick !== "column" && pick !== "top" && gen.querySelector(".dev[data-plan], .dev.pu7") && top >= S[pick] * TOP_COST) pick = "top";
+    let pick = settledLay && S[settledLay] ? settledLay : layPick(gen, S);
     // a new round of the same comparison starts in the layout the last round ended in (Show
     // only in fullscreen flashed its labels beside the phones at each restart, before the turn put them
     // back on top): every round looks the same, and only a real change (another preview size) re-picks
@@ -922,17 +938,18 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets, pairGlide: () => pairGlide,
   SLACK_PX: () => SLACK_PX, planCut: () => planCut, keepToday: () => keepToday, FIT_MIN: () => FIT_MIN,
   fitDuoText: () => fitDuoText, LAB_MAX: () => LAB_MAX, LAB_EDGE: () => LAB_EDGE, growLabels: () => growLabels,
-  fitDev: () => fitDev, canvasResized: () => canvasResized, devScale: () => devScale, scSide: () => scSide,
-  scStretch: () => scStretch, setScStretch: () => setScStretch, setScSide: () => setScSide, scAgain: () => scAgain,
-  setScAgain: () => setScAgain, scTold: () => scTold, setScTold: () => setScTold, scTurns: () => scTurns,
-  setScTurns: () => setScTurns, scPlaying: () => scPlaying, pairMemo: () => pairMemo, setScPlaying: () => setScPlaying,
-  turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS, toldInside: () => toldInside, situation: () => situation,
-  setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS, hapticGates: () => hapticGates, hapticGate: () => hapticGate,
-  buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS, OPEN_LEAD_MS: () => OPEN_LEAD_MS,
-  liveRedraw: () => liveRedraw, setLiveRedraw: () => setLiveRedraw, scCollect: () => scCollect,
-  setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP, startCollected: () => startCollected,
-  FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow, fingerTo: () => fingerTo, tapF: () => tapF,
-  miniSeek: () => miniSeek, miniTime: () => miniTime, miniVideo: () => miniVideo, haptic: () => haptic },
+  layPick: () => layPick, fitDev: () => fitDev, canvasResized: () => canvasResized, devScale: () => devScale,
+  scSide: () => scSide, scStretch: () => scStretch, setScStretch: () => setScStretch, setScSide: () => setScSide,
+  scAgain: () => scAgain, setScAgain: () => setScAgain, scTold: () => scTold, setScTold: () => setScTold,
+  scTurns: () => scTurns, setScTurns: () => setScTurns, scPlaying: () => scPlaying, pairMemo: () => pairMemo,
+  setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS,
+  toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS,
+  hapticGates: () => hapticGates, hapticGate: () => hapticGate, buzz: () => buzz, later: () => later,
+  atNow: () => atNow, LEAD_MS: () => LEAD_MS, OPEN_LEAD_MS: () => OPEN_LEAD_MS, liveRedraw: () => liveRedraw,
+  setLiveRedraw: () => setLiveRedraw, scCollect: () => scCollect, setScCollect: () => setScCollect, at: () => at,
+  KEEP: () => KEEP, startCollected: () => startCollected, FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow,
+  fingerTo: () => fingerTo, tapF: () => tapF, miniSeek: () => miniSeek, miniTime: () => miniTime,
+  miniVideo: () => miniVideo, haptic: () => haptic },
   { autoCrop: v => (autoCrop = v), scKey: v => (scKey = v), setScKey: v => (setScKey = v), devBand: v => (devBand = v),
   device: v => (device = v), pillUnder: v => (pillUnder = v), pfPlace: v => (pfPlace = v),
   pillProbe: v => (pillProbe = v), pillsMatch: v => (pillsMatch = v), pillSet: v => (pillSet = v),
@@ -943,13 +960,13 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   setPairMs: v => (setPairMs = v), finalCapPlaces: v => (finalCapPlaces = v), glideCap: v => (glideCap = v),
   pairSnap: v => (pairSnap = v), pairTargets: v => (pairTargets = v), pairGlide: v => (pairGlide = v),
   planCut: v => (planCut = v), keepToday: v => (keepToday = v), fitDuoText: v => (fitDuoText = v),
-  growLabels: v => (growLabels = v), fitDev: v => (fitDev = v), canvasResized: v => (canvasResized = v),
-  scSide: v => (scSide = v), scStretch: v => (scStretch = v), setScStretch: v => (setScStretch = v),
-  setScSide: v => (setScSide = v), scAgain: v => (scAgain = v), setScAgain: v => (setScAgain = v),
-  scTold: v => (scTold = v), setScTold: v => (setScTold = v), scTurns: v => (scTurns = v),
-  setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v), pairMemo: v => (pairMemo = v),
-  setScPlaying: v => (setScPlaying = v), situation: v => (situation = v), setFoot: v => (setFoot = v),
-  hapticGate: v => (hapticGate = v), buzz: v => (buzz = v), liveRedraw: v => (liveRedraw = v),
-  setLiveRedraw: v => (setLiveRedraw = v), scCollect: v => (scCollect = v), setScCollect: v => (setScCollect = v),
-  startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v), fingerTo: v => (fingerTo = v),
-  tapF: v => (tapF = v), haptic: v => (haptic = v) });
+  growLabels: v => (growLabels = v), layPick: v => (layPick = v), fitDev: v => (fitDev = v),
+  canvasResized: v => (canvasResized = v), scSide: v => (scSide = v), scStretch: v => (scStretch = v),
+  setScStretch: v => (setScStretch = v), setScSide: v => (setScSide = v), scAgain: v => (scAgain = v),
+  setScAgain: v => (setScAgain = v), scTold: v => (scTold = v), setScTold: v => (setScTold = v),
+  scTurns: v => (scTurns = v), setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v),
+  pairMemo: v => (pairMemo = v), setScPlaying: v => (setScPlaying = v), situation: v => (situation = v),
+  setFoot: v => (setFoot = v), hapticGate: v => (hapticGate = v), buzz: v => (buzz = v),
+  liveRedraw: v => (liveRedraw = v), setLiveRedraw: v => (setLiveRedraw = v), scCollect: v => (scCollect = v),
+  setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v),
+  fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });

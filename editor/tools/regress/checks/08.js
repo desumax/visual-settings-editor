@@ -2598,6 +2598,37 @@ module.exports = [
     },
   },
   {
+    name: "dec10-2129-pressing-a-story-s-card-again-keeps-the-phones-the-same-size",
+    report: "Dec 10 20:52 + 21:29 (Max): \"Timestamps\" and \"When paused\" why does pressing on the settings card a second time appears to scale down the phones inside the live preview...bug. it only happens in app view, you need to switch to trigger it. ... it's very reproducible",
+    async run() {
+      // Measured on Max's PC (Chrome, Windows fonts, App view): a first press drew the pair at 1.59, the second press of the
+      // same card at 1.559. A new pair sized its labels for the largest layout (labels on top) but took another (labels
+      // beside, top not 6% larger), at a scale its labels were not sized for; the next round reused that layout and sized
+      // the labels for it. Fonts decide the close call, so the check runs in fonts with other widths too (Calibri and
+      // Cambria metric Carlito / Caladea where installed; on Dec 10 Carlito and Caladea gave the jump in the old code,
+      // Roboto only on Auto feed refresh).
+      const keys = ["morphe_discord_rpc_show_timestamps", "morphe_discord_rpc_hide_when_paused", "morphe_disable_auto_feed_refresh", "morphe_discord_rpc_show_buttons"];
+      const bad = [];
+      for (const font of ["", "Carlito", "Caladea"]) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 896 } });
+        if (font) await p.evaluate(F => { const st = document.createElement("style"); st.textContent = `:root{--font:${F} !important} body,body *{font-family:${F} !important}`; document.head.appendChild(st); }, font);
+        bad.push(...await p.evaluate(async ([keys, font]) => {
+          const out = [], sc = () => { const g = document.querySelector("#canvas .duo7.gen"); return g ? [parseFloat(g.style.scale), g.dataset.lay] : null; };
+          setPref("morphe_discord_rpc_enabled", true); commit();
+          for (const k of keys.filter(k => SCN[k] && PREF[k])) {
+            setPicker(false); goToSetting(k); await __rt.wait(150); select(k, "list"); await __rt.wait(450); const a = sc();
+            select(k, "list"); await __rt.wait(450); const b = sc();
+            if (!a || !b) out.push(`${shownTitle(k)} ${font || "default"}: no pair`);
+            else if (a[1] !== b[1] || Math.abs(a[0] - b[0]) / a[0] > .004) out.push(`${shownTitle(k)} ${font || "default"}: ${a.join(" ")} then ${b.join(" ")}`);
+          }
+          return out; }, [keys, font]));
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+      ok(!bad.length, `the second press drew the phones at another size: ${bad.join("; ")}`);
+    },
+  },
+  {
     name: "dec10-every-new-morphe-setting-has-a-preview-or-is-a-list-picker-or-has-no-visible-effect",
     report: "Dec 10 16:05 (Max): draw animations for ALL new settings of the latest Morphe patches (2.6.0-dev.9) and send them as one review page; a New setting with no story, no live part and no reason to have none must not slip through",
     async run() {

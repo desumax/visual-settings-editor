@@ -804,7 +804,7 @@ function dailyLimit7(box, limit, max) {
   at(900, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="wp8" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${pageRows(player7(3) + `<div style="font-size:7px;font-weight:600">Building a tiny cabin</div>` + row7(4, "Night train to Bodø"))}</div>`); });
   at(2100, () => {
     const w = dev.querySelector(".wp8"); w.style.transition = "transform .3s var(--ease)"; w.style.transform = "translateY(100%)";
-    if (limit) { dev.querySelectorAll(".pg7 > *").forEach((e, i) => { if (i > 0) e.style.visibility = "hidden"; }); }
+    if (limit) { dev.querySelectorAll(".pg7 > *").forEach((e, i) => { if (i > 0) { e.style.transition = "opacity .3s"; e.style.opacity = 0; } }); } // (faded, never cut: the engine's film check)
   });
   if (limit) at(2150, () => dev.insertAdjacentHTML("beforeend", `<div class="new7" style="position:absolute;left:8%;right:8%;top:42%;text-align:center;font-size:6.5px;color:#ddd;z-index:3">Daily video limit reached (${max} / ${max})</div>`));
   return "";

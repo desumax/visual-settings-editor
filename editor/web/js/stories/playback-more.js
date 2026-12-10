@@ -520,6 +520,8 @@ scen("playback", "disable_loudness_normalization", (box, off) => audio7(box, { d
 // a tap opens NekoCap's list of tracks, each "language · author" over "Verified / Unverified · likes"; picking one loads
 // it ("Community subtitles set for this video") and its lines play over the video. Off: Morphe asks NekoCap nothing and the
 // menu holds only YouTube's own tracks. No sentences: the menu and the subtitles say it.
+// a part that goes away fades out first (a part removed in one step is a cut in the film: the engine's film check)
+const fadeOut7 = (el, then) => { if (!el) return; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 * scStretch, fill: "forwards" }).onfinish = () => { el.remove(); if (then) then(); }; };
 const ncRow7 = (t, cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;min-height:13px;padding:0 3px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</div>`;
 const ncTrack7 = (lang, who, ok, likes, cls = "") => `<div class="${cls}" style="padding:3px 5px;border-radius:5px;background:#333;line-height:1.3"><div>${lang} · ${who}</div><div style="color:#aaa;font-size:5.5px">${ok ? "Verified" : "Unverified"} · ${likes} likes</div></div>`;
 SCN_HOLD.morphe_community_captions = 5200;
@@ -529,8 +531,8 @@ scen("captions", "community_captions", (box, on) => {
   at(0, KEEP);
   ghTap(dev, f, () => dev.querySelector(".ncc7"), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="ncm7" style="position:absolute;left:4%;right:4%;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:5px 5px 7px;display:grid;gap:2px;font-size:6.5px;z-index:5;animation:sheetup .25s var(--ease)"><b style="font-size:7px;padding:0 3px 2px">Captions</b>${ncRow7("Off")}${ncRow7("English (auto-generated)")}${ncRow7("German")}${on ? ncRow7(`${ico7("cc", 7)}NekoCap`, "ncn7 new7") : ""}</div>`));
   if (!on) return "";
-  ghTap(dev, f, () => dev.querySelector(".ncn7"), 1500, () => { dev.querySelector(".ncm7").remove(); dev.insertAdjacentHTML("beforeend", `<div class="ncd7" style="position:absolute;left:8%;right:8%;top:30%;background:#212121;border-radius:7px;padding:6px;display:grid;gap:3px;font-size:6px;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.6);animation:dlgin7 .25s var(--ease)"><b style="font-size:7.5px;text-align:center;padding-bottom:2px">NekoCap</b>${ncTrack7("English", "mika", true, 128, "nct7")}${ncTrack7("Japanese", "yuki", false, 12)}</div>`); });
-  ghTap(dev, f, () => dev.querySelector(".nct7"), 2600, () => { dev.querySelector(".ncd7").remove(); toast7(dev, "Community subtitles set for this video", "80%"); const l = dev.querySelector(".ncl7"); l.style.opacity = 1; });
+  ghTap(dev, f, () => dev.querySelector(".ncn7"), 1500, () => { fadeOut7(dev.querySelector(".ncm7")); dev.insertAdjacentHTML("beforeend", `<div class="ncd7" style="position:absolute;left:8%;right:8%;top:30%;background:#212121;border-radius:7px;padding:6px;display:grid;gap:3px;font-size:6px;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.6);animation:dlgin7 .25s var(--ease)"><b style="font-size:7.5px;text-align:center;padding-bottom:2px">NekoCap</b>${ncTrack7("English", "mika", true, 128, "nct7")}${ncTrack7("Japanese", "yuki", false, 12)}</div>`); });
+  ghTap(dev, f, () => dev.querySelector(".nct7"), 2600, () => { fadeOut7(dev.querySelector(".ncd7")); toast7(dev, "Community subtitles set for this video", "80%"); const l = dev.querySelector(".ncl7"); l.style.opacity = 1; });
   return "";
 });
 // ------------------------------------------------------------------ Discord Rich Presence (Morphe 2.6, read from its code)
@@ -582,10 +584,11 @@ const drStory = (key, o) => (box, v) => {
 };
 SCN_HOLD.morphe_discord_rpc_enabled = 3200;
 scen("discord", "discord_rpc_enabled", (box, on) => {
-  box.innerHTML = device("port", drPhone({ enabled: false }));
-  const dev = box.querySelector(".dev");
+  box.innerHTML = device("port", drPhone({ enabled: true }));
+  const dev = box.querySelector(".dev"), a = dev.querySelector(".dra7");
+  a.style.display = "none"; // (drawn with the activity, which comes in on its own: no redraw, no cut)
   at(0, KEEP); drPlay(dev);
-  at(800, () => { if (!on) return; dev.innerHTML = drPhone({ enabled: true }); const a = dev.querySelector(".dra7"); a.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "ease-out" }); flash7(a); });
+  at(800, () => { if (!on) return; a.style.display = "grid"; a.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "ease-out" }); flash7(a); });
   return "";
 });
 for (const k of ["activity_name", "details_template", "state_template", "button_label", "show_buttons", "show_timestamps"]) {
@@ -597,10 +600,14 @@ SCN_HOLD.morphe_discord_rpc_hide_when_paused = 3600;
 scen("discord", "discord_rpc_hide_when_paused", (box, on) => {
   box.innerHTML = device("port", drPhone({ enabled: true, hide_when_paused: on }));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
-  at(0, KEEP);
   at(800, () => { const [x, y] = midOf(dev, dev.querySelector(".drv7")); fingerTo(f, x, y); });
   at(1150, () => tapF(f));
-  at(1300, () => { f.classList.remove("show"); dev.innerHTML = drPhone({ enabled: true, hide_when_paused: on, playing: false }); if (!on) flash7(dev.querySelector(".dra7")); });
+  at(0, KEEP); drPlay(dev, 32, 1); // (it plays until the tap)
+  at(1300, () => { // paused: the pause sign; Hide takes the activity off, Show keeps it without its times
+    f.classList.remove("show"); dev.querySelector(".drp7").style.opacity = 1;
+    if (on) fadeOut7(dev.querySelector(".dra7"));
+    else fadeOut7(dev.querySelector(".drt7"), () => flash7(dev.querySelector(".dra7")));
+  });
   return "";
 });
 // ------------------------------------------------------------------ Morphe's settings search (Morphe 2.6)
@@ -625,9 +632,8 @@ function ssType(dev, words, t0, hits) {
   [...words].forEach((c, n) => at(t0 + n * 45, () => { const b = q(); if (b) { b.style.color = "#fff"; b.textContent = words.slice(0, n + 1); } }));
   at(t0 + words.length * 45 + 250, () => {
     const l = dev.querySelector(".ssl7");
-    l.style.gridTemplateColumns = "1fr"; l.style.fontSize = "6.5px";
-    l.innerHTML = hits.length ? hits.map(([t, d]) => `<div style="padding:3px 4px;border-radius:5px;background:#212121;line-height:1.25"><div>${t}</div><div style="color:#aaa;font-size:5.5px">${d}</div></div>`).join("") : `<div style="padding:8px 2px;color:#aaa;text-align:center">No results</div>`;
-    l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+    pageTurn7(l, () => { l.style.gridTemplateColumns = "1fr"; l.style.fontSize = "6.5px";
+    l.innerHTML = hits.length ? hits.map(([t, d]) => `<div style="padding:3px 4px;border-radius:5px;background:#212121;line-height:1.25"><div>${t}</div><div style="color:#aaa;font-size:5.5px">${d}</div></div>`).join("") : `<div style="padding:8px 2px;color:#aaa;text-align:center">No results</div>`; }, "fade");
   });
 }
 const SS_HIT = [["Loudness normalization", "Turning loud videos down to a standard volume"]]; // (the redesign's clean titles)
@@ -663,10 +669,10 @@ expose({ TR_LINES: () => TR_LINES, TR_CHAPTERS: () => TR_CHAPTERS, trTime: () =>
   TRASH7: () => TRASH7, CAST_TV: () => CAST_TV, castPl7: () => castPl7, CAST_H: () => CAST_H, castBlur: () => castBlur,
   castTv7: () => castTv7, castCap: () => castCap, GLASS_DP: () => GLASS_DP, glassFeed7: () => glassFeed7,
   GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7,
-  plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7, ncRow7: () => ncRow7, ncTrack7: () => ncTrack7,
-  DR_TRACK: () => DR_TRACK, DR_NAMES: () => DR_NAMES, drText: () => drText, drTime: () => drTime, DR_LEN: () => DR_LEN,
-  drPhone: () => drPhone, drPlay: () => drPlay, drStory: () => drStory, SS_BOX: () => SS_BOX, ssPage7: () => ssPage7,
-  ssType: () => ssType, SS_HIT: () => SS_HIT },
+  plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7, fadeOut7: () => fadeOut7, ncRow7: () => ncRow7,
+  ncTrack7: () => ncTrack7, DR_TRACK: () => DR_TRACK, DR_NAMES: () => DR_NAMES, drText: () => drText,
+  drTime: () => drTime, DR_LEN: () => DR_LEN, drPhone: () => drPhone, drPlay: () => drPlay, drStory: () => drStory,
+  SS_BOX: () => SS_BOX, ssPage7: () => ssPage7, ssType: () => ssType, SS_HIT: () => SS_HIT },
   { copyTr7: v => (copyTr7 = v), alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v),
   vfxDraw: v => (vfxDraw = v), castTv7: v => (castTv7 = v), glassMenu7: v => (glassMenu7 = v),
   plAuto7: v => (plAuto7 = v), audio7: v => (audio7 = v), drPhone: v => (drPhone = v), drPlay: v => (drPlay = v),

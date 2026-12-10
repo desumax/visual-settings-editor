@@ -2313,4 +2313,53 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec10-customize-captions-opens-in-the-editors-design-animated-on-the-web-and-in-the-app",
+    report: "Dec 10 14:46 (Max): 'Customize captions' in 'captions' doesn't work, no animation, settings pill doesn't open in preview. It does open on my phone but a) design is not adapted to the redesign (must be using the original morphe); b) not animated",
+    async run() {
+      { const { p, ctx, errors } = await open();
+        const r = await p.evaluate(async () => {
+          const k = "morphe_caption_appearance_editor", o = {};
+          setPicker(false); goToSetting(k); await __rt.wait(900);
+          const b = document.querySelector(`[data-act="${k}"]`); o.pill = !!b; if (!b) return o;
+          b.click(); await __rt.wait(700);
+          const v = document.getElementById("capView"); o.open = !!v; if (!v) return o;
+          o.tabs = [...document.querySelectorAll('.capseg[data-capseg="tab"] button')].map(x => x.textContent).join("|");
+          const sz = document.querySelector('[data-caprange="size"]'); sz.value = 140; sz.dispatchEvent(new Event("input", { bubbles: true }));
+          o.sz = v.style.getPropertyValue("--sz");
+          document.querySelector('.capseg[data-capseg="tab"] button[data-capv="1"]').click();
+          o.slid = document.getElementById("capCtl").getAnimations().length > 0; await __rt.wait(400);
+          document.querySelector('[data-capf="1"][data-capo="2"]').click(); o.color = document.getElementById("capL1").style.color;
+          document.querySelector('.capseg[data-capseg="tab"] button[data-capv="0"]').click(); await __rt.wait(400);
+          const tg = document.querySelector('[data-captg="automatic_position"]'); tg.click(); o.glide = document.querySelector('[data-captg="automatic_position"]').classList.contains("gliding") || document.querySelector('[data-captg="automatic_position"] > i').getAnimations().length > 0 || document.getAnimations().some(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('[data-captg="automatic_position"]'));
+          o.posOn = !document.querySelector('[data-caprange="pos"]').disabled;
+          document.getElementById("capOk").click(); await __rt.wait(500);
+          o.saved = { scale: prefValues.morphe_caption_scale, style: prefValues.morphe_caption_style_profile, pos: prefValues.morphe_caption_position };
+          return o; });
+        ok(r.pill && r.open, `Customize captions does not open on the web: ${JSON.stringify(r)}`);
+        ok(r.tabs === "Layout|Text|Background|Edge", `the caption editor lacks Morphe's tabs: ${JSON.stringify(r)}`);
+        ok(r.sz === "1.4" && /255, 255, 0/.test(r.color), `the caption preview does not follow the size and colour: ${JSON.stringify(r)}`);
+        ok(r.slid && r.glide, `the caption editor's tab change or switch is not animated: ${JSON.stringify(r)}`);
+        ok(r.posOn && r.saved.scale === 140 && r.saved.style === "1,-1,2,-1,-1,-1,-1,-1,-1,-1" && r.saved.pos === 100, `the caption editor did not save as Morphe's does: ${JSON.stringify(r)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close(); }
+      // in the app: the row opens the editor's caption editor (not Morphe's own screen), with Morphe's values, and saves through the app
+      const meta = { morphe_caption_appearance_editor: { type: "action", available: true, title: "Customize captions", screenTitle: "Player", subScreenTitle: "Captions" } };
+      const { ctx, p, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: { morphe_caption_scale: 120, morphe_caption_style_profile: "" }, meta }) });
+      const r = await p.evaluate(async () => {
+        const o = { sets: [] }; MorpheApp.action = k => { o.morphe = k; }; MorpheApp.set = (k, v) => o.sets.push([k, v]);
+        setPicker(false); goToSetting("morphe_caption_appearance_editor"); await __rt.wait(900);
+        const b = document.querySelector('[data-act="morphe_caption_appearance_editor"]'); o.pill = !!b; if (!b) return o;
+        b.click(); await __rt.wait(700); o.open = !!document.getElementById("capView");
+        const sl = document.querySelector('[data-capsl="size"] .capv'); o.size = sl && sl.textContent;
+        const sz = document.querySelector('[data-caprange="size"]'); if (sz) { sz.value = 90; sz.dispatchEvent(new Event("input", { bubbles: true })); }
+        const okb = document.getElementById("capOk"); if (okb) okb.click(); await __rt.wait(500);
+        return o; });
+      ok(r.pill && r.open && !r.morphe, `in the app Customize captions does not open the editor's design: ${JSON.stringify(r)}`);
+      ok(r.size === "120%", `the app's caption editor does not start from Morphe's values: ${JSON.stringify(r)}`);
+      ok(r.sets.some(([k, v]) => k === "morphe_caption_scale" && v === "90"), `the app's caption editor did not save through the app: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

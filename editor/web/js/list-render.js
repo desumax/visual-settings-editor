@@ -19,7 +19,7 @@ import { ACTION_ROWS, isNote, NOTE_CARD, actionFor, LINK_PAGES, TAP_LINK, linkFo
 import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, kidTitle, dropWord, withWord, areaRowTitle, FAMILY,
   AREA_OVER, gatherAreas, areaCard, fitLines, titleWords, titleReflowAll } from "./list-fit.js";
 import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
-  mergeZonePreview, unlocking, ULK_MS, unlockBatch, unlockFx, carryUnlocks } from "./list-glide.js";
+  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, carryUnlocks } from "./list-glide.js";
 import { withLock, stripUnlock } from "./list-lock.js";
 import { searching, renderSearch } from "./list-search.js";
 import { afterBusy, fitSums } from "./interactions.js";
@@ -74,7 +74,7 @@ function rowHTML(k, live) {
   if (sole) cls.push("lsole");
   if (selected === k) cls.push("sel");
   if (dis) cls.push("dis");
-  if (PARENT_OF[k]) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k)) cls.push("hide"); }
+  if (PARENT_OF[k]) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k) && !relockHeld(k)) cls.push("hide"); }
   if (live && (a.kind === "vis" || a.kind === "overlay") && !shown(k)) cls.push("offstate");
   const sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "Information")) : summaryFor(k); // the link has its own button (linkFor)
   const blk = dis ? blockerOf(k) : null;
@@ -292,9 +292,26 @@ function planList(sec, unreviewed, pos) {
   }
   return plan;
 }
+// Sub-settings that lock again stay on screen while their locks close (relockFx), then fold away: the unlock (they
+// unfold, then their doors open) backwards. Held for ULK_MS from the redraw that locked them; one more redraw then
+// folds them as before.
+const relockHold = new Map(); // setting -> until when its row stays drawn
+let relockRedraw = 0;
+const relockHeld = k => (relockHold.get(k) || 0) > performance.now();
+function holdRelocks(m) {
+  if (lastVis.sec !== section) { relockHold.clear(); return; }
+  const now = performance.now(); let any = false;
+  relockHold.forEach((t, k) => { if (t <= now || parentsOk(k)) relockHold.delete(k); });
+  for (const k of [...m.live, ...m.misc]) {
+    const ks = KIDS[k]; if (!ks || !lastOpen.has(k)) continue;
+    for (const x of ks) if (lastVis.keys.has(x) && !lastDis.keys.has(x) && PREF[x] && !parentsOk(x) && !kidVisible(x) && !relockHold.has(x)) { relockHold.set(x, now + ULK_MS); any = true; }
+  }
+  if (any) { clearTimeout(relockRedraw); relockRedraw = setTimeout(() => { relockRedraw = 0; if (!searching) renderList(); }, ULK_MS + 30); }
+}
 function renderList() {
   if (searching) return renderSearch();
   const m = MEMBERS[section];
+  holdRelocks(m);
   const parts = []; // a heading's markup, or a group as an array of its cards' markup (see paintList)
   const isLive = k => m.live.includes(k);
   const wantOpen = new Set();
@@ -303,7 +320,7 @@ function renderList() {
     let out = rowHTML(k, isLive(k));
     const ks = KIDS[k];
     if (ks) {
-      const any = ks.some(x => kidVisible(x) || peeking(x));
+      const any = ks.some(x => kidVisible(x) || peeking(x) || relockHeld(x));
       if (any && (!collapsed.has(k) || ks.some(peeking))) wantOpen.add(k);
       // parent and its sub-options travel as one unit, so in two columns they stay in the same column
       // a sub-option of a sub-option (Audio time stretching needs Audio pitch controls) sits right under
@@ -355,6 +372,8 @@ function renderList() {
   // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
   // height and the two fade where they were, instead of the card snapping shorter
   const lockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
+  // and the reverse: an unlocked card that locks again eases to its locked height, its "needs ..." column fading in
+  const unlockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row[data-row]:not(.dis)").forEach(r => { const k = r.dataset.row; if (PREF[k] && !parentsOk(k) && r.offsetHeight) unlockedWas.set(k, r.offsetHeight); });
   const textsWere = list.dataset.view === section ? rowTexts(list) : null;
   // cards whose lock may come or go keep where their title's words were (titleReflowAll)
   const titlesWere = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row], .row[data-row]:has(> .txt > .ttl.tfit)").forEach(r => { const w = titleWords(r); if (w) titlesWere.set(r.dataset.row, w); });
@@ -448,7 +467,13 @@ function renderList() {
     list.querySelectorAll(".row[data-row]").forEach(r => {
       const k = r.dataset.row, box = r.closest(".gunit") || r;
       if (lastGone.keys.has(k) && !goneNow.has(k)) sizeAnim(box, true);
-      else if (!lastGone.keys.has(k) && goneNow.has(k)) { box.classList.add("going"); foldAway(box, () => syncGroups(list)); }
+      else if (!lastGone.keys.has(k) && goneNow.has(k)) {
+        box.classList.add("going");
+        // a card that locks again closes its lock first, then folds away: the unlock (unfold, then the doors open) backwards
+        const relock = lastDis.sec === section && !lastDis.keys.has(k) && PREF[k] && !parentsOk(k);
+        if (relock) { box.classList.remove("gone"); if (relockFx(r)) { setTimeout(() => { if (box.isConnected && box.classList.contains("going")) foldAway(box, () => syncGroups(list)); }, ULK_MS); return; } }
+        foldAway(box, () => syncGroups(list));
+      }
     });
     syncGroups(list);
     syncHeads(list, headsWere);
@@ -460,6 +485,8 @@ function renderList() {
   const dis = new Set([...list.querySelectorAll(".row[data-row]")].map(r => r.dataset.row).filter(k => PREF[k] && !parentsOk(k)));
   if (lastDis.sec === section) unlockBatch(() => { carryUnlocks(list); lastDis.keys.forEach(k => { if (!dis.has(k)) { const r = list.querySelector(`[data-row="${k}"]`); if (r && !r.dataset.ulk && !r.classList.contains("hide")) unlockFx(r); } }); });
   else unlocking.clear();
+  // rows that just lost their parent's go-ahead lock again: the unlock played backwards
+  if (lastDis.sec === section) dis.forEach(k => { if (lastDis.keys.has(k)) return; const r = list.querySelector(`.row.dis[data-row="${k}"]`); if (r && !r.classList.contains("hide") && !isOut(r.closest(".gunit") || r)) { relockFx(r); const h0 = unlockedWas.get(k); if (h0) relockMorph(r, h0); } });
   lastDis = { sec: section, keys: dis };
   // (all heights read first, then every card written: read card by card after the last one's writes, each read made the
   // browser lay the whole list out again, 19 times for Settings button unlocking YouTube's entries)
@@ -481,6 +508,14 @@ function unlockMorph(r, w, h1 = r.offsetHeight) {
   r.appendChild(ghost);
   ghost.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.92)" }], { duration: ULK_MS * .45, easing: "ease-out", fill: "forwards" }).onfinish = () => ghost.remove();
   if (Math.abs(h1 - w.h) > 1) r.animate([{ height: w.h + "px", minHeight: "0px", overflow: "hidden" }, { height: h1 + "px", minHeight: "0px", overflow: "hidden" }], { duration: ULK_MS * .6, easing: "cubic-bezier(.4,0,.2,1)" });
+}
+// the card locking again: unlockMorph backwards (its height from the unlocked card's to the locked one's, the locked
+// side column coming in where it sits, both in the part of ULK_MS where unlockMorph ran, mirrored)
+function relockMorph(r, h0, h1 = r.offsetHeight) {
+  if (!h1) return;
+  const sd = r.querySelector(":scope > .side.need, :scope > .side"); const ease = "cubic-bezier(.4,0,.2,1)";
+  if (sd && sd.offsetParent === r && r.classList.contains("dis")) sd.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: ULK_MS * .45, delay: ULK_MS * .55, easing: "ease-in", fill: "backwards" });
+  if (Math.abs(h1 - h0) > 1) r.animate([{ height: h0 + "px", minHeight: "0px", overflow: "hidden" }, { height: h1 + "px", minHeight: "0px", overflow: "hidden" }], { duration: ULK_MS * .6, delay: ULK_MS * .4, easing: ease, fill: "backwards" });
 }
 // "Swipe zone preview" is one column on the right of the left, right and top zone rows, its title
 // running vertically, since it previews all three
@@ -517,13 +552,15 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
   lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
   collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, planNew: () => planNew, planList: () => planList,
-  renderList: () => renderList, unlockMorph: () => unlockMorph, lastGone: () => lastGone,
-  syncLocked: () => syncLocked },
+  relockHold: () => relockHold, relockRedraw: () => relockRedraw, relockHeld: () => relockHeld,
+  holdRelocks: () => holdRelocks, renderList: () => renderList, unlockMorph: () => unlockMorph,
+  relockMorph: () => relockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v),
   subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
   posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),
   relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),
   lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
   lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
-  planNew: v => (planNew = v), planList: v => (planList = v), renderList: v => (renderList = v),
-  unlockMorph: v => (unlockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v) });
+  planNew: v => (planNew = v), planList: v => (planList = v), relockRedraw: v => (relockRedraw = v),
+  holdRelocks: v => (holdRelocks = v), renderList: v => (renderList = v), unlockMorph: v => (unlockMorph = v),
+  relockMorph: v => (relockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v) });

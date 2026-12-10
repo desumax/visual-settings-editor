@@ -703,6 +703,21 @@ function unlockPlan(row, out) {
     return null;
   };
 }
+// Locking again (Max, Dec 10: "an unlock animation but not relock animation, which should ... be the same animation in
+// reverse, once conditions no longer comply"): a card whose parent stops allowing it plays the opening backwards, the
+// doors sliding in from both ends and meeting, the lock closing its shackle (glass.css / workbench.css .lk7.go.back),
+// with the same glass bend run backwards. The locked cover it closes into waits hidden until the doors have met.
+// A card still opening is left to unlockPlan (its badge fades from where it is); one out of sight simply locks.
+function relockFx(row) {
+  const k = row.dataset.row, host = lockHost(row);
+  if (!host || !row.isConnected || offScreen(row)) return false;
+  const t0 = unlocking.get(k); if (t0 !== undefined && performance.now() - t0 < ULK_MS) return false;
+  row.classList.add("relock"); // (its resting cover hidden meanwhile, workbench.css; a copy of the card taken now is cleaned by stripUnlock)
+  host.querySelectorAll(":scope > .lk7.go").forEach(e => e.remove());
+  const u = lockOpening(host); u.classList.add("back"); lockLens(host, u, 0, true);
+  setTimeout(() => { lockClosed(host, u); row.classList.remove("relock"); }, ULK_MS);
+  return true;
+}
 // settings whose card must play its opening wherever it is (the one a popup was opened for)
 const ulkMust = new Set();
 // a row wholly outside the list's visible part (with a little margin)
@@ -726,7 +741,7 @@ function carryUnlocks(list) {
 export { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE_PACE, gRect, glideNow, fillPaint,
   settledPaint, afterGlides, glideStop, settled, settledBg, settledRim, glideRun, toggleGlide, modeButtons, pickSnap,
   pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
-  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, ulkMust, carryUnlocks };
+  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, ulkMust, carryUnlocks };
 expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
   GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
   smooth01: () => smooth01, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
@@ -746,8 +761,8 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
   syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
   ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
-  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, ulkMust: () => ulkMust, offScreen: () => offScreen,
-  carryUnlocks: () => carryUnlocks },
+  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx, ulkMust: () => ulkMust,
+  offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
   { optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
   fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
   gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
@@ -762,4 +777,4 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   hideLocked: v => (hideLocked = v), headBody: v => (headBody = v), syncHeads: v => (syncHeads = v),
   foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v),
   unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v),
-  offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });
+  relockFx: v => (relockFx = v), offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });

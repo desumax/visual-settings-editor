@@ -1167,6 +1167,19 @@ out = {
     "renames": dict(sorted(RENAMES.items())),
 }
 if (vfx := load_video_effects()): out["videoEffects"] = vfx
+# Customize captions (CaptionAppearanceEditor, Morphe 2.6): a screen Morphe draws by hand, redrawn by the editor
+# (list-captions.js). Its words and the settings it writes come from Morphe, so a renamed label or a new default follows.
+CAP_FIELDS = ["CAPTION_SCALE", "BILINGUAL_CAPTION_SCALE", "CAPTION_WIDTH", "BILINGUAL_CAPTION_WIDTH", "CAPTION_WIDTH_MODE",
+              "BILINGUAL_CAPTION_WIDTH_MODE", "CAPTION_POSITION", "BILINGUAL_CAPTION_POSITION", "CAPTION_STYLE", "BILINGUAL_CAPTION_STYLE",
+              "BILINGUAL_CAPTION_INDEPENDENT", "BILINGUAL_SECONDARY_CAPTION_STYLE", "BILINGUAL_SECONDARY_CAPTION_SCALE",
+              "BILINGUAL_CAPTION_GAP", "BILINGUAL_PRIMARY_BELOW"]
+if all(FIELD_TO_KEY.get(f) for f in CAP_FIELDS):
+    out["captionEditor"] = {
+        "settings": {f: {"key": FIELD_TO_KEY[f], "default": (SETTINGS.get(FIELD_TO_KEY[f]) or {}).get("default")} for f in CAP_FIELDS},
+        "strings": {k[len("morphe_caption_appearance_"):]: v for k, v in sorted(STRINGS.items()) if k.startswith("morphe_caption_appearance_")},
+        "titles": {n: STRINGS.get("morphe_caption_%s" % t) for n, t in (("size", "size_slider_title"), ("width", "width_title"), ("position", "position_slider_title"))},
+        "preview": [STRINGS.get("morphe_caption_preview_primary"), STRINGS.get("morphe_caption_preview_secondary")],
+    }
 if SINCE:
     # what is new since the reviewed catalogue: a setting it did not have (a renamed one is not new: the
     # rename pairs say what it was called), and a list value its setting did not offer

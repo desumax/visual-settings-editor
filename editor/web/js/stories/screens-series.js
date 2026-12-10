@@ -487,6 +487,22 @@ scen("shorts", "disable_shorts_horizontal_swiping", (box, on) => {
   at(1500, () => f.classList.remove("show"));
   return "";
 });
+// Disable vertical swiping (ShortsFilter.allowVerticalSwiping, Morphe 2.6): the Shorts pager no longer drags or flings up
+// and down, and pull to refresh is off too. Off a swipe up brings the next Short in from below; On the Short stays.
+scen("shorts", "disable_shorts_vertical_swiping", (box, on) => {
+  box.innerHTML = device("port", `<div class="vt7" style="position:absolute;inset:0;background:${ART[5]}">${shortUI7(0)}</div><div class="vt7n" style="position:absolute;inset:0;background:${ART[6]};transform:translateY(100%)">${shortUI7(1)}</div>` + shortsNav7());
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  at(0, KEEP); at(800, () => fingerTo(f, W * .5, H * .72));
+  at(1000, () => {
+    fingerTo(f, W * .5, H * .3, 400);
+    if (on) return;
+    const d = Math.round(400 * scStretch), o = { duration: d, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" };
+    dev.querySelector(".vt7").animate([{ transform: "none" }, { transform: "translateY(-100%)" }], o);
+    dev.querySelector(".vt7n").animate([{ transform: "translateY(100%)" }, { transform: "none" }], o);
+  });
+  at(1500, () => f.classList.remove("show"));
+  return "";
+});
 // Enable scrolling in incognito (EnableShortsIncognitoScrollingPatch.overrideIncognito): YouTube flags Shorts requests
 // made in incognito, and the server answers them with a "Recommendations are off" page, so the swipe after the first
 // Short ends there. On, Morphe drops the flag (the request goes out signed out, with the incognito visitor id) and

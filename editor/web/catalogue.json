@@ -1,8 +1,8 @@
 {
- "source": "MorpheApp/morphe-patches@31d5e09be 2026-12-09",
+ "source": "MorpheApp/morphe-patches@3cbceb6bf 2026-12-10",
  "youtubeVersions": [
   {
-   "version": "21.49.124",
+   "version": "21.49.127-SECONDARY",
    "experimental": true
   },
   {
@@ -15,10 +15,6 @@
   },
   {
    "version": "21.35.448",
-   "experimental": false
-  },
-  {
-   "version": "21.30.216",
    "experimental": false
   },
   {
@@ -36,8 +32,8 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 929,
-  "settingsDeclared": 986,
+  "preferences": 938,
+  "settingsDeclared": 995,
   "internalOnly": 146,
   "unresolvedScreen": 7
  },
@@ -6864,7 +6860,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Force animations",
-   "patchDescription": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, and to animate the floating menus.",
+   "patchDescription": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, to animate the floating menus, and to move the seekbar progress continuously while the video plays.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/animations/ForceAnimationsPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -9651,6 +9647,39 @@
    }
   },
   {
+   "key": "morphe_hide_you_button",
+   "title": "Hide You button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": "This hides the 'You' button, which is used to access Settings.\n\nTo access Settings, enable the Settings button via:\n• Navigation → Navigation bar → Show Settings button\n• Navigation → Toolbar → Show Settings button",
+   "parents": [
+    {
+     "key": "morphe_hide_navigation_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Navigation bar",
+   "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_navigation_bar_screen",
+    "category": null
+   }
+  },
+  {
    "key": "morphe_narrow_navigation_buttons",
    "title": "Enable narrow navigation buttons",
    "summary": "Reduces the horizontal spacing between buttons. Not available with the glass navigation bar, which has its own button spacing",
@@ -9896,13 +9925,10 @@
    "default": false,
    "rebootApp": true,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_hide_navigation_bar",
-     "mode": "not"
-    }
+   "parents": [],
+   "customAvailability": [
+    "YouButtonAccountSwitcherAvailability"
    ],
-   "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
    "subScreen": "morphe_navigation_bar_screen",
@@ -9912,6 +9938,11 @@
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
    "locationConfidence": "variable",
+   "availability": "(!S(\"morphe_hide_navigation_bar\") && !S(\"morphe_hide_you_button\"))",
+   "availabilityParents": [
+    "morphe_hide_navigation_bar",
+    "morphe_hide_you_button"
+   ],
    "morpheScreen": {
     "screen": "NAVIGATION",
     "subScreen": "morphe_navigation_bar_screen",
@@ -21896,6 +21927,82 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_niconico_comments_filter",
+   "title": "Comment filter",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ALL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": "morphe_niconico_comments_appearance_category",
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "All comments",
+     "value": "ALL"
+    },
+    {
+     "label": "Text only",
+     "value": "TEXT_ONLY"
+    },
+    {
+     "label": "Emoji only",
+     "value": "EMOJI_ONLY"
+    }
+   ]
+  },
+  {
+   "key": "morphe_niconico_comments_font_color",
+   "title": "Comment font color",
+   "summary": "Set the hex color of regular comments",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "#FFFFFF",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": "morphe_niconico_comments_appearance_category",
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "onChange": {
+    "check": "ColorPickerPreference",
+    "messages": {
+     "morphe_settings_color_invalid": "Invalid color"
+    }
+   },
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_niconico_comments_font_size",
    "title": "Comment font size",
    "summary": "Text size of the comments (12-40 sp)",
@@ -22388,6 +22495,561 @@
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_niconico_comments_translate",
+   "title": "Translate comments",
+   "summary": "Translates foreign language comments before showing them on screen",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
+  },
+  {
+   "key": "morphe_niconico_comments_translate_deepl_api_key",
+   "title": "DeepL API key",
+   "summary": "Your DeepL API key. Google Translate is used if DeepL fails, such as when the monthly limit of the key is reached",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "TranslateDeepLAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_niconico_comments\") && S(\"morphe_niconico_comments_translate\") && S(\"morphe_niconico_comments_translate_provider\") === \"DEEPL\")",
+   "availabilityParents": [
+    "morphe_niconico_comments",
+    "morphe_niconico_comments_translate",
+    "morphe_niconico_comments_translate_provider"
+   ],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
+  },
+  {
+   "key": "morphe_niconico_comments_translate_exclude",
+   "title": "Excluded languages",
+   "summary": "Comma separated language codes such as id,en. Messages in these languages are not translated",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_niconico_comments_translate",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
+  },
+  {
+   "key": "morphe_niconico_comments_translate_language",
+   "title": "Translation language",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "string",
+   "default": "default",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_niconico_comments_translate",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "App language",
+     "value": "default"
+    },
+    {
+     "label": "한국어",
+     "value": "ko"
+    },
+    {
+     "label": "English",
+     "value": "en"
+    },
+    {
+     "label": "日本語",
+     "value": "ja"
+    },
+    {
+     "label": "Afrikaans",
+     "value": "af"
+    },
+    {
+     "label": "Azərbaycan",
+     "value": "az"
+    },
+    {
+     "label": "Bahasa Melayu",
+     "value": "ms"
+    },
+    {
+     "label": "Basa Jawa",
+     "value": "jv"
+    },
+    {
+     "label": "Basa Sunda",
+     "value": "su"
+    },
+    {
+     "label": "Bokmål",
+     "value": "nb"
+    },
+    {
+     "label": "Български",
+     "value": "bg"
+    },
+    {
+     "label": "Bosanski",
+     "value": "bs"
+    },
+    {
+     "label": "Català",
+     "value": "ca"
+    },
+    {
+     "label": "Čeština",
+     "value": "cs"
+    },
+    {
+     "label": "Српски",
+     "value": "sr"
+    },
+    {
+     "label": "Cymraeg",
+     "value": "cy"
+    },
+    {
+     "label": "Dansk",
+     "value": "da"
+    },
+    {
+     "label": "Deutsch",
+     "value": "de"
+    },
+    {
+     "label": "Eesti",
+     "value": "et"
+    },
+    {
+     "label": "Ελληνικά",
+     "value": "el"
+    },
+    {
+     "label": "Español",
+     "value": "es"
+    },
+    {
+     "label": "Filipino",
+     "value": "fil"
+    },
+    {
+     "label": "Français",
+     "value": "fr"
+    },
+    {
+     "label": "Gaeilge",
+     "value": "ga"
+    },
+    {
+     "label": "Galego",
+     "value": "gl"
+    },
+    {
+     "label": "Hrvatski",
+     "value": "hr"
+    },
+    {
+     "label": "Indonesia",
+     "value": "id"
+    },
+    {
+     "label": "isiZulu",
+     "value": "zu"
+    },
+    {
+     "label": "Íslenska",
+     "value": "is"
+    },
+    {
+     "label": "Italiano",
+     "value": "it"
+    },
+    {
+     "label": "Kiswahili",
+     "value": "sw"
+    },
+    {
+     "label": "Қазақша",
+     "value": "kk"
+    },
+    {
+     "label": "Latviešu",
+     "value": "lv"
+    },
+    {
+     "label": "Lietuvių",
+     "value": "lt"
+    },
+    {
+     "label": "Македонски",
+     "value": "mk"
+    },
+    {
+     "label": "Magyar",
+     "value": "hu"
+    },
+    {
+     "label": "Malti",
+     "value": "mt"
+    },
+    {
+     "label": "Монгол",
+     "value": "mn"
+    },
+    {
+     "label": "Nederlands",
+     "value": "nl"
+    },
+    {
+     "label": "Oʻzbekcha",
+     "value": "uz"
+    },
+    {
+     "label": "Polski",
+     "value": "pl"
+    },
+    {
+     "label": "Português (Brasil)",
+     "value": "pt-BR"
+    },
+    {
+     "label": "Português (Portugal)",
+     "value": "pt-PT"
+    },
+    {
+     "label": "Română",
+     "value": "ro"
+    },
+    {
+     "label": "Shqip",
+     "value": "sq"
+    },
+    {
+     "label": "Slovenčina",
+     "value": "sk"
+    },
+    {
+     "label": "Slovenščina",
+     "value": "sl"
+    },
+    {
+     "label": "Soomaali",
+     "value": "so"
+    },
+    {
+     "label": "Suomi",
+     "value": "fi"
+    },
+    {
+     "label": "Svenska",
+     "value": "sv"
+    },
+    {
+     "label": "Tiếng Việt",
+     "value": "vi"
+    },
+    {
+     "label": "Türkçe",
+     "value": "tr"
+    },
+    {
+     "label": "Русский",
+     "value": "ru"
+    },
+    {
+     "label": "Українська",
+     "value": "uk"
+    },
+    {
+     "label": "አማርኛ",
+     "value": "am"
+    },
+    {
+     "label": "বাংলা",
+     "value": "bn"
+    },
+    {
+     "label": "ગુજરાતી",
+     "value": "gu"
+    },
+    {
+     "label": "हिन्दी",
+     "value": "hi"
+    },
+    {
+     "label": "ᐃᓄᒃᑎᑐᑦ",
+     "value": "iu"
+    },
+    {
+     "label": "ქართული",
+     "value": "ka"
+    },
+    {
+     "label": "ភាសាខ្មែរ",
+     "value": "km"
+    },
+    {
+     "label": "ಕನ್ನಡ",
+     "value": "kn"
+    },
+    {
+     "label": "ລາວ",
+     "value": "lo"
+    },
+    {
+     "label": "മലയാളം",
+     "value": "ml"
+    },
+    {
+     "label": "मराठी",
+     "value": "mr"
+    },
+    {
+     "label": "မြန်မာစာ",
+     "value": "my"
+    },
+    {
+     "label": "नेपाली",
+     "value": "ne"
+    },
+    {
+     "label": "සිංහල",
+     "value": "si"
+    },
+    {
+     "label": "தமிழ்",
+     "value": "ta"
+    },
+    {
+     "label": "తెలుగు",
+     "value": "te"
+    },
+    {
+     "label": "ไทย",
+     "value": "th"
+    },
+    {
+     "label": "中文 (简体)",
+     "value": "zh-CN"
+    },
+    {
+     "label": "中文 (繁體)",
+     "value": "zh-TW"
+    },
+    {
+     "label": "العربية",
+     "value": "ar"
+    },
+    {
+     "label": "فارسی",
+     "value": "fa"
+    },
+    {
+     "label": "עברית",
+     "value": "he"
+    },
+    {
+     "label": "پښتو",
+     "value": "ps"
+    },
+    {
+     "label": "اردو",
+     "value": "ur"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
+  },
+  {
+   "key": "morphe_niconico_comments_translate_provider",
+   "title": "Translation provider",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "GOOGLE",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_niconico_comments_translate",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Google Translate",
+     "value": "GOOGLE"
+    },
+    {
+     "label": "DeepL",
+     "value": "DEEPL"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
+  },
+  {
+   "key": "morphe_niconico_comments_translate_style",
+   "title": "Translation style",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "TRANSLATED_ONLY",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_niconico_comments_translate",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": null,
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Translated only",
+     "value": "TRANSLATED_ONLY"
+    },
+    {
+     "label": "Original (translated)",
+     "value": "ORIGINAL_AND_TRANSLATED"
+    },
+    {
+     "label": "(Translated) original",
+     "value": "TRANSLATED_AND_ORIGINAL"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_niconico_comments_screen",
+    "category": "morphe_niconico_comments_translation_category"
+   }
   },
   {
    "key": "morphe_niconico_comments_travel_duration",
@@ -24227,29 +24889,6 @@
    }
   },
   {
-   "key": "morphe_smooth_seekbar",
-   "title": "Enable smooth seekbar",
-   "summary": "The seekbar progress moves continuously while the video plays, instead of jumping once per second",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "SEEKBAR",
-   "screenTitle": "Seekbar",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": null,
-   "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/seekbar/SmoothSeekbarPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
    "key": "morphe_tap_to_seek",
    "title": "Enable tap to seek",
    "summary": "Tap anywhere on the seekbar to jump to that position instead of dragging",
@@ -24322,6 +24961,29 @@
    "patch": "Disable Shorts resuming on startup",
    "patchDescription": "Adds an option to disable Shorts from resuming on app startup when Shorts were last being watched.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsnoresume/DisableShortsResumingOnStartupPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_disable_shorts_vertical_swiping",
+   "title": "Disable vertical swiping",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide Shorts components",
+   "patchDescription": "Adds options to hide components related to Shorts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/shorts/HideShortsComponentsPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -26314,7 +26976,7 @@
   {
    "key": "morphe_sb_private_user_id_Do_Not_Share",
    "title": "Your private user ID",
-   "summary": "This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you",
+   "summary": "The same user ID as SponsorBlock. This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "TextPreference",
@@ -26338,16 +27000,21 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "patch": "SponsorBlock",
-   "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "onChange": {
     "check": "SponsorBlockPrivateUserIdPreference",
     "messages": {
      "morphe_private_user_id_invalid": "Private user ID must be at least 30 characters long"
     }
    },
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "DEARROW",
+    "subScreen": null,
+    "category": "morphe_dearrow_submitting_category"
+   }
   },
   {
    "key": "morphe_sb_settings_ie",
@@ -30078,6 +30745,7 @@
    "morphe_daily_video_limit_max",
    "morphe_daily_video_limit_screen",
    "morphe_disable_post_history",
+   "morphe_disable_shorts_vertical_swiping",
    "morphe_discord_rpc_about",
    "morphe_discord_rpc_account",
    "morphe_discord_rpc_activity_name",
@@ -30100,7 +30768,16 @@
    "morphe_hide_visit_channel_button",
    "morphe_hide_visit_community_button",
    "morphe_hide_watched_videos",
+   "morphe_hide_you_button",
    "morphe_interface_ambient_colors",
+   "morphe_niconico_comments_filter",
+   "morphe_niconico_comments_font_color",
+   "morphe_niconico_comments_translate",
+   "morphe_niconico_comments_translate_deepl_api_key",
+   "morphe_niconico_comments_translate_exclude",
+   "morphe_niconico_comments_translate_language",
+   "morphe_niconico_comments_translate_provider",
+   "morphe_niconico_comments_translate_style",
    "morphe_playlist_cleanup",
    "morphe_playlist_cleanup_open",
    "morphe_settings_ai_search_type",
@@ -30261,7 +30938,6 @@
    "morphe_shorts_clear_screen_button",
    "morphe_shorts_download_action_button",
    "morphe_show_full_video_title",
-   "morphe_smooth_seekbar",
    "morphe_spoof_video_streams_player_js_quack",
    "morphe_spoof_video_streams_player_js_scriptlets",
    "morphe_spoof_video_streams_website_scriptlets",

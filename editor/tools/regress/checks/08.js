@@ -2504,4 +2504,21 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec10-every-new-morphe-setting-has-a-preview-or-is-a-list-picker-or-has-no-visible-effect",
+    report: "Dec 10 16:05 (Max): draw animations for ALL new settings of the latest Morphe patches (2.6.0-dev.9) and send them as one review page; a New setting with no story, no live part and no reason to have none must not slip through",
+    async run() {
+      const { p, ctx, errors } = await open();
+      // List pickers (only pick in a menu) and settings with no visible effect (About notes, buttons that open a screen,
+      // a key, a provider): nothing to draw, by Max's setting types (Dec 9)
+      const NONE = ["morphe_about", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
+        "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
+        "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
+        "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen"];
+      const r = await p.evaluate(NONE => CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !NONE.includes(k) && !SCN[k] && !(A[k] && A[k].kind !== "scenario")), NONE);
+      ok(!r.length, `New settings with no story and no live part: ${r.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

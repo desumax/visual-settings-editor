@@ -10,7 +10,7 @@ import { VE } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7 } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, tgt7, swipeShort7, shortUI7, shortsNav7, sv7, nav7, x7, flashX7,
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, shortUI7, shortsNav7, sv7, nav7, x7, flashX7,
   fingerOn, hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { watch7 } from "./playback.js";
@@ -580,11 +580,88 @@ scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
   at(600, () => { rotate(dev, "port"); dev.innerHTML = pageRows(player7(3) + row7(2, "") + row7(4, "")); dev.querySelector(".pg7").style.filter = on ? "none" : "brightness(.45)"; toast7(dev, on ? "Bright again" : "Still dimmed", "72%"); }); // short words, no row titles: these turned phones are small and the pill covered them
   return on ? "Brightness goes back to your system level outside fullscreen" : "The swipe brightness stays everywhere (stock)";
 });
+// Show light in (AmbientLightPolicy.allowsPlacement): Enhanced Ambient mode lights the watch page
+// (WATCH_WHILE_MAXIMIZED), fullscreen (WATCH_WHILE_FULLSCREEN), or both. The phone shows the watch page, turns
+// to fullscreen and back; the light is there only where the choice allows it. No sentences: the light says it.
+const AMB_FS = op => `<div style="position:absolute;inset:0;background:#000"></div><div class="am7" style="position:absolute;inset:0;background:linear-gradient(180deg,#ff8a3d 0%,#e2456f 45%,#3b2a7a 100%);filter:blur(2px) saturate(1.3);opacity:${op};-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.35),#000 10%,#000 90%,rgba(0,0,0,.35));transition:opacity .5s"></div><div class="fsv7" style="position:absolute;top:0;bottom:0;left:10%;right:10%;background:${AMB_ART}"></div>`;
+SCN_HOLD.morphe_enhanced_ambient_mode_placement = 5200;
+scen("ambient", "enhanced_ambient_mode_placement", (box, v) => {
+  const watch = v !== "FULLSCREEN_ONLY", full = v !== "WATCH_PAGE_ONLY";
+  box.innerHTML = device("port", ambPage(true));
+  const dev = box.querySelector(".dev");
+  if (!watch) dev.querySelector(".aml7").style.opacity = 0;
+  at(1700, () => { rotate(dev, "land"); dev.innerHTML = AMB_FS(full ? ".8" : "0"); });
+  at(3700, () => { rotate(dev, "port"); dev.innerHTML = ambPage(true); if (!watch) dev.querySelector(".aml7").style.opacity = 0; });
+  return "";
+});
+// Battery saving (AmbientLightController.BatterySaving): the video is read every 66 ms (Off), 132 ms (Balanced)
+// or 198 ms (Maximum), and each new light comes in over 1, 2 or 3 frames, so the light changes as smoothly but
+// follows the video a little later. A sun moves across the film; the light under the player follows its place.
+// The strip under the player marks each reading of the video (one tick a capture): it thins out 2x and 3x.
+const AMB_SAVE = { OFF: [66, 1], BALANCED: [132, 2], MAXIMUM: [198, 3] };
+SCN_HOLD.morphe_enhanced_ambient_mode_battery_saving = 6000;
+scen("ambient", "enhanced_ambient_mode_battery_saving", (box, v) => {
+  const [every, steps] = AMB_SAVE[v] || AMB_SAVE.OFF, SWEEP = 3000;
+  box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">
+    <div class="bsl7" style="position:absolute;left:-20%;right:-20%;top:20px;height:110px;filter:blur(9px);opacity:.85"></div>
+    <div style="position:relative;height:44px;overflow:hidden"><div class="bsv7" style="position:absolute;inset:7px 0;background:linear-gradient(180deg,#27325e,#b3657f 60%,#f3b27a)"><i class="bss7" style="position:absolute;top:30%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#ffe27a;box-shadow:0 0 8px #ffd36b"></i></div></div>
+    <div class="bst7" style="position:relative;height:6px;margin:3px 6px 0;overflow:hidden"></div>
+    <div style="position:relative;padding:5px 6px;display:grid;gap:4px;font-size:7px;color:#ddd"><b style="font-size:7px">Sunset timelapse</b>${row7(3, "Up next · Fjord drive")}${row7(5, "Up next · Coffee jazz")}</div></div>`);
+  const dev = box.querySelector(".dev"), sun = dev.querySelector(".bss7"), lit = dev.querySelector(".bsl7"), strip = dev.querySelector(".bst7");
+  lit.dataset.film7 = sun.dataset.film7 = strip.dataset.film7 = "";
+  const t0 = performance.now(), px = t => (Math.sin((t / SWEEP) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+  let last = -1e9, from = 0, to = 0, n = 0, shownX = px(0), ticks = [];
+  const draw = x => { lit.style.background = `radial-gradient(ellipse 35% 60% at ${(20 + x * 60).toFixed(1)}% 18%,#ffd36b 0%,#e2456f 45%,rgba(59,42,122,.6) 75%,transparent 100%)`; };
+  const tick = () => {
+    if (!lit.isConnected) return;
+    const t = performance.now() - t0, x = px(t);
+    sun.style.left = (8 + x * 84).toFixed(1) + "%";
+    if (t - last >= every) { last = t; from = shownX; to = x; n = 0; ticks.push(t); } // a capture: the new light comes in over `steps` frames
+    if (n < steps) { n += 1; shownX = from + (to - from) * n / steps; draw(shownX); }
+    ticks = ticks.filter(s => t - s < 1500);
+    strip.innerHTML = ticks.map(s => `<i style="position:absolute;top:0;bottom:0;width:1px;left:${(100 - (t - s) / 15).toFixed(1)}%;background:#ffd36b;opacity:${(1 - (t - s) / 1500).toFixed(2)}"></i>`).join("");
+    requestAnimationFrame(tick);
+  };
+  tick();
+  return "";
+});
+// Shorts ambient mode (ShortsAmbientColors): a Short that does not fill the screen (a wide video) has black bars
+// above and below it, and the bar behind the navigation bar; with this on they fill with a glow of the colours of
+// the top and of the bottom of the video, strongest next to it (ALPHA_NEAR) and weaker at the screen's edge
+// (ALPHA_FAR), fading in over 400 ms (FADE_MS). Off: the bars stay black. No sentences.
+scen("ambient", "shorts_ambient_mode", (box, on) => {
+  const top = "#ff8a3d", bot = "#3b2a7a";
+  box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#000">
+    <div class="sag7" style="position:absolute;left:0;right:0;top:0;height:36%;background:linear-gradient(0deg,${top}d0,${top}90);opacity:0;transition:opacity .4s"></div>
+    <div class="sag7" style="position:absolute;left:0;right:0;bottom:0;height:36%;background:linear-gradient(180deg,${bot}d0,${bot}90);opacity:0;transition:opacity .4s"></div>
+    <div style="position:absolute;left:0;right:0;top:36%;bottom:36%;background:${AMB_ART}"></div>${shortUI7(2)}
+    <div style="position:absolute;left:0;right:0;bottom:0;height:16px;display:flex;justify-content:space-around;align-items:center;z-index:2">${["home", "shorts", "plus", "subs", "you"].map(n => ico7(n, 8)).join("")}</div></div>`);
+  const dev = box.querySelector(".dev");
+  at(700, () => { if (on) dev.querySelectorAll(".sag7").forEach(g => (g.style.opacity = 1)); });
+  return "";
+});
+// Interface ambient colors (PageAmbientColors): the top of the home page glows with the main colour of the
+// thumbnails near the top of the screen, and follows them when the page scrolls (taken again while scrolling
+// and once more when it stops); the glow is the background of the whole page and the bar of chips goes
+// transparent. Off: the plain dark page. The page scrolls one video down; the glow takes the next one's colour.
+const IAC_COL = ["#e2456f", "#2f7fd0"];
+SCN_HOLD.morphe_interface_ambient_colors = 4200;
+scen("ambient", "interface_ambient_colors", (box, on) => {
+  box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">
+    <div class="iag7" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${IAC_COL[0]}b0,${IAC_COL[0]}40 45%,transparent);opacity:${on ? 1 : 0};transition:background 1s"></div>
+    <div style="position:relative;padding:4px 6px 0">${top7("YouTube")}${chips7(["All", "Music", "Live", "Gaming"]).replace(/background:#272727/g, on ? "background:rgba(255,255,255,.14)" : "background:#272727")}</div>
+    <div class="iaf7" style="position:relative;padding:4px 6px;display:grid;gap:6px;transition:transform .7s var(--ease),clip-path .7s var(--ease);clip-path:inset(0 0 0 0)">${big7(1, "Night drive mix")}${big7(2, "Ocean in 4K")}${big7(4, "City lights")}</div></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
+  at(900, () => fingerTo(f, W * .5, H * .8));
+  at(1200, () => { f.classList.add("hold"); fingerTo(f, W * .5, H * .45, 700); const fd = dev.querySelector(".iaf7"); fd.style.transform = "translateY(-56px)"; fd.style.clipPath = "inset(56px 0 0 0)"; }); // the rows go out of sight under the chips
+  at(2000, () => { f.classList.remove("hold", "show"); if (on) dev.querySelector(".iag7").style.background = `linear-gradient(180deg,${IAC_COL[1]}b0,${IAC_COL[1]}40 45%,transparent)`; });
+  return "";
+});
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({ serCard: () => serCard, seriesRows7: () => seriesRows7, seriesRowsUnrecorded7: () => seriesRowsUnrecorded7,
   serMove: () => serMove, navL7: () => navL7, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
   AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
   ambDim: () => ambDim, POST7: () => POST7, INCOG7: () => INCOG7, DEV_INNER: () => DEV_INNER,
-  devInnerH: () => devInnerH },
+  devInnerH: () => devInnerH, AMB_FS: () => AMB_FS, AMB_SAVE: () => AMB_SAVE, IAC_COL: () => IAC_COL },
   { serMove: v => (serMove = v), ambFilm: v => (ambFilm = v) });

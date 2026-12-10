@@ -1065,7 +1065,7 @@
    "summaryOff": null,
    "widget": "ListPreference",
    "type": "enum",
-   "default": null,
+   "default": "YOUTUBE_MORPHE",
    "rebootApp": false,
    "dialog": null,
    "parents": [
@@ -1075,7 +1075,6 @@
     }
    ],
    "customAvailability": [],
-   "computedDefault": "IS_YOUTUBE_MUSIC ? ActivityName.YT_MUSIC_MORPHE : ActivityName.YOUTUBE_MORPHE",
    "screen": "DISCORD_RPC",
    "screenTitle": "Discord Rich Presence",
    "subScreen": null,
@@ -1113,7 +1112,7 @@
    "summaryOff": null,
    "widget": "TextPreference",
    "type": "string",
-   "default": null,
+   "default": "Watch on YouTube",
    "rebootApp": false,
    "dialog": null,
    "parents": [
@@ -1127,7 +1126,6 @@
     }
    ],
    "customAvailability": [],
-   "computedDefault": "IS_YOUTUBE_MUSIC ? \"Listen on YouTube Music\" : \"Watch on YouTube\"",
    "screen": "DISCORD_RPC",
    "screenTitle": "Discord Rich Presence",
    "subScreen": null,
@@ -1147,7 +1145,7 @@
    "summaryOff": null,
    "widget": "TextPreference",
    "type": "string",
-   "default": null,
+   "default": "{video.name}",
    "rebootApp": false,
    "dialog": null,
    "parents": [
@@ -1157,7 +1155,6 @@
     }
    ],
    "customAvailability": [],
-   "computedDefault": "IS_YOUTUBE_MUSIC ? \"{song.name}\" : \"{video.name}\"",
    "screen": "DISCORD_RPC",
    "screenTitle": "Discord Rich Presence",
    "subScreen": null,
@@ -1287,7 +1284,7 @@
    "summaryOff": null,
    "widget": "TextPreference",
    "type": "string",
-   "default": null,
+   "default": "{channel.name}",
    "rebootApp": false,
    "dialog": null,
    "parents": [
@@ -1297,7 +1294,6 @@
     }
    ],
    "customAvailability": [],
-   "computedDefault": "IS_YOUTUBE_MUSIC ? \"{artist.name}\" : \"{channel.name}\"",
    "screen": "DISCORD_RPC",
    "screenTitle": "Discord Rich Presence",
    "subScreen": null,

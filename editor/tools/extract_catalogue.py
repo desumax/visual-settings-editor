@@ -167,6 +167,10 @@ def load_settings():
             decl_t, field, cls, key, rest = m.groups()
             args = split_top(rest)
             default = norm_default(cls, args[0]) if args else None
+            # settings shared with YouTube Music (Discord Rich Presence): this catalogue is YouTube's, so its default
+            # is the YouTube side of IS_YOUTUBE_MUSIC ? music : youtube
+            ym = re.match(r'IS_YOUTUBE_MUSIC\s*\?\s*(.+?)\s*:\s*(.+)$', strip_comments(args[0])) if args else None
+            if ym: default = norm_default(cls, ym.group(2))
             vd = re.match(r'(?:VersionCheckPatch\.)?IS_(\d+)_(\d+)_OR_GREATER\s*\?\s*(.+?)\s*:\s*(.+)$', strip_comments(args[0])) if args else None
             version_default = {"when": "V(%d,%d)" % (int(vd.group(1)), int(vd.group(2))), "then": norm_default(cls, vd.group(3)), "else": norm_default(cls, vd.group(4))} if vd else None
             if version_default and any(isinstance(version_default[x], Computed) for x in ("then", "else")): version_default = None

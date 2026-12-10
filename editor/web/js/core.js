@@ -404,11 +404,13 @@ const store = {
 // defaults Morphe works out while it runs, as its code does: the first choice this version offers
 // (SplashAnimationPatch.getDefaultStyle: Morphe Glow 1 where the app has Rive animations, 21.30+, otherwise
 // Morphe Color, since Morphe's patches include Custom branding)
-const COMPUTED_DEFAULTS = { morphe_splash_screen_style: ["RIVE_GLOW_MORPHE", "MORPHE_COLOR"] };
+// A default that is not one of the list's choices shows the choice Morphe uses for it (AiSearchTypePreference.getValue:
+// Default checks the type in use, Gemma Embeddings on most phones, Gemini Nano where the phone has it).
+const COMPUTED_DEFAULTS = { morphe_splash_screen_style: ["RIVE_GLOW_MORPHE", "MORPHE_COLOR"], morphe_settings_ai_search_type: ["GEMMA_EMBEDDINGS"] };
 function initialValue(p) {
   let d = p.default;
   const vals = (p.entries || []).map(e => e.value);
-  if (d == null && COMPUTED_DEFAULTS[p.key]) d = COMPUTED_DEFAULTS[p.key].find(v => vals.includes(v)) ?? d;
+  if ((d == null || (p.type === "enum" && vals.length && !vals.includes(d))) && COMPUTED_DEFAULTS[p.key]) d = COMPUTED_DEFAULTS[p.key].find(v => vals.includes(v)) ?? d;
   if (p.type === "boolean") return d === true;
   if (p.type === "integer" || p.type === "long" || p.type === "float") {
     if (typeof d === "number") return d;

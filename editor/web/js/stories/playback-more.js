@@ -2,12 +2,13 @@
 // Stories: Copy transcript, video alignment, video effects (Morphe 2.5).
 import "./playback-ghost.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { esc, ART, CAT, V } from "../core.js";
+import { esc, ART, AV, CAT, PREF, V } from "../core.js";
 import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
 import { vfxEffects } from "./version.js";
+import { flash7 } from "./fullscreen.js";
 import { scLive } from "./section-order.js";
-import { pageRows, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
+import { pageRows, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage,
   player7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
@@ -514,6 +515,138 @@ SCN_HOLD.morphe_disable_drc_audio_stream = 3200;
 scen("playback", "disable_drc_audio_stream", (box, off) => audio7(box, { drc: !off, norm: false, mark: "drc" }));
 SCN_HOLD.morphe_disable_loudness_normalization = 3200;
 scen("playback", "disable_loudness_normalization", (box, off) => audio7(box, { drc: false, norm: !off, mark: "norm" }));
+// Community captions (NekoCap, CaptionMenu.createControls + NekoCapPanel, Morphe 2.6): on, the captions menu of a video
+// gets a "NekoCap" row once NekoCap has public subtitles for it (refreshCommunityRow shows it only when tracks are found);
+// a tap opens NekoCap's list of tracks, each "language · author" over "Verified / Unverified · likes"; picking one loads
+// it ("Community subtitles set for this video") and its lines play over the video. Off: Morphe asks NekoCap nothing and the
+// menu holds only YouTube's own tracks. No sentences: the menu and the subtitles say it.
+const ncRow7 = (t, cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;min-height:13px;padding:0 3px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</div>`;
+const ncTrack7 = (lang, who, ok, likes, cls = "") => `<div class="${cls}" style="padding:3px 5px;border-radius:5px;background:#333;line-height:1.3"><div>${lang} · ${who}</div><div style="color:#aaa;font-size:5.5px">${ok ? "Verified" : "Unverified"} · ${likes} likes</div></div>`;
+SCN_HOLD.morphe_community_captions = 5200;
+scen("captions", "community_captions", (box, on) => {
+  box.innerHTML = device("port", watch7(`<span class="ncc7" style="position:absolute;right:5px;top:4px">${ico7("cc", 9)}</span><span class="ncl7" style="position:absolute;left:50%;bottom:7px;translate:-50% 0;font-size:6.5px;line-height:1.3;color:#fff;background:rgba(8,8,8,.8);padding:0 4px;border-radius:2px;white-space:nowrap;opacity:0;transition:opacity .25s">Welcome back to the cabin</span>`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(0, KEEP);
+  ghTap(dev, f, () => dev.querySelector(".ncc7"), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="ncm7" style="position:absolute;left:4%;right:4%;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:5px 5px 7px;display:grid;gap:2px;font-size:6.5px;z-index:5;animation:sheetup .25s var(--ease)"><b style="font-size:7px;padding:0 3px 2px">Captions</b>${ncRow7("Off")}${ncRow7("English (auto-generated)")}${ncRow7("German")}${on ? ncRow7(`${ico7("cc", 7)}NekoCap`, "ncn7 new7") : ""}</div>`));
+  if (!on) return "";
+  ghTap(dev, f, () => dev.querySelector(".ncn7"), 1500, () => { dev.querySelector(".ncm7").remove(); dev.insertAdjacentHTML("beforeend", `<div class="ncd7" style="position:absolute;left:8%;right:8%;top:30%;background:#212121;border-radius:7px;padding:6px;display:grid;gap:3px;font-size:6px;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.6);animation:dlgin7 .25s var(--ease)"><b style="font-size:7.5px;text-align:center;padding-bottom:2px">NekoCap</b>${ncTrack7("English", "mika", true, 128, "nct7")}${ncTrack7("Japanese", "yuki", false, 12)}</div>`); });
+  ghTap(dev, f, () => dev.querySelector(".nct7"), 2600, () => { dev.querySelector(".ncd7").remove(); toast7(dev, "Community subtitles set for this video", "86%"); const l = dev.querySelector(".ncl7"); l.style.opacity = 1; });
+  return "";
+});
+// ------------------------------------------------------------------ Discord Rich Presence (Morphe 2.6, read from its code)
+// DiscordPresence.activity: the activity on your Discord profile while a video plays. "Watching" + the Activity name
+// (YouTube, YouTube Morphe, or the channel's name / the video's title from the track), the video's picture, the First line
+// (details, a link to the video) and the Second line (state) from their templates ({video.name}, {channel.name}; a blank
+// template uses the default), the elapsed and remaining time only while playing (Show timestamps), one button that opens
+// the video (Show button; its Button label, blank = the default, cut at 32 characters). DiscordRpcManager: while paused
+// the activity is removed when Hide when paused is on, kept without times when it is off. Each phone: the video playing in
+// YouTube on top, your Discord profile under it. No sentences: the profile says it.
+const DR_TRACK = { "video.name": "Building a tiny cabin", "channel.name": "Cabin Crafts" };
+const DR_NAMES = { YOUTUBE: "YouTube", YOUTUBE_MORPHE: "YouTube Morphe", AUTHOR: DR_TRACK["channel.name"], TITLE: DR_TRACK["video.name"] };
+const drText = (k, v) => { const t = String(v ?? V(k) ?? "").trim() ? String(v ?? V(k)) : String(PREF[k] && PREF[k].default || ""); return t.replace(/\{(video\.name|channel\.name)\}/g, (m, n) => DR_TRACK[n]); };
+const drTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const DR_LEN = 250;
+// one phone: o = the values to draw (each falls back to the setting's current value)
+function drPhone(o = {}) {
+  const val = (k, d) => (k in o ? o[k] : V("morphe_discord_rpc_" + k) ?? d);
+  const on = val("enabled", false), playing = o.playing !== false, ts = playing && val("show_timestamps", true), btn = val("show_buttons", true);
+  const name = esc(DR_NAMES[val("activity_name", "YOUTUBE_MORPHE")] || "YouTube Morphe");
+  const l1 = esc(drText("morphe_discord_rpc_details_template", o.details_template)), l2 = esc(drText("morphe_discord_rpc_state_template", o.state_template));
+  const label = esc(drText("morphe_discord_rpc_button_label", o.button_label).slice(0, 32));
+  const act = on && (playing || !val("hide_when_paused", true));
+  return `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;display:flex;flex-direction:column;font-size:6.5px;color:#ddd">
+    <div class="drv7" style="position:relative;height:30%;background:${ART[3]};flex:none"><span class="drp7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;opacity:${playing ? 0 : 1};transition:opacity .2s">${ico7("pause", 13)}</span><div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.3)"><i class="drs7" style="position:absolute;left:0;top:0;bottom:0;width:13%;background:#f03"></i></div></div>
+    <div style="flex:1;background:#232428;margin:3px;border-radius:6px;overflow:hidden;position:relative">
+      <div style="height:13px;background:#5865f2"></div>
+      <span style="position:absolute;left:5px;top:5px;width:15px;height:15px;border-radius:50%;background:${AV[1]};border:2px solid #232428"></span>
+      <div style="padding:9px 4px 4px;display:grid;gap:3px"><b style="font-size:7.5px;color:#fff;padding-left:2px">max</b>
+        <div class="dra7" style="display:${act ? "grid" : "none"};gap:2.5px;background:#2b2d31;border-radius:5px;padding:3px 4px;font-size:6px">
+          <div style="font-size:5.5px;color:#b5bac1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Watching ${name}</div>
+          <div style="display:flex;gap:3px;align-items:center"><span style="width:15px;height:15px;border-radius:3px;background:${ART[3]};flex:none"></span>
+            <div style="min-width:0;flex:1;display:grid;gap:1px;line-height:1.25"><div class="drl1" style="color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline">${l1}</div><div class="drl2" style="color:#b5bac1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l2}</div>
+              </div></div>
+          ${ts ? `<div class="drt7" style="display:flex;gap:3px;align-items:center;color:#b5bac1;font-size:5.5px"><span class="dre7">${drTime(32)}</span><i style="flex:1;height:2px;border-radius:1px;background:#4e5058;position:relative"><i class="drb7" style="position:absolute;left:0;top:0;bottom:0;width:13%;background:#dbdee1;border-radius:1px"></i></i><span>${drTime(DR_LEN)}</span></div>` : ""}
+          ${btn ? `<div class="drk7" style="text-align:center;background:#4e5058;color:#fff;border-radius:3px;padding:2px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</div>` : ""}
+        </div>
+        <div style="height:3px;width:60%;border-radius:2px;background:#3a3c42;margin-left:2px"></div>
+      </div></div></div>`;
+}
+// the video plays: its seekbar and the profile's elapsed time move on, one second a second
+function drPlay(dev, from = 32, n = 6) {
+  for (let i = 1; i <= n; i++) at(i * 1000, () => { const s = from + i, w = (s / DR_LEN * 100).toFixed(1) + "%"; dev.querySelectorAll(".drs7,.drb7").forEach(e => (e.style.width = w)); const e = dev.querySelector(".dre7"); if (e) e.textContent = drTime(s); });
+}
+const drStory = (key, o) => (box, v) => {
+  box.innerHTML = device("port", drPhone(o(v)));
+  at(0, KEEP); drPlay(box.querySelector(".dev"));
+  return "";
+};
+SCN_HOLD.morphe_discord_rpc_enabled = 3200;
+scen("discord", "discord_rpc_enabled", (box, on) => {
+  box.innerHTML = device("port", drPhone({ enabled: false }));
+  const dev = box.querySelector(".dev");
+  at(0, KEEP); drPlay(dev);
+  at(800, () => { if (!on) return; dev.innerHTML = drPhone({ enabled: true }); const a = dev.querySelector(".dra7"); a.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "ease-out" }); flash7(a); });
+  return "";
+});
+for (const k of ["activity_name", "details_template", "state_template", "button_label", "show_buttons", "show_timestamps"]) {
+  SCN_HOLD["morphe_discord_rpc_" + k] = 3200;
+  scen("discord", "discord_rpc_" + k, drStory(k, v => ({ enabled: true, [k]: v })));
+}
+// Hide when paused: the finger pauses the video; On, the activity leaves the profile; Off, it stays, without its times
+SCN_HOLD.morphe_discord_rpc_hide_when_paused = 3600;
+scen("discord", "discord_rpc_hide_when_paused", (box, on) => {
+  box.innerHTML = device("port", drPhone({ enabled: true, hide_when_paused: on }));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(0, KEEP);
+  at(800, () => { const [x, y] = midOf(dev, dev.querySelector(".drv7")); fingerTo(f, x, y); });
+  at(1150, () => tapF(f));
+  at(1300, () => { f.classList.remove("show"); dev.innerHTML = drPhone({ enabled: true, hide_when_paused: on, playing: false }); if (!on) flash7(dev.querySelector(".dra7")); });
+  return "";
+});
+// ------------------------------------------------------------------ Morphe's settings search (Morphe 2.6)
+// Show search bar in settings (BaseYouTubeSearchViewController: showLanguageAndAboutButtons, useWideSearchBar): on, the
+// top of Morphe's settings is a wide search box with Language and About buttons beside it; off, the screen's name with a
+// search button that opens the box. The finger starts a search either way and the matching setting comes up.
+// AI search (SettingsAssistant, SETTINGS_AI_SEARCH_TYPE): with Gemini Nano or Gemma Embeddings a search described in your
+// own words finds the settings it means; Default uses Gemini Nano where the phone has it, else Gemma; Non AI search only
+// matches the words of the settings, so the same words find nothing. No sentences.
+const SS_ROWS = ["Ads", "Feed", "General", "Player", "Shorts", "Video"];
+const ssPage7 = wide => `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;padding:5px;display:grid;grid-auto-rows:max-content;gap:3px;font-size:7px;color:#ddd">
+  <div class="sst7" style="display:flex;gap:4px;align-items:center;height:14px">${ico7("back", 8)}${wide
+    ? `<div class="ssb7" style="flex:1;min-width:0;height:12px;border-radius:6px;background:#272727;color:#aaa;font-size:6px;line-height:12px;padding:0 5px;white-space:nowrap;overflow:hidden">Search settings</div>${ico7("translate", 8)}${ico7("info", 8)}`
+    : `<b style="flex:1;font-size:8px">Morphe</b><span class="ssi7">${ico7("search", 8)}</span>`}</div>
+  <div class="ssl7" style="display:grid;gap:2px">${SS_ROWS.map(t => `<div style="padding:3px 2px;border-bottom:1px solid #222">${t}</div>`).join("")}</div></div>`;
+// the box gets the words one letter at a time, then the results replace the list (none: "No results")
+function ssType(dev, words, t0, hits) {
+  const q = () => dev.querySelector(".ssb7");
+  [...words].forEach((c, n) => at(t0 + n * 45, () => { const b = q(); if (b) { b.style.color = "#fff"; b.textContent = words.slice(0, n + 1); } }));
+  at(t0 + words.length * 45 + 250, () => {
+    const l = dev.querySelector(".ssl7");
+    l.innerHTML = hits.length ? hits.map(([t, d]) => `<div style="padding:3px 2px;border-bottom:1px solid #222;line-height:1.25"><div>${t}</div><div style="color:#aaa;font-size:5.5px">${d}</div></div>`).join("") : `<div style="padding:8px 2px;color:#aaa;text-align:center">No results</div>`;
+    l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+  });
+}
+const SS_HIT = [["Disable loudness normalization", "Plays loud audio at its original volume"]];
+SCN_HOLD.morphe_settings_search_bar = 4400;
+scen("misc", "settings_search_bar", (box, on) => {
+  box.innerHTML = device("port", ssPage7(on));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(0, KEEP);
+  ghTap(dev, f, () => dev.querySelector(on ? ".ssb7" : ".ssi7"), 800, () => {
+    if (!on) { dev.querySelector(".sst7").innerHTML = `${ico7("back", 8)}<div class="ssb7" style="flex:1;min-width:0;height:12px;border-radius:6px;background:#272727;color:#aaa;font-size:6px;line-height:12px;padding:0 5px;white-space:nowrap;overflow:hidden;animation:ghostin .2s">Search settings</div>`; }
+  });
+  ssType(dev, "loudness", 1500, SS_HIT);
+  return "";
+});
+SCN_HOLD.morphe_settings_ai_search_type = 5000;
+scen("misc", "settings_ai_search_type", (box, v) => {
+  box.innerHTML = device("port", ssPage7(true));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(0, KEEP);
+  ghTap(dev, f, () => dev.querySelector(".ssb7"), 800, () => {});
+  ssType(dev, "hurts my ears", 1500, v === "NONE" ? [] : [...SS_HIT, ["Disable DRC audio", "Plays the original audio"]]);
+  return "";
+});
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({ TR_LINES: () => TR_LINES, TR_CHAPTERS: () => TR_CHAPTERS, trTime: () => trTime, trPanel7: () => trPanel7,
@@ -524,7 +657,11 @@ expose({ TR_LINES: () => TR_LINES, TR_CHAPTERS: () => TR_CHAPTERS, trTime: () =>
   TRASH7: () => TRASH7, CAST_TV: () => CAST_TV, castPl7: () => castPl7, CAST_H: () => CAST_H, castBlur: () => castBlur,
   castTv7: () => castTv7, castCap: () => castCap, GLASS_DP: () => GLASS_DP, glassFeed7: () => glassFeed7,
   GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7,
-  plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7 },
+  plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7, ncRow7: () => ncRow7, ncTrack7: () => ncTrack7,
+  DR_TRACK: () => DR_TRACK, DR_NAMES: () => DR_NAMES, drText: () => drText, drTime: () => drTime, DR_LEN: () => DR_LEN,
+  drPhone: () => drPhone, drPlay: () => drPlay, drStory: () => drStory, SS_ROWS: () => SS_ROWS, ssPage7: () => ssPage7,
+  ssType: () => ssType, SS_HIT: () => SS_HIT },
   { copyTr7: v => (copyTr7 = v), alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v),
   vfxDraw: v => (vfxDraw = v), castTv7: v => (castTv7 = v), glassMenu7: v => (glassMenu7 = v),
-  plAuto7: v => (plAuto7 = v), audio7: v => (audio7 = v) });
+  plAuto7: v => (plAuto7 = v), audio7: v => (audio7 = v), drPhone: v => (drPhone = v), drPlay: v => (drPlay = v),
+  ssType: v => (ssType = v) });

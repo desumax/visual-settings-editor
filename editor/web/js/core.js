@@ -359,7 +359,15 @@ function setPrefs(values) { for (const k in values) setPref(k, values[k]); }
 // on (Settings menu filter: YouTube's settings items; Navigation and Toolbar buttons order: the bar's buttons). The
 // app hands it over with the values and the setting's own dialog lists them (Settings menu filter asked
 // to open YouTube's settings screen once, as the page dropped what Morphe had found because it has no row).
-const isCompanion = k => /_discovered$/.test(k);
+// It also covers the settings an editor dialog writes that have no row: Customize captions' size, place and styles
+// (catalogue captionEditor, list-captions.js) and what a pick list saves beside its row (pick.save, pick.extras:
+// the translation menu's favourites and switches). Morphe's values for them were dropped at load, so the caption
+// editor opened on the defaults instead of the phone's values.
+let rowlessOf = null;
+const rowless = () => rowlessOf && rowlessOf.cat === CAT ? rowlessOf.keys : (rowlessOf = { cat: CAT, keys: new Set([
+  ...Object.values(CAT?.captionEditor?.settings || {}).map(x => x.key),
+  ...(CAT?.preferences || []).flatMap(x => x.pick ? [x.pick.save, ...(x.pick.extras || []).map(e => e.key)] : []).filter(Boolean)]) }).keys;
+const isCompanion = k => /_discovered$/.test(k) || rowless().has(k);
 function loadPrefs(values) { for (const k in values) prefValues[k] = values[k]; }
 const ghosts = new Set();
 // Settings whose preview acts on an element another setting can hide. While one of them is selected,
@@ -635,29 +643,29 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   PREF: () => PREF, mode: () => mode, section: () => section, selected: () => selected, setSelected: () => setSelected,
   setModeValue: () => setModeValue, setSection: () => setSection, setCAT: () => setCAT, prefValues: () => prefValues,
   changedPrefs: () => changedPrefs, state: () => state, slid: () => slid, setPref: () => setPref,
-  setPrefs: () => setPrefs, isCompanion: () => isCompanion, loadPrefs: () => loadPrefs, ghosts: () => ghosts,
-  SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS, store: () => store,
-  COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS, initialValue: () => initialValue, defaults: () => defaults,
-  changedOnly: () => changedOnly, ad: () => ad, isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V,
-  shown: () => shown, COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
-  SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED, ytAppRules: () => ytAppRules,
-  addEditorRules: () => addEditorRules, parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk,
-  TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title, unitCache: () => unitCache, unitOf: () => unitOf,
-  design: () => design, setDesign: () => setDesign, CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE,
-  cleanOf: () => cleanOf, cleanOf0: () => cleanOf0, shownTitle: () => shownTitle, stateWord: () => stateWord,
-  cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE,
-  ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML,
-  entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock, feelAct: () => feelAct,
-  feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
+  setPrefs: () => setPrefs, rowlessOf: () => rowlessOf, rowless: () => rowless, isCompanion: () => isCompanion,
+  loadPrefs: () => loadPrefs, ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS,
+  lentTo: () => lentTo, LS: () => LS, store: () => store, COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
+  initialValue: () => initialValue, defaults: () => defaults, changedOnly: () => changedOnly, ad: () => ad,
+  isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V, shown: () => shown, COVERED_BY: () => COVERED_BY,
+  addCoveredParents: () => addCoveredParents, SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED,
+  ytAppRules: () => ytAppRules, addEditorRules: () => addEditorRules, parentsOk: () => parentsOk,
+  classicParentsOk: () => classicParentsOk, TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title,
+  unitCache: () => unitCache, unitOf: () => unitOf, design: () => design, setDesign: () => setDesign,
+  CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf, cleanOf0: () => cleanOf0,
+  shownTitle: () => shownTitle, stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD,
+  OFF_CHOICE: () => OFF_CHOICE, ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING,
+  toggleHTML: () => toggleHTML, entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock,
+  feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
   setTabOrder: v => (setTabOrder = v), newOf: v => (newOf = v), hintFailed: v => (hintFailed = v),
   dropHints: v => (dropHints = v), CAT: v => (CAT = v), PREF: v => (PREF = v), mode: v => (mode = v),
   section: v => (section = v), selected: v => (selected = v), setSelected: v => (setSelected = v),
   setModeValue: v => (setModeValue = v), setSection: v => (setSection = v), setCAT: v => (setCAT = v),
-  slid: v => (slid = v), setPref: v => (setPref = v), setPrefs: v => (setPrefs = v), loadPrefs: v => (loadPrefs = v),
-  initialValue: v => (initialValue = v), changedOnly: v => (changedOnly = v), stockOf: v => (stockOf = v),
-  shown: v => (shown = v), addCoveredParents: v => (addCoveredParents = v), ytAppRules: v => (ytAppRules = v),
-  addEditorRules: v => (addEditorRules = v), parentsOk: v => (parentsOk = v),
+  slid: v => (slid = v), setPref: v => (setPref = v), setPrefs: v => (setPrefs = v), rowlessOf: v => (rowlessOf = v),
+  loadPrefs: v => (loadPrefs = v), initialValue: v => (initialValue = v), changedOnly: v => (changedOnly = v),
+  stockOf: v => (stockOf = v), shown: v => (shown = v), addCoveredParents: v => (addCoveredParents = v),
+  ytAppRules: v => (ytAppRules = v), addEditorRules: v => (addEditorRules = v), parentsOk: v => (parentsOk = v),
   classicParentsOk: v => (classicParentsOk = v), design: v => (design = v), setDesign: v => (setDesign = v),
   cleanOf: v => (cleanOf = v), cleanOf0: v => (cleanOf0 = v), toggleHTML: v => (toggleHTML = v),
   entryLabel: v => (entryLabel = v), C: v => (C = v), feelAct: v => (feelAct = v), feelLast: v => (feelLast = v),

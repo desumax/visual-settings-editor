@@ -24,6 +24,7 @@
 import "./layout.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
+import { isMove } from "./motion.js";
 import { LS } from "./core.js";
 import { GLIDE_REDUCED, TOGGLE_PACE } from "./list-glide.js";
 import { theme, lensDefs, lensDisp, lensOnly, lensSplit, GLASS_LOOK_PROPS, glassStyled, glassOwns, lensCopyOf,
@@ -131,7 +132,6 @@ const ltxt = el => [el, ...el.querySelectorAll("*")].find(x => [...x.childNodes]
 const lqWordInset = its => { let g = Infinity; for (const e of its) { const rg = document.createRange(); rg.selectNodeContents(e); const a = e.getBoundingClientRect(), t = rg.getBoundingClientRect(), k = a.width / (e.offsetWidth || 1) || 1; if (t.width) g = Math.min(g, (t.left - a.left) / k, (a.right - t.right) / k); } return g === Infinity ? 0 : Math.max(0, g - WORD_GAP); };
 // where the fill rests: the part itself, or Original / Morphe's sliding ::before (its resting slot, not where its own
 // slide is now)
-const LQ_MOVES = new Set(["transform", "translate", "left", "right", "top", "bottom", "inset", "width", "height", "margin-left", "margin-top"]);
 function lqFillRect(s, f) {
   if (s.kind.pseudo) { const b = s.box, cs = getComputedStyle(b, s.kind.pseudo), H = b.offsetHeight, t = parseFloat(cs.top) || 0, l = parseFloat(cs.left) || 0, w = parseFloat(cs.width) || b.offsetWidth / 2, h = H - t - (parseFloat(cs.bottom) || 0), i = s.kind.items(b).indexOf(f);
     return { x: l + Math.max(0, i) * w, y: t, w, h }; }
@@ -141,7 +141,7 @@ function lqFillRect(s, f) {
   // (a thumb slides to its new place by its own transition, hidden under the glass: read where it rests. Whatever moves
   // it: Customize captions' Single / Bilingual thumb slides by left and width, and read mid-slide (still on the old
   // option) the glass went back to the old option on every quick tap and only came over once the hidden slide ended)
-  if (s.kind.look === "thumb") f.getAnimations().forEach(a => { if (a instanceof CSSTransition && LQ_MOVES.has(a.transitionProperty)) a.finish(); });
+  if (s.kind.look === "thumb") f.getAnimations().forEach(a => { if (isMove(a)) a.finish(); });
   return lrel(s.box, f);
 }
 // the items' places in the control (they don't move in it while the glass is there; a scrolled tab row is counted in
@@ -692,12 +692,12 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   liquidWarmOn: () => liquidWarmOn, LR: () => LR, lsdf: () => lsdf, liquidMaps: () => liquidMaps,
   lqBendMap: () => lqBendMap, lqCapMaps: () => lqCapMaps, lqDecoded: () => lqDecoded, lt7Find: () => lt7Find,
   liquidKind: () => liquidKind, lrgb: () => lrgb, lmix: () => lmix, lzCache: () => lzCache, lzoom: () => lzoom,
-  lrel: () => lrel, lmid: () => lmid, ltxt: () => ltxt, lqWordInset: () => lqWordInset, LQ_MOVES: () => LQ_MOVES,
-  lqFillRect: () => lqFillRect, lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked,
-  liquidN: () => liquidN, liquidFilter: () => liquidFilter, lqUnpick: () => lqUnpick, lqRestore: () => lqRestore,
-  lqLookMemo: () => lqLookMemo, lqLookSig: () => lqLookSig, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle,
-  lqPlace: () => lqPlace, lqZoomEl: () => lqZoomEl, ZOOM_ON: () => ZOOM_ON, ZOOM_OFF: () => ZOOM_OFF,
-  lqZoom: () => lqZoom, lqBind: () => lqBind, liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf,
+  lrel: () => lrel, lmid: () => lmid, ltxt: () => ltxt, lqWordInset: () => lqWordInset, lqFillRect: () => lqFillRect,
+  lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked, liquidN: () => liquidN,
+  liquidFilter: () => liquidFilter, lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqLookMemo: () => lqLookMemo,
+  lqLookSig: () => lqLookSig, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle, lqPlace: () => lqPlace,
+  lqZoomEl: () => lqZoomEl, ZOOM_ON: () => ZOOM_ON, ZOOM_OFF: () => ZOOM_OFF, lqZoom: () => lqZoom,
+  lqBind: () => lqBind, liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf,
   lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome,
   liquidUp: () => liquidUp, lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind,
   lqSettle: () => lqSettle, lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring,

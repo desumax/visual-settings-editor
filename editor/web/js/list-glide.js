@@ -3,6 +3,7 @@
 import "./list-render.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
+import { isMove } from "./motion.js";
 import { section, selected, LS, parentsOk } from "./core.js";
 import { sectionOf } from "./stories/members.js";
 import { listQuiet } from "./list.js";
@@ -500,10 +501,11 @@ function toggleGlide(x, was, now, put) {
 }
 // The thumb moves by its own transition while the glide hides it, and the springy one outlasts the glide (the top
 // bar's Original/Morphe: 560 ms under a 467 ms glide), so it was still swinging past its place when it showed
-// again: once the colour has landed the thumb is put where it rests.
+// again: once the colour has landed the thumb is put where it rests (whatever moves it: the Morphe design's switch knob
+// slides by left and width, and only its transform was finished)
 function thumbSettle(x) {
   const th = x.matches(".lt7") && x.querySelector(":scope > i");
-  x.getAnimations({ subtree: true }).forEach(a => { if (!(a instanceof CSSTransition) || a.transitionProperty !== "transform") return; const e = a.effect; if (th ? e.target === th : (e.target === x && /^::(before|after)$/.test(e.pseudoElement || ""))) a.finish(); });
+  x.getAnimations({ subtree: true }).forEach(a => { if (!isMove(a)) return; const e = a.effect; if (th ? e.target === th : (e.target === x && /^::(before|after)$/.test(e.pseudoElement || ""))) a.finish(); });
 }
 // A glass switch's thumb travels as a lens (the glass switch showed no effect): the thumb itself moves
 // (no glide copy), swells past the track as it goes, turns clear so the track shows through it, lifted and ringed

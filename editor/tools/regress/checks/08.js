@@ -2629,6 +2629,37 @@ module.exports = [
     },
   },
   {
+    name: "dec11-0014-sought-setting-stays-the-one-lit-after-its-parent-unlocks-nav-pill-under-the-phones-moves-finished-whole",
+    report: "Dec 11 00:14 (Max): when going to \"Activity name\" while the parent \"Discord Rich Presence\" is locked, unlocking it brings a bunch of new settings into view and then I lose track of \"activity name\" ... the setting that the user searched initially should be the only one highlighted and centered. global change. / \"Navigation bar animations\" the pill is extremely small in text size and positioned awkwardly. / (glass slide fix) check if this is not present anywhere else.",
+    async run() {
+      // every code that settles a moving part finishes all of its geometry transitions (motion.js isMove), never transform alone
+      const js = path.join(VE, "web", "js"), files = [];
+      const walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => e.isDirectory() ? walk(path.join(d, e.name)) : e.name.endsWith(".js") && files.push(path.join(d, e.name)));
+      walk(js);
+      const only = files.filter(f => /transitionProperty\s*[!=]==?\s*"transform"/.test(fs.readFileSync(f, "utf8"))).map(f => path.relative(js, f));
+      ok(!only.length, `settles only a transform transition: ${only.join(", ")}`);
+      for (const page of ["index.html", "app/index.html"]) {
+        const { p, ctx, errors } = await open(page, page === "index.html" ? { viewport: { width: 1280, height: 900 } } : { viewport: { width: 412, height: 896 } });
+        const K = "morphe_discord_rpc_activity_name", P = "morphe_discord_rpc_enabled";
+        await p.evaluate(K => { setPref("morphe_discord_rpc_enabled", false); commit(); setPicker(false); goToSetting(K); }, K); await sleep(1800);
+        const xy = await p.evaluate(P => { const r = document.querySelector(`#list [data-row="${P}"]`), t = r && r.querySelector("[data-sw], .lt7, button[role=switch]"); if (!t) return null; t.scrollIntoView({ block: "nearest" }); const q = t.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, P);
+        ok(!!xy, `${page}: Discord Rich Presence's switch is on the list`);
+        if (xy) { await p.mouse.click(xy[0], xy[1]); await sleep(1800); }
+        const r = await p.evaluate(K => { const sc = document.getElementById("scroller"), row = document.querySelector(`#list [data-row="${K}"]`), q = row && row.getBoundingClientRect(), s = sc.getBoundingClientRect();
+          return { on: V("morphe_discord_rpc_enabled"), sel: selected, lit: [...document.querySelectorAll("#list .row.sel")].map(e => e.dataset.row), seen: !!q && q.top >= s.top - 1 && q.bottom <= s.bottom + 1 }; }, K);
+        ok(r.on && r.sel === K && r.lit.length === 1 && r.lit[0] === K && r.seen, `${page}: after Discord Rich Presence unlocked it, Activity name is the one card selected and in view: ${JSON.stringify(r)}`);
+        // the slowed pill under the whole pair: just under the phones, its words as large as the Off / On labels
+        const n = await p.evaluate(async () => { setPicker(false); goToSetting("morphe_navigation_bar_animations"); await __rt.wait(200); select("morphe_navigation_bar_animations", "list"); await __rt.wait(1500);
+          const pill = document.querySelector("#canvas .foot > .fp7"), lab = document.querySelector("#canvas .duo7.gen .dl7 > span"), box = document.querySelector("#canvas .scbox");
+          if (!pill || !lab) return null; const a = pill.getBoundingClientRect(), b = box.getBoundingClientRect(), l = lab.getBoundingClientRect();
+          return { gap: Math.round(a.top - b.bottom), pillFs: parseFloat(getComputedStyle(pill).fontSize), labFs: parseFloat(getComputedStyle(lab).fontSize) * (l.height / (lab.offsetHeight || 1)) }; });
+        ok(n && n.gap >= 0 && n.gap <= 16 && n.pillFs >= n.labFs * .9, `${page}: the slowed pill sits under the phones as large as the labels: ${JSON.stringify(n)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
+  {
     name: "dec10-every-new-morphe-setting-has-a-preview-or-is-a-list-picker-or-has-no-visible-effect",
     report: "Dec 10 16:05 (Max): draw animations for ALL new settings of the latest Morphe patches (2.6.0-dev.9) and send them as one review page; a New setting with no story, no live part and no reason to have none must not slip through",
     async run() {

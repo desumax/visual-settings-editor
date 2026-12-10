@@ -623,6 +623,15 @@ function layPick(gen, S) {
   if (ENGINE.framing && pick !== "column" && pick !== "top" && gen.querySelector(".dev[data-plan], .dev.pu7") && S.top >= S[pick] * TOP_COST) pick = "top";
   return pick;
 }
+// The pill under a whole pair (pairPill: "Animation slowed to 0.5x") sits just under the phones, its words the size of the
+// Off / On labels on screen (Max, Dec 11: at the preview's foot, 8.5 px, it was "extremely small in text size and
+// positioned awkwardly", far under the phones)
+function footUnder(canvas, box, gen, sc, h) {
+  const foot = canvas.querySelector(":scope > .foot"); if (!foot || !foot.querySelector(".fp7")) return;
+  const lab = gen.querySelector(".dl7 > span"), fs = lab ? parseFloat(getComputedStyle(lab).fontSize) * sc : 12;
+  foot.style.fontSize = (fs / .74).toFixed(1) + "px";
+  foot.style.top = (box.offsetTop + Math.round(h * sc) + Math.round(fs * .6)) + "px"; foot.style.bottom = "auto";
+}
 function fitDev(orient) {
   const canvas = $("canvas"), box = canvas.querySelector(".scbox"), gen = box && box.querySelector(".duo7.gen");
   if (gen) { // the two phones sit side by side or stacked, whichever lets them be drawn larger
@@ -725,6 +734,7 @@ function fitDev(orient) {
       if (spare > 2 && first) { const c = canvas.getBoundingClientRect(), k = c.height / canvas.offsetHeight || 1, els = [...gen.querySelectorAll(".dev, .dl7 > span, .dl7 > .sf7")].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
         if (els.length) { const up = Math.min(...els.map(e => e.top)) - c.top, down = c.top + (gen._mtH - parseFloat(getComputedStyle(canvas).paddingBottom)) * k - Math.max(...els.map(e => e.bottom)); const fix = (down - up) / 2 / k; gen._mtFix = fix; mt = Math.max(0, mt + fix); box.style.marginTop = mt.toFixed(1) + "px"; } } }
     if (first) { box.style.transition = "none"; void gen.offsetWidth; gen.style.transition = ""; box.style.transition = ""; }
+    footUnder(canvas, box, gen, sc, h);
     return;
   }
   const duo = box && box.querySelector(".duo7"), dev = duo || (box && box.querySelector(".dev")); if (!dev) return;
@@ -938,11 +948,11 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets, pairGlide: () => pairGlide,
   SLACK_PX: () => SLACK_PX, planCut: () => planCut, keepToday: () => keepToday, FIT_MIN: () => FIT_MIN,
   fitDuoText: () => fitDuoText, LAB_MAX: () => LAB_MAX, LAB_EDGE: () => LAB_EDGE, growLabels: () => growLabels,
-  layPick: () => layPick, fitDev: () => fitDev, canvasResized: () => canvasResized, devScale: () => devScale,
-  scSide: () => scSide, scStretch: () => scStretch, setScStretch: () => setScStretch, setScSide: () => setScSide,
-  scAgain: () => scAgain, setScAgain: () => setScAgain, scTold: () => scTold, setScTold: () => setScTold,
-  scTurns: () => scTurns, setScTurns: () => setScTurns, scPlaying: () => scPlaying, pairMemo: () => pairMemo,
-  setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS,
+  layPick: () => layPick, footUnder: () => footUnder, fitDev: () => fitDev, canvasResized: () => canvasResized,
+  devScale: () => devScale, scSide: () => scSide, scStretch: () => scStretch, setScStretch: () => setScStretch,
+  setScSide: () => setScSide, scAgain: () => scAgain, setScAgain: () => setScAgain, scTold: () => scTold,
+  setScTold: () => setScTold, scTurns: () => scTurns, setScTurns: () => setScTurns, scPlaying: () => scPlaying,
+  pairMemo: () => pairMemo, setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS,
   toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS,
   hapticGates: () => hapticGates, hapticGate: () => hapticGate, buzz: () => buzz, later: () => later,
   atNow: () => atNow, LEAD_MS: () => LEAD_MS, OPEN_LEAD_MS: () => OPEN_LEAD_MS, liveRedraw: () => liveRedraw,
@@ -960,13 +970,13 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   setPairMs: v => (setPairMs = v), finalCapPlaces: v => (finalCapPlaces = v), glideCap: v => (glideCap = v),
   pairSnap: v => (pairSnap = v), pairTargets: v => (pairTargets = v), pairGlide: v => (pairGlide = v),
   planCut: v => (planCut = v), keepToday: v => (keepToday = v), fitDuoText: v => (fitDuoText = v),
-  growLabels: v => (growLabels = v), layPick: v => (layPick = v), fitDev: v => (fitDev = v),
-  canvasResized: v => (canvasResized = v), scSide: v => (scSide = v), scStretch: v => (scStretch = v),
-  setScStretch: v => (setScStretch = v), setScSide: v => (setScSide = v), scAgain: v => (scAgain = v),
-  setScAgain: v => (setScAgain = v), scTold: v => (scTold = v), setScTold: v => (setScTold = v),
-  scTurns: v => (scTurns = v), setScTurns: v => (setScTurns = v), scPlaying: v => (scPlaying = v),
-  pairMemo: v => (pairMemo = v), setScPlaying: v => (setScPlaying = v), situation: v => (situation = v),
-  setFoot: v => (setFoot = v), hapticGate: v => (hapticGate = v), buzz: v => (buzz = v),
-  liveRedraw: v => (liveRedraw = v), setLiveRedraw: v => (setLiveRedraw = v), scCollect: v => (scCollect = v),
-  setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v), fingerShow: v => (fingerShow = v),
-  fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });
+  growLabels: v => (growLabels = v), layPick: v => (layPick = v), footUnder: v => (footUnder = v),
+  fitDev: v => (fitDev = v), canvasResized: v => (canvasResized = v), scSide: v => (scSide = v),
+  scStretch: v => (scStretch = v), setScStretch: v => (setScStretch = v), setScSide: v => (setScSide = v),
+  scAgain: v => (scAgain = v), setScAgain: v => (setScAgain = v), scTold: v => (scTold = v),
+  setScTold: v => (setScTold = v), scTurns: v => (scTurns = v), setScTurns: v => (setScTurns = v),
+  scPlaying: v => (scPlaying = v), pairMemo: v => (pairMemo = v), setScPlaying: v => (setScPlaying = v),
+  situation: v => (situation = v), setFoot: v => (setFoot = v), hapticGate: v => (hapticGate = v),
+  buzz: v => (buzz = v), liveRedraw: v => (liveRedraw = v), setLiveRedraw: v => (setLiveRedraw = v),
+  scCollect: v => (scCollect = v), setScCollect: v => (setScCollect = v), startCollected: v => (startCollected = v),
+  fingerShow: v => (fingerShow = v), fingerTo: v => (fingerTo = v), tapF: v => (tapF = v), haptic: v => (haptic = v) });

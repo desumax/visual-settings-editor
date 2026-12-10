@@ -2569,6 +2569,35 @@ module.exports = [
     },
   },
   {
+    name: "dec10-1950-new-tab-stories-keep-every-pill-s-words-inside-it",
+    report: "Dec 10 19:48 (Max, review page, Visit channel button): text not correctly formatted (spawns outside its pill). this was presumably already fixed before, clearly not.",
+    async run() {
+      // Every New tab story, a few moments of each: no pill (a box with a fill and round corners) whose words run past its
+      // edge without an ellipsis. (Run over all 357 stories on Dec 10: only Visit channel / Visit Community had it.)
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1100, height: 820 } });
+      const r = await p.evaluate(async () => {
+        const out = [];
+        for (const k of CAT.newSince.keys.filter(k => SCN[k] && PREF[k])) {
+          setPicker(false); goToSetting(k); await __rt.wait(150); select(k, "list");
+          const seen = new Set();
+          for (let t = 0; t < 4; t++) {
+            await __rt.wait(450);
+            for (const e of document.querySelectorAll("#canvas .dev *")) {
+              if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+              const cs = getComputedStyle(e); if (cs.overflow !== "visible" || cs.textOverflow === "ellipsis" || cs.visibility === "hidden" || e.closest(".gone7")) continue;
+              if (cs.backgroundColor === "rgba(0, 0, 0, 0)" || parseFloat(cs.borderTopLeftRadius) < 2) continue;
+              if (e.scrollWidth > e.clientWidth + 1) seen.add(`${shownTitle(k)}: "${e.textContent.trim().slice(0, 24)}" (${e.scrollWidth} > ${e.clientWidth} px)`);
+            }
+          }
+          out.push(...seen);
+        }
+        return out; });
+      ok(!r.length, `words run out of their pill: ${r.slice(0, 6).join("; ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "dec10-every-new-morphe-setting-has-a-preview-or-is-a-list-picker-or-has-no-visible-effect",
     report: "Dec 10 16:05 (Max): draw animations for ALL new settings of the latest Morphe patches (2.6.0-dev.9) and send them as one review page; a New setting with no story, no live part and no reason to have none must not slip through",
     async run() {

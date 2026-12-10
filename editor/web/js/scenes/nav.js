@@ -26,9 +26,12 @@ function navBar(plain) {
   // versions draw them only with it on
   const iconOnly = !!PREF.morphe_disable_icon_only_navigation_buttons && !V("morphe_disable_icon_only_navigation_buttons");
   const lab = t => iconOnly ? "" : C("hide_navigation_button_labels", `<span style="font-size:10px;display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span>`, { tag: "span", style: "max-width:100%;min-width:0;overflow:hidden" });
-  const tab = (k, icon, t, extra = "", also, cls = "") => C(k, `<div style="display:grid;justify-items:center;gap:2px;position:relative;min-width:0">${icon}${lab(t)}${extra}</div>`, { cls: "ntab" + cls, also });
-  // Morphe's added buttons pop in when shown; their outline stays on the button's box (interactions.js fitRing)
-  const added = (k, icon, t) => tab(k, icon, t, "", undefined, " boxring");
+  // Every labelled tab's outline is the tab's own box (.boxring, interactions.js fitRing), as Subscriptions' always was: Home and
+  // Shorts were outlined on their box or tight around their short labels depending on when the cells were measured (mid
+  // glide or mid press, equalCell); Max, Dec 10, the 3rd report: "copy exact same behaviour from Subscriptions button".
+  // Morphe's added buttons pop in when shown; their outline stays on the box from the start too.
+  const tab = (k, icon, t, extra = "", also) => C(k, `<div style="display:grid;justify-items:center;gap:2px;position:relative;min-width:0">${icon}${lab(t)}${extra}</div>`, { cls: "ntab boxring", also });
+  const added = (k, icon, t) => tab(k, icon, t);
   const dot = C("hide_navigation_new_content_dot", `<span style="position:absolute;left:calc(50% + 7px);top:-1px;width:7px;height:7px;border-radius:50%;background:${(indicatorColor(true) || {}).bg || "#ff0033"};display:block"></span>`, { tag: "span", style: "position:absolute;inset:0;pointer-events:auto" });
   const center = swap
     ? tab("hide_notifications_button", I("bell"), "Notifications", "", SWAP)

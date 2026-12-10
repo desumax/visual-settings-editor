@@ -172,7 +172,7 @@ function liquidFilter(copy, tier, caps) {
 function lqUnpick(s, el) {
   if (!el || el._lqSaved != null) return;
   el._lqSaved = el.getAttribute("style") || ""; glassStyled.add(el);
-  if (s.kind.look === "thumb") { el.classList.add("lqhide"); return; }
+  if (s.kind.look === "thumb") { el._lqThumb = true; el.classList.add("lqhide"); return; } // (only hidden: its own style is left alone, lqRestore)
   if (s.kind.look === "pseudo") return; // (.seg.lqhold::before, glass.css)
   const ref = s.kind.look === "unpick" ? s.kind.items(s.box).find(e => e !== el && !e.contains(el)) : null;
   // (the sibling's plain look, read from a hidden copy of it: the tapped sibling itself is :active, and its pressed
@@ -185,7 +185,10 @@ function lqUnpick(s, el) {
 function lqRestore(el) {
   if (!el || el._lqSaved == null) return;
   el.classList.remove("lqhide");
-  if (el._lqSaved) el.setAttribute("style", el._lqSaved); else el.removeAttribute("style");
+  // a thumb was only hidden: its style may have moved on meanwhile (Customize captions' Single / Bilingual thumb was
+  // placed on the new pick during the press, and putting back the style saved at the press put it on the old one)
+  if (el._lqThumb) delete el._lqThumb;
+  else if (el._lqSaved) el.setAttribute("style", el._lqSaved); else el.removeAttribute("style");
   delete el._lqSaved;
 }
 // the fill's real look, read from a hidden copy of it (the fill itself is drawn unpicked meanwhile)

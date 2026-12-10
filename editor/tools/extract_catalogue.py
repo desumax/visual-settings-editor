@@ -553,11 +553,70 @@ def expand_ranges(text):
     out.append(text[pos:])
     return "".join(out)
 
+_KT_STR = re.compile(r'"(?:[^"\\]|\\.)*"')
+def _paren_end(text, open_idx):
+    """Index of the ")" closing the "(" at open_idx (strings skipped)."""
+    d, i, n = 0, open_idx, len(text)
+    while i < n:
+        c = text[i]
+        if c == '"':
+            m = _KT_STR.match(text, i); i = m.end() if m else i + 1; continue
+        if c == "(": d += 1
+        elif c == ")":
+            d -= 1
+            if d == 0: return i
+        i += 1
+    return n - 1
+def expand_helpers(text):
+    """Kotlin builds some rows through a small function of its own file, `fun custom(key: String, className: String,
+    summary: Boolean = false) = NonInteractivePreference(key = key, tag = "...captions.$className", ...)` (Captions:
+    Caption language order, Translation menu; PiP actions; DeArrow thumbnails). Each call is written out as the row it
+    makes, so its key, tag and keys read as if listed by hand (the rows were missing from the catalogue, Dec 10)."""
+    defs = {}
+    for m in re.finditer(r'\bfun\s+(\w+)\s*\(([^()]*)\)\s*=\s*(\w*Preference)\s*\(', text):
+        params = []
+        for prm in split_top(m.group(2)):
+            pm = re.match(r'(?:vararg\s+)?(\w+)\s*:\s*[\w.<>?, ]+?(?:\s*=\s*(.+))?$', prm.strip(), re.S)
+            if not pm: break
+            params.append((pm.group(1), pm.group(2)))
+        else:
+            o = m.end() - 1
+            defs[m.group(1)] = (m.group(3), text[o + 1:_paren_end(text, o)], params, m.start())
+    if not defs: return text
+    out, pos = [], 0
+    calls = sorted((cm.start(), cm.end() - 1, name) for name in defs for cm in re.finditer(r'(?<![\w.])%s\s*\(' % name, text)
+                   if not re.search(r'\bfun\s+$', text[max(0, cm.start() - 8):cm.start()]))
+    for st, o, name in calls:
+        if st < pos: continue
+        widget, body, params, _ = defs[name]
+        c = _paren_end(text, o)
+        vals, i = {}, 0
+        for a in split_top(text[o + 1:c]):
+            nm = re.match(r'(\w+)\s*=(?!=)\s*(.+)$', a, re.S)
+            if nm and any(p == nm.group(1) for p, _ in params): vals[nm.group(1)] = nm.group(2).strip()
+            elif i < len(params): vals[params[i][0]] = a.strip(); i += 1
+        for p, d in params:
+            if p not in vals and d is not None: vals[p] = d.strip()
+        b = body
+        lit = {p: v[1:-1] for p, v in vals.items() if re.fullmatch(r'"[^"$]*"', v)}
+        for p, v in vals.items():  # inside strings: "${key}_summary", "...$className"
+            if p in lit: b = re.sub(r'\$\{%s\}|\$%s\b' % (p, p), lambda _m, v=lit[p]: v, b)
+        for p, v in vals.items():  # bare uses outside strings, not a named argument's label
+            parts, last = [], 0
+            for sm in _KT_STR.finditer(b):
+                parts.append(re.sub(r'(?<![\w$.])%s\b(?!\s*=(?!=))' % p, lambda _m, v=v: v, b[last:sm.start()])); parts.append(sm.group(0)); last = sm.end()
+            parts.append(re.sub(r'(?<![\w$.])%s\b(?!\s*=(?!=))' % p, lambda _m, v=v: v, b[last:])); b = "".join(parts)
+        b = re.sub(r'\bif\s*\(\s*true\s*\)\s*("(?:[^"\\]|\\.)*"|\w+)\s*else\s*("(?:[^"\\]|\\.)*"|\w+)', r'\1', b)
+        b = re.sub(r'\bif\s*\(\s*false\s*\)\s*("(?:[^"\\]|\\.)*"|\w+)\s*else\s*("(?:[^"\\]|\\.)*"|\w+)', r'\2', b)
+        out.append(text[pos:st]); out.append("%s(%s)" % (widget, b)); pos = c + 1
+    out.append(text[pos:])
+    return "".join(out)
+
 def load_prefs():
     prefs = {}
     kt_root = ROOT / "patches/src/main/kotlin/app/morphe/patches"
     files = list((kt_root / "youtube").rglob("*.kt")) + list((kt_root / "shared").rglob("*.kt"))
-    texts = {f: expand_ranges(f.read_text()) for f in files}
+    texts = {f: expand_helpers(expand_ranges(f.read_text())) for f in files}
     GROUPS, FACTORY_SCREEN = build_indirections(files, texts)
     calls_cache = {}
     for f in files:
@@ -746,6 +805,112 @@ def change_messages(occs):
         if msgs: return {"check": cls, "messages": msgs}
     return None
 
+# --------------------------------------------------------------- Morphe's pick lists (MultiChoiceDialog)
+# Morphe 2.6 opens a row's list through its shared MultiChoiceDialog (Known languages, Preferred languages, Auto-translate
+# menu, Secondary language). The web preview has no Morphe code to run, so the dialog is read from the row's class here,
+# as data: the editor opens its own choices dialog from it (list-dialogs.js choicesDialog), and the app shows Morphe's own
+# dialog in the same design (NativeDialogMirror). Max, Dec 10: "The patch must automatically adapt them to our designs".
+_JAVA_ALL = {jf: None for sub in ("shared", "shared-youtube", "youtube") for jf in (ROOT / "extensions" / sub).rglob("*.java")}
+def _jtext(jf):
+    if _JAVA_ALL.get(jf) is None: _JAVA_ALL[jf] = strip_comments(jf.read_text(errors="ignore"))
+    return _JAVA_ALL[jf]
+def _method(t, name):
+    m = re.search(r'\b%s\s*\([^)]*\)\s*(?:throws[\w\s,.]+)?\{' % name, t)
+    return _block(t, m.end() - 1) if m else ""
+_PICK_HELPERS = None
+def _pick_helpers():
+    """static MultiChoiceDialog.Builder name(...) helpers anywhere in the extensions: {name: (class text, body)}."""
+    global _PICK_HELPERS
+    if _PICK_HELPERS is None:
+        _PICK_HELPERS = {}
+        for jf in _JAVA_ALL:
+            t = _jtext(jf)
+            for m in re.finditer(r'static\s+MultiChoiceDialog\.Builder\s+(\w+)\s*\(', t):
+                b = re.search(r'\{', t[m.end():]); _PICK_HELPERS[m.group(1)] = (t, _block(t, m.end() + b.start()))
+    return _PICK_HELPERS
+def _jstr(expr, local):
+    """A Java text argument: str("key"[, number]) or a local String set to one, in English."""
+    expr = (expr or "").strip()
+    if re.fullmatch(r'\w+', expr) and expr in local: expr = local[expr]
+    m = re.fullmatch(r'str\(\s*"(\w+)"\s*(?:,\s*([\w.]+))?\s*\)', expr)
+    if not m: return None
+    t = STRINGS.get(m.group(1))
+    if t and m.group(2):
+        n = CONSTS.get(m.group(2).split(".")[-1], m.group(2))
+        t = re.sub(r'%(\d\$)?[sd]', str(n), t, count=1)
+    return t
+def _caption_languages(t, concrete):
+    """The languages CaptionLanguagePreference.choices lists: App language and the video's language unless only real
+    languages are asked for, then every language YouTube translates to (AutoTranslateCaptionsPatch), by name."""
+    src = next((_jtext(jf) for jf in _JAVA_ALL if jf.stem == "AutoTranslateCaptionsPatch"), "")
+    m = re.search(r'TRANSLATION_LANGUAGES\s*=\s*\{([^}]*)\}', src)
+    out = [] if concrete else [{"value": "default", "label": STRINGS.get("morphe_caption_language_app") or "App language"},
+                               {"value": STRING_CONSTS.get("VIDEO_LANGUAGE", "video"), "label": STRINGS.get("morphe_caption_original_language") or "Video language"}]
+    return out + [{"value": c, "lang": True} for c in re.findall(r'"([\w-]+)"', m.group(1) if m else "")]
+def pick_dialog(key, occs):
+    tags = [o.get("tag") for o in occs if o.get("tag")]
+    if not tags: return None
+    cls = tags[0].strip('"').split(".")[-1]; jf = _JAVA_BY_NAME.get(cls)
+    if not jf: return None
+    t = _jtext(jf); helpers = _pick_helpers()
+    body = _method(t, "onClick") or _method(t, "showDialog")
+    if not body or not ("MultiChoiceDialog" in body or any(re.search(r'\b%s\s*\(' % h, body) for h in helpers)): return None
+    local = dict(re.findall(r'\bString\s+(\w+)\s*=\s*(str\([^;]*\))\s*;', body))
+    # a class that serves several rows tells them apart by key: boolean menu = isAutoTranslateMenu() -> "k".equals(getKey())
+    bools = {}
+    for v, meth in re.findall(r'\bboolean\s+(\w+)\s*=\s*(\w+)\(\)\s*;', body):
+        mm = re.search(r'return\s+"(\w+)"\.equals\(getKey\(\)\)', _method(t, meth))
+        if mm: bools[v] = mm.group(1) == key
+    ends = [m.end() for m in re.finditer(r'\.show\(\)\s*;', body)]
+    regions = [body[(ends[i - 1] if i else 0):e] for i, e in enumerate(ends)]
+    if not regions: return None
+    def saves(r): return [FIELD_TO_KEY.get(f) for f in re.findall(r'Settings\.(\w+)\.save\(String\.join\(', r)]
+    own = [r for r in regions if key in saves(r)]
+    others = [r for r in regions if not any(k and k != key and k in PREFS for k in saves(r))]
+    reg = (own or others or regions)[0]
+    def arg_bool(a):
+        a = a.strip(); return True if a == "true" else False if a == "false" else bools.get(a.lstrip("!"), False) != a.startswith("!")
+    out = {}
+    hm = next(((h, m) for h in helpers for m in [re.search(r'\b%s\s*\(' % h, body)] if m), None)
+    full = body + "\n" + (helpers[hm[0]][1] if hm else "")
+    if hm:
+        args = split_top(body[hm[1].end():_paren_end(body, hm[1].end() - 1)])
+        ht, hb = helpers[hm[0]]
+        if re.search(r'\bchoices\s*\(\s*context\s*,\s*selected\s*,\s*concreteOnly', hb) and len(args) >= 4:
+            out["choices"] = _caption_languages(ht, arg_bool(args[3]))
+    elif "setSingleChoice" in reg and re.search(r'new\s+Choice\(\s*"(\w+)"', t) and re.search(r'\bchoices\s*\(\s*context', t):
+        # Secondary language: Off, then the caption languages (CaptionLanguagePreference's own constructor)
+        off = re.search(r'new\s+Choice\(\s*"(\w+)"\s*,\s*str\(\s*"(\w+)"\s*\)\s*\)', t)
+        conc = re.search(r'choices\s*\(\s*context\s*,[^;]*,\s*(true|false)\s*\)\s*\)', t)
+        out["choices"] = ([{"value": off.group(1), "label": STRINGS.get(off.group(2), off.group(1))}] if off else []) + _caption_languages(t, conc and conc.group(1) == "true")
+    if "choices" not in out: return None
+    if "setSingleChoice" in reg: out["single"] = True
+    sm = re.search(r'\.setSearch\(\s*(str\([^()]*\))\s*,\s*(str\([^()]*\))\s*\)', full)
+    if sm: out["searchHint"], out["noMatches"] = _jstr(sm.group(1), local), _jstr(sm.group(2), local)
+    mm = re.search(r'\.setMessage\(\s*([^;]*?\))\s*\)\s*(?:\.|;)', reg) or re.search(r'\.setMessage\(\s*(str\([^()]*\))\s*\)', reg)
+    if mm and _jstr(mm.group(1), local): out["message"] = _jstr(mm.group(1), local)
+    om = re.search(r'\.setOrdered\(', reg)
+    if om:
+        a = split_top(reg[om.end():_paren_end(reg, om.end() - 1)])
+        if len(a) >= 5:
+            out["ordered"] = True
+            n = CONSTS.get(a[0].strip().split(".")[-1], a[0].strip())
+            if str(n).isdigit(): out["limit"] = int(n)
+            for name, x in zip(("limitMessage", "pickedTitle", "availableTitle", "emptyMessage"), a[1:5]):
+                if _jstr(x, local): out[name] = _jstr(x, local)
+    jm = re.search(r'Settings\.(\w+)\.save\(String\.join\(\s*"([^"]*)"', reg)
+    if jm: out["save"] = FIELD_TO_KEY.get(jm.group(1)); out["join"] = jm.group(2)
+    elif out.get("single"): out["save"] = key
+    # switches Morphe adds above the list: Switch recent = menuSwitch("label key", Settings.FIELD), saved from isChecked()
+    ex = []
+    for v in re.findall(r'\.addContent\(\s*(\w+)\s*\)', reg):
+        dm = re.search(r'\b%s\s*=\s*\w+\(\s*"(\w+)"\s*,\s*Settings\.(\w+)\s*\)' % v, body)
+        if dm and FIELD_TO_KEY.get(dm.group(2)): ex.append({"label": STRINGS.get(dm.group(1), dm.group(1)), "key": FIELD_TO_KEY[dm.group(2)]})
+    for e in ex: e["default"] = (SETTINGS.get(e["key"]) or {}).get("default")
+    if ex: out["extras"] = ex
+    if out.get("save") and out["save"] != key: out["saveDefault"] = (SETTINGS.get(out["save"]) or {}).get("default")
+    return out
+
 # --------------------------------------------------------------- Morphe's screens
 def load_screen_defs():
     """The screens of Morphe's settings, as its PreferenceScreen object declares them.
@@ -874,6 +1039,7 @@ for key, p in PREFS.items():
         "patchDescription": o["patchDescription"],
         **({"alsoIn": ALSO_IN[key]} if key in ALSO_IN else {}),
         **({"onChange": change_messages(p["occurrences"])} if change_messages(p["occurrences"]) else {}),
+        **({"pick": pick_dialog(key, p["occurrences"])} if pick_dialog(key, p["occurrences"]) else {}),
         "sourceFile": o["file"],
         "locationConfidence": o["confidence"],
     }

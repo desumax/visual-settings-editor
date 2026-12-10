@@ -36,9 +36,9 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 929,
+  "preferences": 940,
   "settingsDeclared": 986,
-  "internalOnly": 146,
+  "internalOnly": 137,
   "unresolvedScreen": 7
  },
  "screens": {
@@ -540,6 +540,170 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_dearrow_thumbnail_home",
+   "title": "Home tab",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original thumbnails",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "DeArrow & Original thumbnails",
+     "value": "DEARROW"
+    },
+    {
+     "label": "DeArrow & Still captures",
+     "value": "DEARROW_STILL_IMAGES"
+    },
+    {
+     "label": "Still captures",
+     "value": "STILL_IMAGES"
+    }
+   ]
+  },
+  {
+   "key": "morphe_dearrow_thumbnail_library",
+   "title": "You tab",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original thumbnails",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "DeArrow & Original thumbnails",
+     "value": "DEARROW"
+    },
+    {
+     "label": "DeArrow & Still captures",
+     "value": "DEARROW_STILL_IMAGES"
+    },
+    {
+     "label": "Still captures",
+     "value": "STILL_IMAGES"
+    }
+   ]
+  },
+  {
+   "key": "morphe_dearrow_thumbnail_player",
+   "title": "Player playlists & recommendations",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original thumbnails",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "DeArrow & Original thumbnails",
+     "value": "DEARROW"
+    },
+    {
+     "label": "DeArrow & Still captures",
+     "value": "DEARROW_STILL_IMAGES"
+    },
+    {
+     "label": "Still captures",
+     "value": "STILL_IMAGES"
+    }
+   ]
+  },
+  {
+   "key": "morphe_dearrow_thumbnail_search",
+   "title": "Search results",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original thumbnails",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "DeArrow & Original thumbnails",
+     "value": "DEARROW"
+    },
+    {
+     "label": "DeArrow & Still captures",
+     "value": "DEARROW_STILL_IMAGES"
+    },
+    {
+     "label": "Still captures",
+     "value": "STILL_IMAGES"
+    }
+   ]
+  },
+  {
    "key": "morphe_dearrow_thumbnail_stills_about",
    "title": "Still video captures",
    "summary": "Still captures are taken from the beginning / middle / end of each video. These images are built into YouTube and no external API is used",
@@ -602,6 +766,47 @@
    ],
    "availability": "((true || true || true || true || true))",
    "availabilityParents": []
+  },
+  {
+   "key": "morphe_dearrow_thumbnail_subscription",
+   "title": "Subscriptions tab",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_thumbnails_category",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original thumbnails",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "DeArrow & Original thumbnails",
+     "value": "DEARROW"
+    },
+    {
+     "label": "DeArrow & Still captures",
+     "value": "DEARROW_STILL_IMAGES"
+    },
+    {
+     "label": "Still captures",
+     "value": "STILL_IMAGES"
+    }
+   ]
   },
   {
    "key": "morphe_dearrow_titles_home",
@@ -16160,9 +16365,2024 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "pick": {
+    "choices": [
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
+     }
+    ],
+    "searchHint": "Search languages",
+    "noMatches": "No matching languages",
+    "message": "Hide automatic captions when the audio is in a language you select here.",
+    "save": "morphe_caption_known_audio_languages",
+    "join": ","
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/AutoCaptionsPatch.kt",
    "locationConfidence": "variable",
    "when": "((V(21,30)))",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_caption_language_order",
+   "title": "Preferred languages",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "string",
+   "default": "legacy",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": "Captions",
+   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
+   "pick": {
+    "choices": [
+     {
+      "value": "default",
+      "label": "App language"
+     },
+     {
+      "value": "video",
+      "label": "Original video language"
+     },
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
+     }
+    ],
+    "searchHint": "Search languages",
+    "noMatches": "No matching languages",
+    "message": "Your first available language is used.",
+    "ordered": true,
+    "limit": 3,
+    "limitMessage": "Up to 3 languages. Remove one to add another.",
+    "pickedTitle": "Selected languages",
+    "availableTitle": "Available languages",
+    "emptyMessage": "YouTube chooses the language",
+    "save": "morphe_caption_language_order",
+    "join": ","
+   },
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_caption_reset_cc",
+   "title": "Reset manual caption choices",
+   "summary": "Forget the saved on or off choice and return to the current visibility mode",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": "Captions",
+   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
+   "locationConfidence": "file-screen",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_caption_translation_menu",
+   "title": "Auto-translate menu",
+   "summary": "Favorites, recent languages, and additional languages",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": "Captions",
+   "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
+   "pick": {
+    "choices": [
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
+     }
+    ],
+    "searchHint": "Search languages",
+    "noMatches": "No matching languages",
+    "ordered": true,
+    "limit": 3,
+    "limitMessage": "Up to 3 languages. Remove one to add another.",
+    "pickedTitle": "Favorite languages",
+    "availableTitle": "Available languages",
+    "emptyMessage": "No favorite languages",
+    "save": "morphe_caption_favorites",
+    "join": ",",
+    "extras": [
+     {
+      "label": "Show recent languages",
+      "key": "morphe_caption_show_recent_languages",
+      "default": false
+     },
+     {
+      "label": "Show more languages",
+      "key": "morphe_auto_translate_additional_languages",
+      "default": false
+     }
+    ],
+    "saveDefault": "legacy"
+   },
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
+   "locationConfidence": "file-screen",
    "morpheScreen": {
     "screen": "CAPTIONS",
     "subScreen": null,
@@ -16498,6 +18718,650 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "pick": {
+    "choices": [
+     {
+      "value": "off",
+      "label": "Off"
+     },
+     {
+      "value": "default",
+      "label": "App language"
+     },
+     {
+      "value": "video",
+      "label": "Original video language"
+     },
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
+     }
+    ],
+    "single": true,
+    "searchHint": "Search languages",
+    "noMatches": "No matching languages",
+    "save": "morphe_secondary_caption_language"
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/StableCaptionBlocksPatch.kt",
    "locationConfidence": "variable",
    "morpheScreen": {
@@ -23595,6 +26459,165 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_pip_action_center",
+   "title": "Center button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "DEFAULT",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_pip_actions_screen",
+   "subScreenTitle": "Picture-in-picture actions",
+   "category": null,
+   "patch": "Change picture-in-picture actions",
+   "patchDescription": "Adds options to change the buttons shown in picture-in-picture mode.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/pictureinpicture/ChangePipActionsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Default",
+     "value": "DEFAULT"
+    },
+    {
+     "label": "Previous video",
+     "value": "PREVIOUS"
+    },
+    {
+     "label": "Next video",
+     "value": "NEXT"
+    },
+    {
+     "label": "Rewind 10 seconds",
+     "value": "REWIND"
+    },
+    {
+     "label": "Fast forward 10 seconds",
+     "value": "FAST_FORWARD"
+    },
+    {
+     "label": "Play/pause",
+     "value": "PLAY_PAUSE"
+    },
+    {
+     "label": "Background playback",
+     "value": "BACKGROUND_PLAYBACK"
+    }
+   ]
+  },
+  {
+   "key": "morphe_pip_action_left",
+   "title": "Left button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "DEFAULT",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_pip_actions_screen",
+   "subScreenTitle": "Picture-in-picture actions",
+   "category": null,
+   "patch": "Change picture-in-picture actions",
+   "patchDescription": "Adds options to change the buttons shown in picture-in-picture mode.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/pictureinpicture/ChangePipActionsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Default",
+     "value": "DEFAULT"
+    },
+    {
+     "label": "Previous video",
+     "value": "PREVIOUS"
+    },
+    {
+     "label": "Next video",
+     "value": "NEXT"
+    },
+    {
+     "label": "Rewind 10 seconds",
+     "value": "REWIND"
+    },
+    {
+     "label": "Fast forward 10 seconds",
+     "value": "FAST_FORWARD"
+    },
+    {
+     "label": "Play/pause",
+     "value": "PLAY_PAUSE"
+    },
+    {
+     "label": "Background playback",
+     "value": "BACKGROUND_PLAYBACK"
+    }
+   ]
+  },
+  {
+   "key": "morphe_pip_action_right",
+   "title": "Right button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "DEFAULT",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_pip_actions_screen",
+   "subScreenTitle": "Picture-in-picture actions",
+   "category": null,
+   "patch": "Change picture-in-picture actions",
+   "patchDescription": "Adds options to change the buttons shown in picture-in-picture mode.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/pictureinpicture/ChangePipActionsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Default",
+     "value": "DEFAULT"
+    },
+    {
+     "label": "Previous video",
+     "value": "PREVIOUS"
+    },
+    {
+     "label": "Next video",
+     "value": "NEXT"
+    },
+    {
+     "label": "Rewind 10 seconds",
+     "value": "REWIND"
+    },
+    {
+     "label": "Fast forward 10 seconds",
+     "value": "FAST_FORWARD"
+    },
+    {
+     "label": "Play/pause",
+     "value": "PLAY_PAUSE"
+    },
+    {
+     "label": "Background playback",
+     "value": "BACKGROUND_PLAYBACK"
+    }
+   ]
+  },
+  {
    "key": "morphe_ryd_attribution",
    "title": null,
    "summary": "Return YouTube Dislike restores the dislike counts YouTube hid in 2021. Counts come from data archived before the removal and are estimated for newer videos from the votes of its users, so they are approximate and update every few days\n\nThe ID of the video you watch is sent to the Return YouTube Dislike API, and your likes and dislikes are sent anonymously to improve the estimates",
@@ -29826,7 +32849,6 @@
   "morphe_caption_favorite_language_2",
   "morphe_caption_favorite_language_3",
   "morphe_caption_favorites",
-  "morphe_caption_language_order",
   "morphe_caption_position",
   "morphe_caption_recent_languages",
   "morphe_caption_scale",
@@ -29838,11 +32860,6 @@
   "morphe_check_watch_history_domain_name",
   "morphe_custom_branding_icon_patched",
   "morphe_dearrow_seen_guidelines",
-  "morphe_dearrow_thumbnail_home",
-  "morphe_dearrow_thumbnail_library",
-  "morphe_dearrow_thumbnail_player",
-  "morphe_dearrow_thumbnail_search",
-  "morphe_dearrow_thumbnail_subscription",
   "morphe_debug_spannable",
   "morphe_disabled_feature_flags",
   "morphe_discord_rpc_access_token",
@@ -29879,9 +32896,6 @@
   "morphe_niconico_comments_shown",
   "morphe_oauth2_refresh_token",
   "morphe_patches_update_notice_dismissed_version",
-  "morphe_pip_action_center",
-  "morphe_pip_action_left",
-  "morphe_pip_action_right",
   "morphe_playback_in_feeds_imported",
   "morphe_preferred_caption_language",
   "morphe_queue_playlist_id",
@@ -30071,12 +33085,20 @@
    "morphe_about",
    "morphe_caption_appearance_editor",
    "morphe_caption_known_audio_languages",
+   "morphe_caption_language_order",
+   "morphe_caption_reset_cc",
+   "morphe_caption_translation_menu",
    "morphe_captions_about_$section",
    "morphe_community_captions",
    "morphe_copy_transcript_chapters",
    "morphe_daily_video_limit_enabled",
    "morphe_daily_video_limit_max",
    "morphe_daily_video_limit_screen",
+   "morphe_dearrow_thumbnail_home",
+   "morphe_dearrow_thumbnail_library",
+   "morphe_dearrow_thumbnail_player",
+   "morphe_dearrow_thumbnail_search",
+   "morphe_dearrow_thumbnail_subscription",
    "morphe_disable_post_history",
    "morphe_discord_rpc_about",
    "morphe_discord_rpc_account",
@@ -30101,6 +33123,9 @@
    "morphe_hide_visit_community_button",
    "morphe_hide_watched_videos",
    "morphe_interface_ambient_colors",
+   "morphe_pip_action_center",
+   "morphe_pip_action_left",
+   "morphe_pip_action_right",
    "morphe_playlist_cleanup",
    "morphe_playlist_cleanup_open",
    "morphe_settings_ai_search_type",

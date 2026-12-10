@@ -683,8 +683,9 @@ module.exports = [
           }
           if (seen.size) out.lines.push(`${k.replace("morphe_", "")}: ${[...seen].join(" / ")}`);
         }
-        // (each run switches tabs three times since Dec 9: Home, Shorts, Subscriptions, Home)
-        const nk = "morphe_navigation_bar_animations"; const L = SCN_HOLD[nk] || SC_HOLD; out.runs = Math.floor(SC_TOTAL / (L * 1.45)) * 3;
+        // (each run switches tabs four times since Dec 10, at half speed: Home, Shorts, Subscriptions, Home, Shorts; a round
+        // is counted once even when the comparison plays it only once)
+        const nk = "morphe_navigation_bar_animations"; const L = SCN_HOLD[nk] || SC_HOLD; out.runs = Math.max(1, Math.floor(SC_TOTAL / (L * 1.45))) * 4;
         await go(nk);
         for (let t = 0; t < 1500 && !out.tapped; t += 40) { await wait(40); if (document.querySelector("#canvas .tap, #scFinger.tap")) out.tapped = true; }
         for (const k of ["morphe_hide_subscribed_channels_bar", "morphe_hide_subscribed_channels_bar_names"]) {

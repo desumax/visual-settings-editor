@@ -100,10 +100,10 @@ scen("nav", "navigation_bar_animations", (box, on) => {
     });
     at(t + 260, () => f.classList.remove("show"));
   };
-  go(TABS[1], 500); go(TABS[2], 1900); go(TABS[0], 3300);
+  go(TABS[1], 500); go(TABS[2], 1900); go(TABS[0], 3300); go(TABS[1], 4700); // (four switches a round: Nov 25 "loops 4 times")
   return on ? footPill("Animation slowed to 0.5x") : "";
 });
-SCN_HOLD.morphe_navigation_bar_animations = 4400;
+SCN_HOLD.morphe_navigation_bar_animations = 5800;
 
 // Settings button action (NavigationBarPatch): the Settings button Morphe adds to the navigation bar (or the
 // toolbar) takes a tap and a long press. On: tap opens Morphe settings, long press opens YouTube settings;

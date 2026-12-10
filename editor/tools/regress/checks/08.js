@@ -2262,4 +2262,55 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec10-morphe-pick-lists-open-in-the-editors-design-on-the-web-and-in-the-app",
+    report: "Dec 10 14:46-14:47 (Max): latest Morphe patches added several new pop up menus ('Known languages', etc.); they don't open in the preview and on the phone they keep Morphe's original design. The patch must adapt them to our designs automatically",
+    async run() {
+      { const { p, ctx, errors } = await open();
+        const r = await p.evaluate(async () => { const out = {};
+          for (const k of ["morphe_caption_known_audio_languages", "morphe_caption_language_order", "morphe_caption_translation_menu"]) {
+            setPicker(false); goToSetting(k); await __rt.wait(900);
+            const b = document.querySelector(`[data-pickbtn="${k}"]`); if (!b) { out[k] = "no button"; continue; }
+            b.click(); await __rt.wait(600);
+            const L = document.getElementById("chList"), o = { n: L ? L.querySelectorAll(".chopt[data-chv]").length : 0, search: !!document.getElementById("chQ"), extras: document.querySelectorAll("#dlgBox [data-chx]").length };
+            if (L) { for (let i = 0; i < 4; i++) { const x = L.querySelectorAll(".chopt[data-chv]:not([aria-selected=true]):not(:disabled)")[0]; if (x) x.click(); await __rt.wait(60); }
+              o.full = /Up to 3/.test(L.textContent); o.picked = L.querySelectorAll('.chopt[aria-selected="true"]').length; document.getElementById("chOk").click(); await __rt.wait(500); }
+            const key = PREF[k].pick.save; o.saved = String(prefValues[key] ?? "").split(",").filter(Boolean).length; out[k] = o; }
+          return out; });
+        const kl = r.morphe_caption_known_audio_languages, po = r.morphe_caption_language_order, tm = r.morphe_caption_translation_menu;
+        ok(kl.n > 100 && kl.search, `Known languages does not open its list of languages on the web: ${JSON.stringify(kl)}`);
+        ok(kl.saved === 4, `Known languages did not save the 4 languages picked: ${JSON.stringify(kl)}`);
+        ok(po.full && po.saved === 3, `Preferred languages does not stop at Morphe's 3 languages: ${JSON.stringify(po)}`);
+        ok(tm.extras === 2 && tm.saved === 3, `Auto-translate menu lost its two switches or its favourites: ${JSON.stringify(tm)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close(); }
+      // in the app: a Morphe pick list read off the screen (NativeDialogMirror) is drawn in this design, and Save presses
+      // Morphe's Save with what was picked
+      const { ctx, p, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: {}, meta: {} }) });
+      const r = await p.evaluate(async () => { MorpheApp.dialogButton = (...a) => { window.__db = a; };
+        const shown = window.morpheNativeDialog({ id: 7, title: "Known languages", texts: [], inputs: [], buttons: [{ label: "Cancel" }, { label: "Save", primary: true }],
+          choices: { choices: [{ value: "en", label: "English" }, { value: "fr", label: "French" }, { value: "de", label: "German" }], picked: ["fr"], searchHint: "Search languages", extras: [{ label: "Show recent languages", checked: false }] } });
+        await __rt.wait(500); const L = document.getElementById("chList"), n = L ? L.querySelectorAll(".chopt[data-chv]").length : 0;
+        const de = L && L.querySelector('[data-chv="de"]'); if (de) de.click(); const x = document.querySelector("#dlgBox [data-chx]"); if (x) x.click();
+        const okb = document.getElementById("chOk"); if (okb) okb.click(); await __rt.wait(300);
+        return { shown, n, db: window.__db || null }; });
+      ok(r.shown === true && r.n === 3, `the app's Morphe pick list is not drawn as the editor's list: ${JSON.stringify(r)}`);
+      ok(r.db && r.db[0] === 7 && r.db[1] === 1 && JSON.stringify(JSON.parse(r.db[2])) === JSON.stringify({ picked: ["fr", "de"], extras: [true] }), `Save did not hand Morphe the picks: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-catalogue-has-the-rows-morphe-builds-through-small-helpers",
+    report: "Dec 10 (found while fixing Max's 14:46 'Customize captions' / pop-up report): rows Morphe makes with a helper function of its patch file (Preferred languages, Auto-translate menu, Picture-in-picture buttons, DeArrow thumbnails) were missing from the editor",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(() => { const want = { morphe_caption_language_order: "Preferred languages", morphe_caption_translation_menu: "Auto-translate menu", morphe_caption_reset_cc: "Reset manual caption choices",
+        morphe_pip_action_left: "Left button", morphe_pip_action_center: "Center button", morphe_pip_action_right: "Right button", morphe_dearrow_thumbnail_home: "Home tab", morphe_dearrow_thumbnail_search: "Search results" };
+        return Object.entries(want).filter(([k, t]) => !PREF[k] || PREF[k].title !== t || !PREF[k].screen).map(([k]) => k).concat(PREF.morphe_pip_action_left && (PREF.morphe_pip_action_left.entries || []).length < 5 ? ["pip entries"] : []); });
+      ok(!r.length, `rows missing from the catalogue: ${r.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

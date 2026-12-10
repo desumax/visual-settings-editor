@@ -40,7 +40,7 @@ function navBar(plain) {
     ${inOrder("morphe_navigation_buttons_order", [["FEwhat_to_watch", tab("hide_home_button", I("home"), "Home")], ["FEshorts", tab("hide_shorts_button", I("shorts"), "Shorts")], [swap ? "FEactivity" : "FEuploads", center],
     ["FEsubscriptions", tab("hide_subscriptions_button", I("subs"), "Subscriptions", dot)],
     ["morphe_search", added("show_search_button", I("search"), "Search")], ["morphe_watch_later", added("show_watch_later_button", I("clock"), "Watch later")], ["morphe_settings", added("show_settings_button", I("gear"), "Settings")],
-    ["FElibrary", `<div class="ntab" style="display:grid;justify-items:center;gap:2px">${av(6, 24)}${lab("You")}</div>`]]).join("")}
+    ["FElibrary", tab("hide_you_button", av(6, 24), "You")]]).join("")}
   </div>`;
 }
 // The glass navigation bar is drawn only where Morphe draws it: "The opaque style wins if both are turned on"

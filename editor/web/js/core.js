@@ -111,6 +111,9 @@ const P = {
   restart: "M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z",
   up: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
   bookmark: "M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2zm0 15-5-2.18L7 18V5h10v13z",
+  // Morphe's own bookmark buttons (videobookmarksbutton/drawable)
+  vbookmark: "M6,3h12c0.55,0 1,0.45 1,1v17l-7,-4 -7,4V4c0,-0.55 0.45,-1 1,-1zM7,5v12.55l5,-2.86 5,2.86V5z",
+  vbooklib: "M3,5c0,-1.1 0.9,-2 2,-2h10c1.1,0 2,0.9 2,2v15l-7,-4 -7,4zM5,5v11.55l5,-2.86 5,2.86V5zM10,3h9c1.1,0 2,0.9 2,2v15l-4,-2.3v-2.3l2,1.15V5h-9z",
   pencil: "M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z",
   copy: "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
   list: "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
@@ -269,6 +272,10 @@ const PLAYER_BUTTONS = [
   // Show Replay slower button showed its button nowhere in the preview, only in its story)
   { key: "replay_video_button", icon: "restart", row: "bottom", inDef: false, result: true },
   { key: "ghost_play_player_button", icon: "ghost", row: "bottom", inDef: false, result: true },
+  // Morphe 2.6's bookmarks (VideoBookmarkButton, PlayerOverlayButton.addButton): Bookmark (tap: bookmark the time, hold: the
+  // video's bookmarks) and All bookmarks
+  { key: "video_bookmarks_button", icon: "vbookmark", row: "bottom", inDef: false, result: true },
+  { key: "video_bookmarks_library_button", icon: "vbooklib", row: "bottom", inDef: false, result: true },
 ];
 def("player", "vis", PLAYER_BUTTONS.filter(b => b.inDef !== false).map(b => b.key).join(" "));
 def("player", "style", "hide_player_control_buttons_background player_control_buttons_background_opacity player_overlay_opacity");
@@ -297,7 +304,7 @@ def("feed", "layout", "feed_card_layout");
 def("shorts", "vis", "hide_shorts_like_button hide_shorts_comments_button hide_shorts_share_button hide_shorts_remix_button hide_shorts_sound_button hide_shorts_save_button hide_shorts_channel_bar hide_shorts_subscribe_button hide_shorts_join_button hide_shorts_video_title hide_shorts_sound_metadata_label hide_shorts_location_label hide_shorts_full_video_link_label hide_shorts_info_panel hide_shorts_tagged_products hide_shorts_shop_button hide_shorts_use_template_button hide_shorts_effect_button hide_shorts_green_screen_button hide_shorts_hashtag_button hide_shorts_super_thanks_button hide_shorts_ai_button hide_shorts_preview_comment hide_shorts_navigation_bar hide_shorts_use_sound_button");
 def("shorts", "gesture", "disable_shorts_double_tap_to_like");
 
-def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button hide_navigation_new_content_dot");
+def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button hide_navigation_new_content_dot hide_you_button");
 def("nav", "vis", "hide_toolbar_cast_button hide_toolbar_create_button hide_toolbar_notification_button hide_toolbar_search_button hide_toolbar_chat_button show_toolbar_settings_button hide_toolbar_companion_button");
 def("nav", "layout", "swap_create_with_notifications_button header_logo navigation_buttons_order toolbar_buttons_order");
 def("nav", "style", "narrow_navigation_buttons navigation_bar_style");

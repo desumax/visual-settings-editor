@@ -2431,4 +2431,38 @@ module.exports = [
       }
     },
   },
+  {
+    name: "dec10-1628-typing-keeps-the-box-above-the-keyboard-and-adds-at-once",
+    report: "Dec 10 16:28 (Max): Playback speed button speeds: the three cards ride up to fit above the keyboard but the bottom, where you type, is cut: cut the top instead. After typing a speed and pressing +, it closes the keyboard first and only then adds the pill (a hitch): add at once. For all such boxes.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      const k = "morphe_playback_speed_button_cycle_speeds", sel = `[data-lin=${k}]`;
+      const tapSel = async s => { const xy = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s); await p.touchscreen.tap(xy[0], xy[1]); };
+      const setup = async () => {
+        await p.setViewportSize({ width: 412, height: 915 }); await sleep(600);
+        await p.evaluate(k => { ensureMod(); setPref("morphe_playback_speed_dialog_button", true); setPref("morphe_playback_speed_button_cycle", true); setPref(k, defaults[k]); renderAll(); setPicker(false); goToSetting(k); }, k); await sleep(1500);
+        await p.evaluate(s => document.querySelector(s).scrollIntoView({ block: "center" }), sel); await sleep(500);
+        await tapSel(sel); await sleep(150);
+        await p.setViewportSize({ width: 412, height: 915 - 560 }); await sleep(1000); // a tall keyboard: the cards can't all fit
+      };
+      await setup();
+      const a = await p.evaluate(s => { const f = document.querySelector(s), c = f.closest(".typing7"), r = f.getBoundingClientRect(); return { lifted: !!c, focus: document.activeElement === f, fBottom: Math.round(r.bottom), fTop: Math.round(r.top), vh: innerHeight }; }, sel);
+      ok(a.lifted && a.focus, `setup: the speed box did not ride up with the keyboard: ${JSON.stringify(a)}`);
+      ok(a.fTop >= 0 && a.fBottom <= a.vh - 4, `the box being typed in is cut by the keyboard (its top should be cut instead): ${JSON.stringify(a)}`);
+      // + adds the speed while the card is still up, before it glides back
+      for (const how of ["plus", "enter"]) {
+        if (how === "enter") await setup();
+        await p.keyboard.type(how === "plus" ? "3.3" : "4.4");
+        if (how === "plus") await tapSel(`[data-ladd=${k}]`); else await p.keyboard.press("Enter");
+        await sleep(60);
+        const b = await p.evaluate(([s, t]) => { const chip = [...document.querySelectorAll(`${s.replace("lin", "lst")} .lchip`)].find(c => c.dataset.t === t); return { chip: !!chip, up: !!chip?.closest(".typing7:not(.typeback), .typeback") }; }, [sel, how === "plus" ? "3.3" : "4.4"]);
+        ok(b.chip && b.up, `${how}: the new speed should be added at once, while the card is still up: ${JSON.stringify(b)}`);
+        await p.setViewportSize({ width: 412, height: 915 }); await sleep(900);
+        const c = await p.evaluate(() => ({ lifted: !!document.querySelector("#list .typing7"), focus: !!document.activeElement?.matches?.("#list input") }));
+        ok(!c.lifted && !c.focus, `${how}: the card stayed up: ${JSON.stringify(c)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

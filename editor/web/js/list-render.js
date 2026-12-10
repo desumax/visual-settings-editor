@@ -84,12 +84,13 @@ function rowHTML(k, live) {
   // a lock on one of YouTube's own settings leads there too ("there's no button to take the user to the
   // correct setting"): in the app it opens YouTube's settings, elsewhere it says where the setting is (press.js)
   const ytLock = dis && !blk ? editorRuleUnmet(k) : null;
-  const goto = ytLock && ytLock.yt ? `<button class="goto" data-ytgo="${k}" title="${esc(ytLock.need)}">Take me ${I("arrow")}</button>`
+  const quiet = dis && relockQuiet.has(k); // (its lock still closing: holdRelocks)
+  const goto = quiet ? "" : ytLock && ytLock.yt ? `<button class="goto" data-ytgo="${k}" title="${esc(ytLock.need)}">Take me ${I("arrow")}</button>`
     : blk ? `<button class="goto" data-goto="${k}">${sectionOf(blk) !== section ? "Change it here" : "Take me"} ${I("arrow")}</button>`
     : bp ? `<button class="goto more" data-more="${k}" data-target="${bp}" title="${esc(shownTitle(bp))}">More ${I("arrow")}</button>` : "";
   // locked: a short line beside "Take me there" (the full reason is its tooltip), so the card keeps
   // the height of an unlocked one
-  const need = dis ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
+  const need = dis && !quiet ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
   const tags = isNewKey(k) ? NEW_TAG : "";
   const kids = KIDS[k] ? KIDS[k].filter(x => kidVisible(x) || (x === peekKid && peekPar !== k)).length : 0;
   const kidbtn = kids ? `<button class="kidbtn" data-kidtoggle="${k}" aria-expanded="${!collapsed.has(k)}" aria-label="${kids} sub-options">${kids}${I("expand")}</button>`
@@ -301,15 +302,20 @@ const relockHold = new Map(); // setting -> until when its row stays drawn
 let relockRedraw = 0;
 const relockHeld = k => (relockHold.get(k) || 0) > performance.now();
 function holdRelocks(m) {
-  if (lastVis.sec !== section) { relockHold.clear(); return; }
+  if (lastVis.sec !== section) { relockHold.clear(); relockQuiet.clear(); relockWoke.clear(); return; }
   const now = performance.now(); let any = false;
   relockHold.forEach((t, k) => { if (t <= now || parentsOk(k)) relockHold.delete(k); });
   for (const k of [...m.live, ...m.misc]) {
     const ks = KIDS[k]; if (!ks || !lastOpen.has(k)) continue;
     for (const x of ks) if (lastVis.keys.has(x) && !lastDis.keys.has(x) && PREF[x] && !parentsOk(x) && !kidVisible(x) && !relockHold.has(x)) { relockHold.set(x, now + ULK_MS); any = true; }
   }
+  // Every card locking again keeps its unlocked look while its lock closes: the orange line, Take me and the toggle's
+  // move come only once the lock is shut (and a sub-setting folding away never gets them). They spawned mid-fold.
+  for (const x of lastVis.keys) if (!lastDis.keys.has(x) && PREF[x] && !parentsOk(x) && !relockQuiet.has(x)) { relockQuiet.set(x, now + ULK_MS); any = true; }
+  relockWoke.clear(); relockQuiet.forEach((t, k) => { if (t <= now || parentsOk(k)) { relockQuiet.delete(k); if (!parentsOk(k)) relockWoke.add(k); } });
   if (any) { clearTimeout(relockRedraw); relockRedraw = setTimeout(() => { relockRedraw = 0; if (!searching) renderList(); }, ULK_MS + 30); }
 }
+const relockQuiet = new Map(), relockWoke = new Set(); // setting -> until when its lock is closing; settings whose lock just shut
 function renderList() {
   if (searching) return renderSearch();
   const m = MEMBERS[section];
@@ -375,6 +381,7 @@ function renderList() {
   // height and the two fade where they were, instead of the card snapping shorter
   const lockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
   // and the reverse: an unlocked card that locks again eases to its locked height, its "needs ..." column fading in
+  const quietWas = new Map(); relockWoke.forEach(k => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && r.offsetHeight) quietWas.set(k, r.offsetHeight); });
   const unlockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row[data-row]:not(.dis)").forEach(r => { const k = r.dataset.row; if (PREF[k] && !parentsOk(k) && r.offsetHeight) unlockedWas.set(k, r.offsetHeight); });
   const textsWere = list.dataset.view === section ? rowTexts(list) : null;
   // cards whose lock may come or go keep where their title's words were (titleReflowAll)
@@ -488,7 +495,9 @@ function renderList() {
   if (lastDis.sec === section) unlockBatch(() => { carryUnlocks(list); lastDis.keys.forEach(k => { if (!dis.has(k)) { const r = list.querySelector(`[data-row="${k}"]`); if (r && !r.dataset.ulk && !r.classList.contains("hide")) unlockFx(r); } }); });
   else unlocking.clear();
   // rows that just lost their parent's go-ahead lock again: the unlock played backwards
-  if (lastDis.sec === section) dis.forEach(k => { if (lastDis.keys.has(k)) return; const r = list.querySelector(`.row.dis[data-row="${k}"]`); if (r && !r.classList.contains("hide") && !isOut(r.closest(".gunit") || r)) { relockFx(r); const h0 = unlockedWas.get(k); if (h0) relockMorph(r, h0); } });
+  if (lastDis.sec === section) dis.forEach(k => { if (lastDis.keys.has(k)) return; const r = list.querySelector(`.row.dis[data-row="${k}"]`); if (r && !r.classList.contains("hide") && !isOut(r.closest(".gunit") || r)) { relockFx(r); const h0 = unlockedWas.get(k); if (h0 && !relockQuiet.has(k)) relockMorph(r, h0); } });
+  // a lock just shut: its line and Take me come in now, the card easing to its locked height
+  relockWoke.forEach(k => { const r = list.querySelector(`.row.dis[data-row="${k}"]`), h0 = quietWas.get(k); if (r && h0 && !r.classList.contains("hide") && !isOut(r.closest(".gunit") || r)) relockMorph(r, h0, r.offsetHeight, true); });
   lastDis = { sec: section, keys: dis };
   // (all heights read first, then every card written: read card by card after the last one's writes, each read made the
   // browser lay the whole list out again, 19 times for Settings button unlocking YouTube's entries)
@@ -513,11 +522,13 @@ function unlockMorph(r, w, h1 = r.offsetHeight) {
 }
 // the card locking again: unlockMorph backwards (its height from the unlocked card's to the locked one's, the locked
 // side column coming in where it sits, both in the part of ULK_MS where unlockMorph ran, mirrored)
-function relockMorph(r, h0, h1 = r.offsetHeight) {
+// (after: the lock has already shut, holdRelocks: only its line and Take me come in, at once)
+function relockMorph(r, h0, h1 = r.offsetHeight, after = false) {
   if (!h1) return;
-  const sd = r.querySelector(":scope > .side.need, :scope > .side"); const ease = "cubic-bezier(.4,0,.2,1)";
-  if (sd && sd.offsetParent === r && r.classList.contains("dis")) sd.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: ULK_MS * .45, delay: ULK_MS * .55, easing: "ease-in", fill: "backwards" });
-  if (Math.abs(h1 - h0) > 1) r.animate([{ height: h0 + "px", minHeight: "0px", overflow: "hidden" }, { height: h1 + "px", minHeight: "0px", overflow: "hidden" }], { duration: ULK_MS * .6, delay: ULK_MS * .4, easing: ease, fill: "backwards" });
+  const ease = "cubic-bezier(.4,0,.2,1)", wait = after ? 0 : 1;
+  const parts = after ? [...r.querySelectorAll(":scope > .side > .need3, :scope > .side > .goto")] : [r.querySelector(":scope > .side.need, :scope > .side")].filter(sd => sd && sd.offsetParent === r);
+  if (r.classList.contains("dis")) parts.forEach(e => e.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: ULK_MS * .45, delay: ULK_MS * .55 * wait, easing: after ? "ease-out" : "ease-in", fill: "backwards" }));
+  if (Math.abs(h1 - h0) > 1) r.animate([{ height: h0 + "px", minHeight: "0px", overflow: "hidden" }, { height: h1 + "px", minHeight: "0px", overflow: "hidden" }], { duration: ULK_MS * .6, delay: ULK_MS * .4 * wait, easing: ease, fill: "backwards" });
 }
 // "Swipe zone preview" is one column on the right of the left, right and top zone rows, its title
 // running vertically, since it previews all three
@@ -555,8 +566,9 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
   collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, planNew: () => planNew, planList: () => planList,
   relockHold: () => relockHold, relockRedraw: () => relockRedraw, relockHeld: () => relockHeld,
-  holdRelocks: () => holdRelocks, renderList: () => renderList, unlockMorph: () => unlockMorph,
-  relockMorph: () => relockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked },
+  holdRelocks: () => holdRelocks, relockQuiet: () => relockQuiet, relockWoke: () => relockWoke,
+  renderList: () => renderList, unlockMorph: () => unlockMorph, relockMorph: () => relockMorph,
+  lastGone: () => lastGone, syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v),
   subTwinsOf: v => (subTwinsOf = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
   posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),

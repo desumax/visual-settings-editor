@@ -103,6 +103,15 @@ let glideStyle = (() => { try { const v = localStorage.getItem(LS + "-glide"); r
 function setGlideStyle(v) { glideStyle = v; try { localStorage.setItem(LS + "-glide", v); } catch { /* storage unavailable */ } }
 // smoothstep on 0..1, clamped
 const smooth01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+// Option pills on two different lines of a card ("selecting option pills in settings cards that have multiple lines is
+// still very broken", Max, Dec 10): a drop pouring from one line to another crossed the gap and the other pills' words as a
+// loose blob, and the new fill only began 140 ms later. Between lines the old fill shrinks away where it is while the new
+// one grows in its own pill at once: blob 0 is the new fill (it lands), blob 1 the old one (it goes).
+const SWAP_MOTION = { goo: 0, end: 300, draw: (f, t, d) => {
+  const p = Math.min(1, d / 300), q = smooth01(p / .6), r = smooth01(p);
+  return [{ x: t.x + t.w * (1 - r) * .2, y: t.y + t.h * (1 - r) * .2, w: t.w * (.6 + .4 * r), h: t.h * (.6 + .4 * r), o: r },
+    { x: f.x + f.w * q * .2, y: f.y + f.h * q * .2, w: f.w * (1 - .4 * q), h: f.h * (1 - .4 * q), o: 1 - q }];
+} };
 const GLIDE_REDUCED = matchMedia("(prefers-reduced-motion: reduce)");
 // a damped spring from 0 to 1 after t ms: [position, speed] (k stiffness, z damping ratio)
 function gSpring(t, k, z) {
@@ -340,7 +349,7 @@ function glideRun(box, f, t, o) {
   // the Glass design's controls move by the liquid glass instead (liquid.js: HushFeed's press)
   if (liquidGlide(box, f, t, o)) return;
   if (GLIDE_REDUCED.matches || Math.hypot(t.x - f.x, t.y - f.y) < 1 && Math.abs(t.w - f.w) < 1) { if (o.done) o.done(false); return; }
-  const M = GLIDE_MOTION[glideStyle] || GLIDE_MOTION.pour, goo = M.goo && gooFilter(M.goo, o.rim);
+  const M = o.motion || GLIDE_MOTION[glideStyle] || GLIDE_MOTION.pour, goo = M.goo && gooFilter(M.goo, o.rim);
   // (a setting's toggle, in the list or a popup list, moves at TOGGLE_PACE of the motion's speed: too fast)
   const STEP = 1000 / 60, frames = [], pace = box.closest("#list, #dlgBox") ? TOGGLE_PACE : 1;
   for (let d = 0; d < M.end / pace; d += STEP) frames.push(M.draw(f, t, d * pace));
@@ -379,9 +388,9 @@ function glideRun(box, f, t, o) {
     if (W < 1 || H < 1) continue;
     const css = `width:${W}px;height:${H}px;border-radius:${Math.max(0, Math.min(rr ?? R, W / 2, H / 2))}px`;
     const kf = frames.map(fr => { const b = at(fr), w = Math.max(0, b.w), h = Math.max(0, b.h); return { transform: `translate(${b.x}px,${b.y}px) scale(${w / W},${h / H})`, opacity: b.o ?? 1 }; });
-    const e = document.createElement("i"); e.style.cssText = css; e.style.backgroundColor = o.bg; layer.appendChild(e);
+    const e = document.createElement("i"); e.style.cssText = css; e.style.backgroundColor = (o.blobBg && o.blobBg[i]) || o.bg; layer.appendChild(e);
     anims.push(e.animate(kf, { duration: last * STEP, easing: "linear", fill: "forwards" }));
-    if (twin) {
+    if (twin && !o.blobBg) {
       const e2 = document.createElement("i"); e2.style.cssText = css; e2.style.backgroundColor = o.fromBg; layer.appendChild(e2);
       anims.push(e2.animate(kf.map((k, j) => ({ ...k, opacity: k.opacity * Math.max(0, 1 - j / mid) })), { duration: last * STEP, easing: "linear", fill: "forwards" }));
     }
@@ -558,7 +567,9 @@ function optGlide() {
   const cs = getComputedStyle(on), t = gRect(on, box);
   // nothing was picked before: the colour grows out of the tapped pill
   const from = f.bg ? f : { x: t.x + t.w * .3, y: t.y + t.h * .25, w: t.w * .4, h: t.h * .5 };
-  glideRun(box, from, t, { bg: settledBg(on), fromBg: f.bg, rim: settledRim(on), paint: settledPaint(on), radius: parseFloat(cs.borderTopLeftRadius) || 0, z: 1, to: on, done: () => {
+  const lines = f.bg && Math.abs((f.y + f.h / 2) - (t.y + t.h / 2)) > Math.min(f.h, t.h) / 2; // (the old pill is on another line)
+  glideRun(box, from, t, { bg: settledBg(on), fromBg: f.bg, rim: settledRim(on), paint: settledPaint(on), radius: parseFloat(cs.borderTopLeftRadius) || 0, z: 1, to: on,
+    ...(lines ? { motion: SWAP_MOTION, blobBg: [settledBg(on), f.bg] } : {}), done: () => {
     // hand back to the pill without its background transition flashing it on the last frame
     on.style.transitionProperty = "transform"; requestAnimationFrame(() => { on.style.transitionProperty = ""; }); } });
 }
@@ -744,8 +755,8 @@ export { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE
   mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, ulkMust, carryUnlocks };
 expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
   GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
-  smooth01: () => smooth01, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring, gLerp: () => gLerp,
-  TOGGLE_PACE: () => TOGGLE_PACE, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
+  smooth01: () => smooth01, SWAP_MOTION: () => SWAP_MOTION, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring,
+  gLerp: () => gLerp, TOGGLE_PACE: () => TOGGLE_PACE, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
   gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF,
   GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint,
   settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy,

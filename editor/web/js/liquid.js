@@ -325,7 +325,12 @@ function liquidUp(s) {
 function lqPick(s) {
   if (s.kind.single || s.picked || s.cancel) return; // (a button's own action has run; a change from elsewhere is made)
   if (!lqRebind(s)) return; // (the editor may have drawn the control anew since the press: the click goes to the one on screen)
-  const x = s.tx, items = s.items.map(e => [e, lrel(s.box, e)]).filter(q => !s.row || Math.abs(q[1].y + q[1].h / 2 - s.row) < 2);
+  // the row the finger is on, read from where it let go: a quick tap ends before a frame has worked out the row (s.row),
+  // and the pick then went by x alone across every row (a tap on a card's second line of pills picked the pill above it:
+  // "selecting option pills in settings cards that have multiple lines is still very broken", Max, Dec 10)
+  const all = s.items.map(e => [e, lrel(s.box, e)]), mid = q => q[1].y + q[1].h / 2;
+  let row = s.row; if (s.fy != null && all.length) row = mid(all.reduce((a, q) => Math.abs(mid(q) - s.fy) < Math.abs(mid(a) - s.fy) ? q : a));
+  const x = s.tx, items = all.filter(q => row == null || Math.abs(mid(q) - row) < 2);
   let best = items[0]; for (const q of items) if (Math.abs(lmid(q[1]) - x) < Math.abs(lmid(best[1]) - x)) best = q;
   s.picked = true; liquidClickOk = true;
   try {

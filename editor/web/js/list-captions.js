@@ -16,7 +16,7 @@ import { esc, CAT, state, setPref, store, tapFeel } from "./core.js";
 import { resetGuard } from "./list-dialogs.js";
 import { renderList } from "./list-render.js";
 import { toggleGlide } from "./list-glide.js";
-import { setDlgOnClose, openDialog, closeDialog } from "./list-popups.js";
+import { DLG_CLOSE_MS, setDlgOnClose, openDialog, closeDialog } from "./list-popups.js";
 import { snack } from "./interactions.js";
 import { ensureMod } from "./select.js";
 
@@ -181,7 +181,7 @@ function capRender(how = {}) {
   const h0 = box.offsetHeight;
   box.innerHTML = capControls();
   box.querySelectorAll(".capseg").forEach(s => capPlaceThumb(s, false));
-  capHeader(); capPreview(); capResetChk();
+  capHeader(); capPreview(); capResetChk(); capPin();
   if (how.slide) box.animate([{ opacity: 0, transform: `translateX(${how.slide * 28}px)` }, { opacity: 1, transform: "none" }], { duration: 260, easing: CAP_EASE });
   else { const h1 = box.offsetHeight; if (h1 !== h0) box.animate([{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], { duration: 240, easing: CAP_EASE }); }
   if (how.glide) {
@@ -189,6 +189,17 @@ function capRender(how = {}) {
     if (b) toggleGlide(b, how.glide[1], b.dataset.at, s => { b.dataset.at = s; b.dataset.tone = s === "l" ? "neg" : "pos"; b.setAttribute("aria-checked", String(s === "r")); });
   }
 }
+// The dialog keeps its top where it opened while its parts come and go (Single / Bilingual: centred, it moved up and down
+// by half of each change, the toggle under the finger with it), and grows downwards; only a dialog that would run off
+// the bottom moves up, as far as it needs, in the same motion.
+const CAP_PAD = 24;
+function capPin() {
+  const box = $("dlgBox"), sc = $("dlg"); if (!box || !sc) return;
+  if (box._capTop == null) { box._capTop = box.offsetTop; box.style.alignSelf = "start"; box.style.marginTop = (box._capTop - CAP_PAD) + "px"; void box.offsetWidth; box.style.transition = (getComputedStyle(box).transition || "") + `, margin-top 240ms ${CAP_EASE}`; }
+  const top = Math.max(CAP_PAD / 2, Math.min(box._capTop, sc.clientHeight - CAP_PAD / 2 - box.offsetHeight));
+  box.style.marginTop = (top - CAP_PAD) + "px";
+}
+function capUnpin() { const box = $("dlgBox"); if (!box) return; box._capTop = null; ["alignSelf", "marginTop", "transition"].forEach(q => { box.style[q] = ""; }); }
 // Reset (Morphe's toolbar button): the profile, or with each language customized, the primary style, the secondary style or the
 // whole bilingual profile, each asked first with Morphe's words. Greyed out while nothing differs from Morphe's defaults.
 let capResetChk = () => {};
@@ -250,7 +261,7 @@ function captionDialog() {
   box.querySelectorAll(".capseg").forEach(s => capPlaceThumb(s, false));
   capResetChk = resetGuard($("capReset"), capAllDefault);
   capRender();
-  setDlgOnClose(() => { box.classList.remove("capdlg"); if (CAPE) capSave(); });
+  setDlgOnClose(() => { box.classList.remove("capdlg"); setTimeout(() => { if (!box.classList.contains("capdlg")) capUnpin(); }, DLG_CLOSE_MS + 40); if (CAPE) capSave(); });
   $("capOk").onclick = closeDialog;
   $("capReset").onclick = () => { if (!$("capReset").disabled) { tapFeel("tick"); capAsk(); } };
   box.onclick = e => {
@@ -319,12 +330,13 @@ expose({ CAPF: () => CAPF, CAPF_MAX: () => CAPF_MAX, CAP_EXPLICIT_DEFAULT: () =>
   capColors: () => capColors, capTiles: () => capTiles, capOpacity: () => capOpacity, capControls: () => capControls,
   capRgba: () => capRgba, capEdgeCss: () => capEdgeCss, capLineCss: () => capLineCss, capPreview: () => capPreview,
   capPlaceThumb: () => capPlaceThumb, capSegPick: () => capSegPick, capHeader: () => capHeader,
-  capRender: () => capRender, capResetChk: () => capResetChk, capAllDefault: () => capAllDefault,
-  capReset: () => capReset, capAsk: () => capAsk, capSave: () => capSave, captionDialog: () => captionDialog },
+  capRender: () => capRender, CAP_PAD: () => CAP_PAD, capPin: () => capPin, capUnpin: () => capUnpin,
+  capResetChk: () => capResetChk, capAllDefault: () => capAllDefault, capReset: () => capReset, capAsk: () => capAsk,
+  capSave: () => capSave, captionDialog: () => captionDialog },
   { capDecode: v => (capDecode = v), CAPE: v => (CAPE = v), capApply: v => (capApply = v),
   capColors: v => (capColors = v), capTiles: v => (capTiles = v), capOpacity: v => (capOpacity = v),
   capControls: v => (capControls = v), capEdgeCss: v => (capEdgeCss = v), capLineCss: v => (capLineCss = v),
   capPreview: v => (capPreview = v), capPlaceThumb: v => (capPlaceThumb = v), capSegPick: v => (capSegPick = v),
-  capHeader: v => (capHeader = v), capRender: v => (capRender = v), capResetChk: v => (capResetChk = v),
-  capReset: v => (capReset = v), capAsk: v => (capAsk = v), capSave: v => (capSave = v),
-  captionDialog: v => (captionDialog = v) });
+  capHeader: v => (capHeader = v), capRender: v => (capRender = v), capPin: v => (capPin = v),
+  capUnpin: v => (capUnpin = v), capResetChk: v => (capResetChk = v), capReset: v => (capReset = v),
+  capAsk: v => (capAsk = v), capSave: v => (capSave = v), captionDialog: v => (captionDialog = v) });

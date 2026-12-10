@@ -31,6 +31,7 @@ const LISTED = [
   ["web/js/press.js", "if (!kbUp) setTimeout(() => { if (dlgTyping === f && !kbUp) { box._typeWaited = true; dlgTypePlace(); } }, KB_WAIT)", "pause", "a dialog being typed in waits for the keyboard to take its space before it goes under the top bar"],
   ["web/js/press.js", "go = () => setTimeout(() => { if (typing === t) typingDrop(); }, 0)", "task", "a lifted text box drops after the click of its own + button has run"],
   ["web/js/press.js", "const go = () => setTimeout(() => { // (after the click)", "task", "a dialog's lifted text field decides after the click of the press that took its keyboard"],
+  ["web/js/list-captions.js", "setTimeout(() => { if (!box.classList.contains(\"capdlg\")) capUnpin(); }, DLG_CLOSE_MS + 40)", "motion", "Customize captions lets go of its pinned top once it has shrunk back into its card"],
   ["web/js/press.js", "setTimeout(() => { if (dlgTyping === f) dlgTypeDrop(true); }, DLG_CLOSE_MS + 40)", "motion", "a closed dialog clears its lift once it has shrunk back into its box"],
   ["web/js/press.js", "{ once: true, capture: true }); setTimeout(go, 700)", "net", "a press on the + button whose click never comes still drops the lifted box"],
   ["web/js/press.js", "press.peek = setTimeout(", "pause", "a hold on the preview selects its row after a moment"],

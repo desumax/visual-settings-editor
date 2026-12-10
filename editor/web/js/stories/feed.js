@@ -5,7 +5,7 @@ import { expose } from "../env.js";
 import { esc, ART, AV, def, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
-import { pageRows, cmt7, toast7, sheet7, holdAt, midOf } from "../demos/more.js";
+import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7, check7, fingerOn,
   MARK_T, markGone, hidePage, feed7, search7, you7, player7, chat7 } from "./kit-more.js";
 import { lchPeek } from "../list-controls.js";
@@ -717,6 +717,112 @@ scen("watch", "hide_expandable_card", (box, v) => {
   }
   return "";
 });
+// Community posts (LayoutComponentsFilter, Morphe 2.6 split it in three): a post in the Home feed (and the videos
+// under a playing one), in the Subscriptions feed (and the You tab), and on a channel's page; a post's own page keeps it.
+const post7 = (i, name, text) => tgt7(kwPost(i, name, text));
+const subsTop7 = () => top7("Subscriptions") + `<div style="display:flex;gap:5px">${[0, 1, 2, 3, 4].map(i => `<span style="width:13px;height:13px;border-radius:50%;flex:none;background:${AV[i % AV.length]}"></span>`).join("")}</div>`;
+const chanTop7 = (tabs = ["Home", "Videos", "Shorts", "Posts"]) => `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[3]};flex:none"></span><div><b style="font-size:7.5px">Pocket Science</b><div style="font-size:5.5px;color:#aaa">@pocketscience · 412K subscribers</div></div></div>`
+  + `<div style="display:flex;gap:7px;font-size:6px;color:#aaa;border-bottom:1px solid #333;padding-bottom:2px">${tabs.map((t, n) => `<span style="${n ? "" : "color:#fff;font-weight:600"}">${t}</span>`).join("")}</div>`;
+hidePage("feed", "hide_community_posts_subscriptions", "", subsTop7() + row7(3, "Building a tiny cabin") + post7(3, "Pocket Science", "Next week: why ice is slippery. Guess below!") + row7(2, "Night train to Bergen"));
+hidePage("feed", "hide_community_posts_channel", "", chanTop7() + row7(1, "Why is ice slippery?") + post7(3, "Pocket Science", "Poll: which experiment next? 🧪") + row7(4, "Rainbows in a glass"));
+// Watched videos (WatchedVideoFilter, Morphe 2.6): a video whose red bar has reached Watched percentage (90 % by
+// default) is removed on the pages switched on below Hide watched videos (Home, Subscriptions, Search results, Channel
+// pages); the player's own Up next keeps them. The Unwatched videos toolbar button turns Hide watched videos on and off.
+const WATCHED = [[3, "Building a tiny cabin", 100], [1, "Night train to Bodø", 35], [4, "Rain on a tin roof", 94], [2, "Fjord timelapse", 0], [6, "Knots every camper needs", 62]];
+const prog7 = p => p ? `<span style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.35)"></span><span style="position:absolute;left:0;bottom:0;height:1.5px;width:${p}%;background:#f03"></span>` : "";
+const watchedPct = () => { const n = Number(V("morphe_watched_video_percentage")); return n > 0 ? n : 90; };
+const watchedRows = (pct = watchedPct(), mark = true) => WATCHED.map(([i, t, p]) => { const r = row7(i, t, prog7(p)); return mark && p >= pct ? tgt7(r) : r; }).join("");
+const WATCHED_PAGES = { home: rows => feed7(rows), subscriptions: rows => subsTop7() + rows, search: rows => search7("cabin", rows), channels: rows => chanTop7(["Home", "Videos", "Shorts"]) + rows };
+for (const [k, page] of Object.entries(WATCHED_PAGES)) hidePage("feed", "unwatched_videos_" + k, "", () => page(watchedRows()));
+hidePage("feed", "hide_watched_videos", "", () => feed7(watchedRows()));
+// Watched percentage: one phone, the Home feed with Hide watched videos on; the videos watched at least that far are gone
+scen("feed", "watched_video_percentage", (box, v) => {
+  const pct = Number(v) > 0 ? Number(v) : 90;
+  box.innerHTML = device("port", pageRows(feed7(WATCHED.map(([i, t, p]) => { const r = row7(i, t, prog7(p), `${p ? p + " % watched" : "Not watched"}`); return p >= pct ? tgt7(r) : r; }).join(""))));
+  markGone(box.querySelectorAll(".tgt7"), true);
+  return "";
+});
+// Show toolbar toggle (UnwatchedVideosButton): a funnel in the top bar, before the other buttons, dimmed while every video
+// shows; a tap turns Hide watched videos on, the button lights up and the page refreshes without the watched videos
+const FUNNEL7 = `<svg viewBox="0 0 24 24" style="width:9px;height:9px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round"><path d="M4,5h16L14,12v6l-4,2v-8Z"/></svg>`;
+scen("feed", "unwatched_videos_button", (box, on) => {
+  const btn = on ? `<span class="fun7" style="display:grid;place-items:center;width:11px;height:11px;opacity:.5;transition:opacity .25s">${FUNNEL7}</span>` : "";
+  const bar = `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7.5px;flex:1">YouTube</b>${btn}${ico7("cast")}${ico7("bell")}${ico7("search")}</div>`;
+  box.innerHTML = device("port", pageRows(bar + chips7(["All", "Music", "Live", "Gaming"]) + watchedRows(watchedPct(), on)));
+  if (!on) return "";
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".fun7");
+  at(900, () => fingerOn(dev, f, b, .5, .5, 300)); at(1250, () => tapF(f));
+  at(1350, () => { b.style.opacity = "1"; f.classList.remove("show"); });
+  at(1500, () => dev.querySelectorAll(".tgt7").forEach(e => e.classList.add("mark7")));
+  at(2100, () => dev.querySelectorAll(".tgt7").forEach(e => e.classList.add("gone7")));
+  return "";
+});
+SCN_HOLD.morphe_unwatched_videos_button = 3600;
+// Show playlist cleanup (PlaylistCleanupPatch): "Clean up playlist" in the ⋮ menu of a playlist of yours; it asks what to
+// keep (here: the first 50 of Watch later's 5000 videos, Watch later stops taking videos at 5000) and removes the rest.
+const wlPage7 = () => top7("Watch later", ["cast", "search", "more"]).replace(/(<svg[^>]*>(?:(?!<svg).)*<\/svg>)(<\/div>)$/, `<span class="pm7" style="display:grid">$1</span>$2`)
+  + `<div style="font-size:5.5px;color:#aaa">5,000 videos · Private</div>` + row7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(1, "Why ice is slippery") + row7(2, "Rain on a tin roof");
+scen("feed", "playlist_cleanup", (box, on) => {
+  box.innerHTML = device("port", pageRows(wlPage7()));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), more = dev.querySelector(".pm7") || dev.querySelector(".ico");
+  at(300, () => fingerOn(dev, f, more)); at(650, () => tapF(f));
+  at(900, () => { f.classList.remove("show"); sheet7(dev, sheetRows([...(on ? [["list", "Clean up playlist"]] : []), ["pencil", "Edit"], ["share", "Share"], ["plist", "Sort"]])); if (on) dev.querySelector(".sh7 > div").classList.add("new7"); });
+  if (!on) return "";
+  at(1700, () => fingerOn(dev, f, dev.querySelector(".sh7 > div"), .3)); at(2050, () => tapF(f));
+  at(2250, () => {
+    f.classList.remove("show"); dev.querySelectorAll(".sh7, .shs7").forEach(e => e.remove());
+    const opt = (t, on) => `<div style="display:flex;gap:3px;align-items:center"><span style="width:6px;height:6px;border-radius:50%;flex:none;box-sizing:border-box;border:1.2px solid ${on ? "#3ea6ff" : "#888"};background:${on ? "radial-gradient(#3ea6ff 40%, transparent 45%)" : "none"}"></span><span>${t}</span></div>`;
+    dev.insertAdjacentHTML("beforeend", `<div class="pc8" style="${DLG7_BOX};top:14%"><b style="font-size:7px">Clean up playlist</b><span style="color:#aaa">Watch later has 5000 videos.</span>${opt("Keep the first videos, remove the rest", true)}<span style="padding-left:9px;color:#aaa">Number of videos to keep: <b style="color:#fff">50</b></span>${opt("Remove watched videos", false)}${opt("Remove all videos", false)}<span class="pv8" style="color:#3ea6ff">Removes 4950 of 5000 videos</span><span style="justify-self:end;display:flex;gap:8px"><span style="color:#aaa">Cancel</span><b class="rm8" style="color:#3ea6ff">Remove</b></span></div>`);
+  });
+  return "";
+});
+SCN_HOLD.morphe_playlist_cleanup = 3800;
+// 'View channel' (the You tab's header, LayoutComponentsFilter.hidePageHeaderButtons), 'Visit channel' and 'Visit Community'
+// (the header shown when a channel of the subscribed channels bar is picked, hideSubscriptionsHeaderButtons): the hidden
+// button is taken out of the header's data, so the other buttons take its room.
+const hdrBtn7 = (t, k) => `<span class="${k === 1 ? "tgt7 " : ""}hb7" style="flex:1 1 0;text-align:center;padding:2px 0;border-radius:6px;background:#272727;font-size:6px;white-space:nowrap">${t}</span>`;
+hidePage("feed", "hide_view_channel_button", "", top7("You", ["cast", "search", "gear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]};flex:none"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari</div></div></div>`
+  + `<div style="display:flex;gap:4px">${hdrBtn7("Switch account", 0)}${hdrBtn7("View channel", 1)}</div>` + row7(3, "History: Building a tiny cabin") + row7(4, "History: Night train to Bodø"));
+const subsPick7 = (hide) => subsTop7().replace(`background:${AV[1]}`, `background:${AV[1]};box-shadow:0 0 0 1.5px #fff`) + `<div style="display:flex;gap:4px">${hdrBtn7("Visit channel", hide === "channel" ? 1 : 0)}${hdrBtn7("Visit Community", hide === "community" ? 1 : 0)}</div>` + row7(1, "Rainbows in a glass") + row7(4, "Why ice is slippery");
+hidePage("feed", "hide_visit_channel_button", "", subsPick7("channel"));
+hidePage("feed", "hide_visit_community_button", "", subsPick7("community"));
+// Disable post history (DisablePostHistoryPatch): YouTube adds the community posts you see or open to your history from
+// the app's log events; on, those events go without your account, so History's Posts tab stays without them.
+scen("feed", "disable_post_history", (box, on) => {
+  box.innerHTML = device("port", pageRows(feed7(row7(3, "Building a tiny cabin") + kwPost(3, "Pocket Science", "Next week: why ice is slippery. Guess below!") + row7(2, "Night train to Bergen"))));
+  const dev = box.querySelector(".dev");
+  at(1200, () => pageTurn7(dev, () => { dev.querySelector(".pg7").outerHTML = pageRows(top7("History", ["search", "more"]) + chips7(["All", "Videos", "Shorts", "Posts"]).replace(">Posts<", ' style="background:#f1f1f1;color:#0f0f0f">Posts<') + (on ? `<div style="text-align:center;color:#aaa;font-size:6px;padding:10px 0">${ico7("clock", 12)}</div>` : `<div class="new7">${kwPost(3, "Pocket Science", "Next week: why ice is slippery. Guess below!")}</div>`)); }, "fade"));
+  return "";
+});
+SCN_HOLD.morphe_disable_post_history = 3200;
+// Daily video limit (DailyLimitManager + DailyLimitFeedBlocker): each new video opened counts; once Maximum videos per day
+// is reached the Home and Subscriptions feeds are emptied down to their top bar, with "Daily video limit reached (5 / 5)".
+function dailyLimit7(box, limit, max) {
+  box.innerHTML = device("port", pageRows(feed7(`<div class="dv8">${big7(3, "Building a tiny cabin")}</div>` + row7(4, "Night train to Bodø") + row7(1, "Why ice is slippery"))));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(400, () => fingerOn(dev, f, dev.querySelector(".dv8 .th7"))); at(750, () => tapF(f));
+  at(900, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="wp8" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${pageRows(player7(3) + `<div style="font-size:7px;font-weight:600">Building a tiny cabin</div>` + row7(4, "Night train to Bodø"))}</div>`); });
+  at(2100, () => {
+    const w = dev.querySelector(".wp8"); w.style.transition = "transform .3s var(--ease)"; w.style.transform = "translateY(100%)";
+    if (limit) { dev.querySelectorAll(".pg7 > *").forEach((e, i) => { if (i > 0) e.style.visibility = "hidden"; }); }
+  });
+  if (limit) at(2150, () => dev.insertAdjacentHTML("beforeend", `<div class="new7" style="position:absolute;left:8%;right:8%;top:42%;text-align:center;font-size:6.5px;color:#ddd;z-index:3">Daily video limit reached (${max} / ${max})</div>`));
+  return "";
+}
+SCN_HOLD.morphe_daily_video_limit_enabled = SCN_HOLD.morphe_daily_video_limit_max = 3600;
+// Show 'All messages' (CommentsFilter, Morphe 2.6): live chat opens on YouTube's 'Top messages', which leaves out messages it
+// takes for spam or repeats; on, it opens on 'All messages' (Live chat), every message as it comes.
+const LC_ALL = [[1, "ola", "wow!!", 1], [4, "liv", "first", 0], [2, "mia", "green!", 1], [5, "bo", "hi from Oslo", 0], [3, "ken", "😍", 1], [6, "sam", "!!!!", 0], [1, "ola", "so calm", 1], [2, "jo", "hello chat", 0]];
+scen("comments", "show_live_chat_all_messages", (box, on) => {
+  const head = `<div style="display:flex;align-items:center;gap:3px;height:11px"><b class="lch8${on ? " new7" : ""}" style="font-size:7px;flex:1">${on ? "Live chat" : "Top chat"} ▾</b>${ico7("more", 7)}${ico7("close", 7)}</div>`;
+  box.innerHTML = device("port", pageRows(player7(5, `<span style="position:absolute;left:3px;top:3px;background:#cc0000;font-size:5px;font-weight:700;padding:0 3px;border-radius:2px">LIVE</span>`) + head + `<div class="lcl8" style="display:grid;gap:2px;align-content:end;height:62px;overflow:hidden"></div>`));
+  const dev = box.querySelector(".dev"), list = dev.querySelector(".lcl8"), msgs = LC_ALL.filter(m => on || m[3]);
+  msgs.forEach((m, i) => at(300 + i * (on ? 330 : 660), () => list.insertAdjacentHTML("beforeend", chat7([m]))));
+  return "";
+});
+SCN_HOLD.morphe_show_live_chat_all_messages = 3400;
+scen("feed", "daily_video_limit_enabled", (box, on) => dailyLimit7(box, !!on, Math.max(1, +V("morphe_daily_video_limit_max") || 5)));
+scen("feed", "daily_video_limit_max", (box, v) => dailyLimit7(box, true, Math.max(1, +v || 5)));
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { youFilter, menuFocus, menuMarks, wholeHit };
@@ -730,7 +836,11 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   DUR_VIDS: () => DUR_VIDS, durSec: () => durSec, durOut: () => durOut, durRange: () => durRange,
   durBadge: () => durBadge, liveGone: () => liveGone, durRows: () => durRows, VIEW_VIDS: () => VIEW_VIDS,
   viewRange: () => viewRange, viewOut: () => viewOut, viewRows: () => viewRows, RYU: () => RYU, ryuName: () => ryuName,
-  ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES },
+  ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES, post7: () => post7,
+  subsTop7: () => subsTop7, chanTop7: () => chanTop7, WATCHED: () => WATCHED, prog7: () => prog7,
+  watchedPct: () => watchedPct, watchedRows: () => watchedRows, WATCHED_PAGES: () => WATCHED_PAGES,
+  FUNNEL7: () => FUNNEL7, wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7,
+  dailyLimit7: () => dailyLimit7, LC_ALL: () => LC_ALL },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
   youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v),
-  ryuPage7: v => (ryuPage7 = v) });
+  ryuPage7: v => (ryuPage7 = v), dailyLimit7: v => (dailyLimit7 = v) });

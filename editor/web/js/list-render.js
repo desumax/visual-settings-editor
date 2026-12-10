@@ -20,7 +20,8 @@ import { ACTION_ROWS, isNote, NOTE_CARD, pickable, actionFor, LINK_PAGES, TAP_LI
 import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, kidTitle, dropWord, withWord, areaRowTitle, FAMILY,
   AREA_OVER, gatherAreas, areaCard, fitLines, titleWords, titleReflowAll } from "./list-fit.js";
 import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
-  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, carryUnlocks } from "./list-glide.js";
+  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, offScreen,
+  carryUnlocks } from "./list-glide.js";
 import { withLock, stripUnlock } from "./list-lock.js";
 import { searching, renderSearch } from "./list-search.js";
 import { afterBusy, fitSums } from "./interactions.js";
@@ -495,9 +496,15 @@ function renderList() {
   if (lastDis.sec === section) unlockBatch(() => { carryUnlocks(list); lastDis.keys.forEach(k => { if (!dis.has(k)) { const r = list.querySelector(`[data-row="${k}"]`); if (r && !r.dataset.ulk && !r.classList.contains("hide")) unlockFx(r); } }); });
   else unlocking.clear();
   // rows that just lost their parent's go-ahead lock again: the unlock played backwards
-  if (lastDis.sec === section) dis.forEach(k => { if (lastDis.keys.has(k)) return; const r = list.querySelector(`.row.dis[data-row="${k}"]`); if (r && !r.classList.contains("hide") && !isOut(r.closest(".gunit") || r)) { relockFx(r); const h0 = unlockedWas.get(k); if (h0 && !relockQuiet.has(k)) relockMorph(r, h0); } });
+  // (every card read first, then every card written: read card by card between the writes, a dozen sub-settings locking at
+  // once laid the page out a dozen more times per tap, Niconico comments tapped quickly)
+  const relocks = lastDis.sec !== section ? [] : [...dis].filter(k => !lastDis.keys.has(k)).map(k => list.querySelector(`.row.dis[data-row="${k}"]`))
+    .filter(r => r && !r.classList.contains("hide") && !isOut(r.closest(".gunit") || r)).map(r => ({ r, k: r.dataset.row, seen: !offScreen(r), h1: r.offsetHeight }));
+  const woke = [...relockWoke].map(k => [list.querySelector(`.row.dis[data-row="${k}"]`), quietWas.get(k)])
+    .filter(([r, h0]) => r && h0 && !r.classList.contains("hide") && !isOut(r.closest(".gunit") || r)).map(([r, h0]) => [r, h0, r.offsetHeight]);
+  relocks.forEach(({ r, k, seen, h1 }) => { if (seen) relockFx(r, true); const h0 = unlockedWas.get(k); if (h0 && !relockQuiet.has(k)) relockMorph(r, h0, h1); });
   // a lock just shut: its line and Take me come in now, the card easing to its locked height
-  relockWoke.forEach(k => { const r = list.querySelector(`.row.dis[data-row="${k}"]`), h0 = quietWas.get(k); if (r && h0 && !r.classList.contains("hide") && !isOut(r.closest(".gunit") || r)) relockMorph(r, h0, r.offsetHeight, true); });
+  woke.forEach(([r, h0, h1]) => relockMorph(r, h0, h1, true));
   lastDis = { sec: section, keys: dis };
   // (all heights read first, then every card written: read card by card after the last one's writes, each read made the
   // browser lay the whole list out again, 19 times for Settings button unlocking YouTube's entries)

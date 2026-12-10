@@ -719,9 +719,10 @@ function unlockPlan(row, out) {
 // doors sliding in from both ends and meeting, the lock closing its shackle (glass.css / workbench.css .lk7.go.back),
 // with the same glass bend run backwards. The locked cover it closes into waits hidden until the doors have met.
 // A card still opening is left to unlockPlan (its badge fades from where it is); one out of sight simply locks.
-function relockFx(row) {
+// (seen: the caller has already found it on screen, among its reads)
+function relockFx(row, seen = false) {
   const k = row.dataset.row, host = lockHost(row);
-  if (!host || !row.isConnected || offScreen(row)) return false;
+  if (!host || !row.isConnected || (!seen && offScreen(row))) return false;
   const t0 = unlocking.get(k); if (t0 !== undefined && performance.now() - t0 < ULK_MS) return false;
   row.classList.add("relock"); // (its resting cover hidden meanwhile, workbench.css; a copy of the card taken now is cleaned by stripUnlock)
   host.querySelectorAll(":scope > .lk7.go").forEach(e => e.remove());
@@ -752,7 +753,7 @@ function carryUnlocks(list) {
 export { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE_PACE, gRect, glideNow, fillPaint,
   settledPaint, afterGlides, glideStop, settled, settledBg, settledRim, glideRun, toggleGlide, modeButtons, pickSnap,
   pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
-  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, ulkMust, carryUnlocks };
+  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, ulkMust, offScreen, carryUnlocks };
 expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
   GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
   smooth01: () => smooth01, SWAP_MOTION: () => SWAP_MOTION, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring,

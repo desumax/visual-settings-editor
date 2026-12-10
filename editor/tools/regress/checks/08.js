@@ -2483,4 +2483,25 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec10-1628-customize-captions-single-bilingual-thumb-lands-and-the-dialog-holds-still",
+    report: "Dec 10 16:28 (Max): \"Customize captions\" the single/bilingual toggle is severely broken.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 896 }, touch: true });
+      await p.evaluate(async () => { setTheme("glass"); applyTheme(); renderAll(); setPicker(false); goToSetting("morphe_caption_appearance_editor"); await __rt.wait(1200); captionDialog(); await __rt.wait(900); });
+      const tap = async sel => { const xy = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); await p.touchscreen.tap(xy[0], xy[1]); };
+      const read = () => p.evaluate(() => { const s = document.querySelector("[data-capseg=profile]"), th = s.querySelector(".seg3-th").getBoundingClientRect(), on = s.querySelector("[aria-checked=true]"), o = on.getBoundingClientRect(); return { on: on.dataset.capv, dual: CAPE.dual, thx: Math.round(th.left), onx: Math.round(o.left), top: Math.round(s.getBoundingClientRect().top) }; });
+      const r0 = await read(), tops = [r0.top];
+      for (const v of [1, 0, 1, 0, 1]) { await tap(`[data-capseg=profile] [data-capv="${v}"]`); await sleep(120); tops.push((await read()).top); }
+      await sleep(900);
+      const r = await read(); tops.push(r.top);
+      ok(r.on === "1" && r.dual, `setup: Bilingual is not picked after the taps: ${JSON.stringify(r)}`);
+      ok(Math.abs(r.thx - r.onx) <= 2, `the thumb stayed on Single while Bilingual is picked (quick taps): ${JSON.stringify(r)}`);
+      ok(Math.max(...tops) - Math.min(...tops) <= 2, `the toggle moves up and down as the dialog re-centres on each change: ${JSON.stringify(tops)}`);
+      await p.evaluate(() => closeDialog()); await sleep(500);
+      ok(await p.evaluate(() => !$("dlgBox").style.marginTop && !$("dlgBox").style.alignSelf), "the next dialog would stay pinned where Customize captions was");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

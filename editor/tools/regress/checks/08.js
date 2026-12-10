@@ -2196,4 +2196,70 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec10-relock-plays-the-unlock-backwards-then-folds",
+    report: "Dec 10 14:46 (Max): there's an unlock animation but not a relock animation, which should be the same animation in reverse once the conditions no longer comply",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_niconico_comments";
+      await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
+      const r = await p.evaluate(async k => {
+        const kin = () => document.querySelector(`[data-kids-of="${k}"]`), out = {};
+        out.before = kin()?.querySelectorAll(".row:not(.hide)").length || 0;
+        document.querySelector(`#list [data-sw="${k}"]`).click(); const t0 = performance.now();
+        await __rt.wait(150 - (performance.now() - t0));
+        const a = kin(); out.mid = { open: !!a?.classList.contains("open"), back: a ? a.querySelectorAll(".lk7.go.back").length : 0, shown: a ? a.querySelectorAll(".row:not(.hide)").length : 0 };
+        await __rt.wait(1300); const b = kin(); out.end = { open: !!b?.classList.contains("open"), back: document.querySelectorAll("#list .lk7.go").length, relock: document.querySelectorAll("#list .row.relock").length };
+        return out; }, k);
+      ok(r.before > 2, `setup: Niconico comments shows ${r.before} sub-settings while on`);
+      ok(r.mid.open && r.mid.shown > 2, `the sub-settings vanished at once instead of locking first: ${JSON.stringify(r)}`);
+      ok(r.mid.back > 0, `no lock closed over the sub-settings (the unlock played backwards): ${JSON.stringify(r)}`);
+      ok(!r.end.open && !r.end.back && !r.end.relock, `the sub-settings did not fold away after locking: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-continue-watching-on-startup-off-follows-resuming-miniplayer",
+    report: "Dec 10 14:46 (Max): 'Continue watching on startup' animation is the same regardless of on/off in 'Resuming miniplayer', intended?",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_miniplayer_restore_session", seen = {};
+      for (const off of [false, true]) {
+        seen[off] = await p.evaluate(async ([k, off]) => { prefValues.morphe_miniplayer_disable_resuming = off; await __rt.play(k, 2600);
+          return [...document.querySelectorAll("#canvas .dev:not(.pt7)")].map(d => (d.querySelector(".rs7")?.textContent || "").includes("Continue watching")); }, [k, off]);
+      }
+      ok(seen[false].length >= 2, `setup: the story drew ${seen[false].length} phones`);
+      ok(seen[false].filter(Boolean).length === 1, `with Resuming miniplayer on, the Off phone shows no Continue watching card: ${JSON.stringify(seen)}`);
+      ok(!seen[true].some(Boolean), `with Resuming miniplayer off, a phone still shows the Continue watching card: ${JSON.stringify(seen)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-new-tab-is-its-own-tab-after-miscellaneous-and-takes-unknown-app-settings",
+    report: "Dec 10 14:46 (Max): every official release has a 'New' tab under Miscellaneous for settings Morphe added that the editor doesn't support yet, also shown at their expected place; instead it wasn't there or was a section inside Miscellaneous",
+    async run() {
+      { const { p, ctx, errors } = await open();
+        const r = await p.evaluate(async () => { const tabs = GROUPS.find(g => g.id === "g_app").tabs.map(t => t[0]);
+          const want = CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !/_about$/.test(k)).length; // (About notes are drawn as notes, not rows)
+          setPicker(false); quickSection("new"); await __rt.wait(1200);
+          return { tabs, want, sec: section, rows: document.querySelectorAll("#list .row[data-row]").length }; });
+        ok(r.want > 0, `setup: the catalogue has no New settings: ${JSON.stringify(r)}`);
+        ok(r.tabs.indexOf("new") === r.tabs.indexOf("misc") + 1, `App has no New tab right after Miscellaneous: ${r.tabs.join(",")}`);
+        ok(r.sec === "new" && r.rows >= r.want, `the New tab lists ${r.rows} rows for ${r.want} New settings (tab ${r.sec})`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close(); }
+      // in the app: a setting the installed Morphe has and the catalogue doesn't is New, on the page of its Morphe screen
+      const kf = "morphe_test_fresh_setting", meta = { [kf]: { type: "boolean", default: false, title: "Fresh setting", screenTitle: "General", subScreenTitle: "Navigation bar" },
+        morphe_hide_shorts_button: { type: "boolean", default: false, title: "Hide Shorts", screenTitle: "General", subScreenTitle: "Navigation bar" } }; // (a known neighbour on the same Morphe screen)
+      const { ctx, p, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: { [kf]: false, morphe_hide_shorts_button: false }, meta }) });
+      const r = await p.evaluate(kf => ({ isNew: CAT.newSince.keys.includes(kf), screen: PREF[kf]?.screen, sub: PREF[kf]?.subScreen, tabs: GROUPS.find(g => g.id === "g_app").tabs.map(t => t[0]) }), kf);
+      ok(!!r.screen || r.isNew, `setup: the fresh setting is not a row: ${JSON.stringify(r)}`);
+      ok(r.isNew && r.tabs.includes("new"), `a setting the editor doesn't know is not New in the app: ${JSON.stringify(r)}`);
+      ok(r.screen === "GENERAL" && r.sub === "morphe_navigation_bar_screen", `the fresh setting is not placed on its Morphe screen's page: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

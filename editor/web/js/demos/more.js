@@ -333,7 +333,15 @@ SCENES.dearrow = () => {
   const card = ([k, where], i) => {
     const on = !!V("morphe_" + k);
     const t = on ? (casual && i % 2 ? "I built a tiny cabin in Norway (original title kept)" : "Building a 12 m² cabin from reclaimed pine in two weeks") : "I BUILT a TINY CABIN in the FOREST?! 😱 (insane)";
-    return C(k, `<div style="display:flex;gap:10px;padding:8px 12px;align-items:flex-start"><div style="width:132px;flex:none;position:relative">${thumb(on ? 3 : 0, "border-radius:8px")}${on ? `<span class="dur" style="left:4px;right:auto">still · ${entryLabel("morphe_dearrow_thumbnail_stills_time", V("morphe_dearrow_thumbnail_stills_time"))}</span>` : ""}</div>
+    // the thumbnail follows the place's own Thumbnails setting (DeArrowPatch.ThumbnailOption): Original keeps YouTube's,
+    // DeArrow takes the crowd-sourced one (the video here has one, so DeArrow & Still captures shows it too), Still captures
+    // shows a frame taken from the video at the time Extract video frame from names
+    const tk = "dearrow_thumbnail_" + k.slice("dearrow_titles_".length), to = String(V("morphe_" + tk) ?? "ORIGINAL"), da = /^DEARROW/.test(to), still = to === "STILL_IMAGES";
+    // (one video: YouTube's thumbnail carries the clickbait words, DeArrow's is the same picture clean, a still is a
+    // closer frame of it)
+    const pic = still ? `<div style="border-radius:8px;overflow:hidden">${thumb(0, "transform:scale(1.6);transform-origin:62% 70%")}</div>` : thumb(0, "border-radius:8px;position:relative", da ? "" : `<span style="position:absolute;left:6px;top:5px;font:900 13px/1 Roboto,sans-serif;color:#ffeb3b;text-shadow:0 1px 2px #000,0 0 6px #e53935">INSANE?!</span>`);
+    const tag = da ? `<span class="dur" style="left:4px;right:auto;background:#1e88e5">DeArrow</span>` : still ? `<span class="dur" style="left:4px;right:auto">still · ${entryLabel("morphe_dearrow_thumbnail_stills_time", V("morphe_dearrow_thumbnail_stills_time"))}</span>` : "";
+    return C(k, `<div style="display:flex;gap:10px;padding:8px 12px;align-items:flex-start">${C(tk, `<div style="width:132px;flex:none;position:relative">${pic}${tag}</div>`, { blk: 1 })}
       <div style="min-width:0"><div class="t2" style="font-size:10.5px;margin-bottom:2px">${where}</div><div class="t1" style="font-size:13px;line-height:1.3">${on && icon ? C("dearrow_titles_icon", `<span style="display:inline-grid;place-items:center;width:15px;height:15px;border-radius:4px;background:#1e88e5;margin-right:4px;vertical-align:1px;font-size:9px;line-height:1">DA</span>`, { tag: "span" }) : ""}${esc(t)}</div><div class="t2">Fjord & Timber · 1.2M views</div></div></div>`, { blk: 1 });
   };
   return `<div class="inner-scroll" style="background:#0f0f0f;max-height:350px;overflow-y:auto;padding:4px 0">
@@ -343,6 +351,7 @@ SCENES.dearrow = () => {
 };
 def("dearrow", "vis", "dearrow_titles_icon dearrow_vote_button");
 def("dearrow", "style", "dearrow_titles_home dearrow_titles_subscription dearrow_titles_search dearrow_titles_player dearrow_titles_library dearrow_casual_mode dearrow_thumbnail_stills_time");
+def("dearrow", "style", "dearrow_thumbnail_home dearrow_thumbnail_subscription dearrow_thumbnail_search dearrow_thumbnail_player dearrow_thumbnail_library");
 // Playback: the player shows what its defaults lead to (speed, quality, HDR, codec), with the
 // speed list of the custom speed menu under it.
 SCENE_SEL.playback = (k, prev) => k === "morphe_video_delay" || prev === "morphe_video_delay"; // its button shows while it is selected

@@ -9,6 +9,7 @@ import { SECTIONS, grouped, setGrouped, lastTab, tabOrder, setTabOrder, CAT, PRE
 import { baseline, setBaseline, setTrayOpen } from "./scenes/sections.js";
 import { YT_VERSIONS, YT_EXPERIMENTAL, ytVersion, setYtVersion, applyVersion } from "./stories/version.js";
 import { SB_BEHAVIOUR, SB_CATS } from "./stories/sponsorblock.js";
+import { syncNewTab } from "./stories/misc.js";
 import { buildMembers } from "./stories/members.js";
 import { renderBar } from "./list.js";
 import { customOrder, setCustomOrder, applyOrder, groupOrder, setGroupOrder, renderStage } from "./list-menu.js";
@@ -56,6 +57,7 @@ async function boot() {
   $("ytVer").innerHTML = YT_VERSIONS.map(v => `<option value="${v}" ${v === ytVersion ? "selected" : ""}>${v}${YT_EXPERIMENTAL.has(v) ? " (experimental)" : ""}</option>`).join("");
   $("ytVer").onchange = e => { setYtVersion(e.target.value); applyVersion(); setTrayOpen(false); buildMembers(); commit(); };
   buildMembers();
+  syncNewTab(); // (the App group's New tab, while Morphe has settings this editor has not drawn yet)
   if (Array.isArray(saved.order)) setCustomOrder(saved.order);
   if (Array.isArray(saved.groupOrder)) setGroupOrder(saved.groupOrder.filter(id => typeof id === "string"));
   if (saved.tabOrder && typeof saved.tabOrder === "object") setTabOrder(saved.tabOrder);

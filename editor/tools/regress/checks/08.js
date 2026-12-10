@@ -1830,7 +1830,7 @@ module.exports = [
         out.slots = [1, 2, 3, 4, 5].map(n => PREF["morphe_hold_gesture_launcher_slot_" + n]?.title || null);
         out.dollar = Object.keys(PREF).filter(k => k.includes("launcher_slot_$"));
         // four settings with a story of their own
-        out.noStory = ["morphe_restore_old_playlist_button", "morphe_smooth_seekbar", "morphe_disable_drc_audio_stream", "morphe_disable_loudness_normalization"].filter(k => A[k]?.kind !== "scenario");
+        out.noStory = ["morphe_restore_old_playlist_button", "morphe_smooth_seekbar", "morphe_disable_drc_audio_stream", "morphe_disable_loudness_normalization"].filter(k => PREF[k] && A[k]?.kind !== "scenario"); // (Smooth seekbar: Morphe 2.6.0-dev.9 removed it, the seekbar always glides)
         // the glass navigation bar's margin and edge are reviewed and listed in Navigation
         out.glass = ["morphe_navigation_bar_glass_bottom_margin", "morphe_navigation_bar_glass_edge"].filter(k => isNewKey(k) || ![...MEMBERS.nav.live, ...MEMBERS.nav.misc].includes(k));
         // Search within channel: the finger lands lower and further left on the button than before (13, 19 in the phone)
@@ -1926,7 +1926,8 @@ module.exports = [
           out.inside = [...g.querySelectorAll(".dl7 > span[data-sz]")].every(s => { const q = s.getBoundingClientRect(); return q.right <= c.right + .5 && q.left >= c.left - .5; });
           setPref(k, PREF[k].default); commit(); }
         // Smooth seekbar: zoomed on the seekbar, with its round scrubber
-        { const k = "morphe_smooth_seekbar"; setPicker(false); goToSetting(k); await wait(300); select(k, "list"); await wait(1200);
+        if (!PREF.morphe_smooth_seekbar) out.zoom = true; // (removed by Morphe 2.6.0-dev.9)
+        else { const k = "morphe_smooth_seekbar"; setPicker(false); goToSetting(k); await wait(300); select(k, "list"); await wait(1200);
           const ds = [...document.querySelectorAll("#canvas .dev:not(.pt7)")]; out.zoom = ds.length === 2 && ds.every(d => d.classList.contains("crop7") && d.classList.contains("cbot7") && d.querySelector(".sth7")); }
         stopScenario();
         // approved: out of New, the playlist button with the playlist settings
@@ -2052,8 +2053,8 @@ module.exports = [
         // the New tab's last settings: reviewed, each in its tab (Smooth seekbar with the seekbar's parts on the player)
         const LEFT = ["download_audio_language", "download_quality_about", "hide_videos_by_views_about", "hide_videos_by_views_maximum", "hide_videos_by_views_minimum", "hide_videos_by_views_screen", "hold_gesture_launcher_slot_1", "hold_gesture_launcher_slot_2", "hold_gesture_launcher_slot_3", "hold_gesture_launcher_slot_4", "hold_gesture_launcher_slot_5", "smooth_seekbar", "spoof_video_streams_player_js_quack", "spoof_video_streams_player_js_scriptlets", "spoof_video_streams_website_scriptlets"].map(x => "morphe_" + x);
         out.stillNew = LEFT.filter(x => PREF[x] && isNewKey(x));
-        setPicker(false); goToSetting("morphe_smooth_seekbar"); await wait(600);
-        out.smooth = document.querySelector('[data-row="morphe_smooth_seekbar"]')?.closest("[data-area]")?.dataset.area || null;
+        if (PREF.morphe_smooth_seekbar) { setPicker(false); goToSetting("morphe_smooth_seekbar"); await wait(600);
+          out.smooth = document.querySelector('[data-row="morphe_smooth_seekbar"]')?.closest("[data-area]")?.dataset.area || null; } else out.smooth = "On the player"; // (removed by Morphe 2.6.0-dev.9)
         return out;
       });
       ok(r.def.ask.length === 1 && r.def.ask[0] === "Choose an option" && r.def.phones === 1, `Action 1 on its default: one phone and the outline "Choose an option": ${JSON.stringify(r.def)}`);
@@ -2360,6 +2361,74 @@ module.exports = [
       ok(r.sets.some(([k, v]) => k === "morphe_caption_scale" && v === "90"), `the app's caption editor did not save through the app: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
+    },
+  },
+  {
+    name: "dec10-1605-scale-order-ghost-last-nav-tab-outlines-posts-menu-slowed-pill-pill-lines-new-week",
+    report: "Dec 10 16:05 (Max): 'Extract video frame from' reads middle -> beginning -> end; Ghost mode toggle in top bar sits on an awkward 3rd place; Home and Shorts outlines unstable (copy Subscriptions); Posts menu has no UI item; Navigation bar animations: finger placement broken, add one pill 'slowed 0.5x'; option pills on cards with multiple lines very broken; New list leaves after a week in releases",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(async () => {
+        const o = {}, wait = ms => new Promise(r => setTimeout(r, ms));
+        // a scale keeps Morphe's order
+        setPicker(false); goToSetting("morphe_dearrow_thumbnail_stills_time"); await wait(700);
+        o.order = [...document.querySelectorAll('[data-row="morphe_dearrow_thumbnail_stills_time"] .opt')].map(b => b.dataset.val).join(",");
+        // Ghost mode's toggle after every other part of the top bar
+        goToSetting("morphe_header_logo"); await wait(700);
+        const rows = [...document.querySelectorAll("#list [data-row]")].map(e => e.dataset.row), gi = rows.indexOf("morphe_ghost_play_toolbar_button");
+        o.ghostLast = gi > 0 && rows.filter(k => /^morphe_hide_toolbar_/.test(k)).every(k => rows.indexOf(k) < gi);
+        // every labelled navigation bar tab is outlined on its own box
+        o.tabs = [...document.querySelectorAll("#stage .navbar .ntab[data-k]")].filter(e => e.textContent.trim()).map(e => e.classList.contains("boxring") ? 1 : e.dataset.k).filter(x => x !== 1);
+        // Posts menu is drawn in the Explore menu and is no longer waiting for a preview
+        goToSetting("morphe_hide_posts_menu"); await wait(500); select("morphe_hide_posts_menu", "list"); await wait(500);
+        o.posts = !!document.querySelector('#stage [data-k="morphe_hide_posts_menu"]') && !isNewKey("morphe_hide_posts_menu");
+        // Navigation bar animations: one pill under the animated phone, the hand on the icon it taps
+        await __rt.show("morphe_navigation_bar_animations"); await __rt.swait(700);
+        o.pills = [...document.querySelectorAll("#canvas .fp7")].map(e => e.textContent);
+        const sides = [...document.querySelectorAll("#canvas .dev")]; await __rt.swait(500);
+        o.hand = sides.map(d => { const f = d.querySelector("#scFinger"), bar = [...d.querySelectorAll("div")].find(x => x.style.height === "16px"); if (!f || !bar) return null;
+          const fr = f.getBoundingClientRect(), ic = bar.children[1].getBoundingClientRect(); return Math.round(Math.abs(fr.left - (ic.left + ic.width / 2))); });
+        // the preview keeps a setting New until it is reviewed, however old
+        const k = "morphe_hide_you_button", was = CAT.newSince.added[k];
+        CAT.newSince.added[k] = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10); newOf = null; o.webOld = isNewKey(k);
+        CAT.newSince.added[k] = was; newOf = null;
+        return o; });
+      ok(r.order === "BEGINNING,MIDDLE,END", `Extract video frame from is not in Morphe's order: ${r.order}`);
+      ok(r.ghostLast, "Ghost mode toggle in top bar is not last in the Toolbar box");
+      ok(!r.tabs.length, `navigation bar tabs not outlined on their box: ${r.tabs}`);
+      ok(r.posts, "Posts menu has no part in the Explore menu, or is still New");
+      ok(r.pills.filter(t => /0\.5x/.test(t)).length === 1, `Navigation bar animations lacks its single 0.5x pill: ${JSON.stringify(r.pills)}`);
+      ok(r.webOld, "the preview dropped a setting from New before it was reviewed");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+      // in a release (the app) a setting stays New for a week from the day Morphe added it, then leaves the list
+      { const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true, ...h.fakeApp({ values: { morphe_hide_shorts_button: false }, meta: { morphe_hide_shorts_button: { type: "boolean", default: false, title: "Hide Shorts", screenTitle: "General", subScreenTitle: "Navigation bar" } } }) });
+        const q = await p.evaluate(() => { const d = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+          CAT.newSince.keys.push("morphe_test_fresh", "morphe_test_old"); CAT.newSince.added = { ...(CAT.newSince.added || {}), morphe_test_fresh: d(2), morphe_test_old: d(9) };
+          CAT.newSince.values = { ...(CAT.newSince.values || {}), morphe_test_list: ["A", "B"] }; CAT.newSince.addedValues = { ...(CAT.newSince.addedValues || {}), morphe_test_list: { A: d(1), B: d(12) } };
+          newOf = null; return { fresh: isNewKey("morphe_test_fresh"), old: isNewKey("morphe_test_old"), a: isNewVal("morphe_test_list", "A"), b: isNewVal("morphe_test_list", "B") }; });
+        ok(q.fresh && !q.old && q.a && !q.b, `the release's New list does not keep a week: ${JSON.stringify(q)}`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close(); }
+      // option pills on two lines: a quick tap on the second line picks that pill (Glass), and the colour goes from one line to
+      // the other without crossing the card (plain design)
+      for (const glass of [true, false]) {
+        const { p, ctx, errors } = await open("index.html", { touch: true });
+        const xy = await p.evaluate(async (glass) => { if (glass) { setTheme("glass"); applyTheme(); }
+          setPicker(false); goToSetting("morphe_dearrow_thumbnail_home"); await new Promise(r => setTimeout(r, 1000));
+          const row = document.querySelector('[data-row="morphe_dearrow_thumbnail_home"]'); row.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400));
+          const o = row.querySelector('.opt[data-val="STILL_IMAGES"]').getBoundingClientRect(), a = row.querySelector('.opt[data-val="ORIGINAL"]').getBoundingClientRect();
+          window.__boxes = [a, o].map(q => ({ l: q.left - 4, t: q.top - 4, r: q.right + 4, b: q.bottom + 4 })); window.__out = 0;
+          const t0 = performance.now(), tick = () => { document.querySelectorAll('[data-row="morphe_dearrow_thumbnail_home"] .glayer > i').forEach(i => { const q = i.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || +getComputedStyle(i).opacity < .05) return;
+            if (!__boxes.some(b => q.left >= b.l && q.top >= b.t && q.right <= b.r && q.bottom <= b.b)) __out++; }); if (performance.now() - t0 < 900) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+          return [o.left + o.width / 2, o.top + o.height / 2]; }, glass);
+        await p.touchscreen.tap(xy[0], xy[1]); await h.sleep(1100);
+        const got = await p.evaluate(() => ({ v: prefValues.morphe_dearrow_thumbnail_home, out: __out }));
+        ok(got.v === "STILL_IMAGES", `${glass ? "Glass" : "plain"}: a tap on the second line of pills picked ${got.v}`);
+        ok(glass || got.out === 0, `plain: the colour crossed the card between the two lines of pills (${got.out} frames)`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
     },
   },
 ];

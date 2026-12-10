@@ -1213,7 +1213,24 @@ if SINCE:
     reviewed = sorted(k for k in pn.get("reviewed", []) if k in here)
     new_keys = [k for k in new_keys if k not in reviewed]
     for k in reviewed: new_vals.pop(k, None)
-    out["newSince"] = {"source": pn["source"] if pn.get("keys") and pn.get("source") else old["source"],
-                       "keys": sorted(new_keys), "values": dict(sorted(new_vals.items())), "reviewed": reviewed}
+    # The day Morphe added each one (Max, Dec 10: "settings that get listed in New have a time limit. Everything that was
+    # added in the last week of patches stays there, then quietly starts leaving" in the release build; the editor drops
+    # it from New after NEW_DAYS, core.js): the day of the first Morphe commit since the review that has the key (or the
+    # value) in it, else the day it was first listed here, else this checkout's day.
+    base_src = pn["source"] if pn.get("keys") and pn.get("source") else old["source"]
+    base = (re.search(r"@([0-9a-f]{7,})", base_src or "") or [None, None])[1]
+    today = out["source"].split()[-1]
+    had_k, had_v = pn.get("added") or {}, pn.get("addedValues") or {}
+    def first_day(text):
+        if not base: return None
+        try:
+            r = subprocess.run(["git", "-C", str(ROOT), "log", "--reverse", "--format=%cs", "-S" + text, base + "..HEAD", "--",
+                                "extensions", "patches/src/main"], capture_output=True, text=True, timeout=120)
+            days = r.stdout.split(); return days[0] if days else None
+        except Exception: return None
+    added = {k: had_k.get(k) or first_day('"%s"' % k) or first_day('"%s"' % k[len("morphe_"):]) or first_day('name="%s_' % k) or today for k in sorted(new_keys)}
+    added_vals = {k: {v: (had_v.get(k) or {}).get(v) or first_day(v) or today for v in vs} for k, vs in sorted(new_vals.items())}
+    out["newSince"] = {"source": base_src, "keys": sorted(new_keys), "values": dict(sorted(new_vals.items())), "reviewed": reviewed,
+                       "added": added, "addedValues": added_vals}
 OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False))
 print(json.dumps(out["counts"]))

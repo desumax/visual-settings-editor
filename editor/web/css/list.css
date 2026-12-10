@@ -130,6 +130,21 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .chopt:active { background: rgba(255,255,255,.06); }
 .theme-yt .chopt[aria-selected="true"] .rad { border-color: #3ea6ff; } .theme-yt .chopt[aria-selected="true"] .rad::after { background: #3ea6ff; }
 .theme-glass .chopt[aria-selected="true"] .rad { border-color: #fff; } .theme-glass .chopt[aria-selected="true"] .rad::after { background: #fff; }
+/* Morphe's shared pick lists (list-dialogs.js choicesDialog): a check box per entry, sections for an ordered list */
+.chopt .chk { flex: none; width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--m-on-var); box-sizing: border-box; position: relative; transition: border-color .15s, background-color .15s; }
+.chopt[aria-selected="true"] .chk { border-color: var(--m-primary); background: var(--m-primary); }
+.chopt[aria-selected="true"] .chk::after { content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid var(--m-on-primary, #000); border-width: 0 2px 2px 0; rotate: 45deg; animation: pop .22s var(--spring, ease-out); }
+.theme-yt .chopt[aria-selected="true"] .chk { border-color: #3ea6ff; background: #3ea6ff; }
+.theme-glass .chopt[aria-selected="true"] .chk { border-color: #fff; background: #fff; }
+.chopt:disabled { opacity: .45; }
+.chopt.multi span, .chpick .chopt span { flex: 1; min-width: 0; text-align: start; }
+.chsec { margin: 10px 12px 2px; font-size: calc(13px * var(--tx, 1)); font-weight: 500; color: var(--m-on-var); }
+.chlist .chmsg { margin: 6px 12px 10px; font-size: calc(14px * var(--tx, 1)); color: var(--m-on-var); }
+.search.chsearch { margin: 0 0 8px; height: 44px; }
+.chextras { margin: 0 -8px 6px; }
+.chpicked { max-height: none; overflow: visible; }
+.chpick .chopt { flex: 1; min-width: 0; }
+.chpick .ordh { width: 40px; }
 .ctl textarea { min-height: 54px; resize: vertical; font-family: var(--mono); font-size: calc(12px * var(--tx, 1)); }
 .fallback .ctl { flex-wrap: nowrap; }
 /* the shared list editor (speeds, filter words, whitelists): chips plus an add field */

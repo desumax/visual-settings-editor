@@ -13,9 +13,10 @@ import { MEMBERS } from "./demos/more.js";
 import { DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionOf, placeLabel } from "./stories/members.js";
 import { cardOf, listNote, listSeen, listQuiet, growTrim, paintList } from "./list.js";
 import { sumHtml, DYN_SUMMARY, summaryFor } from "./list-words.js";
-import { fmtSum, controlFor, isListBox, listItems, inlineSwOf, listNames, wwToggle } from "./list-controls.js";
+import { fmtSum, pickControl, controlFor, isListBox, listItems, inlineSwOf, listNames,
+  wwToggle } from "./list-controls.js";
 import { shortNeed, partLine, needText, editorRuleUnmet, blockerOf, availKeys, borrowedParent } from "./list-needs.js";
-import { ACTION_ROWS, isNote, NOTE_CARD, actionFor, LINK_PAGES, TAP_LINK, linkFor } from "./list-dialogs.js";
+import { ACTION_ROWS, isNote, NOTE_CARD, pickable, actionFor, LINK_PAGES, TAP_LINK, linkFor } from "./list-dialogs.js";
 import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, kidTitle, dropWord, withWord, areaRowTitle, FAMILY,
   AREA_OVER, gatherAreas, areaCard, fitLines, titleWords, titleReflowAll } from "./list-fit.js";
 import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
@@ -52,6 +53,7 @@ function rowHTML(k, live) {
   let right = "", ctl = "";
   const swHTML = () => `<button class="sw" role="switch" data-sw="${k}" aria-checked="${!!V(k)}" aria-label="${esc(shownTitle(k))}"></button>`;
   if (OFF_LIST.has(k)) { right = `<button class="sw" role="switch" data-sw="${k}" aria-checked="${String(V(k)) !== "off"}" aria-label="${esc(shownTitle(k))}"></button>`; ctl = controlFor(k); }
+  else if (pickable(k)) ctl = pickControl(k, dis ? "disabled" : ""); // (one of Morphe's pick lists, list-dialogs.js pickDialog)
   else if (isBool && design === "clean" && cleanOf(k)) right = toggleHTML(k);
   else if (isBool) right = swHTML(); // the Morphe design, and a setting the Clean design can't read: a switch
   else if (live && a.kind !== "scenario") ctl = controlFor(k);

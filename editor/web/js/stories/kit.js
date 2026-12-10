@@ -689,6 +689,18 @@ function fitDev(orient) {
     else if (caps.some(c => c._gliding)) { const ends = finalCapPlaces(gen); caps.forEach((c, i) => { if (c._gliding) c._gliding._to = ends[i]; }); }
     caps.forEach(c => { if (!c._gliding) c._pos = snap(c); });
     box.style.width = Math.round((w + grown) * sc) + "px"; box.style.height = Math.round(h * sc) + "px";
+    // a pair held by the width (two Shorts phones in the taller Shorts preview) leaves black to spare up and down: it
+    // sits in the middle of it, not all of it under the phones (only the spare: a pair that fills the height stays
+    // where it was, clear of the progress line)
+    { const mt0 = parseFloat(box.style.marginTop) || 0, top0 = box.offsetTop - mt0, free = canvas.clientHeight - parseFloat(getComputedStyle(canvas).paddingBottom) - Math.round(h * sc);
+      // (spare first, then the evening-out below: a pair with no spare gets none, whatever the correction)
+      // (not for half phones, .crop7: their cut end is masked out, so the box's height is not what is drawn; nor for
+      // a story that turns a phone, scTurns: the turned phone needs the room the box leaves; nor for landscape phones,
+      // whose messages, toast7 low on the phone, reach into the room under them later in the story)
+      const spare = scTurns || gen.querySelector(".dev.crop7, .dev.land") ? 0 : free / 2 - top0; let mt = spare > 2 ? Math.max(0, spare + (gen._mtFix || 0)) : 0; box.style.marginTop = mt > 0 ? mt.toFixed(1) + "px" : "";
+      // evened out by what is drawn (the labels stand a little above the pair's box, the captions end a little inside it)
+      if (spare > 2 && first) { const c = canvas.getBoundingClientRect(), k = c.height / canvas.offsetHeight || 1, els = [...gen.querySelectorAll(".dev, .dl7 > span, .dl7 > .sf7")].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
+        if (els.length) { const up = Math.min(...els.map(e => e.top)) - c.top, down = c.top + (canvas.clientHeight - parseFloat(getComputedStyle(canvas).paddingBottom)) * k - Math.max(...els.map(e => e.bottom)); const fix = (down - up) / 2 / k; gen._mtFix = fix; mt = Math.max(0, mt + fix); box.style.marginTop = mt.toFixed(1) + "px"; } } }
     if (first) { box.style.transition = "none"; void gen.offsetWidth; gen.style.transition = ""; box.style.transition = ""; }
     return;
   }

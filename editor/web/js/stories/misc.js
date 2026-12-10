@@ -25,6 +25,8 @@ SECTIONS.push(
   // the tabs whose previews show them (members.js MISC_HOME), locked by Enable Ghost mode
   { id: "ghost", icon: "ghost", title: "Ghost mode", scopes: [["GENERAL", "morphe_ghost_play_screen"], ["PRIVACY", "morphe_ghost_play_screen"]] },
   { id: "snackbar", icon: "chat", title: "Snackbar", scopes: [["GENERAL", "morphe_snackbar_screen"]] },
+  // Morphe 2.6's Discord Rich Presence screen (DISCORD_RPC, a root screen of its own) is its own tab in App (Max, Dec 10)
+  { id: "discord", icon: "game", title: "Discord", scopes: [["DISCORD_RPC", null]] },
   // Morphe's Video screen and its Player screen, kept apart so each tab fits on its group card
   { id: "playback", icon: "speed", title: "Video & audio", scopes: [["VIDEO", null], ["VIDEO", "morphe_vot_screen"]] },
   { id: "behaviour", icon: "loop", title: "Behaviour", scopes: [["PLAYER", null], ["PLAYER", "morphe_loop_count_screen"], ["PLAYER", "morphe_external_downloader_screen"]] },

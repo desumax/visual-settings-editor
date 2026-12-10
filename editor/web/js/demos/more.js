@@ -90,7 +90,8 @@ function toast7(dev, text, top = "78%") {
   dev.insertAdjacentHTML("beforeend", `<div class="toastin t7" style="top:${top}">${text}</div>`); keepPillIn(dev.lastElementChild); /* fitted at once, not a frame later */
 }
 // a sheet in a scenario phone dims what it opens over, like the player menu sheets in the preview
-function sheet7(dev, rows) { dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);animation:ghostin .25s var(--ease);z-index:5"></div><div class="sh7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;gap:4px;font-size:7.5px;animation:sheetup .25s var(--ease);z-index:5">${rows}</div>`); }
+// (the sheet's one column never grows past the phone: a long line ending in "…" shortens instead, animcheck overrun)
+function sheet7(dev, rows) { dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);animation:ghostin .25s var(--ease);z-index:5"></div><div class="sh7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:7.5px;animation:sheetup .25s var(--ease);z-index:5">${rows}</div>`); }
 // A dialog in a story phone: one box for all of them, sized so a title and three buttons fit a phone 92px wide
 // (Search comments' dialog ran out of the phone's right side). One column that may not grow past
 // the box, so nothing in it pushes the box wider than the phone.

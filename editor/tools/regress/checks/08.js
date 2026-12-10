@@ -818,7 +818,7 @@ module.exports = [
           const out = { named: {}, overlap: [] };
           for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar", "morphe_shorts_remember_playback_speed", "morphe_video_quality_dialog_button_resolution"]) {
             setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 1100));
-            const row = document.querySelector(`#list [data-row="${k}"]`); out.named[k] = row ? { ...__ttl(row), locked: row.classList.contains("dis") } : null;
+            const row = document.querySelector(`#list [data-row="${k}"]`); out.named[k] = row ? { ...__ttl(row), locked: row.classList.contains("dis"), sum: !!row.querySelector(":scope > .txt > .sum") } : null;
             // (wrapped only where one line would come within the 6 px gap of the toggle: a machine's font metrics can leave
             // Remember playback speed on Shorts 1 px short, as on GitHub's runners, Dec 4)
             if (row) { const t = row.querySelector(":scope > .txt > .ttl"), c = row.querySelector(":scope > .side > :is(.lt7, .sw)"), g = document.createRange(); g.selectNodeContents(t); const p = t.querySelector(".tico"); if (p) g.setEndBefore(p);
@@ -841,7 +841,9 @@ module.exports = [
         // (the App view's page asks for no web font, so headless it draws in this machine's own sans-serif, wider than the
         // phone's Roboto: Remember playback speed on Shorts, and Auto-hide navigation bar on car displays beside its corner pill,
         // are a few px too long there, and are checked on the web page only)
-        for (const [k, v] of Object.entries(r.named)) if (page === "index.html" || k !== "morphe_shorts_remember_playback_speed") ok(v && (v.oneLine || (k === "morphe_shorts_remember_playback_speed" && v.tight)) && !v.overlap, `${page}: ${k}: the title's words fit on one line beside its toggle, clear of it: ${JSON.stringify(v)}`);
+        for (const [k, v] of Object.entries(r.named)) if (page === "index.html" || k !== "morphe_shorts_remember_playback_speed") // (Morphe 2.6 dropped Auto-hide navigation bar on car displays' description: with no description under it the toggle
+        // stands beside the title's only line, so words too long for that room wrap, as they must)
+        ok(v && (v.oneLine || ((k === "morphe_shorts_remember_playback_speed" || !v.sum) && v.tight)) && !v.overlap, `${page}: ${k}: the title's words fit on one line beside its toggle, clear of it: ${JSON.stringify(v)}`);
         ok(r.named.morphe_video_quality_dialog_button_resolution.locked, `${page}: setup: Resolution on Quality button is shown locked`);
         // Dec 4 (Max, 16:33): "the 2 lock icons, redundant. remove the one inside the title"; "the orange/yellow text is poorly
         // positioned/alligned"; the sub-options pill "should move too" (the card one line shorter, not the pill on a line of its own;
@@ -1106,7 +1108,7 @@ module.exports = [
         await p.evaluate(async K => { setPicker(false); setPref("morphe_ghost_play_enabled", true); setPref(K, false); commit(); goToSetting(K); await new Promise(r => setTimeout(r, 1500)); }, K);
         const st = () => p.evaluate(K => ({ story: $("canvas").classList.contains("show"), btn: !!document.querySelector(`#stage [data-k="${K}"]`), on: !!state[K] }), K);
         const sw = async () => { await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .side > :is(.sw, .lt7)`).click(), K); await sleep(900); };
-        const card = async () => { const xy = await p.evaluate(K => { const q = document.querySelector(`#list [data-row="${K}"] .sum`).getBoundingClientRect(); return [q.x + 20, q.y + q.height / 2]; }, K); await p.touchscreen.tap(xy[0], xy[1]); await sleep(900); };
+        const card = async () => { const xy = await p.evaluate(K => { const sm = document.querySelector(`#list [data-row="${K}"] .sum`), q = (sm && sm.offsetHeight ? sm : document.querySelector(`#list [data-row="${K}"] .ttl`)).getBoundingClientRect(); /* (a card in a box, as the Toolbar box's, shows no description: its title then) */ return [q.x + 20, q.y + q.height / 2]; }, K); await p.touchscreen.tap(xy[0], xy[1]); await sleep(900); };
         const s0 = await st(); if (!s0.story) out.push(`${K}: setup: its story does not play when its card is chosen`);
         await sw(); const s1 = await st();
         if (!s1.on) out.push(`${K}: setup: did not turn on`);

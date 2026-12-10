@@ -83,7 +83,7 @@ module.exports = [
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       await p.evaluate(async () => { setTheme("glass"); applyTheme(); ensureMod(); setPicker(false); quickSection("look"); await new Promise(r => setTimeout(r, 1500)); });
-      const xy = await p.evaluate(() => { liquidMaps.clear(); const r = document.querySelector('#tabs [data-tab="misc"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      const xy = await p.evaluate(() => { liquidMaps.clear(); const r = document.querySelector('#tabs [data-tab="snackbar"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
       // every frame: are words under the glass handed to the copy while a lens picture is still being decoded?
       await p.evaluate(() => { window.__lw = { frames: 0, early: 0, swapped: 0 }; const f = () => { const w = window.__lw; w.frames++; const sw = !!document.querySelector(".lensing > .lensin"); if (sw) { w.swapped++; const s = [...liquidSessions][0]; if (s && s.maps && !s.maps.ready) w.early++; } if (w.frames < 60) requestAnimationFrame(f); }; requestAnimationFrame(f); });
       await p.touchscreen.tap(xy[0], xy[1]); await sleep(1300);

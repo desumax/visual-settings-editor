@@ -94,7 +94,7 @@ const LISTED = [
   ["web/js/list-popups.js", "(demo: the editor reopens)`), 350)", "pause", "the web demo's message after the dialog"],
   ["web/js/list-changes.js", "setTimeout(() => { // (the unlocked setting shows in the popup a moment first)", "pause", "the unlocked setting shows before the dialog closes"],
   ["web/js/list-changes.js", "setTimeout(() => { // (once the popup has shrunk away)", "motion", "the list takes the unlock once the popup has shrunk away (DLG_CLOSE_MS)"],
-  ["web/js/liquid.js", "lqWait = { ...p, t: setTimeout(", "pause", "a finger on a toggle or pills waits TAP_SLOP_MS (Android's tap timeout) before the glass shows, so a scroll never wakes it"],
+  ["web/js/liquid.js", "lqWait = { ...p, axis: kind.name === \"tabs\" ? \"x\" : \"y\", t: setTimeout(", "pause", "a finger on a toggle or pills waits TAP_SLOP_MS (Android's tap timeout) before the glass shows, so a scroll never wakes it"],
   ["web/js/list-changes.js", "setTimeout(barCheck, 360)", "pause", "the top bar checks again once a fling has slowed"],
   ["app/app-post.js", "if (peek === p && nav.is(\"landed\")) peekOver(); }, 80)", "pause", "a lifted finger's click comes first; without one the menu takes over"],
   ["app/app-post.js", "setTimeout(() => window.morpheEnter(), 600)", "pause", "an older app never calls morpheEnter"],

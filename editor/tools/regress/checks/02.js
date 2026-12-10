@@ -683,7 +683,8 @@ module.exports = [
           }
           if (seen.size) out.lines.push(`${k.replace("morphe_", "")}: ${[...seen].join(" / ")}`);
         }
-        const nk = "morphe_navigation_bar_animations"; const L = SCN_HOLD[nk] || SC_HOLD; out.runs = Math.floor(SC_TOTAL / (L * 1.45));
+        // (each run switches tabs three times since Dec 9: Home, Shorts, Subscriptions, Home)
+        const nk = "morphe_navigation_bar_animations"; const L = SCN_HOLD[nk] || SC_HOLD; out.runs = Math.floor(SC_TOTAL / (L * 1.45)) * 3;
         await go(nk);
         for (let t = 0; t < 1500 && !out.tapped; t += 40) { await wait(40); if (document.querySelector("#canvas .tap, #scFinger.tap")) out.tapped = true; }
         for (const k of ["morphe_hide_subscribed_channels_bar", "morphe_hide_subscribed_channels_bar_names"]) {
@@ -694,7 +695,7 @@ module.exports = [
         return out;
       });
       ok(!r.lines.length, `stories still have sentences: ${r.lines.join("; ")}`);
-      ok(r.runs >= 4, `Navigation bar animations plays ${r.runs} times per loop (4)`);
+      ok(r.runs >= 4, `Navigation bar animations switches tabs ${r.runs} times per loop (4)`);
       ok(r.tapped, "Navigation bar animations: the finger never taps the tab");
       ok(r.icon, "Search within channel does not draw Morphe's channel search icon");
       ok(r.crop, "Search within channel phones are not half phones");

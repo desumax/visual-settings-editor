@@ -30,6 +30,17 @@ const RANGES = { font_size: [8, 48], travel_duration: [2, 15], width_dip: [100, 
 const sameVal = (a, b) => String(a) === String(b) || (a !== "" && b !== "" && a != null && b != null && !isNaN(a) && !isNaN(b) && Number(a) === Number(b));
 // a row that opens one of Morphe's pick lists (pickDialog): the picked entries, and a press opens the list
 const pickControl = (k, dis) => `<div class="ctl"><button class="selbtn pickbtn" data-pickbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(pickSummary(k))}"><span>${esc(pickSummary(k))}</span>${I("expand")}</button></div>`;
+// A list whose words are steps of one scale (Beginning, Middle, End; Small, Medium, Large; Left, Center, Right) keeps Morphe's
+// order like a numbered one: "Extract video frame from" read Middle, Beginning, End with its default pulled first (Max,
+// Dec 10: "just organize in the correct order and the default middle is in the middle of them")
+const WORD_SCALES = [["beginning|start|first", "middle|center|centre", "end|last"], ["left", "center|centre|middle", "right"], ["top", "middle|center|centre", "bottom"],
+  ["lowest|low", "medium|mid|normal|balanced", "high|highest"], ["small|smaller", "medium|normal|regular", "large|larger|big"], ["short|shorter", "medium|normal", "long|longer"],
+  ["slow|slower", "normal|medium", "fast|faster"], ["thin|light", "regular|normal|medium", "bold|thick|heavy"], ["min|minimum|less", "max|maximum|more"]];
+function wordScale(ents) {
+  const words = ents.map(e => String(e.label).toLowerCase().split(/[^a-z]+/).filter(Boolean)[0] || "");
+  return WORD_SCALES.some(sc => { const steps = words.map(w => sc.findIndex(st => st.split("|").includes(w))); const hit = steps.filter(i => i >= 0);
+    return hit.length >= Math.min(3, ents.length) && hit.length * 2 > ents.length && hit.every((x, i) => !i || x > hit[i - 1]); });
+}
 function controlFor(k) {
   const p = PREF[k]; const v = V(k); const dis = !parentsOk(k) ? "disabled" : "";
   let ents = entriesFor(k).filter(e => !(OFF_LIST.has(k) && e.value === "off"));
@@ -40,7 +51,7 @@ function controlFor(k) {
   // A default that turns the thing off (Disable) stays at the end where Morphe puts it (Hook/Greetings
   // had Disable first while every other SponsorBlock row ends with it).
   const offDef = ents.some(e => sameVal(e.value, defaults[k]) && OFF_CHOICE.test(String(e.label)));
-  if (ents.length > 1 && ents.length <= 8 && !offDef && !sameVal(ents[0].value, defaults[k]) && ents.filter(e => /\d/.test(String(e.label))).length * 2 < ents.length)
+  if (ents.length > 1 && ents.length <= 8 && !offDef && !sameVal(ents[0].value, defaults[k]) && ents.filter(e => /\d/.test(String(e.label))).length * 2 < ents.length && !wordScale(ents))
     ents = [...ents.filter(e => sameVal(e.value, defaults[k])), ...ents.filter(e => !sameVal(e.value, defaults[k]))];
   if (OFF_LIST.has(k) && String(v) === "off") return "";
   // up to 8 choices: a row of pills; 9 to 16 (icon styles, theme colours, qualities): a 3-column grid
@@ -285,21 +296,22 @@ const fewNames = keys => keys.length > 3 ? `“${shownTitle(keys[0])}” or ${ke
 export { fmtSum, sameVal, pickControl, controlFor, isListBox, listNumeric, listJSON, listItems, lchPeek, setLchPeek,
   inlineSwOf, listNames, listChoose, wwToggle, listAdd, listRemove, listSet, whereOf, entryLabelOf, fewNames };
 expose({ FMT_FILL: () => FMT_FILL, fmtSum: () => fmtSum, RANGES: () => RANGES, sameVal: () => sameVal,
-  pickControl: () => pickControl, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine,
-  isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries,
-  listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff,
-  LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES, sameParents: () => sameParents,
-  inlineSwOf: () => inlineSwOf, listNames: () => listNames, listChoices: () => listChoices,
-  listChoose: () => listChoose, listBox: () => listBox, listFlip: () => listFlip, listNope: () => listNope,
-  WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST, wwWanted: () => wwWanted, wwQuoted: () => wwQuoted,
-  wholeWordsOn: () => wholeWordsOn, setWholeWords: () => setWholeWords, wwToggle: () => wwToggle,
-  listAdd: () => listAdd, channelIdIn: () => channelIdIn, listAdd0: () => listAdd0, listRemove: () => listRemove,
-  listRemove0: () => listRemove0, listSet: () => listSet, whereOf: () => whereOf, entryLabelOf: () => entryLabelOf,
-  fewNames: () => fewNames },
-  { fmtSum: v => (fmtSum = v), controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v),
-  listItems: v => (listItems = v), lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v),
-  listNames: v => (listNames = v), listChoices: v => (listChoices = v), listChoose: v => (listChoose = v),
-  listBox: v => (listBox = v), listFlip: v => (listFlip = v), listNope: v => (listNope = v),
-  wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v),
-  wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v),
-  listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v) });
+  pickControl: () => pickControl, WORD_SCALES: () => WORD_SCALES, wordScale: () => wordScale,
+  controlFor: () => controlFor, LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox,
+  listNumeric: () => listNumeric, listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems,
+  lchPeek: () => lchPeek, setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES,
+  LIST_SWITCHES: () => LIST_SWITCHES, sameParents: () => sameParents, inlineSwOf: () => inlineSwOf,
+  listNames: () => listNames, listChoices: () => listChoices, listChoose: () => listChoose, listBox: () => listBox,
+  listFlip: () => listFlip, listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS, KW_LIST: () => KW_LIST,
+  wwWanted: () => wwWanted, wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn,
+  setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
+  listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
+  whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, fewNames: () => fewNames },
+  { fmtSum: v => (fmtSum = v), wordScale: v => (wordScale = v), controlFor: v => (controlFor = v),
+  jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v), lchPeek: v => (lchPeek = v),
+  setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v), listChoices: v => (listChoices = v),
+  listChoose: v => (listChoose = v), listBox: v => (listBox = v), listFlip: v => (listFlip = v),
+  listNope: v => (listNope = v), wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v),
+  setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v),
+  listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v),
+  listSet: v => (listSet = v) });

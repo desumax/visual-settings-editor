@@ -2465,4 +2465,22 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec10-1628-relock-shows-no-lock-line-or-take-me-while-the-lock-closes",
+    report: "Dec 10 16:28 (Max): for the new relocking, the orange sentence, 'Take me' button and relocation of the toggle can only spawn after the setting pill is folded out of view and the lock animation is completed; now they spawn in the middle of the fold.",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_niconico_comments";
+      await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
+      const r = await p.evaluate(async k => {
+        const kin = () => document.querySelector(`[data-kids-of="${k}"]`), seen = [];
+        document.querySelector(`#list [data-sw="${k}"]`).click();
+        for (let t = 0; t < 10; t++) { await __rt.wait(80); const a = kin(); if (!a || !a.classList.contains("open")) break; seen.push({ rows: a.querySelectorAll(".row:not(.hide)").length, lines: a.querySelectorAll(".row:not(.hide) .need3, .row:not(.hide) .goto").length }); }
+        return seen; }, k);
+      ok(r.length >= 2 && r[0].rows > 2, `setup: the sub-settings did not stay to lock: ${JSON.stringify(r)}`);
+      ok(r.every(x => !x.lines), `the lock line or Take me came in while the lock closed and the sub-settings folded: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

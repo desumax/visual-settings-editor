@@ -154,7 +154,7 @@ const AREAS = {
   ],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [
-    ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "smooth_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
+    ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
     ["Seeking gestures", ["tap_to_seek", "slide_to_seek", "disable_precise_seeking_gesture", "disable_chapter_skip_double_tap"]],
     ["Haptics", ["disable_haptic_feedback_chapters", "disable_haptic_feedback_precise_seeking", "disable_haptic_feedback_seek_undo", "disable_haptic_feedback_tap_and_hold", "disable_haptic_feedback_zoom"]],
   ],

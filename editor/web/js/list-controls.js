@@ -14,7 +14,7 @@ import { GLIDE_REDUCED } from "./list-glide.js";
 import { cssVar } from "./list-popups.js";
 import { touchSel } from "./interactions.js";
 import { afterChange, ensureMod } from "./select.js";
-import { wheelHTML } from "./press.js";
+import { typingRebind, wheelHTML } from "./press.js";
 
 // Morphe fills some descriptions at run time (String.format: "Saved videos: %s"). The preview fills the
 // same slots, in every place a description shows, so a raw %s never reaches the screen: the setting's own
@@ -205,7 +205,7 @@ function listFlip(k, fn, added, removed) {
   const was = new Map(); box0.querySelectorAll(".lchip").forEach(c => was.set(c.dataset.t, c.getBoundingClientRect()));
   const add0 = box0.querySelector(".ladd")?.getBoundingClientRect(), gone = removed != null ? [...box0.querySelectorAll(".lchip")].find(c => c.dataset.t === removed) : null;
   const ghost = gone && (() => { const r = gone.getBoundingClientRect(), g = gone.cloneNode(true); g.removeAttribute("data-t"); g.classList.add("lghost"); g.querySelector("button")?.setAttribute("tabindex", "-1"); return { g, r }; })();
-  const out = fn();
+  const out = fn(); typingRebind(); // (a card lifted over the preview for typing stays up there, drawn again)
   const box = document.querySelector(sel); if (!box) return out;
   const spring = cssVar("--spring") || "ease-out", dur = 460;
   box.querySelectorAll(".lchip").forEach(c => {

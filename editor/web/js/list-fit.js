@@ -148,8 +148,9 @@ const AREAS = {
   // (Chat, Cast and Companion sat loose, the twins of the Navigation bar's buttons in a "Toolbar" box of their own); the
   // Settings button (it has a sub-setting), the logo and the order of the buttons follow right after the box
   nav: [
-    ["Toolbar", ["header_logo", "hide_toolbar_cast_button", "hide_toolbar_companion_button", "ghost_play_toolbar_button", "hide_toolbar_chat_button", "hide_toolbar_notification_button",
-      "hide_toolbar_create_button", "hide_toolbar_search_button", "show_toolbar_settings_button", "hide_toolbar_microphone_button", "disable_toolbar_navigation_tabs", "toolbar_buttons_order"]],
+    // (Ghost mode's toggle last: it is Ghost mode's own button, added to the bar, and in the middle it sat on an awkward 3rd place, Max, Dec 10)
+    ["Toolbar", ["header_logo", "hide_toolbar_cast_button", "hide_toolbar_companion_button", "hide_toolbar_chat_button", "hide_toolbar_notification_button",
+      "hide_toolbar_create_button", "hide_toolbar_search_button", "show_toolbar_settings_button", "hide_toolbar_microphone_button", "disable_toolbar_navigation_tabs", "toolbar_buttons_order", "ghost_play_toolbar_button"]],
   ],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [

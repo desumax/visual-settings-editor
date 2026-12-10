@@ -9,7 +9,7 @@ import { vfxEffects } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { scLive } from "./section-order.js";
 import { pageRows, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage,
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, morpheMenu7, pageTurn7, short7, fingerOn, hidePage,
   player7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
 import { ghTap } from "./playback-ghost.js";
@@ -530,7 +530,7 @@ scen("captions", "community_captions", (box, on) => {
   ghTap(dev, f, () => dev.querySelector(".ncc7"), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="ncm7" style="position:absolute;left:4%;right:4%;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:5px 5px 7px;display:grid;gap:2px;font-size:6.5px;z-index:5;animation:sheetup .25s var(--ease)"><b style="font-size:7px;padding:0 3px 2px">Captions</b>${ncRow7("Off")}${ncRow7("English (auto-generated)")}${ncRow7("German")}${on ? ncRow7(`${ico7("cc", 7)}NekoCap`, "ncn7 new7") : ""}</div>`));
   if (!on) return "";
   ghTap(dev, f, () => dev.querySelector(".ncn7"), 1500, () => { dev.querySelector(".ncm7").remove(); dev.insertAdjacentHTML("beforeend", `<div class="ncd7" style="position:absolute;left:8%;right:8%;top:30%;background:#212121;border-radius:7px;padding:6px;display:grid;gap:3px;font-size:6px;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.6);animation:dlgin7 .25s var(--ease)"><b style="font-size:7.5px;text-align:center;padding-bottom:2px">NekoCap</b>${ncTrack7("English", "mika", true, 128, "nct7")}${ncTrack7("Japanese", "yuki", false, 12)}</div>`); });
-  ghTap(dev, f, () => dev.querySelector(".nct7"), 2600, () => { dev.querySelector(".ncd7").remove(); toast7(dev, "Community subtitles set for this video", "86%"); const l = dev.querySelector(".ncl7"); l.style.opacity = 1; });
+  ghTap(dev, f, () => dev.querySelector(".nct7"), 2600, () => { dev.querySelector(".ncd7").remove(); toast7(dev, "Community subtitles set for this video", "80%"); const l = dev.querySelector(".ncl7"); l.style.opacity = 1; });
   return "";
 });
 // ------------------------------------------------------------------ Discord Rich Presence (Morphe 2.6, read from its code)
@@ -610,41 +610,47 @@ scen("discord", "discord_rpc_hide_when_paused", (box, on) => {
 // AI search (SettingsAssistant, SETTINGS_AI_SEARCH_TYPE): with Gemini Nano or Gemma Embeddings a search described in your
 // own words finds the settings it means; Default uses Gemini Nano where the phone has it, else Gemma; Non AI search only
 // matches the words of the settings, so the same words find nothing. No sentences.
-const SS_ROWS = ["Ads", "Feed", "General", "Player", "Shorts", "Video"];
-const ssPage7 = wide => `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;padding:5px;display:grid;grid-auto-rows:max-content;gap:3px;font-size:7px;color:#ddd">
-  <div class="sst7" style="display:flex;gap:4px;align-items:center;height:14px">${ico7("back", 8)}${wide
-    ? `<div class="ssb7" style="flex:1;min-width:0;height:12px;border-radius:6px;background:#272727;color:#aaa;font-size:6px;line-height:12px;padding:0 5px;white-space:nowrap;overflow:hidden">Search settings</div>${ico7("translate", 8)}${ico7("info", 8)}`
-    : `<b style="flex:1;font-size:8px">Morphe</b><span class="ssi7">${ico7("search", 8)}</span>`}</div>
-  <div class="ssl7" style="display:grid;gap:2px">${SS_ROWS.map(t => `<div style="padding:3px 2px;border-bottom:1px solid #222">${t}</div>`).join("")}</div></div>`;
+// Morphe's settings as the editor redesigns them (morpheMenu7), with the top row this setting picks
+const SS_BOX = (anim = "") => `<div class="ssb7" style="flex:1;min-width:0;height:12px;border-radius:6px;background:#272727;color:#aaa;font-size:6px;line-height:12px;padding:0 5px;white-space:nowrap;overflow:hidden${anim}">Search settings</div>`;
+function ssPage7(dev, wide) {
+  dev.innerHTML = morpheMenu7();
+  const top = dev.querySelector(".mrd7 > div:first-child"), grid = dev.querySelector(".mrd7 > div:nth-child(2)");
+  dev.querySelector(".mrd7").style.gridTemplateColumns = "minmax(0,1fr)"; // (the search box's words never widen the page)
+  top.classList.add("sst7", "mrd7"); grid.classList.add("ssl7");
+  top.innerHTML = `${ico7("back")}${wide ? `${SS_BOX()}${ico7("translate", 8)}${ico7("info", 8)}` : `<b style="font-size:7.5px;flex:1">Morphe</b><span class="ssi7">${ico7("search", 8)}</span>`}`;
+}
 // the box gets the words one letter at a time, then the results replace the list (none: "No results")
 function ssType(dev, words, t0, hits) {
   const q = () => dev.querySelector(".ssb7");
   [...words].forEach((c, n) => at(t0 + n * 45, () => { const b = q(); if (b) { b.style.color = "#fff"; b.textContent = words.slice(0, n + 1); } }));
   at(t0 + words.length * 45 + 250, () => {
     const l = dev.querySelector(".ssl7");
-    l.innerHTML = hits.length ? hits.map(([t, d]) => `<div style="padding:3px 2px;border-bottom:1px solid #222;line-height:1.25"><div>${t}</div><div style="color:#aaa;font-size:5.5px">${d}</div></div>`).join("") : `<div style="padding:8px 2px;color:#aaa;text-align:center">No results</div>`;
+    l.style.gridTemplateColumns = "1fr"; l.style.fontSize = "6.5px";
+    l.innerHTML = hits.length ? hits.map(([t, d]) => `<div style="padding:3px 4px;border-radius:5px;background:#212121;line-height:1.25"><div>${t}</div><div style="color:#aaa;font-size:5.5px">${d}</div></div>`).join("") : `<div style="padding:8px 2px;color:#aaa;text-align:center">No results</div>`;
     l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
   });
 }
-const SS_HIT = [["Disable loudness normalization", "Plays loud audio at its original volume"]];
+const SS_HIT = [["Loudness normalization", "Turning loud videos down to a standard volume"]]; // (the redesign's clean titles)
 SCN_HOLD.morphe_settings_search_bar = 4400;
 scen("misc", "settings_search_bar", (box, on) => {
-  box.innerHTML = device("port", ssPage7(on));
+  box.innerHTML = device("port", "");
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  ssPage7(dev, on);
   at(0, KEEP);
   ghTap(dev, f, () => dev.querySelector(on ? ".ssb7" : ".ssi7"), 800, () => {
-    if (!on) { dev.querySelector(".sst7").innerHTML = `${ico7("back", 8)}<div class="ssb7" style="flex:1;min-width:0;height:12px;border-radius:6px;background:#272727;color:#aaa;font-size:6px;line-height:12px;padding:0 5px;white-space:nowrap;overflow:hidden;animation:ghostin .2s">Search settings</div>`; }
+    if (!on) dev.querySelector(".sst7").innerHTML = `${ico7("back")}${SS_BOX(";animation:ghostin .2s")}`;
   });
   ssType(dev, "loudness", 1500, SS_HIT);
   return "";
 });
 SCN_HOLD.morphe_settings_ai_search_type = 5000;
 scen("misc", "settings_ai_search_type", (box, v) => {
-  box.innerHTML = device("port", ssPage7(true));
+  box.innerHTML = device("port", "");
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  ssPage7(dev, true);
   at(0, KEEP);
   ghTap(dev, f, () => dev.querySelector(".ssb7"), 800, () => {});
-  ssType(dev, "hurts my ears", 1500, v === "NONE" ? [] : [...SS_HIT, ["Disable DRC audio", "Plays the original audio"]]);
+  ssType(dev, "hurts my ears", 1500, v === "NONE" ? [] : [...SS_HIT, ["DRC audio", "Compressed dynamic range"]]);
   return "";
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
@@ -659,9 +665,9 @@ expose({ TR_LINES: () => TR_LINES, TR_CHAPTERS: () => TR_CHAPTERS, trTime: () =>
   GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7,
   plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7, ncRow7: () => ncRow7, ncTrack7: () => ncTrack7,
   DR_TRACK: () => DR_TRACK, DR_NAMES: () => DR_NAMES, drText: () => drText, drTime: () => drTime, DR_LEN: () => DR_LEN,
-  drPhone: () => drPhone, drPlay: () => drPlay, drStory: () => drStory, SS_ROWS: () => SS_ROWS, ssPage7: () => ssPage7,
+  drPhone: () => drPhone, drPlay: () => drPlay, drStory: () => drStory, SS_BOX: () => SS_BOX, ssPage7: () => ssPage7,
   ssType: () => ssType, SS_HIT: () => SS_HIT },
   { copyTr7: v => (copyTr7 = v), alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v),
   vfxDraw: v => (vfxDraw = v), castTv7: v => (castTv7 = v), glassMenu7: v => (glassMenu7 = v),
   plAuto7: v => (plAuto7 = v), audio7: v => (audio7 = v), drPhone: v => (drPhone = v), drPlay: v => (drPlay = v),
-  ssType: v => (ssType = v) });
+  ssPage7: v => (ssPage7 = v), ssType: v => (ssType = v) });

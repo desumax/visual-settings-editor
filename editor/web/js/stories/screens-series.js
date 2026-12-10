@@ -652,6 +652,7 @@ scen("ambient", "interface_ambient_colors", (box, on) => {
     <div style="position:relative;padding:4px 6px 0">${top7("YouTube")}${chips7(["All", "Music", "Live", "Gaming"]).replace(/background:#272727/g, on ? "background:rgba(255,255,255,.14)" : "background:#272727")}</div>
     <div class="iaf7" style="position:relative;padding:4px 6px;display:grid;gap:6px;transition:transform .7s var(--ease),clip-path .7s var(--ease);clip-path:inset(0 0 0 0)">${big7(1, "Night drive mix")}${big7(2, "Ocean in 4K")}${big7(4, "City lights")}</div></div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
+  at(0, KEEP);
   at(900, () => fingerTo(f, W * .5, H * .8));
   at(1200, () => { f.classList.add("hold"); fingerTo(f, W * .5, H * .45, 700); const fd = dev.querySelector(".iaf7"); fd.style.transform = "translateY(-56px)"; fd.style.clipPath = "inset(56px 0 0 0)"; }); // the rows go out of sight under the chips
   at(2000, () => { f.classList.remove("hold", "show"); if (on) dev.querySelector(".iag7").style.background = `linear-gradient(180deg,${IAC_COL[1]}b0,${IAC_COL[1]}40 45%,transparent)`; });

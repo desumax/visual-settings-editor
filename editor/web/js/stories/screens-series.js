@@ -453,7 +453,7 @@ scen("shorts", "hide_shorts_live_streams", (box, on) => {
 // sequence; Morphe takes it out of the server's answer, so the swipe brings the next Short instead. Off shows the
 // post page: the channel line, the post's words and picture, its like and comment counts
 const POST7 = `<div style="position:absolute;inset:0;background:#0f0f0f;display:grid;align-content:center;padding:0 7px;gap:4px;font-size:6px">
-  <div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[2]}"></span><b>Fjord &amp; Timber</b><span style="color:#aaa">· 2 days ago</span></div>
+  <div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[2]};flex:none"></span><b>Fjord &amp; Timber</b><span style="color:#aaa">· 2 days ago</span></div>
   <div style="line-height:1.3">Roof is on! Which colour for the door?</div>
   <div style="height:58px;border-radius:4px;background:${ART[2]}"></div>
   <div style="display:flex;gap:7px;align-items:center;color:#ccc">${ico7("like", 7)}<span>1.2K</span>${ico7("dislike", 7)}${ico7("comment", 7)}<span>86</span></div></div>`;

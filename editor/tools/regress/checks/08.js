@@ -2505,6 +2505,70 @@ module.exports = [
     },
   },
   {
+    name: "dec10-1950-customize-captions-glass-goes-straight-to-each-new-pick-on-quick-taps",
+    report: "Dec 10 19:50 (Max): \"Customize captions\" quick taps on Single and Bilingual: still broken, the highlight goes back to the old option (third report; the earlier check only read where things ended)",
+    async run() {
+      // Read every frame, not the end: the glass read the hidden thumb mid-slide (it moves by left and width, and only
+      // transform slides were finished), so after each tap it went back to the old option before coming over.
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 896 }, touch: true });
+      await p.evaluate(async () => {
+        setTheme("glass"); applyTheme(); renderAll(); setPicker(false); goToSetting("morphe_caption_appearance_editor"); await __rt.wait(1200); captionDialog(); await __rt.wait(900);
+        window.__capLog = []; const f = () => {
+          const s = document.querySelector("[data-capseg=profile]"); if (!s) return; const sr = s.getBoundingClientRect(), on = s.querySelector("[aria-checked=true]"), o = on.getBoundingClientRect(), bub = s.querySelector(".lqbub");
+          if (bub) { const b = bub.getBoundingClientRect(); __capLog.push([on.dataset.capv, Math.abs(b.left + b.width / 2 - (o.left + o.width / 2)), Math.round(sr.top)]); }
+          requestAnimationFrame(f); }; requestAnimationFrame(f);
+      });
+      const tap = async v => { const xy = await p.evaluate(v => { const r = document.querySelector(`[data-capseg=profile] [data-capv="${v}"]`).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, v); await p.touchscreen.tap(xy[0], xy[1]); };
+      const seq = [1, 0, 1, 0, 1], gaps = [120, 180, 90, 150, 400];
+      for (let i = 0; i < seq.length; i++) { await tap(seq[i]); await sleep(gaps[i]); }
+      await sleep(1200);
+      const log = await p.evaluate(() => __capLog), back = [];
+      for (let i = 1; i < log.length; i++) if (log[i][0] === log[i - 1][0] && log[i][1] > log[i - 1][1] + 3) back.push(`${log[i][0]}: ${log[i - 1][1].toFixed(0)} -> ${log[i][1].toFixed(0)} px`);
+      ok(log.length > 20, `setup: the glass never showed on the taps (${log.length} frames)`);
+      ok(!back.length, `after a tap the glass moved away from the option just picked (back to the old one): ${back.slice(0, 4).join("; ")}`);
+      const tops = log.map(r => r[2]);
+      ok(Math.max(...tops) - Math.min(...tops) <= 2, `the toggle moves up and down while Single / Bilingual change: ${Math.min(...tops)}..${Math.max(...tops)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec10-1950-settings-unlocked-by-a-pair-are-its-sub-settings-place-titles-keep-their-heading-nav-pill-under-both",
+    report: "Dec 10 19:50 (Max): 'Watched videos' and 'Toolbar toggle' unlock several settings that are not listed as sub settings (this cannot keep happening, add a check or logic); 'Home' under Watched videos has no explanation, the simplification removed context (other settings in the section too, make a check); Navigation bar animations: one slowed pill under both phones",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const r = await p.evaluate(async () => {
+        const o = { orphans: [], bare: [] };
+        // every setting unlocked by any of a few DIFFERENT settings on its screen is their sub-setting (the place switches of
+        // one feature, whose keys share a stem, share what they unlock as plain rows)
+        const stem = x => x.replace(/^morphe_(?:(?:hide|show|disable|enable|remove)_)?/, "").split("_")[0];
+        for (const s of SECTIONS) { if (s.keys) continue; const keys = [...MEMBERS[s.id].live, ...MEMBERS[s.id].misc], set = new Set(keys);
+          for (const k of keys) { const any = (PREF[k].parents || []).filter(x => x.mode === "any" && set.has(x.key) && x.key !== k).map(x => x.key);
+            if (any.length > 1 && new Set(any.map(stem)).size > 1 && !PARENT_OF[k] && !NO_NEST.has(k)) o.orphans.push(`${s.id}: ${shownTitle(k)} (${any.map(shownTitle).join(" / ")})`); } }
+        o.watched = ["home", "subscriptions", "search", "channels"].map(x => DIRECT_PARENT["morphe_unwatched_videos_" + x]).concat(DIRECT_PARENT.morphe_watched_video_percentage);
+        // a card titled only by a place, with a toggle that doesn't say what happens there (Off | On), carries the heading
+        // that does (Morphe's category or sub-screen), in both designs
+        const PLACE = /^(?:(?:the|in|on|and|&|,|tab|tabs|page|pages|feed|feeds|results?|videos?|related|home|subscriptions?|search(?=\s+results)|channels?|library|you|player|shorts|comments|posts|playlists?|watch|history|explore|trending|notifications|recommendations|live|music|movies|gaming|news|sports)\s*)+$/i;
+        for (const d of ["clean", "morphe"]) { setDesign(d);
+          for (const k of Object.keys(PREF)) { if (!inVersion(k) || !PREF[k].type || PREF[k].type === "screen" || !PLACE.test(shownTitle(k).trim())) continue;
+            const c = d === "clean" && cleanOf(k), w = c && c.labels ? c.labels.join("|") : "Off|On";
+            if (/Hide|Show/.test(w)) continue;
+            if (!overOf(k)) o.bare.push(`${d}: ${shownTitle(k)} (${k})`); } }
+        setDesign("clean");
+        // Navigation bar animations: one pill under the whole pair, none under one phone
+        await __rt.show("morphe_navigation_bar_animations"); await __rt.swait(900);
+        o.pillFoot = [...document.querySelectorAll("#canvas .foot > .fp7")].map(e => e.textContent);
+        o.pillSide = [...document.querySelectorAll("#canvas .sf7 .fp7")].length;
+        return o; });
+      ok(!r.orphans.length, `settings unlocked by a pair of settings but not their sub-settings: ${r.orphans.slice(0, 6).join("; ")}`);
+      ok(r.watched.every(x => x === "morphe_unwatched_videos_button"), `Home, Subscriptions, Search results, Channel pages, Watched percentage are not sub-settings of Toolbar toggle: ${JSON.stringify(r.watched)}`);
+      ok(!r.bare.length, `cards titled only by a place, with no heading saying what they do there: ${r.bare.slice(0, 6).join("; ")}`);
+      ok(r.pillFoot.length === 1 && /0\.5x/.test(r.pillFoot[0]) && !r.pillSide, `Navigation bar animations: the slowed pill is not one pill under both phones: ${JSON.stringify(r)}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "dec10-every-new-morphe-setting-has-a-preview-or-is-a-list-picker-or-has-no-visible-effect",
     report: "Dec 10 16:05 (Max): draw animations for ALL new settings of the latest Morphe patches (2.6.0-dev.9) and send them as one review page; a New setting with no story, no live part and no reason to have none must not slip through",
     async run() {
@@ -2514,7 +2578,7 @@ module.exports = [
       const NONE = ["morphe_about", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
         "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
         "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
-        "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen"];
+        "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type"];
       const r = await p.evaluate(NONE => CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !NONE.includes(k) && !SCN[k] && !(A[k] && A[k].kind !== "scenario")), NONE);
       ok(!r.length, `New settings with no story and no live part: ${r.join(", ")}`);
       ok(!errors.length, errors.join("; "));

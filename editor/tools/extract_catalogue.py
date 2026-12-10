@@ -474,6 +474,9 @@ def first_string_arg(text, open_idx, close_idx):
     m = re.search(r'\bkey\s*=\s*"([^"]+)"', body)
     return m.group(1) if m else None
 
+CATEGORY_TITLE_KEY = {}  # category key -> the titleKey its PreferenceCategory names
+def category_title_key(cat): return CATEGORY_TITLE_KEY.get(cat) or cat + "_title"
+
 def named_arg(body, name):
     # Only the preference's own arguments: stop before nested child preferences.
     body = re.split(r'\bpreferences\s*=|\b[A-Z]\w*Preference(?:Category)?\s*\(', body, maxsplit=1)[0]
@@ -655,6 +658,10 @@ def load_prefs():
                     sub = first_string_arg(text, eo, ec)
                 if cb == "PreferenceCategory" and not category:
                     category = first_string_arg(text, eo, ec)
+                    # its heading's string, when the category names one (DeArrow's titles category draws
+                    # "morphe_dearrow_titles_title", not "<category>_title": its places "Home tab" lost their heading)
+                    ctk = named_arg(text[eo + 1:ec], "titleKey")
+                    if category and ctk: CATEGORY_TITLE_KEY.setdefault(category, ctk)
             confidence = "exact" if screen else None
             if not screen:
                 var = None
@@ -1038,7 +1045,7 @@ for key, p in PREFS.items():
         "category": o["category"],
         # the heading Morphe draws over a category ("Blocklist: High confidence"): rows of two categories with
         # the same title ("Hide videos in Home") are told apart by it
-        **({"categoryTitle": STRINGS[o["category"] + "_title"]} if o["category"] and STRINGS.get(o["category"] + "_title") else {}),
+        **({"categoryTitle": STRINGS[category_title_key(o["category"])]} if o["category"] and STRINGS.get(category_title_key(o["category"])) else {}),
         "patch": o["patch"],
         "patchDescription": o["patchDescription"],
         **({"alsoIn": ALSO_IN[key]} if key in ALSO_IN else {}),
@@ -1095,7 +1102,7 @@ for item in catalogue:
     if d and d.get("category"):
         item["screen"] = d["parent"]; item["screenTitle"] = SCREEN_TITLES.get(d["parent"])
         if not item["category"]: item["category"] = d["category"]
-        if not item.get("categoryTitle") and STRINGS.get(d["category"] + "_title"): item["categoryTitle"] = STRINGS[d["category"] + "_title"]
+        if not item.get("categoryTitle") and STRINGS.get(category_title_key(d["category"])): item["categoryTitle"] = STRINGS[category_title_key(d["category"])]
     elif item["screen"] and not item["screenTitle"]:
         item["screenTitle"] = SCREEN_TITLES.get(item["screen"])
 

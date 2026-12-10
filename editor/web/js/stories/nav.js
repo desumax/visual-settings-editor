@@ -4,7 +4,7 @@ import "./shorts.js"; // runs first: the files keep their old order (tools/esm/c
 import { $ } from "../dom.js";
 import { ART, def, PREF, slid, V } from "../core.js";
 import { navBar, glassNavOn, setNavBar, glassPaint } from "../scenes/nav.js";
-import { SCN_HOLD, scen, footPill, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
+import { SCN_HOLD, scen, pairPill, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
 import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
 
@@ -71,7 +71,7 @@ scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
 scen("nav", "navigation_bar_animations", (box, on) => {
   // the tabs are visited there and back (Home, Shorts, Subscriptions, Home), so the switch is seen several times, not
   // once (Max: "navigate back and forth to demonstrate what kind of animations are added")
-  // Played at half speed, told by one info pill under the animated phone (Max, Dec 10: "animation continues to struggle to
+  // Played at half speed, both phones (Max, Dec 10 19:50: one pill under both, both slowed), told by one info pill (Max, Dec 10: "animation continues to struggle to
   // show the transition improvement. how about in the bottom you include 1 single info pill saying animation was slowed
   // 0.5x and then run it correctly"); the hand taps each icon where it is on the screen (it was placed from the bar's own
   // offsets) and stays on it through the tap, then lifts off before the pop.
@@ -88,7 +88,7 @@ scen("nav", "navigation_bar_animations", (box, on) => {
   let at0 = 0;
   const go = ([tab, page], t) => {
     const ic = icons[tab]; if (!ic) return;
-    at(t - 350, () => { const [x, y] = centre(ic); fingerTo(f, x, y, f.classList.contains("show") ? 300 : 0); });
+    at(t - 650, () => { const [x, y] = centre(ic); fingerTo(f, x, y, f.classList.contains("show") ? 300 * SLOW : 0); }); // (the hand slowed on both phones too: the pair is one slowed film)
     at(t, () => tapF(f));
     at(t + 60, () => {
       const was = TABS[at0]; at0 = TABS.findIndex(x => x[0] === tab);
@@ -101,7 +101,7 @@ scen("nav", "navigation_bar_animations", (box, on) => {
     at(t + 260, () => f.classList.remove("show"));
   };
   go(TABS[1], 500); go(TABS[2], 1900); go(TABS[0], 3300); go(TABS[1], 4700); // (four switches a round: Nov 25 "loops 4 times")
-  return on ? footPill("Animation slowed to 0.5x") : "";
+  return pairPill("Animation slowed to 0.5x"); // (one pill under both phones: both play at half speed; Off has no transition in Morphe either: useAnimatedNavigationButtons returns the setting, so off YouTube swaps tabs in one frame)
 });
 SCN_HOLD.morphe_navigation_bar_animations = 5800;
 

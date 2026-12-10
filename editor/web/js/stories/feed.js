@@ -747,7 +747,8 @@ scen("feed", "watched_video_percentage", (box, v) => {
 const FUNNEL7 = `<svg viewBox="0 0 24 24" style="width:9px;height:9px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round"><path d="M4,5h16L14,12v6l-4,2v-8Z"/></svg>`;
 scen("feed", "unwatched_videos_button", (box, on) => {
   const btn = on ? `<span class="fun7" style="display:grid;place-items:center;width:11px;height:11px;opacity:.5;transition:opacity .25s">${FUNNEL7}</span>` : "";
-  const bar = `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7.5px;flex:1">YouTube</b>${btn}${ico7("cast")}${ico7("bell")}${ico7("search")}</div>`;
+  // (the title keeps its whole width and the buttons close up beside it: the funnel was drawn over "YouTube", Max, Dec 10)
+  const bar = `<div style="display:flex;align-items:center;gap:${on ? 3.5 : 5}px;height:12px"><b style="font-size:7.5px;flex:none;margin-right:auto;white-space:nowrap">YouTube</b>${btn}${ico7("cast")}${ico7("bell")}${ico7("search")}</div>`;
   box.innerHTML = device("port", pageRows(bar + chips7(["All", "Music", "Live", "Gaming"]) + watchedRows(watchedPct(), on)));
   if (!on) return "";
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".fun7");
@@ -780,7 +781,9 @@ SCN_HOLD.morphe_playlist_cleanup = 3800;
 // 'View channel' (the You tab's header, LayoutComponentsFilter.hidePageHeaderButtons), 'Visit channel' and 'Visit Community'
 // (the header shown when a channel of the subscribed channels bar is picked, hideSubscriptionsHeaderButtons): the hidden
 // button is taken out of the header's data, so the other buttons take its room.
-const hdrBtn7 = (t, k) => `<span class="${k === 1 ? "tgt7 " : ""}hb7" style="flex:1 1 0;text-align:center;padding:2px 0;border-radius:6px;background:#272727;font-size:6px;white-space:nowrap">${t}</span>`;
+// (the words stay inside the button, on a second line when they need it: "Visit Community" ran out of its half of the
+// row, Max, Dec 10)
+const hdrBtn7 = (t, k) => `<span class="${k === 1 ? "tgt7 " : ""}hb7" style="flex:1 1 0;min-width:0;display:grid;place-items:center;text-align:center;padding:2px 3px;border-radius:6px;background:#272727;font-size:5.5px;line-height:1.15;overflow-wrap:break-word">${t}</span>`;
 hidePage("feed", "hide_view_channel_button", "", top7("You", ["cast", "search", "gear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]};flex:none"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari</div></div></div>`
   + `<div style="display:flex;gap:4px">${hdrBtn7("Switch account", 0)}${hdrBtn7("View channel", 1)}</div>` + row7(3, "History: Building a tiny cabin") + row7(4, "History: Night train to Bodø"));
 const subsPick7 = (hide) => subsTop7().replace(`background:${AV[1]}`, `background:${AV[1]};box-shadow:0 0 0 1.5px #fff`) + `<div style="display:flex;gap:4px">${hdrBtn7("Visit channel", hide === "channel" ? 1 : 0)}${hdrBtn7("Visit Community", hide === "community" ? 1 : 0)}</div>` + row7(1, "Rainbows in a glass") + row7(4, "Why ice is slippery");

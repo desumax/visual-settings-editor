@@ -23,7 +23,7 @@ import { blockerOf, availKeys } from "./list-needs.js";
 import { choiceDialog, pickDialog, textDialog, orderDialog, colCss, colorPop, runActionRow } from "./list-dialogs.js";
 import { FILE_PICK, slideLine } from "./list-fit.js";
 import { pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList } from "./list-render.js";
-import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide } from "./list-glide.js";
+import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide, toggleBand } from "./list-glide.js";
 import { searching, setQuery, setSearch, openResult, commit } from "./list-search.js";
 import { setCardTap, DLG_CLOSE_MS, openDialog, lowFit, closeDialog, popFrom } from "./list-popups.js";
 import { designPopup, seg3Snap, borrowPopup } from "./list-changes.js";
@@ -111,6 +111,9 @@ function up() {
     if (from !== "stage" && document.querySelector(`#stage [data-k="${k}"]`)) ghost(k);
   } else select(k, from);
 }
+// a section band folds and unfolds what it heads (list-glide.js toggleBand)
+$("list").addEventListener("click", e => { const h = e.target.closest(".band"); if (h && !e.target.closest("button")) { e.stopPropagation(); toggleBand(h); } });
+$("list").addEventListener("keydown", e => { const h = e.target.closest && e.target.closest(".band"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleBand(h); } });
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) { e.stopPropagation(); select(b.dataset.act, "list"); runActionRow(b.dataset.act); } });
 $("list").addEventListener("change", e => {
   const inp = e.target.closest("input[data-file]"); if (!inp || !inp.files || !inp.files[0]) return;

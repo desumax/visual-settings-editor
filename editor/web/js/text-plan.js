@@ -32,6 +32,7 @@ const TEXT_PLAN = {
   "morphe_miniplayer_disable_drag_and_drop": {"s":1,"summary":"Dragging the miniplayer to another corner of the screen"},
   "morphe_miniplayer_disable_horizontal_drag": {"s":1,"summary":"Closing the miniplayer by swiping it sideways off the screen"},
   "morphe_miniplayer_disable_resuming": {"s":1,"summary":"YouTube Premium's 'Continue watching' miniplayer when the app starts"},
+  "morphe_swap_create_with_notifications_button": {"s":1,"title":"Middle button","labels":["Create","Notifications"],"summary":"The button in the middle of the navigation bar. The other one moves to the toolbar. If the change does not take effect, try switching to Incognito mode"},
 };
 const textOf = k => { const t = TEXT_PLAN[k]; return t && (t.s || TEXT.proposed) ? t : null; };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

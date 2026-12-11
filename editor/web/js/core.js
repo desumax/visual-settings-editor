@@ -515,7 +515,7 @@ function classicParentsOk(k) {
 }
 hook("classicParentsOk", f => { classicParentsOk = f; }); // set from another file
 // Morphe leaves a few titles blank because the row is a drawing of its own
-const TITLE_FALLBACK = { morphe_swipe_zone_preview: "Press for Swipe zone preview", morphe_hide_aislist_attribution: "About AiSList",
+const TITLE_FALLBACK = { morphe_swipe_zone_preview: "Preview the swipe zones", morphe_hide_aislist_attribution: "About AiSList",
   morphe_settings_menu_filter_strings: "Settings menu filter" }; // (a value with no row of its own: list-dialogs.js menuFilterDialog)
 // Morphe draws a few notes without a title (the AI channel and keyword filters' "about" texts); the row takes
 // "About" and its sub-screen's name, not its raw key ("hide aislist about")
@@ -587,7 +587,8 @@ const ROW_TOGGLES = {};
 const DRAWS_NOTHING = new Set(["morphe_niconico_comments_max_refresh_rate"]);
 function toggleHTML(k) {
   const c = cleanOf(k), on = !!V(k), [l0, l1] = c.labels, cur = on ? l1 : l0;
-  const [left, right] = NEG_WORD.has(l0) ? [l0, l1] : [l1, l0];
+  // (Off / On in that order; a pair written the other way round is turned; two choices, Create / Notifications, keep theirs)
+  const [left, right] = NEG_WORD.has(l0) || !NEG_WORD.has(l1) ? [l0, l1] : [l1, l0];
   return `<button class="lt7" role="switch" data-sw="${k}" aria-checked="${on}" data-at="${cur === left ? "l" : "r"}" data-tone="${NEG_WORD.has(cur) ? "neg" : "pos"}" aria-label="${esc(c.title)}: ${cur}"><i></i><span>${left}</span><span>${right}</span></button>`;
 }
 function entryLabel(k, v) { const e = (PREF[k]?.entries || []).find(x => String(x.value) === String(v)); return e ? e.label : String(v); }

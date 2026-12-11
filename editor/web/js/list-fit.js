@@ -2,6 +2,7 @@
 // Fitting cards: sub-option pills, families and areas, two-column packing, titles and their reflow.
 import "./list-dialogs.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
+import { textOf } from "./text-plan.js";
 import { $ } from "./dom.js";
 import { I, esc, PLAYER_BUTTONS, PREF, section, design, shownTitle, cleanBroken } from "./core.js";
 import { OFF_LIST } from "./stories/version.js";
@@ -72,6 +73,7 @@ function kidTitle(k) {
   const t = shownTitle(k), dp = DIRECT_PARENT[k];
   if (design === "clean" && dp && dp !== PARENT_OF[k]) { const pw = ((/([A-Za-z-]+)\W*$/.exec(shownTitle(dp)) || [])[1] || "");
     const m = pw.length > 3 && new RegExp(`^(.{3,}?)\\s+(?:in|for|on) (?:the )?${pw}$`, "i").exec(t); if (m) return m[1]; }
+  if (textOf(k)?.title) return ""; // (a title written for the clean design stays as written: "Middle button" read "Middle")
   const w = PARENT_OF[k] && kidWord(PARENT_OF[k]); if (!w || endWord(t) !== w) return "";
   if ((t.match(new RegExp(`\\b${w}s?\\b`, "gi")) || []).length !== 1) return "";
   const own = new Set(String(shownTitle(PARENT_OF[k])).toLowerCase().match(/[a-z]{4,}/g) || []); own.delete(w); own.delete(w + "s");
@@ -330,8 +332,10 @@ function packBullets(root) {
 // The two-word toggles of one group are one size (Dec 11, Max: "I don't like that off/on toggle pill for 'Navigation
 // tabs' doesn't match the length of the other toggles"; Off / On is narrower than Hide / Show): each half as wide as the
 // widest word of the toggles in its box, its sub-settings, or the list's own cards. Set before the columns are packed.
+const STD_WORDS = new Set(["Off", "On", "Hide", "Show"]);
 function evenToggles(root) {
-  const tg = [...root.querySelectorAll(".row > .side > .lt7, .row > .side > .lkw > .lt7")];
+  // (the usual words only: a toggle that names two choices, Middle button's Create / Notifications, keeps its own size)
+  const tg = [...root.querySelectorAll(".row > .side > .lt7")].filter(t => [...t.querySelectorAll(":scope > span")].every(x => STD_WORDS.has(x.textContent.trim())));
   tg.forEach(t => t.style.removeProperty("--lt-half"));
   const groups = new Map();
   tg.forEach(t => { const g = t.closest(".shared[data-area], .kids") || root; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); });
@@ -461,11 +465,12 @@ function fitTitles(root) {
     const { t, row } = w, rr = row.getBoundingClientRect(), k = w.k = rr.width / row.offsetWidth || 1;
     const room = (rr.right - parseFloat(getComputedStyle(row).paddingRight) * k - t.getBoundingClientRect().left) / k, col = t.parentElement.clientWidth;
     const fit = width => width <= room + .5 ? Math.max(0, Math.ceil(width - col) + 1) : -1;
-    // widths on one line: the whole title; without the pill; the words alone (to the end of the last word)
-    const p = t.querySelector(".tico"), b = titlePill(t), upTo = e => { const r = document.createRange(); r.selectNodeContents(t); r.setEndBefore(e); return r.getBoundingClientRect().width / k; };
-    const hasCtl = !!row.querySelector(":scope > .side > :is(.lt7, .sw, .state)"), ph = b ? b.offsetHeight : 0;
+    // widths on one line: the whole title; the words alone (to the end of the last word)
+    const p = t.querySelector(".tico"), upTo = e => { const r = document.createRange(); r.selectNodeContents(t); r.setEndBefore(e); return r.getBoundingClientRect().width / k; };
     w.tries = [[fit(t.offsetWidth), false, 0]];
-    if (b && hasCtl) { w.tries.push([fit(upTo(b)), false, ph]); if (b.previousElementSibling) w.tries.push([fit(upTo(p)), true, ph]); }
+    // (no corner pill: the sub-settings pill sat in the card's top right corner over the toggle, Dec 11, Max: "the drop
+    // down icon is looking awkward, clipping on top of the toggle. bug?"; a title that needs the room moves its pieces
+    // to the next line instead, as everywhere else)
     if (p) w.tries.push([fit(upTo(p)), true, 0]);
     w.tries = w.tries.filter(x => x[0] >= 0);
   });
@@ -577,13 +582,13 @@ expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () 
   gatherAreas: () => gatherAreas, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE,
   overflows: () => overflows, PACK_COLS: () => PACK_COLS, colOrder: () => colOrder, packCols: () => packCols,
   TWO_COLS: () => TWO_COLS, packTry: () => packTry, bulletsAfterFont: () => bulletsAfterFont,
-  packBullets: () => packBullets, evenToggles: () => evenToggles, fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE,
-  fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill,
-  titleSet: () => titleSet, titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES,
-  titleInk: () => titleInk, titleClear: () => titleClear, titleFits: () => titleFits, titleSig: () => titleSig,
-  titleUse: () => titleUse, fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords,
-  REFLOW_MS: () => REFLOW_MS, titleReflowAll: () => titleReflowAll, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast,
-  slideLine: () => slideLine, resumeSlide: () => resumeSlide },
+  packBullets: () => packBullets, STD_WORDS: () => STD_WORDS, evenToggles: () => evenToggles, fitLines: () => fitLines,
+  LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE,
+  titlePill: () => titlePill, titleSet: () => titleSet, titlePillPlace: () => titlePillPlace,
+  LENS_NODES: () => LENS_NODES, titleInk: () => titleInk, titleClear: () => titleClear, titleFits: () => titleFits,
+  titleSig: () => titleSig, titleUse: () => titleUse, fitTitles: () => fitTitles, titleTokens: () => titleTokens,
+  titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS, titleReflowAll: () => titleReflowAll,
+  MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine, resumeSlide: () => resumeSlide },
   { deepKidPill: v => (deepKidPill = v), kidBtnHTML: v => (kidBtnHTML = v), compactWord: v => (compactWord = v),
   kidWord: v => (kidWord = v), kidTitle: v => (kidTitle = v), areaRowTitle: v => (areaRowTitle = v),
   areaTitle: v => (areaTitle = v), FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v),

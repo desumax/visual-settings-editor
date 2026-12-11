@@ -132,8 +132,10 @@ function templatePicks(k) {
   const [a, b, la, lb, lab] = music ? ["{song.name}", "{artist.name}", "Song title", "Artist", "Song · Artist"] : ["{video.name}", "{channel.name}", "Video title", "Channel name", "Title · Channel"];
   return [{ label: la, value: a }, { label: lb, value: b }, { label: lab, value: `${a} · ${b}` }];
 }
-// "Off or a choice" lists show as a switch; the choice appears under it once switched on.
-const OFF_LIST = new Set(["morphe_secondary_caption_language"]);
+// "Off or a choice" lists show as a switch; the choice appears under it once switched on. None any more: Secondary language
+// (the only one, a bare switch with no Off / On words) is a drop-down like Known languages and Preferred language beside it
+// (Dec 11, Max, UX review: approved).
+const OFF_LIST = new Set([]);
 const offListPick = {};
 function entriesFor(k) {
   if (RUNTIME_ENTRIES[k]) return RUNTIME_ENTRIES[k]();

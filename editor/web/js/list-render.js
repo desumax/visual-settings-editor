@@ -20,8 +20,8 @@ import { ACTION_ROWS, isNote, NOTE_CARD, pickable, actionFor, LINK_PAGES, TAP_LI
 import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, KIDWORD_MIN, PART_WORDS, endWord, kidTitle, dropWord,
   withWord, areaRowTitle, FAMILY, AREA_OVER, AREA_BOX, gatherAreas, areaCard, fitLines, titleWords,
   titleReflowAll } from "./list-fit.js";
-import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
-  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, offScreen,
+import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, applyFolds, isOut, shownHeads, syncHeads, syncGroups,
+  foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, offScreen,
   carryUnlocks } from "./list-glide.js";
 import { withLock, stripUnlock } from "./list-lock.js";
 import { searching, renderSearch } from "./list-search.js";
@@ -81,7 +81,8 @@ function rowHTML(k, live) {
   if (dis) cls.push("dis");
   if (PARENT_OF[k]) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k) && !relockHeld(k)) cls.push("hide"); }
   if (live && (a.kind === "vis" || a.kind === "overlay") && !shown(k)) cls.push("offstate");
-  const sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "")) : summaryFor(k); // (no "Information" filler: Dec 11, Max: "pointless?") // the link has its own button (linkFor)
+  let sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "")) : summaryFor(k); // (no "Information" filler: Dec 11, Max: "pointless?") // the link has its own button (linkFor)
+  if (sbColor(k) && sum === SB_SUM) sum = ""; // (said once over the categories: SB_SAYS)
   const blk = dis ? blockerOf(k) : null;
   const bp = dis ? null : borrowedParent(k);
   // a lock on one of YouTube's own settings leads there too ("there's no button to take the user to the
@@ -119,13 +120,15 @@ function rowHTML(k, live) {
 const twinTitled = k => { const p = PREF[k]; return !!p && !!p.categoryTitle && Object.values(PREF).some(q => q !== p && q.subScreen === p.subScreen && q.screen === p.screen && q.categoryTitle && q.categoryTitle !== p.categoryTitle && q.title === p.title); };
 // (Shorts' "Hide in Home feed & related videos" sits in Feed > Home, away from the other Shorts places: it says "Shorts")
 const OVER_AWAY = { morphe_hide_shorts_home: "Shorts" };
+// SponsorBlock's categories all said "What SponsorBlock does with this kind of segment": once, over the first (Dec 11, Max, UX review)
+const SB_SUM = "What SponsorBlock does with this kind of segment", SB_SAYS = "What SponsorBlock does with each kind of segment";
 // Locked sub-settings say what unlocks them once, at the top of their group, when that is the card right above them
 // (Dec 11, Max, UX review, approved: "one notice instead of one per row"; 26 rows of Flying comments each said
 // Needs "Niconico comments" On with its own Take me): "These 26 settings need Niconico comments On" with a button that
 // turns it on. Their rows keep their grey look and lock and lose the line and the button. Rows locked by something
 // else (another setting, another tab) keep their own line.
 const GROUP_MIN = 2;
-const parentNeed = k => { const P = PARENT_OF[k], e = P && (PREF[k].parents || []).find(x => x.key === P); return e && PREF[P]?.type === "boolean" ? e : null; };
+const parentNeed = k => { const P = PARENT_OF[k]; if (!P || PREF[P]?.type !== "boolean") return null; return (PREF[k].parents || []).find(x => x.key === P) || { key: P, mode: "" }; }; // (a Morphe availability rule names it too: DeepL API key)
 const lockedByParent = k => !!PREF[k] && !parentsOk(k) && !!parentNeed(k) && blockerOf(k) === PARENT_OF[k];
 const groupLocked = k => lockedByParent(k) && KIDS[PARENT_OF[k]].filter(lockedByParent).length >= GROUP_MIN;
 function groupNotice(par, order) {
@@ -432,7 +435,7 @@ function renderList() {
       flat.forEach(put); ks.forEach(x => { if (!order.includes(x) && !inlineSwOf(x)) order.push(x); });
       // (sub-settings under one heading show it once, over the first: Home, Subscriptions, Search results and Channel
       // pages under "Show the toggle and filter on"; shareCards does the same for cards)
-      out = `<div class="unit">${out}<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"><div class="kin${compactWord(k) ? " duo2" : ""}">${groupNotice(k, order)}${order.map((x, i) => { let h = rowHTML(x, isLive(x)); const o = overOf(x); if (o && i && overOf(order[i - 1]) === o) h = h.replace(`<div class="over">${esc(o)}</div>`, ""); return deep(x) ? h.replace('class="row ', 'class="row deep ') : h; }).join("")}</div></div></div>`;
+      out = `<div class="unit">${out}<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"><div class="kin${compactWord(k) ? " duo2" : ""}">${groupNotice(k, order)}${order.map((x, i) => { let h = (sbColor(x) && !order.slice(0, i).some(sbColor) ? `<div class="subhead kidcap">${esc(SB_SAYS)}</div>` : "") + rowHTML(x, isLive(x)); const o = overOf(x); if (o && i && overOf(order[i - 1]) === o) h = h.replace(`<div class="over">${esc(o)}</div>`, ""); return deep(x) ? h.replace('class="row ', 'class="row deep ') : h; }).join("")}</div></div></div>`;
     }
     return out;
   };
@@ -490,6 +493,7 @@ function renderList() {
     parts.splice(i, 1, ...out);
   }
   const fresh = paintList(list, parts, mergeZonePreview); list.dataset.view = section;
+  applyFolds(list); // (folded section bands stay folded through the redraw)
   if (textsWere) requestAnimationFrame(() => { if (list.dataset.view === section) swapRowTexts(list, textsWere); });
   const goneNow = listQuiet(() => { fitOpts(fresh); fitLines(list); return hideLocked(list); });
   growTrim(list);
@@ -658,12 +662,13 @@ function syncLocked(k) {
 export { rowHTML, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, setPeekPar, collapsed, renderList,
   syncLocked };
 expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
-  twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, GROUP_MIN: () => GROUP_MIN, parentNeed: () => parentNeed,
-  lockedByParent: () => lockedByParent, groupLocked: () => groupLocked, groupNotice: () => groupNotice,
-  subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, PLACE_WORDS: () => PLACE_WORDS,
-  barePlace: () => barePlace, placeContext: () => placeContext, overRaw: () => overRaw, overOf: () => overOf,
-  SHARE_WORD: () => SHARE_WORD, shareWords: () => shareWords, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
-  posCache: () => posCache, stagePositions: () => stagePositions, byPosition: () => byPosition, relate: () => relate,
+  twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, SB_SUM: () => SB_SUM, SB_SAYS: () => SB_SAYS,
+  GROUP_MIN: () => GROUP_MIN, parentNeed: () => parentNeed, lockedByParent: () => lockedByParent,
+  groupLocked: () => groupLocked, groupNotice: () => groupNotice, subTwins: () => subTwins,
+  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, PLACE_WORDS: () => PLACE_WORDS, barePlace: () => barePlace,
+  placeContext: () => placeContext, overRaw: () => overRaw, overOf: () => overOf, SHARE_WORD: () => SHARE_WORD,
+  shareWords: () => shareWords, shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache,
+  stagePositions: () => stagePositions, byPosition: () => byPosition, relate: () => relate,
   keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents,
   swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
   foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,

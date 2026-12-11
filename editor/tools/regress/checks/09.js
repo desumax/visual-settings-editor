@@ -79,4 +79,70 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec11-ux-review-cards-lock-notice-take-me-sponsorblock-order-middle-button-swatches-language-dropdown-zone-button-band-fold",
+    report: "Dec 11 (Max, UX review verdicts): one lock notice per locked group; the orange Needs line under the title and description, Take me (not Change it here); toggles of a group one size; SponsorBlock's choices in the same place in every category, one caption; Swap Create with Notifications as a Middle button choice; theme colours as swatches; Secondary language a drop-down; Swipe zone preview a normal button; no sub-settings pill over the toggle; no \"Information\" filler; Litho logging's pills on one line; section bands fold with an arrow on the right (15:39).",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = {}, row = k => document.querySelector(`#list .row[data-row="${k}"]`);
+        const go = async id => { setPicker(false); quickSection(id); await w(600); };
+        // Flying comments with Niconico comments off: one notice, no line or Take me on its locked rows
+        await go("danmaku"); setPref("morphe_niconico_comments", false); commit(); await w(300);
+        document.querySelector('[data-kidpeek="morphe_niconico_comments"], [data-row="morphe_niconico_comments"] .kidbtn')?.click(); await w(500);
+        const kin = document.querySelector('[data-kids-of="morphe_niconico_comments"] > .kin');
+        out.note = kin ? kin.querySelectorAll(":scope > .kidnote").length : -1;
+        out.kidLines = kin ? [...kin.querySelectorAll(":scope > .row.dis")].filter(r => r.querySelector(".need3, .goto") && blockerOf(r.dataset.row) === "morphe_niconico_comments").length : -1; // (one locked by another setting keeps its own line)
+        // a locked card elsewhere: its line under the title, its button says Take me
+        await go("nav"); const g = row("morphe_ghost_play_toolbar_button");
+        out.need = g ? !!g.querySelector(":scope > .txt > .need3") : null; out.goto = g ? g.querySelector(".goto")?.textContent.trim() : null;
+        out.change = document.body.innerHTML.includes("Change it here");
+        // toggles of one box one size
+        const ws = [...document.querySelectorAll('#list .shared[data-area="Toolbar"] .lt7')].filter(t => /^(Hide|Show|Off|On)$/.test(t.querySelector("span").textContent.trim())).map(t => Math.round(t.getBoundingClientRect().width)).filter(Boolean);
+        out.even = [Math.min(...ws), Math.max(...ws)];
+        // Middle button
+        const m = row("morphe_swap_create_with_notifications_button");
+        out.middle = m ? [m.querySelector(".ttl").textContent.trim(), [...m.querySelectorAll(".lt7 > span")].map(x => x.textContent.trim()).join("|")] : null;
+        // the section bands fold and unfold
+        const band = document.querySelector('#list .shared[data-area="Toolbar"] > .shead');
+        out.band = band ? [getComputedStyle(band, "::after").content !== "none", band.getAttribute("role")] : null;
+        if (band) { band.click(); await w(450); out.folded = [...band.parentElement.querySelectorAll(":scope > .kin")].every(k => !k.offsetHeight); band.click(); await w(450); out.open = [...band.parentElement.querySelectorAll(":scope > .kin")].some(k => k.offsetHeight > 0); }
+        // SponsorBlock: the same order, the line once
+        await go("sponsorblock");
+        const segs = [...document.querySelectorAll("#list .row.segcol")];
+        out.sbOrders = new Set(segs.map(r => [...r.querySelectorAll("button.opt")].map(b => b.dataset.val).filter(v => ["skip", "skip-once", "manual-skip", "seekbar-only", "ignore"].includes(v)).join(","))).size;
+        out.sbSums = segs.filter(r => /What SponsorBlock does/.test(r.querySelector(".sum")?.textContent || "")).length;
+        // App look: swatches
+        await go("look"); out.sw = document.querySelectorAll('#list [data-row="morphe_theme_color_dark"] .swgrid .swc').length;
+        // Captions: Secondary language a drop-down
+        await go("captions"); const sl = row("morphe_secondary_caption_language");
+        out.lang = sl ? [!!sl.querySelector(".sw"), !!sl.querySelector(".pickbtn, .selbtn")] : null;
+        // Fullscreen: the zone preview is a button across the card, its title on one line
+        await go("fullscreen"); const zp = row("morphe_swipe_zone_preview");
+        out.zone = zp ? [getComputedStyle(zp).writingMode, !!zp.closest(".zgrid"), zp.querySelector(".ttl").textContent.trim()] : null;
+        // Miniplayer: no sub-settings pill over the toggle
+        await go("miniplayer"); const pn = row("morphe_hide_notification_media_prev_next");
+        out.pill = pn ? pn.querySelector(".ttl").classList.contains("tpill") : null;
+        // Miscellaneous: no "Information"; Litho logging's pills on one line
+        await go("misc"); out.info = [...document.querySelectorAll("#list .row .sum")].filter(e => e.textContent.trim() === "Information").length;
+        const lt = [...(row("morphe_debug_litho")?.querySelectorAll("button.opt") || [])].map(b => Math.round(b.getBoundingClientRect().top));
+        out.litho = new Set(lt).size; out.lithoWrap = [...(row("morphe_debug_litho")?.querySelectorAll("button.opt") || [])].some(b => b.getClientRects().length && b.offsetHeight > 44);
+        return out;
+      });
+      ok(r.note === 1 && r.kidLines === 0, `Niconico comments off: one notice over its locked sub-settings, none of them repeats the line or Take me: ${r.note} ${r.kidLines}`);
+      ok(r.need === true && r.goto === "Take me" && !r.change, `a locked card: its Needs line under the title, its button "Take me", no "Change it here": ${JSON.stringify([r.need, r.goto, r.change])}`);
+      ok(r.even[0] === r.even[1], `the Toolbar box's toggles are one size: ${r.even}`);
+      ok(r.middle && r.middle[0].startsWith("Middle button") && r.middle[1] === "Create|Notifications", `Swap Create with Notifications reads Middle button: Create | Notifications: ${JSON.stringify(r.middle)}`);
+      ok(r.band && r.band[0] && r.band[1] === "button" && r.folded && r.open, `a section band has its arrow and folds / unfolds what it heads: ${JSON.stringify([r.band, r.folded, r.open])}`);
+      ok(r.sbOrders === 1 && r.sbSums === 0, `SponsorBlock: the same choice order in every category (${r.sbOrders}), the line not repeated (${r.sbSums})`);
+      ok(r.sw >= 10, `Dark theme background as colour swatches: ${r.sw}`);
+      ok(r.lang && !r.lang[0] && r.lang[1], `Secondary language is a drop-down, not a bare switch: ${JSON.stringify(r.lang)}`);
+      ok(r.zone && r.zone[0] === "horizontal-tb" && !r.zone[1], `Swipe zone preview is a button across the card: ${JSON.stringify(r.zone)}`);
+      ok(r.pill === false, "Previous & Next buttons: no sub-settings pill in the corner over the toggle");
+      ok(r.info === 0, `no "Information" filler: ${r.info}`);
+      ok(r.litho === 1 && !r.lithoWrap, `Litho logging's choices on one line, none broken: ${r.litho} ${r.lithoWrap}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

@@ -350,3 +350,37 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
 .kidnote .kidnote-ico { width: 18px; height: 18px; flex: none; fill: currentColor; }
 .kidnote .kidnote-t { flex: 1; min-width: 0; }
 .kidnote .kidnote-go { flex: none; border: 0; border-radius: 999px; padding: 7px 12px; background: var(--m-primary-container, #0b3b66); color: var(--m-on-primary-container, #8fd0ff); font: inherit; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+/* Theme backgrounds as colour swatches (list-controls.js swatchGrid; Dec 11, Max, UX review) */
+.ctl.swgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; margin-top: 10px; }
+.row .ctl.swgrid > .opt.swc, .row .ctl.swgrid > .opt.swc[aria-pressed] { background: none !important; box-shadow: none !important; }
+.row .ctl.swgrid > .opt.swc { all: unset; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; align-self: start; gap: 6px; min-width: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.swc > .swd { position: relative; width: 40px; height: 40px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(255,255,255,.22), inset 0 1px 0 rgba(255,255,255,.12); display: grid; place-items: center; transition: box-shadow .25s var(--ease, ease), transform .18s var(--ease, ease); }
+.swc:active > .swd { transform: scale(.92); }
+.swc[aria-pressed="true"] > .swd { box-shadow: 0 0 0 2px var(--m-bg, #000), 0 0 0 4px var(--m-success, #4cc764); }
+.swc > .swd .swk { width: 20px; height: 20px; fill: var(--m-success, #4cc764); filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.swc > .swd .swm { position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: linear-gradient(135deg, #8ab4f8, #c58af9); font: 700 9px/16px Roboto, sans-serif; font-style: normal; color: #000; text-align: center; }
+/* Custom: a soft, blended colour wheel under a glassy highlight */
+.swc.swcustom > .swd { background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.55), rgba(255,255,255,0) 58%), conic-gradient(from 200deg, #ff8a9a, #ffc26e, #c9f07a, #6fe3c8, #79b8ff, #b494ff, #ff8ad8, #ff8a9a); filter: saturate(.92); }
+.swc.swcustom > .swd::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(160deg, rgba(255,255,255,.45), rgba(255,255,255,0) 45%); }
+.swc > .swl { max-width: 100%; font-size: calc(12px * var(--tx, 1)); line-height: 1.15; color: var(--m-on-var, #ccc); text-align: center; overflow-wrap: anywhere; }
+.swc[aria-pressed="true"] > .swl { color: var(--m-on-surface, #fff); font-weight: 600; }
+.row.dis .swc { opacity: var(--disabled, .38); }
+.phone.lite .swc > .swd { box-shadow: 0 0 0 1px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.4); }
+.phone.lite .swc[aria-pressed="true"] > .swd { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--m-success, #1e7a2c); }
+/* Section bands fold, with an arrow on the right, and look raised: lit from above, a soft shadow under, sinking in while
+   pressed (Dec 11, Max: "provide better 3D shading to them with tricks rather than advanced rendering. they should pop out
+   but sink in"); list-glide.js toggleBand */
+.secfold { display: none !important; }
+.phone.phone.phone .band { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; position: relative;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 55%, rgba(0,0,0,.14));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(0,0,0,.35), 0 2px 5px -2px rgba(0,0,0,.55);
+  transition: box-shadow .18s var(--ease, ease), background-image .18s, transform .18s var(--ease, ease); }
+.phone.phone.phone .band:active { background-image: linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,.04) 45%, rgba(255,255,255,.04));
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.06); }
+.phone.phone.phone .band::after { content: ""; margin-left: auto; flex: none; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(2px) rotate(-135deg); opacity: .75; transition: transform .28s cubic-bezier(.4,0,.2,1); }
+.phone.phone.phone .band[aria-expanded="false"]::after { transform: translateY(-2px) rotate(45deg); } /* (as the sub-settings pill: up while open, down while folded) */
+.phone.phone.phone.lite .band { background-image: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,0) 60%, rgba(0,0,0,.05));
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0,0,0,.10), 0 2px 5px -2px rgba(0,0,0,.18); }
+.phone.phone.phone.lite .band:active { background-image: linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,0) 50%);
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.14); }

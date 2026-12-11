@@ -331,7 +331,9 @@ module.exports = [
           h.click(); await new Promise(r => setTimeout(r, 500));
           // the band's own corners (a caption), or its box's corners closing in on it (an area box)
           const shape = x => h.matches(".shead") ? (x[3] < 2 ? x[2] : 0) : x[1];
-          const mid = log.filter(x => x[0] > 100 && x[0] < 220).map(shape), end = shape(log.at(-1));
+          // (Dec 11 21:56, Max: the section's rounded bottom edge retracts and merges into the band, so the band's own corners
+          // round in the fold's last corner's height, still inside the fold: dec11-2156-...)
+          const mid = log.filter(x => x[0] > 100 && x[0] < 295).map(shape), end = shape(log.at(-1));
           return { mid: mid.map(Math.round), end: Math.round(end) };
         }, [tab, q, th]);
         ok(r.end >= 18, `${tab} > ${q}: rounded once folded: ${r.end}`);
@@ -363,6 +365,40 @@ module.exports = [
         out.push([id, await sweep()]);
       }
       for (const [id, r] of out) ok(r.room > 300 && !r.hidden, `${id}: the page went blank for ${r.hidden} frames after a bounce at its end (room ${r.room})`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-2156-a-section-folds-as-one-card-its-rounded-bottom-edge-retracting-into-the-band",
+    report: "Dec 11 21:56 (Max): the bottom rounding of the section titles: weird glitching, not seamless and distracting. The bottom edges of the last setting card in a section should retract on fold and merge into the bottom of the section title in a rounded way.",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = {};
+        uiPick("m3"); await w(300); setPicker(false); goToSetting("morphe_hide_youtube_doodles"); await w(1200);
+        const b = [...document.querySelectorAll("#list .subhead.band")].find(e => e.getClientRects().length && !e.classList.contains("bandshut"));
+        const body = bandBody(b).filter(e => e.getClientRects().length), next = [...document.querySelectorAll("#list .band")].find(e => e.compareDocumentPosition(body[body.length - 1]) & Node.DOCUMENT_POSITION_PRECEDING);
+        const h0 = body.map(e => Math.round(e.getBoundingClientRect().height)), top0 = b.getBoundingClientRect().top;
+        b.click(); const an = document.getAnimations(); an.forEach(a => a.pause());
+        out.frames = [];
+        for (const t of [0, 60, 120, 180, 240, 290]) {
+          an.forEach(a => { try { a.currentTime = t; } catch (e) { /* done */ } });
+          const bb = b.getBoundingClientRect(), cs = getComputedStyle(b);
+          out.frames.push({ t, heights: body.map(e => Math.round(e.getBoundingClientRect().height)), bandTop: Math.round(bb.top - top0),
+            radius: cs.borderBottomLeftRadius, nextGap: next ? Math.round(next.getBoundingClientRect().top - bb.bottom) : null });
+        }
+        an.forEach(a => { try { a.finish(); } catch (e) { /* done */ } }); await w(200);
+        out.h0 = h0; out.shut = b.classList.contains("bandshut") && body.every(e => !e.getClientRects().length); out.endR = getComputedStyle(b).borderBottomLeftRadius;
+        return out; });
+      const f = r.frames, still = f.every(x => JSON.stringify(x.heights) === JSON.stringify(r.h0));
+      ok(still, `the cards keep their size while the section's edge passes over them (nothing squeezed): ${JSON.stringify(f.map(x => x.heights))} vs ${r.h0}`);
+      ok(f.every(x => Math.abs(x.bandTop) <= 1), `the band stays where it was tapped: ${f.map(x => x.bandTop)}`);
+      ok(f.slice(0, 3).every(x => parseFloat(x.radius) === 0), `the band's bottom corners stay square while the cards are still under it: ${f.map(x => x.radius)}`);
+      const gaps = f.map(x => x.nextGap);
+      ok(gaps[0] > gaps[gaps.length - 1] && gaps.every((g, i) => !i || g <= gaps[i - 1] + 1), `the next section rises with the edge: ${gaps}`);
+      ok(r.shut && parseFloat(r.endR) > 10, `the band ends as a whole rounded card: ${JSON.stringify([r.shut, r.endR])}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

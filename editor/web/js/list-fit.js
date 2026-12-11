@@ -305,7 +305,13 @@ function packTry(w, W, gap, em) {
 const bulletsAfterFont = new Set(); // roots already waiting for the font: one repack each when it is in, not one per call
 function packBullets(root) {
   if (document.fonts && document.fonts.status !== "loaded" && !bulletsAfterFont.has(root)) { bulletsAfterFont.add(root); document.fonts.ready.then(() => { bulletsAfterFont.delete(root); packBullets(root); }); } // (widths change once the font is in)
-  root.querySelectorAll(".sum ul.cols2").forEach(ul => {
+  // (read first, all lists at once: a list whose room and items are as they were when it was packed keeps its columns.
+  // Each list was taken apart, measured and rebuilt on every redraw, a forced layout per list: a toggle on Feed flyout
+  // menu filter's tab cost hundreds of ms, Dec 11)
+  const uls = [...root.querySelectorAll(".sum ul.cols2")].map(ul => { const row = ul.closest(".row"), side = row && row.querySelector(":scope > .side");
+    return [ul, `${ul.clientWidth}|${side ? side.offsetWidth + "x" + side.offsetHeight : ""}|${document.fonts ? document.fonts.status : ""}|${ul.textContent}`]; });
+  uls.filter(([ul, sig]) => ul._packSig !== sig).forEach(([ul, sig]) => {
+    ul._packSig = sig;
     const row = ul.closest(".row"), side = row && row.querySelector(":scope > .side");
     const sum = ul.closest(".sum"); if (row) row.classList.remove("listUnder"); sum.style.marginRight = sum.style.marginTop = ""; // (the description box takes the room, as it clips its height)
     const flat = ul.classList.contains("packed") ? [...ul.querySelectorAll(":scope > li.col > ul > li")] : [...ul.children];
@@ -340,11 +346,18 @@ function evenToggles(root) {
   const SEL = ".row > .side > .lt7", groupOf = t => t.closest(".shared[data-area], .kids") || t.closest("#list") || root;
   const groups = new Set([...root.querySelectorAll(SEL)].filter(std).map(groupOf));
   // (a group not laid out, folded or hidden, keeps its sizes: measured there, it lost them)
-  const set = [...groups].map(g => [...g.querySelectorAll(SEL)].filter(t => std(t) && groupOf(t) === g && t.offsetWidth)).filter(ts => ts.length).map(ts => { ts.forEach(t => t.style.removeProperty("--lt-half")); return ts; })
+  // (each word measured as its text plus the half's padding, as it is with no size set: the sizes were cleared, measured
+  // and set again a group at a time on every redraw, a forced layout per group; now read once, written only when changed)
+  const rng = document.createRange();
+  // (a word's width is kept with the word, for the design and fonts it was measured in)
+  const look = [document.documentElement.className, document.fonts ? document.fonts.status : "", ($("list") || root).className].join("|");
+  const natural = x => { const sig = look + "|" + x.textContent; if (x._ltW && x._ltW[0] === sig) return x._ltW[1];
+    const cs = getComputedStyle(x); rng.selectNodeContents(x); const v = Math.max(34, rng.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)); x._ltW = [sig, v]; return v; };
+  const set = [...groups].map(g => [...g.querySelectorAll(SEL)].filter(t => std(t) && groupOf(t) === g && t.offsetWidth)).filter(ts => ts.length)
     // (sized by the cards that are unlocked: a locked one may be about to fold away, hideLocked, and its wider words made
     // the box one to a line for a frame, the list jumped)
-    .map(ts => [ts, Math.ceil(Math.max(0, ...ts.filter(t => !t.closest(".row.dis")).flatMap(t => [...t.querySelectorAll(":scope > span")].map(x => x.scrollWidth))))]);
-  set.forEach(([ts, w]) => { if (w > 0) ts.forEach(t => t.style.setProperty("--lt-half", w + "px")); });
+    .map(ts => [ts, Math.ceil(Math.max(0, ...ts.filter(t => !t.closest(".row.dis")).flatMap(t => [...t.querySelectorAll(":scope > span")].map(natural))))]);
+  set.forEach(([ts, w]) => ts.forEach(t => { const v = w > 0 ? w + "px" : ""; if (t.style.getPropertyValue("--lt-half") !== v) { if (v) t.style.setProperty("--lt-half", v); else t.style.removeProperty("--lt-half"); } }));
 }
 function fitLines(root) {
   // (a box showing a locked card, which spans it and stops the columns being packed, keeps the columns it had: drawn

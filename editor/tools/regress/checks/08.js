@@ -2713,10 +2713,7 @@ module.exports = [
       const { p, ctx, errors } = await open();
       // List pickers (only pick in a menu) and settings with no visible effect (About notes, buttons that open a screen,
       // a key, a provider): nothing to draw, by Max's setting types (Dec 9)
-      const NONE = ["morphe_about", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
-        "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
-        "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
-        "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type"];
+      const NONE = await p.evaluate(() => [...NO_PREVIEW]); // (the list lives in the code now: interactions.js NO_PREVIEW)
       const r = await p.evaluate(NONE => CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !NONE.includes(k) && !SCN[k] && !(A[k] && A[k].kind !== "scenario")), NONE);
       ok(!r.length, `New settings with no story and no live part: ${r.join(", ")}`);
       ok(!errors.length, errors.join("; "));
@@ -2963,6 +2960,54 @@ module.exports = [
       ok(r.top.length >= 7 && r.top.every(v => v === 1), `top bar with every Toolbar button shown: all on the screen: ${JSON.stringify(r.top)}`);
       ok(r.head && Math.abs(r.head.endDx) < .5 && Math.abs(r.head.startDx) < .5 && Math.abs(r.head.bottom) < 1.5 && Math.abs(r.head.top) < 1.5, `swap arrow: both heads point straight at their icon's centre: ${JSON.stringify(r.head)}`);
       ok(r.arrow && r.swap === false, `pressing Swap Create button with Notifications button's card draws the arrow (value unchanged): ${JSON.stringify([r.arrow, r.swap])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1724-a-toggle-on-a-long-list-does-not-rebuild-or-remeasure-the-cards-it-did-not-change",
+    report: "Dec 11 17:24 (Max): Feed flyout menu filter \"needs performance optimization on lock/unlock, including in all other such hogging specific animations\". Every redraw took each card's description bullets apart, measured and rebuilt them, cleared and re-measured every toggle's width a group at a time, and read the list's layout at the start of every frame for 900 ms (a second layout per frame)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = { bullets: 0, widths: 0 };
+        const K = "morphe_hide_feed_flyout_menu";
+        setPicker(false); goToSetting(K); await w(1500);
+        const mo = new MutationObserver(ms => ms.forEach(m => { const t = m.target;
+          if (m.type === "childList" && t.matches && t.matches(".sum ul.cols2") && !t.closest(`[data-row="${K}"]`)) out.bullets++;
+          if (m.type === "attributes" && t.classList && t.classList.contains("lt7") && !t.closest(`[data-row="${K}"]`) && (m.oldValue || "").includes("--lt-half")) out.widths++; }));
+        mo.observe(document.getElementById("list"), { subtree: true, childList: true, attributes: true, attributeFilter: ["style"], attributeOldValue: true });
+        // the frames after the tap: no layout read at the start of each one
+        let reads = 0; const G = Element.prototype.getBoundingClientRect, R = window.requestAnimationFrame;
+        window.requestAnimationFrame = fn => R.call(window, t => { const g = Element.prototype.getBoundingClientRect; let n = 0; Element.prototype.getBoundingClientRect = function () { n++; return G.call(this); }; try { fn(t); } finally { Element.prototype.getBoundingClientRect = g; reads += n; } });
+        document.querySelector(`#list [data-row="${K}"] .lt7`).click(); await w(1200);
+        document.querySelector(`#list [data-row="${K}"] .lt7`).click(); await w(1200);
+        window.requestAnimationFrame = R; mo.disconnect(); out.reads = reads;
+        return out;
+      });
+      ok(r.bullets === 0, `cards the toggle did not change keep their packed bullet lists: ${r.bullets} rebuilt`);
+      ok(r.widths === 0, `toggles whose group did not change keep their width: ${r.widths} rewritten`);
+      ok(r.reads < 100, `no layout read at the start of every frame after the tap: ${r.reads} reads in frame callbacks`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1733-settings-with-nothing-to-draw-show-no-preview-unsupported-message",
+    report: "Dec 11 17:33 (Max): All bookmarks \"spawns a 'preview unsupported yet' on the live preview when it's not applicable here\" (every list picker and no-visible-effect setting did the same)",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = [];
+        for (const k of [...NO_PREVIEW].filter(k => PREF[k])) {
+          if (unsupported(k)) out.push(k + ":unsupported");
+        }
+        setPicker(false); goToSetting("morphe_video_bookmarks_library"); await w(900);
+        const row = document.querySelector('#list [data-row="morphe_video_bookmarks_library"]'); if (row) { select("morphe_video_bookmarks_library", "list"); await w(300); }
+        const t = document.querySelector(".pvtoast.show"); if (t) out.push("toast:" + t.textContent);
+        return out;
+      });
+      ok(!r.length, `no "preview not supported" for settings with nothing to draw: ${r.join(", ")}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

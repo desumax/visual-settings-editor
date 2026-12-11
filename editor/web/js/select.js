@@ -271,13 +271,18 @@ function holdRow(k) {
     // redraws all land after this call; a finger or wheel on the list lets go at once
     const until = performance.now() + 900; let stop = false;
     const off = () => { stop = true; }; setTimeout(() => ["wheel", "touchstart", "pointerdown"].forEach(t => sc.addEventListener(t, off, { once: true, passive: true })), 0); // after the tap or key that made the change
-    const hold = () => {
+    // (read after each layout, when the list's parts change size, not at the start of every frame: a read there laid the
+    // whole list out a second time each frame while cards folded, Feed flyout menu filter's lock and unlock dropped frames)
+    const keep = () => {
       if (stop) return;
       const r = document.querySelector(`#list [data-row="${k}"]`);
       if (r) { const d = r.getBoundingClientRect().top - top; if (Math.abs(d) > .5) sc.scrollTop += d; }
-      if (performance.now() < until) requestAnimationFrame(hold);
     };
-    hold();
+    keep();
+    const list = $("list"), ro = list && new ResizeObserver(keep);
+    if (ro) { ro.observe(list); for (const c of list.children) ro.observe(c); r0.closest("#list > *") && ro.observe(r0.closest("#list > *")); }
+    const end = () => { if (performance.now() < until && !stop) return requestAnimationFrame(end); if (ro) ro.disconnect(); };
+    requestAnimationFrame(end);
   };
 }
 // Morphe's own rows check some values and say why they refuse one, or that they took it ("All toasts

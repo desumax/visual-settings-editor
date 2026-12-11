@@ -32,7 +32,15 @@ const UNSUPPORTED_TEXT = "Preview unsupported yet";
 // no preview for it yet: a row the catalogue does not know (the app's own), a list value no story knows, or a
 // setting or value Morphe added since the previews were reviewed (isNewKey, core.js)
 // (a new setting that has been given its own animation or demo is drawn: no toast for it)
-function unsupported(k, v = state[k]) { return !!PREF[k] && (!!PREF[k].live || !!(STALE_VALUES[k] && STALE_VALUES[k].has(String(v))) || (isNewKey(k) && !SCN[k] && !A[k]) || (isNewVal(k, v) && !SCN_KNOWS[k]?.has(String(v)))); }
+// Settings with nothing to draw, by Max's setting types (Dec 9): list pickers (they only pick in a menu) and settings
+// with no visible effect (About notes, buttons that open one of Morphe's screens, a key, a provider). Pressing one shows
+// no "preview not supported yet" message: there is nothing for the preview to show (Dec 11, Max: All bookmarks
+// "spawns a 'preview unsupported yet' on the live preview when it's not applicable here")
+const NO_PREVIEW = new Set(["morphe_about", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
+  "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
+  "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
+  "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type"]);
+function unsupported(k, v = state[k]) { return !!PREF[k] && !NO_PREVIEW.has(k) && (!!PREF[k].live || !!(STALE_VALUES[k] && STALE_VALUES[k].has(String(v))) || (isNewKey(k) && !SCN[k] && !A[k]) || (isNewVal(k, v) && !SCN_KNOWS[k]?.has(String(v)))); }
 let toastTimer = null;
 function previewToast(msg = UNSUPPORTED_TEXT) {
   const box = document.querySelector(".stagebox"); if (!box || !box.offsetHeight) return snack(esc(msg));
@@ -697,13 +705,13 @@ export { snack, unsupported, previewToast, previewToastOff, PROXY_K, proxyEls, t
   setSkipReveal, lastFlash, parentFlashFor, setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget,
   flashParents, revealInStage, fitRing, watchRing, wakeRings, popOrigin, guideLock, takeMeHigh, scrollRowIntoView };
 expose({ snackTimer: () => snackTimer, undoFn: () => undoFn, snack: () => snack,
-  UNSUPPORTED_TEXT: () => UNSUPPORTED_TEXT, unsupported: () => unsupported, toastTimer: () => toastTimer,
-  previewToast: () => previewToast, previewToastOff: () => previewToastOff, PROXY_K: () => PROXY_K,
-  FOCUS_K: () => FOCUS_K, FOCUS_TOP: () => FOCUS_TOP, scrollStageTop: () => scrollStageTop, focusEls: () => focusEls,
-  coversStage: () => coversStage, proxyEls: () => proxyEls, touchSel: () => touchSel, afterBusy: () => afterBusy,
-  unfold: () => unfold, fitSums: () => fitSums, highlight: () => highlight, skipReveal: () => skipReveal,
-  setSkipReveal: () => setSkipReveal, FLASH_MS: () => FLASH_MS, lastFlash: () => lastFlash,
-  parentFlashFor: () => parentFlashFor, quietFlashUntil: () => quietFlashUntil,
+  UNSUPPORTED_TEXT: () => UNSUPPORTED_TEXT, NO_PREVIEW: () => NO_PREVIEW, unsupported: () => unsupported,
+  toastTimer: () => toastTimer, previewToast: () => previewToast, previewToastOff: () => previewToastOff,
+  PROXY_K: () => PROXY_K, FOCUS_K: () => FOCUS_K, FOCUS_TOP: () => FOCUS_TOP, scrollStageTop: () => scrollStageTop,
+  focusEls: () => focusEls, coversStage: () => coversStage, proxyEls: () => proxyEls, touchSel: () => touchSel,
+  afterBusy: () => afterBusy, unfold: () => unfold, fitSums: () => fitSums, highlight: () => highlight,
+  skipReveal: () => skipReveal, setSkipReveal: () => setSkipReveal, FLASH_MS: () => FLASH_MS,
+  lastFlash: () => lastFlash, parentFlashFor: () => parentFlashFor, quietFlashUntil: () => quietFlashUntil,
   setQuietFlashUntil: () => setQuietFlashUntil, setParentFlashFor: () => setParentFlashFor,
   flashStage: () => flashStage, flashRow: () => flashRow, flashTarget: () => flashTarget,
   blockingParents: () => blockingParents, flashParents: () => flashParents, scrollBoxes: () => scrollBoxes,

@@ -18,8 +18,8 @@ import { fmtSum, pickControl, controlFor, isListBox, listItems, inlineSwOf, list
 import { shortNeed, partLine, needText, editorRuleUnmet, blockerOf, availKeys, borrowedParent } from "./list-needs.js";
 import { ACTION_ROWS, isNote, NOTE_CARD, pickable, actionFor, LINK_PAGES, TAP_LINK, linkFor } from "./list-dialogs.js";
 import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, KIDWORD_MIN, PART_WORDS, endWord, kidTitle, dropWord,
-  withWord, areaRowTitle, FAMILY, AREA_OVER, AREA_BOX, gatherAreas, areaCard, fitLines, titleWords,
-  titleReflowAll } from "./list-fit.js";
+  withWord, areaRowTitle, FAMILY, AREA_OVER, AREA_WIDE, AREA_BOX, areaWordOf, gatherAreas, areaCard, fitLines,
+  titleWords, titleReflowAll } from "./list-fit.js";
 import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, BAND_PILL, bandAttrs, applyFolds, isOut, shownHeads,
   syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, offScreen,
   carryUnlocks } from "./list-glide.js";
@@ -31,6 +31,7 @@ import { sizeAnim } from "./select.js";
 // the title a row shows in the list: shortened in a two-column family, the family's word added to its parent
 function rowTitle(k) {
   if (FAMILY[k]) return AREA_OVER[k] || areaRowTitle(k);
+  if (AREA_WIDE[k] && areaWordOf(k)) return areaRowTitle(k); // (a box's full-width card: only the box's part word goes)
   const sw = SHARE_WORD[k], st = shownTitle(k); if (sw && endWord(st) === sw && (st.match(new RegExp(`\\b${sw}s?\\b`, "gi")) || []).length === 1) return dropWord(st, sw).trim() || st;
   // a sub-setting Morphe titles like the switch it sits under ("Library / You bottom menu filter" twice, once
   // as "Enable ..."): it holds what the switch filters, so it is called that (titles repeated)
@@ -388,8 +389,10 @@ function notesFirst(list, keep = []) {
   for (const n of list.filter(x => noteEntry(x) && !keep.includes(x))) {
     out.splice(out.indexOf(n), 1);
     let best = REL_MIN - 1e-9, at = -1;
-    out.forEach((x, i) => { if (!noteEntry(x)) for (const k of entryKeys(x)) { const r = relatedness(n, k); if (r > best) { best = r; at = i; } } });
-    if (at < 0) { at = 0; while (at < out.length && noteEntry(out[at])) at++; } // (about the whole screen: first)
+    out.forEach((x, i) => { if (!noteEntry(x) && !keep.includes(x)) for (const k of entryKeys(x)) { const r = relatedness(n, k); if (r > best) { best = r; at = i; } } });
+    // (about the whole screen: first, after the notes and the cards the screen keeps at its top, SCREEN_TOP: DeArrow's
+    // API endpoint stays right under its About, Max, Dec 1; the guidelines note went between them)
+    if (at < 0) { at = 0; while (at < out.length && (noteEntry(out[at]) || keep.includes(out[at]))) at++; }
     out.splice(at, 0, n);
   }
   return out;

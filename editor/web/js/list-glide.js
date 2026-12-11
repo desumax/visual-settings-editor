@@ -637,14 +637,21 @@ function bandJoin(h) {
 const BAND_PILL = `<span class="kidbtn bandbtn" aria-hidden="true">${I("expand")}</span>`;
 const bandAttrs = name => { const f = folded.has(section + "|" + name); return ` band${f ? " bandshut" : ""}" role="button" tabindex="0" aria-expanded="${!f}`; };
 function applyFolds(list) {
-  list.querySelectorAll(".bandjoin").forEach(e => e.classList.remove("bandjoin"));
+  // (the cards to join are worked out first and only a card whose join changes is touched: taken off every card and put
+  // back, each kept card under a band counted as changed and was drawn anew at the next tap,
+  // a-tap-after-the-window-resized-redraws-only-the-tapped-card)
+  const joins = new Set();
   list.querySelectorAll(BANDS).forEach(h => {
-    const f = folded.has(bandId(h)); h.classList.add("band"); h.classList.toggle("bandshut", f); h.setAttribute("role", "button"); h.setAttribute("aria-expanded", String(!f)); h.tabIndex = 0;
+    const f = folded.has(bandId(h)), set = (n, v) => { if (h.getAttribute(n) !== v) h.setAttribute(n, v); };
+    if (!h.classList.contains("band")) h.classList.add("band"); if (h.classList.contains("bandshut") !== f) h.classList.toggle("bandshut", f);
+    set("role", "button"); set("aria-expanded", String(!f)); set("tabindex", "0");
     // its arrow is the editor's sub-settings pill (the same look and, in Glass, the same glass under the finger)
     if (!h.querySelector(":scope > .bandbtn")) h.insertAdjacentHTML("beforeend", BAND_PILL);
-    bandBody(h).forEach(e => e.classList.toggle("secfold", f));
-    if (!f) bandJoin(h)?.classList.add("bandjoin");
+    bandBody(h).forEach(e => { if (e.classList.contains("secfold") !== f) e.classList.toggle("secfold", f); });
+    if (!f) { const j = bandJoin(h); if (j) joins.add(j); }
   });
+  list.querySelectorAll(".bandjoin").forEach(e => { if (!joins.has(e)) e.classList.remove("bandjoin"); });
+  joins.forEach(e => { if (!e.classList.contains("bandjoin")) e.classList.add("bandjoin"); });
 }
 // Folding animates every part of a card's box to nothing, not only its height: a row's padding held it at 56 px until
 // the end, where the rest vanished in one frame (Max: "smooth out the roll/unroll animation, specially the last frames

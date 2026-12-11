@@ -3,9 +3,9 @@
 import "./tutorial.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, ext, expose } from "./env.js";
 import { $ } from "./dom.js";
-import { SECTIONS, grouped, setGrouped, lastTab, tabOrder, setTabOrder, CAT, PREF, section, setSection, setCAT, state,
-  isCompanion, loadPrefs, LS, store, initialValue, defaults, changedOnly, addCoveredParents, addEditorRules, design,
-  setDesign } from "./core.js";
+import { SECTIONS, grouped, setGrouped, lastTab, tabOrder, setTabOrder, omitFromRedesign, CAT, PREF, section,
+  setSection, setCAT, state, isCompanion, loadPrefs, LS, store, initialValue, defaults, changedOnly, addCoveredParents,
+  addEditorRules, design, setDesign } from "./core.js";
 import { baseline, setBaseline, setTrayOpen } from "./scenes/sections.js";
 import { YT_VERSIONS, YT_EXPERIMENTAL, ytVersion, setYtVersion, applyVersion } from "./stories/version.js";
 import { SB_BEHAVIOUR, SB_CATS } from "./stories/sponsorblock.js";
@@ -28,6 +28,7 @@ async function boot() {
   catch (err) { $("list").innerHTML = `<div class="secnote" style="padding:20px 16px">Could not load catalogue.json. Serve this folder over HTTP (for example <code>python3 -m http.server</code>) and reload.</div>`; return; }
   CAT.preferences.push(...SB_CATS.map(([k, t, d]) => ({ key: "morphe_sb_" + k, title: t, summary: "What SponsorBlock does with this kind of segment", widget: "ListPreference", type: "string", default: d, rebootApp: false, parents: [{ key: "morphe_sb_enabled", mode: "all" }], customAvailability: [], screen: "SPONSORBLOCK", subScreen: null, synthetic: true, entries: SB_BEHAVIOUR })).filter(p => !CAT.preferences.some(x => x.key === p.key)));
   if (ext.adaptCatalogue) ext.adaptCatalogue(CAT); // in the app: Morphe's own rows decide (app-pre.js)
+  omitFromRedesign(CAT);
   addCoveredParents(CAT.preferences);
   addEditorRules(CAT.preferences);
   // Morphe writes a few descriptions as HTML (Html.fromHtml on the phone): line breaks become new lines here, and

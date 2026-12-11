@@ -2,7 +2,7 @@
 // Stories: the home feed.
 import "./kit-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { esc, ART, AV, def, V } from "../core.js";
+import { P, esc, ART, AV, def, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
@@ -756,14 +756,16 @@ scen("feed", "watched_video_percentage", (box, v) => {
 });
 // Show toolbar toggle (UnwatchedVideosButton): a funnel in the top bar, before the other buttons, dimmed while every video
 // shows; a tap turns Hide watched videos on, the button lights up and the page refreshes without the watched videos
-const FUNNEL7 = `<svg viewBox="0 0 24 24" style="width:9px;height:9px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round"><path d="M4,5h16L14,12v6l-4,2v-8Z"/></svg>`;
+// (Dec 11, Max: "icon misaligned, mis spaced": the funnel was a 9 px outline in an 11 px box and the On bar closed its gaps
+// to 3.5 px; now it is an 8 px icon like the others, in the same bar with the same gaps as every top bar, top7)
+P.funnel = "M4.25 5.61C6.27 8.2 10 13 10 13v6c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-6s3.72-4.8 5.74-7.39A.998.998 0 0 0 18.95 4H5.04c-.83 0-1.3.95-.79 1.61z";
 scen("feed", "unwatched_videos_button", (box, on) => {
-  const btn = on ? `<span class="fun7" style="display:grid;place-items:center;width:11px;height:11px;opacity:.5;transition:opacity .25s">${FUNNEL7}</span>` : "";
-  // (the title keeps its whole width and the buttons close up beside it: the funnel was drawn over "YouTube", Max, Dec 10)
-  const bar = `<div style="display:flex;align-items:center;gap:${on ? 3.5 : 5}px;height:12px"><b style="font-size:7.5px;flex:none;margin-right:auto;white-space:nowrap">YouTube</b>${btn}${ico7("cast")}${ico7("bell")}${ico7("search")}</div>`;
+  // (the word YouTube stays whole: both bars close their gaps to 3 px, the same on both phones)
+  const bar = top7("YouTube", [...(on ? ["funnel"] : []), "cast", "bell", "search"]).replace("gap:5px", "gap:3px").replace("flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis", "flex:none;margin-right:auto;white-space:nowrap");
   box.innerHTML = device("port", pageRows(bar + chips7(["All", "Music", "Live", "Gaming"]) + watchedRows(watchedPct(), on)));
   if (!on) return "";
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".fun7");
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".ico");
+  b.classList.add("fun7"); b.style.opacity = ".5"; b.style.transition = "opacity .25s";
   at(900, () => fingerOn(dev, f, b, .5, .5, 300)); at(1250, () => tapF(f));
   at(1350, () => { b.style.opacity = "1"; f.classList.remove("show"); });
   at(1500, () => dev.querySelectorAll(".tgt7").forEach(e => e.classList.add("mark7")));
@@ -854,8 +856,8 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES, post7: () => post7,
   subsTop7: () => subsTop7, chanTop7: () => chanTop7, WATCHED: () => WATCHED, prog7: () => prog7,
   watchedPct: () => watchedPct, watchedRows: () => watchedRows, WATCHED_PAGES: () => WATCHED_PAGES,
-  FUNNEL7: () => FUNNEL7, wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7,
-  dailyLimit7: () => dailyLimit7, LC_ALL: () => LC_ALL },
+  wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7, dailyLimit7: () => dailyLimit7,
+  LC_ALL: () => LC_ALL },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
   youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v),
   ryuPage7: v => (ryuPage7 = v), dailyLimit7: v => (dailyLimit7 = v) });

@@ -330,7 +330,8 @@ function afterChange(k, before, sure) {
   // change unlocked: once unlocked it is the one card selected, centred and lit, not the switch that unlocked it (Max,
   // Dec 11: Activity name under a locked Discord Rich Presence, "unlocking it brings a bunch of new settings into view and
   // then I lose track of activity name")
-  const sought = peekKid && peekKid !== k && (dependsOn(peekKid, k) || ancestorsOf(peekKid).includes(k)) && kidVisible(peekKid) ? peekKid : null;
+  // (a Take me there trip has its own way back below, guided so nothing interrupts it: that one leads, not this)
+  const sought = peekKid && peekKid !== k && !(returnTo && returnTo.key === peekKid) && (dependsOn(peekKid, k) || ancestorsOf(peekKid).includes(k)) && kidVisible(peekKid) ? peekKid : null;
   if (peekKid && kidVisible(peekKid)) setPeekKid(null);
   if (peekPar && sectionKeys().filter(x => PARENT_OF[x] === peekPar || DIRECT_PARENT[x] === peekPar).every(kidVisible)) setPeekPar(null); // unlocked: shown as usual
   const settle = holdRow(k);

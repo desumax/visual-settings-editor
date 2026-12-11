@@ -127,6 +127,11 @@ function liveScenario(k, before) {
   cancelAnimationFrame(liveRaf);
   liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (selected !== k || !SCN[k]) return; scLive = true; setLiveRedraw(true); try { playScenario(k, before === undefined || sameVal(before, V(k)) ? undefined : before); } finally { scLive = false; setLiveRedraw(false); } });
 }
+// How many times a story plays in one comparison round. A round fits as many as leave each its body at least
+// 1.45 times; a story too long for two that way still plays twice when two fit at its own pace (Dec 11, Max:
+// Save and restore brightness "should be looping, instead it's shown only once with a long cooldown at the end":
+// at one run a 3.8 s story was stretched to its cap and then stood still for the rest of the 11 s round).
+const loopRuns = L => { const n = Math.floor(SC_TOTAL / (L * 1.45)); return n >= 2 ? n : Math.max(1, Math.floor(SC_TOTAL / (L + 400))); };
 function playScenario(k, prevValue) {
   const fn = SCN[k]; if (!fn) return;
   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
@@ -147,7 +152,7 @@ function playScenario(k, prevValue) {
   // the phones that no other comparison has (Player popup panels)
   canvas.querySelector(".cap").remove();
   canvas.classList.add("nocap");
-  const L = SCN_HOLD[k] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : Math.max(1, Math.floor(SC_TOTAL / (L * 1.45))));
+  const L = SCN_HOLD[k] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : loopRuns(L));
   const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   let vals = duoValues(k, prevValue);
   // A list setting with several choices, on its default (tapping the card or its value, or picking the
@@ -235,7 +240,8 @@ expose({ SC_TOTAL: () => SC_TOTAL, FOOT_OFF: () => FOOT_OFF, askOnly: () => askO
   duoSizer: () => duoSizer, duoValues: () => duoValues, scLive: () => scLive, liveRaf: () => liveRaf,
   liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
   LIVE_GLIDE_EASE: () => LIVE_GLIDE_EASE, liveGlide: () => liveGlide, liveScenario: () => liveScenario,
-  playScenario: () => playScenario, scClose: () => scClose, stopScenario: () => stopScenario },
+  loopRuns: () => loopRuns, playScenario: () => playScenario, scClose: () => scClose,
+  stopScenario: () => stopScenario },
   { askOnly: v => (askOnly = v), duoSizer: v => (duoSizer = v), duoValues: v => (duoValues = v),
   scLive: v => (scLive = v), liveRaf: v => (liveRaf = v), liveGlide: v => (liveGlide = v),
   liveScenario: v => (liveScenario = v), playScenario: v => (playScenario = v), scClose: v => (scClose = v),

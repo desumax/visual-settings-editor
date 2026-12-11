@@ -891,7 +891,13 @@ module.exports = [
         // (a new setting that has an animation of its own shows it instead: 23b9aa9)
         // (a New setting with no preview: on Home while it has one, else on Behaviour, once Home's were approved)
         const plain = () => [...document.querySelectorAll("#list .tag.new")].filter(t => !t.closest(".opt")).map(t => t.closest("[data-row]").dataset.row).find(k => parentsOk(k) && !SCN[k] && !A[k] && document.querySelector(`#list [data-row="${k}"]`)?.offsetParent);
-        let rk = plain(); if (!rk) { setPicker(false); quickSection("behaviour"); await new Promise(r => setTimeout(r, 1200)); rk = plain(); } out.rowKey = rk;
+        let rk = plain(); if (!rk) { setPicker(false); quickSection("behaviour"); await new Promise(r => setTimeout(r, 1200)); rk = plain(); }
+        // (Dec 11: every New setting has a preview now: a plain switch with none is made New for the check)
+        if (!rk) {
+          const k = [...document.querySelectorAll("#list [data-row]")].map(r => r.dataset.row).find(k => PREF[k] && !SCN[k] && !A[k] && PREF[k].type === "boolean" && parentsOk(k) && document.querySelector(`#list [data-row="${k}"] .ttl`));
+          CAT.newSince.keys.push(k); newOf = null; buildMembers(); renderAll(); await new Promise(r => setTimeout(r, 800)); rk = k;
+        }
+        out.rowKey = rk;
         document.querySelector(`#list [data-row="${rk}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 500));
         return out;
       });

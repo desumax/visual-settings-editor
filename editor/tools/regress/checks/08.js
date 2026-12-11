@@ -851,7 +851,10 @@ module.exports = [
         const res = r.named.morphe_video_quality_dialog_button_resolution;
         ok(res.titleLocks === 0, `${page}: a locked card shows its lock on its control only, not again in the title: ${JSON.stringify(res)}`);
         ok(res.offAxis.every(d => d <= 1.5), `${page}: the "Needs ..." line and Take me are centred under the locked control: ${JSON.stringify(res)}`);
-        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok((r.named[k].lines === 1 && r.named[k].pillUp) || (r.named[k].tightPill && !r.named[k].overlap), `${page}: ${k}: the sub-options pill moves up with the title (top right, above the toggle), no line of its own: ${JSON.stringify(r.named[k])}`);
+        // (Dec 11 bug pass, Windows' fonts: Auto-hide navigation bar on car displays has no description since Morphe 2.6, so its
+        // toggle stands beside the title's only line; words that clear the corner pill but not the toggle wrap, as they must,
+        // the toggle moved under them would leave the card just as tall)
+        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok((r.named[k].lines === 1 && r.named[k].pillUp) || ((r.named[k].tightPill || (r.named[k].tight && !r.named[k].sum)) && !r.named[k].overlap), `${page}: ${k}: the sub-options pill moves up with the title (top right, above the toggle), no line of its own: ${JSON.stringify(r.named[k])}`);
         ok(!r.overlap.length, `${page}: no card title runs over its toggle, lock or "Needs ..." line: ${r.overlap.join(", ")}`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();
@@ -2389,7 +2392,7 @@ module.exports = [
         o.hand = sides.map(d => { const f = d.querySelector("#scFinger"), bar = [...d.querySelectorAll("div")].find(x => x.style.height === "16px"); if (!f || !bar) return null;
           const fr = f.getBoundingClientRect(), ic = bar.children[1].getBoundingClientRect(); return Math.round(Math.abs(fr.left - (ic.left + ic.width / 2))); });
         // the preview keeps a setting New until it is reviewed, however old
-        const k = "morphe_hide_you_button", was = CAT.newSince.added[k];
+        const k = "morphe_unwatched_videos_button", was = CAT.newSince.added[k]; // (a setting still New: You button was reviewed Dec 11)
         CAT.newSince.added[k] = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10); newOf = null; o.webOld = isNewKey(k);
         CAT.newSince.added[k] = was; newOf = null;
         return o; });
@@ -2707,6 +2710,58 @@ module.exports = [
         "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type"];
       const r = await p.evaluate(NONE => CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !NONE.includes(k) && !SCN[k] && !(A[k] && A[k].kind !== "scenario")), NONE);
       ok(!r.length, `New settings with no story and no live part: ${r.join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1000-review-round-stories-approvals-and-the-redesign-leaving-out-settings",
+    report: "Dec 11 10:00 (Max): Tap and hold gradient not very visible; Ignore swipes when locked: the volume pops in at the end; Save and restore brightness shown once with a long cooldown; review page: approvals move to their place, Show search bar in settings omitted from the redesign, Show light in black boxes, Battery saving more obvious, Show toolbar toggle icon misaligned, bookmark menus larger.",
+    limit: 180000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const out = {}, devs = () => [...document.querySelectorAll("#canvas .duo7.gen .dl7 > .side > .dev, #canvas .scbox .dev")].filter((d, i, a) => a.indexOf(d) === i && !d.closest(".dev .dev"));
+        const play = async (k, v) => { if (v !== undefined) { setPref(k, v); commit(); } setPicker(false); goToSetting(k); await __rt.wait(150); select(k, "list"); await __rt.wait(60); };
+        // Tap and hold gradient: a bright video under the dark gradients
+        await play("morphe_hide_tap_and_hold_gradient"); await __rt.swait(400);
+        out.bright = devs().length === 2 && devs().every(d => [...d.querySelectorAll("div")].some(e => /#8fcfff/i.test(e.getAttribute("style") || "")));
+        // Ignore swipes when locked: Off's volume climbs while the finger moves; On shows none
+        await play("morphe_swipe_ignore_when_locked"); const lv = [];
+        for (const t of [650, 800, 950]) { await __rt.swait(t - (lv.length ? [650, 800, 950][lv.length - 1] : 0)); lv.push(devs().map(d => { const e = d.querySelector(".vl7"); return e && getComputedStyle(e).opacity !== "0" ? parseInt(e.textContent.replace(/\D/g, "")) : null; })); }
+        out.levels = lv;
+        // a story too long for two runs at the 1.45 pace still loops twice when two fit (Save and restore brightness, 3.8 s)
+        out.runs = loopRuns(SCN_HOLD.morphe_swipe_save_and_restore_brightness || SC_HOLD);
+        // approved settings left New for their place; Show search bar in settings left out of the redesign
+        const appr = ["morphe_discord_rpc_activity_name", "morphe_hide_you_button", "morphe_pip_action_left", "morphe_dearrow_thumbnail_home", "morphe_unwatched_videos_home"];
+        out.stillNew = appr.filter(k => CAT.newSince.keys.includes(k) || !sectionOf(k) || sectionOf(k) === "new");
+        out.searchBar = ["morphe_settings_search_bar" in PREF, !!SCN.morphe_settings_search_bar, CAT.newSince.keys.includes("morphe_settings_search_bar")];
+        // Show light in: the film's dark edge is pine shapes, no blocks
+        await play("morphe_enhanced_ambient_mode_placement", "WATCH_PAGE_ONLY"); await __rt.swait(300);
+        out.blocks = devs().some(d => [...d.querySelectorAll("*")].some(e => /#160d2c 0(px)? 7%/.test(e.getAttribute("style") || "")));
+        setPref("morphe_enhanced_ambient_mode_placement", defaults.morphe_enhanced_ambient_mode_placement); commit();
+        // Battery saving: the strip of readings is tall enough to read
+        await play("morphe_enhanced_ambient_mode_battery_saving", "MAXIMUM"); await __rt.swait(500);
+        out.strip = Math.min(...devs().map(d => d.querySelector(".bst7")?.offsetHeight || 0));
+        setPref("morphe_enhanced_ambient_mode_battery_saving", defaults.morphe_enhanced_ambient_mode_battery_saving); commit();
+        // Show toolbar toggle: the funnel is the size of the bar's other icons, the gaps are the same on both phones, YouTube whole
+        await play("morphe_unwatched_videos_button"); await __rt.swait(400);
+        out.bar = devs().map(d => { const ics = [...d.querySelectorAll(".ico")].slice(0, 4).filter(e => e.closest("div") === d.querySelector(".ico").closest("div")), b = d.querySelector(".ico").closest("div").querySelector("b");
+          return { sizes: [...new Set(ics.map(e => Math.round(e.getBoundingClientRect().width)))], gap: getComputedStyle(ics[0].parentElement).columnGap, cut: b.scrollWidth > b.clientWidth + .5 }; });
+        // the bookmark sheets fill most of the phone's width
+        const wide = async k => { await play(k); await __rt.swait(k === "morphe_video_bookmarks_button" ? 3300 : 1300); const d = devs().find(d => d.querySelector(".bms7")); const m = d && d.querySelector(".bms7"); return m ? +(m.offsetWidth / d.offsetWidth).toFixed(2) : 0; };
+        out.sheets = [await wide("morphe_video_bookmarks_button"), await wide("morphe_video_bookmarks_library_button")];
+        return out; });
+      ok(r.bright, `Tap and hold gradient: a bright video under the gradients: ${JSON.stringify(r)}`);
+      const off = r.levels.map(x => x[0]);
+      ok(off.every(Number.isFinite) && off[0] < off[1] && off[1] < off[2] && r.levels.every(x => x[1] === null), `Ignore swipes when locked: Off's volume climbs with the swipe, On shows none: ${JSON.stringify(r.levels)}`);
+      ok(r.runs >= 2, `Save and restore brightness loops at least twice a round: ${r.runs}`);
+      ok(!r.stillNew.length, `approved settings left New: ${r.stillNew}`);
+      ok(r.searchBar.every(x => !x), `Show search bar in settings is left out of the redesign: ${JSON.stringify(r.searchBar)}`);
+      ok(!r.blocks, "Show light in: the film's edge is drawn as blocks");
+      ok(r.strip >= 9, `Battery saving: the strip of readings is ${r.strip} px tall`);
+      ok(r.bar.every(b => b.sizes.length === 1 && !b.cut) && new Set(r.bar.map(b => b.gap)).size === 1, `Show toolbar toggle: icons one size, same gaps, YouTube whole: ${JSON.stringify(r.bar)}`);
+      ok(r.sheets.every(w => w >= .85), `bookmark sheets fill the phone's width: ${r.sheets}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

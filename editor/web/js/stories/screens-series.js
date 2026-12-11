@@ -565,14 +565,16 @@ scen("watch", "quick_actions_top_margin", (box, v) => {
   });
   return "";
 });
+// Ignore swipes when locked (BaseGestureController): On drops the swipe while the player is locked, with no message,
+// so nothing changes. Off: the swipe still changes the volume, the level climbing with the finger as it moves
+// (Dec 11, Max: the volume "just pops in at the end, which is not how it works").
 scen("fullscreen", "swipe_ignore_when_locked", (box, on) => {
-  situation("Swiping while the screen is locked"); // no blue line
-  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div class="toastin" style="top:6px">${ico7("lock", 9)} Locked</div>`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
+  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div class="toastin" style="top:6px">${ico7("lock", 9)} Locked</div><div class="vl7 badge7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;padding:.25em .7em;display:flex;gap:.3em;align-items:center;white-space:nowrap;opacity:0;transition:opacity .15s"></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vl = dev.querySelector(".vl7"); const W = dev.clientWidth, H = dev.clientHeight;
   at(300, () => fingerTo(f, W * .82, H * .7)); at(500, () => fingerTo(f, W * .82, H * .3, 500));
-  at(1100, () => { f.classList.remove("show"); if (!on) dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">${ico7("vol", 11)} 80%</div>`); });
-  // (On: BaseGestureController drops the swipe while the player is locked, with no message: nothing changes)
-  return on ? "Swipe gestures do nothing while locked" : "Swipes still change volume when locked (stock)";
+  if (!on) for (let i = 0; i <= 8; i++) at(520 + 480 * i / 8, () => { vl.style.opacity = 1; vl.innerHTML = `${ico7("vol", 11)} ${40 + 5 * i}%`; });
+  at(1100, () => f.classList.remove("show"));
+  return "";
 });
 scen("fullscreen", "swipe_lowest_value_enable_auto_brightness", (box, on) => {
   situation("Swiping brightness all the way down");
@@ -618,11 +620,13 @@ scen("ambient", "enhanced_ambient_mode_placement", (box, v) => {
 const AMB_SAVE = { OFF: [66, 1], BALANCED: [132, 2], MAXIMUM: [198, 3] };
 SCN_HOLD.morphe_enhanced_ambient_mode_battery_saving = 6000;
 scen("ambient", "enhanced_ambient_mode_battery_saving", (box, v) => {
-  const [every, steps] = AMB_SAVE[v] || AMB_SAVE.OFF, SWEEP = 3000;
+  // (Dec 11, Max: "make the difference a bit more obvious": the sun crosses twice as fast, so each reading jumps
+  // further, and the strip of readings is taller with thicker ticks)
+  const [every, steps] = AMB_SAVE[v] || AMB_SAVE.OFF, SWEEP = 1500;
   box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">
     <div class="bsl7" style="position:absolute;left:-20%;right:-20%;top:20px;height:110px;filter:blur(9px);opacity:.85"></div>
     <div style="position:relative;height:44px;overflow:hidden"><div class="bsv7" style="position:absolute;inset:7px 0;background:linear-gradient(180deg,#27325e,#b3657f 60%,#f3b27a)"><i class="bss7" style="position:absolute;top:30%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#ffe27a;box-shadow:0 0 8px #ffd36b"></i></div></div>
-    <div class="bst7" style="position:relative;height:6px;margin:3px 6px 0;overflow:hidden"></div>
+    <div class="bst7" style="position:relative;height:10px;margin:3px 6px 0;overflow:hidden"></div>
     <div style="position:relative;padding:5px 6px;display:grid;gap:4px;font-size:7px;color:#ddd"><b style="font-size:7px">Sunset timelapse</b>${row7(3, "Up next · Fjord drive")}${row7(5, "Up next · Coffee jazz")}</div></div>`);
   const dev = box.querySelector(".dev"), sun = dev.querySelector(".bss7"), lit = dev.querySelector(".bsl7"), strip = dev.querySelector(".bst7");
   lit.dataset.film7 = sun.dataset.film7 = strip.dataset.film7 = "";
@@ -636,7 +640,7 @@ scen("ambient", "enhanced_ambient_mode_battery_saving", (box, v) => {
     if (t - last >= every) { last = t; from = shownX; to = x; n = 0; ticks.push(t); } // a capture: the new light comes in over `steps` frames
     if (n < steps) { n += 1; shownX = from + (to - from) * n / steps; draw(shownX); }
     ticks = ticks.filter(s => t - s < 1500);
-    strip.innerHTML = ticks.map(s => `<i style="position:absolute;top:0;bottom:0;width:1px;left:${(100 - (t - s) / 15).toFixed(1)}%;background:#ffd36b;opacity:${(1 - (t - s) / 1500).toFixed(2)}"></i>`).join("");
+    strip.innerHTML = ticks.map(s => `<i style="position:absolute;top:0;bottom:0;width:2px;left:${(100 - (t - s) / 15).toFixed(1)}%;background:#ffd36b;opacity:${(1 - (t - s) / 1500).toFixed(2)}"></i>`).join("");
     requestAnimationFrame(tick);
   };
   tick();

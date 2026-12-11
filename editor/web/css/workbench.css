@@ -374,7 +374,7 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
    pop out but sink in"). */
 .secfold { display: none !important; }
 .phone.phone.phone .band { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; position: relative; isolation: isolate;
-  --band-press: rgba(255,255,255,.08); transition: border-radius .22s var(--ease, ease); }
+  --band-press: rgba(255,255,255,.08); transition: border-radius .3s cubic-bezier(.4,0,.2,1), margin-bottom .3s cubic-bezier(.4,0,.2,1); } /* (with the fold: list-glide.js toggleBand) */
 .phone.phone.phone.lite .band { --band-press: rgba(0,0,0,.06); }
 .phone.phone.phone.theme-m3 .band { --band-press: color-mix(in srgb, var(--sec-ink, #fff) 12%, transparent); }
 .phone.phone.phone.theme-glass .band { --band-press: var(--g-press); }

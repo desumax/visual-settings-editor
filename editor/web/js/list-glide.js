@@ -665,7 +665,10 @@ function toggleBand(h) {
   // it was hidden, and set again only once it showed, so it opened at one height and jumped to another at the end)
   if (!f) { h.classList.remove("bandshut"); els.forEach(e => e.classList.remove("secfold")); bandJoin(h)?.classList.add("bandjoin"); listQuiet(() => fitLines($("list"))); }
   let left = els.length;
-  const done = () => { if (--left > 0) return; if (f) { h.classList.add("bandshut"); join?.classList.remove("bandjoin"); } };
+  // (folding: the band's bottom corners round with the fold, over the same time and curve, workbench.css; they rounded
+  // only once it had ended. Dec 11 17:26, Max: "the rounding of the bottom edges does not match timing")
+  if (f) h.classList.add("bandshut");
+  const done = () => { if (--left > 0) return; if (f) join?.classList.remove("bandjoin"); };
   if (!ms || !els.length) { els.forEach(e => e.classList.toggle("secfold", f)); left = 1; done(); return; }
   els.forEach(e => {
     e.getAnimations().forEach(a => a.cancel());

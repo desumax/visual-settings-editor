@@ -316,4 +316,29 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec11-1726-band-bottom-corners-round-with-the-fold",
+    report: "Dec 11 17:26 (Max): \"the bottom left/right edges of the section pills adjust correctly (round) as the drop down fold occurs in Seekbar & Gestures but in most other tabs the rounding of the bottom edges does not match timing and happens after the drop down finishes, instead of with it\".",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      for (const [tab, q, th] of [["fullscreen", "Swipe zones", "m3"], ["misc", "Debugging", "glass"], ["seekbar", "Seeking gestures", "m3"]]) {
+        const r = await p.evaluate(async ([tab, q, th]) => {
+          setTheme(th); applyTheme(); setPicker(false); quickSection(tab); await new Promise(r => setTimeout(r, 600));
+          const h = [...document.querySelectorAll("#list .band")].find(x => x.textContent.includes(q)); h.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 200));
+          const log = [], t0 = performance.now(); h.click();
+          await new Promise(res => { const f = () => { const b = h.matches(".shead") ? h.parentElement : h, r = b.getBoundingClientRect(), hr = h.getBoundingClientRect();
+            log.push([performance.now() - t0, parseFloat(getComputedStyle(h).borderBottomLeftRadius), parseFloat(getComputedStyle(b).borderBottomLeftRadius), r.bottom - hr.bottom]); performance.now() - t0 < 600 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+          h.click(); await new Promise(r => setTimeout(r, 500));
+          // the band's own corners (a caption), or its box's corners closing in on it (an area box)
+          const shape = x => h.matches(".shead") ? (x[3] < 2 ? x[2] : 0) : x[1];
+          const mid = log.filter(x => x[0] > 100 && x[0] < 220).map(shape), end = shape(log.at(-1));
+          return { mid: mid.map(Math.round), end: Math.round(end) };
+        }, [tab, q, th]);
+        ok(r.end >= 18, `${tab} > ${q}: rounded once folded: ${r.end}`);
+        if (tab !== "seekbar") ok(r.mid.some(v => v > 2 && v < r.end), `${tab} > ${q}: the bottom corners round during the fold, not after it: ${r.mid}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

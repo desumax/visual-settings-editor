@@ -2895,4 +2895,28 @@ module.exports = [
       await a.ctx.close();
     },
   },
+  {
+    name: "dec11-1258-miniplayer-type-draws-the-miniplayer-whatever-the-overlay-opacity",
+    report: "Dec 11 12:58 (Max): on the phone, Miniplayer type \"all pills show a green outline but no UI element being drawn\". Measured on the phone: the outline sits where the miniplayer goes, nothing drawn inside. Overlay opacity (morphe_miniplayer_opacity) was applied to the whole miniplayer; in Morphe (MiniplayerPatch.adjustMiniplayerOpacity) it is only the Modern 1 overlay's image alpha",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = {};
+        setPicker(false); goToSetting("morphe_miniplayer_type"); await w(1000);
+        const seen = e => { let a = 1; for (let x = e; x && x !== document.body; x = x.parentElement) a *= +getComputedStyle(x).opacity; const q = e.getBoundingClientRect(); return q.width > 20 && q.height > 20 ? Math.round(a * 100) / 100 : 0; };
+        for (const op of [0, 40, 100]) for (const t of ["MODERN_1", "MODERN_4", "MINIMAL_BAR", "MINIMAL_BAR_2"]) {
+          setPref("morphe_miniplayer_opacity", op); setPref("morphe_miniplayer_type", t); commit(); await w(500);
+          const m = document.querySelector("#stage .mini");
+          out[op + t] = m ? seen(m) : "none";
+          if (t === "MODERN_1") { const sc = m && m.querySelector("[data-scrim]"); out["scrim" + op] = sc ? +getComputedStyle(sc).opacity : null; }
+        }
+        for (const k of ["morphe_miniplayer_opacity", "morphe_miniplayer_type"]) setPref(k, PREF[k].default); commit();
+        return out;
+      });
+      for (const [k, v] of Object.entries(r)) if (!k.startsWith("scrim")) ok(v === 1, `Miniplayer type ${k.replace(/^\d+/, "")} with Overlay opacity ${parseInt(k)}: the miniplayer is drawn, fully: ${v}`);
+      ok(r.scrim0 === 0 && r.scrim40 === 0.4 && r.scrim100 === 1, `Overlay opacity sets only the Modern 1 overlay: ${JSON.stringify([r.scrim0, r.scrim40, r.scrim100])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

@@ -311,6 +311,7 @@ def("fullscreen", "style", "fullscreen_video_scale swipe_overlay_style");
 
 def("feed", "vis", "feed_watch_later_button native_queue_thumbnail_button hide_video_labels hide_filter_bar_in_feed hide_video_thumbnail hide_seekbar_thumbnail hide_view_count hide_upload_time hide_shorts_home hide_community_posts_home hide_mix_playlists hide_live_streams hide_youtube_doodles");
 def("feed", "layout", "feed_card_layout");
+def("feed", "style", "feed_glass_badges");
 
 def("shorts", "vis", "hide_shorts_like_button hide_shorts_comments_button hide_shorts_share_button hide_shorts_remix_button hide_shorts_sound_button hide_shorts_save_button hide_shorts_channel_bar hide_shorts_subscribe_button hide_shorts_join_button hide_shorts_video_title hide_shorts_sound_metadata_label hide_shorts_location_label hide_shorts_full_video_link_label hide_shorts_info_panel hide_shorts_tagged_products hide_shorts_shop_button hide_shorts_use_template_button hide_shorts_effect_button hide_shorts_green_screen_button hide_shorts_hashtag_button hide_shorts_super_thanks_button hide_shorts_ai_button hide_shorts_preview_comment hide_shorts_navigation_bar hide_shorts_use_sound_button");
 def("shorts", "gesture", "disable_shorts_double_tap_to_like");

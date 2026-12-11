@@ -3012,4 +3012,35 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec11-dev10-unblurred-thumbnails-glass-badges-and-thumbnail-scrub-draw-what-the-code-does",
+    report: "Dec 11 20:31 (Max): previews for the 3 Morphe 2.6.0-dev.10 settings (Show unblurred thumbnails, Glass thumbnail badges, Scrub thumbnails to preview), drawn from their patch code",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const out = {}, devs = () => [...document.querySelectorAll("#canvas .duo7.gen .dl7 > .side > .dev, #canvas .scbox .dev")].filter((d, i, a) => a.indexOf(d) === i && !d.closest(".dev .dev"));
+        // Show unblurred thumbnails: the blurred one is replaced On only
+        await __rt.play("morphe_dearrow_unblur_thumbnails", 1400);
+        out.unblur = devs().map(d => { const t = d.querySelector('.ut7[data-sens="1"]'); return t ? t.querySelectorAll(".ub7").length : -1; });
+        // Scrub: On shows the time pill over the thumbnail while the finger drags, then the cancel pill
+        await __rt.play("morphe_feed_thumbnail_scrub", 1500);
+        out.pill = devs().map(d => { const o = d.querySelector(".so7"); return o && getComputedStyle(o).opacity === "1" ? d.querySelector(".sp7").textContent : ""; });
+        await __rt.swait(1000);
+        out.cancel = devs().map(d => d.querySelector(".sp7")?.textContent || "");
+        // Glass thumbnail badges: the duration and the thumbnail buttons turn to glass in the live feed
+        setPref("morphe_feed_glass_badges", true); setPref("morphe_feed_watch_later_button", true); commit(); await __rt.show("morphe_feed_glass_badges"); await __rt.wait(600);
+        const dur = document.querySelector('#stage [data-k="morphe_feed_glass_badges"].dur');
+        out.glass = dur ? [dur.classList.contains("gb7"), getComputedStyle(dur).backdropFilter, document.querySelectorAll("#stage .tbb7.gb7").length] : null;
+        setPref("morphe_feed_glass_badges", false); commit(); await __rt.wait(400);
+        out.plain = document.querySelectorAll("#stage .gb7").length;
+        return out; });
+      ok(JSON.stringify(r.unblur) === "[1,2]", `Show unblurred thumbnails: the blurred thumbnail stays Off and is replaced On: ${JSON.stringify(r.unblur)}`);
+      ok(r.pill[0] === "" && /^\d+:\d\d\/ 12:40$/.test(r.pill[1].replace(/\s+/g, " ").replace(" /", "/")), `Scrub: the time pill shows On only: ${JSON.stringify(r.pill)}`);
+      ok(r.cancel[1] === "Release to cancel", `Scrub: sliding up out of the thumbnail cancels: ${JSON.stringify(r.cancel)}`);
+      ok(r.glass && r.glass[0] && /blur\(8px\)/.test(r.glass[1]) && r.glass[2] > 0 && r.plain === 0, `Glass thumbnail badges: ${JSON.stringify(r.glass)}, ${r.plain} left when Off`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

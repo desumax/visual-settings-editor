@@ -315,3 +315,27 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
 .stage [style*="overflow-x:auto"] > * { flex-shrink: 0; }
 .stage *::-webkit-scrollbar, .canvas *::-webkit-scrollbar, .phone::-webkit-scrollbar, .phone *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 
+
+/* Section headings (Max, Dec 11: "sections that then list settings underneath should ... be highlighted but not be a pill.
+   It should be more obvious where a section starts ... currently it's a small text and then the settings under it are
+   offset a bit to the right. Adapted to all UI designs."). One look for every heading that names a group of cards: an
+   area box's name (Toolbar, On the player, YouTube's entries), a shared-word family's name (Filter bar), a caption (Filter bar, Swipe zones) and a group title
+   (Debugging): a full-width tinted band with the name in the card title's size, lines above and below. The cards under it
+   start at the list's own left edge: the indent and tree line stay for real sub-settings under their parent (.kids). */
+.phone { --sec-bg: rgba(255,255,255,.065); --sec-ink: #f1f1f1; --sec-line: rgba(255,255,255,.09); }
+.phone.theme-m3 { --sec-bg: color-mix(in srgb, var(--m-primary) 13%, transparent); --sec-ink: var(--m-primary); --sec-line: color-mix(in srgb, var(--m-primary) 22%, transparent); }
+.phone.theme-glass { --sec-bg: rgba(255,255,255,.08); --sec-ink: inherit; --sec-line: rgba(255,255,255,.12); }
+.phone.lite { --sec-bg: rgba(0,0,0,.045); --sec-ink: #0f0f0f; --sec-line: rgba(0,0,0,.08); }
+.phone.lite.theme-m3 { --sec-bg: color-mix(in srgb, var(--m-primary) 10%, transparent); --sec-ink: var(--m-primary); --sec-line: color-mix(in srgb, var(--m-primary) 18%, transparent); }
+.phone.lite.theme-glass { --sec-bg: rgba(0,0,0,.05); --sec-ink: inherit; --sec-line: rgba(0,0,0,.09); }
+.phone.phone.phone :is(.shared > .shead, .subhead, .gtitle) {
+  display: flex; align-items: center; gap: 6px; margin: 12px 0 0; padding: 10px 16px; background: var(--sec-bg); color: var(--sec-ink);
+  border-top: 1px solid var(--sec-line); border-bottom: 1px solid var(--sec-line);
+  font-size: calc(15px * var(--tx, 1)); font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1.25; }
+.phone.phone.phone :is(.shared > .shead, .subhead, .gtitle) .gn { font-weight: 500; opacity: .7; }
+.phone .shared:has(> .shead) { border-top: 0; } /* the band draws the line */
+.phone.phone .shared > .shead + .row { padding-top: 12px; }
+.phone .shared[data-area] > .kin.duo2 { padding-left: 8px; margin-top: 0; } /* row padding 8 + 8 = the list's 16 px edge */
+.phone .shared[data-area] > .kin.duo2::before { display: none; }
+.phone :is(.subhead, .gtitle) + :is(.row, .unit, .shared) { border-top: 0; }
+.phone :is(.subhead, .gtitle) + .unit > .row:first-child { border-top: 0; }

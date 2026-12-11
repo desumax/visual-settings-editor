@@ -19,6 +19,9 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   `dec10-every-new-morphe-setting-has-a-preview…` passes again. Preview v265.
 - **Glass scrolling check:** `scrolling-any-page-never-changes-the-glass` passes on 7ebe700: it was the same bug the UI/UX
   thread fixed in 2d50f74 (bounce blanking the player page; its check in 09.js names this check).
+- **Section fold (Dec 11 21:56), done:** a section folds as one card (list-glide.js `foldPlan` / `foldFrames`), the
+  rounded bottom edge retracting into the band. Check `dec11-2156-…` fails on old code, passes; band checks pass
+  (`dec11-1726-…` window widened: the band now rounds in the fold's last corner height). Preview v266.
 - **Blockers:** none.
 
 ## Thread "Bug fixing (Dec 11)" (branch `claude/project-thread-b8x2ef`)

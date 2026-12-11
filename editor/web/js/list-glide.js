@@ -653,16 +653,6 @@ function applyFolds(list) {
   list.querySelectorAll(".bandjoin").forEach(e => { if (!joins.has(e)) e.classList.remove("bandjoin"); });
   joins.forEach(e => { if (!e.classList.contains("bandjoin")) e.classList.add("bandjoin"); });
 }
-// Folding animates every part of a card's box to nothing, not only its height: a row's padding held it at 56 px until
-// the end, where the rest vanished in one frame (Max: "smooth out the roll/unroll animation, specially the last frames
-// hitch"). The last frame is held (fill) until the card is hidden, so no full-size frame shows in between.
-const BOX = ["height", "minHeight", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "borderTopWidth", "borderBottomWidth"];
-function boxNow(e) { const c = getComputedStyle(e), o = { boxSizing: "border-box", overflow: "hidden", opacity: 1 }; for (const k of BOX) o[k] = k === "height" ? e.getBoundingClientRect().height + "px" : c[k]; return o; }
-const BOX0 = { boxSizing: "border-box", overflow: "hidden", opacity: 0, ...Object.fromEntries(BOX.map(k => [k, "0px"])), borderTopStyle: "none", borderBottomStyle: "none" };
-// (a border thinner than a pixel still draws a whole one: each card's 1 px line stayed to the end and went in the last
-// frame, so the lines go only in the fold's last moments, when the cards are about nothing)
-const boxFrames = (e, f) => { const c = getComputedStyle(e), full = boxNow(e), mid = { offset: .85, borderTopStyle: c.borderTopStyle, borderBottomStyle: c.borderBottomStyle };
-  return f ? [full, mid, BOX0] : [BOX0, { ...mid, offset: .15 }, full]; };
 // Folding is the section closing like one card (Dec 11 21:56, Max: "the bottom edges of the last setting card in a section
 // should retract on fold and merge into the bottom section of the section name/title in a rounded way. should be more
 // seamless"; each card used to shrink on its own, its words squeezed together and its corners squashed, while the band's
@@ -922,13 +912,13 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   lockedFromAfar: () => lockedFromAfar, hideLocked: () => hideLocked, HEADS: () => HEADS, BANDS: () => BANDS,
   folded: () => folded, bandId: () => bandId, bandBody: () => bandBody, shownEl: () => shownEl,
   bandJoin: () => bandJoin, BAND_PILL: () => BAND_PILL, bandAttrs: () => bandAttrs, applyFolds: () => applyFolds,
-  BOX: () => BOX, boxNow: () => boxNow, BOX0: () => BOX0, boxFrames: () => boxFrames, FOLD_STEPS: () => FOLD_STEPS,
-  foldEase: () => foldEase, px: () => px, bottomRadius: () => bottomRadius, foldPlan: () => foldPlan,
-  foldFrames: () => foldFrames, toggleBand: () => toggleBand, isOut: () => isOut, headId: () => headId,
-  shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads, syncGroups: () => syncGroups,
-  foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking,
-  ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan,
-  relockFx: () => relockFx, ulkMust: () => ulkMust, offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
+  FOLD_STEPS: () => FOLD_STEPS, foldEase: () => foldEase, px: () => px, bottomRadius: () => bottomRadius,
+  foldPlan: () => foldPlan, foldFrames: () => foldFrames, toggleBand: () => toggleBand, isOut: () => isOut,
+  headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
+  syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
+  ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
+  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx, ulkMust: () => ulkMust,
+  offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
   { optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
   fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
   gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
@@ -941,9 +931,9 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v),
   optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
   hideLocked: v => (hideLocked = v), bandBody: v => (bandBody = v), bandJoin: v => (bandJoin = v),
-  applyFolds: v => (applyFolds = v), boxNow: v => (boxNow = v), bottomRadius: v => (bottomRadius = v),
-  foldPlan: v => (foldPlan = v), foldFrames: v => (foldFrames = v), toggleBand: v => (toggleBand = v),
-  headBody: v => (headBody = v), syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v),
-  mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v),
-  unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v), relockFx: v => (relockFx = v),
-  offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });
+  applyFolds: v => (applyFolds = v), bottomRadius: v => (bottomRadius = v), foldPlan: v => (foldPlan = v),
+  foldFrames: v => (foldFrames = v), toggleBand: v => (toggleBand = v), headBody: v => (headBody = v),
+  syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v),
+  ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v),
+  unlockPlan: v => (unlockPlan = v), relockFx: v => (relockFx = v), offScreen: v => (offScreen = v),
+  carryUnlocks: v => (carryUnlocks = v) });

@@ -4,7 +4,7 @@ import "./list-render.js"; // runs first: the files keep their old order (tools/
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { isMove } from "./motion.js";
-import { section, selected, LS, parentsOk } from "./core.js";
+import { I, section, selected, LS, parentsOk } from "./core.js";
 import { sectionOf } from "./stories/members.js";
 import { listQuiet } from "./list.js";
 import { editorRuleUnmet, blockerOf } from "./list-needs.js";
@@ -33,6 +33,10 @@ function fitPills(box, pills, textOf, chrome, tight = false, pre) {
   const { W, gap } = pre, cs = { fontSize: pre.fontSize };
   optCtx = optCtx || document.createElement("canvas").getContext("2d"); optCtx.font = pre.font;
   let need = Math.ceil(Math.max(...pills.map(o => optCtx.measureText(textOf(o)).width)) + chrome), colCap = Infinity;
+  // Pills that fit one line at their own widths share it in proportion to their text, before any label is broken onto two
+  // lines to gain a column (Dec 11, Max: Litho logging's "Path and buffer" took two lines with room left on the line)
+  { const own = pills.map(o => Math.ceil(optCtx.measureText(textOf(o)).width + chrome)), sum = own.reduce((a, b) => a + b, 0) + gap * (pills.length - 1);
+    if (pills.length > 1 && Math.floor((W + gap) / (need + gap)) < pills.length && sum <= W) { box.style.gridTemplateColumns = own.map(w => `minmax(${w}px, 1fr)`).join(" "); box.style.justifyContent = ""; return; } }
   // A few long labels (Chinese (Simplified)) take two lines when that gains a column, so one long name
   // does not halve the grid. Each label's best two-line width is its widest half.
   if (!tight || pills.length > 8 || pills.some(o => /\s/.test(textOf(o).trim()))) {
@@ -600,6 +604,78 @@ function hideLocked(list) {
 // before: the headings shown before the change (headId), to fold the ones that came or went; null
 // just sets them.
 const HEADS = ".subhead, .sechead, .gtitle";
+// Section bands fold (Dec 11, Max: "allow the sections to have a drop down icon on the right side"): a tap on an area
+// box's name, a caption or a group title folds what it heads (a box's cards; the cards after a caption or a title up to
+// the next one) and unfolds it again; the arrow on the right turns. Kept per screen and band while the editor is open,
+// and put back after every redraw (applyFolds).
+const BANDS = ".shared[data-area] > .shead, .subhead, .gtitle";
+const folded = new Set(), bandId = h => section + "|" + h.textContent.trim().replace(/\s*·\s*\d+$/, "");
+function bandBody(h) {
+  if (h.matches(".shead")) return [...h.parentElement.querySelectorAll(":scope > .kin")];
+  const out = []; let el = h.nextElementSibling, host = h.parentElement;
+  for (;;) {
+    while (!el && host && host.id !== "list" && host.matches(".group")) { el = host.nextElementSibling; host = host.parentElement; }
+    if (!el || el.matches(".sechead, .subhead, .gtitle") || el.querySelector(":scope > :is(.sechead, .subhead, .gtitle)")) break;
+    out.push(el); el = el.nextElementSibling;
+  }
+  return out;
+}
+// The card a caption or a group title heads joins it: the band is that card's rounded top (Dec 11 16:50, Max: "some section
+// titles ... are not merged to the settings they drop down ... Fullscreen > On the player (correct) vs Swipe zones").
+// The first card shown under it, found anew after every redraw (rows come and go with their locks).
+const shownEl = e => e && !e.classList.contains("gone") && !e.classList.contains("going") && !e.classList.contains("secfold");
+function bandJoin(h) {
+  if (h.matches(".shead")) return null;
+  for (const e of bandBody(h)) { if (!shownEl(e)) continue; if (!e.matches(".group")) return e; const c = [...e.children].find(shownEl); if (c) return c; }
+  return null;
+}
+// A band's state is written into its markup (list-render.js, list-fit.js areaCard): a card drawn later, a part dripped in
+// after the redraw (list.js growRelease), came without it for a frame or more, and a rounded band showed square corners
+// (Dec 11 17:13, Max: "the rounded top left/right borders of the new section titles flash back into an edge and then
+// round again on certain actions like toggle changes or pressing option pills. global bug"). bandAttrs(name) goes in the
+// head's opening tag after its class list's other names; BAND_PILL ends it.
+const BAND_PILL = `<span class="kidbtn bandbtn" aria-hidden="true">${I("expand")}</span>`;
+const bandAttrs = name => { const f = folded.has(section + "|" + name); return ` band${f ? " bandshut" : ""}" role="button" tabindex="0" aria-expanded="${!f}`; };
+function applyFolds(list) {
+  list.querySelectorAll(".bandjoin").forEach(e => e.classList.remove("bandjoin"));
+  list.querySelectorAll(BANDS).forEach(h => {
+    const f = folded.has(bandId(h)); h.classList.add("band"); h.classList.toggle("bandshut", f); h.setAttribute("role", "button"); h.setAttribute("aria-expanded", String(!f)); h.tabIndex = 0;
+    // its arrow is the editor's sub-settings pill (the same look and, in Glass, the same glass under the finger)
+    if (!h.querySelector(":scope > .bandbtn")) h.insertAdjacentHTML("beforeend", BAND_PILL);
+    bandBody(h).forEach(e => e.classList.toggle("secfold", f));
+    if (!f) bandJoin(h)?.classList.add("bandjoin");
+  });
+}
+// Folding animates every part of a card's box to nothing, not only its height: a row's padding held it at 56 px until
+// the end, where the rest vanished in one frame (Max: "smooth out the roll/unroll animation, specially the last frames
+// hitch"). The last frame is held (fill) until the card is hidden, so no full-size frame shows in between.
+const BOX = ["height", "minHeight", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "borderTopWidth", "borderBottomWidth"];
+function boxNow(e) { const c = getComputedStyle(e), o = { boxSizing: "border-box", overflow: "hidden", opacity: 1 }; for (const k of BOX) o[k] = k === "height" ? e.getBoundingClientRect().height + "px" : c[k]; return o; }
+const BOX0 = { boxSizing: "border-box", overflow: "hidden", opacity: 0, ...Object.fromEntries(BOX.map(k => [k, "0px"])), borderTopStyle: "none", borderBottomStyle: "none" };
+// (a border thinner than a pixel still draws a whole one: each card's 1 px line stayed to the end and went in the last
+// frame, so the lines go only in the fold's last moments, when the cards are about nothing)
+const boxFrames = (e, f) => { const c = getComputedStyle(e), full = boxNow(e), mid = { offset: .85, borderTopStyle: c.borderTopStyle, borderBottomStyle: c.borderBottomStyle };
+  return f ? [full, mid, BOX0] : [BOX0, { ...mid, offset: .15 }, full]; };
+function toggleBand(h) {
+  const id = bandId(h), f = !folded.has(id); f ? folded.add(id) : folded.delete(id);
+  h.setAttribute("aria-expanded", String(!f));
+  const els = bandBody(h).filter(e => !e.classList.contains("gone")), ease = "cubic-bezier(.4,0,.2,1)", ms = GLIDE_REDUCED.matches ? 0 : 300;
+  const join = f ? bandJoin(h) : null; // (folding: it keeps its square top until the fold ends)
+  // (unfolding: the cards are laid out for their width before they are measured; a box's columns were worked out while
+  // it was hidden, and set again only once it showed, so it opened at one height and jumped to another at the end)
+  if (!f) { h.classList.remove("bandshut"); els.forEach(e => e.classList.remove("secfold")); bandJoin(h)?.classList.add("bandjoin"); listQuiet(() => fitLines($("list"))); }
+  let left = els.length;
+  // (folding: the band's bottom corners round with the fold, over the same time and curve, workbench.css; they rounded
+  // only once it had ended. Dec 11 17:26, Max: "the rounding of the bottom edges does not match timing")
+  if (f) h.classList.add("bandshut");
+  const done = () => { if (--left > 0) return; if (f) join?.classList.remove("bandjoin"); };
+  if (!ms || !els.length) { els.forEach(e => e.classList.toggle("secfold", f)); left = 1; done(); return; }
+  els.forEach(e => {
+    e.getAnimations().forEach(a => a.cancel());
+    if (f) { const a = e.animate(boxFrames(e, true), { duration: ms, easing: ease, fill: "forwards" }); a.onfinish = () => { e.classList.add("secfold"); a.cancel(); done(); }; }
+    else { const a = e.animate(boxFrames(e, false), { duration: ms, easing: ease }); a.onfinish = done; }
+  });
+}
 const isOut = n => n.classList.contains("gone") || n.classList.contains("going");
 const headId = h => h.dataset.h || h.textContent;
 const shownHeads = list => new Set([...list.querySelectorAll(HEADS)].filter(h => !isOut(h)).map(headId));
@@ -630,14 +706,12 @@ function foldAway(el, then) {
   const end = () => { el.classList.remove("going"); el.classList.add("gone"); el.getAnimations().forEach(a => a.cancel()); if (then) then(); };
   if (an) an.onfinish = end; else end();
 }
+// "Swipe zone preview" is a button under the three zones, across the card's width (Dec 11, Max, UX review, approved: it was
+// a narrow column beside them with its title written sideways, hard to read and easy to miss), pressed like the
+// editor's other buttons (list.css .row.zprev)
 function mergeZonePreview(list) {
   const pv = list.querySelector('.row[data-row="morphe_swipe_zone_preview"]'); if (!pv) return;
-  const zs = ["left", "right", "top"].map(s => list.querySelector(`.row[data-row="morphe_swipe_${s}_zone"]`)).filter(Boolean)
-    .map(r => r.parentElement.classList.contains("unit") ? r.parentElement : r).filter(e => e.parentElement === pv.parentElement);
-  if (zs.length < 2) return;
-  const g = document.createElement("div"); g.className = "zgrid";
-  const col = document.createElement("div"); col.className = "zcol";
-  zs[0].before(g); zs.forEach(e => col.appendChild(e)); g.append(col, pv); pv.classList.add("zprev");
+  pv.classList.add("zprev");
 }
 // One unlock animation per setting, on one clock. Every tap redraws the list, which threw the running
 // badge away with the old rows (it vanished, or a stale copy of the row brought it back from the start:
@@ -754,8 +828,9 @@ function carryUnlocks(list) {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE_PACE, gRect, glideNow, fillPaint,
   settledPaint, afterGlides, glideStop, settled, settledBg, settledRim, glideRun, toggleGlide, modeButtons, pickSnap,
-  pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
-  mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, ulkMust, offScreen, carryUnlocks };
+  pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, BAND_PILL, bandAttrs, applyFolds, toggleBand, isOut,
+  shownHeads, syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx,
+  ulkMust, offScreen, carryUnlocks };
 expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
   GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
   smooth01: () => smooth01, SWAP_MOTION: () => SWAP_MOTION, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring,
@@ -771,12 +846,15 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
   pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
   optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME,
-  lockedFromAfar: () => lockedFromAfar, hideLocked: () => hideLocked, HEADS: () => HEADS, isOut: () => isOut,
-  headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
-  syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
-  ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
-  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx, ulkMust: () => ulkMust,
-  offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
+  lockedFromAfar: () => lockedFromAfar, hideLocked: () => hideLocked, HEADS: () => HEADS, BANDS: () => BANDS,
+  folded: () => folded, bandId: () => bandId, bandBody: () => bandBody, shownEl: () => shownEl,
+  bandJoin: () => bandJoin, BAND_PILL: () => BAND_PILL, bandAttrs: () => bandAttrs, applyFolds: () => applyFolds,
+  BOX: () => BOX, boxNow: () => boxNow, BOX0: () => BOX0, boxFrames: () => boxFrames, toggleBand: () => toggleBand,
+  isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
+  syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
+  mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
+  unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx,
+  ulkMust: () => ulkMust, offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
   { optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
   fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
   gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
@@ -788,7 +866,9 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   thumbSettle: v => (thumbSettle = v), glassSwitchGlide: v => (glassSwitchGlide = v),
   modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v),
   optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
-  hideLocked: v => (hideLocked = v), headBody: v => (headBody = v), syncHeads: v => (syncHeads = v),
-  foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v),
-  unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v),
-  relockFx: v => (relockFx = v), offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });
+  hideLocked: v => (hideLocked = v), bandBody: v => (bandBody = v), bandJoin: v => (bandJoin = v),
+  applyFolds: v => (applyFolds = v), boxNow: v => (boxNow = v), toggleBand: v => (toggleBand = v),
+  headBody: v => (headBody = v), syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v),
+  mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v),
+  unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v), relockFx: v => (relockFx = v),
+  offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });

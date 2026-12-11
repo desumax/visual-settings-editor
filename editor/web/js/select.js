@@ -99,6 +99,9 @@ function select(k, from, arrive = false) {
   if (!(SCN[k] && from) && k !== prevSel) stopScenario();
   if (DEMOS[k]) startDemo(k); else stopDemo();
   if (SCN[k] && from) playScenario(k);
+  // Swap Create button with Notifications button: pressing its card draws the arrow between the two buttons that trade
+  // places, as turning it on or off does (Dec 11, Max: "should also appear on settings card press")
+  if (from && k === "morphe_swap_create_with_notifications_button") requestAnimationFrame(() => window.swapArrows && window.swapArrows());
   const a = A[k];
   const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === section && !CUSTOM_KEYS.has(k) && !document.querySelector(stageSel(k));
   if (notApplicable && SCENES[section]) {
@@ -268,13 +271,18 @@ function holdRow(k) {
     // redraws all land after this call; a finger or wheel on the list lets go at once
     const until = performance.now() + 900; let stop = false;
     const off = () => { stop = true; }; setTimeout(() => ["wheel", "touchstart", "pointerdown"].forEach(t => sc.addEventListener(t, off, { once: true, passive: true })), 0); // after the tap or key that made the change
-    const hold = () => {
+    // (read after each layout, when the list's parts change size, not at the start of every frame: a read there laid the
+    // whole list out a second time each frame while cards folded, Feed flyout menu filter's lock and unlock dropped frames)
+    const keep = () => {
       if (stop) return;
       const r = document.querySelector(`#list [data-row="${k}"]`);
       if (r) { const d = r.getBoundingClientRect().top - top; if (Math.abs(d) > .5) sc.scrollTop += d; }
-      if (performance.now() < until) requestAnimationFrame(hold);
     };
-    hold();
+    keep();
+    const list = $("list"), ro = list && new ResizeObserver(keep);
+    if (ro) { ro.observe(list); for (const c of list.children) ro.observe(c); r0.closest("#list > *") && ro.observe(r0.closest("#list > *")); }
+    const end = () => { if (performance.now() < until && !stop) return requestAnimationFrame(end); if (ro) ro.disconnect(); };
+    requestAnimationFrame(end);
   };
 }
 // Morphe's own rows check some values and say why they refuse one, or that they took it ("All toasts

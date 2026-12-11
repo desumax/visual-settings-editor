@@ -2919,4 +2919,41 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec11-1508-nav-buttons-shrink-gliding-top-bar-buttons-fit-swap-arrow-on-card-press",
+    report: "Dec 11 15:08 (Max): the navigation bar's shrink when You / Settings / Watch later buttons are shown \"almost pops in and out\", make it smoother; \"check if other similar overflow issues exist\" (the top bar with every Toolbar button shown put Settings past the screen's edge); Swap Create button with Notifications button: \"the arrow should also appear on settings card press, not just on toggling\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = {};
+        const zoom = () => { const t = [...document.querySelectorAll("#stage .navbar .ntab")].find(e => getComputedStyle(e).display !== "none"); return t ? +(+getComputedStyle(t.firstElementChild).zoom).toFixed(3) : 0; };
+        // the buttons' size moves through values between the old and the new one, for a button pressed into view,
+        // leaving again, and turned on (the bar is drawn again then), on the plain and the glass bar
+        const glide = async () => { const a = zoom(), s = []; const t0 = performance.now(); while (performance.now() - t0 < 500) { s.push(zoom()); await new Promise(res => requestAnimationFrame(res)); } const b = zoom(); return { a, b, mid: s.filter(v => Math.abs(v - a) > .004 && Math.abs(v - b) > .004).length }; };
+        for (const glass of [false, true]) {
+          setPref("morphe_navigation_bar_glass", glass); setPref("morphe_show_search_button", true); setPref("morphe_show_watch_later_button", true); setPref("morphe_show_settings_button", false); commit(); await w(500);
+          setPicker(false); goToSetting("morphe_show_search_button"); await w(1100);
+          select("morphe_show_settings_button", "list"); out[glass + "in"] = await glide();
+          select("morphe_show_search_button", "list"); out[glass + "out"] = await glide(); await w(300);
+          setPref("morphe_show_settings_button", true); commit(); out[glass + "on"] = await glide();
+        }
+        // the top bar with every Toolbar button shown: all on the screen
+        for (const k of ["morphe_hide_toolbar_cast_button", "morphe_hide_toolbar_companion_button", "morphe_hide_toolbar_chat_button", "morphe_hide_toolbar_notification_button", "morphe_hide_toolbar_search_button"]) setPref(k, false);
+        setPref("morphe_show_toolbar_settings_button", true); commit(); await w(700);
+        const S = document.getElementById("stage").getBoundingClientRect();
+        out.top = [...document.querySelectorAll("#stage .fitrow > .c")].filter(e => e.getClientRects().length && e.offsetWidth).map(e => { const q = e.getBoundingClientRect(); return q.left >= S.left - 1 && q.right <= S.right + 1 ? 1 : e.dataset.k; });
+        for (const k in PREF) if (/toolbar|show_search_button|watch_later_button|show_settings_button|navigation_bar_glass$/.test(k)) setPref(k, PREF[k].default); commit(); await w(300);
+        // pressing Swap Create button with Notifications button's card draws the arrow
+        setPicker(false); goToSetting("morphe_hide_you_button"); await w(900);
+        select("morphe_swap_create_with_notifications_button", "list"); await w(150);
+        out.arrow = !!document.querySelector("#stage svg.swaparr path"); out.swap = V("morphe_swap_create_with_notifications_button");
+        return out;
+      });
+      for (const k of ["falsein", "falseout", "falseon", "truein", "trueout", "trueon"]) ok(r[k] && r[k].a !== r[k].b && r[k].mid >= 3, `navigation bar (${k.startsWith("true") ? "glass" : "plain"}, ${k.replace(/^(true|false)/, "")}): the buttons' size glides, it doesn't jump: ${JSON.stringify(r[k])}`);
+      ok(r.top.length >= 7 && r.top.every(v => v === 1), `top bar with every Toolbar button shown: all on the screen: ${JSON.stringify(r.top)}`);
+      ok(r.arrow && r.swap === false, `pressing Swap Create button with Notifications button's card draws the arrow (value unchanged): ${JSON.stringify([r.arrow, r.swap])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

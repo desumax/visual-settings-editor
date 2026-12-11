@@ -360,7 +360,10 @@
         //   Notification icon Original: Match app icon (the default) shows the original glyph while the app icon is the original
         //   Cast video codecs AV1: CastStreams.videoGroup picks VP9 over AV1 at equal height, and VP9 already reaches 2160p,
         //   the highest Cast quality, so AV1 sends the same picture as VP9 (the default) unless a video lacks VP9 up high
-        const SAME_BY_DESIGN = new Set(["force_animations=ALWAYS_ON", "custom_branding_notification_icon=ORIGINAL", "cast_ad_free_codecs=AV1"]);
+        //   Picture-in-picture Left / Center / Right: Default keeps YouTube's Previous video / Play/pause / Next video in that
+        //   place (ChangePipActionsPatch), so picking that same action there is the same button
+        const SAME_BY_DESIGN = new Set(["force_animations=ALWAYS_ON", "custom_branding_notification_icon=ORIGINAL", "cast_ad_free_codecs=AV1",
+          "pip_action_left=PREVIOUS", "pip_action_center=PLAY_PAUSE", "pip_action_right=NEXT"]);
         if (SAME_BY_DESIGN.has(job.key.replace(/^morphe_/, "") + "=" + job.value)) { /* both phones are meant to match */ }
         else if (!duo.some(s => s.sides[0] !== s.sides[1])) add("sides-same", 0, "the two phones never differ");
         else {

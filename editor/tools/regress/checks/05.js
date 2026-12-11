@@ -879,6 +879,8 @@ module.exports = [
         if (!CAT.newSince.keys.length) { CAT.newSince.keys = CAT.newSince.reviewed.slice(0, 15); newOf = null; buildMembers(); renderAll(); }
         const out = { src: CAT.source, since: CAT.newSince && CAT.newSince.keys.length + (CAT.newSince.reviewed || []).length }; // (new since the review, still New or approved since)
         setPicker(false); quickSection("feed"); await new Promise(r => setTimeout(r, 1200));
+        // (Dec 11: once Home's last New settings were approved, the latest reviewed ones are made New again for this check)
+        if (![...document.querySelectorAll("#list .tag.new")].some(t => !t.closest(".opt"))) { CAT.newSince.keys.push(...CAT.newSince.reviewed.filter(k => !CAT.newSince.keys.includes(k))); newOf = null; buildMembers(); renderAll(); setPicker(false); quickSection("feed"); await new Promise(r => setTimeout(r, 1200)); }
         const tags = [...document.querySelectorAll("#list .tag.new")];
         out.valTags = tags.filter(t => t.closest(".opt")).map(t => t.closest(".opt").dataset.val);
         out.rowTags = tags.filter(t => !t.closest(".opt")).map(t => t.closest("[data-row]").dataset.row);

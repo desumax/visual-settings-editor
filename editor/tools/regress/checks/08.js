@@ -294,7 +294,9 @@ module.exports = [
         stopScenario(); return out;
       });
       ok(r.all >= 1, `with the review switch (ENGINE.pillsAll) a pill goes under its phone: ${JSON.stringify(r)}`);
-      ok(r.loop && r.loop[0] >= r.loop[1] - .01, `Don't remember loop video: the pill under the phone is as large as the video title: ${JSON.stringify(r)}`);
+      // (Dec 11: the story has no pill under the phone since the code-vs-story pass, 351c9e5: Morphe never shows "Loop is off"
+      // or "Still looping", checked by dec11-0014's no-message check; a pill there again must still be as large as the title)
+      ok(!r.loop || r.loop[0] >= r.loop[1] - .01, `Don't remember loop video: the pill under the phone is as large as the video title: ${JSON.stringify(r)}`);
       ok(r.crowded.length && r.crowded.every(n => n <= 2), `Hide comments that would overlap: pills of 1 or 2 lines, never 3 (1 and 1 where the font is narrower, as on GitHub): ${JSON.stringify(r)}`);
       ok(r.badge >= 9.5, `Show on ended Premieres: the "Premiered" badge is larger (9.5 px): ${JSON.stringify(r)}`);
       ok(r.vd.length > 10 && new Set(r.vd.flat().map(v => v.split(":")[0])).size === 1 && r.vd.flat().every(v => /rgb\(0, 0, 0\)/.test(v)) && !r.vdUnder, `Remove viewer discretion dialog: the pills stay in the faded bottom, black, one box for both phones through the whole story: ${JSON.stringify(r)}`);
@@ -1997,8 +1999,11 @@ module.exports = [
       // (Dec 9 14:33, Max: the place names were reverted, "revert this change, including the engine code": Morphe's titles stay)
       ok(r.titles.every((t, i) => t === `Action ${i + 1}`), `Action 1 to 5 keep Morphe's titles: ${JSON.stringify(r.titles)}`);
       ok(r.stories === 5, `each of Action 1 to 5 has its story: ${r.stories}`);
-      ok(r.s1.places === 4 && r.s1.snack.some(t => /^Frame saved/.test(t)), `Action 1 set to Save frame: 4 places, and the frame-saved snackbar after the lift: ${JSON.stringify(r.s1)}`);
-      ok(r.s5.places === 5 && r.s5.snack.some(t => /watch later/i.test(t)), `Action 5 set to Save to Watch later: 5 places, and its snackbar: ${JSON.stringify(r.s5)}`);
+      // (Dec 11: Action 3 is Save frame by default, and HoldGestureController.launcherActions adds no place for a slot that
+      // repeats an earlier slot's action (351c9e5, from Morphe's code): Action 1 set to Save frame leaves 3 places of the 4)
+      ok(r.s1.places === 3 && r.s1.snack.some(t => /^Frame saved/.test(t)), `Action 1 set to Save frame: 3 places (Action 3's Save frame adds none), and the frame-saved snackbar after the lift: ${JSON.stringify(r.s1)}`);
+      // (likewise Action 4 is Save to Watch later by default: Action 5 set to it adds no fifth place)
+      ok(r.s5.places === 4 && r.s5.snack.some(t => /watch later/i.test(t)), `Action 5 set to Save to Watch later: 4 places (Action 4's adds none), and its snackbar: ${JSON.stringify(r.s5)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

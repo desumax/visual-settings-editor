@@ -586,8 +586,12 @@ module.exports = [
             cur = null; try { setPicker(false); select(k, "list"); } catch (e) { continue; }
             if (!cur) continue; n++;
             const pairs = new Set();
-            for (const [, f, side] of cur.slice().sort((a, b) => a[0] - b[0])) {
+            const steps = cur.slice().sort((a, b) => a[0] - b[0]);
+            for (const [i, [t, f, side]] of steps.entries()) {
               const was = scSide; scSide = side; try { f(); } catch (e) {} finally { scSide = was; }
+              // (read once both sides have run the steps of this moment: the left phone's step at 800 ms running before the
+              // right one's is not a swap; Dec 11, Shorts speed's "1×" turning "1.5×" on both phones at once read as one)
+              if (steps[i + 1] && steps[i + 1][0] === t) continue;
               const [a, c] = texts();
               if (a && c && a !== c) { if (pairs.has(c + "\n" + a)) bad.push(`${k.replace("morphe_", "")}: "${a}" / "${c}"`); pairs.add(a + "\n" + c); }
             }

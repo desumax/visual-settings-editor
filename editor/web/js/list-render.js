@@ -5,8 +5,8 @@ import { expose } from "./env.js";
 import { $, rowTexts, swapRowTexts } from "./dom.js";
 import { cssNum } from "./motion.js";
 import { I, esc, SECTIONS, A, isNewKey, NEW_TAG, PREF, selected, section, CAT, defaults, V, shown, parentsOk, title,
-  design, cleanOf, shownTitle, cleanBroken, ROW_TOGGLES, toggleHTML } from "./core.js";
-import { SCREEN_TOP, LAYOUT, RELATED, NEXT_TO, SAME_SLOT } from "./list-layout.js";
+  design, cleanOf, shownTitle, stateWord, cleanBroken, ROW_TOGGLES, toggleHTML } from "./core.js";
+import { SCREEN_TOP, LAYOUT, RELATED, MISC_GROUP, NEXT_TO, SAME_SLOT } from "./list-layout.js";
 import { OFF_LIST } from "./stories/version.js";
 import { sbColor, inkOn } from "./stories/sponsorblock.js";
 import { MEMBERS } from "./demos/more.js";
@@ -18,7 +18,7 @@ import { fmtSum, pickControl, controlFor, isListBox, listItems, inlineSwOf, list
 import { shortNeed, partLine, needText, editorRuleUnmet, blockerOf, availKeys, borrowedParent } from "./list-needs.js";
 import { ACTION_ROWS, isNote, NOTE_CARD, pickable, actionFor, LINK_PAGES, TAP_LINK, linkFor } from "./list-dialogs.js";
 import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, KIDWORD_MIN, PART_WORDS, endWord, kidTitle, dropWord,
-  withWord, areaRowTitle, FAMILY, AREA_OVER, gatherAreas, areaCard, fitLines, titleWords,
+  withWord, areaRowTitle, FAMILY, AREA_OVER, AREA_BOX, gatherAreas, areaCard, fitLines, titleWords,
   titleReflowAll } from "./list-fit.js";
 import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, isOut, shownHeads, syncHeads, syncGroups, foldAway,
   mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, offScreen,
@@ -81,7 +81,7 @@ function rowHTML(k, live) {
   if (dis) cls.push("dis");
   if (PARENT_OF[k]) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k) && !relockHeld(k)) cls.push("hide"); }
   if (live && (a.kind === "vis" || a.kind === "overlay") && !shown(k)) cls.push("offstate");
-  const sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "Information")) : summaryFor(k); // the link has its own button (linkFor)
+  const sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "")) : summaryFor(k); // (no "Information" filler: Dec 11, Max: "pointless?") // the link has its own button (linkFor)
   const blk = dis ? blockerOf(k) : null;
   const bp = dis ? null : borrowedParent(k);
   // a lock on one of YouTube's own settings leads there too ("there's no button to take the user to the
@@ -89,11 +89,14 @@ function rowHTML(k, live) {
   const ytLock = dis && !blk ? editorRuleUnmet(k) : null;
   const quiet = dis && relockQuiet.has(k); // (its lock still closing: holdRelocks)
   const goto = quiet ? "" : ytLock && ytLock.yt ? `<button class="goto" data-ytgo="${k}" title="${esc(ytLock.need)}">Take me ${I("arrow")}</button>`
-    : blk ? `<button class="goto" data-goto="${k}">${sectionOf(blk) !== section ? "Change it here" : "Take me"} ${I("arrow")}</button>`
+    // ("Take me" wherever the setting that unlocks it is: Dec 11, Max: "I like take me better because it's shorter")
+    : blk && !groupLocked(k) ? `<button class="goto" data-goto="${k}">Take me ${I("arrow")}</button>`
     : bp ? `<button class="goto more" data-more="${k}" data-target="${bp}" title="${esc(shownTitle(bp))}">More ${I("arrow")}</button>` : "";
-  // locked: a short line beside "Take me there" (the full reason is its tooltip), so the card keeps
-  // the height of an unlocked one
-  const need = dis && !quiet ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
+  // locked: a short line under the title and description (the full reason is its tooltip). It sat between the locked
+  // control and Take me and made the card tall (Dec 11, Max: "moving the orange/yellow sentence to under the
+  // title/description ... to recover excessive vertical space on the setting pill"). None on a sub-setting that its
+  // group's notice already explains (groupLocked).
+  const need = dis && !quiet && !groupLocked(k) ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
   const tags = isNewKey(k) ? NEW_TAG : "";
   const kids = KIDS[k] ? KIDS[k].filter(x => kidVisible(x) || (x === peekKid && peekPar !== k)).length : 0;
   const kidbtn = kids ? `<button class="kidbtn" data-kidtoggle="${k}" aria-expanded="${!collapsed.has(k)}" aria-label="${kids} sub-options">${kids}${I("expand")}</button>`
@@ -105,7 +108,7 @@ function rowHTML(k, live) {
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
     <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
-      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${partLine(k)}${ctl}</div>${right || goto || need ? `<div class="side">${right}${need}${goto}</div>` : ""}</div>`;
+      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${need}${partLine(k)}${ctl}</div>${right || goto ? `<div class="side">${right}${goto}</div>` : ""}</div>`;
 }
 // "Hide in comments" alone does not say what is hidden: the row carries its Morphe sub-screen's title
 // ("Filter bar") above its own. Rows of one such family that end up next to each other share one card
@@ -116,6 +119,20 @@ function rowHTML(k, live) {
 const twinTitled = k => { const p = PREF[k]; return !!p && !!p.categoryTitle && Object.values(PREF).some(q => q !== p && q.subScreen === p.subScreen && q.screen === p.screen && q.categoryTitle && q.categoryTitle !== p.categoryTitle && q.title === p.title); };
 // (Shorts' "Hide in Home feed & related videos" sits in Feed > Home, away from the other Shorts places: it says "Shorts")
 const OVER_AWAY = { morphe_hide_shorts_home: "Shorts" };
+// Locked sub-settings say what unlocks them once, at the top of their group, when that is the card right above them
+// (Dec 11, Max, UX review, approved: "one notice instead of one per row"; 26 rows of Flying comments each said
+// Needs "Niconico comments" On with its own Take me): "These 26 settings need Niconico comments On" with a button that
+// turns it on. Their rows keep their grey look and lock and lose the line and the button. Rows locked by something
+// else (another setting, another tab) keep their own line.
+const GROUP_MIN = 2;
+const parentNeed = k => { const P = PARENT_OF[k], e = P && (PREF[k].parents || []).find(x => x.key === P); return e && PREF[P]?.type === "boolean" ? e : null; };
+const lockedByParent = k => !!PREF[k] && !parentsOk(k) && !!parentNeed(k) && blockerOf(k) === PARENT_OF[k];
+const groupLocked = k => lockedByParent(k) && KIDS[PARENT_OF[k]].filter(lockedByParent).length >= GROUP_MIN;
+function groupNotice(par, order) {
+  const ks = order.filter(x => PARENT_OF[x] === par && groupLocked(x)); if (!ks.length) return "";
+  const shown = ks.filter(x => kidVisible(x) || peeking(x) || relockHeld(x)).length || ks.length, want = parentNeed(ks[0]).mode !== "not", word = stateWord(par, want);
+  return `<div class="kidnote" data-kidnote="${par}">${I("lock", "kidnote-ico")}<span class="kidnote-t">${shown === 1 ? "This setting needs" : `These ${shown} settings need`} <b>${esc(shownTitle(par))}</b> ${esc(word)}</span><button class="kidnote-go" data-turnon="${par}" data-want="${want ? 1 : 0}">${word === "On" ? "Turn on" : word === "Off" ? "Turn off" : "Set to " + esc(word)}</button></div>`;
+}
 // Rows of two Morphe sub-screens with the same title on one editor screen ("Hide Create button" in Navigation bar
 // and again in Toolbar: "I don't understand") carry their sub-screen's title, so each says which bar
 // (compared by the title the row shows, so "Show Search button" and "Hide Search button" count as one; a row
@@ -233,11 +250,12 @@ function keepTogether(list) {
 // after the setting it depends on. Not at the top or the bottom of the screen. One rule for every tab,
 // the captioned ones and sub-options included.
 // lists: the arrays the rows are placed into (changed in place); returns the rows with nothing related.
-const condOf = k => String(PREF[k].availability || "") + "|" + (PREF[k].parents || []).map(x => x.key + x.mode).join(",");
+const condOf = k => !PREF[k] ? "@" : String(PREF[k].availability || "") + "|" + (PREF[k].parents || []).map(x => x.key + x.mode).join(","); // (an area box, "@area:<n>", is no setting)
 const alike = (a, b) => { let n = 0; while (n < a.length && a[n] === b[n]) n++; return n; };
 function placeDependents(lists, movable) {
   const rest = [];
   for (const k of movable) {
+    if (!PREF[k]) { rest.push(k); continue; }
     const c = condOf(k); let at = null, best = -1;
     if (c !== "|") lists.forEach(l => l.forEach((x, i) => { if (x !== k && condOf(x) === c && alike(x, k) >= best) { best = alike(x, k); at = [l, i]; } }));
     if (!at) { const deps = new Set([...(PREF[k].parents || []).map(x => x.key), ...availKeys(k)]); lists.forEach(l => l.forEach((x, i) => { if (deps.has(x)) at = [l, i]; })); }
@@ -303,10 +321,9 @@ function planList(sec, unreviewed, pos) {
       for (const [cap, inSec] of caps) if (inSec.length) live.push({ cap }, ...inSec);
       live = [...left, ...live];
     } else live = ordered;
-    live = [...first, ...live];
+    live = notesFirst(mergeRest([...first, ...live], rest), first);
     if (unreviewed.length && live.length) plan.push({ head: "all" });
     if (live.length) plan.push({ cards: live });
-    if (rest.length) { if (ordered.length || unreviewed.length) plan.push({ head: "more" }); plan.push({ cards: rest }); }
   } else {
     // (the screen you are on is not named again: "Miscellaneous › PoToken provider" on Miscellaneous;
     // its own settings lead without a heading, each of its sub-screens is headed by its own name)
@@ -318,9 +335,58 @@ function planList(sec, unreviewed, pos) {
     const at = k => at0.has(k) ? at0.get(k) : -1, mine = [...m.misc, ...m.live].sort((a, b) => at(a) - at(b));
     const groups = Object.groupBy(mine.filter(k => !PARENT_OF[k] && notNew(k)), k => { const sc = PREF[k].screenTitle, sub = PREF[k].subScreenTitle; return !sc ? "" : sc === here ? sub || "" : sc + (sub ? " › " + sub : ""); });
     if (unreviewed.length && groups[""]) plan.push({ head: "all" }); // (after New settings, the screen's own ones)
-    for (const g of Object.keys(groups).sort()) plan.push(...(g ? [{ place: g, n: groups[g].length }] : []), { cards: groups[g] });
+    // (Dec 11, Max, UX review: the three debug cards Morphe lists among the screen's own go in Debugging)
+    for (const [k, g] of Object.entries(MISC_GROUP)) for (const [g0, ks] of Object.entries(groups)) { const i = ks.indexOf(k); if (i >= 0 && g0 !== g) { ks.splice(i, 1); (groups[g] ||= []).push(k); } }
+    for (const g of Object.keys(groups).sort()) if (groups[g].length) plan.push(...(g ? [{ place: g, n: groups[g].length }] : []), { cards: notesFirst(groups[g]) });
   }
   return plan;
+}
+// No "More settings" heading (Dec 11, Max, UX review: "the 'no preview/animation' listing at the bottom rule should be
+// ignored and removed ... settings should be grouped by logic and related behaviour"): a card without a preview goes
+// right after the card it is most related to, wherever that one sits (in a box: after the box). Related = the same Morphe
+// sub-screen, or the most words of their keys in common (Default Shorts quality under Default video quality); a card
+// related to nothing on the tab goes at the end. list: the screen's ordered cards (keys, "@area:<n>", { cap }).
+const KEY_SKIP = new Set(["morphe", "hide", "show", "disable", "enable", "enabled", "button", "the", "in", "of", "on", "to", "change", "custom", "default", "remember", "force", "restore", "use", "open", "set", "auto", "about", "info"]);
+const keyWords = k => new Set(String(k).replace(/:.*/, "").split("_").filter(w => w && !KEY_SKIP.has(w)));
+function relatedness(a, b) {
+  if (!PREF[a] || !PREF[b]) return 0;
+  const sa = PREF[a].subScreenTitle, sb = PREF[b].subScreenTitle;
+  if (sa && sa === sb) return 2;
+  const wa = keyWords(a), wb = keyWords(b); let n = 0; wa.forEach(w => { if (wb.has(w)) n++; });
+  // (the same feature word first, "ryd_attribution" and "ryd_enabled", is related whatever follows)
+  const fa = [...wa][0], fb = [...wb][0], same = fa && fa === fb && fa.length >= 3 ? .4 : 0;
+  return Math.max(same, n / Math.max(1, new Set([...wa, ...wb]).size));
+}
+const REL_MIN = .34;
+// the keys an entry of the plan stands for: a card and its sub-settings, or every card of a box
+const entryKeys = x => typeof x !== "string" ? [] : x.startsWith("@area:") ? [...(AREA_BOX[+x.slice(6)]?.keys || []), ...(AREA_BOX[+x.slice(6)]?.wide || [])] : [x, ...(KIDS[x] || [])];
+const noteEntry = x => typeof x === "string" && !x.startsWith("@area:") && isNote(x);
+function mergeRest(list, rest) {
+  const out = [...list], lastVia = new Map(), tail = [];
+  for (const k of rest) {
+    let best = REL_MIN - 1e-9, at = null;
+    for (const x of out) if (!noteEntry(x)) for (const o of entryKeys(x)) { const r = relatedness(k, o); if (r > best) { best = r; at = x; } }
+    if (at === null) { tail.push(k); continue; }
+    // after its anchor, and after the cards already placed after that anchor (they keep their order)
+    out.splice(out.indexOf(lastVia.get(at) ?? at) + 1, 0, k); lastVia.set(at, k);
+  }
+  return [...out, ...tail];
+}
+// An info note goes ABOVE the cards it explains (Dec 11, Max, UX review: "the 'About' info areas ... should spawn before the
+// setting list, after the section name/title. This is for this redesign and all others"; under the card: rejected,
+// "above is best"): before the first card related to it on the tab (the same Morphe sub-screen, or its key's words), so
+// under that group's caption when it has one. A note about the whole screen (related to nothing) goes first.
+// keep: notes that stay where they are (a screen's own About at its top, SCREEN_TOP)
+function notesFirst(list, keep = []) {
+  const out = [...list];
+  for (const n of list.filter(x => noteEntry(x) && !keep.includes(x))) {
+    out.splice(out.indexOf(n), 1);
+    let best = REL_MIN - 1e-9, at = -1;
+    out.forEach((x, i) => { if (!noteEntry(x)) for (const k of entryKeys(x)) { const r = relatedness(n, k); if (r > best) { best = r; at = i; } } });
+    if (at < 0) { at = 0; while (at < out.length && noteEntry(out[at])) at++; } // (about the whole screen: first)
+    out.splice(at, 0, n);
+  }
+  return out;
 }
 // Sub-settings that lock again stay on screen while their locks close (relockFx), then fold away: the unlock (they
 // unfold, then their doors open) backwards. Held for ULK_MS from the redraw that locked them; one more redraw then
@@ -366,7 +432,7 @@ function renderList() {
       flat.forEach(put); ks.forEach(x => { if (!order.includes(x) && !inlineSwOf(x)) order.push(x); });
       // (sub-settings under one heading show it once, over the first: Home, Subscriptions, Search results and Channel
       // pages under "Show the toggle and filter on"; shareCards does the same for cards)
-      out = `<div class="unit">${out}<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"><div class="kin${compactWord(k) ? " duo2" : ""}">${order.map((x, i) => { let h = rowHTML(x, isLive(x)); const o = overOf(x); if (o && i && overOf(order[i - 1]) === o) h = h.replace(`<div class="over">${esc(o)}</div>`, ""); return deep(x) ? h.replace('class="row ', 'class="row deep ') : h; }).join("")}</div></div></div>`;
+      out = `<div class="unit">${out}<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"><div class="kin${compactWord(k) ? " duo2" : ""}">${groupNotice(k, order)}${order.map((x, i) => { let h = rowHTML(x, isLive(x)); const o = overOf(x); if (o && i && overOf(order[i - 1]) === o) h = h.replace(`<div class="over">${esc(o)}</div>`, ""); return deep(x) ? h.replace('class="row ', 'class="row deep ') : h; }).join("")}</div></div></div>`;
     }
     return out;
   };
@@ -592,26 +658,31 @@ function syncLocked(k) {
 export { rowHTML, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, setPeekPar, collapsed, renderList,
   syncLocked };
 expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
-  twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf,
-  subTwin: () => subTwin, PLACE_WORDS: () => PLACE_WORDS, barePlace: () => barePlace, placeContext: () => placeContext,
-  overRaw: () => overRaw, overOf: () => overOf, SHARE_WORD: () => SHARE_WORD, shareWords: () => shareWords,
-  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, stagePositions: () => stagePositions,
-  byPosition: () => byPosition, relate: () => relate, keepTogether: () => keepTogether, condOf: () => condOf,
-  alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis,
-  pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids,
-  peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen, lastDis: () => lastDis,
-  setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed, byPlaceOf: () => byPlaceOf,
-  planNew: () => planNew, planList: () => planList, relockHold: () => relockHold, relockRedraw: () => relockRedraw,
-  relockHeld: () => relockHeld, holdRelocks: () => holdRelocks, relockQuiet: () => relockQuiet,
-  relockWoke: () => relockWoke, renderList: () => renderList, unlockMorph: () => unlockMorph,
-  relockMorph: () => relockMorph, lastGone: () => lastGone, syncLocked: () => syncLocked },
-  { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), subTwins: v => (subTwins = v),
-  subTwinsOf: v => (subTwinsOf = v), SHARE_WORD: v => (SHARE_WORD = v), shareWords: v => (shareWords = v),
-  shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v), posCache: v => (posCache = v),
-  stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v), relate: v => (relate = v),
-  keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v), lastVis: v => (lastVis = v),
-  peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v), lastDis: v => (lastDis = v),
-  setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v), planNew: v => (planNew = v),
-  planList: v => (planList = v), relockRedraw: v => (relockRedraw = v), holdRelocks: v => (holdRelocks = v),
-  renderList: v => (renderList = v), unlockMorph: v => (unlockMorph = v), relockMorph: v => (relockMorph = v),
-  lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v) });
+  twinTitled: () => twinTitled, OVER_AWAY: () => OVER_AWAY, GROUP_MIN: () => GROUP_MIN, parentNeed: () => parentNeed,
+  lockedByParent: () => lockedByParent, groupLocked: () => groupLocked, groupNotice: () => groupNotice,
+  subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, PLACE_WORDS: () => PLACE_WORDS,
+  barePlace: () => barePlace, placeContext: () => placeContext, overRaw: () => overRaw, overOf: () => overOf,
+  SHARE_WORD: () => SHARE_WORD, shareWords: () => shareWords, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
+  posCache: () => posCache, stagePositions: () => stagePositions, byPosition: () => byPosition, relate: () => relate,
+  keepTogether: () => keepTogether, condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents,
+  swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
+  byPlaceOf: () => byPlaceOf, planNew: () => planNew, planList: () => planList, KEY_SKIP: () => KEY_SKIP,
+  keyWords: () => keyWords, relatedness: () => relatedness, REL_MIN: () => REL_MIN, entryKeys: () => entryKeys,
+  noteEntry: () => noteEntry, mergeRest: () => mergeRest, notesFirst: () => notesFirst, relockHold: () => relockHold,
+  relockRedraw: () => relockRedraw, relockHeld: () => relockHeld, holdRelocks: () => holdRelocks,
+  relockQuiet: () => relockQuiet, relockWoke: () => relockWoke, renderList: () => renderList,
+  unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
+  syncLocked: () => syncLocked },
+  { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), groupNotice: v => (groupNotice = v),
+  subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v), SHARE_WORD: v => (SHARE_WORD = v),
+  shareWords: v => (shareWords = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
+  posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),
+  relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),
+  lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
+  lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
+  planNew: v => (planNew = v), planList: v => (planList = v), relatedness: v => (relatedness = v),
+  mergeRest: v => (mergeRest = v), notesFirst: v => (notesFirst = v), relockRedraw: v => (relockRedraw = v),
+  holdRelocks: v => (holdRelocks = v), renderList: v => (renderList = v), unlockMorph: v => (unlockMorph = v),
+  relockMorph: v => (relockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v) });

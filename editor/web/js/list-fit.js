@@ -146,12 +146,14 @@ const AREAS = {
   ],
   // Navigation: every part of the top bar in one box, as Morphe's Toolbar screen lists them, left to right as the top bar draws them
   // (Chat, Cast and Companion sat loose, the twins of the Navigation bar's buttons in a "Toolbar" box of their own); the
-  // logo and the order of the buttons follow right after the box (the Settings button and its action are in it, Dec 11)
+  // logo, the order of the buttons and the Settings button with its action are in it, under its switches (Dec 11)
   nav: [
     // (Ghost mode's toggle last: it is Ghost mode's own button, added to the bar, and in the middle it sat on an awkward 3rd place, Max, Dec 10)
     ["Toolbar", ["header_logo", "hide_toolbar_cast_button", "hide_toolbar_companion_button", "hide_toolbar_chat_button", "hide_toolbar_notification_button",
-      "hide_toolbar_create_button", "hide_toolbar_search_button", "show_toolbar_settings_button", "hide_toolbar_microphone_button", "disable_toolbar_navigation_tabs", "toolbar_buttons_order", "ghost_play_toolbar_button"], { nest: true }],
+      "hide_toolbar_create_button", "hide_toolbar_search_button", "show_toolbar_settings_button", "hide_toolbar_microphone_button", "disable_toolbar_navigation_tabs", "toolbar_buttons_order", "ghost_play_toolbar_button"]],
   ],
+  // DeArrow's titles: one box with the five places (Dec 11, Max, UX review); the thumbnails follow as one block (LAYOUT.dearrow)
+  dearrow: [["Titles from DeArrow", ["dearrow_titles_home", "dearrow_titles_subscription", "dearrow_titles_search", "dearrow_titles_player", "dearrow_titles_library", "dearrow_titles_icon"]]],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [
     ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],
@@ -177,9 +179,7 @@ function areaTitle(t, box) {
 }
 let FAMILY = {}, AREA_BOX = [], AREA_OVER = {}, AREA_WORD = {}; // setting -> its area box's name; the boxes on the screen drawn last; titles taken from a sub-screen
 const boxable = k => PREF[k]?.type === "boolean" && !KIDS[k] && !OFF_LIST.has(k) && !cleanBroken(k);
-// a switch with sub-settings that a box lists sits in the box with its sub-settings under it, when the box asks for it
-// ({ nest: true }), and that box lists one to a line (Dec 11, Max: the top bar's Settings button and its Settings button
-// action sat after the Toolbar box, while the Navigation bar's Settings and its action sit in the Navigation bar's group)
+// a switch with sub-settings (a box lists it under its plain switches, gatherAreas)
 const boxParent = k => PREF[k]?.type === "boolean" && !!KIDS[k] && !OFF_LIST.has(k) && !cleanBroken(k);
 function gatherAreas(list, rest) {
   FAMILY = {}; AREA_BOX = []; AREA_OVER = {}; AREA_WORD = {}; const spec = AREAS[section]; if (!spec) return;
@@ -193,8 +193,10 @@ function gatherAreas(list, rest) {
   for (const [name, ks0, opt] of spec) {
     const ks = [...ks0.map(x => "morphe_" + x), ...joins(name)].filter(k => pool.has(k) && !taken.has(k) && !PARENT_OF[k]);
     ks.forEach(k => taken.add(k));
-    // (only a box that asks for it, { nest: true }: the boxes Max approved keep their switches with sub-settings after them)
-    const box = ks.filter(k => boxable(k) || opt && opt.nest && boxParent(k)), after = ks.filter(k => !box.includes(k));
+    // Every card a box lists is in the box (Dec 11, Max, UX review: "Area boxes keep their cards with sub-settings
+    // inside"): its plain switches two to a line, then its other cards (a switch with sub-settings, a picker) one to a
+    // line under them, as cards (areaCard). They sat after the box, outside its heading.
+    const box = ks.filter(boxable), wide = ks.filter(k => !boxable(k));
     // early: cards that go straight after the boxes above, ahead of the last box's own cards
     if (!box.length && opt && opt.early) { const at = out.findLastIndex(x => String(x).startsWith("@area:")); out.splice(at + 1, 0, ...ks); continue; }
     if (!box.length) { out.push(...ks); continue; }
@@ -207,15 +209,15 @@ function gatherAreas(list, rest) {
     const n = {}; box.forEach(k => { const w = endWord(areaTitle(shownTitle(k), name)); if (PART_WORDS.has(w)) n[w] = (n[w] || 0) + 1; });
     const [bw, bc] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || [];
     if (design === "clean" && bc >= KIDWORD_MIN) box.forEach(k => { AREA_WORD[k] = bw; });
-    out.push("@area:" + (AREA_BOX.push({ name, keys: box }) - 1), ...after);
+    out.push("@area:" + (AREA_BOX.push({ name, keys: box, wide }) - 1));
   }
   list.splice(0, list.length, ...out, ...list.filter(k => !taken.has(k)));
   for (let i = rest.length - 1; i >= 0; i--) if (taken.has(rest[i])) rest.splice(i, 1);
 }
 function areaCard(i, live, withKids) {
   const a = AREA_BOX[i]; if (!a) return "";
-  const nest = !!withKids && a.keys.some(k => KIDS[k]);
-  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2${nest ? " one" : ""}">${a.keys.map(k => nest && KIDS[k] ? withKids(k) : rowHTML(k, live(k))).join("")}</div></div>`;
+  const wide = (a.wide || []).map(k => withKids ? withKids(k) : rowHTML(k, live(k))).join("");
+  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${a.keys.map(k => rowHTML(k, live(k))).join("")}</div>${wide ? `<div class="kin boxwide">${wide}</div>` : ""}</div>`;
 }
 // One-line titles beside toggles (two-column cells, a list's name toggles): one that doesn't fit is marked
 // (.ovf: it fades out with an ellipsis), and a press slides it right to left to show the rest, then back.
@@ -325,8 +327,20 @@ function packBullets(root) {
     ul.innerHTML = col(i => best.one.has(i)) + col(i => !best.one.has(i));
   });
 }
+// The two-word toggles of one group are one size (Dec 11, Max: "I don't like that off/on toggle pill for 'Navigation
+// tabs' doesn't match the length of the other toggles"; Off / On is narrower than Hide / Show): each half as wide as the
+// widest word of the toggles in its box, its sub-settings, or the list's own cards. Set before the columns are packed.
+function evenToggles(root) {
+  const tg = [...root.querySelectorAll(".row > .side > .lt7, .row > .side > .lkw > .lt7")];
+  tg.forEach(t => t.style.removeProperty("--lt-half"));
+  const groups = new Map();
+  tg.forEach(t => { const g = t.closest(".shared[data-area], .kids") || root; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); });
+  const set = [...groups.values()].map(ts => { const w = Math.max(...ts.flatMap(t => [...t.querySelectorAll(":scope > span")].map(x => x.scrollWidth))); return [ts, Math.ceil(w)]; });
+  set.forEach(([ts, w]) => { if (w > 0) ts.forEach(t => t.style.setProperty("--lt-half", w + "px")); });
+}
 function fitLines(root) {
   root.querySelectorAll(TWO_COLS).forEach(b => { if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
+  evenToggles(root);
   packCols(root);
   packBullets(root);
   const one = [...root.querySelectorAll(TWO_COLS)].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 >= t.length; }); // (a third of the names cut or more: one to a line, every name whole)
@@ -551,8 +565,8 @@ function resumeSlide() {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, KIDWORD_MIN, PART_WORDS, endWord, kidTitle, dropWord,
-  withWord, areaRowTitle, FAMILY, AREA_OVER, gatherAreas, areaCard, FILE_PICK, fitLines, LENS_NODES, titleWords,
-  titleReflowAll, slideLine };
+  withWord, areaRowTitle, FAMILY, AREA_OVER, AREA_BOX, gatherAreas, areaCard, FILE_PICK, fitLines, LENS_NODES,
+  titleWords, titleReflowAll, slideLine };
 expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () => kidBtnHTML, kidLock: () => kidLock,
   COMPACT_MIN: () => COMPACT_MIN, lastWord: () => lastWord, compactWord: () => compactWord,
   KIDWORD_MIN: () => KIDWORD_MIN, PART_WORDS: () => PART_WORDS, SAYS_ACTION: () => SAYS_ACTION, endWord: () => endWord,
@@ -563,20 +577,21 @@ expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () 
   gatherAreas: () => gatherAreas, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE,
   overflows: () => overflows, PACK_COLS: () => PACK_COLS, colOrder: () => colOrder, packCols: () => packCols,
   TWO_COLS: () => TWO_COLS, packTry: () => packTry, bulletsAfterFont: () => bulletsAfterFont,
-  packBullets: () => packBullets, fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks,
-  TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
-  titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES, titleInk: () => titleInk,
-  titleClear: () => titleClear, titleFits: () => titleFits, titleSig: () => titleSig, titleUse: () => titleUse,
-  fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,
-  titleReflowAll: () => titleReflowAll, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast, slideLine: () => slideLine,
-  resumeSlide: () => resumeSlide },
+  packBullets: () => packBullets, evenToggles: () => evenToggles, fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE,
+  fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill,
+  titleSet: () => titleSet, titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES,
+  titleInk: () => titleInk, titleClear: () => titleClear, titleFits: () => titleFits, titleSig: () => titleSig,
+  titleUse: () => titleUse, fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords,
+  REFLOW_MS: () => REFLOW_MS, titleReflowAll: () => titleReflowAll, MQ_FADE: () => MQ_FADE, mqLast: () => mqLast,
+  slideLine: () => slideLine, resumeSlide: () => resumeSlide },
   { deepKidPill: v => (deepKidPill = v), kidBtnHTML: v => (kidBtnHTML = v), compactWord: v => (compactWord = v),
   kidWord: v => (kidWord = v), kidTitle: v => (kidTitle = v), areaRowTitle: v => (areaRowTitle = v),
   areaTitle: v => (areaTitle = v), FAMILY: v => (FAMILY = v), AREA_BOX: v => (AREA_BOX = v),
   AREA_OVER: v => (AREA_OVER = v), AREA_WORD: v => (AREA_WORD = v), gatherAreas: v => (gatherAreas = v),
   areaCard: v => (areaCard = v), colOrder: v => (colOrder = v), packCols: v => (packCols = v),
-  packTry: v => (packTry = v), packBullets: v => (packBullets = v), fitLines: v => (fitLines = v),
-  fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v), titlePillPlace: v => (titlePillPlace = v),
-  titleInk: v => (titleInk = v), titleClear: v => (titleClear = v), titleUse: v => (titleUse = v),
-  fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v), titleReflowAll: v => (titleReflowAll = v),
-  mqLast: v => (mqLast = v), slideLine: v => (slideLine = v), resumeSlide: v => (resumeSlide = v) });
+  packTry: v => (packTry = v), packBullets: v => (packBullets = v), evenToggles: v => (evenToggles = v),
+  fitLines: v => (fitLines = v), fitLocks: v => (fitLocks = v), titleSet: v => (titleSet = v),
+  titlePillPlace: v => (titlePillPlace = v), titleInk: v => (titleInk = v), titleClear: v => (titleClear = v),
+  titleUse: v => (titleUse = v), fitTitles: v => (fitTitles = v), titleWords: v => (titleWords = v),
+  titleReflowAll: v => (titleReflowAll = v), mqLast: v => (mqLast = v), slideLine: v => (slideLine = v),
+  resumeSlide: v => (resumeSlide = v) });

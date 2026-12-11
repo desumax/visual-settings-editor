@@ -458,6 +458,9 @@ $("list").addEventListener("click", e => {
     try { if (app) { MorpheApp.ytSettings(); snack(where); return; } } catch { /* an older app */ }
     snack(where); return;
   }
+  // a group's lock notice (list-render.js groupNotice): its button switches the card right above, as its toggle would
+  const tn = e.target.closest("[data-turnon]");
+  if (tn) { const k = tn.dataset.turnon, want = tn.dataset.want === "1"; if (!!state[k] !== want) { select(k); toggle(k); } return; }
   const go = e.target.closest("[data-goto]");
   if (go) {
     const k = go.dataset.goto; const target = blockerOf(k); if (!target) return;

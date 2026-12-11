@@ -2947,10 +2947,17 @@ module.exports = [
         setPicker(false); goToSetting("morphe_hide_you_button"); await w(900);
         select("morphe_swap_create_with_notifications_button", "list"); await w(150);
         out.arrow = !!document.querySelector("#stage svg.swaparr path"); out.swap = V("morphe_swap_create_with_notifications_button");
+        // both heads point straight at their button's icon (Dec 11 15:37, Max: "the bottom arrow pointer is a bit offset too much to the left")
+        const pa = document.querySelector("#stage svg.swaparr > path");
+        if (pa) { const L = pa.getTotalLength(), e = pa.getPointAtLength(L), e2 = pa.getPointAtLength(L - 4), s0 = pa.getPointAtLength(0), s1 = pa.getPointAtLength(4);
+          const svg = pa.ownerSVGElement.getBoundingClientRect(), sc = svg.width / pa.ownerSVGElement.viewBox.baseVal.width;
+          const ic = sel => { const q = [...document.querySelectorAll(`#stage ${sel}`)].find(x => !x.classList.contains("off") && x.getClientRects().length); const r = (q.querySelector("svg") || q).getBoundingClientRect(); return (r.left + r.width / 2 - svg.left) / sc; };
+          out.head = { endDx: +(e.x - e2.x).toFixed(1), startDx: +(s1.x - s0.x).toFixed(1), bottom: +(e.x - ic('[data-k="morphe_hide_notifications_button"], [data-k="morphe_hide_create_button"]')).toFixed(1), top: +(s0.x - ic('[data-k="morphe_hide_toolbar_create_button"], [data-k="morphe_hide_toolbar_notification_button"]')).toFixed(1) }; }
         return out;
       });
       for (const k of ["falsein", "falseout", "falseon", "truein", "trueout", "trueon"]) ok(r[k] && r[k].a !== r[k].b && r[k].mid >= 3, `navigation bar (${k.startsWith("true") ? "glass" : "plain"}, ${k.replace(/^(true|false)/, "")}): the buttons' size glides, it doesn't jump: ${JSON.stringify(r[k])}`);
       ok(r.top.length >= 7 && r.top.every(v => v === 1), `top bar with every Toolbar button shown: all on the screen: ${JSON.stringify(r.top)}`);
+      ok(r.head && Math.abs(r.head.endDx) < .5 && Math.abs(r.head.startDx) < .5 && Math.abs(r.head.bottom) < 1.5 && Math.abs(r.head.top) < 1.5, `swap arrow: both heads point straight at their icon's centre: ${JSON.stringify(r.head)}`);
       ok(r.arrow && r.swap === false, `pressing Swap Create button with Notifications button's card draws the arrow (value unchanged): ${JSON.stringify([r.arrow, r.swap])}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();

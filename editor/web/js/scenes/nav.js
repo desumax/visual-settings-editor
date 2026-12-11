@@ -70,8 +70,12 @@ function swapArrows() {
   if (!a || !b) return;
   const R = root.getBoundingClientRect(), k = R.width / (root.offsetWidth || 1) || 1, ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
   const x1 = (ra.left + ra.width / 2 - R.left) / k, y1 = (ra.bottom - R.top) / k + 4, x2 = (rb.left + rb.width / 2 - R.left) / k, y2 = (rb.top - R.top) / k - 4;
-  const mx = (x1 + x2) / 2 + (y2 - y1) * .18, my = (y1 + y2) / 2; // a gentle curve, bowed to the side
-  root.insertAdjacentHTML("beforeend", `<svg class="swaparr" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30;overflow:visible" viewBox="0 0 ${root.offsetWidth} ${root.offsetHeight}"><defs><marker id="swapHead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ring-on, #3ea6ff)"/></marker></defs><path d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="var(--ring-on, #3ea6ff)" stroke-width="2.5" stroke-linecap="round" marker-start="url(#swapHead)" marker-end="url(#swapHead)"/></svg>`);
+  // a soft S that leaves the top button and reaches the bottom one straight down and up, so both heads point at their
+  // icon's centre (a sideways bow tilted the bottom head, which then sat left of the button: Dec 11, Max)
+  const d = Math.max(12, (y2 - y1) * .4), ia = a.querySelector("svg") || a, ib = b.querySelector("svg") || b;
+  const ca = ia.getBoundingClientRect(), cb = ib.getBoundingClientRect();
+  const ax = (ca.left + ca.width / 2 - R.left) / k, bx = (cb.left + cb.width / 2 - R.left) / k;
+  root.insertAdjacentHTML("beforeend", `<svg class="swaparr" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30;overflow:visible" viewBox="0 0 ${root.offsetWidth} ${root.offsetHeight}"><defs><marker id="swapHead" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ring-on, #3ea6ff)"/></marker></defs><path d="M${ax.toFixed(1)} ${y1.toFixed(1)} C${ax.toFixed(1)} ${(y1 + d).toFixed(1)} ${bx.toFixed(1)} ${(y2 - d).toFixed(1)} ${bx.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="var(--ring-on, #3ea6ff)" stroke-width="2.5" stroke-linecap="round" marker-start="url(#swapHead)" marker-end="url(#swapHead)"/></svg>`);
   const svg = root.lastElementChild, path = svg.querySelector("path");
   const L = path.getTotalLength(); path.style.strokeDasharray = `${L} ${L}`;
   path.animate([{ strokeDashoffset: `${L}px` }, { strokeDashoffset: "0px" }], { duration: 300, easing: "ease-out", fill: "forwards" });

@@ -202,7 +202,8 @@ if (INAPP) {
     const sbScreen = "morphe_sb_enabled" in meta;
     const sbKeys = new Set(SB_CATS.map(([c]) => "morphe_sb_" + c));
     bridgeRenames(cat, k => sbKeys.has(k));
-    const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values);
+    // (a key Morphe makes once per section, "morphe_captions_about_$section", is there when any of its sections is)
+    const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values) || (k.endsWith("_$section") && Object.keys(meta).some(m => m.startsWith(k.slice(0, -8))));
     markPartPatches(cat, exists);
     cat.preferences = cat.preferences.filter(p => exists(p.key));
     // the SponsorBlock scene draws only the categories this build has

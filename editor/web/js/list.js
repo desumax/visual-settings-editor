@@ -43,7 +43,7 @@ const cardOf = n => { let e = n.nodeType === 1 ? n : n.parentElement; while (e &
 // (an attribute that ends where it started is no change: classList.remove of a class the card does not have, or a
 // grid reset and set to the same columns, still writes a record; counted, every card in a sub-option box was drawn
 // new at each tap, the list flashed when a Swipe gesture was changed)
-const listNote = recs => {
+const listNote = recs => { recs = recs.filter(r => !bandDraws(r));
   const first = new Map();
   recs.forEach(r => {
     if (r.type !== "attributes") { const c = cardOf(r.target); if (c) listTouched.add(c); return; }
@@ -63,7 +63,12 @@ const lockDraws = r => r.target.nodeType === 1 ? !!r.target.closest(".lk7.go") &
 // (nor a value wheel turning: its numbers, data-pos and lens are absolute inside a fixed-size overflow:hidden drum, so
 // nothing fitLines measures depends on them; the cards are still noted as touched)
 const wheelDraws = r => { const e = r.target.nodeType === 1 ? r.target : r.target.parentElement; return !!e && !!e.closest(".wheel"); };
-const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r)); if (!recs.length) return; listNote(recs); if (recs.every(wheelDraws)) return; if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
+// (nor how a section band joins the card under it, list-glide.js applyFolds: a class on the card that says where it
+// sits, not a change to it; every card under a band was drawn anew at the next tap,
+// a-tap-after-the-window-resized-redraws-only-the-tapped-card)
+const BAND_CLS = /(^|\s)(bandjoin|bandshut)(?=\s|$)/g, clsSet = c => [...new Set(String(c || "").replace(BAND_CLS, " ").split(/\s+/).filter(Boolean))].sort().join(" ");
+const bandDraws = r => r.type === "attributes" && r.attributeName === "class" && r.target.nodeType === 1 && clsSet(r.oldValue) === clsSet(r.target.className);
+const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r) && !bandDraws(r)); if (!recs.length) return; listNote(recs); if (recs.every(wheelDraws)) return; if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (typeof fitLines === "function") listQuiet(() => fitLines($("list"))); }); });
 listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
 // A card that stops being the selected one fades its tint out (the selection colour popped in and out):
 // .selout keeps the selected look while --sel eases to 0 (list.css), whether the class was taken off the card or the
@@ -74,7 +79,7 @@ const selSeen = new MutationObserver(recs => recs.forEach(m => { const e = m.tar
 selSeen.observe($("list"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
 // a step that only finishes how new cards are drawn (fitting pills, clamping descriptions): what it sets is
 // part of the card as drawn, not a change to it; anything noticed before it still counts
-function listQuiet(fn) { listNote(listSeen.takeRecords().filter(r => !glassOwns(r))); const r = fn(); listSeen.takeRecords(); return r; }
+function listQuiet(fn) { listNote(listSeen.takeRecords().filter(r => !glassOwns(r) && !bandDraws(r))); const r = fn(); listSeen.takeRecords(); return r; }
 // renderList hands over the screen in pieces, so an unchanged card is recognised from its text alone and is
 // neither parsed nor compared in the page: a heading's markup, or a group as an array of its cards' markup.
 const cardKey = e => e.matches(".unit") ? "u:" + (e.firstElementChild?.dataset.row || "") : e.matches(".shared") ? "s:" + (e.querySelector(".row")?.dataset.row || "") : e.dataset.row ? "r:" + e.dataset.row : e.dataset.h !== undefined ? "h:" + e.dataset.h : e.className;
@@ -377,14 +382,15 @@ if (DEV_WEB) window.addEventListener("load", () => {
 export { cardOf, listNote, listSeen, listQuiet, growWaitArm, growTrim, growRelease, paintList, renderBar, pickDirty,
   setPickLeaving, chooseCard, groupTogglePut, paintPicker, screenMark, NO_PREVIEW_OK };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
-  lockDraws: () => lockDraws, wheelDraws: () => wheelDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS,
-  selOut: () => selOut, selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey,
-  srcKey: () => srcKey, lockedCard: () => lockedCard, growArm: () => growArm, growHeld: () => growHeld,
-  growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm, growBelow: () => growBelow, growHold: () => growHold,
-  growTrim: () => growTrim, growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS, growDrip: () => growDrip,
-  growRelease: () => growRelease, growShow: () => growShow, growDripStep: () => growDripStep,
-  growDripStop: () => growDripStop, paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar,
-  pickDirty: () => pickDirty, pickLater: () => pickLater, pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET,
+  lockDraws: () => lockDraws, wheelDraws: () => wheelDraws, BAND_CLS: () => BAND_CLS, clsSet: () => clsSet,
+  bandDraws: () => bandDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut,
+  selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey,
+  lockedCard: () => lockedCard, growArm: () => growArm, growHeld: () => growHeld, growTrimAt: () => growTrimAt,
+  growWaitArm: () => growWaitArm, growBelow: () => growBelow, growHold: () => growHold, growTrim: () => growTrim,
+  growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS, growDrip: () => growDrip, growRelease: () => growRelease,
+  growShow: () => growShow, growDripStep: () => growDripStep, growDripStop: () => growDripStop,
+  paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty,
+  pickLater: () => pickLater, pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET,
   paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen,
   chooseCard: () => chooseCard, markCurrent: () => markCurrent, groupToggle: () => groupToggle,
   groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker, ICON_INK: () => ICON_INK,

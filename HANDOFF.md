@@ -8,7 +8,20 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Progress:** see STATUS.md. Files this round: `stories/version.js` (`TEMPLATE_CUSTOM`, `templatePicks`),
   `list-controls.js`, `list-dialogs.js` (Custom glide), `press.js`, `list-changes.js`, `stories/section-order.js`
   (`duoLabel` "Custom"), `catalogue.json`, `checks/08.js`; private engine `livefilm.js` / `livefilm.py`.
-- **Next action:** wait for the maintainer's next reported items and the Comment font color re-review.
+- **Round 3 files:** `stories/fullscreen.js` (`diffFlash` card grouping), `scenes/nav.js` (Cast button, `swapArrows`),
+  `stories/nav.js` (`fitBar`, ghost observer), `list-fit.js` (`boxParent`, `{ nest: true }`), `list-render.js`,
+  `list-dialogs.js` (caption reset action, `NOTE_KEY`), `list-words.js` (`CAPTION_ABOUT`), `list-layout.js`
+  (`SCREEN_TOP` captions), `css/workbench.css`, `app/app-pre.js` (`$section` keys), `checks/08.js`.
+- **Rounds 4 and 5 files:** `stories/nav.js` (`setFit`, `lastFit`, `fitRows`), `scenes/nav.js` (`.fitrow`, `swapArrows`
+  S curve), `select.js` (swap arrow on press, `holdRow` ResizeObserver), `list-fit.js` (`packBullets` signature,
+  `evenToggles` cached word widths), `interactions.js` (`NO_PREVIEW`), `stories/misc.js` (Downloads scope),
+  `catalogue.json` (dev.10 merged by diffing two fresh extracts, dev.9 vs dev.10, onto the hand-placed catalogue),
+  `css/workbench.css`, `tools/esm/waits.js`, `checks/08.js`.
+- **Phone:** the PC's adb also sees a headset that this project must never operate: always target the phone by serial.
+  The editor's WebView gave no devtools socket with `debug.morphe.ve` set; screenshots plus uiautomator2 worked.
+- **Next action:** stories for the 3 Morphe 2.6.0-dev.10 settings (Show unblurred thumbnails, Glass thumbnail badges,
+  Feed thumbnail scrub; read their patch code first), then look at `scrolling-any-page-never-changes-the-glass` (fails
+  on the player page at scroll 0, also before round 5). Previews: this thread published them for the UI/UX thread too.
 
 ## "Bug fixing (Dec 10)" → next bug-fixing thread
 - **Goal:** fix the maintainer's reported items round by round, each with a regression check; keep the New tab review

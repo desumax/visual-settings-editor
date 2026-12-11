@@ -34,12 +34,23 @@ const ACTION_ROWS = {
   morphe_series_tracker_completion: { btn: "Edit", icon: "tune", run: () => seriesCompletionDialog() },
   // Customize captions (CaptionAppearanceEditor): the editor's own redraw of Morphe's screen, in the app too (list-captions.js)
   morphe_caption_appearance_editor: { btn: "Open", icon: "tune", own: true, run: () => captionDialog() },
+  // Reset manual caption choices (CaptionVisibilityResetPreference): a row that does something, not a setting, so a pill
+  // of its own on the right (Dec 11, Max: "should be a separate special element, rather than a default settings card").
+  // Morphe's list of actions: forget the saved choice for videos or for Shorts, then its toast. In the app Morphe's row runs.
+  morphe_caption_reset_cc: { btn: "Reset", icon: "reset", run: () => {
+    openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Reset manual caption choices</h2>
+      <div class="acts"><button class="dbtn tonal" id="dVid">Forget choice for videos</button><button class="dbtn tonal" id="dSho">Forget choice for Shorts</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+    $("dVid").onclick = () => { closeDialog(); snack("Videos use the current caption visibility mode"); };
+    $("dSho").onclick = () => { closeDialog(); snack("Shorts use the current caption visibility mode"); };
+    $("dBack").onclick = closeDialog;
+  } },
 };
 // Info rows ("cards like this, that are informative, rather than having a function cannot be displayed
 // inside a settings pill as that's reserved for functions"): Morphe's rows that only explain (a screen's About text,
 // an attribution, guidelines, a note about another setting) are drawn as a plain note between the cards, with an
 // info icon and no card around them (renderList takes them out of their group; list.css .row.note).
-const NOTE_KEY = /_(about|about_api|attribution|info|guidelines|not_available)$/;
+// (the Captions screen's About is a group of notes Morphe names by section, morphe_captions_about_<section>: one note here)
+const NOTE_KEY = /_(about|about_api|attribution|info|guidelines|not_available|about_\$section)$/;
 const isNote = k => { const p = PREF[k]; return !!p && p.widget === "NonInteractivePreference" && !p.type && !ACTION_ROWS[k] && !ROW_TOGGLES[k] && !SCN[k] && !DEMOS[k] && !/^morphe_settings_screen_/.test(k) && NOTE_KEY.test(k.replace(/:.*/, "")) && !/(Tap|Click) here to (continue|fetch)/i.test(String(p.summary || "")); };
 const NOTE_CARD = /^<div class="row note[ "]/;
 // Import / Export as Morphe's own dialog has it (AbstractPreferenceFragment.showImportExportTextDialog,

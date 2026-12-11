@@ -146,11 +146,11 @@ const AREAS = {
   ],
   // Navigation: every part of the top bar in one box, as Morphe's Toolbar screen lists them, left to right as the top bar draws them
   // (Chat, Cast and Companion sat loose, the twins of the Navigation bar's buttons in a "Toolbar" box of their own); the
-  // Settings button (it has a sub-setting), the logo and the order of the buttons follow right after the box
+  // logo and the order of the buttons follow right after the box (the Settings button and its action are in it, Dec 11)
   nav: [
     // (Ghost mode's toggle last: it is Ghost mode's own button, added to the bar, and in the middle it sat on an awkward 3rd place, Max, Dec 10)
     ["Toolbar", ["header_logo", "hide_toolbar_cast_button", "hide_toolbar_companion_button", "hide_toolbar_chat_button", "hide_toolbar_notification_button",
-      "hide_toolbar_create_button", "hide_toolbar_search_button", "show_toolbar_settings_button", "hide_toolbar_microphone_button", "disable_toolbar_navigation_tabs", "toolbar_buttons_order", "ghost_play_toolbar_button"]],
+      "hide_toolbar_create_button", "hide_toolbar_search_button", "show_toolbar_settings_button", "hide_toolbar_microphone_button", "disable_toolbar_navigation_tabs", "toolbar_buttons_order", "ghost_play_toolbar_button"], { nest: true }],
   ],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [
@@ -177,6 +177,10 @@ function areaTitle(t, box) {
 }
 let FAMILY = {}, AREA_BOX = [], AREA_OVER = {}, AREA_WORD = {}; // setting -> its area box's name; the boxes on the screen drawn last; titles taken from a sub-screen
 const boxable = k => PREF[k]?.type === "boolean" && !KIDS[k] && !OFF_LIST.has(k) && !cleanBroken(k);
+// a switch with sub-settings that a box lists sits in the box with its sub-settings under it, when the box asks for it
+// ({ nest: true }), and that box lists one to a line (Dec 11, Max: the top bar's Settings button and its Settings button
+// action sat after the Toolbar box, while the Navigation bar's Settings and its action sit in the Navigation bar's group)
+const boxParent = k => PREF[k]?.type === "boolean" && !!KIDS[k] && !OFF_LIST.has(k) && !cleanBroken(k);
 function gatherAreas(list, rest) {
   FAMILY = {}; AREA_BOX = []; AREA_OVER = {}; AREA_WORD = {}; const spec = AREAS[section]; if (!spec) return;
   const pool = new Set([...list, ...rest]), taken = new Set(), out = [];
@@ -189,7 +193,8 @@ function gatherAreas(list, rest) {
   for (const [name, ks0, opt] of spec) {
     const ks = [...ks0.map(x => "morphe_" + x), ...joins(name)].filter(k => pool.has(k) && !taken.has(k) && !PARENT_OF[k]);
     ks.forEach(k => taken.add(k));
-    const box = ks.filter(boxable), after = ks.filter(k => !boxable(k));
+    // (only a box that asks for it, { nest: true }: the boxes Max approved keep their switches with sub-settings after them)
+    const box = ks.filter(k => boxable(k) || opt && opt.nest && boxParent(k)), after = ks.filter(k => !box.includes(k));
     // early: cards that go straight after the boxes above, ahead of the last box's own cards
     if (!box.length && opt && opt.early) { const at = out.findLastIndex(x => String(x).startsWith("@area:")); out.splice(at + 1, 0, ...ks); continue; }
     if (!box.length) { out.push(...ks); continue; }
@@ -207,9 +212,10 @@ function gatherAreas(list, rest) {
   list.splice(0, list.length, ...out, ...list.filter(k => !taken.has(k)));
   for (let i = rest.length - 1; i >= 0; i--) if (taken.has(rest[i])) rest.splice(i, 1);
 }
-function areaCard(i, live) {
+function areaCard(i, live, withKids) {
   const a = AREA_BOX[i]; if (!a) return "";
-  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${a.keys.map(k => rowHTML(k, live(k))).join("")}</div></div>`;
+  const nest = !!withKids && a.keys.some(k => KIDS[k]);
+  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2${nest ? " one" : ""}">${a.keys.map(k => nest && KIDS[k] ? withKids(k) : rowHTML(k, live(k))).join("")}</div></div>`;
 }
 // One-line titles beside toggles (two-column cells, a list's name toggles): one that doesn't fit is marked
 // (.ovf: it fades out with an ellipsis), and a press slides it right to left to show the rest, then back.
@@ -553,12 +559,12 @@ expose({ deepKidPill: () => deepKidPill, peeking: () => peeking, kidBtnHTML: () 
   kidWord: () => kidWord, kidTitle: () => kidTitle, dropWord: () => dropWord, withWord: () => withWord,
   playerAreaKeys: () => playerAreaKeys, AREAS: () => AREAS, AREA_WORDS: () => AREA_WORDS,
   areaRowTitle: () => areaRowTitle, areaTitle: () => areaTitle, FAMILY: () => FAMILY, AREA_BOX: () => AREA_BOX,
-  AREA_OVER: () => AREA_OVER, AREA_WORD: () => AREA_WORD, boxable: () => boxable, gatherAreas: () => gatherAreas,
-  areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE, overflows: () => overflows,
-  PACK_COLS: () => PACK_COLS, colOrder: () => colOrder, packCols: () => packCols, TWO_COLS: () => TWO_COLS,
-  packTry: () => packTry, bulletsAfterFont: () => bulletsAfterFont, packBullets: () => packBullets,
-  fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks, TITLE_GAP: () => TITLE_GAP,
-  FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
+  AREA_OVER: () => AREA_OVER, AREA_WORD: () => AREA_WORD, boxable: () => boxable, boxParent: () => boxParent,
+  gatherAreas: () => gatherAreas, areaCard: () => areaCard, FILE_PICK: () => FILE_PICK, FIT_LINE: () => FIT_LINE,
+  overflows: () => overflows, PACK_COLS: () => PACK_COLS, colOrder: () => colOrder, packCols: () => packCols,
+  TWO_COLS: () => TWO_COLS, packTry: () => packTry, bulletsAfterFont: () => bulletsAfterFont,
+  packBullets: () => packBullets, fitLines: () => fitLines, LOCK_EDGE: () => LOCK_EDGE, fitLocks: () => fitLocks,
+  TITLE_GAP: () => TITLE_GAP, FIT_TITLE: () => FIT_TITLE, titlePill: () => titlePill, titleSet: () => titleSet,
   titlePillPlace: () => titlePillPlace, LENS_NODES: () => LENS_NODES, titleInk: () => titleInk,
   titleClear: () => titleClear, titleFits: () => titleFits, titleSig: () => titleSig, titleUse: () => titleUse,
   fitTitles: () => fitTitles, titleTokens: () => titleTokens, titleWords: () => titleWords, REFLOW_MS: () => REFLOW_MS,

@@ -50,7 +50,7 @@ const NO_NEST = new Set(["disable_ambient_mode", "hide_toolbar_create_button", "
 // ---- the order of a screen's rows (list-render.js renderList) --------------------------------------------
 // SCREEN_TOP: the settings a screen starts with, before those ordered by the preview: DeArrow opens with its About
 // note and the API endpoint it is about (SponsorBlock's About this screen at the very top, as on DeArrow): tab id -> keys
-const SCREEN_TOP = Object.fromEntries(Object.entries({ dearrow: ["dearrow_about", "dearrow_api_url"], sponsorblock: ["sb_about_api"] }).map(([s, ks]) => [s, ks.map(layoutKey)]));
+const SCREEN_TOP = Object.fromEntries(Object.entries({ dearrow: ["dearrow_about", "dearrow_api_url"], sponsorblock: ["sb_about_api"], captions: ["captions_about_$section"] }).map(([s, ks]) => [s, ks.map(layoutKey)]));
 // LAYOUT: screens with a lot of related settings get small captions so it is clear what belongs together; each
 // caption lists its settings in order (a caption can take settings without a preview too: they leave "More
 // settings" for it). The settings in no caption go first, ordered by the preview: tab id -> [caption, keys]

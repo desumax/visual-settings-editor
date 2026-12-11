@@ -2837,4 +2837,62 @@ module.exports = [
       }
     },
   },
+  {
+    name: "dec11-1258-one-outline-per-card-toolbar-settings-in-its-box-nav-bar-fits-every-button-swap-arrow-caption-reset-and-about",
+    report: "Dec 11 12:58 (Max): Comments carousel filter's blue pop-in \"a bit much, just a simple single blue outline box\"; the Toolbar's Cast outlines smaller than the rest; the top bar's Settings button and Settings button action not grouped with Toolbar; You / Settings / Watch later buttons off the navigation bar or past the glass bar's edge, \"scale down its icons/text dynamically to fit\"; an exchange arrow when Create and Notifications swap; Reset manual caption choices \"a separate special element\"; About Captions missing on the phone, no description, \"an info area\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const r = await p.evaluate(async () => {
+        const w = ms => new Promise(res => setTimeout(res, ms)), out = {};
+        // the comparison's flash marks a carousel page whose title and line differ as one box
+        const seen = []; const A = Element.prototype.animate;
+        Element.prototype.animate = function (...a) { if (this.closest && this.closest("#canvas .dev")) seen.push(this.tagName); return A.apply(this, a); };
+        setPicker(false); goToSetting("morphe_hide_comments_carousel"); await w(1000); select("morphe_hide_comments_carousel", "list"); await w(900);
+        Element.prototype.animate = A; stopScenario();
+        out.flashB = seen.filter(t => t === "B" || t === "SPAN").length; out.flashAny = seen.length;
+        // the Toolbar box holds the Settings button and its action; the Cast button has the 40 px box of the others
+        setPicker(false); quickSection("nav"); await w(1200);
+        const box = document.querySelector('#list .shared[data-area="Toolbar"]');
+        out.inBox = !!box && !!box.querySelector('[data-row="morphe_show_toolbar_settings_button"]') && !!box.querySelector('[data-kids-of="morphe_show_toolbar_settings_button"] [data-row="morphe_show_toolbar_settings_button_type"]');
+        const sz = k => { const e = document.querySelector(`#stage [data-k="${k}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; };
+        out.cast = sz("morphe_hide_toolbar_cast_button"); out.bell = sz("morphe_hide_toolbar_notification_button");
+        // every shown button on the navigation bar, plain and glass, inside the bar; one pressed into view as well
+        const fits = () => { const bar = document.querySelector("#stage .navbar"); if (!bar) return "no bar"; const B = bar.getBoundingClientRect();
+          return [...bar.children].filter(e => e.classList.contains("ntab") && (!e.classList.contains("off") || e.classList.contains("ghost"))).map(e => { const q = e.getBoundingClientRect(); return q.width > 4 && q.left >= B.left - 1 && q.right <= B.right + 1 ? 1 : 0; }); };
+        const many = { morphe_show_search_button: true, morphe_show_watch_later_button: true, morphe_show_settings_button: true };
+        for (const [k, v] of Object.entries(many)) setPref(k, v); commit(); await w(600); out.plain = fits();
+        setPref("morphe_navigation_bar_glass", true); commit(); await w(600); out.glass = fits();
+        setPref("morphe_hide_you_button", true); commit(); setPicker(false); goToSetting("morphe_hide_you_button"); await w(900); select("morphe_hide_you_button", "list"); await w(900); out.ghost = fits();
+        for (const k of [...Object.keys(many), "morphe_navigation_bar_glass", "morphe_hide_you_button"]) setPref(k, PREF[k].default); commit(); await w(300);
+        // the swap draws its arrow between the two buttons as they trade places
+        setPicker(false); goToSetting("morphe_swap_create_with_notifications_button"); await w(900);
+        document.querySelector('#list [data-row="morphe_swap_create_with_notifications_button"] .lt7').click(); await w(150);
+        out.arrow = !!document.querySelector("#stage svg.swaparr path");
+        setPref("morphe_swap_create_with_notifications_button", false); commit(); await w(300);
+        // Reset manual caption choices: an action pill; About Captions: an info note at the top of the screen, with its sections
+        setPicker(false); quickSection("captions"); await w(1200);
+        out.reset = !!document.querySelector('#list [data-row="morphe_caption_reset_cc"] .actpill');
+        const ab = document.querySelector('#list [data-row="morphe_captions_about_$section"]');
+        out.about = ab ? { note: ab.classList.contains("note"), text: /Automatic visibility/.test(ab.textContent) && /Limitations/.test(ab.textContent) } : null;
+        const rows = [...document.querySelectorAll("#list [data-row]")].filter(e => !e.closest(".newsec, .newgrp") && !isNewKey(e.dataset.row)).map(e => e.dataset.row);
+        out.aboutFirst = rows[0];
+        return out;
+      });
+      ok(r.flashAny > 0 && r.flashB === 0, `Comments carousel filter: a carousel page flashes as one box, not its title and line as two: ${JSON.stringify(r)}`);
+      ok(r.cast && r.bell && r.cast[0] === r.bell[0] && r.cast[1] === r.bell[1], `the Toolbar's Cast button has the same box as Notifications: ${JSON.stringify([r.cast, r.bell])}`);
+      ok(r.inBox, `the top bar's Settings button and its Settings button action sit in the Toolbar box`);
+      for (const k of ["plain", "glass", "ghost"]) ok(Array.isArray(r[k]) && r[k].length >= 8 && r[k].every(Boolean), `${k} navigation bar: every shown button is on the bar, inside its edges: ${JSON.stringify(r[k])}`);
+      ok(r.arrow, `Swap Create button with Notifications button: an arrow is drawn between the swapped buttons`);
+      ok(r.reset, `Reset manual caption choices has its own Reset pill`);
+      ok(r.about && r.about.note && r.about.text && r.aboutFirst === "morphe_captions_about_$section", `About Captions: an info note at the top with its sections: ${JSON.stringify([r.about, r.aboutFirst])}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+      // in the app, the note is there when Morphe hands over any of its sections (the catalogue's key is Morphe's template)
+      const meta = { morphe_captions_about_visibility: { type: "action" }, morphe_auto_captions_style: { type: "enum", default: "DEFAULT" } };
+      const a = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true, ...h.fakeApp({ values: { morphe_auto_captions_style: "DEFAULT" }, meta }) });
+      const inApp = await a.p.evaluate(() => !!PREF["morphe_captions_about_$section"]);
+      ok(inApp, "in the app, About Captions is kept when Morphe has its sections");
+      await a.ctx.close();
+    },
+  },
 ];

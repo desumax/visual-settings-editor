@@ -351,7 +351,7 @@ function renderList() {
   const isLive = k => m.live.includes(k);
   const wantOpen = new Set();
   const withKids = k => {
-    if (k.startsWith("@area:")) return areaCard(+k.slice(6), isLive);
+    if (k.startsWith("@area:")) return areaCard(+k.slice(6), isLive, withKids);
     let out = rowHTML(k, isLive(k));
     const ks = KIDS[k];
     if (ks) {

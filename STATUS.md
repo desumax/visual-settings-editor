@@ -2,6 +2,16 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Thread "Bug fixing (Dec 11)" (branch `claude/project-thread-b8x2ef`)
+- **Started** Dec 11 from HANDOFF.md. Standing rule: every fix round ends with an updated preview published for testing.
+- **Round 1 (Dec 11), done:** 10 approved New settings moved to `newSince.reviewed` (Show light in, Battery saving,
+  Comment filter, Translate comments and its language / excluded languages / style, Show toolbar toggle, Show Bookmark
+  button, All bookmarks button). Comment font color sent back: the engine's film pills now carry the colour code's colour
+  (refilmed on the review page). Discord First line / Second line are pickers plus Custom.
+- **Verified:** new check `dec11-discord-first-and-second-line-are-pickers-plus-custom` (08.js) fails on the old code and
+  passes; `convert/waits/xref --check` clean. Preview v253.
+- **Blockers:** none.
+
 ## Thread "Bug fixing (Dec 10)" (branch `claude/project-thread-b8x2ef`)
 - **Lifecycle:** first context compaction during the Dec 11 00:14 round; second compaction on Dec 11 at about 10:55
   (Zurich). The thread should end here: continue in a fresh thread from HANDOFF.md.

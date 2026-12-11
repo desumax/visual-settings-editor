@@ -2392,7 +2392,7 @@ module.exports = [
         o.hand = sides.map(d => { const f = d.querySelector("#scFinger"), bar = [...d.querySelectorAll("div")].find(x => x.style.height === "16px"); if (!f || !bar) return null;
           const fr = f.getBoundingClientRect(), ic = bar.children[1].getBoundingClientRect(); return Math.round(Math.abs(fr.left - (ic.left + ic.width / 2))); });
         // the preview keeps a setting New until it is reviewed, however old
-        const k = "morphe_unwatched_videos_button", was = CAT.newSince.added[k]; // (a setting still New: You button was reviewed Dec 11)
+        const k = "morphe_niconico_comments_translate_provider", was = CAT.newSince.added[k]; // (a setting still New: You button and Show toolbar toggle were reviewed Dec 11)
         CAT.newSince.added[k] = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10); newOf = null; o.webOld = isNewKey(k);
         CAT.newSince.added[k] = was; newOf = null;
         return o; });
@@ -2762,6 +2762,47 @@ module.exports = [
       ok(r.strip >= 9, `Battery saving: the strip of readings is ${r.strip} px tall`);
       ok(r.bar.every(b => b.sizes.length === 1 && !b.cut) && new Set(r.bar.map(b => b.gap)).size === 1, `Show toolbar toggle: icons one size, same gaps, YouTube whole: ${JSON.stringify(r.bar)}`);
       ok(r.sheets.every(w => w >= .85), `bookmark sheets fill the phone's width: ${r.sheets}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-discord-first-and-second-line-are-pickers-plus-custom",
+    report: "Dec 11 (Max chose \"Pickers plus Custom\"): Discord's Details and State templates as option pickers (Video title, Channel name, Title · Channel, Custom with a free text box) instead of placeholder text typed by hand.",
+    limit: 120000,
+    async run() {
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 900 } });
+      for (const k of ["morphe_discord_rpc_details_template", "morphe_discord_rpc_state_template"]) {
+        const pills = () => p.evaluate(k => [...document.querySelectorAll(`#list [data-row="${k}"] .ctl.optgrid .opt`)].map(b => b.textContent.trim() + (b.getAttribute("aria-pressed") === "true" ? "*" : "")), k);
+        const box = () => p.evaluate(k => document.querySelector(`#list [data-row="${k}"] .txtbtn`)?.textContent.trim() ?? null, k);
+        await p.evaluate(k => { setPref("morphe_discord_rpc_enabled", true); setPref(k, defaults[k]); commit(); setPicker(false); goToSetting(k); }, k); await sleep(900);
+        await p.evaluate(k => select(k, "list"), k); await sleep(400);
+        const dflt = await pills();
+        // (the default leads on the left, as in every row of choices: Channel name first for the Second line)
+        const want = k.includes("details") ? ["Video title", "Channel name"] : ["Channel name", "Video title"];
+        ok(JSON.stringify(dflt.map(x => x.replace("*", ""))) === JSON.stringify([...want, "Title · Channel", "Custom"]), `${k}: choices ${JSON.stringify(dflt)}`);
+        ok(dflt.filter(x => x.endsWith("*")).length === 1 && dflt[0].endsWith("*") && (await box()) === null, `${k}: Morphe's default is the lit choice, no text box: ${JSON.stringify(dflt)}`);
+        // a choice writes Morphe's placeholders
+        await p.click(`#list [data-row="${k}"] .opt[data-val="{video.name} · {channel.name}"]`); await sleep(500);
+        ok((await p.evaluate(k => V(k), k)) === "{video.name} · {channel.name}" && (await pills())[2].endsWith("*"), `${k}: Title · Channel writes {video.name} · {channel.name}: ${await p.evaluate(k => V(k), k)}`);
+        // Custom opens the text; any other text lights Custom and shows under the pills
+        await p.click(`#list [data-row="${k}"] .opt.tplcustom`); await sleep(500);
+        ok((await p.evaluate(() => document.getElementById("dText")?.value)) === "{video.name} · {channel.name}", `${k}: Custom opens the current text`);
+        await p.evaluate(() => { const f = document.getElementById("dText"); f.value = "Now: {video.name}"; f.dispatchEvent(new Event("input")); });
+        await p.click("#dtOk"); await sleep(600);
+        const c = await pills();
+        const lab = await p.evaluate(() => [...document.querySelectorAll("#canvas .dl7 > span")].map(e => e.textContent.trim()));
+        ok(lab.includes("Custom") && !lab.some(t => /\{/.test(t)), `${k}: the comparison names a custom text Custom, not its placeholders: ${JSON.stringify(lab)}`);
+        ok((await p.evaluate(k => V(k), k)) === "Now: {video.name}" && c[3].endsWith("*") && c.filter(x => x.endsWith("*")).length === 1 && (await box()) === "Now: {video.name}", `${k}: custom text lights Custom and shows its text: ${JSON.stringify(c)} ${await box()}`);
+        // typing a choice's text lights that choice again; a blank text is Morphe's default template
+        await p.click(`#list [data-row="${k}"] .opt.tplcustom`); await sleep(500);
+        await p.evaluate(() => { const f = document.getElementById("dText"); f.value = "{channel.name}"; f.dispatchEvent(new Event("input")); });
+        await p.click("#dtOk"); await sleep(600);
+        ok((await pills()).includes("Channel name*") && (await box()) === null, `${k}: the text of a choice lights that choice: ${JSON.stringify(await pills())}`);
+        await p.evaluate(k => { setPref(k, ""); commit(); }, k); await sleep(400);
+        ok((await pills())[0].endsWith("*"), `${k}: a blank text lights the default: ${JSON.stringify(await pills())}`);
+        await p.evaluate(k => { setPref(k, defaults[k]); commit(); }, k);
+      }
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

@@ -4,7 +4,8 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
-| Dec 11 | Discord Details and State templates become option pickers (Video title, Channel name, Title · Channel, Custom), with Custom keeping a free text box. Morphe placeholders: `{video.name}`, `{channel.name}` (YouTube); `{song.name}`, `{artist.name}`, `{album.name}` (YouTube Music). | Placeholder syntax is hard to type by hand. |
+| Dec 11 | A colour code shown in a pill (comparison labels, review films) is drawn on that colour, its words black or white (`kit.js labLook`; the engine's `livefilm` uses the same rule). | The pill should show the colour the code stands for. |
+| Dec 11 | Discord Details and State templates become option pickers (Video title, Channel name, Title · Channel, Custom), with Custom keeping a free text box. Morphe placeholders: `{video.name}`, `{channel.name}` (YouTube); `{song.name}`, `{artist.name}`, `{album.name}` (YouTube Music). Built: `version.js TEMPLATE_CUSTOM` / `templatePicks`; the default leads on the left; a blank text counts as the default; a custom text is labelled "Custom" in comparisons. | Placeholder syntax is hard to type by hand. |
 | Dec 11 | Settings that only change parts of Morphe's own settings screen that the redesign replaces are left out of the redesign entirely (`core.js REDESIGN_OMITS`; first: Show search bar in settings). | The redesign has no such part, so the card would change nothing. |
 | Dec 11 | After unlocking a parent, the setting the user went to is the only selected card, centred (`select.js afterChange`). The "Take me there" way back stays guided. | Unlocking brought many cards into view and the sought one was lost. |
 | Dec 11 | Stories too long for two runs at the 1.45 pace still loop twice per round when two fit (`loopRuns`). | A 3.8 s story played once and then stood still. |

@@ -5,7 +5,7 @@ import { expose } from "./env.js";
 import { I, esc, SECTIONS, isNewVal, NEW_TAG, PREF, section, state, setPref, defaults, V, parentsOk, design, shownTitle,
   NEG_WORD, OFF_CHOICE, ROW_TOGGLES, tapFeel } from "./core.js";
 import { fixedParts, ORDER_KEYS, orderList } from "./btnorder.js";
-import { OFF_LIST, entriesFor } from "./stories/version.js";
+import { TEMPLATE_CUSTOM, OFF_LIST, entriesFor } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
 import { SEL_ENTS, pickSummary, isColor, colCss, SERIES_KEYS, seriesSetting } from "./list-dialogs.js";
 import { FILE_PICK } from "./list-fit.js";
@@ -56,7 +56,12 @@ function controlFor(k) {
   if (OFF_LIST.has(k) && String(v) === "off") return "";
   // up to 8 choices: a row of pills; 9 to 16 (icon styles, theme colours, qualities): a 3-column grid
   // of pills built from the same entries, so it follows whatever list Morphe ships; more: a dropdown
-  if (ents.length && ents.length <= 16) return `<div class="ctl optgrid">${ents.map(e => `<button class="opt${NEG_WORD.has(String(e.label)) ? " neg" : ""}${sameVal(e.value, defaults[k]) ? " def" : ""}${OFF_CHOICE.test(String(e.label)) ? " offw" : ""}" data-set="${k}" data-val="${esc(e.value)}" aria-pressed="${sameVal(e.value, v)}" ${dis}><span class="ol">${esc(e.label)}${isNewVal(k, e.value) ? NEW_TAG : ""}</span></button>`).join("")}</div>`; // .ol: the label sits over the gliding colour, the colour over the pill borders
+  // a text with placeholders picked as choices (Discord's First line / Second line, TEMPLATE_CUSTOM): a last pill, Custom,
+  // opens the text in the editor's text dialog and is the one lit while the text is none of the choices; the text
+  // then shows under the pills in the same box as any text setting (a blank text is Morphe's default template)
+  const tpl = TEMPLATE_CUSTOM.has(k), pv = tpl && !String(v ?? "").trim() ? defaults[k] : v, custom = tpl && !ents.some(e => sameVal(e.value, pv));
+  if (ents.length && ents.length <= 16) return `<div class="ctl optgrid">${ents.map(e => `<button class="opt${NEG_WORD.has(String(e.label)) ? " neg" : ""}${sameVal(e.value, defaults[k]) ? " def" : ""}${OFF_CHOICE.test(String(e.label)) ? " offw" : ""}" data-set="${k}" data-val="${esc(e.value)}" aria-pressed="${sameVal(e.value, pv)}" ${dis}><span class="ol">${esc(e.label)}${isNewVal(k, e.value) ? NEW_TAG : ""}</span></button>`).join("")}${tpl ? `<button class="opt tplcustom" data-set="${k}" data-txtbtn="${k}" aria-haspopup="dialog" aria-pressed="${custom}" ${dis}><span class="ol">Custom</span></button>` : ""}</div>` // .ol: the label sits over the gliding colour, the colour over the pill borders
+    + (custom ? `<div class="ctl"><button class="selbtn txtbtn" data-txtbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(v ?? "")}"><span>${esc(v ?? "")}</span>${I("pencil")}</button></div>` : "");
   // more than 16: a button that opens the choices as one of the editor's own dialogs (the system's
   // dropdown was plain white in every design and had no pop-in), growing out of the button (openDialog)
   if (ents.length) { SEL_ENTS[k] = ents; const cur = ents.find(e => sameVal(e.value, v)); return `<div class="ctl"><button class="selbtn" data-selbtn="${k}" ${dis} aria-haspopup="listbox" aria-label="${esc(shownTitle(k))}"><span>${esc(cur ? cur.label : String(v ?? ""))}</span>${I("expand")}</button></div>`; }

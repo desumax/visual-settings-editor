@@ -2,6 +2,14 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## "Bug fixing (Dec 11)" (current)
+- **Goal:** the maintainer's reported items round by round, each with a regression check, and an updated preview
+  published after every round.
+- **Progress:** see STATUS.md. Files this round: `stories/version.js` (`TEMPLATE_CUSTOM`, `templatePicks`),
+  `list-controls.js`, `list-dialogs.js` (Custom glide), `press.js`, `list-changes.js`, `stories/section-order.js`
+  (`duoLabel` "Custom"), `catalogue.json`, `checks/08.js`; private engine `livefilm.js` / `livefilm.py`.
+- **Next action:** wait for the maintainer's next reported items and the Comment font color re-review.
+
 ## "Bug fixing (Dec 10)" → next bug-fixing thread
 - **Goal:** fix the maintainer's reported items round by round, each with a regression check; keep the New tab review
   moving (draw, film, apply verdicts).

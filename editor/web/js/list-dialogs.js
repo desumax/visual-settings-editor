@@ -12,7 +12,7 @@ import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
 import { renderBar } from "./list.js";
 import { sameVal } from "./list-controls.js";
 import { renderList } from "./list-render.js";
-import { toggleGlide } from "./list-glide.js";
+import { toggleGlide, optSnap, optGlide } from "./list-glide.js";
 import { commit } from "./list-search.js";
 import { setDlgOnClose, openDialog, closeDialog } from "./list-popups.js";
 import { captionDialog } from "./list-captions.js";
@@ -193,7 +193,9 @@ function textDialog(k) {
   const keep = () => {
     const v = coerce(k, f.value); setDlgOnClose(null); closeDialog(); liveDrop();
     if (sameVal(v, was)) { if (moved) colorLive(k, before, before, true); return; }
-    ensureMod(); setPref(k, v); afterChange(k, before);
+    // a text picked among choices (Custom, TEMPLATE_CUSTOM): the lit pill glides to the one the new text is, like a tap
+    const pill = document.querySelector(`#list .ctl.optgrid .opt.tplcustom[data-set="${CSS.escape(k)}"]`); if (pill) optSnap(pill);
+    ensureMod(); setPref(k, v); afterChange(k, before); if (pill) optGlide();
   };
   $("dtOk").onclick = keep;
   f.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); keep(); } };

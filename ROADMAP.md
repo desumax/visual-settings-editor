@@ -2,10 +2,9 @@
 
 Pending work, highest priority first. Remove items when done.
 
-1. **Review the 11 refilmed New tab stories** (maintainer): Show light in, Battery saving, the six Flying comments
-   settings, Show toolbar toggle, Show Bookmark button, All bookmarks button. Approved ones move to `newSince.reviewed`.
-2. **Discord Details / State templates**: build the option pickers (Video title, Channel name, Title · Channel, Custom).
-   Approved on Dec 11 (see DECISIONS.md). Read Morphe's Discord RPC code for the placeholders first; add a regression check.
+1. **Review the refilmed Comment font color film** (maintainer): its value pills now carry their colour.
+2. **Check the Discord First line / Second line pickers** in the preview (Video title, Channel name, Title · Channel,
+   Custom). Possible follow-up: placeholder chips inside the Custom text dialog.
 3. **Still New, not yet reviewed**: caption pickers and about notes, AI search type, Flying comments translation provider /
    DeepL key, Unwatched videos screen / about, All bookmarks screen.
 4. **Flaky check** `glide-end-no-pop` ("the glide never ended" once in a full run; passes alone).

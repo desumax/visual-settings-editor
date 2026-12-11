@@ -9,7 +9,7 @@ import { SCENES } from "../scenes/shared.js";
 import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, labAttr, cropCut, autoCrop, setScKey, cropOf, setScDrawing, fitDev, scSide,
   setScStretch, setScSide, setScAgain, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone, SCN_TURNS,
   toldInside, setLiveRedraw, scCollect, setScCollect, startCollected } from "./kit.js";
-import { entriesFor } from "./version.js";
+import { TEMPLATE_CUSTOM, entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
 import { stageStale, renderStage } from "../list-menu.js";
 import { sameVal } from "../list-controls.js";
@@ -68,7 +68,8 @@ const DUO_LABEL = {
 // a choice's label under its phone (a choice named "version - what it brings back" is labelled by its version, as its phone
 // shows it: the whole name was cut off over the phone, Spoof app version target)
 const duoLabel = (k, v, ents = entriesFor(k)) => { const short = l => l && /^\d[\d.]*\d - /.test(l) ? l.split(" - ")[0] : l;
-  return DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : "")); };
+  // (a text of one's own in a list that ends with Custom, Discord's First line: "Custom", as its pill, not the raw placeholders)
+  return DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || (TEMPLATE_CUSTOM.has(k) ? "Custom" : duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : ""))); };
 // The room every label of a list setting keeps beside its phone: the default choice's label, which every pair
 // shows under its left phone. Each label keeps that room, unseen (preview.css span[data-sz]), so the pair is drawn
 // at one size whatever choice is compared (Max, Dec 8, Show SponsorBlock chapters: "the second loop changes the

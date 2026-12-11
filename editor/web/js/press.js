@@ -482,7 +482,7 @@ $("list").addEventListener("click", e => {
   if (sw) { const k = sw.dataset.sw, own = inlineSwOf(k);
     if (own) { touchSel(own); toggle(k); return; } // Downloads among the You menu filter's toggles: that card's picture shows it
     if (A[k]) { touchSel(k); toggle(k); } else { select(k); toggle(k); } return; }
-  const opt = e.target.closest("button.opt[data-set]");
+  const opt = e.target.closest("button.opt[data-set]:not([data-txtbtn])"); // (Custom opens its text: the click below)
   if (opt) { ensureMod(); const k = opt.dataset.set; touchSel(k); const before = state[k]; optSnap(opt); setPref(k, coerce(k, opt.dataset.val)); afterChange(k, before); optGlide(); }
 });
 $("list").addEventListener("input", e => {

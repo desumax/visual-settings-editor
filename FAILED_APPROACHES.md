@@ -6,6 +6,14 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-11 · Review film band pill grey for colour codes (engine livefilm)
+- **Tried:** live-preview films (Comment font color) drew each value's word in a grey band pill, whatever the value.
+- **Result:** sent back by the maintainer: the colour code's pill must carry its colour, as the stories' pair labels
+  already did (`kit.js labLook`).
+- **Cause:** the engine's film band (`livefilm.py`) had its own pill colours and never used the editor's rule.
+- **Now:** `livefilm.js` asks the page for `labLook(label)` and `livefilm.py` paints with it; a colour code without a
+  look exits 3. A scan of every colour setting found no other place in the editor that shows a code in a plain pill.
+
 ## 2026-12-11 · Card title with the sub-options pill up, words running over the toggle (list-fit.js)
 - **Tried:** when the pill-up layout failed because the one-line title ran into the toggle's column, retry with a larger
   `--tproom` so the toggle drops below the title's line.

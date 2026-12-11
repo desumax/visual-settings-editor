@@ -334,20 +334,27 @@ function packBullets(root) {
 // widest word of the toggles in its box, its sub-settings, or the list's own cards. Set before the columns are packed.
 const STD_WORDS = new Set(["Off", "On", "Hide", "Show"]);
 function evenToggles(root) {
-  // (the usual words only: a toggle that names two choices, Middle button's Create / Notifications, keeps its own size)
-  const tg = [...root.querySelectorAll(".row > .side > .lt7")].filter(t => [...t.querySelectorAll(":scope > span")].every(x => STD_WORDS.has(x.textContent.trim())));
-  tg.forEach(t => t.style.removeProperty("--lt-half"));
-  const groups = new Map();
-  tg.forEach(t => { const g = t.closest(".shared[data-area], .kids") || root; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); });
-  const set = [...groups.values()].map(ts => { const w = Math.max(...ts.flatMap(t => [...t.querySelectorAll(":scope > span")].map(x => x.scrollWidth))); return [ts, Math.ceil(w)]; });
+  // (each group measured whole, whatever part of the list is being fitted: fitted from a few of its cards, a box took
+  // the narrower size, packed two to a line, then went back to one to a line at the next full pass, a jump)
+  const std = t => [...t.querySelectorAll(":scope > span")].every(x => STD_WORDS.has(x.textContent.trim()));
+  const SEL = ".row > .side > .lt7", groupOf = t => t.closest(".shared[data-area], .kids") || t.closest("#list") || root;
+  const groups = new Set([...root.querySelectorAll(SEL)].filter(std).map(groupOf));
+  // (a group not laid out, folded or hidden, keeps its sizes: measured there, it lost them)
+  const set = [...groups].map(g => [...g.querySelectorAll(SEL)].filter(t => std(t) && groupOf(t) === g && t.offsetWidth)).filter(ts => ts.length).map(ts => { ts.forEach(t => t.style.removeProperty("--lt-half")); return ts; })
+    // (sized by the cards that are unlocked: a locked one may be about to fold away, hideLocked, and its wider words made
+    // the box one to a line for a frame, the list jumped)
+    .map(ts => [ts, Math.ceil(Math.max(0, ...ts.filter(t => !t.closest(".row.dis")).flatMap(t => [...t.querySelectorAll(":scope > span")].map(x => x.scrollWidth))))]);
   set.forEach(([ts, w]) => { if (w > 0) ts.forEach(t => t.style.setProperty("--lt-half", w + "px")); });
 }
 function fitLines(root) {
-  root.querySelectorAll(TWO_COLS).forEach(b => { if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
+  // (a box showing a locked card, which spans it and stops the columns being packed, keeps the columns it had: drawn
+  // again with a locked card that was about to fold away, the box went one to a line for a frame and the list jumped)
+  const held = b => [...b.querySelectorAll(":scope > .row.dis")].some(r => r.offsetWidth);
+  root.querySelectorAll(TWO_COLS).forEach(b => { if (held(b)) return; if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
   evenToggles(root);
   packCols(root);
   packBullets(root);
-  const one = [...root.querySelectorAll(TWO_COLS)].filter(b => { const t = [...b.querySelectorAll(":scope > .row .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 >= t.length; }); // (a third of the names cut or more: one to a line, every name whole)
+  const one = [...root.querySelectorAll(TWO_COLS)].filter(b => !held(b)).filter(b => { const t = [...b.querySelectorAll(":scope > .row:not(.dis) .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 >= t.length; }); // (a locked card spans the box and is not counted: one about to fold away made its box one to a line for a frame) (a third of the names cut or more: one to a line, every name whole)
   one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; for (const c of b.children) c.style.order = ""; }); // (one to a line: in the order the parts appear)
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
   lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));

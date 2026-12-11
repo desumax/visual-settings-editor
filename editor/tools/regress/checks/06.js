@@ -775,11 +775,12 @@ module.exports = [
     report: "Dec 2 (Max, round 13): \"Dark theme background\", \"Light theme background\" the text of the target toggle turns green before the animation transition finished. check if this issue happen in other similar settings.",
     async run() {
       const { p, ctx, errors } = await open("index.html");
-      const K = "morphe_theme_color_dark";
+      // (the theme backgrounds are colour swatches since Dec 11; the same rule is checked on another grid of pills)
+      const K = "morphe_player_icon_style";
       await p.evaluate(async K => { setPicker(false); goToSetting(K); await new Promise(r => setTimeout(r, 1200)); }, K);
       const sample = p.evaluate(async K => {
         const t0 = performance.now(); let to = null;
-        while (!to && performance.now() - t0 < 3000) { await new Promise(r => requestAnimationFrame(r)); to = document.querySelector(`#list [data-row="${K}"] .ctl .opt[data-val="MATERIAL_YOU_PURE_BLACK"][aria-pressed="true"]`); }
+        while (!to && performance.now() - t0 < 3000) { await new Promise(r => requestAnimationFrame(r)); to = document.querySelector(`#list [data-row="${K}"] .ctl .opt[data-val="BOLD"][aria-pressed="true"]`); }
         if (!to) return { err: "the tapped pill was not picked" };
         const opts = [...to.parentElement.querySelectorAll(".opt")];
         const plain = opts.find(o => o !== to && o.getAttribute("aria-pressed") !== "true" && !o.classList.contains("def")), out = [];
@@ -787,7 +788,7 @@ module.exports = [
         await new Promise(r => setTimeout(r, 900));
         return { early: out, end: [getComputedStyle(to).color, getComputedStyle(plain).color] };
       }, K);
-      await p.locator(`#list [data-row="${K}"] .ctl .opt[data-val="MATERIAL_YOU_PURE_BLACK"]`).click({ force: true });
+      await p.locator(`#list [data-row="${K}"] .ctl .opt[data-val="BOLD"]`).click({ force: true });
       const r = await sample;
       ok(!r.err, r.err);
       if (!r.err) {

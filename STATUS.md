@@ -2,6 +2,14 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Thread "Review settings list UI/UX" (branch `claude/project-thread-hrndj7`, merged into `claude/project-thread-b8x2ef`)
+- **Goal:** a designer's review of every tab's settings list; the maintainer approved, rejected or tweaked 16 suggestions.
+- **Done (Dec 11):** section bands (raised, foldable, arrow on the right); review page design moved to the engine; all
+  approved and tweaked items built (see DECISIONS.md Dec 11: no More settings split, notes above, boxes hold their
+  cards, one lock notice per group, Needs line under the title, Take me, even toggles, Middle button, SponsorBlock order,
+  swatches, Secondary language drop-down, Swipe zone preview button, Feed > Home captions, DeArrow titles box).
+- **Verified:** `checks/09.js` (2 checks) fail on the old code and pass; older checks touching the same parts re-run.
+
 ## Thread "Bug fixing (Dec 11)" (branch `claude/project-thread-b8x2ef`)
 - **Started** Dec 11 from HANDOFF.md. Standing rule: every fix round ends with an updated preview published for testing.
 - **Round 1 (Dec 11), done:** 10 approved New settings moved to `newSince.reviewed` (Show light in, Battery saving,

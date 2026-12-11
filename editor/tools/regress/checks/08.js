@@ -856,7 +856,9 @@ module.exports = [
         // (Dec 11 bug pass, Windows' fonts: Auto-hide navigation bar on car displays has no description since Morphe 2.6, so its
         // toggle stands beside the title's only line; words that clear the corner pill but not the toggle wrap, as they must,
         // the toggle moved under them would leave the card just as tall)
-        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok((r.named[k].lines === 1 && r.named[k].pillUp) || ((r.named[k].tightPill || (r.named[k].tight && !r.named[k].sum)) && !r.named[k].overlap), `${page}: ${k}: the sub-options pill moves up with the title (top right, above the toggle), no line of its own: ${JSON.stringify(r.named[k])}`);
+        // (Dec 11, Max: "the drop down icon is looking awkward, clipping on top of the toggle": no corner pill any more; the
+        // title's words on one line, its sub-settings pill under them)
+        for (const k of ["morphe_change_form_factor_car_display", "morphe_change_form_factor_car_display_hide_navigation_bar"]) if (page === "index.html" || k === "morphe_change_form_factor_car_display") ok(!r.named[k].pillUp && (r.named[k].oneLine || r.named[k].tight && !r.named[k].sum) && !r.named[k].overlap, `${page}: ${k}: no sub-options pill in the corner over the toggle, the words on one line (or wrapped beside a toggle with no description under it): ${JSON.stringify(r.named[k])}`);
         ok(!r.overlap.length, `${page}: no card title runs over its toggle, lock or "Needs ..." line: ${r.overlap.join(", ")}`);
         ok(!errors.length, errors.join("; "));
         await ctx.close();
@@ -1442,8 +1444,10 @@ module.exports = [
           const out = { n: keys.length, missing: [], noNeed: [], noGo: [] };
           for (const k of keys) { const row = document.querySelector(`#list [data-row="${k}"]`);
             if (!vis(row)) { out.missing.push(k); continue; }
-            if (!vis(row.querySelector(".need3"))) out.noNeed.push(k);
-            if (!vis(row.querySelector(".goto"))) out.noGo.push(k); }
+            // (or, a sub-setting its group's notice explains, with its Turn on button: Dec 11, one notice per locked group)
+            const note = vis(row.closest(".kids")?.querySelector(":scope > .kin > .kidnote")) ? row.closest(".kids").querySelector(".kidnote") : null;
+            if (!vis(row.querySelector(".need3")) && !note) out.noNeed.push(k);
+            if (!vis(row.querySelector(".goto")) && !(note && note.querySelector("[data-turnon]"))) out.noGo.push(k); }
           // and nowhere a lock line that names nothing
           out.vague = Object.keys(PREF).filter(k => inVersion(k) && PREF[k].type && !parentsOk(k) && /Parent setting must be enabled/.test(shortNeed(k)));
           out.glass = parentsOk("morphe_glass_menus");

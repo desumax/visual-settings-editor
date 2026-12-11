@@ -2,7 +2,7 @@
 // Regression checks, part 9 (in the order they were written; from the Dec 11 UX review of every tab's settings list on).
 // See ../regress.js for how they run and ../README.md for how to add one.
 const h = require("../harness.js");
-const { open, ok } = h;
+const { open, ok, sleep } = h;
 
 const TABS = ["player", "seekbar", "fullscreen", "flyout", "miniplayer", "playback", "behaviour", "endscreen", "captions", "sponsorblock", "watch", "description",
   "ambient", "comments", "danmaku", "feed", "shorts", "ads", "dearrow", "channel", "explore", "nav", "look", "ghost", "snackbar", "discord", "misc"];
@@ -337,6 +337,32 @@ module.exports = [
         ok(r.end >= 18, `${tab} > ${q}: rounded once folded: ${r.end}`);
         if (tab !== "seekbar") ok(r.mid.some(v => v > 2 && v < r.end), `${tab} > ${q}: the bottom corners round during the fold, not after it: ${r.mid}`);
       }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-a-bounce-at-the-end-of-a-page-never-blanks-it",
+    report: "Dec 11 (test 0.1.37 CI, scrolling-any-page-never-changes-the-glass): after search results, the player page scrolled to its end bounced, and the whole page went blank (its content's style came out hidden: Chrome started the bounce from a style it kept from when the page sat hidden behind the menu); its tabs and pills lost their glass.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
+      await p.evaluate(() => { uiPick("glass"); setGlassForce(2); }); await sleep(900);
+      const sweep = () => p.evaluate(async () => {
+        const sc = $("scroller"), f = () => new Promise(r => requestAnimationFrame(r)), room = sc.scrollHeight - sc.clientHeight; let hidden = 0, on = true;
+        (async () => { while (on) { if (getComputedStyle($("content")).visibility !== "visible") hidden++; await f(); } })();
+        for (const [a, c] of [[0, room], [room, 0]]) { for (let i = 1; i <= 30; i++) { sc.scrollTop = a + (c - a) * i / 30; await f(); } await new Promise(r => setTimeout(r, 700)); }
+        on = false; return { room, hidden };
+      });
+      await p.evaluate(() => setSearch(true)); await sleep(600);
+      await p.evaluate(() => { const q = $("q"); q.value = "button"; q.dispatchEvent(new Event("input", { bubbles: true })); q.blur(); }); await sleep(1200);
+      await sweep(); await p.evaluate(() => setSearch(false)); await sleep(800);
+      const out = [];
+      for (const id of ["player", "seekbar", "fullscreen"]) {
+        await p.evaluate(id => { setPicker(false); quickSection(id); }, id); await sleep(800);
+        await p.waitForFunction(() => !document.querySelector(".gliding, .inkc")); await sleep(600);
+        out.push([id, await sweep()]);
+      }
+      for (const [id, r] of out) ok(r.room > 300 && !r.hidden, `${id}: the page went blank for ${r.hidden} frames after a bounce at its end (room ${r.room})`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

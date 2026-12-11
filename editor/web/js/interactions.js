@@ -559,7 +559,7 @@ function flingPlan(v) { // v in CSS px/s; Android works in device px with its sc
 }
 function rubberBand(sc, topEl, botEl) {
   if (!sc || !topEl || !botEl) return;
-  let pull = null, last = { s: 0, t: 0, v: 0 }, bounce = null, flingRaf = 0, selfUntil = 0;
+  let pull = null, last = { s: 0, t: 0, v: 0 }, bounce = null, flingRaf = 0, selfUntil = 0, rbN = 0;
   const room = () => Math.max(0, sc.scrollHeight - sc.clientHeight);
   sc.style.touchAction = "pan-x pinch-zoom";
   // iOS's rubber curve, half as far ("reduce the bounciness by 50%"): 1:2 at first, never
@@ -591,7 +591,10 @@ function rubberBand(sc, topEl, botEl) {
     const w = 16, xs = [];
     for (let t = 0; t <= .5; t += 1 / 60) xs.push((y + (v + w * y) * t) * Math.exp(-w * t));
     xs.push(0);
-    const run = (e, k) => e.animate(xs.map(x => ({ translate: `0 ${(x * k).toFixed(2)}px` })), { duration: 500, easing: "linear" });
+    // (each run first gives the element a style of its own to start from: Chrome's animation started from a style it
+    // kept from earlier, from a moment the page was hidden behind the menu, and the whole page went blank after a
+    // bounce at the bottom, its parts losing their glass: scrolling-any-page-never-changes-the-glass, Dec 11)
+    const run = (e, k) => { e.style.setProperty("--rbk", String(++rbN)); return e.animate(xs.map(x => ({ translate: `0 ${(x * k).toFixed(2)}px` })), { duration: 500, easing: "linear" }); };
     const all = el === BOT && el !== topEl ? [run(topEl, 1), ...pinned().map(e => run(e, -1))] : [run(el, 1)];
     bounce = all; all[0].onfinish = () => { if (bounce === all) bounce = null; };
   };

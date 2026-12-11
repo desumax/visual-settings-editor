@@ -59,10 +59,12 @@ const glassAlpha = () => { const k = "morphe_navigation_bar_glass_opacity"; retu
 
 // Swap Create button with Notifications button turned on or off: while the two buttons trade places, a two-headed arrow
 // is drawn between the top bar's button and the navigation bar's, in step with them (drawn as they change, gone once
-// they have settled). Dec 11, Max: "add an exchange arrow animation between the swapped icons, with the same timing"
+// they have settled). Dec 11, Max: "add an exchange arrow animation between the swapped icons, with the same timing";
+// pressing its card draws it too, to show which two buttons trade places ("not just on toggling", select.js)
 let navSwapWas;
 function swapArrows() {
   const st = document.getElementById("stage"), root = st && st.firstElementChild; if (!root) return;
+  if (root.querySelector("svg.swaparr")) return; // (one arrow at a time: a press that also turns it on)
   const vis = sel => [...st.querySelectorAll(sel)].find(e => !e.classList.contains("off") && e.getClientRects().length);
   const a = vis('[data-k="morphe_hide_toolbar_create_button"], [data-k="morphe_hide_toolbar_notification_button"]'), b = vis('[data-k="morphe_hide_create_button"], [data-k="morphe_hide_notifications_button"]');
   if (!a || !b) return;
@@ -96,7 +98,7 @@ SCENES.nav = () => {
   // (the Cast button in the same 40 px round button as the icons after it: its bare icon gave its outlines a smaller box, Dec 11)
   const ghostTop = V("morphe_ghost_play_toolbar_button") && V("morphe_ghost_play_enabled") ? C("ghost_play_toolbar_button", `<div class="pbtn" style="opacity:.72">${I("ghost")}</div>`) : "";
   return `<div style="background:#0f0f0f;height:330px;position:relative;overflow:hidden">
-    <div style="display:flex;align-items:center;padding:6px 6px 6px 12px;gap:2px" data-proxy="morphe_toolbar_buttons_order">
+    <div class="fitrow" style="display:flex;align-items:center;padding:6px 6px 6px 12px;gap:2px" data-proxy="morphe_toolbar_buttons_order">
       ${C("header_logo", `<div style="display:flex;align-items:center;gap:4px"><div style="width:28px;height:20px;border-radius:6px;background:${logo === "MORPHE" ? "#1e5aa8" : "#ff0033"};display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.4px">${logoTxt}</b></div>`)}
       <div style="flex:1"></div>
       ${tb("hide_toolbar_cast_button", I("cast"))}${C("hide_toolbar_companion_button", `<div class="pbtn">${I("phone")}</div>`)}${ghostTop}${inOrder("morphe_toolbar_buttons_order", [["MESSAGE_BUBBLE_OVERLAP", tb("hide_toolbar_chat_button", I("chat"))],

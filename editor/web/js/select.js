@@ -99,6 +99,9 @@ function select(k, from, arrive = false) {
   if (!(SCN[k] && from) && k !== prevSel) stopScenario();
   if (DEMOS[k]) startDemo(k); else stopDemo();
   if (SCN[k] && from) playScenario(k);
+  // Swap Create button with Notifications button: pressing its card draws the arrow between the two buttons that trade
+  // places, as turning it on or off does (Dec 11, Max: "should also appear on settings card press")
+  if (from && k === "morphe_swap_create_with_notifications_button") requestAnimationFrame(() => window.swapArrows && window.swapArrows());
   const a = A[k];
   const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === section && !CUSTOM_KEYS.has(k) && !document.querySelector(stageSel(k));
   if (notApplicable && SCENES[section]) {

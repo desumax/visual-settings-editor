@@ -272,8 +272,13 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 /* the glass navigation bar (stories/nav.js, after YouTubeGlassNavigationBar): a capsule as wide as its buttons,
    10 dp above the bottom; buttons that don't fit are left out; the selected one has a rounded indicator */
 .navbar.glassnav { display: flex; align-items: center; margin: 0 auto 10px; padding: 0; justify-content: center; box-sizing: border-box; border-top-width: 1.5px; }
-.navbar.glassnav { transition: width .3s var(--ease); } .navbar.glassnav .ntab { transition: flex-basis .3s var(--ease); flex: 0 0 var(--gbw, 72px); min-width: 0; position: relative; align-self: stretch; display: grid; align-content: center; }
-.navbar .ntab > div { zoom: var(--nfit, 1); transition: zoom .3s var(--ease); } /* buttons that don't all fit are drawn smaller together, none cut (Dec 11) */
+.navbar.glassnav { transition: width .3s var(--ease), --nfit .3s var(--ease); } .navbar.glassnav .ntab { transition: flex-basis .3s var(--ease); flex: 0 0 var(--gbw, 72px); min-width: 0; position: relative; align-self: stretch; display: grid; align-content: center; }
+/* buttons that don't all fit are drawn smaller together, none cut (Dec 11). The size glides: a plain zoom transition
+   jumped in one frame (Max: "it currently almost pops in and out"), so the number behind it is what moves */
+@property --nfit { syntax: "<number>"; inherits: true; initial-value: 1; }
+.navbar { transition: --nfit .3s var(--ease); }
+.navbar .ntab > div { zoom: var(--nfit, 1); }
+.fitrow { transition: --nfit .3s var(--ease); } .fitrow > .c > .pbtn { zoom: var(--nfit, 1); }
 /* (on the button's content, positioned against the button: the part's own ::before and ::after are its ring and glow) */
 .navbar.glassnav .ntab.gsel > div { position: static !important; }
 .navbar.glassnav .ntab.gsel > div::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 50%; width: min(calc(100% - 8px), 96px); translate: -50% 0; border-radius: max(0px, calc(var(--gr, 16px) - 4px)); background: rgba(255,255,255,.15); pointer-events: none; }

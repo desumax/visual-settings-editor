@@ -12,7 +12,8 @@ One section per thread. Update it before a thread ends or nears its context limi
   on old code with `git worktree add /tmp/oldwt HEAD`, copy the check file in, run, remove the worktree.
 - **Failed attempts:** FAILED_APPROACHES.md (2026-12-11 entries).
 - **Next action:** wait for the Discord templates decision and the review of the 11 refilmed stories, then apply them
-  (approved keys move to `newSince.reviewed`; pickers for Details / State if chosen).
+  (approved keys move to `newSince.reviewed`). The maintainer chose "Pickers plus Custom" for Discord's Details / State
+  templates on Dec 11: build them (ROADMAP item 2).
 - **Why the handoff:** this thread reached its second context compaction on Dec 11, so work continues in a fresh thread.
   Start by reading MEMORY.md, editor/CLAUDE.md, this file, STATUS.md, ROADMAP.md and the FAILED_APPROACHES.md entries
   for the area you touch.

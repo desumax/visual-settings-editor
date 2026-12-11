@@ -145,4 +145,31 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec11-1630-section-band-is-the-cards-rounded-top",
+    report: "Dec 11 16:30 (Max, picture of Seeking gestures and Haptics in the Morphe design): \"this new section design separation should merge into the top part of the section, where it starts curving, rather than being a rectangle and then the top part still part of the section looks off. that also means the shading tricks should merge and be rounded on top too\". The band sat 12 px under the card's rounded top as a square strip.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const out = [];
+      for (const th of ["m3", "glass"]) {
+        const r = await p.evaluate(async t => {
+          const w = ms => new Promise(res => setTimeout(res, ms));
+          setPicker(false); quickSection("seekbar"); setTheme(t); applyTheme(); renderAll(); await w(600);
+          return [...document.querySelectorAll("#list .band:first-child")].filter(b => b.offsetParent).map(b => {
+            const c = b.parentElement, cs = getComputedStyle(c), bs = getComputedStyle(b);
+            return { name: b.textContent.trim(), gap: Math.round(b.getBoundingClientRect().top - c.getBoundingClientRect().top - parseFloat(cs.borderTopWidth)),
+              card: parseFloat(cs.borderTopLeftRadius), band: parseFloat(bs.borderTopLeftRadius), bandR: parseFloat(bs.borderTopRightRadius) };
+          });
+        }, th);
+        out.push([th, r]);
+      }
+      for (const [th, r] of out) {
+        ok(r.length >= 2, `${th}: bands that open a card: ${r.length}`);
+        for (const b of r) ok(b.gap === 0 && (b.card < 4 || (b.band >= b.card - 2 && b.bandR >= b.card - 2)),
+          `${th}: ${b.name} band is the card's top, rounded with it: gap ${b.gap}, card ${b.card}, band ${b.band}/${b.bandR}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

@@ -377,6 +377,11 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
   transition: box-shadow .18s var(--ease, ease), background-image .18s, transform .18s var(--ease, ease); }
 .phone.phone.phone .band:active { background-image: linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,.04) 45%, rgba(255,255,255,.04));
   box-shadow: inset 0 2px 5px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.06); }
+/* A band that opens its card is the card's top: no strip of card above it, the card's own rounded corners, and the shading
+   follows them (Dec 11 16:30, Max: "should merge into the top part of the section, where it starts curving"). Folded, it is
+   the whole card, so it rounds at the bottom too. */
+.phone.phone.phone:is(.theme-m3, .theme-glass) .band:first-child { margin-top: 0; border-top-color: transparent; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.phone.phone.phone:is(.theme-m3, .theme-glass) .band:first-child[aria-expanded="false"] { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; border-bottom-color: transparent; }
 .phone.phone.phone .band::after { content: ""; margin-left: auto; flex: none; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
   transform: translateY(2px) rotate(-135deg); opacity: .75; transition: transform .28s cubic-bezier(.4,0,.2,1); }
 .phone.phone.phone .band[aria-expanded="false"]::after { transform: translateY(-2px) rotate(45deg); } /* (as the sub-settings pill: up while open, down while folded) */

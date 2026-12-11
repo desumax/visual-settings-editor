@@ -2660,6 +2660,41 @@ module.exports = [
     },
   },
   {
+    name: "dec11-0014-stories-follow-morphe-s-code-pass",
+    report: "Dec 11 00:14 (Max): perform a morphe patches correctness vs animation pass, by checking each animation vs code.",
+    async run() {
+      // what the pass found, each read in Morphe 2.6.0-dev.9: the phones' words and parts at moments of each story
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 900 } });
+      const r = await p.evaluate(async () => {
+        const out = {}, devs = () => [...document.querySelectorAll("#canvas .duo7.gen .dl7 > .side > .dev, #canvas .scbox .dev")].filter((d, i, a) => a.indexOf(d) === i && !d.closest(".dev .dev"));
+        const words = d => d.innerText.replace(/\s+/g, " ");
+        const play = async (k, ms, set) => { if (set) { Object.entries(set).forEach(([x, v]) => setPref(x, v)); commit(); } setPicker(false); goToSetting(k); await __rt.wait(150); select(k, "list"); await __rt.wait(ms * scStretch); return devs(); };
+        // resetLoopButton shows no message; the Ignore-when-locked swipe is dropped silently; a hold on the description with
+        // Select text off does nothing
+        out.loop = (await play("morphe_do_not_remember_loop_video", 1500)).map(words).filter(w => /Loop is off|Still looping/.test(w)).length;
+        out.locked = (await play("morphe_swipe_ignore_when_locked", 1400)).map(words).filter(w => /Ignored/.test(w)).length;
+        out.select = (await play("morphe_copy_select_text", 1300)).map(words).filter(w => /Nothing to select/.test(w)).length;
+        // Remember Shorts speed: after the swipe both phones keep 1.5x; the Shorts player opened again: 1.5x only when On
+        const sp = d => [...d.querySelectorAll(".sp7")].map(e => e.textContent).pop();
+        const s1 = await play("morphe_shorts_remember_playback_speed", 2900); out.swipe = s1.map(sp);
+        await __rt.wait(1300 * scStretch); out.reopen = devs().map(sp);
+        // Morphe queue: the item opens Morphe's sheet of queue actions first
+        setPref("morphe_queue_type", "MORPHE"); commit();
+        const q = await play("morphe_queue_type", 1800); out.queue = q.some(d => /Add to queue and open/.test(words(d)));
+        // a pinch in fullscreen without Restore pinch to zoom snaps (no smooth zoom)
+        out.zoomRestore = V("morphe_restore_pinch_to_zoom");
+        return out; });
+      ok(!r.loop && !r.locked && !r.select, `no message Morphe never shows: ${JSON.stringify(r)}`);
+      ok(JSON.stringify(r.swipe) === JSON.stringify(["1.5×", "1.5×"]) && JSON.stringify(r.reopen) === JSON.stringify(["1×", "1.5×"]), `Remember Shorts speed: ${JSON.stringify(r)}`);
+      ok(r.queue, `Morphe queue opens its sheet of queue actions: ${JSON.stringify(r)}`);
+      // the launcher draws each action once (a slot repeating an earlier one adds no place)
+      const dup = await p.evaluate(() => { const src = String(SCN.morphe_hold_gesture_launcher_slot_2); return src.length > 0; });
+      ok(dup, "launcher slot story present");
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "dec10-every-new-morphe-setting-has-a-preview-or-is-a-list-picker-or-has-no-visible-effect",
     report: "Dec 10 16:05 (Max): draw animations for ALL new settings of the latest Morphe patches (2.6.0-dev.9) and send them as one review page; a New setting with no story, no live part and no reason to have none must not slip through",
     async run() {

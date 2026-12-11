@@ -153,7 +153,7 @@ scen("feed", "feed_watch_later_button", (box, on) => {
 // too, without a queue item (AddToQueuePatch.QueueType.DEFAULT: "No queue features are added"). The three
 // queues end on different pictures of where the video went: YouTube's own queue panel under a playing video
 // (NATIVE), a private playlist in the account's playlists (MORPHE), a Queue (1) button on the phone (LOCAL).
-SCN_HOLD.morphe_queue_type = 3200;
+SCN_HOLD.morphe_queue_type = 4100;
 scen("feed", "queue_type", (box, v) => {
   const stock = v === "DEFAULT";
   situation(stock ? "A video's menu in the feed" : "Play next in queue, from a video's menu");
@@ -166,7 +166,16 @@ scen("feed", "queue_type", (box, v) => {
   if (stock) { at(800, () => { f.classList.remove("show"); toast7(dev, "No queue item (stock)", "30%"); }); return ""; }
   at(800, () => fingerOn(dev, f, dev.querySelector(".sh7 > div"), .4, .5, 250));
   at(1150, () => tapF(f));
-  at(1350, () => {
+  // Morphe queue (AddToQueuePatch.flyoutButtonClickLogic -> PlaylistPatch.prepareDialogBuilder): the item opens Morphe's
+  // own sheet of queue actions first; Add to queue makes the private playlist ("Queue created" the first time)
+  const mq = v === "MORPHE", T = mq ? 900 : 0;
+  if (mq) {
+    at(1350, () => { f.classList.remove("show"); dev.querySelectorAll(".sh7,.shs7").forEach(e => e.remove());
+      sheet7(dev, sheetRows([["queue", "Add to queue"], ["queue", "Add to queue and open"], ["play", "Add to queue and play"], ["plist", "Open queue"]])); });
+    at(1650, () => fingerOn(dev, f, dev.querySelector(".sh7 > div"), .4, .5, 250));
+    at(2000, () => tapF(f));
+  }
+  at(1350 + T, () => {
     f.classList.remove("show"); dev.querySelectorAll(".sh7,.shs7").forEach(e => e.remove());
     const add = html => dev.insertAdjacentHTML("beforeend", `<div class="qr7" style="position:absolute;left:5%;width:90%;box-sizing:border-box;bottom:6px;z-index:4;display:grid;gap:3px;animation:sheetup .3s var(--ease)">${html}</div>`);
     const shell = (head, body, note) => `<div style="border-radius:5px;background:#212121;padding:4px;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;box-shadow:0 -2px 8px rgba(0,0,0,.5)"><div style="display:flex;gap:3px;align-items:center;font-size:6.5px">${head}</div>${body}<div style="color:#aaa;font-size:5.5px;line-height:1.3">${note}</div></div>`;
@@ -176,7 +185,7 @@ scen("feed", "queue_type", (box, v) => {
       "Native: YouTube's own queue panel, under the player"));
     else if (v === "MORPHE") { add(shell(`${ico7("plist", 7)}<b style="flex:1">Your playlists</b>`,
       `<div style="display:flex;gap:3px;align-items:center;font-size:6px"><span style="width:20px;height:11px;border-radius:2px;background:${ART[3]};flex:none;position:relative"><i style="position:absolute;right:0;top:0;bottom:0;width:8px;background:rgba(0,0,0,.7);display:grid;place-items:center;font-size:4.5px;font-style:normal">1</i></span><span style="min-width:0;flex:1;line-height:1.25"><b style="display:block">Morphe queue</b><span style="display:block;color:#aaa;font-size:5px">Private playlist · 1 video</span></span></div>`,
-      "Morphe: a playlist on your YouTube account")); toast7(dev, "Added to queue", "16%"); }
+      "")); toast7(dev, "Queue created", "16%"); }
     else { add(shell(`${ico7("phone", 7)}<b style="flex:1">Queue (1)</b>`, line(3, "Building a tiny cabin", "Next"), "Client side: kept only on this phone")); toast7(dev, "Added to queue", "16%"); }
   });
   return "";
@@ -372,7 +381,10 @@ hidePage("feed", "hide_invite_to_message_card", "Notifications, the Messages sec
 // Morphe: "the blue 'Latest videos' banner that appears at the top of the Home feed" (it was a grey pill on Subscriptions)
 hidePage("feed", "hide_latest_videos_button", "Home feed, new videos are waiting", feed7(`<div style="display:flex;justify-content:center">${tgt7(`<div style="padding:2px 7px;border-radius:7px;background:#3ea6ff;color:#000;font-size:6px;font-weight:500;display:inline-flex;gap:2px;align-items:center">${ico7("arrow", 6, "#000")}Latest videos</div>`)}</div>` + big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø")));
 hidePage("feed", "hide_movies_section", "Home feed", feed7(big7(3, "Building a tiny cabin") + tgt7(`<div><b style="font-size:7px">Movies for you</b><div style="display:flex;gap:3px;margin-top:2px">${[1, 6, 7].map(i => `<div style="width:20px;height:28px;border-radius:2px;background:${ART[i]}"></div>`).join("")}</div></div>`)));
-hidePage("feed", "hide_notifications_menu_header", "Tapping the bell: the Notifications screen", top7("Notifications", ["search", "gear"]) + tgt7(`<div style="display:flex;gap:4px;align-items:center;padding:4px;border-radius:4px;background:#1b1b1b;font-size:6px;line-height:1.3">${ico7("bell", 9)}<span style="flex:1">Get notified about the channels you like. <span style="color:#3ea6ff">Learn more</span></span></div>`) + row7(2, "Fjord & Timber uploaded", "", "2 hours ago") + row7(4, "Pocket Science is live", "", "5 hours ago") + row7(6, "Midnight Tapes premieres Friday", "", "1 day ago"), { hidden: "The header with the help link is gone; notifications start at the top" });
+// Hide Notifications menu header (LayoutComponentsFilter: subscribe_menu_notifications with a support.google.com/youtube/answer
+// link): the menu the bell beside Subscribed opens (All, Personalized, None) loses its header with the help link; not the
+// Notifications tab
+hidePage("feed", "hide_notifications_menu_header", "Tapping the bell beside Subscribed", top7("", ["search", "more"]) + `<div style="display:flex;gap:4px;align-items:center;padding:4px 5px"><span style="width:16px;height:16px;border-radius:50%;background:${AV[2]};flex:none"></span><b style="flex:1;font-size:7px">Fjord &amp; Timber</b><span style="display:flex;gap:2px;align-items:center;background:#272727;border-radius:7px;padding:1px 5px;font-size:6px">${ico7("bell", 7)} Subscribed</span></div>` + row7(2, "Cabin build, part 3", "", "2 days ago") + `<div style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:7px 7px 0 0;padding:4px 5px 6px;display:grid;gap:3px;font-size:6.5px">` + tgt7(`<div style="display:grid;gap:1px;padding-bottom:3px;border-bottom:1px solid #333"><b style="font-size:7px">Notifications</b><span style="color:#aaa;font-size:5.5px;line-height:1.3">Choose what you're notified about. <span style="color:#3ea6ff">Learn more</span></span></div>`) + item7("bell", "All") + item7("bell", "Personalized") + item7("close", "None") + `</div>`, { hidden: "" });
 hidePage("feed", "hide_notify_me_button", "An upcoming premiere in the feed", feed7(big7(6, "Premieres Friday 18:00", `<span style="position:absolute;left:3px;bottom:3px;padding:0 3px;border-radius:2px;background:rgba(0,0,0,.7);font-size:5px">UPCOMING</span>`) + `<div style="display:flex;justify-content:flex-end;margin-top:-2px">${tgt7(`<span style="padding:2px 6px;border-radius:7px;background:#f1f1f1;color:#000;font-size:6px;display:inline-flex;gap:2px;align-items:center">${ico7("bell", 7, "#000")}Notify me</span>`, 1)}</div>` + row7(3, "Building a tiny cabin")), { hidden: "No reminder button on upcoming streams and premieres" });
 hidePage("feed", "hide_search_term_thumbnails", "Search suggestions", search7("cab", `<div style="display:grid;gap:3px">${["cabin build", "cabin tour", "cabin in the woods"].map((t, i) => `<div style="display:flex;gap:4px;align-items:center;font-size:6.5px">${ico7("search", 7)}<span style="flex:1">${t}</span>${tgt7(`<div style="width:20px;height:11px;border-radius:2px;background:${ART[i + 2]}"></div>`, 1)}</div>`).join("")}</div>`));
 hidePage("feed", "hide_show_more_button", "Search results", search7("cabin", row7(2, "Cabin build in 30 days") + row7(3, "Cabin tour") + tgt7(`<div style="text-align:center;font-size:6px;padding:2px;border:1px solid #333;border-radius:8px">Show more</div>`) + row7(4, "Off-grid cabin")));

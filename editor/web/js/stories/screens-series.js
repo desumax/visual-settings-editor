@@ -2,7 +2,7 @@
 // Stories: Series Tracker.
 import "./screens-car.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, ART, AV, state, slid } from "../core.js";
+import { I, ART, AV, state, slid, V } from "../core.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
 import { SCN_HOLD, SCN_KNOWS, scen, scKey, device, rotate, devScale, scStretch, scSide, situation, later, at, KEEP,
   fingerTo, tapF } from "./kit.js";
@@ -422,19 +422,27 @@ scen("shorts", "shorts_disable_background_playback", (box, on) => {
   });
   return "";
 });
+// Remember Shorts speed (RememberPlaybackSpeedPatch): a speed picked in the Shorts player carries to every following
+// Short until the Shorts player closes, whatever this setting (shortsSelectedPlaybackSpeed). On also saves it as the
+// Shorts default (userSelectedPlaybackSpeed, with the "Changed default playback speed to" snackbar when that message is on),
+// so the Shorts player opened again later starts at it; Off opens it at the default again. The phone sets 1.5x, swipes
+// (both keep it), leaves the Shorts for Home and opens a Short again.
+SCN_HOLD.morphe_shorts_remember_playback_speed = 4800;
 scen("shorts", "shorts_remember_playback_speed", (box, on) => {
-  situation("Changing speed on a Short, then swiping"); // no blue line
-  // the whole story: the Short plays at 1×, you set 1.5× on it (both phones), then swipe. The next
-  // Short brings its own readout: still 1.5× when remembered, back to 1× when not.
   const sp = (t, cls = "") => `<div class="sp7 toastin ${cls}" style="top:8px">${t}</div>`;
   box.innerHTML = device("port", sv7(ART[5], 0, sp("1×", "chg7")) + shortsNav7());
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
-  at(400, () => { fingerTo(f, W * .5, 13); tapF(f); });
-  at(700, () => { dev.querySelector(".sp7").textContent = "1.5×"; });
-  at(880, () => f.classList.remove("show"));
-  at(1700, () => fingerTo(f, W * .5, H * .7)); at(1900, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, ART[6], 400, sp(on ? "1.5×" : "1×"), 1); });
-  at(2400, () => { f.classList.remove("show"); flash7([...dev.querySelectorAll(".sp7")].pop()); });
-  return on ? "The next Short keeps your speed" : "Every Short starts at normal speed (stock)";
+  at(0, KEEP);
+  at(500, () => { fingerTo(f, W * .5, 13); tapF(f); });
+  at(800, () => { dev.querySelector(".sp7").textContent = "1.5×"; });
+  at(980, () => f.classList.remove("show"));
+  at(1300, () => { if (on && V("morphe_remember_playback_speed_last_selected_toast") !== false) toast7(dev, "Changed default playback speed to: 1.50x", "84%"); });
+  at(1900, () => fingerTo(f, W * .5, H * .7)); at(2100, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, ART[6], 400, sp("1.5×"), 1); });
+  at(2600, () => f.classList.remove("show"));
+  // out of the Shorts player (Home), then a Short again: the speed it opens at
+  at(3000, () => { dev.innerHTML = pageRows(top7() + row7(3, "") + row7(4, "")) + nav7(); });
+  at(3700, () => { dev.innerHTML = sv7(ART[2], 0, sp(on ? "1.5×" : "1×")) + shortsNav7(); flash7(dev.querySelector(".sp7")); });
+  return "";
 });
 scen("shorts", "hide_shorts_live_streams", (box, on) => {
   box.innerHTML = device("port", sv7(ART[5], 0) + shortsNav7());
@@ -562,7 +570,8 @@ scen("fullscreen", "swipe_ignore_when_locked", (box, on) => {
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div class="toastin" style="top:6px">${ico7("lock", 9)} Locked</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   at(300, () => fingerTo(f, W * .82, H * .7)); at(500, () => fingerTo(f, W * .82, H * .3, 500));
-  at(1100, () => { f.classList.remove("show"); if (on) { toast7(dev, "Ignored while locked", "50%"); } else dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">${ico7("vol", 11)} 80%</div>`); });
+  at(1100, () => { f.classList.remove("show"); if (!on) dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">${ico7("vol", 11)} 80%</div>`); });
+  // (On: BaseGestureController drops the swipe while the player is locked, with no message: nothing changes)
   return on ? "Swipe gestures do nothing while locked" : "Swipes still change volume when locked (stock)";
 });
 scen("fullscreen", "swipe_lowest_value_enable_auto_brightness", (box, on) => {
@@ -573,12 +582,20 @@ scen("fullscreen", "swipe_lowest_value_enable_auto_brightness", (box, on) => {
   at(1300, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:40%">${ico7("bright", 8)} ${on ? "Auto" : "0%"}</div>`); if (on) dev.querySelector(".br7").style.filter = "brightness(.8)"; });
   return on ? "Below the lowest level, brightness switches to automatic" : "It stays at the lowest level (stock)";
 });
+// Save and restore brightness (SwipeControlsHostActivity.onPlayerTypeChanged): leaving fullscreen puts the screen back to
+// the system brightness either way (restoreDefaultBrightness). On also saves the level swiped in fullscreen and puts it
+// back the next time fullscreen opens (screen.save / screen.restore); Off opens fullscreen at the system brightness again.
+// The phone dims the video in fullscreen, leaves it (bright on both phones) and opens fullscreen again.
+SCN_HOLD.morphe_swipe_save_and_restore_brightness = 3800;
 scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
-  situation("Leaving fullscreen after dimming the video"); // no blue line
-  box.innerHTML = device("land", `<div class="br7" style="position:absolute;inset:0;background:${ART[3]};filter:brightness(.45)"></div>`);
+  situation("Dimmed in fullscreen, then out and back in"); // no blue line
+  const fs = dim => `<div class="br7" style="position:absolute;inset:0;background:${ART[3]};filter:brightness(${dim ? .45 : 1});transition:filter .4s"></div>`;
+  box.innerHTML = device("land", fs(true));
   const dev = box.querySelector(".dev");
-  at(600, () => { rotate(dev, "port"); dev.innerHTML = pageRows(player7(3) + row7(2, "") + row7(4, "")); dev.querySelector(".pg7").style.filter = on ? "none" : "brightness(.45)"; toast7(dev, on ? "Bright again" : "Still dimmed", "72%"); }); // short words, no row titles: these turned phones are small and the pill covered them
-  return on ? "Brightness goes back to your system level outside fullscreen" : "The swipe brightness stays everywhere (stock)";
+  at(0, KEEP);
+  at(1000, () => { rotate(dev, "port"); dev.innerHTML = pageRows(player7(3) + row7(2, "") + row7(4, "")); });
+  at(2400, () => { rotate(dev, "land"); dev.innerHTML = fs(on); });
+  return "";
 });
 // Show light in (AmbientLightPolicy.allowsPlacement): Enhanced Ambient mode lights the watch page
 // (WATCH_WHILE_MAXIMIZED), fullscreen (WATCH_WHILE_FULLSCREEN), or both. The phone shows the watch page, turns

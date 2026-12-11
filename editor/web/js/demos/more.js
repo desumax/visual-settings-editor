@@ -245,7 +245,8 @@ scen("description", "copy_select_text", (box, on) => {
   box.innerHTML = device("port", pageRows(`<b style="font-size:8px">Description</b><span class="d7" style="line-height:1.35">${txt.replace(/class="w[78]"/g, "")}</span>${bar7(90)}${bar7(70)}`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   at(200, () => holdAt(f, W * .45, H * .13));
-  if (!on) { at(900, () => { f.classList.remove("hold", "show"); toast7(dev, "Nothing to select"); }); return "Hold the description: nothing to select (stock)"; }
+  // (stock: the hold does nothing and nothing says so: no message of Morphe's or YouTube's)
+  if (!on) { at(900, () => { f.classList.remove("hold", "show"); }); return "Hold the description: nothing to select (stock)"; }
   at(800, () => {
     f.classList.remove("hold", "show");
     dev.insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;background:rgba(0,0,0,.55);animation:ghostin .2s var(--ease);z-index:5"></div><div class="dlg7" style="position:absolute;left:8%;right:8%;top:22%;background:#282828;border-radius:7px;padding:7px;display:grid;gap:5px;font-size:6.5px;color:#ddd;z-index:6;animation:dlgin7 .25s var(--ease)"><b style="font-size:8px;color:#fff">Select text</b><span style="line-height:1.4">${txt}</span><div style="display:flex;justify-content:flex-end;gap:8px;font-weight:600;color:#3ea6ff"><span>Cancel</span><span class="all7">Copy all</span></div></div>`);

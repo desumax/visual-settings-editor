@@ -257,7 +257,10 @@ function holdg7(box, c) {
     at(650 + L, () => fingerTo(f, x0, y0 - 18, 300));
     if (!o.launcher) { at(1600 + L, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
     // the launcher's places hold what Action 1 to 5 are set to (RadialLayout: the first place on the left)
-    const acts = (o.acts || hgActs()).slice(0, o.slots), pick = Math.min(o.pick ?? 1, acts.length - 1), ACTS = acts.map(a => HG_ACT[a] || HG_ACT.LOOP);
+    // each action once, in slot order (HoldGestureController.launcherActions: a slot repeating an earlier slot's action
+    // adds no place), and the finger lifts on the place of the picked slot's action
+    const all = (o.acts || hgActs()).slice(0, o.slots), acts = all.filter((x, i) => all.indexOf(x) === i);
+    const pick = Math.min(o.pick != null && all[o.pick] != null ? acts.indexOf(all[o.pick]) : 1, acts.length - 1), ACTS = acts.map(a => HG_ACT[a] || HG_ACT.LOOP);
     // the fan as RadialLayout lays it out: the places spread over 70, 115, 145 or 170 degrees (2 to 5 places) above the
     // press, 104 dp out where there is room (a low player: 0.34 of its height, items smaller with it, at least 0.75),
     // items 44 dp across, 54 dp for the one the finger points at; the centre moves down from an edge so all fit
@@ -366,8 +369,10 @@ scen("ghost", "ghost_play_player_button_action", (box, v) => {
   const save = v === "SAVE_TO_HISTORY";
   box.innerHTML = device("port", ghWatch7(true));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), g = () => dev.querySelector(".gb7");
+  // (in Save to watch history the button is drawn as save / saved, GhostPlayButton.getIconBaseName)
+  if (save) g().innerHTML = ico7("save", 9);
   ghTap(dev, f, g, 600, () => {
-    if (save) toast7(dev, "Saved to YouTube watch history", "86%");
+    if (save) { g().innerHTML = ico7("check", 9); toast7(dev, "Saved to YouTube watch history", "86%"); }
     else { g().innerHTML = ghostIco7(false, 9); toast7(dev, "Ghost mode OFF for this video", "86%"); }
   });
   return "";

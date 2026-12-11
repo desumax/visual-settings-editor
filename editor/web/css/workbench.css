@@ -396,6 +396,7 @@ html:not(.touchwait) .phone.phone.phone:not(.theme-glass) .band:active > .bandbt
 .phone.phone.phone.theme-m3 .gtitle.band { margin: 12px 5px 0; }
 .phone.phone.phone.theme-glass :is(.subhead, .gtitle).band { background-color: var(--g-card); box-shadow: var(--g-card-edge); }
 .phone.phone.phone.theme-m3 :is(.subhead, .gtitle).band.bandshut { border-radius: 22px; margin-bottom: 2px; }
+.phone.phone.phone.theme-m3 :is(:is(.subhead, .gtitle).band:not(.bandshut) + :is(.row, .unit, .zgrid, .shared), .gtitle.band:not(.bandshut) + .group > :first-child), /* (by the markup too: a card drawn after the band never shows round for a frame) */
 .phone.phone.phone.theme-m3 .bandjoin { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; margin-top: 0 !important; }
 /* an area box's name is its card's top already */
 .phone.phone.phone.theme-m3 .shared > .band:first-child { margin-top: 0; border-top-color: transparent; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

@@ -20,8 +20,8 @@ import { ACTION_ROWS, isNote, NOTE_CARD, pickable, actionFor, LINK_PAGES, TAP_LI
 import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, KIDWORD_MIN, PART_WORDS, endWord, kidTitle, dropWord,
   withWord, areaRowTitle, FAMILY, AREA_OVER, AREA_BOX, gatherAreas, areaCard, fitLines, titleWords,
   titleReflowAll } from "./list-fit.js";
-import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, applyFolds, isOut, shownHeads, syncHeads, syncGroups,
-  foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, offScreen,
+import { fitOpts, toggleGlide, lockedFromAfar, hideLocked, BAND_PILL, bandAttrs, applyFolds, isOut, shownHeads,
+  syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx, offScreen,
   carryUnlocks } from "./list-glide.js";
 import { withLock, stripUnlock } from "./list-lock.js";
 import { searching, renderSearch } from "./list-search.js";
@@ -133,6 +133,9 @@ const lockedByParent = k => !!PREF[k] && !parentsOk(k) && !!parentNeed(k) && blo
 const groupLocked = k => lockedByParent(k) && KIDS[PARENT_OF[k]].filter(lockedByParent).length >= GROUP_MIN;
 function groupNotice(par, order) {
   const ks = order.filter(x => PARENT_OF[x] === par && groupLocked(x)); if (!ks.length) return "";
+  // (a lock still closing on them, holdRelocks: the notice comes in once it has shut and the cards have folded, as a
+  // card's own line does. Dec 11 17:09, Max: it spawned in the middle of the fold again)
+  if (ks.some(x => relockQuiet.has(x))) return "";
   const shown = ks.filter(x => kidVisible(x) || peeking(x) || relockHeld(x)).length || ks.length, want = parentNeed(ks[0]).mode !== "not", word = stateWord(par, want);
   return `<div class="kidnote" data-kidnote="${par}">${I("lock", "kidnote-ico")}<span class="kidnote-t">${shown === 1 ? "This setting needs" : `These ${shown} settings need`} <b>${esc(shownTitle(par))}</b> ${esc(word)}</span><button class="kidnote-go" data-turnon="${par}" data-want="${want ? 1 : 0}">${word === "On" ? "Turn on" : word === "Off" ? "Turn off" : "Set to " + esc(word)}</button></div>`;
 }
@@ -409,7 +412,25 @@ function holdRelocks(m) {
   // move come only once the lock is shut (and a sub-setting folding away never gets them). They spawned mid-fold.
   for (const x of lastVis.keys) if (!lastDis.keys.has(x) && PREF[x] && !parentsOk(x) && !relockQuiet.has(x)) { relockQuiet.set(x, now + ULK_MS); any = true; }
   relockWoke.clear(); relockQuiet.forEach((t, k) => { if (t <= now || parentsOk(k)) { relockQuiet.delete(k); if (!parentsOk(k)) relockWoke.add(k); } });
-  if (any) { clearTimeout(relockRedraw); relockRedraw = setTimeout(() => { relockRedraw = 0; if (!searching) renderList(); }, ULK_MS + 30); }
+  if (any) { clearTimeout(relockRedraw); relockRedraw = setTimeout(relockFold, ULK_MS + 30); }
+}
+// The locks have shut: the sub-settings that locked fold at once, at the same pace they unfold (--kid-turn), and the
+// list is drawn anew once they have folded. The redraw came first and the fold waited for it, then ran in its last few
+// frames on a busy phone (Dec 11 17:11, Max: "the lock fold animation speed does not match the speed when a sub setting
+// is unlocked, it's slower").
+function relockFold(waited = false) {
+  relockRedraw = 0; if (searching) return;
+  const list = $("list"), now = performance.now(); let shut = false;
+  // (the doors still closing, on a phone busy with the redraw that started them: the fold waits for them to meet)
+  const doors = !waited && list ? list.getAnimations({ subtree: true }).filter(a => a.playState === "running" && a.effect?.target?.closest?.(".lk7.go.back")) : [];
+  if (doors.length) { Promise.race([Promise.all(doors.map(a => a.finished.catch(() => {}))), new Promise(r => setTimeout(r, ULK_MS))]).then(() => relockFold(true)); return; }
+  list && list.querySelectorAll(".kids.open[data-kids-of]").forEach(b => {
+    const P = b.dataset.kidsOf, ks = KIDS[P] || [];
+    if (!ks.some(x => relockHold.has(x)) || ks.some(x => kidVisible(x) || peeking(x) || (relockHold.get(x) || 0) > now + 40)) return;
+    b.classList.remove("open"); lastOpen.delete(P); b.closest(".unit")?.querySelector(`[data-row="${P}"] .kidbtn`)?.setAttribute("aria-expanded", "false"); shut = true;
+  });
+  if (shut) relockRedraw = setTimeout(() => { relockRedraw = 0; if (!searching) renderList(); }, KID_TURN_MS + 30);
+  else renderList();
 }
 const relockQuiet = new Map(), relockWoke = new Set(); // setting -> until when its lock is closing; settings whose lock just shut
 function renderList() {
@@ -435,7 +456,7 @@ function renderList() {
       flat.forEach(put); ks.forEach(x => { if (!order.includes(x) && !inlineSwOf(x)) order.push(x); });
       // (sub-settings under one heading show it once, over the first: Home, Subscriptions, Search results and Channel
       // pages under "Show the toggle and filter on"; shareCards does the same for cards)
-      out = `<div class="unit">${out}<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"><div class="kin${compactWord(k) ? " duo2" : ""}">${groupNotice(k, order)}${order.map((x, i) => { let h = (sbColor(x) && !order.slice(0, i).some(sbColor) ? `<div class="subhead kidcap">${esc(SB_SAYS)}</div>` : "") + rowHTML(x, isLive(x)); const o = overOf(x); if (o && i && overOf(order[i - 1]) === o) h = h.replace(`<div class="over">${esc(o)}</div>`, ""); return deep(x) ? h.replace('class="row ', 'class="row deep ') : h; }).join("")}</div></div></div>`;
+      out = `<div class="unit">${out}<div class="kids ${lastOpen.has(k) ? "open" : ""}" data-kids-of="${k}"><div class="kin${compactWord(k) ? " duo2" : ""}">${groupNotice(k, order)}${order.map((x, i) => { let h = (sbColor(x) && !order.slice(0, i).some(sbColor) ? `<div class="subhead kidcap${bandAttrs(SB_SAYS)}">${esc(SB_SAYS)}${BAND_PILL}</div>` : "") + rowHTML(x, isLive(x)); const o = overOf(x); if (o && i && overOf(order[i - 1]) === o) h = h.replace(`<div class="over">${esc(o)}</div>`, ""); return deep(x) ? h.replace('class="row ', 'class="row deep ') : h; }).join("")}</div></div></div>`;
     }
     return out;
   };
@@ -448,10 +469,10 @@ function renderList() {
   // the preview's places, measured here for the screens ordered by them (stagePositions reads the page)
   const pos = !byPlaceOf(section) && section !== "misc" ? stagePositions() : null;
   for (const pt of planList(section, unreviewed, pos)) {
-    if (pt.cards) shareWords(pt.cards), parts.push(shareCards(pt.cards.map(c => typeof c === "string" ? withKids(c) : `<div class="subhead" data-h="${esc(c.cap)}">${esc(c.cap)}</div>`)));
+    if (pt.cards) shareWords(pt.cards), parts.push(shareCards(pt.cards.map(c => typeof c === "string" ? withKids(c) : `<div class="subhead${bandAttrs(c.cap)}" data-h="${esc(c.cap)}">${esc(c.cap)}${BAND_PILL}</div>`)));
     else if (pt.head === "all") parts.push(`<div class="sechead" data-h="all">Settings</div>`);
     else if (pt.head === "more") parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`);
-    else parts.push(`<div class="gtitle" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span></div>`);
+    else parts.push(`<div class="gtitle${bandAttrs(pt.place)}" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span>${BAND_PILL}</div>`);
   }
   const list = $("list");
   // sub-options that are about to fold away keep their old look (no locks popping in) while they
@@ -603,6 +624,8 @@ function renderList() {
   relocks.forEach(({ r, k, seen, h1 }) => { if (seen) relockFx(r, true); const h0 = unlockedWas.get(k); if (h0 && !relockQuiet.has(k)) relockMorph(r, h0, h1); });
   // a lock just shut: its line and Take me come in now, the card easing to its locked height
   woke.forEach(([r, h0, h1]) => relockMorph(r, h0, h1, true));
+  // and a group's notice, held back the same way, fades in
+  new Set([...relockWoke].map(k => PARENT_OF[k]).filter(Boolean)).forEach(par => list.querySelector(`.kidnote[data-kidnote="${par}"]`)?.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: ULK_MS * .45, easing: "ease-out", fill: "backwards" }));
   lastDis = { sec: section, keys: dis };
   // (all heights read first, then every card written: read card by card after the last one's writes, each read made the
   // browser lay the whole list out again, 19 times for Settings button unlocking YouTube's entries)
@@ -631,7 +654,9 @@ function unlockMorph(r, w, h1 = r.offsetHeight) {
 function relockMorph(r, h0, h1 = r.offsetHeight, after = false) {
   if (!h1) return;
   const ease = "cubic-bezier(.4,0,.2,1)", wait = after ? 0 : 1;
-  const parts = after ? [...r.querySelectorAll(":scope > .side > .need3, :scope > .side > .goto")] : [r.querySelector(":scope > .side.need, :scope > .side")].filter(sd => sd && sd.offsetParent === r);
+  // (the line sits under the title now, .txt > .need3: Dec 11; it came in at once, mid-fold)
+  const line = r.querySelector(":scope > .txt > .need3");
+  const parts = after ? [...r.querySelectorAll(":scope > .txt > .need3, :scope > .side > .need3, :scope > .side > .goto")] : [r.querySelector(":scope > .side.need, :scope > .side"), line].filter(sd => sd && sd.offsetParent);
   if (r.classList.contains("dis")) parts.forEach(e => e.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: ULK_MS * .45, delay: ULK_MS * .55 * wait, easing: after ? "ease-out" : "ease-in", fill: "backwards" }));
   if (Math.abs(h1 - h0) > 1) r.animate([{ height: h0 + "px", minHeight: "0px", overflow: "hidden" }, { height: h1 + "px", minHeight: "0px", overflow: "hidden" }], { duration: ULK_MS * .6, delay: ULK_MS * .4 * wait, easing: ease, fill: "backwards" });
 }
@@ -677,9 +702,9 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   keyWords: () => keyWords, relatedness: () => relatedness, REL_MIN: () => REL_MIN, entryKeys: () => entryKeys,
   noteEntry: () => noteEntry, mergeRest: () => mergeRest, notesFirst: () => notesFirst, relockHold: () => relockHold,
   relockRedraw: () => relockRedraw, relockHeld: () => relockHeld, holdRelocks: () => holdRelocks,
-  relockQuiet: () => relockQuiet, relockWoke: () => relockWoke, renderList: () => renderList,
-  unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
-  syncLocked: () => syncLocked },
+  relockFold: () => relockFold, relockQuiet: () => relockQuiet, relockWoke: () => relockWoke,
+  renderList: () => renderList, unlockMorph: () => unlockMorph, relockMorph: () => relockMorph,
+  lastGone: () => lastGone, syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), groupNotice: v => (groupNotice = v),
   subTwins: v => (subTwins = v), subTwinsOf: v => (subTwinsOf = v), SHARE_WORD: v => (SHARE_WORD = v),
   shareWords: v => (shareWords = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
@@ -689,5 +714,6 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
   planNew: v => (planNew = v), planList: v => (planList = v), relatedness: v => (relatedness = v),
   mergeRest: v => (mergeRest = v), notesFirst: v => (notesFirst = v), relockRedraw: v => (relockRedraw = v),
-  holdRelocks: v => (holdRelocks = v), renderList: v => (renderList = v), unlockMorph: v => (unlockMorph = v),
-  relockMorph: v => (relockMorph = v), lastGone: v => (lastGone = v), syncLocked: v => (syncLocked = v) });
+  holdRelocks: v => (holdRelocks = v), relockFold: v => (relockFold = v), renderList: v => (renderList = v),
+  unlockMorph: v => (unlockMorph = v), relockMorph: v => (relockMorph = v), lastGone: v => (lastGone = v),
+  syncLocked: v => (syncLocked = v) });

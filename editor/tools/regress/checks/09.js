@@ -231,4 +231,89 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec11-1709-relock-group-notice-and-lock-line-come-in-after-the-fold",
+    report: "Dec 11 17:09 (Max): \"the yellow/orange setting was changed to a different one and the previous fix where it should spawn in the background after the setting folds is broken again\". The one-per-group lock notice (Dec 11 UX review) was drawn at once when Niconico comments was turned off, over the sub-settings still folding; the line under the title faded with the wrong selector.",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_niconico_comments";
+      await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
+      const r = await p.evaluate(async k => {
+        const seen = []; document.querySelector(`#list [data-sw="${k}"]`).click();
+        for (let t = 0; t < 22; t++) { await __rt.wait(60); const kin = document.querySelector(`[data-kids-of="${k}"]`), n = document.querySelector(`.kidnote[data-kidnote="${k}"]`);
+          seen.push({ h: kin ? kin.offsetHeight : 0, note: !!(n && n.offsetParent && n.getBoundingClientRect().height > 0) }); }
+        return seen; }, k);
+      const folding = r.filter(x => x.h > 0);
+      ok(folding.length >= 3, `setup: the sub-settings did not fold: ${JSON.stringify(r)}`);
+      ok(folding.every(x => !x.note), `the group's lock notice came in while the sub-settings folded: ${JSON.stringify(folding)}`);
+      // a card's own line fades in under its title once its lock has shut (relockMorph after)
+      const f = await p.evaluate(() => { const r = document.createElement("div"); r.className = "row dis"; r.innerHTML = '<div class="txt"><div class="ttl">x</div><div class="need3">Needs y</div></div><div class="side"><button class="goto">Take me</button></div>'; document.getElementById("list").appendChild(r);
+        relockMorph(r, 40, 60, true); const n = r.querySelectorAll(":scope > .txt > .need3, :scope > .side > .goto"), a = [...n].map(e => e.getAnimations().length); r.remove(); return a; });
+      ok(f.length === 2 && f.every(Boolean), `the line under the title and Take me fade in after the lock shuts: ${f}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1711-relock-folds-at-the-unlock-pace-after-the-doors",
+    report: "Dec 11 17:11 (Max): \"the lock fold animation speed does not match the speed when a sub setting is unlocked, it's slower\". After the locks shut, the list was drawn anew first and the sub-settings' fold waited for it: on a busy phone the fold ran in its last 2 or 3 frames. Measured at 4x CPU slow-down.",
+    async run() {
+      const { p, ctx, errors } = await open();
+      const k = "morphe_niconico_comments";
+      await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
+      const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      const run = () => p.evaluate(async k => {
+        const log = []; document.querySelector(`#list [data-sw="${k}"]`).click(); const t0 = performance.now();
+        await new Promise(res => { const f = () => { const kin = document.querySelector(`[data-kids-of="${k}"]`); log.push([performance.now() - t0, kin ? kin.offsetHeight : 0, document.querySelectorAll(`[data-kids-of="${k}"] .lk7.go.back`).length]); performance.now() - t0 < 2600 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+        const mv = log.filter((x, i) => i && x[1] !== log[i - 1][1]), doors = log.filter(x => x[2]);
+        const grew = mv.filter((x, i) => i && x[1] > mv[i - 1][1]).length;
+        return { frames: mv.length, ms: mv.length ? Math.round(mv.at(-1)[0] - mv[0][0]) : 0, start: mv.length ? Math.round(mv[0][0]) : 0, doorsEnd: doors.length ? Math.round(doors.at(-1)[0]) : 0, grew };
+      }, k);
+      const off = await run(); await p.waitForTimeout(2000); const on = await run(); await p.waitForTimeout(2000); const off2 = await run();
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      for (const f of [off, off2]) {
+        ok(f.frames >= 8 && f.ms >= on.ms * .6, `the relock fold plays at the unlock's pace: fold ${f.frames} frames / ${f.ms} ms, unfold ${on.frames} frames / ${on.ms} ms`);
+        ok(!f.grew, `the sub-settings folded once, not twice: ${JSON.stringify(f)}`);
+        ok(!f.doorsEnd || f.start >= f.doorsEnd - 60, `the fold starts once the doors have met: ${JSON.stringify(f)}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1713-section-bands-keep-their-rounded-corners-through-every-redraw",
+    report: "Dec 11 17:13 (Max): \"the rounded top left/right borders of the new section titles flash back into an edge and then round again on certain actions like toggle changes or pressing option pills. global bug\". A band got its look from a pass after the redraw; parts drawn later (dripped in) came without it.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      const out = [];
+      for (const [tab, th] of [["fullscreen", "m3"], ["seekbar", "glass"], ["misc", "m3"]]) {
+        const r = await p.evaluate(async ([tab, th]) => {
+          setTheme(th); applyTheme(); setPicker(false); quickSection(tab); await new Promise(r => setTimeout(r, 900));
+          const bad = new Set(), acts = [];
+          const watch = ms => new Promise(res => { const t0 = performance.now(); const f = () => {
+            for (const b of document.querySelectorAll("#list :is(.subhead, .gtitle, .shared[data-area] > .shead)")) {
+              if (!b.getClientRects().length) continue;
+              const rad = parseFloat(getComputedStyle(b).borderTopLeftRadius), card = b.matches(".shead") ? parseFloat(getComputedStyle(b.parentElement).borderTopLeftRadius) : 22;
+              if (!b.classList.contains("band") || rad < card - 2) bad.add(b.textContent.trim() + (b.classList.contains("band") ? " r" + rad : " no band"));
+            }
+            performance.now() - t0 < ms ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+          // a toggle, then an option pill, on screen
+          for (const sel of ["#list .row:not(.dis) .lt7", "#list .row:not(.dis) .ctl.optgrid > .opt:not([aria-pressed=\"true\"])"]) {
+            const c = [...document.querySelectorAll(sel)].find(e => { const q = e.getBoundingClientRect(); return q.top > 80 && q.bottom < innerHeight - 80; });
+            if (!c) continue; acts.push(sel); const w = watch(900); c.click(); await w;
+          }
+          return { bad: [...bad], acts };
+        }, [tab, th]);
+        out.push([tab, th, r]);
+      }
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      for (const [tab, th, r] of out) {
+        ok(r.acts.length, `${tab}: nothing to press`);
+        ok(!r.bad.length, `${tab} (${th}): a band lost its rounded corners for a frame: ${r.bad.join("; ")}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

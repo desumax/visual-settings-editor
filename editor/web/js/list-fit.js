@@ -9,7 +9,7 @@ import { OFF_LIST } from "./stories/version.js";
 import { DIRECT_PARENT, PARENT_OF, KIDS, kidVisible, sectionKeys } from "./stories/members.js";
 import { listQuiet } from "./list.js";
 import { rowHTML, overOf, peekKid, peekPar } from "./list-render.js";
-import { GLIDE_REDUCED, ULK_MS } from "./list-glide.js";
+import { GLIDE_REDUCED, BAND_PILL, bandAttrs, ULK_MS } from "./list-glide.js";
 import { glassPlain } from "./layout.js";
 
 // A sub-option that has sub-options of its own (Audio pitch controls > Audio time stretching): its own
@@ -219,7 +219,7 @@ function gatherAreas(list, rest) {
 function areaCard(i, live, withKids) {
   const a = AREA_BOX[i]; if (!a) return "";
   const wide = (a.wide || []).map(k => withKids ? withKids(k) : rowHTML(k, live(k))).join("");
-  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead">${esc(a.name)}</div><div class="kin duo2">${a.keys.map(k => rowHTML(k, live(k))).join("")}</div>${wide ? `<div class="kin boxwide">${wide}</div>` : ""}</div>`;
+  return `<div class="shared fam2" data-share="${esc(a.name)}" data-area="${esc(a.name)}"><div class="shead${bandAttrs(a.name)}">${esc(a.name)}${BAND_PILL}</div><div class="kin duo2">${a.keys.map(k => rowHTML(k, live(k))).join("")}</div>${wide ? `<div class="kin boxwide">${wide}</div>` : ""}</div>`;
 }
 // One-line titles beside toggles (two-column cells, a list's name toggles): one that doesn't fit is marked
 // (.ovf: it fades out with an ellipsis), and a press slides it right to left to show the rest, then back.

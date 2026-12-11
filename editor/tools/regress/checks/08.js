@@ -2255,7 +2255,7 @@ module.exports = [
     async run() {
       { const { p, ctx, errors } = await open();
         const r = await p.evaluate(async () => { const tabs = GROUPS.find(g => g.id === "g_app").tabs.map(t => t[0]);
-          const want = CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !/_about$/.test(k)).length; // (About notes are drawn as notes, not rows)
+          const want = CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !/_about(_\$section)?$/.test(k)).length; // (About notes are drawn as notes, not rows; About Captions' sections are one note, Dec 11)
           setPicker(false); quickSection("new"); await __rt.wait(1200);
           return { tabs, want, sec: section, rows: document.querySelectorAll("#list .row[data-row]").length }; });
         ok(r.want > 0, `setup: the catalogue has no New settings: ${JSON.stringify(r)}`);

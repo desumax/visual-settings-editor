@@ -31,8 +31,22 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   pill, About Captions as an info note at the top (the catalogue key is Morphe's `$section` template; the app keeps it
   when any section exists). Check `dec11-1258-…` fails on the old code and passes; related checks and animcheck pass.
   Preview v255.
-- **Open:** Miniplayer type draws nothing on the maintainer's phone; draws in the App view here; needs one phone look.
-  UI/UX review of every tab handed to its own thread.
+- **Miniplayer type (Dec 11 14:07), done:** measured on the phone (the WebView opened no debug port even with the debug
+  switch; screenshots instead). The outline was drawn, the miniplayer was not: Overlay opacity faded the whole miniplayer,
+  and the phone's value was 0. In Morphe it only sets the alpha of Modern 1's overlay image. Check `dec11-1258-miniplayer-…`.
+- **Round 4 (Dec 11 15:08 + 15:37), done:** navigation bar buttons shrink and grow over 0.3 s (CSS `zoom` transitions
+  jump in Chromium: the number behind it, `@property --nfit`, is what glides; a bar drawn anew starts at the last size).
+  Top bar buttons fit beside the logo (`.fitrow`). Swap arrow on card press, heads straight at their icons. Check
+  `dec11-1508-…`. Previews v256 to v263 (v258 and v260 to v263 published for the UI/UX thread's merges).
+- **Round 5 (Dec 11 17:24 + 17:33), done:** lock/unlock on long lists (Feed flyout menu filter): bullet lists packed only
+  when their room or words change, toggle widths read once and written only when changed, the card held in place by a
+  ResizeObserver rather than a layout read every frame (throttled 4x: long tasks after a tap went from 3 or 4 of 150 to
+  350 ms to one). Settings with nothing to draw (interactions.js `NO_PREVIEW`) show no "preview unsupported". Catalogue
+  updated to Morphe 2.6.0-dev.10 (3 new settings in New, Downloads is a root screen). Check `dec11-1724-…`,
+  `dec11-1733-…`. Preview v264 (61dca6d). Test 0.1.37 asked of the release thread.
+- **Known:** `dec10-every-new-morphe-setting-has-a-preview` fails until the 3 dev.10 settings get stories;
+  `scrolling-any-page-never-changes-the-glass` fails locally on 0a52dc3 too (player page, at scroll 0), not yet looked at.
+- **Lifecycle:** near the context limit after round 5 (Dec 11, about 18:15 Zurich): continue in a fresh thread.
 - **Blockers:** none.
 
 ## Thread "Bug fixing (Dec 10)" (branch `claude/project-thread-b8x2ef`)

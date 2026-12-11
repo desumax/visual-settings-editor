@@ -2,7 +2,12 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
-## "Bug fixing (Dec 11)" (current)
+## "Bug fixing (Dec 11 evening)" (current)
+- **Goal:** continue the maintainer's bug rounds; preview after each round.
+- **Done:** the 3 dev.10 previews (`stories/feed.js` UB_ROWS/scrub, `scenes/feed.js` glass badges, `css/preview.css` `.gb7`, check in 08.js); glass scrolling check passes (fixed by 2d50f74).
+- **Next action:** wait for the maintainer's review of the 3 previews (they stay New until approved).
+
+## "Bug fixing (Dec 11)"
 - **Goal:** the maintainer's reported items round by round, each with a regression check, and an updated preview
   published after every round.
 - **Progress:** see STATUS.md. Files this round: `stories/version.js` (`TEMPLATE_CUSTOM`, `templatePicks`),

@@ -10,6 +10,17 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   swatches, Secondary language drop-down, Swipe zone preview button, Feed > Home captions, DeArrow titles box).
 - **Verified:** `checks/09.js` (2 checks) fail on the old code and pass; older checks touching the same parts re-run.
 
+## Thread "Bug fixing (Dec 11 evening)" (branch `claude/project-thread-b8x2ef`)
+- **Started** Dec 11 20:31 UTC from HANDOFF.md.
+- **dev.10 settings, done:** Show unblurred thumbnails (story, search results: the blurred thumbnail is replaced only On,
+  DeArrowPatch `isBlurred`), Glass thumbnail badges (live UI icon in the Home feed: duration, Watch later and queue buttons
+  as glass, `.gb7`, from GlassThumbnailBadgesPatch constants), Scrub thumbnails to preview (story: hold, drag, time pill,
+  red track, Release to cancel, opens at the time; FeedThumbnailScrubPatch). Check `dec11-dev10-…` (08.js) passes, and
+  `dec10-every-new-morphe-setting-has-a-preview…` passes again. Preview v265.
+- **Glass scrolling check:** `scrolling-any-page-never-changes-the-glass` passes on 7ebe700: it was the same bug the UI/UX
+  thread fixed in 2d50f74 (bounce blanking the player page; its check in 09.js names this check).
+- **Blockers:** none.
+
 ## Thread "Bug fixing (Dec 11)" (branch `claude/project-thread-b8x2ef`)
 - **Started** Dec 11 from HANDOFF.md. Standing rule: every fix round ends with an updated preview published for testing.
 - **Round 1 (Dec 11), done:** 10 approved New settings moved to `newSince.reviewed` (Show light in, Battery saving,

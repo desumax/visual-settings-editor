@@ -577,7 +577,7 @@ module.exports = [
           const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")];
           out[k] = { scn: !!SCN[k], toast: !!document.querySelector(".pvtoast.show"), devs: devs.length,
             bars: devs.map(d => { const m = d.querySelector(".mb7"); if (!m) return null; const a = m.getBoundingClientRect(), b = d.getBoundingClientRect(); return Math.round(a.left - b.left - d.clientLeft); }),
-            mini: devs.map(d => { const m = d.querySelector(".rs7"); return !!m && getComputedStyle(m).opacity > .9; }) };
+            mini: devs.map(d => { const m = d.querySelector(".rs7"); return !!m && getComputedStyle(m).opacity > .9 && !m.textContent.includes("Continue watching"); }) };
         }
         return out;
       });
@@ -585,6 +585,7 @@ module.exports = [
       ok(d.scn && !d.toast && d.devs === 2, `Docked miniplayer has no animation: ${JSON.stringify(d)}`);
       ok(d.bars[0] >= d.bars[1] + 5, `Docked miniplayer: Off should float off the sides, On sit against them: ${JSON.stringify(d.bars)}`);
       ok(c.scn && !c.toast && c.devs === 2, `Continue watching on startup has no animation: ${JSON.stringify(c)}`);
+      // (since Dec 10 the Off phone shows YouTube's own "Continue watching" card while Resuming miniplayer is on: that card is not the miniplayer)
       ok(!c.mini[0] && c.mini[1], `Continue watching on startup: only On opens the saved video in the miniplayer: ${JSON.stringify(c.mini)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();

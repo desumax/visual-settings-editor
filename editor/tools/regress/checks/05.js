@@ -879,6 +879,8 @@ module.exports = [
         if (!CAT.newSince.keys.length) { CAT.newSince.keys = CAT.newSince.reviewed.slice(0, 15); newOf = null; buildMembers(); renderAll(); }
         const out = { src: CAT.source, since: CAT.newSince && CAT.newSince.keys.length + (CAT.newSince.reviewed || []).length }; // (new since the review, still New or approved since)
         setPicker(false); quickSection("feed"); await new Promise(r => setTimeout(r, 1200));
+        // (Dec 11: once Home's last New settings were approved, the latest reviewed ones are made New again for this check)
+        if (![...document.querySelectorAll("#list .tag.new")].some(t => !t.closest(".opt"))) { CAT.newSince.keys.push(...CAT.newSince.reviewed.filter(k => !CAT.newSince.keys.includes(k))); newOf = null; buildMembers(); renderAll(); setPicker(false); quickSection("feed"); await new Promise(r => setTimeout(r, 1200)); }
         const tags = [...document.querySelectorAll("#list .tag.new")];
         out.valTags = tags.filter(t => t.closest(".opt")).map(t => t.closest(".opt").dataset.val);
         out.rowTags = tags.filter(t => !t.closest(".opt")).map(t => t.closest("[data-row]").dataset.row);
@@ -891,7 +893,13 @@ module.exports = [
         // (a new setting that has an animation of its own shows it instead: 23b9aa9)
         // (a New setting with no preview: on Home while it has one, else on Behaviour, once Home's were approved)
         const plain = () => [...document.querySelectorAll("#list .tag.new")].filter(t => !t.closest(".opt")).map(t => t.closest("[data-row]").dataset.row).find(k => parentsOk(k) && !SCN[k] && !A[k] && document.querySelector(`#list [data-row="${k}"]`)?.offsetParent);
-        let rk = plain(); if (!rk) { setPicker(false); quickSection("behaviour"); await new Promise(r => setTimeout(r, 1200)); rk = plain(); } out.rowKey = rk;
+        let rk = plain(); if (!rk) { setPicker(false); quickSection("behaviour"); await new Promise(r => setTimeout(r, 1200)); rk = plain(); }
+        // (Dec 11: every New setting has a preview now: a plain switch with none is made New for the check)
+        if (!rk) {
+          const k = [...document.querySelectorAll("#list [data-row]")].map(r => r.dataset.row).find(k => PREF[k] && !SCN[k] && !A[k] && PREF[k].type === "boolean" && parentsOk(k) && document.querySelector(`#list [data-row="${k}"] .ttl`));
+          CAT.newSince.keys.push(k); newOf = null; buildMembers(); renderAll(); await new Promise(r => setTimeout(r, 800)); rk = k;
+        }
+        out.rowKey = rk;
         document.querySelector(`#list [data-row="${rk}"]`).scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 500));
         return out;
       });

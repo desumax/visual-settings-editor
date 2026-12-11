@@ -13,6 +13,18 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Round 2 (Dec 11 11:57), done:** low dialogs keep their buttons above a phone keyboard over half the screen (colour
   picker, low text dialogs), measured on the phone first. Check `dec11-1157-…` fails on old code, passes; 56 dialog /
   colour / typing checks pass. v0.1.35 did not include the public New tab (released Dec 10 08:42 UTC; New tab 14:09 UTC).
+- **Lifecycle:** first context compaction during round 2 (Dec 11, about 12:15 Zurich).
+- **CI fixes for test 0.1.36 (Dec 11 12:45), done:** Shorts speed snackbar off the speed pill, interface ambient colours
+  fade, a turning pair no longer swells past the preview (scale glide timed against the phones' resize), Discord button
+  label compared with another label; stale checks updated. Released as test 0.1.36 (main 515e5eb).
+- **Round 3 (Dec 11 12:58), done:** one flash outline per small card (Comments carousel filter), Toolbar Cast in a 40 px
+  button, top bar Settings button and its action in the Toolbar box (`{ nest: true }`), navigation bar fits every shown
+  button (plain and glass, `--nfit` zoom; a ghost button counts), swap arrow, Reset manual caption choices as an action
+  pill, About Captions as an info note at the top (the catalogue key is Morphe's `$section` template; the app keeps it
+  when any section exists). Check `dec11-1258-…` fails on the old code and passes; related checks and animcheck pass.
+  Preview v255.
+- **Open:** Miniplayer type draws nothing on the maintainer's phone; draws in the App view here; needs one phone look.
+  UI/UX review of every tab handed to its own thread.
 - **Blockers:** none.
 
 ## Thread "Bug fixing (Dec 10)" (branch `claude/project-thread-b8x2ef`)

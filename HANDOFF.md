@@ -8,7 +8,12 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Progress:** see STATUS.md. Files this round: `stories/version.js` (`TEMPLATE_CUSTOM`, `templatePicks`),
   `list-controls.js`, `list-dialogs.js` (Custom glide), `press.js`, `list-changes.js`, `stories/section-order.js`
   (`duoLabel` "Custom"), `catalogue.json`, `checks/08.js`; private engine `livefilm.js` / `livefilm.py`.
-- **Next action:** wait for the maintainer's next reported items and the Comment font color re-review.
+- **Round 3 files:** `stories/fullscreen.js` (`diffFlash` card grouping), `scenes/nav.js` (Cast button, `swapArrows`),
+  `stories/nav.js` (`fitBar`, ghost observer), `list-fit.js` (`boxParent`, `{ nest: true }`), `list-render.js`,
+  `list-dialogs.js` (caption reset action, `NOTE_KEY`), `list-words.js` (`CAPTION_ABOUT`), `list-layout.js`
+  (`SCREEN_TOP` captions), `css/workbench.css`, `app/app-pre.js` (`$section` keys), `checks/08.js`.
+- **Next action:** measure Miniplayer type on the maintainer's phone (it needs their go-ahead for the device steps), then
+  fix it and mark Miniplayer done.
 
 ## "Bug fixing (Dec 10)" → next bug-fixing thread
 - **Goal:** fix the maintainer's reported items round by round, each with a regression check; keep the New tab review

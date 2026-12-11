@@ -1,3 +1,23 @@
+## [0.1.37](https://github.com/desumax/visual-settings-editor/compare/v0.1.36...v0.1.37) (2026-12-11)
+
+### ✨ New Features
+
+* Middle button choice, theme colours as swatches, Secondary language drop-down, Swipe zone preview button ([58bef5b](https://github.com/desumax/visual-settings-editor/commit/58bef5b656b338f9be59f7af08c41f0ea8c15e46))
+* section bands fold and unfold with an arrow and a raised look, and round as the card's top ([5cbdb5a](https://github.com/desumax/visual-settings-editor/commit/5cbdb5ad8318b1b1a5b2c7c975bd76be522d4bb4))
+* section names are a highlighted band in every design, settings start at the list's edge ([47d2681](https://github.com/desumax/visual-settings-editor/commit/47d2681b795143ee4e5eff7563d804608d8139dd))
+* settings lists regrouped: related settings together, About notes above what they explain, one lock notice per locked group, Take me everywhere ([e047e25](https://github.com/desumax/visual-settings-editor/commit/e047e25b169de38eccae6c3ec3e072c24c633261))
+
+### 🐛 Bug Fixes
+
+* a bounce at the end of a page no longer blanks the whole page or takes the glass off its tabs and pills ([313ab4d](https://github.com/desumax/visual-settings-editor/commit/313ab4d60b4012cd061a553b076846d7d1903246))
+* a redraw no longer makes a box with a folding locked card jump to one column ([d4b850c](https://github.com/desumax/visual-settings-editor/commit/d4b850c30a90a9ef5349c04feacbf5d05038cacd))
+* a relock folds its sub-settings at the unlock's pace and its lock notice comes in after the fold ([f9d38ac](https://github.com/desumax/visual-settings-editor/commit/f9d38acaeccf0e9305e2c1d0a933351e0b233e7b))
+* faster lock and unlock on long lists, no preview-unsupported message for settings with nothing to draw, Morphe 2.6.0-dev.10 catalogue ([61dca6d](https://github.com/desumax/visual-settings-editor/commit/61dca6d7276d9a11d1a6099fe05eefbeaf5cc578))
+* Miniplayer type draws the miniplayer whatever the Overlay opacity (only Modern 1's overlay fades, as in Morphe) ([ce5154d](https://github.com/desumax/visual-settings-editor/commit/ce5154d6d2cee06d5f1c01de5902022543c37d6f))
+* navigation bar buttons shrink and grow gliding, top bar buttons fit the screen, swap arrow on card press ([eb32744](https://github.com/desumax/visual-settings-editor/commit/eb32744215d07708b32a5e8dcde810a767684016))
+* one outline per card in comparisons, Settings button in the Toolbar box, every navigation bar button fits, swap arrow, caption reset pill and About Captions note ([7646b7f](https://github.com/desumax/visual-settings-editor/commit/7646b7f599d3bece04fddf9d2d5c0ef66869e350))
+* swap arrow heads point straight at their buttons ([ba45bfa](https://github.com/desumax/visual-settings-editor/commit/ba45bfaf556756f3c189152eb53a7fb6f9a84364))
+
 ## [0.1.36](https://github.com/desumax/visual-settings-editor/compare/v0.1.35...v0.1.36) (2026-12-11)
 
 ### ✨ New Features

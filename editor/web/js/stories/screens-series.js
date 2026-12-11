@@ -436,8 +436,9 @@ scen("shorts", "shorts_remember_playback_speed", (box, on) => {
   at(500, () => { fingerTo(f, W * .5, 13); tapF(f); });
   at(800, () => { dev.querySelector(".sp7").textContent = "1.5×"; });
   at(980, () => f.classList.remove("show"));
-  at(1300, () => { if (on && V("morphe_remember_playback_speed_last_selected_toast") !== false) toast7(dev, "Changed default playback speed to: 1.50x", "84%"); });
-  at(1900, () => fingerTo(f, W * .5, H * .7)); at(2100, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, ART[6], 400, sp("1.5×"), 1); });
+  at(1300, () => { if (on && V("morphe_remember_playback_speed_last_selected_toast") !== false) { toast7(dev, "Changed default playback speed to: 1.50x", "42%"); const t = dev.querySelector(".t7"); if (t) t.dataset.stay = ""; } }); // (over the video: moved off the words below, it landed on the "1.5×" pill)
+  at(1900, () => fingerTo(f, W * .5, H * .7)); at(2050, () => dev.querySelectorAll(".t7").forEach(e => e.remove())); // (the snackbar goes before the swipe: the next Short's "1.5×" slid up through it)
+  at(2100, () => { fingerTo(f, W * .5, H * .25, 400); swipeShort7(dev, ART[6], 400, sp("1.5×"), 1); });
   at(2600, () => f.classList.remove("show"));
   // out of the Shorts player (Home), then a Short again: the speed it opens at
   at(3000, () => { dev.innerHTML = pageRows(top7() + row7(3, "") + row7(4, "")) + nav7(); });
@@ -669,14 +670,14 @@ const IAC_COL = ["#e2456f", "#2f7fd0"];
 SCN_HOLD.morphe_interface_ambient_colors = 4200;
 scen("ambient", "interface_ambient_colors", (box, on) => {
   box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">
-    <div class="iag7" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${IAC_COL[0]}b0,${IAC_COL[0]}40 45%,transparent);opacity:${on ? 1 : 0};transition:background 1s"></div>
+    <div class="iag7" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${IAC_COL[0]}b0,${IAC_COL[0]}40 45%,transparent);opacity:${on ? 1 : 0}"></div><div class="iag7 iag7b" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${IAC_COL[1]}b0,${IAC_COL[1]}40 45%,transparent);opacity:0;transition:opacity 1s"></div>
     <div style="position:relative;padding:4px 6px 0">${top7("YouTube")}${chips7(["All", "Music", "Live", "Gaming"]).replace(/background:#272727/g, on ? "background:rgba(255,255,255,.14)" : "background:#272727")}</div>
     <div class="iaf7" style="position:relative;padding:4px 6px;display:grid;gap:6px;transition:transform .7s var(--ease),clip-path .7s var(--ease);clip-path:inset(0 0 0 0)">${big7(1, "Night drive mix")}${big7(2, "Ocean in 4K")}${big7(4, "City lights")}</div></div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
   at(0, KEEP);
   at(900, () => fingerTo(f, W * .5, H * .8));
   at(1200, () => { f.classList.add("hold"); fingerTo(f, W * .5, H * .45, 700); const fd = dev.querySelector(".iaf7"); fd.style.transform = "translateY(-56px)"; fd.style.clipPath = "inset(56px 0 0 0)"; }); // the rows go out of sight under the chips
-  at(2000, () => { f.classList.remove("hold", "show"); if (on) dev.querySelector(".iag7").style.background = `linear-gradient(180deg,${IAC_COL[1]}b0,${IAC_COL[1]}40 45%,transparent)`; });
+  at(2000, () => { f.classList.remove("hold", "show"); if (on) dev.querySelector(".iag7b").style.opacity = 1; }); // (the next colour fades in over the first: a gradient background does not transition, it was swapped in place)
   return "";
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

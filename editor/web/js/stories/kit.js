@@ -708,6 +708,13 @@ function fitDev(orient) {
     // move); the phones and labels glide there (pairGlide). Taking the captions out of the flow until
     // the end of the move made everything jump into place when they came back.
     gen.classList.remove("capgo"); gen.classList.toggle("capside", pick === "side"); gen.classList.toggle("labright", pick === "column"); gen.classList.toggle("labout", pick === "row" || pick === "side"); gen.style.flexDirection = pick === "column" ? "column" : "row";
+    // a phone turning while the pair's scale changes a lot: the phone's size and the pair's scale glide together, and
+    // their product swells past both ends mid-turn (Show light in at 360 px: a portrait pair at 1.64x turning to a
+    // landscape pair at 0.83x was 174 px wide halfway, against 151 and 157 at the ends, and cut by the preview).
+    // A shrinking scale arrives early and a growing one starts late, so the phones never pass their larger end.
+    // (the next layout of the pair goes back to the usual glide)
+    if (gen._trTurn && gen.style.transition === gen._trTurn) gen.style.transition = ""; gen._trTurn = null;
+    if (turning && !first && curSc && Math.abs(sc - curSc) / curSc > .15) gen.style.transition = gen._trTurn = sc < curSc ? "scale .3s var(--ease)" : "scale .3s var(--ease) .2s";
     gen.style.scale = sc.toFixed(3); if (first || resized || !gen.style.getPropertyValue("--dsc")) gen.style.setProperty("--dsc", sc.toFixed(3));
     const grown = growLabels(gen, sc, canvas);
     fitDuoText(gen);

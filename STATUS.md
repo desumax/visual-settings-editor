@@ -10,6 +10,9 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   (refilmed on the review page). Discord First line / Second line are pickers plus Custom.
 - **Verified:** new check `dec11-discord-first-and-second-line-are-pickers-plus-custom` (08.js) fails on the old code and
   passes; `convert/waits/xref --check` clean. Preview v253.
+- **Round 2 (Dec 11 11:57), done:** low dialogs keep their buttons above a phone keyboard over half the screen (colour
+  picker, low text dialogs), measured on the phone first. Check `dec11-1157-…` fails on old code, passes; 56 dialog /
+  colour / typing checks pass. v0.1.35 did not include the public New tab (released Dec 10 08:42 UTC; New tab 14:09 UTC).
 - **Blockers:** none.
 
 ## Thread "Bug fixing (Dec 10)" (branch `claude/project-thread-b8x2ef`)

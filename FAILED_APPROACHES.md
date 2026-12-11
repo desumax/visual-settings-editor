@@ -6,6 +6,16 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-11 · Low dialogs under a tall phone keyboard (list-popups.js lowFit)
+- **Tried:** the colour picker's square "gives up height first" through CSS (`grid-template-rows: minmax(96px, 150px)` with
+  `min-height: min-content`), and the rise over the preview worked out from `scrollHeight - clientHeight`.
+- **Result:** on the maintainer's phone (360 x 744, keyboard 403 px, page 341 px) Comment font color's OK row ended 10 px
+  under the keyboard; in a headless browser at 412 wide it fitted, so earlier checks passed.
+- **Cause:** the square never shrank (the grid's least height counted it at 150 px), and once a box is squeezed past its
+  own padding the overflow undercounts what it needs (Button label's low text dialog was squeezed to a 32 px sliver).
+- **Now:** lowFit sizes the square's row itself and rises from the room left (scrim height minus keyboard and padding)
+  against the box's full `scrollHeight`. Check `dec11-1157-…` runs at the phone's measured size.
+
 ## 2026-12-11 · Review film band pill grey for colour codes (engine livefilm)
 - **Tried:** live-preview films (Comment font color) drew each value's word in a grey band pill, whatever the value.
 - **Result:** sent back by the maintainer: the colour code's pill must carry its colour, as the stories' pair labels

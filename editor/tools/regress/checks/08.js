@@ -2807,4 +2807,29 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "dec11-1157-low-dialogs-keep-their-buttons-above-a-tall-phone-keyboard",
+    report: "Dec 11 11:57 (Max): \"Comment font color\" when opening the keyboard to type, the bottom row that includes buttons OK, Cancel, Default gets cut off in my phone. (Measured on the phone: 360 x 744, the keyboard took 403 px, the page shrank to 341 and the OK row ended 10 px below it: the colour square kept its full 150 px.)",
+    limit: 120000,
+    async run() {
+      // the colour picker (every colour setting) and a text dialog that opens under its picture (Button label)
+      for (const [k, open1, field, okId, on] of [["morphe_niconico_comments_font_color", k => document.querySelector(`#list [data-color="${k}"]`).click(), "#cpHex", "cpOk", "morphe_niconico_comments"],
+        ["morphe_discord_rpc_button_label", k => document.querySelector(`#list [data-txtbtn="${k}"]`).click(), null, "dtOk", "morphe_discord_rpc_enabled"]]) {
+        const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+        await p.evaluate(([k, on]) => { setPref(on, true); if (k.includes("button_label")) setPref("morphe_discord_rpc_show_buttons", true); commit(); setPicker(false); goToSetting(k); }, [k, on]); await sleep(1300);
+        await p.evaluate(open1, k); await sleep(800);
+        if (field) await p.tap(field); await sleep(200);
+        await p.setViewportSize({ width: 360, height: 341 }); await sleep(900);
+        const r = await p.evaluate(okId => { const b = document.getElementById("dlgBox"), o = document.getElementById(okId).getBoundingClientRect(), bb = b.getBoundingClientRect();
+          return { vh: innerHeight, low: document.getElementById("dlg").classList.contains("low"), box: [Math.round(bb.top), Math.round(bb.bottom)], ok: Math.round(o.bottom), over: b.scrollHeight - b.clientHeight, focus: document.activeElement.tagName }; }, okId);
+        ok(r.low && r.focus !== "BODY", `${k}: a low dialog with its field focused: ${JSON.stringify(r)}`);
+        ok(r.ok <= r.vh && r.ok <= r.box[1] && r.over <= 1 && r.box[0] >= 0, `${k}: OK stays inside the dialog and above the keyboard: ${JSON.stringify(r)}`);
+        // the keyboard goes: the square gets its height back
+        await p.setViewportSize({ width: 360, height: 744 }); await sleep(900);
+        if (field) ok(await p.evaluate(() => document.querySelector(".cpsv")?.offsetHeight >= 96 || !document.getElementById("dlg").classList.contains("open")), `${k}: the colour square stays small after the keyboard went`);
+        ok(!errors.length, errors.join("; "));
+        await ctx.close();
+      }
+    },
+  },
 ];

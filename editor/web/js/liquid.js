@@ -590,7 +590,9 @@ function liquidGlide(box, f, t, o) {
 let lqPressed = null, liquidClickOk = false;
 addEventListener("pointerdown", e => {
   if (e.button > 0 || liquidTier() < 0) return;
-  const box = e.target.closest && e.target.closest(LIQUID_CTL);
+  // (a press anywhere on a section band plays on its arrow pill, the band's own control: Dec 11 16:50, Max: the bands
+  // should follow "our glass design reactivity")
+  const box = e.target.closest && (e.target.closest(LIQUID_CTL) || e.target.closest(".band")?.querySelector(":scope > .bandbtn"));
   // (the sub-settings pill opens its list on a locked card too)
   if (!box || box.closest(".lenscopy, [disabled]") || !box.matches(".kidbtn") && box.closest(".dis, .off") || !$("phone").contains(box)) return;
   const kind = liquidKind(box); if (!kind) return;

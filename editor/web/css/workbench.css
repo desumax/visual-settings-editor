@@ -367,25 +367,36 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
 .row.dis .swc { opacity: var(--disabled, .38); }
 .phone.lite .swc > .swd { box-shadow: 0 0 0 1px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.4); }
 .phone.lite .swc[aria-pressed="true"] > .swd { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--m-success, #1e7a2c); }
-/* Section bands fold, with an arrow on the right, and look raised: lit from above, a soft shadow under, sinking in while
-   pressed (Dec 11, Max: "provide better 3D shading to them with tricks rather than advanced rendering. they should pop out
-   but sink in"); list-glide.js toggleBand */
+/* Section bands fold. Their arrow is the editor's sub-settings pill (list-glide.js applyFolds), with that pill's look in
+   every design and, in Glass, its glass under the finger (liquid.js). A press lays the design's own press layer over the
+   band and sinks it in a little; no drawn 3D gradient (Dec 11 16:50, Max: the pills "should follow our UI design better,
+   including our glass design reactivity and language ... making them look rough and out of place"; 15:39: "they should
+   pop out but sink in"). */
 .secfold { display: none !important; }
-.phone.phone.phone .band { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; position: relative;
-  background-image: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 55%, rgba(0,0,0,.14));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -1px 0 rgba(0,0,0,.35), 0 2px 5px -2px rgba(0,0,0,.55);
-  transition: box-shadow .18s var(--ease, ease), background-image .18s, transform .18s var(--ease, ease); }
-.phone.phone.phone .band:active { background-image: linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,.04) 45%, rgba(255,255,255,.04));
-  box-shadow: inset 0 2px 5px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.06); }
-/* A band that opens its card is the card's top: no strip of card above it, the card's own rounded corners, and the shading
-   follows them (Dec 11 16:30, Max: "should merge into the top part of the section, where it starts curving"). Folded, it is
-   the whole card, so it rounds at the bottom too. */
-.phone.phone.phone:is(.theme-m3, .theme-glass) .band:first-child { margin-top: 0; border-top-color: transparent; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.phone.phone.phone:is(.theme-m3, .theme-glass) .band:first-child[aria-expanded="false"] { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; border-bottom-color: transparent; }
-.phone.phone.phone .band::after { content: ""; margin-left: auto; flex: none; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
-  transform: translateY(2px) rotate(-135deg); opacity: .75; transition: transform .28s cubic-bezier(.4,0,.2,1); }
-.phone.phone.phone .band[aria-expanded="false"]::after { transform: translateY(-2px) rotate(45deg); } /* (as the sub-settings pill: up while open, down while folded) */
-.phone.phone.phone.lite .band { background-image: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,0) 60%, rgba(0,0,0,.05));
-  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(0,0,0,.10), 0 2px 5px -2px rgba(0,0,0,.18); }
-.phone.phone.phone.lite .band:active { background-image: linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,0) 50%);
-  box-shadow: inset 0 2px 4px rgba(0,0,0,.14); }
+.phone.phone.phone .band { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; position: relative; isolation: isolate;
+  --band-press: rgba(255,255,255,.08); transition: border-radius .22s var(--ease, ease); }
+.phone.phone.phone.lite .band { --band-press: rgba(0,0,0,.06); }
+.phone.phone.phone.theme-m3 .band { --band-press: color-mix(in srgb, var(--sec-ink, #fff) 12%, transparent); }
+.phone.phone.phone.theme-glass .band { --band-press: var(--g-press); }
+.phone.phone.phone .band::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--band-press); opacity: 0; pointer-events: none; z-index: -1;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.28); transition: opacity .2s var(--ease, ease); }
+.phone.phone.phone.lite .band::before { box-shadow: inset 0 2px 4px rgba(0,0,0,.10); }
+html:not(.touchwait) .phone.phone.phone .band:active::before { opacity: 1; transition-duration: .06s; }
+.phone.phone.phone .band > .bandbtn { margin-left: auto; min-width: 0; width: 34px; height: 22px; padding: 0; flex: none; }
+.phone.phone.phone .band > .bandbtn svg { width: 16px; height: 16px; transform: rotate(180deg); transition: transform .3s cubic-bezier(.4,0,.2,1); }
+.phone.phone.phone .band[aria-expanded="false"] > .bandbtn svg { transform: none; } /* (as the sub-settings pill: up while open, down while folded) */
+html:not(.touchwait) .phone.phone.phone.theme-glass .band:active > .bandbtn:not(.lift):not(.lifted) { transform: scale(.96); background-color: var(--g-press); }
+html:not(.touchwait) .phone.phone.phone:not(.theme-glass) .band:active > .bandbtn { filter: brightness(1.15); }
+/* A caption or a group title in the card designs is the rounded top of the card it heads, the same as an area box's
+   name (Dec 11 16:50, Max: "Fullscreen > On the player (correct) vs Swipe zones"; "in some areas they appear to have
+   different shading and design all together"): the card's colour and rim under the section tint, the card under it
+   joined (list-glide.js bandJoin); folded, a whole rounded card. */
+.phone.phone.phone.theme-m3 :is(.subhead, .gtitle).band { margin: 12px 0 0; border: 0; border-radius: 22px 22px 0 0;
+  background-color: var(--m-c); background-image: linear-gradient(var(--sec-bg), var(--sec-bg)); box-shadow: inset 0 0 0 1px var(--m-card-edge); }
+.phone.phone.phone.theme-m3 .gtitle.band { margin: 12px 5px 0; }
+.phone.phone.phone.theme-glass :is(.subhead, .gtitle).band { background-color: var(--g-card); box-shadow: var(--g-card-edge); }
+.phone.phone.phone.theme-m3 :is(.subhead, .gtitle).band.bandshut { border-radius: 22px; margin-bottom: 2px; }
+.phone.phone.phone.theme-m3 .bandjoin { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; margin-top: 0 !important; }
+/* an area box's name is its card's top already */
+.phone.phone.phone.theme-m3 .shared > .band:first-child { margin-top: 0; border-top-color: transparent; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.phone.phone.phone.theme-m3 .shared > .band.bandshut:first-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; border-bottom-color: transparent; }

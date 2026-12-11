@@ -105,7 +105,7 @@ module.exports = [
         out.middle = m ? [m.querySelector(".ttl").textContent.trim(), [...m.querySelectorAll(".lt7 > span")].map(x => x.textContent.trim()).join("|")] : null;
         // the section bands fold and unfold
         const band = document.querySelector('#list .shared[data-area="Toolbar"] > .shead');
-        out.band = band ? [getComputedStyle(band, "::after").content !== "none", band.getAttribute("role")] : null;
+        out.band = band ? [!!band.querySelector(":scope > .bandbtn svg"), band.getAttribute("role")] : null;
         if (band) { band.click(); await w(450); out.folded = [...band.parentElement.querySelectorAll(":scope > .kin")].every(k => !k.offsetHeight); band.click(); await w(450); out.open = [...band.parentElement.querySelectorAll(":scope > .kin")].some(k => k.offsetHeight > 0); }
         // SponsorBlock: the same order, the line once
         await go("sponsorblock");
@@ -167,6 +167,65 @@ module.exports = [
         ok(r.length >= 2, `${th}: bands that open a card: ${r.length}`);
         for (const b of r) ok(b.gap === 0 && (b.card < 4 || (b.band >= b.card - 2 && b.bandR >= b.card - 2)),
           `${th}: ${b.name} band is the card's top, rounded with it: gap ${b.gap}, card ${b.card}, band ${b.band}/${b.bandR}`);
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec11-1650-section-bands-fold-smoothly-join-their-card-and-follow-the-design",
+    report: "Dec 11 16:50 (Max): \"the new section titles and drop downs. a) smooth out the roll/unroll animation, specially the last frames hitch. b) some section titles/names are not merged to the settings they drop down which causes them to look like rectangles ... Fullscreen > On the player (correct) vs Swipe zones. c) these new section drop down pills should follow our UI design better, including our glass design reactivity and language\"; 16:51: \"in some areas they appear to have different shading and design all together. Seekbar & Gestures (correct) vs Fullscreen (incorrect)\". Rows stopped at their padding and vanished in the last frame; captions were square strips over separate cards with a drawn 3D gradient.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+      // b + 16:51: every band in the card designs is the rounded top of the card it heads, with the card's colour
+      for (const th of ["m3", "glass"]) {
+        const r = await p.evaluate(async ([tabs, t]) => {
+          const w = ms => new Promise(res => setTimeout(res, ms)), bad = [], seen = [0, 0];
+          setTheme(t); applyTheme();
+          for (const id of tabs) {
+            setPicker(false); quickSection(id); await w(350);
+            for (const b of document.querySelectorAll("#list .band")) {
+              if (!b.offsetParent || b.getAttribute("aria-expanded") !== "true") continue;
+              const bs = getComputedStyle(b), br = b.getBoundingClientRect(), name = id + " > " + b.textContent.trim();
+              const card = b.matches(".shead") ? b.parentElement : null;
+              if (card) { seen[0]++; if (Math.abs(br.top - card.getBoundingClientRect().top) > 2) bad.push(name + ": not at its box's top"); continue; }
+              seen[1]++;
+              const j = b.closest("#list").querySelector(".bandjoin") && [...document.querySelectorAll("#list .bandjoin")].find(e => Math.abs(e.getBoundingClientRect().top - br.bottom) < 1.5);
+              if (parseFloat(bs.borderTopLeftRadius) < 16) bad.push(name + ": square top " + bs.borderTopLeftRadius);
+              if (bs.backgroundColor === "rgba(0, 0, 0, 0)") bad.push(name + ": no card colour");
+              if (!j) bad.push(name + ": no card joined under it");
+              else if (parseFloat(getComputedStyle(j).borderTopLeftRadius) > 1 || Math.abs(j.getBoundingClientRect().left - br.left) > 1.5 || Math.abs(j.getBoundingClientRect().width - br.width) > 1.5) bad.push(name + ": the card under it is not joined");
+            }
+          }
+          return { bad, seen };
+        }, [TABS, th]);
+        ok(r.seen[0] > 3 && r.seen[1] > 10, `${th}: bands looked at (box names, captions and titles): ${r.seen}`);
+        ok(!r.bad.length, `${th}: every band is its card's rounded top: ${r.bad.slice(0, 8).join("; ")}`);
+      }
+      // c: the arrow is the sub-settings pill (its look in every design, its glass in Glass); no drawn 3D gradient
+      const c = await p.evaluate(async () => {
+        setTheme("glass"); applyTheme(); setPicker(false); quickSection("fullscreen"); await new Promise(r => setTimeout(r, 400));
+        const b = [...document.querySelectorAll("#list .band")].find(x => x.textContent.includes("Swipe zones"));
+        return { pill: !!b.querySelector(":scope > .kidbtn.bandbtn svg"), after: getComputedStyle(b, "::after").content, grad: getComputedStyle(b).backgroundImage };
+      });
+      ok(c.pill && (c.after === "none" || c.after === "normal") && !/180deg/.test(c.grad), `a band's arrow is the sub-settings pill, no drawn chevron or 3D gradient: ${JSON.stringify(c)}`);
+      // a: folding and unfolding glide to the end: no frame after the fastest one moves more than the one before it
+      for (const th of ["yt", "m3"]) for (const [tab, q] of [["fullscreen", "Swipe zones"], ["seekbar", "On the player"], ["misc", "Debugging"]]) {
+        const r = await p.evaluate(async ([t, tab, q]) => {
+          setTheme(t); applyTheme(); setPicker(false); quickSection(tab); renderAll(); await new Promise(r => setTimeout(r, 500));
+          const out = [];
+          for (const step of [0, 1]) {
+            const bands = [...document.querySelectorAll("#list .band")], i = bands.findIndex(x => x.textContent.includes(q)), h = bands[i], nx = bands[i + 1];
+            h.scrollIntoView({ block: "start" }); await new Promise(r => setTimeout(r, 250));
+            const ys = [], t0 = performance.now(); h.click();
+            await new Promise(res => { const f = () => { ys.push(nx.getBoundingClientRect().top); performance.now() - t0 < 650 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+            const d = ys.slice(1).map((y, k) => Math.abs(y - ys[k])), top = d.indexOf(Math.max(...d));
+            const jump = d.slice(top + 1).map((v, k) => v - d[top + k]).filter(v => v > 3);
+            out.push({ step: step ? "unfold" : "fold", moved: Math.round(Math.abs(ys.at(-1) - ys[0])), jump: jump.map(Math.round), d: d.map(Math.round).join(" ") });
+          }
+          return out;
+        }, [th, tab, q]);
+        for (const x of r) ok(x.moved > 40 && !x.jump.length, `${th} ${tab} > ${q} ${x.step}s smoothly to the end (moved ${x.moved}): ${x.d}`);
       }
       ok(!errors.length, errors.join("; "));
       await ctx.close();

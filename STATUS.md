@@ -13,6 +13,10 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   "volume" 182 / 109 ms, retyping 178 / 42 ms; a dismissed comparison 120 / 0 ms of work per second, one behind the
   menu 46 / 9 (both unslowed). **#29 gave no real gain:** Player to Feed blocks about 390 ms before and after; the
   skipped refit was 3 ms of it. The time is in `renderList` (about 315 ms; its three `fitLines` passes about 110).
+  The two refused side ideas, best case (Dec 12, same setup): never measuring a pair again saves 0.8 of 44 ms per step of
+  **Quick actions top margin**, 2.6 of 49 with Glass, inside the spread between runs (41 to 51); `PAIR_MEMO` already
+  reuses sizes. `MorpheApp.backdrop` is called 0 times on tab switches and over 30 slider steps, once on a switch tap;
+  its cost on the phone was not timed. Both stay refused.
   Preview repo: #14 and #15 proven against the old page; the recorders ran on one story each, but their failure
   paths (#13, #16, #17, #47, #48) were not simulated.
 - **Context:** compacted four times, the first on Dec 12. Continue in a fresh thread.

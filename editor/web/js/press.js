@@ -161,6 +161,7 @@ $("app").addEventListener("wheel", e => {
 // the list editor's + comes up once there is something to add (list.css .ladd.has)
 $("list").addEventListener("input", e => { const inp = e.target.closest && e.target.closest("[data-lin]"); if (inp) inp.closest(".ladd")?.classList.toggle("has", !!inp.value.trim()); });
 $("list").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.matches("[data-res]")) { openResult(e.target.dataset.res); e.preventDefault(); return; }
   const row = e.target.closest("[data-row]"); if (!row || e.target !== row) return;
   if (e.key === "Enter") { select(row.dataset.row, "list"); e.preventDefault(); }
   if (e.key === " ") { toggle(row.dataset.row); e.preventDefault(); }
@@ -650,7 +651,11 @@ function askOrderReset() {
     $("dlgBox").querySelector("[data-dlg-cancel]").onclick = closeDialog;
     $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { setCustomOrder(null); setGroupOrder(null); applyOrder(); renderBar(); store.save(); closeDialog(); snack("Screens are back in Morphe's order"); };
 }
-document.addEventListener("keydown", e => { if (e.key === "Escape") { setPicker(false); closeDialog(); if (searching) { setQuery(""); setSearch(false); } } });
+document.addEventListener("keydown", e => { 
+  // Escape leaves what is on top, one layer at a time: the dialog, then the search, then the screen menu
+  if (e.key !== "Escape" || e.defaultPrevented) return;
+  if ($("dlg").classList.contains("open")) closeDialog(); else if (searching) { setQuery(""); setSearch(false); } else setPicker(false);
+});
 function setMode(m) {
   const was = mode; setModeValue(m);
   modeButtons(was, m); // glides like every other toggle

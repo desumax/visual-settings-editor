@@ -2,7 +2,30 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
-## "Bug fixing (Dec 11)" (current)
+## "Execute Codex's animation engine plan" (Dec 12)
+- **Goal:** all eight packages are done or refused, see STATUS.md and DECISIONS.md. What is left is the maintainer's review.
+- **Files:** private `engine/` (README.md explains each tool), editor `stories/kit.js`, `stories/playback-ghost.js`, `checks/12.js`.
+- **Next action:** for a newly approved story add its key to `ENGINE_ON` (kit.js) and to check `approved-pills-...` in `checks/12.js`.
+- **After any change to kit.js or probe.js:** `node storyplan.js` (about 2 min), then `node plan.js`.
+- **New in Morphe 2.6 without a preview:** Glass thumbnail badges on feeds (`feed_glass_badges`), three Start page values and the Export
+  download mode have no record showing them; about 80 settings' Morphe code changed since it was read (`node updates.js --base <ref>`).
+- **Then:** the 106 stories whose decision differs from the editor's table (`node plan.js` lists them), in small batches.
+
+## "Fix issues from Codex bug hunt report" (Dec 12)
+- **Goal:** fix or refuse the findings of the Dec 12 bug-hunt report. Done, see STATUS.md and DECISIONS.md.
+- **Files:** `web/js` (core, boot, list-*, liquid, layout, select, `stories/section-order.js`, `stories/playback-ghost.js`),
+  `app/app-pre.js`, `app/app-post.js`, `SettingsBridge.java`, `WebEditorDialog.java`, `checks/10.js`; private engine scripts.
+- **Speed fixes (Dec 12):** built and in the preview, see STATUS.md; not tried on the phone.
+- **Next action:** the next APK build is the first compile of the Java changes. On the phone, then try: a reset that
+  includes Glass navigation and Round (both must go), a pasted backup, and Back right after opening the editor.
+- **Also open:** the 351 story-plan records read as out of date since the story kit changed (`engine/storyplan.js`).
+
+## "Bug fixing (Dec 11 evening)" (current)
+- **Goal:** continue the maintainer's bug rounds; preview after each round.
+- **Done:** the 3 dev.10 previews (`stories/feed.js` UB_ROWS/scrub, `scenes/feed.js` glass badges, `css/preview.css` `.gb7`, check in 08.js); glass scrolling check passes (fixed by 2d50f74).
+- **Next action:** wait for the maintainer's review of the 3 previews (they stay New until approved).
+
+## "Bug fixing (Dec 11)"
 - **Goal:** the maintainer's reported items round by round, each with a regression check, and an updated preview
   published after every round.
 - **Progress:** see STATUS.md. Files this round: `stories/version.js` (`TEMPLATE_CUSTOM`, `templatePicks`),

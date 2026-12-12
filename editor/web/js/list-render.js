@@ -11,7 +11,7 @@ import { OFF_LIST } from "./stories/version.js";
 import { sbColor, inkOn } from "./stories/sponsorblock.js";
 import { MEMBERS } from "./demos/more.js";
 import { DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionOf, placeLabel } from "./stories/members.js";
-import { cardOf, listNote, listSeen, listQuiet, growTrim, paintList } from "./list.js";
+import { cardOf, listNote, fitLinesSoon, listSeen, listQuiet, growTrim, paintList } from "./list.js";
 import { sumHtml, DYN_SUMMARY, summaryFor } from "./list-words.js";
 import { fmtSum, pickControl, controlFor, isListBox, listItems, inlineSwOf, listNames,
   wwToggle } from "./list-controls.js";
@@ -519,7 +519,10 @@ function renderList() {
   const fresh = paintList(list, parts, mergeZonePreview); list.dataset.view = section;
   applyFolds(list); // (folded section bands stay folded through the redraw)
   if (textsWere) requestAnimationFrame(() => { if (list.dataset.view === section) swapRowTexts(list, textsWere); });
-  const goneNow = listQuiet(() => { fitOpts(fresh); fitLines(list); return hideLocked(list); });
+  // (on the screen already shown only the cards just drawn are fitted here; the whole list is fitted once more before this
+  // frame is shown, fitLinesSoon, as after any change: both passes went over every card at every tap)
+  const goneNow = listQuiet(() => { fitOpts(fresh); fitLines(headsWere ? { querySelectorAll: q => fresh.flatMap(n => [...n.querySelectorAll(q)]) } : list); return hideLocked(list); });
+  if (headsWere) fitLinesSoon();
   growTrim(list);
   midFold.forEach((h, grp) => {
     const box = list.querySelector(`[data-kids-of="${grp}"]`), left = (foldingKids.get(grp)?.until ?? 0) - performance.now(); if (!box || left < 30) return;

@@ -20,9 +20,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   The four `dec12-speed-*` checks fail in any clean checkout until the bug-hunt thread commits the list code they test.
 - **Approved (Dec 12, https://claude.ai/artifact/An6iymo1jDdTgBhbh1NtRt):** all four. Select text and Copy message button use
   the engine's framing and pills (`ENGINE_ON` in kit.js, per story); `ENGINE.framing` and `ENGINE.pills` stay off for the rest.
-- **Phone (Dec 12, Chrome on the Realme):** 6 previews played, no script error, 0 to 5 frames over 50 ms in 7 s each (the first-start
-  tour was open on top, so they were looked at on the PC at the phone's size, 360x632: right). Looks are checked on the PC first;
-  the phone is only for what the PC cannot show (real frame times, the app itself).
+- **Phone (Dec 12, Chrome on the Realme, tour off):** 6 previews played and looked at: right. 90 frames a second, longest frame
+  22 ms, no script error. Looks are checked on the PC first; the phone is for real frame times and the app itself.
 - **Waiting for the maintainer:** Change foreground color: end on the Home page instead of the hidden tap to You?
 - **Flaky:** `round-7-5-pills-read-well-and-hold-still` (Playback in feeds' Wi-Fi badge) comes and goes, before this work too.
 - **Context:** compacted five times, all on Dec 12. Continue in a fresh thread.

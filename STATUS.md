@@ -2,6 +2,25 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Thread "Execute Codex's animation engine plan" (branch `claude/project-thread-b8x2ef`, both repos)
+- **Goal:** Codex's eight packages, each item checked against the code first; what did not fit is refused (DECISIONS.md Dec 12).
+- **Done (Dec 12), private engine:** every option recorded at both phone sizes, a list of what is missing, locks and whole
+  writes; decisions go to `records/plan-candidate.json` first and reach the editor only with `--promote <keys>`;
+  `updates.js` lists what a new Morphe build asks for; live films unlock a setting the way the recorder does; `selftest.js`.
+- **Done, editor:** fonts that arrive late measure the phones again; a pill is matched once per change; a message no
+  longer makes room for a closing part; Slowest / Fastest speed keep the held finger on the phone; Select text's Copy menu
+  fades out (checks in `checks/12.js`).
+- **By eye:** the 15 framing conflicts: 14 only fade lists that go on, one hides the tap that opens the You page (Change
+  foreground color). The engine does not fix that one: the whole phone would be much smaller; the maintainer decides. The 10 pill conflicts: 2 real (Select text, Copy message button), right with the engine's pills; the rest are deliberate or the app's own snackbars. The 39 listed flashes were not gone through by eye.
+- **Verified:** animation check at both phone sizes: 0 failures. Regression suite: 3 failures outside this work:
+  `group-screens-toggle-taps-both-ways-on-one-line` (glass, 412 px) and `scroll-less-sensitive` (comes and goes) also fail
+  on 92d7edf, before this work; `card-opens-with-its-growth-right-after-back` hung in the full run and was not run again.
+  The four `dec12-speed-*` checks fail in any clean checkout until the bug-hunt thread commits the list code they test.
+- **Waiting for the maintainer:** the review page "Animation engine: first switch-ons"
+  (https://claude.ai/artifact/An6iymo1jDdTgBhbh1NtRt, batch `records/review/engine-dec12.json`).
+  `ENGINE.framing` and `ENGINE.pills` stay off.
+- **Context:** compacted four times, all on Dec 12. Continue in a fresh thread.
+
 ## Thread "Fix issues from Codex bug hunt report" (branch `claude/project-thread-b8x2ef`)
 - **Goal:** check the 55 findings of the Dec 12 bug-hunt report against the code, fix the right ones, refuse the rest.
 - **Done (Dec 12):** 54 of 55 fixed (editor and Android bridge here; #13-17, 25-27, 47-53 in the private preview repo).

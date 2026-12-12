@@ -2,6 +2,17 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## "Execute Codex's animation engine plan" (Dec 12)
+- **Goal:** all eight packages are done or refused, see STATUS.md and DECISIONS.md. What is left is the maintainer's review.
+- **Files:** private `engine/` (README.md explains each tool), editor `stories/kit.js`, `stories/playback-ghost.js`, `checks/12.js`.
+- **Next action:** read the verdicts on the review page
+  (https://claude.ai/artifact/An6iymo1jDdTgBhbh1NtRt, its database, collection `verdicts`, step `enginedec12`). For the
+  approved ones add a way to switch the engine on per story (today `ENGINE` in kit.js is all or nothing), with a check.
+- **After any change to kit.js or probe.js:** `node storyplan.js` (about 2 min), then `node plan.js`.
+- **New in Morphe 2.6 without a preview:** Glass thumbnail badges on feeds (`feed_glass_badges`), three Start page values and the Export
+  download mode have no record showing them; about 80 settings' Morphe code changed since it was read (`node updates.js --base <ref>`).
+- **Then:** the 106 stories whose decision differs from the editor's table (`node plan.js` lists them), in small batches.
+
 ## "Fix issues from Codex bug hunt report" (Dec 12)
 - **Goal:** fix or refuse the findings of the Dec 12 bug-hunt report. Done, see STATUS.md and DECISIONS.md.
 - **Files:** `web/js` (core, boot, list-*, liquid, layout, select, `stories/section-order.js`, `stories/playback-ghost.js`),

@@ -4,6 +4,10 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 12 | Refused from Codex's animation plan: records equal byte for byte, a full identity schema for every record, named timing policies and trace hooks, a shared vocabulary of parts with generated draft stories. | Two full recordings already give the same decisions; the existing hashes catch a changed story, kit or recorder; every timing case it names plays right; a draft drawn without reading the Morphe code breaks our own rule. |
+| Dec 12 | Refused: redrawing a comparison when another setting it reads changes. | Changing another setting selects that setting, so its own comparison takes the place of this one; there is nothing on screen to refresh. |
+| Dec 12 | Refused: a "draws nothing" finding for New settings in `codecheck.js`. | Left out on purpose; New settings have a coverage rule of their own. |
+| Dec 12 | Engine decisions are written to a candidate file and reach the editor per named story (`plan.js --promote`). | A full run had changed the framing of approved stories. |
 | Dec 12 | Refused from the bug-hunt report: merging a tap's two scene draws into one (#30). | Both run inside one tap, before the screen paints once, and the second needs the selection the first made. Measured Dec 12 (processor slowed 4x): the second draw is about 35 of 305 ms per tap. Small next to the risk: skipped redraws have left old pictures up before. |
 | Dec 12 | Refused: skipping repeated backdrop colour calls, and reusing pair measurements between slider steps. | No device trace shows a cost; both can leave an old colour or size up. |
 | Dec 12 | The App view in the browser keeps its own saved settings (`LS_STATE`), falling back to the web page's the first time. | Opening it erased what was changed on the web page. |

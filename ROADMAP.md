@@ -28,3 +28,14 @@ Pending work, highest priority first. Remove items when done.
 - **Catalogue watcher:** needs the repo setting that lets Actions open pull requests; never merge a scrambled auto branch.
 - **App icon art** for YouTube's icon variants is guessed (`YT_ICON_ART`).
 - **Engine:** default stories (step 7) still planned.
+
+## Speed proposals, waiting for Max's answer (Dec 12)
+Prototyped by overriding functions in the page, headless, App view, processor slowed 4x / this PC's full speed; time from
+the tap to the new screen's first frame, medians of 6 / 3 runs. No editor code changed yet.
+- **Feed draws its first page first** on a tab switch (`growArm` before `renderAll` in `switchSection`, `growRelease(true)`
+  about 320 ms later, as a card's opening does): Player to Feed 596 to 408 ms / 254 to 210. Same list height afterwards.
+  No gain on short tabs (Player, Seekbar), so only for long ones. Check: scrolling at once, Take me there, search results, folds.
+- **One preview draw per tap** (#30, skip the first draw, keep the last): Feed card layout 277 to 252 ms / 81 to 71, same
+  final picture on that one card. Check: ghosts, `slotSwap`, the Player menu's `flyTransition`, demos.
+- **Redraw only the changed cards**: `renderList` is about 130 of 270 ms of a tap; not prototyped, the largest and riskiest.
+- Tried and dropped: `content-visibility: auto` on the cards, slower (277 to 334 ms) and the list's height changed.

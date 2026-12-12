@@ -25,7 +25,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   the phone is only for what the PC cannot show (real frame times, the app itself).
 - **Waiting for the maintainer:** Change foreground color: end on the Home page instead of the hidden tap to You?
 - **Flaky:** `round-7-5-pills-read-well-and-hold-still` (Playback in feeds' Wi-Fi badge) comes and goes, before this work too.
-- **Context:** compacted four times, all on Dec 12. Continue in a fresh thread.
+- **Context:** compacted five times, all on Dec 12. Continue in a fresh thread.
 
 ## Thread "Fix issues from Codex bug hunt report" (branch `claude/project-thread-b8x2ef`)
 - **Goal:** check the 55 findings of the Dec 12 bug-hunt report against the code, fix the right ones, refuse the rest.

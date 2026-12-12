@@ -304,6 +304,9 @@ function hidBehind(el, x, y, pill) {
     if (!e.contains(el) && e.closest(".dev") && parseFloat((getComputedStyle(e).backgroundColor.match(/[\d.]+/g) || [])[3] ?? 1) > .9 && getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)") return true; }
   return false;
 }
+// (a part fading away is gone before the pill is read: Community captions' message made room for the closing list of
+// tracks, and went up over the subtitles it had just switched on)
+const leaving = e => e.getAnimations().some(a => a.effect && a.effect.getKeyframes().at(-1)?.opacity === "0" && a.playState !== "idle" && a.effect.getTiming().fill === "forwards");
 function pillClear(p) {
   // data-stay keeps a pill where its story put it, here as in pillOffText (Show Ghost mode button: the
   // snackbar belongs at the bottom; moved off the words it went up over the button the story then holds)
@@ -312,7 +315,7 @@ function pillClear(p) {
   const lo = dev.matches(".cbot7") ? cut : 0, hi = H - (dev.matches(".ctop7") ? cut : 0);
   const words = [], w = document.createTreeWalker(dev, NodeFilter.SHOW_TEXT);
   for (let n; (n = w.nextNode());) { const el = n.parentElement; if (!el || p.contains(el) || n.nodeValue.trim().length < 2 || el.closest(".toastin, .check7, .badge7, .t7u, .nc7, .finger, [data-probe]")) continue;
-    let o = 1; for (let e = el; e && e !== dev; e = e.parentElement) { const c = getComputedStyle(e); o *= +c.opacity; if (c.visibility === "hidden" || c.display === "none") o = 0; } if (o < .3) continue;
+    let o = 1; for (let e = el; e && e !== dev; e = e.parentElement) { const c = getComputedStyle(e); o *= +c.opacity; if (c.visibility === "hidden" || c.display === "none" || leaving(e)) o = 0; } if (o < .3) continue;
     const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width > .5) words.push({ el, l: (r.left - D.left) / k, r: (r.right - D.left) / k, t: (r.top - D.top) / k, b: (r.bottom - D.top) / k }); }
   if (!words.length) return;
   const R = p.getBoundingClientRect(), P = { l: (R.left - D.left) / k, r: (R.right - D.left) / k, t: (R.top - D.top) / k, b: (R.bottom - D.top) / k };
@@ -951,22 +954,22 @@ expose({ SC_FADE: () => SC_FADE, SC_HOLD: () => SC_HOLD, SCN_HOLD: () => SCN_HOL
   fingerSize: () => fingerSize, device: () => device, PILL_LINE: () => PILL_LINE, PILL_SEL: () => PILL_SEL,
   pillText: () => pillText, pillUnder: () => pillUnder, pfPlace: () => pfPlace, TITLE_PX: () => TITLE_PX,
   pillProbe: () => pillProbe, pillsMatch: () => pillsMatch, pillSet: () => pillSet, CLEAR_SEL: () => CLEAR_SEL,
-  hidBehind: () => hidBehind, pillClear: () => pillClear, playerArea: () => playerArea, setOrient: () => setOrient,
-  rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing, setScDrawing: () => setScDrawing,
-  fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO, fontRound: () => fontRound,
-  measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS, pairMs: () => pairMs,
-  setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces, glideCap: () => glideCap,
-  pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff, pairTargets: () => pairTargets,
-  pairGlide: () => pairGlide, SLACK_PX: () => SLACK_PX, planCut: () => planCut, keepToday: () => keepToday,
-  FIT_MIN: () => FIT_MIN, fitDuoText: () => fitDuoText, LAB_MAX: () => LAB_MAX, LAB_EDGE: () => LAB_EDGE,
-  growLabels: () => growLabels, layPick: () => layPick, footUnder: () => footUnder, fitDev: () => fitDev,
-  canvasResized: () => canvasResized, devScale: () => devScale, scSide: () => scSide, scStretch: () => scStretch,
-  setScStretch: () => setScStretch, setScSide: () => setScSide, scAgain: () => scAgain, setScAgain: () => setScAgain,
-  scTold: () => scTold, setScTold: () => setScTold, scTurns: () => scTurns, setScTurns: () => setScTurns,
-  scPlaying: () => scPlaying, pairMemo: () => pairMemo, setScPlaying: () => setScPlaying, turnsPhone: () => turnsPhone,
-  SCN_TURNS: () => SCN_TURNS, toldInside: () => toldInside, situation: () => situation, setFoot: () => setFoot,
-  BUZZ_MS: () => BUZZ_MS, hapticGates: () => hapticGates, hapticGate: () => hapticGate, buzz: () => buzz,
-  later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS, OPEN_LEAD_MS: () => OPEN_LEAD_MS,
+  hidBehind: () => hidBehind, leaving: () => leaving, pillClear: () => pillClear, playerArea: () => playerArea,
+  setOrient: () => setOrient, rotate: () => rotate, fitQueue: () => fitQueue, scDrawing: () => scDrawing,
+  setScDrawing: () => setScDrawing, fitDevSoon: () => fitDevSoon, fitScale: () => fitScale, PAIR_MEMO: () => PAIR_MEMO,
+  fontRound: () => fontRound, measurePair: () => measurePair, inPair: () => inPair, MOVE_MS: () => MOVE_MS,
+  pairMs: () => pairMs, setPairMs: () => setPairMs, moveEase: () => moveEase, finalCapPlaces: () => finalCapPlaces,
+  glideCap: () => glideCap, pairParts: () => pairParts, pairSnap: () => pairSnap, absOff: () => absOff,
+  pairTargets: () => pairTargets, pairGlide: () => pairGlide, SLACK_PX: () => SLACK_PX, planCut: () => planCut,
+  keepToday: () => keepToday, FIT_MIN: () => FIT_MIN, fitDuoText: () => fitDuoText, LAB_MAX: () => LAB_MAX,
+  LAB_EDGE: () => LAB_EDGE, growLabels: () => growLabels, layPick: () => layPick, footUnder: () => footUnder,
+  fitDev: () => fitDev, canvasResized: () => canvasResized, devScale: () => devScale, scSide: () => scSide,
+  scStretch: () => scStretch, setScStretch: () => setScStretch, setScSide: () => setScSide, scAgain: () => scAgain,
+  setScAgain: () => setScAgain, scTold: () => scTold, setScTold: () => setScTold, scTurns: () => scTurns,
+  setScTurns: () => setScTurns, scPlaying: () => scPlaying, pairMemo: () => pairMemo, setScPlaying: () => setScPlaying,
+  turnsPhone: () => turnsPhone, SCN_TURNS: () => SCN_TURNS, toldInside: () => toldInside, situation: () => situation,
+  setFoot: () => setFoot, BUZZ_MS: () => BUZZ_MS, hapticGates: () => hapticGates, hapticGate: () => hapticGate,
+  buzz: () => buzz, later: () => later, atNow: () => atNow, LEAD_MS: () => LEAD_MS, OPEN_LEAD_MS: () => OPEN_LEAD_MS,
   liveRedraw: () => liveRedraw, setLiveRedraw: () => setLiveRedraw, scCollect: () => scCollect,
   setScCollect: () => setScCollect, at: () => at, KEEP: () => KEEP, startCollected: () => startCollected,
   FINGER_FADE: () => FINGER_FADE, fingerShow: () => fingerShow, fingerTo: () => fingerTo, tapF: () => tapF,

@@ -6,8 +6,13 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Round 1 (Dec 12 16:40), done:** Glass thumbnail badges: on a switch the badges grow 2.8x, frost over or clear while big
   and shrink back (`scenes/feed.js` `glassMotion`, `preview.css` `fgbin7` / `fgbout7`); their class is now `.fgb7`, as `.gb7`
   also is the stories' Ghost mode button, which had taken the glass look. Scrub thumbnails to preview: six pictures in one swipe
-  (`SCRUB_PICS`), slower swipe, hand 20% smaller, the video opens on the picture let go at. Both stay New until approved.
+  (`SCRUB_PICS`), slower swipe, hand 20% smaller, the video opens on the picture let go at.
 - **Verified:** `checks/13.js` (both fail on 57b1595, pass now), the two dev.10 checks, animation check of the story. Preview v269.
+- **Round 2 (Dec 12 16:56), done:** Scrub thumbnails to preview approved, out of New. Glass thumbnail badges seemed unchanged:
+  (1) switched in the New tab the motion never started (found in a redraw, before the card was selected; now `select.js`
+  `afterChange` starts it, `glassFlip`); (2) real glass is nearly as dark as the plain badge, so while big they go between black
+  and white frost, then settle on the real look. A preview that opens no longer covers the switched card (`holdRow`). Checks in
+  `checks/13.js`. Preview v270. This thread was compacted once (Dec 12).
 - **Waiting for the maintainer:** Change foreground color: end on the Home page?
 - **Blockers:** none.
 

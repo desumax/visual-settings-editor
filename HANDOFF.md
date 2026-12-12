@@ -5,7 +5,7 @@ One section per thread. Update it before a thread ends or nears its context limi
 ## "Bug fixing (Dec 12)" (current)
 - **Goal:** the maintainer's bug rounds on the preview, each with a regression check; a preview after each round.
 - **Progress and files:** see STATUS.md; new checks go in `tools/regress/checks/13.js`.
-- **Next action:** wait for the review of v269 and the next items.
+- **Next action:** wait for the review of v270 and the next items.
 
 ## "Execute Codex's animation engine plan" (Dec 12)
 - **Goal:** all eight packages are done or refused, see STATUS.md and DECISIONS.md. What is left is the maintainer's review.

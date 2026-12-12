@@ -534,7 +534,7 @@ module.exports = [
     async run() {
       for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "m3"]) for (const [w, h] of [[412, 896], [360, 740]]) {
         const { p, ctx, errors } = await open(page, { touch: true, viewport: { width: w, height: h } });
-        await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t, grouped: true })); localStorage.setItem(LS_STATE + "-tut-groups", "1"); }, theme);
+        await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t, grouped: true })); localStorage.setItem(LS + "-tut-groups", "1"); }, theme);
         await p.reload(); await sleep(1500);
         await p.evaluate(() => setPicker(true)); await sleep(900);
         const lines = await p.evaluate(() => { const t = document.querySelector("#pickGrid [data-group-toggle] .tt"), rg = document.createRange(); rg.selectNodeContents(t.firstChild); return rg.getClientRects().length; });

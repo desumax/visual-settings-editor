@@ -17,7 +17,6 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Verified:** animation check at both phone sizes: 0 failures. Regression suite: 3 failures outside this work:
   `group-screens-toggle-taps-both-ways-on-one-line` (glass, 412 px) and `scroll-less-sensitive` (comes and goes) also fail
   on 92d7edf, before this work; `card-opens-with-its-growth-right-after-back` hung in the full run and was not run again.
-  The four `dec12-speed-*` checks fail in any clean checkout until the bug-hunt thread commits the list code they test.
 - **Approved (Dec 12, https://claude.ai/artifact/An6iymo1jDdTgBhbh1NtRt):** all four. Select text and Copy message button use
   the engine's framing and pills (`ENGINE_ON` in kit.js, per story); `ENGINE.framing` and `ENGINE.pills` stay off for the rest.
 - **Phone (Dec 12, Chrome on the Realme, tour off):** 6 previews played and looked at: right. 90 frames a second, longest frame
@@ -29,7 +28,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 ## Thread "Fix issues from Codex bug hunt report" (branch `claude/project-thread-b8x2ef`)
 - **Goal:** check the 55 findings of the Dec 12 bug-hunt report against the code, fix the right ones, refuse the rest.
 - **Done (Dec 12):** 54 of 55 fixed (editor and Android bridge here; #13-17, 25-27, 47-53 in the private preview repo).
-  Refused: #30 and the two side suggestions (DECISIONS.md Dec 12). The App view has its own storage key (`LS_STATE`).
+  Refused: the two side suggestions (DECISIONS.md Dec 12); #30 was built later. The App view has its own storage key (`LS_STATE`).
 - **Verified:** 29 checks in `checks/10.js`, each failing on 15cb7d2 and passing now. Whole suite run once: its 5 failures
   were checks that seeded the App view through the web page's key (now `LS_STATE`); they pass. Preview v267.
 - **Not verified:** the Java changes (#5, #6, #12, and `setBulk`) are not compiled and not tried on a phone.
@@ -43,7 +42,14 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   its cost on the phone was not timed. Both stay refused.
   Preview repo: #14 and #15 proven against the old page; the recorders ran on one story each, but their failure
   paths (#13, #16, #17, #47, #48) were not simulated.
-- **Context:** compacted four times, the first on Dec 12. Continue in a fresh thread.
+- **Speed fixes (Dec 12, asked for by the maintainer):** a long tab's first page is drawn first (`drawTab`), the preview is
+  drawn once per tap, and a tap writes only app colours that changed and fits only the cards it drew. Old / new, medians
+  of 21 interleaved runs, slowed 4x: Player to Feed 637 / 370 ms, Feed card layout tap 302 / 240 (second tap 244 / 201).
+  Full speed, 12 runs: 242 / 180, 66 / 45, 62 / 46. No clear gain on a Player switch tap or Feed to Player.
+- **Speed fixes verified:** `checks/11.js`; all 720 settings changed once in old and new: same picture, card places,
+  selection and colours (App view, default design, 395x860). Whole suite: 446 pass; `group-screens-toggle-...` had the tip's
+  key wrong since b4f1705 (corrected in 04.js, passes), `round-7-5-pills-...` comes and goes on the old version too.
+- **Context:** compacted many times, the first on Dec 12. Continue in a fresh thread.
 
 ## Thread "Review settings list UI/UX" (branch `claude/project-thread-hrndj7`, merged into `claude/project-thread-b8x2ef`)
 - **Goal:** a designer's review of every tab's settings list; the maintainer approved, rejected or tweaked 16 suggestions.

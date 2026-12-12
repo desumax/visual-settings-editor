@@ -1,6 +1,6 @@
 // Regression checks, part 11 (one per reported bug, in the order they were written). Run them with tools/regress/regress.js.
 "use strict";
-const { sleep, open, ok } = require("../harness.js");
+const { open, ok } = require("../harness.js");
 const APP = { viewport: { width: 395, height: 860 }, touch: true };
 // one check: the App view opened, run(p) and no page error
 const on = (name, report, run, opts = {}) => ({ name: "dec12-speed-" + name, report: `Dec 12 (Max: "300ms+ delay sounds extreme"): ${report}`, async run() {
@@ -26,7 +26,7 @@ module.exports = [
   on("a-touch-or-a-trip-finds-the-whole-tab", "with Feed drawn in two steps, a finger or Take me there must not meet a list that ends early.", async p => {
     const r = await p.evaluate(async () => {
       const out = {}; setPicker(false); quickSection("player"); await __rt.wait(600);
-      let d = __drawn("feed"); switchSection("feed"); await d; out.held = __waiting(); document.dispatchEvent(new Event("touchstart")); out.touched = __waiting();
+      let d = __drawn("feed"); switchSection("feed"); await d; out.held = __waiting(); { const at = $("scroller"), t = new Touch({ identifier: 1, target: at, clientX: 200, clientY: 700 }); for (const type of ["touchstart", "touchend"]) at.dispatchEvent(new TouchEvent(type, { touches: type === "touchstart" ? [t] : [], changedTouches: [t], bubbles: true, cancelable: true })); } out.touched = __waiting();
       quickSection("player"); await __rt.wait(600);
       const keys = [...MEMBERS.feed.live, ...MEMBERS.feed.misc], k = keys.filter(x => PREF[x] && parentsOk(x) && PREF[x].type === "boolean").pop();
       d = __drawn("feed"); goToSetting(k); await d; out.trip = __waiting(); await __rt.wait(2500);

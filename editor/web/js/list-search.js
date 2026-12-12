@@ -5,8 +5,8 @@ import { ext, expose } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { $, paint } from "./dom.js";
-import { I, esc, SECTIONS, A, KIND_NAME, CAT, selected, PREF, section, state, setPrefs, NEEDS, store, defaults,
-  changedOnly, stockOf, title, shownTitle } from "./core.js";
+import { I, esc, SECTIONS, A, KIND_NAME, CAT, selected, PREF, section, setSelected, state, setPrefs, NEEDS, store,
+  defaults, changedOnly, stockOf, title, shownTitle } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, setReturnTo } from "./scenes/sections.js";
 import { offDevice, inYtVersion, deviceWhy } from "./stories/version.js";
@@ -244,7 +244,13 @@ function renderInspector() {
 function selectPre() { const pre = $("json"); if (!pre) return; const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); snack("Press Ctrl+C to copy"); }
 
 function renderAll() { renderBar(); renderStage(); renderList(); renderInspector(); applyLayout(); store.save(); }
-function commit() { ext.drawBehind = null; applyAppColors(); renderBar(); renderStage(); renderList(); renderInspector(); store.save(); }
+// sel: the setting about to be selected, when the preview draws from it: drawn for it straight away, so select() need not
+// draw the preview a second time in the same tap (afterChange)
+function commit(sel) {
+  ext.drawBehind = null; applyAppColors(); renderBar();
+  const was = selected; if (typeof sel === "string") setSelected(sel);
+  try { renderStage(); } finally { setSelected(was); }
+  renderList(); renderInspector(); store.save(); }
 // Morphe's answer after a change (the availability of every row, app-post.js morpheAvailability) redraws the list and
 // the bar, and the preview only when its own picture changes: drawn again over a running animation, the animation
 // started over half way, which on the phone flashed Left swipe gesture's overlay and cut its bar short

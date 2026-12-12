@@ -1,3 +1,24 @@
+## [0.1.38](https://github.com/desumax/visual-settings-editor/compare/v0.1.37...v0.1.38) (2026-12-12)
+
+### ✨ New Features
+
+* a section folds as one card, its rounded bottom edge sliding up into the section band's corners, and unfolds the same way ([301d125](https://github.com/desumax/visual-settings-editor/commit/301d1252f9be3d1ffe20feb4948114d60d70ce71))
+* previews for Show unblurred thumbnails, Glass thumbnail badges and Scrub thumbnails to preview (Morphe 2.6.0-dev.10) ([cd04d22](https://github.com/desumax/visual-settings-editor/commit/cd04d223a6dded9def34ce5bc8d72168137489c3))
+* the editor's icon shows in Morphe Manager and the README ([2815d8a](https://github.com/desumax/visual-settings-editor/commit/2815d8a5f319c81a9a30157d1223977e4dc5144d))
+
+### 🔧 Improvements
+
+* faster taps and tab switches: a long tab's first page first, one preview draw per tap ([480d6a2](https://github.com/desumax/visual-settings-editor/commit/480d6a2929011b08d517d392b0900199f34734dc))
+
+### 🐛 Bug Fixes
+
+* lost keyword and menu filter choices, resets and backups that skipped settings, hidden search results, stuck swipes and previews that kept running unseen ([2864ec5](https://github.com/desumax/visual-settings-editor/commit/2864ec57d2ccef46ee0a57fce91bb6e73da0f4e9))
+* messages no longer move away from a part that is closing ([42c953e](https://github.com/desumax/visual-settings-editor/commit/42c953ead85a113f007e2744853495773991084b))
+* previews are measured again when a font arrives late ([f9e19ea](https://github.com/desumax/visual-settings-editor/commit/f9e19eadfe51e9339b453aff8aff18737e07d653))
+* Select text and Copy message button: the message sits under the phone ([a2e598e](https://github.com/desumax/visual-settings-editor/commit/a2e598ef4c617653c34e0055029dc3d091b07a55))
+* Select text of descriptions and posts: the Copy menu fades out instead of vanishing ([e4fe6f6](https://github.com/desumax/visual-settings-editor/commit/e4fe6f64f2fe11d90bf61db1a62b87081bfbcddf))
+* Slowest speed and Fastest speed keep the held finger on the phone ([5019e86](https://github.com/desumax/visual-settings-editor/commit/5019e866b0f99130787ac8be8af2158edbb73593))
+
 ## [0.1.37](https://github.com/desumax/visual-settings-editor/compare/v0.1.36...v0.1.37) (2026-12-11)
 
 ### ✨ New Features

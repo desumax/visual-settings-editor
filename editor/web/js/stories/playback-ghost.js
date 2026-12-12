@@ -220,7 +220,8 @@ function holdg7(box, c) {
   const o = { on: true, swipe: true, lock: true, launcher: true, haptic: true, slots: 4, max: 4, min: .25, step: .25, dist: 18, badgeAlways: false, unlockOnChange: true, plan: "swipe", drag: 1, ...c };
   const hold = +V("morphe_speed_tap_and_hold") || 2;
   box.innerHTML = device("land", `<div class="vid7" style="position:absolute;inset:0;background:${ART[3]};transition:background .3s"></div><div class="ctl7" style="position:absolute;inset:0;transition:opacity .3s">${miniSeek(35)}${miniTime("2:41 / 12:07")}</div>`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, x0 = W * .42, y0 = H * (o.plan === "launcher" ? .62 : .5); // (the launcher: pressed lower, so the drag up stays clear of the speed pill at the top)
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, dx = (o.plan === "left" ? -60 : o.plan === "swipe" ? 70 : 0) * o.drag, // the whole drag stays on the phone: a finger that left the glass holds nothing
+    x0 = Math.min(W - 14 - Math.max(0, dx), Math.max(14 - Math.min(0, dx), W * .42)), y0 = H * (o.plan === "launcher" ? .62 : .5); // (the launcher: pressed lower, so the drag up stays clear of the speed pill at the top)
   const pill = t => { let p = dev.querySelector(".hg7"); if (!t) { p?.remove(); return; } if (!p) { dev.insertAdjacentHTML("beforeend", `<div class="toastin hg7" style="top:8%"></div>`); p = dev.querySelector(".hg7"); } p.textContent = t; };
   const badge = (t) => { let b = dev.querySelector(".hb7"); if (!t) { b?.remove(); return; } if (!b) { dev.insertAdjacentHTML("beforeend", `<div class="hb7 new7" style="position:absolute;left:50%;top:6%;translate:-50% 0;display:flex;gap:2px;align-items:center;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.6);font-size:13px;font-weight:600;z-index:3;transition:opacity .3s">${ico7("lock", 14)}<span></span></div>`); b = dev.querySelector(".hb7"); } b.querySelector("span").textContent = t; };
   const L0 = o.plan === "launcher" ? 250 : 0; // (the launcher stories hold the player 0.9 s first: the engine's opening rule)
@@ -254,8 +255,8 @@ function holdg7(box, c) {
     at(5000, () => { f.classList.remove("hold", "show"); pill(""); });
     return "";
   }
-  if (o.plan === "swipe") { drag(650, 70 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
-  if (o.plan === "left") { drag(650, -60 * o.drag, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+  if (o.plan === "swipe") { drag(650, dx, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+  if (o.plan === "left") { drag(650, dx, 1500); at(2500, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
   if (o.plan === "launcher") {
     const L = L0; at(0, KEEP);
     at(650 + L, () => fingerTo(f, x0, y0 - 18, 300));

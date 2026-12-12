@@ -36,4 +36,11 @@ module.exports = [
         const a = m.getBoundingClientRect(), l = m.closest(".dev").querySelector(".ncl7").getBoundingClientRect(); return [Math.round(a.top), Math.round(l.bottom)]; } });
     ok(r && r[0] > r[1], `the message sits under the subtitles: ${r}`);
   }),
+  on("a-held-finger-stays-on-the-phone", "Slowest speed and Fastest speed dragged the held finger off the phone's edge.", "index.html", WEB, async p => {
+    const r = await p.evaluate(async () => { setPicker(false); await __rt.wait(300); const out = [];
+      for (const [k, v] of [["morphe_hold_gesture_speed_min", 1], ["morphe_hold_gesture_speed_max", 8]]) { select(k, "list"); liveScenario(k, v); let off = -99, held = 0;
+        for (let i = 0; i < 40; i++) { await __rt.wait(60); const f = document.querySelector("#canvas .dev .finger.hold"); if (!f) continue; held++; const a = f.getBoundingClientRect(), d = f.closest(".dev").getBoundingClientRect(); off = Math.max(off, d.left - a.left, a.left - d.right); }
+        out.push([held, Math.round(off)]); } return out; });
+    for (const [held, off] of r) ok(held > 5 && off <= 0, `the fingertip stays on the phone (held frames, distance past the edge): ${JSON.stringify(r)}`);
+  }),
 ];

@@ -48,7 +48,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   Full speed, 12 runs: 242 / 180, 66 / 45, 62 / 46. No clear gain on a Player switch tap or Feed to Player.
 - **Speed fixes verified:** `checks/11.js`; all 720 settings changed once in old and new: same picture, card places,
   selection and colours (App view, default design, 395x860). Whole suite: 446 pass; `group-screens-toggle-...` had the tip's
-  key wrong since b4f1705 (corrected in 04.js, passes), `round-7-5-pills-...` comes and goes on the old version too.
+  key wrong since b4f1705 (corrected in 04.js, passes), `round-7-5-pills-...` comes and goes on the old version too. Preview v268.
 - **Context:** compacted many times, the first on Dec 12. Continue in a fresh thread.
 
 ## Thread "Review settings list UI/UX" (branch `claude/project-thread-hrndj7`, merged into `claude/project-thread-b8x2ef`)

@@ -49,4 +49,13 @@ module.exports = [
       const m = document.querySelector("#canvas .dev .bar7"); if (m) { low = +getComputedStyle(m).opacity; await __rt.wait(700); return [seen, true, low, +getComputedStyle(m).opacity]; } return [seen, false]; });
     ok(r[0] > 3 && r[1] && r[3] < .05, `it is still there as the text is copied, then fades out: ${r}`);
   }),
+  on("approved-pills-sit-under-the-phone", "Select text's and Copy message button's messages lay over the dialog and over a message (approved Dec 12).", "index.html", WEB, async p => {
+    const r = await p.evaluate(async () => { setPicker(false); await __rt.wait(300); const out = {};
+      for (const [k, t] of [["morphe_copy_select_text", "copied"], ["morphe_live_chat_translate_copy_button", "Copied"], ["morphe_community_captions", "subtitles set"]]) { select(k, "list"); liveScenario(k, false); let m = null;
+        for (let i = 0; i < 500 && !m; i++) { await __rt.wait(16); m = [...document.querySelectorAll("#canvas .side > .t7u, #canvas .dev .toastin")].find(e => e.textContent.includes(t) && getComputedStyle(e).visibility !== "hidden"); }
+        await __rt.wait(400); const dev = m && m.closest(".side").querySelector(".dev"), d = dev && dev.getBoundingClientRect(), cut = dev && dev.matches(".ctop7") ? (+dev.dataset.cut || 0) * d.height / dev.offsetHeight : 0;
+        out[k.slice(7)] = m ? [m.matches(".side > .t7u"), m.getBoundingClientRect().top >= d.bottom - cut - 2] : null; }
+      return [ENGINE.framing, ENGINE.pills, out]; });
+    ok(!r[0] && !r[1] && String(r[2].copy_select_text) === "true,true" && String(r[2].live_chat_translate_copy_button) === "true,true" && String(r[2].community_captions) === "false,false", `under the phone for the two approved, the rest as it was: ${JSON.stringify(r)}`);
+  }),
 ];

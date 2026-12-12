@@ -2,8 +2,7 @@
 
 Pending work, highest priority first. Remove items when done.
 
-0. **Animation engine, first switch-ons** (maintainer): verdicts on the review page, then switch the approved stories on.
-   After that the 106 decisions that differ from the editor's table, in small batches.
+0. **Animation engine:** review the 106 decisions that differ from the editor's table, in small batches (`ENGINE_ON` switches a story on).
 1. **Review the refilmed Comment font color film** (maintainer): its value pills now carry their colour.
 2. **Check the Discord First line / Second line pickers** in the preview (Video title, Channel name, Title · Channel,
    Custom). Possible follow-up: placeholder chips inside the Custom text dialog.

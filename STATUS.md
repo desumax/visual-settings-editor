@@ -11,14 +11,17 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   longer makes room for a closing part; Slowest / Fastest speed keep the held finger on the phone; Select text's Copy menu
   fades out (checks in `checks/12.js`).
 - **By eye:** the 15 framing conflicts: 14 only fade lists that go on, one hides the tap that opens the You page (Change
-  foreground color). The engine does not fix that one: the whole phone would be much smaller; the maintainer decides. The 10 pill conflicts: 2 real (Select text, Copy message button), right with the engine's pills; the rest are deliberate or the app's own snackbars. The 39 listed flashes were not gone through by eye.
+  foreground color). The engine does not fix that one: the whole phone would be much smaller; the maintainer decides. The 10 pill conflicts: 2 real (Select text, Copy message button), right with the engine's pills; the rest are deliberate or the app's own snackbars. The 39 listed
+  flashes (32 previews) were looked at: all are marks put there on purpose. One blemish: in Feed counts position the mark's
+  growth cuts off the first digit at the phone's edge for a moment.
 - **Verified:** animation check at both phone sizes: 0 failures. Regression suite: 3 failures outside this work:
   `group-screens-toggle-taps-both-ways-on-one-line` (glass, 412 px) and `scroll-less-sensitive` (comes and goes) also fail
   on 92d7edf, before this work; `card-opens-with-its-growth-right-after-back` hung in the full run and was not run again.
   The four `dec12-speed-*` checks fail in any clean checkout until the bug-hunt thread commits the list code they test.
-- **Waiting for the maintainer:** the review page "Animation engine: first switch-ons"
-  (https://claude.ai/artifact/An6iymo1jDdTgBhbh1NtRt, batch `records/review/engine-dec12.json`).
-  `ENGINE.framing` and `ENGINE.pills` stay off.
+- **Approved (Dec 12, https://claude.ai/artifact/An6iymo1jDdTgBhbh1NtRt):** all four. Select text and Copy message button use
+  the engine's framing and pills (`ENGINE_ON` in kit.js, per story); `ENGINE.framing` and `ENGINE.pills` stay off for the rest.
+- **Waiting for the maintainer:** Change foreground color: end on the Home page instead of the hidden tap to You?
+- **Flaky:** `round-7-5-pills-read-well-and-hold-still` (Playback in feeds' Wi-Fi badge) comes and goes, before this work too.
 - **Context:** compacted four times, all on Dec 12. Continue in a fresh thread.
 
 ## Thread "Fix issues from Codex bug hunt report" (branch `claude/project-thread-b8x2ef`)

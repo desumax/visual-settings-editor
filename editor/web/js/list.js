@@ -4,7 +4,7 @@ import "./stories/ryd.js"; // runs first: the files keep their old order (tools/
 import { expose } from "./env.js";
 import { hook } from "./hooks.js";
 import { $, textSwap, paint } from "./dom.js";
-import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, section, mode, PREF, selected, state, defaults, design,
+import { P, I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, section, mode, selected, state, defaults, design,
   shownTitle } from "./core.js";
 import { pickerOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
@@ -211,7 +211,7 @@ function renderBar() {
   $("secLabel").textContent = grouped ? g.title : s.title; textSwap($("secLabel"), labWas);
   $("secIcon").innerHTML = `<path d="${P[grouped ? g.icon : s.icon] || P.list}"/>`;
   renderTabs();
-  $("btnReset").disabled = mode !== "mod" || !Object.keys(PREF).some(k => state[k] !== defaults[k] && JSON.stringify(state[k]) !== JSON.stringify(defaults[k]));
+  $("btnReset").disabled = mode !== "mod" || !Object.keys(defaults).some(k => state[k] !== defaults[k] && JSON.stringify(state[k]) !== JSON.stringify(defaults[k]));
   // the screen menu is drawn now only while it can be seen; a change made in a screen (every tap redraws
   // the bar) leaves it for a quiet moment instead, off the tap's own frames, and opening it draws it first
   // (and not while it is being left for a screen, select.js quickSection: on the phone, the menu

@@ -2,6 +2,14 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## "Fix issues from Codex bug hunt report" (Dec 12)
+- **Goal:** fix or refuse the findings of the Dec 12 bug-hunt report. Done, see STATUS.md and DECISIONS.md.
+- **Files:** `web/js` (core, boot, list-*, liquid, layout, select, `stories/section-order.js`, `stories/playback-ghost.js`),
+  `app/app-pre.js`, `app/app-post.js`, `SettingsBridge.java`, `WebEditorDialog.java`, `checks/10.js`; private engine scripts.
+- **Next action:** the next APK build is the first compile of the Java changes. On the phone, then try: a reset that
+  includes Glass navigation and Round (both must go), a pasted backup, and Back right after opening the editor.
+- **Also open:** the 351 story-plan records read as out of date since the story kit changed (`engine/storyplan.js`).
+
 ## "Bug fixing (Dec 11 evening)" (current)
 - **Goal:** continue the maintainer's bug rounds; preview after each round.
 - **Done:** the 3 dev.10 previews (`stories/feed.js` UB_ROWS/scrub, `scenes/feed.js` glass badges, `css/preview.css` `.gb7`, check in 08.js); glass scrolling check passes (fixed by 2d50f74).

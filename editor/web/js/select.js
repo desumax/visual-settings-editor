@@ -21,7 +21,7 @@ import { hugWidth } from "./list-words.js";
 import { sameVal, inlineSwOf } from "./list-controls.js";
 import { needText, dependsOn } from "./list-needs.js";
 import { lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList } from "./list-render.js";
-import { modeButtons, unlockFx } from "./list-glide.js";
+import { modeButtons, unfoldFor, unlockFx } from "./list-glide.js";
 import { searching, renderInspector, renderAll, commit } from "./list-search.js";
 import { holdWarning, flushWarning, warnCard, heldWarnKey, progScrollUntil,
   setProgScrollUntil } from "./list-changes.js";
@@ -57,6 +57,7 @@ function selectQuiet(k, from) { selQuiet = true; try { select(k, from); } finall
 function focusSetting(k, { from, arrive = false } = {}) {
   const par = PARENT_OF[k], hidden = !!par && !kidVisible(k);
   const bring = from === "stage" || arrive, opened = bring && openFor(k);
+  if (bring) unfoldFor(k);
   const blocked = hidden || !parentsOk(k);
   if (arrive) setQuietFlashUntil(Date.now() + 700); // one synced flash on arrival instead of a first one mid-scroll
   highlight(k, !selQuiet, from !== "stage" && !selQuiet);
@@ -426,7 +427,7 @@ function switchSection(id, after) {
       box.classList.add("sizing"); a.onfinish = a.oncancel = () => { if (!box.getAnimations().some(x => x !== a && x.playState === "running" && x.effect && x.effect.getKeyframes().some(k => k.height))) box.classList.remove("sizing"); };
     }
     parts.forEach(p => { p.classList.remove("swap-out"); void p.offsetWidth; p.classList.add("swap-in"); });
-    after && setTimeout(after, 120);
+    after && setTimeout(() => { if (!switching && section === id) after(); }, 120); // (not once another tab was tapped meanwhile)
   }, 120);
 }
 // A sub-screen (Voice over translation, Loop count, ...) is reached through its first setting, normally its
@@ -455,7 +456,7 @@ function goToSetting(k, after) {
     const count = {}; kids.forEach(p => { const sec = sectionOf(p.key); count[sec] = (count[sec] || 0) + 1; });
     const sec = Object.keys(count).sort((x, y) => count[y] - count[x])[0], set = new Set(kids.map(p => p.key));
     switchSection(sec, () => {
-      const first = [...document.querySelectorAll("#list [data-row]")].find(el => set.has(el.dataset.row) && el.offsetParent);
+      const first = [...document.querySelectorAll("#list [data-row]")].find(el => set.has(el.dataset.row) && (el.offsetParent || el.closest(".secfold")));
       if (first) select(first.dataset.row, "list", true);
       fT(() => { flashKids(); after && after(); }, 380);
     });

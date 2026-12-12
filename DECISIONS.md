@@ -4,6 +4,9 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 12 | Refused from the bug-hunt report: merging a tap's two scene draws into one (#30). | Both run inside one tap, before the screen paints once, and the second needs the selection the first made. No visible effect was measured, and skipped redraws have left old pictures up before. |
+| Dec 12 | Refused: skipping repeated backdrop colour calls, and reusing pair measurements between slider steps. | No device trace shows a cost; both can leave an old colour or size up. |
+| Dec 12 | The App view in the browser keeps its own saved settings (`LS_STATE`), falling back to the web page's the first time. | Opening it erased what was changed on the web page. |
 | Dec 11 | A colour code shown in a pill (comparison labels, review films) is drawn on that colour, its words black or white (`kit.js labLook`; the engine's `livefilm` uses the same rule). | The pill should show the colour the code stands for. |
 | Dec 11 | Discord Details and State templates become option pickers (Video title, Channel name, Title · Channel, Custom), with Custom keeping a free text box. Morphe placeholders: `{video.name}`, `{channel.name}` (YouTube); `{song.name}`, `{artist.name}`, `{album.name}` (YouTube Music). Built: `version.js TEMPLATE_CUSTOM` / `templatePicks`; the default leads on the left; a blank text counts as the default; a custom text is labelled "Custom" in comparisons. | Placeholder syntax is hard to type by hand. |
 | Dec 11 | Settings that only change parts of Morphe's own settings screen that the redesign replaces are left out of the redesign entirely (`core.js REDESIGN_OMITS`; first: Show search bar in settings). | The redesign has no such part, so the card would change nothing. |

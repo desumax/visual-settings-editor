@@ -3,13 +3,13 @@
 import "./press.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, ext, expose } from "./env.js";
 import { $ } from "./dom.js";
-import { I, mode, state, LS, store } from "./core.js";
+import { I, mode, state, LS, store, design } from "./core.js";
 import { lchHex, youHue, themeColor } from "./stories/misc.js";
 import { listQuiet, renderBar } from "./list.js";
 import { LENS_NODES } from "./list-fit.js";
 import { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle } from "./list-glide.js";
 import { openDialog, closeDialog } from "./list-popups.js";
-import { barStays } from "./list-changes.js";
+import { barStays, tabletCheck } from "./list-changes.js";
 import { snack } from "./interactions.js";
 import { glassClass, glassFacts } from "./glassclass.js"; // (outside the load order: plain functions, tools/glassperf/classcheck.mjs runs them in Node)
 
@@ -589,8 +589,11 @@ function applyLayout() {
   // column widths change with the layout, so the pills are fitted again; that is how the cards are drawn at this
   // width, not a change to them (counted as one, every card was drawn again at the next tap: the list
   // flashed when a Swipe gesture was changed)
+  // (only when they did: every tab switch fitted the pills it had just drawn a second time)
+  const sig = [st, ed.clientWidth, theme, design, mode].join(); if (sig === fitSig) return; fitSig = sig;
   listQuiet(fitOpts);
 }
+let fitSig = "";
 window.addEventListener("resize", applyLayout);
 
 // ------------------------------------------------------------------ devices and UI scale
@@ -611,7 +614,7 @@ function applyDevice() {
   const s = Math.min(1, avail / d.w, Math.max(.45, availH / d.h));
   ph.style.transform = s < 1 ? `scale(${s})` : "";
   $("devwrap").style.width = d.w * s + "px"; $("devwrap").style.height = d.h * s + "px";
-  applyLayout(); if (barStays()) $("app").classList.remove("barhidden");
+  applyLayout(); tabletCheck(); if (barStays()) $("app").classList.remove("barhidden");
   $("devBtns").innerHTML = DEVICES.map(x => `<button class="btn" data-dev="${x.id}" aria-pressed="${x.id === device_}">${x.label}</button>`).join("");
 }
 $("devBtns").addEventListener("click", e => { const b = e.target.closest("[data-dev]"); if (!b) return; device_ = b.dataset.dev; applyDevice(); store.save(); });
@@ -654,8 +657,8 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   ytDark: () => ytDark, setYtTheme: () => setYtTheme, ytThemeChanged: () => ytThemeChanged,
   renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift, sink: () => sink, mixHex: () => mixHex,
   GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS, youAccent: () => youAccent,
-  applyAppColors: () => applyAppColors, applyLayout: () => applyLayout, DEVICES: () => DEVICES, device_: () => device_,
-  uiScale: () => uiScale, setDevice_: () => setDevice_, applyDevice: () => applyDevice },
+  applyAppColors: () => applyAppColors, applyLayout: () => applyLayout, fitSig: () => fitSig, DEVICES: () => DEVICES,
+  device_: () => device_, uiScale: () => uiScale, setDevice_: () => setDevice_, applyDevice: () => applyDevice },
   { theme: v => (theme = v), setTheme: v => (setTheme = v), applyTheme: v => (applyTheme = v),
   glassTier: v => (glassTier = v), glassCap: v => (glassCap = v), glassForced: v => (glassForced = v),
   glassGC: v => (glassGC = v), glassDevice: v => (glassDevice = v), glassHighEnd: v => (glassHighEnd = v),
@@ -673,5 +676,5 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v), ytThemeChanged: v => (ytThemeChanged = v),
   renderAgain: v => (renderAgain = v), appBg: v => (appBg = v), lift: v => (lift = v), sink: v => (sink = v),
   mixHex: v => (mixHex = v), youAccent: v => (youAccent = v), applyAppColors: v => (applyAppColors = v),
-  applyLayout: v => (applyLayout = v), device_: v => (device_ = v), uiScale: v => (uiScale = v),
-  setDevice_: v => (setDevice_ = v), applyDevice: v => (applyDevice = v) });
+  applyLayout: v => (applyLayout = v), fitSig: v => (fitSig = v), device_: v => (device_ = v),
+  uiScale: v => (uiScale = v), setDevice_: v => (setDevice_ = v), applyDevice: v => (applyDevice = v) });

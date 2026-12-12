@@ -671,20 +671,23 @@ const px = v => parseFloat(v) || 0;
 // the bottom corner radius a card draws (a group of cards: its last shown card's)
 function bottomRadius(e) { for (let n = e; n; n = [...n.children].reverse().find(shownEl)) { const r = px(getComputedStyle(n).borderBottomLeftRadius); if (r) return r; } return 0; }
 // what folding needs to know, in the open state: where everything is, and how far the list ends up shorter
+// cards that come out of a folded section: their pills were not fitted while they had no width
+const refit = (list, els) => listQuiet(() => { fitOpts(els); fitLines(list); });
 function foldPlan(h, els, list, shutNow) {
+  const z = h.getBoundingClientRect().width / h.offsetWidth || 1, rect = e => { const r = e.getBoundingClientRect(); return { top: r.top / z, bottom: r.bottom / z, height: r.height / z }; }; // (in the list's own px: the preview is drawn scaled on a computer)
   const box = h.matches(".shead") ? h.parentElement : null, last = els[els.length - 1];
   const setShut = on => { h.classList.toggle("bandshut", on); els.forEach(e => e.classList.toggle("secfold", on)); };
   // (where the content after the section starts: a 1 px mark right after its last card, so no margin collapses through it)
   const mark = document.createElement("i"); mark.style.cssText = "display:block;height:1px;margin-top:-1px;pointer-events:none";
-  last.after(mark); const endAt = () => mark.getBoundingClientRect().top - list.getBoundingClientRect().top;
+  last.after(mark); const endAt = () => rect(mark).top - rect(list).top;
   h.style.transition = "none";
-  setShut(true); const shutEnd = endAt(), cs = getComputedStyle(h), shutBox = box && box.getBoundingClientRect().height;
+  setShut(true); const shutEnd = endAt(), cs = getComputedStyle(h), shutBox = box && rect(box).height;
   const shutR = px(cs.borderBottomLeftRadius), shutLine = cs.borderBottomColor;
-  setShut(false); if (shutNow) listQuiet(() => fitLines(list));
-  const openEnd = endAt(), bandBottom = h.getBoundingClientRect().bottom; mark.remove();
-  const rects = els.map(e => { const r = e.getBoundingClientRect(); return { top: r.top, h: r.height, own: bottomRadius(e) }; });
+  setShut(false); if (shutNow) refit(list, els);
+  const openEnd = endAt(), bandBottom = rect(h).bottom; mark.remove();
+  const rects = els.map(e => { const r = rect(e); return { top: r.top, h: r.height, own: bottomRadius(e) }; });
   const cardsEnd = Math.max(...rects.map(r => r.top + r.h));
-  return { box, openBox: box && box.getBoundingClientRect().height, shutBox, last, drop: openEnd - shutEnd, m: px(getComputedStyle(last).marginBottom), bandBottom, rects, reach: cardsEnd - bandBottom,
+  return { box, openBox: box && rect(box).height, shutBox, last, drop: openEnd - shutEnd, m: px(getComputedStyle(last).marginBottom), bandBottom, rects, reach: cardsEnd - bandBottom,
     R: shutR || bottomRadius(last), shutR, joined: Math.abs(rects[0].top - bandBottom) < 1.5, openLine: getComputedStyle(h).borderBottomColor, shutLine };
 }
 // the frames for a fold from open (p = 0) to shut (p = 1), or back
@@ -713,12 +716,14 @@ function toggleBand(h) {
   const id = bandId(h), f = !folded.has(id); f ? folded.add(id) : folded.delete(id);
   h.setAttribute("aria-expanded", String(!f));
   const els = bandBody(h).filter(e => !e.classList.contains("gone")), ms = GLIDE_REDUCED.matches ? 0 : 300, list = $("list");
+  // tapped again while it folds: the same motion runs back from where it is
+  if (h._fold && h._fold.anims[0].playState === "running") { h._fold.shut = f; h._fold.anims.forEach(a => a.reverse()); return; }
   const join = bandJoin(h);
   // a fold still running is ended where it is
   [h, h.parentElement, ...els].forEach(e => e.getAnimations().forEach(a => { if (a.id === "fold") a.cancel(); }));
   if (!ms || !els.length) {
     h.classList.toggle("bandshut", f); els.forEach(e => e.classList.toggle("secfold", f));
-    if (!f) { join?.classList.add("bandjoin"); listQuiet(() => fitLines(list)); } else join?.classList.remove("bandjoin");
+    if (!f) { join?.classList.add("bandjoin"); refit(list, els); } else join?.classList.remove("bandjoin");
     return;
   }
   // (unfolding: the cards are laid out for their width before they are measured; a box's columns were worked out while
@@ -731,13 +736,20 @@ function toggleBand(h) {
   if (P.box) P.box.style.overflow = "clip";
   const anims = [(P.box || P.last).animate(F.last, o)];
   if (!P.box) { anims.push(h.animate(F.band, o)); els.forEach((e, i) => anims.push(e.animate(F.cards[i], o))); }
+  const run = h._fold = { anims, shut: f };
   anims[0].onfinish = () => {
-    if (f) { h.classList.add("bandshut"); els.forEach(e => e.classList.add("secfold")); join?.classList.remove("bandjoin"); }
+    if (run.shut) { h.classList.add("bandshut"); els.forEach(e => e.classList.add("secfold")); join?.classList.remove("bandjoin"); }
     anims.forEach(a => a.cancel());
     if (P.box) P.box.style.overflow = "";
     if (sc) sc.style.overflowAnchor = "";
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!h.getAnimations().some(a => a.id === "fold")) h.style.transition = ""; }));
   };
+}
+// a search result or a part pressed in the preview whose card is in a folded section: the section opens, at once
+function unfoldFor(k) {
+  const list = $("list"), row = list.querySelector(`[data-row="${CSS.escape(k)}"]`); if (!row || !row.closest(".secfold")) return;
+  const h = [...list.querySelectorAll(BANDS)].find(x => folded.has(bandId(x)) && bandBody(x).some(e => e.contains(row))); if (!h) return;
+  folded.delete(bandId(h)); applyFolds(list); refit(list, bandBody(h));
 }
 const isOut = n => n.classList.contains("gone") || n.classList.contains("going");
 const headId = h => h.dataset.h || h.textContent;
@@ -891,9 +903,9 @@ function carryUnlocks(list) {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE_PACE, gRect, glideNow, fillPaint,
   settledPaint, afterGlides, glideStop, settled, settledBg, settledRim, glideRun, toggleGlide, modeButtons, pickSnap,
-  pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, BAND_PILL, bandAttrs, applyFolds, toggleBand, isOut,
-  shownHeads, syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx,
-  ulkMust, offScreen, carryUnlocks };
+  pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, BAND_PILL, bandAttrs, applyFolds, toggleBand, unfoldFor,
+  isOut, shownHeads, syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx,
+  relockFx, ulkMust, offScreen, carryUnlocks };
 expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
   GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
   smooth01: () => smooth01, SWAP_MOTION: () => SWAP_MOTION, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring,
@@ -913,12 +925,12 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   folded: () => folded, bandId: () => bandId, bandBody: () => bandBody, shownEl: () => shownEl,
   bandJoin: () => bandJoin, BAND_PILL: () => BAND_PILL, bandAttrs: () => bandAttrs, applyFolds: () => applyFolds,
   FOLD_STEPS: () => FOLD_STEPS, foldEase: () => foldEase, px: () => px, bottomRadius: () => bottomRadius,
-  foldPlan: () => foldPlan, foldFrames: () => foldFrames, toggleBand: () => toggleBand, isOut: () => isOut,
-  headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
-  syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
-  ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
-  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx, ulkMust: () => ulkMust,
-  offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
+  refit: () => refit, foldPlan: () => foldPlan, foldFrames: () => foldFrames, toggleBand: () => toggleBand,
+  unfoldFor: () => unfoldFor, isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads,
+  headBody: () => headBody, syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
+  mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
+  unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx,
+  ulkMust: () => ulkMust, offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
   { optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
   fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
   gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
@@ -932,8 +944,8 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
   hideLocked: v => (hideLocked = v), bandBody: v => (bandBody = v), bandJoin: v => (bandJoin = v),
   applyFolds: v => (applyFolds = v), bottomRadius: v => (bottomRadius = v), foldPlan: v => (foldPlan = v),
-  foldFrames: v => (foldFrames = v), toggleBand: v => (toggleBand = v), headBody: v => (headBody = v),
-  syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v), mergeZonePreview: v => (mergeZonePreview = v),
-  ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v), unlockFx: v => (unlockFx = v),
-  unlockPlan: v => (unlockPlan = v), relockFx: v => (relockFx = v), offScreen: v => (offScreen = v),
-  carryUnlocks: v => (carryUnlocks = v) });
+  foldFrames: v => (foldFrames = v), toggleBand: v => (toggleBand = v), unfoldFor: v => (unfoldFor = v),
+  headBody: v => (headBody = v), syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v),
+  mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v),
+  unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v), relockFx: v => (relockFx = v),
+  offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });

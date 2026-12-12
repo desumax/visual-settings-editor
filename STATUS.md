@@ -2,6 +2,15 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Thread "Bug fixing (Dec 12)" (branch `claude/project-thread-b8x2ef`, rebased on 0.1.38)
+- **Round 1 (Dec 12 16:40), done:** Glass thumbnail badges: on a switch the badges grow 2.8x, frost over or clear while big
+  and shrink back (`scenes/feed.js` `glassMotion`, `preview.css` `fgbin7` / `fgbout7`); their class is now `.fgb7`, as `.gb7`
+  also is the stories' Ghost mode button, which had taken the glass look. Scrub thumbnails to preview: six pictures in one swipe
+  (`SCRUB_PICS`), slower swipe, hand 20% smaller, the video opens on the picture let go at. Both stay New until approved.
+- **Verified:** `checks/13.js` (both fail on 57b1595, pass now), the two dev.10 checks, animation check of the story. Preview v269.
+- **Waiting for the maintainer:** Change foreground color: end on the Home page?
+- **Blockers:** none.
+
 ## Thread "Execute Codex's animation engine plan" (branch `claude/project-thread-b8x2ef`, both repos)
 - **Goal:** Codex's eight packages, each item checked against the code first; what did not fit is refused (DECISIONS.md Dec 12).
 - **Done (Dec 12), private engine:** every option recorded at both phone sizes, a list of what is missing, locks and whole

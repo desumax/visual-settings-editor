@@ -2,6 +2,11 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## "Bug fixing (Dec 12)" (current)
+- **Goal:** the maintainer's bug rounds on the preview, each with a regression check; a preview after each round.
+- **Progress and files:** see STATUS.md; new checks go in `tools/regress/checks/13.js`.
+- **Next action:** wait for the review of v269 and the next items.
+
 ## "Execute Codex's animation engine plan" (Dec 12)
 - **Goal:** all eight packages are done or refused, see STATUS.md and DECISIONS.md. What is left is the maintainer's review.
 - **Files:** private `engine/` (README.md explains each tool), editor `stories/kit.js`, `stories/playback-ghost.js`, `checks/12.js`.
@@ -20,7 +25,7 @@ One section per thread. Update it before a thread ends or nears its context limi
   includes Glass navigation and Round (both must go), a pasted backup, and Back right after opening the editor.
 - **Also open:** the 351 story-plan records read as out of date since the story kit changed (`engine/storyplan.js`).
 
-## "Bug fixing (Dec 11 evening)" (current)
+## "Bug fixing (Dec 11 evening)"
 - **Goal:** continue the maintainer's bug rounds; preview after each round.
 - **Done:** the 3 dev.10 previews (`stories/feed.js` UB_ROWS/scrub, `scenes/feed.js` glass badges, `css/preview.css` `.gb7`, check in 08.js); glass scrolling check passes (fixed by 2d50f74).
 - **Next action:** wait for the maintainer's review of the 3 previews (they stay New until approved).

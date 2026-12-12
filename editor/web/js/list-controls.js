@@ -127,7 +127,8 @@ function controlFor(k) {
 // a setting this editor doesn't know that holds code, showed hundreds of removable pills of garbled code).
 // Code, JSON objects, long lines or a very long list keep a plain text field (or Morphe's own editor, app-pre.js).
 const LIST_MAX = 60;
-const wordLine = t => t.length <= 80 && !/[{}<>;=\\`]|":|^\s*"|\b(function|return|var|const)\b/.test(t);
+// (a keyword in double quotes is a whole word, below: its own pair of quotes is not code)
+const wordLine = s => { const t = s.replace(/^"(.*)"$/, "$1"); return t.length <= 80 && !/[{}<>;=\\`]|":|^\s*"|\b(function|return|var|const)\b/.test(t); };
 const isListBox = k => {
   if (PREF[k].type !== "string" || !(String(PREF[k].default ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter/.test(k))) return false;
   if (/_channel_whitelist$/.test(k)) return true;
@@ -294,7 +295,7 @@ function listAdd0(k, t) {
     listFlip(k, () => { ensureMod(); touchSel(k); const before = state[k]; setPref(k, JSON.stringify(es)); afterChange(k, before); }, id); return null;
   }
   const items = listItems(k);
-  if (listNumeric(k)) { const n = Number(t.replace(",", ".")); if (!(n > 0 && n <= 8)) return "Enter a speed between 0.05 and 8"; if (items.some(x => Number(x) === n)) return "Already in the list"; items.push(String(n).includes(".") ? String(n) : n.toFixed(1)); if (!/cycle/.test(k)) items.sort((a, b) => a - b); } // a cycle keeps its order: it is the order taps go through
+  if (listNumeric(k)) { const n = Number(t.replace(",", ".")); if (!(n >= .05 && n <= 8)) return "Enter a speed between 0.05 and 8"; if (items.some(x => Number(x) === n)) return "Already in the list"; items.push(String(n).includes(".") ? String(n) : n.toFixed(1)); if (!/cycle/.test(k)) items.sort((a, b) => a - b); } // a cycle keeps its order: it is the order taps go through
   else { if (k === KW_LIST && wholeWordsOn() && !wwQuoted(t)) t = `"${t}"`; if (items.includes(t)) return "Already in the list"; items.push(t); }
   const shown = listNumeric(k) ? items.find(x => Number(x) === Number(t.replace(",", "."))) : t;
   listFlip(k, () => listSet(k, items), shown); return null;

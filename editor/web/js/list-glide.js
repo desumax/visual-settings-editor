@@ -653,35 +653,103 @@ function applyFolds(list) {
   list.querySelectorAll(".bandjoin").forEach(e => { if (!joins.has(e)) e.classList.remove("bandjoin"); });
   joins.forEach(e => { if (!e.classList.contains("bandjoin")) e.classList.add("bandjoin"); });
 }
-// Folding animates every part of a card's box to nothing, not only its height: a row's padding held it at 56 px until
-// the end, where the rest vanished in one frame (Max: "smooth out the roll/unroll animation, specially the last frames
-// hitch"). The last frame is held (fill) until the card is hidden, so no full-size frame shows in between.
-const BOX = ["height", "minHeight", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "borderTopWidth", "borderBottomWidth"];
-function boxNow(e) { const c = getComputedStyle(e), o = { boxSizing: "border-box", overflow: "hidden", opacity: 1 }; for (const k of BOX) o[k] = k === "height" ? e.getBoundingClientRect().height + "px" : c[k]; return o; }
-const BOX0 = { boxSizing: "border-box", overflow: "hidden", opacity: 0, ...Object.fromEntries(BOX.map(k => [k, "0px"])), borderTopStyle: "none", borderBottomStyle: "none" };
-// (a border thinner than a pixel still draws a whole one: each card's 1 px line stayed to the end and went in the last
-// frame, so the lines go only in the fold's last moments, when the cards are about nothing)
-const boxFrames = (e, f) => { const c = getComputedStyle(e), full = boxNow(e), mid = { offset: .85, borderTopStyle: c.borderTopStyle, borderBottomStyle: c.borderBottomStyle };
-  return f ? [full, mid, BOX0] : [BOX0, { ...mid, offset: .15 }, full]; };
+// Folding is the section closing like one card (Dec 11 21:56, Max: "the bottom edges of the last setting card in a section
+// should retract on fold and merge into the bottom section of the section name/title in a rounded way. should be more
+// seamless"; each card used to shrink on its own, its words squeezed together and its corners squashed, while the band's
+// bottom rounded early above them). Now nothing inside changes size: the section's rounded bottom edge slides up over its
+// cards (each is cut off below the edge, clip-path, the edge's corners rounded as the last card's), the content after it
+// rises with it (the last card's bottom margin), and in the last corner's height the edge's rounding passes into the
+// band's own bottom corners. Unfolding is the same, the other way. An area box is a card already: it is cut by its own
+// rounded shape while it shrinks.
+const FOLD_STEPS = 24;
+const foldEase = t => { // cubic-bezier(.4,0,.2,1), solved for x
+  let a = 0, b = 1, x = t;
+  for (let i = 0; i < 20; i++) { const m = (a + b) / 2, u = 1 - m, bx = 3 * u * u * m * .4 + 3 * u * m * m * .2 + m * m * m; if (bx < t) a = m; else b = m; x = m; }
+  const u = 1 - x; return 3 * u * x * x + x * x * x;
+};
+const px = v => parseFloat(v) || 0;
+// the bottom corner radius a card draws (a group of cards: its last shown card's)
+function bottomRadius(e) { for (let n = e; n; n = [...n.children].reverse().find(shownEl)) { const r = px(getComputedStyle(n).borderBottomLeftRadius); if (r) return r; } return 0; }
+// what folding needs to know, in the open state: where everything is, and how far the list ends up shorter
+// cards that come out of a folded section: their pills were not fitted while they had no width
+const refit = (list, els) => listQuiet(() => { fitOpts(els); fitLines(list); });
+function foldPlan(h, els, list, shutNow) {
+  const z = h.getBoundingClientRect().width / h.offsetWidth || 1, rect = e => { const r = e.getBoundingClientRect(); return { top: r.top / z, bottom: r.bottom / z, height: r.height / z }; }; // (in the list's own px: the preview is drawn scaled on a computer)
+  const box = h.matches(".shead") ? h.parentElement : null, last = els[els.length - 1];
+  const setShut = on => { h.classList.toggle("bandshut", on); els.forEach(e => e.classList.toggle("secfold", on)); };
+  // (where the content after the section starts: a 1 px mark right after its last card, so no margin collapses through it)
+  const mark = document.createElement("i"); mark.style.cssText = "display:block;height:1px;margin-top:-1px;pointer-events:none";
+  last.after(mark); const endAt = () => rect(mark).top - rect(list).top;
+  h.style.transition = "none";
+  setShut(true); const shutEnd = endAt(), cs = getComputedStyle(h), shutBox = box && rect(box).height;
+  const shutR = px(cs.borderBottomLeftRadius), shutLine = cs.borderBottomColor;
+  setShut(false); if (shutNow) refit(list, els);
+  const openEnd = endAt(), bandBottom = rect(h).bottom; mark.remove();
+  const rects = els.map(e => { const r = rect(e); return { top: r.top, h: r.height, own: bottomRadius(e) }; });
+  const cardsEnd = Math.max(...rects.map(r => r.top + r.h));
+  return { box, openBox: box && rect(box).height, shutBox, last, drop: openEnd - shutEnd, m: px(getComputedStyle(last).marginBottom), bandBottom, rects, reach: cardsEnd - bandBottom,
+    R: shutR || bottomRadius(last), shutR, joined: Math.abs(rects[0].top - bandBottom) < 1.5, openLine: getComputedStyle(h).borderBottomColor, shutLine };
+}
+// the frames for a fold from open (p = 0) to shut (p = 1), or back
+function foldFrames(P, h, els, fold) {
+  const band = [], cards = els.map(() => []), last = [];
+  for (let k = 0; k <= FOLD_STEPS; k++) {
+    const t = k / FOLD_STEPS, q = foldEase(t), p = fold ? q : 1 - q, edge = P.bandBottom + P.reach * (1 - p), d = edge - P.bandBottom;
+    // an area box is one card: it shrinks, its rounded bottom rising, and cuts what it holds (overflow: clip)
+    if (P.box) { last.push({ offset: t, boxSizing: "border-box", height: `${P.openBox + (P.shutBox - P.openBox) * p}px` }); continue; }
+    last.push({ offset: t, marginBottom: `${P.m - P.drop * p}px` });
+    // in the last corner's height the rounded edge passes into the band: the corner is one arc of radius R, its upper
+    // part drawn as the band's bottom corners and its lower part as the first card's cut (a: how far in the arc is where
+    // the two meet), so no notch shows where they join
+    const R = P.R, dd = Math.min(R, Math.max(0, d)), a = R - Math.sqrt(Math.max(0, R * R - (R - dd) * (R - dd)));
+    band.push({ offset: t, borderBottomLeftRadius: d < R ? `${a}px ${R - dd}px` : "0px", borderBottomRightRadius: d < R ? `${a}px ${R - dd}px` : "0px" });
+    P.rects.forEach((r, i) => {
+      const v = Math.max(0, Math.min(r.h, edge - r.top)), cut = r.h - v;
+      if (i === 0 && P.joined && v < R) { cards[i].push({ offset: t, clipPath: `inset(0px ${a}px ${cut}px ${a}px round 0px 0px ${R - a}px ${R - a}px / 0px 0px ${v}px ${v}px)` }); return; }
+      const rr = r.own + (Math.min(R, v) - r.own) * Math.min(1, cut / (R || 1));
+      cards[i].push({ offset: t, clipPath: `inset(0px 0px ${cut}px 0px round 0px 0px ${rr}px ${rr}px / 0px 0px ${rr}px ${rr}px)` });
+    });
+  }
+  return { band, cards, last };
+}
 function toggleBand(h) {
   const id = bandId(h), f = !folded.has(id); f ? folded.add(id) : folded.delete(id);
   h.setAttribute("aria-expanded", String(!f));
-  const els = bandBody(h).filter(e => !e.classList.contains("gone")), ease = "cubic-bezier(.4,0,.2,1)", ms = GLIDE_REDUCED.matches ? 0 : 300;
-  const join = f ? bandJoin(h) : null; // (folding: it keeps its square top until the fold ends)
+  const els = bandBody(h).filter(e => !e.classList.contains("gone")), ms = GLIDE_REDUCED.matches ? 0 : 300, list = $("list");
+  // tapped again while it folds: the same motion runs back from where it is
+  if (h._fold && h._fold.anims[0].playState === "running") { h._fold.shut = f; h._fold.anims.forEach(a => a.reverse()); return; }
+  const join = bandJoin(h);
+  // a fold still running is ended where it is
+  [h, h.parentElement, ...els].forEach(e => e.getAnimations().forEach(a => { if (a.id === "fold") a.cancel(); }));
+  if (!ms || !els.length) {
+    h.classList.toggle("bandshut", f); els.forEach(e => e.classList.toggle("secfold", f));
+    if (!f) { join?.classList.add("bandjoin"); refit(list, els); } else join?.classList.remove("bandjoin");
+    return;
+  }
   // (unfolding: the cards are laid out for their width before they are measured; a box's columns were worked out while
   // it was hidden, and set again only once it showed, so it opened at one height and jumped to another at the end)
-  if (!f) { h.classList.remove("bandshut"); els.forEach(e => e.classList.remove("secfold")); bandJoin(h)?.classList.add("bandjoin"); listQuiet(() => fitLines($("list"))); }
-  let left = els.length;
-  // (folding: the band's bottom corners round with the fold, over the same time and curve, workbench.css; they rounded
-  // only once it had ended. Dec 11 17:26, Max: "the rounding of the bottom edges does not match timing")
-  if (f) h.classList.add("bandshut");
-  const done = () => { if (--left > 0) return; if (f) join?.classList.remove("bandjoin"); };
-  if (!ms || !els.length) { els.forEach(e => e.classList.toggle("secfold", f)); left = 1; done(); return; }
-  els.forEach(e => {
-    e.getAnimations().forEach(a => a.cancel());
-    if (f) { const a = e.animate(boxFrames(e, true), { duration: ms, easing: ease, fill: "forwards" }); a.onfinish = () => { e.classList.add("secfold"); a.cancel(); done(); }; }
-    else { const a = e.animate(boxFrames(e, false), { duration: ms, easing: ease }); a.onfinish = done; }
-  });
+  if (!f) join?.classList.add("bandjoin");
+  // the band stays where the finger is: the browser's scroll anchoring would hold the content after the section still
+  // and move the band and the cards up instead
+  const sc = $("scroller"); if (sc) sc.style.overflowAnchor = "none";
+  const P = foldPlan(h, els, list, !f), F = foldFrames(P, h, els, f), o = { duration: ms, easing: "linear", fill: "both", id: "fold" };
+  if (P.box) P.box.style.overflow = "clip";
+  const anims = [(P.box || P.last).animate(F.last, o)];
+  if (!P.box) { anims.push(h.animate(F.band, o)); els.forEach((e, i) => anims.push(e.animate(F.cards[i], o))); }
+  const run = h._fold = { anims, shut: f };
+  anims[0].onfinish = () => {
+    if (run.shut) { h.classList.add("bandshut"); els.forEach(e => e.classList.add("secfold")); join?.classList.remove("bandjoin"); }
+    anims.forEach(a => a.cancel());
+    if (P.box) P.box.style.overflow = "";
+    if (sc) sc.style.overflowAnchor = "";
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (!h.getAnimations().some(a => a.id === "fold")) h.style.transition = ""; }));
+  };
+}
+// a search result or a part pressed in the preview whose card is in a folded section: the section opens, at once
+function unfoldFor(k) {
+  const list = $("list"), row = list.querySelector(`[data-row="${CSS.escape(k)}"]`); if (!row || !row.closest(".secfold")) return;
+  const h = [...list.querySelectorAll(BANDS)].find(x => folded.has(bandId(x)) && bandBody(x).some(e => e.contains(row))); if (!h) return;
+  folded.delete(bandId(h)); applyFolds(list); refit(list, bandBody(h));
 }
 const isOut = n => n.classList.contains("gone") || n.classList.contains("going");
 const headId = h => h.dataset.h || h.textContent;
@@ -835,9 +903,9 @@ function carryUnlocks(list) {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE_PACE, gRect, glideNow, fillPaint,
   settledPaint, afterGlides, glideStop, settled, settledBg, settledRim, glideRun, toggleGlide, modeButtons, pickSnap,
-  pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, BAND_PILL, bandAttrs, applyFolds, toggleBand, isOut,
-  shownHeads, syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx,
-  ulkMust, offScreen, carryUnlocks };
+  pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, BAND_PILL, bandAttrs, applyFolds, toggleBand, unfoldFor,
+  isOut, shownHeads, syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx,
+  relockFx, ulkMust, offScreen, carryUnlocks };
 expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
   GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
   smooth01: () => smooth01, SWAP_MOTION: () => SWAP_MOTION, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring,
@@ -856,9 +924,10 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   lockedFromAfar: () => lockedFromAfar, hideLocked: () => hideLocked, HEADS: () => HEADS, BANDS: () => BANDS,
   folded: () => folded, bandId: () => bandId, bandBody: () => bandBody, shownEl: () => shownEl,
   bandJoin: () => bandJoin, BAND_PILL: () => BAND_PILL, bandAttrs: () => bandAttrs, applyFolds: () => applyFolds,
-  BOX: () => BOX, boxNow: () => boxNow, BOX0: () => BOX0, boxFrames: () => boxFrames, toggleBand: () => toggleBand,
-  isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
-  syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
+  FOLD_STEPS: () => FOLD_STEPS, foldEase: () => foldEase, px: () => px, bottomRadius: () => bottomRadius,
+  refit: () => refit, foldPlan: () => foldPlan, foldFrames: () => foldFrames, toggleBand: () => toggleBand,
+  unfoldFor: () => unfoldFor, isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads,
+  headBody: () => headBody, syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
   mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
   unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx,
   ulkMust: () => ulkMust, offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
@@ -874,7 +943,8 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v),
   optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
   hideLocked: v => (hideLocked = v), bandBody: v => (bandBody = v), bandJoin: v => (bandJoin = v),
-  applyFolds: v => (applyFolds = v), boxNow: v => (boxNow = v), toggleBand: v => (toggleBand = v),
+  applyFolds: v => (applyFolds = v), bottomRadius: v => (bottomRadius = v), foldPlan: v => (foldPlan = v),
+  foldFrames: v => (foldFrames = v), toggleBand: v => (toggleBand = v), unfoldFor: v => (unfoldFor = v),
   headBody: v => (headBody = v), syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v),
   mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v),
   unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v), relockFx: v => (relockFx = v),

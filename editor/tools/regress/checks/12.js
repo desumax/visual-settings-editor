@@ -43,4 +43,10 @@ module.exports = [
         out.push([held, Math.round(off)]); } return out; });
     for (const [held, off] of r) ok(held > 5 && off <= 0, `the fingertip stays on the phone (held frames, distance past the edge): ${JSON.stringify(r)}`);
   }),
+  on("the-copy-menu-fades-away", "Select text's Copy menu vanished in one step when Copy was tapped.", "index.html", WEB, async p => {
+    const r = await p.evaluate(async () => { setPicker(false); await __rt.wait(300); const k = "morphe_copy_select_text"; select(k, "list"); liveScenario(k, false); let low = 1, seen = 0, copied = false;
+      for (let i = 0; i < 400 && !copied; i++) { await __rt.wait(16); const m = document.querySelector("#canvas .dev .bar7"); if (m) { seen++; } copied = [...document.querySelectorAll("#canvas .t7, #canvas .toastin")].some(e => /copied/.test(e.textContent)); }
+      const m = document.querySelector("#canvas .dev .bar7"); if (m) { low = +getComputedStyle(m).opacity; await __rt.wait(700); return [seen, true, low, +getComputedStyle(m).opacity]; } return [seen, false]; });
+    ok(r[0] > 3 && r[1] && r[3] < .05, `it is still there as the text is copied, then fades out: ${r}`);
+  }),
 ];

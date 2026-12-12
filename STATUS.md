@@ -7,9 +7,11 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Done (Dec 12):** 54 of 55 fixed (editor and Android bridge here; #13-17, 25-27, 47-53 in the private preview repo).
   Refused: #30 and the two side suggestions (DECISIONS.md Dec 12). The App view has its own storage key (`LS_STATE`).
 - **Verified:** 29 checks in `checks/10.js`, each failing on 15cb7d2 and passing now. Whole suite run once: its 5 failures
-  were checks that seeded the App view through the web page's key (now `LS_STATE`); they pass.
+  were checks that seeded the App view through the web page's key (now `LS_STATE`); they pass. Preview v267.
 - **Not verified:** the Java changes (#5, #6, #12, and `setBulk`) are not compiled and not tried on a phone. No frame
   times were measured after the speed fixes (#11, #29).
+  Preview repo: #14 and #15 proven against the old page; the recorders ran on one story each, but their failure
+  paths (#13, #16, #17, #47, #48) were not simulated.
 - **Context:** compacted four times, the first on Dec 12. Continue in a fresh thread.
 
 ## Thread "Review settings list UI/UX" (branch `claude/project-thread-hrndj7`, merged into `claude/project-thread-b8x2ef`)

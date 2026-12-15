@@ -472,8 +472,7 @@ function glideCap(gen, cap, from, to) {
     if (t < 1) requestAnimationFrame(step);
     else { g.remove(); cap.style.opacity = ""; cap._gliding = null; cap._pos = inPair(gen, cap); }
   };
-  step(t0);
-  requestAnimationFrame(step);
+  step(t0); // (which asks for its own next frame)
 }
 // The labels and phone slots of a pair, and where each one's centre is drawn right now, in the pair's
 // own (unscaled) pixels measured from its top centre, whatever its scale or a running glide.

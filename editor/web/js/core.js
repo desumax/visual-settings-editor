@@ -451,7 +451,7 @@ const defaults = {};
 function changedOnly() { const o = {}; for (const k in state) if (JSON.stringify(state[k]) !== JSON.stringify(defaults[k])) o[k] = state[k]; return o; }
 
 const ad = k => A[k];
-const isHideKey = k => /(^|_)hide_|^morphe_disable_/.test(k) && !/^morphe_disable_.*(gesture|double_tap)/.test(k);
+const isHideKey = k => /(^|_)hide_|^morphe_disable_|_disable_resuming$/.test(k) && !/^morphe_disable_.*(gesture|double_tap)/.test(k);
 function stockOf(k) {
   if (k in STOCK) return STOCK[k];
   const p = PREF[k];

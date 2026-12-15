@@ -4,6 +4,7 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 15 | Stories follow the settings through the kit's builders (`part7`, `barNow`), read when a story plays; a part the story acts on is lent (dimmed), never removed; the story's own setting never hides its part. The engine's `follow.js` is the gate. | The maintainer asked for this to be "part of an engine or something that dynamically does this and flags issues", not sprinkled per story. Reading at play time agrees with the Dec 12 refusal to redraw a comparison when another setting changes. |
 | Dec 12 | Refused from Codex's animation plan: records equal byte for byte, a full identity schema for every record, named timing policies and trace hooks, a shared vocabulary of parts with generated draft stories. | Two full recordings already give the same decisions; the existing hashes catch a changed story, kit or recorder; every timing case it names plays right; a draft drawn without reading the Morphe code breaks our own rule. |
 | Dec 12 | Refused: redrawing a comparison when another setting it reads changes. | Changing another setting selects that setting, so its own comparison takes the place of this one; there is nothing on screen to refresh. |
 | Dec 12 | Refused: a "draws nothing" finding for New settings in `codecheck.js`. | Left out on purpose; New settings have a coverage rule of their own. |

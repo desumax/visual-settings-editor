@@ -2,6 +2,24 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Thread "Previews follow your other settings" (branch `claude/previews-follow-settings`, on `main` 184f943; same branch name in the engine repo)
+- **What it is:** every story phone and live scene follows the settings the user has already changed (a hidden
+  toolbar button is gone from every top bar a story draws), through shared code in the story kit, plus an engine
+  check that flags parts drawn without their setting. Ends with a refactor proposal (no refactor without Max's OK).
+- **Dec 15, inventory:** live scenes tag 325 parts; 0 of 353 stories tagged any part.
+- **Dec 15, done:** `part7` / `barNow` / `pb7` / `sb7` in the story kit (ARCHITECTURE.md "Parts that follow the
+  settings"); 215 of 353 stories now draw parts that follow 33 settings; the Shorts and Miniplayer live scenes'
+  navigation bar follows the navigation settings; 61 hide stories and two tables of pages are drawn when they play,
+  not when the editor loads. Engine check `engine/follow.js`: 347 findings on the first run, 0 open now, 68 single
+  look-alike icons recorded but not judged (`records/follow.json` "maybe").
+- **Checks:** `tools/regress/checks/15.js` (`previews-follow-settings-...`, 6 checks), all failing on 184f943 and
+  passing on the branch. The full regress and animcheck suites were not run locally (left to CI on push).
+- **Visible change at Morphe's defaults:** the Subscribe button is gone from the Shorts drawn in stories, because
+  Hide Subscribe button is on by default.
+- **Context:** first compaction on Dec 15 before the first edit; second compaction on Dec 15 after the first full
+  engine run. A fresh thread is recommended for what is left (HANDOFF.md).
+- **Blocker:** none.
+
 ## Thread "Hunt and fix bugs (Dec 14)" (branch `claude/bug-hunt-dec14`, from `claude/project-thread-b8x2ef` at 018bd16)
 - **What it is:** a hunt without reports from the maintainer: workers read the code and ran every preview headless, the
   thread triaged and fixed. Codex's Dec 12 commits (b4f1705 and after) were reviewed: four slips fixed, the rest judged fine.

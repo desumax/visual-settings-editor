@@ -14,6 +14,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   look-alike icons recorded but not judged (`records/follow.json` "maybe").
 - **Checks:** `tools/regress/checks/15.js` (`previews-follow-settings-...`, 6 checks), all failing on 184f943 and
   passing on the branch. The full regress and animcheck suites were not run locally (left to CI on push).
+- **Preview v272** published (Dec 15) from this branch, every file of the build (the published v271 was older than
+  `main` in files this thread did not touch).
 - **Visible change at Morphe's defaults:** the Subscribe button is gone from the Shorts drawn in stories, because
   Hide Subscribe button is on by default.
 - **Context:** first compaction on Dec 15 before the first edit; second compaction on Dec 15 after the first full

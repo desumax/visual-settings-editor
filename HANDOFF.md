@@ -13,8 +13,11 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Run the engine check:** `VSE_EDITOR=<path to editor/> NODE_PATH=<vse-node>/node_modules node engine/follow.js`
   (2 minutes); `--keys a,b` for some stories, `--check` judges the record without a browser.
 - **Next action:** review the 68 single look-alikes in `records/follow.json` "maybe" (a watch page's action bar, the
-  Shorts search icon and gear icons in menus are among them), tag the real ones with `part7`; then wait for the
-  maintainer's answer on the refactor proposal. No pull request has been asked for yet.
+  Shorts search icon and gear icons in menus are among them), tag the real ones with `part7`; then act on the
+  maintainer's answer to the refactor proposal (https://claude.ai/artifact/NqDHV8tGqXF4DDKCWCf98z: option B, one
+  parts table, is recommended; nothing of it is started). No pull request has been asked for yet.
+- **Open question to the maintainer:** stories now show the Morphe defaults (no Subscribe button on Shorts); keep,
+  or show stock buttons unless a setting was changed by hand?
 
 ## "Hunt and fix bugs (Dec 14)"
 - **Goal:** find bugs without waiting for reports (workers read code and run previews headless), fix each with a

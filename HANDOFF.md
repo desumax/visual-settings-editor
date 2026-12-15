@@ -8,14 +8,18 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Progress and files:** see STATUS.md; checks in `tools/regress/checks/14.js`; branch `claude/bug-hunt-dec14`.
 - **How to run checks here:** Playwright is not global on this PC: set
   `NODE_PATH=C:/Users/maksy/Documents/Git/vse-node/node_modules` (Playwright 1.63.0 and Roboto, what the checks are
-  tuned on), then from `editor/` `node tools/regress/regress.js --only dec14-hunt` or `node tools/run-parallel.js` for
+  tuned on; inside `open-grind-max/` Node still picks that folder's Playwright 1.61.1 first, which is fine for most
+  checks, and a worktree outside it gets 1.63.0), then from `editor/` `node tools/regress/regress.js --only dec14-hunt` or `node tools/run-parallel.js` for
   everything. To see a check fail on old code without touching the working tree: `git worktree add --detach <scratch>
   <commit>`, copy the check file in, run it there, then `git worktree remove`.
 - **Java:** `./gradlew --offline :extensions:visualeditor:compileReleaseJavaWithJavac` compiles from the local Gradle
   cache (online needs a GitHub Packages token).
-- **How the preview is published:** `python editor/app/build_app_view.py <out>` gives `appview.html` and `app/`; the
-  artifact's root is `editor/web/` as it is. Publishing only the changed files is enough (the rest stay), but
-  `app/index.html` always goes with them. The artifact's `dev/` folder is not in this repo: leave it.
+- **How the preview is published:** build it with the private preview repo's script, which adds the version tag and
+  the `dev/` helpers: `python C:/Users/maksy/Documents/Git/visual-editor-preview/build_preview.py <out> v<N>
+  <path to editor/>` (`<out>` inside the session's folder, or the publish refuses the paths). Publish the files that
+  changed since the last preview, at `js/...` and again at `app/js/...`, plus `index.html`, `appview.html` and
+  `app/index.html` every time (the first two carry the version tag). A plain `build_app_view.py` build lacks the tag
+  and the helpers: do not publish its pages.
 - **Next action:** both stages are done and reported. Open items are ROADMAP 7 and 8. This thread compacted twice:
   start a fresh thread for follow-ups, opening with "Read HANDOFF.md and STATUS.md (Hunt and fix bugs, Dec 14), then
   <the task>".

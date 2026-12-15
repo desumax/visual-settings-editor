@@ -2,6 +2,24 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## "Hunt and fix bugs (Dec 14)" (current)
+- **Goal:** find bugs without waiting for reports (workers read code and run previews headless), fix each with a
+  regression check, publish a preview, report item by item. Two stages asked for by the maintainer.
+- **Progress and files:** see STATUS.md; checks in `tools/regress/checks/14.js`; branch `claude/bug-hunt-dec14`.
+- **How to run checks here:** Playwright is not global on this PC: set
+  `NODE_PATH=C:/Users/maksy/Documents/Git/vse-node/node_modules` (Playwright 1.63.0 and Roboto, what the checks are
+  tuned on), then from `editor/` `node tools/regress/regress.js --only dec14-hunt` or `node tools/run-parallel.js` for
+  everything. To see a check fail on old code without touching the working tree: `git worktree add --detach <scratch>
+  <commit>`, copy the check file in, run it there, then `git worktree remove`.
+- **Java:** `./gradlew --offline :extensions:visualeditor:compileReleaseJavaWithJavac` compiles from the local Gradle
+  cache (online needs a GitHub Packages token).
+- **How the preview is published:** `python editor/app/build_app_view.py <out>` gives `appview.html` and `app/`; the
+  artifact's root is `editor/web/` as it is. Publishing only the changed files is enough (the rest stay), but
+  `app/index.html` always goes with them. The artifact's `dev/` folder is not in this repo: leave it.
+- **Next action:** both stages are done and reported. Open items are ROADMAP 7 and 8. This thread compacted twice:
+  start a fresh thread for follow-ups, opening with "Read HANDOFF.md and STATUS.md (Hunt and fix bugs, Dec 14), then
+  <the task>".
+
 ## "Bug fixing (Dec 12)" (current)
 - **Goal:** the maintainer's bug rounds on the preview, each with a regression check; a preview after each round.
 - **Progress and files:** see STATUS.md; new checks go in `tools/regress/checks/13.js`.

@@ -1,16 +1,16 @@
 {
- "source": "MorpheApp/morphe-patches@59b65a078 2026-12-11 (v2.6.0-dev.10)",
+ "source": "MorpheApp/morphe-patches@eedda116c 2026-12-17",
  "youtubeVersions": [
   {
-   "version": "21.49.127-SECONDARY",
+   "version": "21.50.522",
    "experimental": true
   },
   {
-   "version": "21.47.484",
+   "version": "21.49.128",
    "experimental": true
   },
   {
-   "version": "21.46.524",
+   "version": "21.47.485",
    "experimental": true
   },
   {
@@ -32,10 +32,10 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 951,
-  "settingsDeclared": 1004,
+  "preferences": 970,
+  "settingsDeclared": 1019,
   "internalOnly": 143,
-  "unresolvedScreen": 7
+  "unresolvedScreen": 10
  },
  "screens": {
   "ADS": "Ads",
@@ -51,6 +51,7 @@
   "SWIPE_CONTROLS": "Swipe controls",
   "VIDEO": "Video",
   "COMMENTS": "Comments",
+  "DOWNLOADS": "Downloads",
   "GESTURES": "Gestures",
   "CAPTIONS": "Captions",
   "DISCORD_RPC": "Discord Rich Presence",
@@ -58,8 +59,7 @@
   "NAVIGATION": "Navigation",
   "PRIVACY": "Privacy & links",
   "MORPHE_SETTINGS": "Settings & backup",
-  "SHORTS_PLAYER": "Shorts player",
-  "DOWNLOADS": "Downloads"
+  "SHORTS_PLAYER": "Shorts player"
  },
  "preferences": [
   {
@@ -351,7 +351,7 @@
   {
    "key": "morphe_dearrow_about",
    "title": null,
-   "summary": "DeArrow replaces clickbait titles and thumbnails with crowdsourced ones that are more accurate and less sensational. Titles are written and voted on by the community, and thumbnails are frames taken from the video\n\nVideos are requested by a short prefix of the hashed video ID, so the server cannot tell exactly which video you are looking at. If a video has no DeArrow thumbnail, the original or a still capture is shown",
+   "summary": "DeArrow replaces clickbait titles and thumbnails with crowdsourced ones that are more accurate and less sensational. Titles are written and voted on by the community, and thumbnails are frames taken from the video\n\nIf a video has no DeArrow thumbnail, the original or a still capture is shown",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "NonInteractivePreference",
@@ -370,6 +370,34 @@
    "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_dearrow_anonymize",
+   "title": "Anonymize DeArrow usage",
+   "summary": "Requests include other videos, so the DeArrow server cannot tell which video you are viewing. Titles and thumbnails may load slower",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": "DeArrow is already private. It does not use tracking, cookies or accounts to fetch titles and thumbnails.\n\nWith this setting on, each request also asks for many other videos, so the request itself does not reveal which video you are viewing.\n\nEach response then holds more data, so titles and thumbnails may load slower.",
+   "parents": [],
+   "customAvailability": [
+    "DeArrowAvailability"
+   ],
+   "screen": "DEARROW",
+   "screenTitle": "DeArrow",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_dearrow_general_category",
+   "categoryTitle": "General",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "((S(\"morphe_dearrow_titles_home\") || S(\"morphe_dearrow_titles_subscription\") || S(\"morphe_dearrow_titles_library\") || S(\"morphe_dearrow_titles_player\") || S(\"morphe_dearrow_titles_search\")) || (true || true || true || true || true))",
+   "availabilityParents": []
   },
   {
    "key": "morphe_dearrow_api_url",
@@ -1356,6 +1384,294 @@
    "locationConfidence": "factory"
   },
   {
+   "key": "morphe_download_audio_language",
+   "title": "Preferred download audio language",
+   "summary": "Videos without an audio track in this language save the default track",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "string",
+   "default": "",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_download_mode\") === \"IN_APP\")",
+   "availabilityParents": [
+    "morphe_download_mode"
+   ]
+  },
+  {
+   "key": "morphe_download_force_4k",
+   "title": "Force 4K download availability",
+   "summary": "Offers 1440p and 4K downloads even if YouTube decides this device cannot play them",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_download_mode\") === \"IN_APP\")",
+   "availabilityParents": [
+    "morphe_download_mode"
+   ]
+  },
+  {
+   "key": "morphe_download_mode",
+   "title": "Download mode",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "IN_APP",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Default",
+     "value": "DEFAULT"
+    },
+    {
+     "label": "Download in-app",
+     "value": "IN_APP"
+    },
+    {
+     "label": "Export to documents",
+     "value": "EXPORT"
+    },
+    {
+     "label": "External downloader",
+     "value": "EXTERNAL"
+    }
+   ]
+  },
+  {
+   "key": "morphe_download_quality_about",
+   "title": "1080p not available",
+   "summary": "If in-app downloads do not offer 1080p, turn on 'Spoof device dimensions' in Advanced settings",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_external_downloader_mark_watched",
+   "title": "Mark downloads as watched",
+   "summary": "Videos you download are added to your YouTube watch history",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "MarkDownloadsWatchedAvailability"
+   ],
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"isInAppDownloadMode\") || U(\"isAvailable\"))",
+   "availabilityParents": [],
+   "availabilityUnknown": [
+    "isInAppDownloadMode()",
+    "isAvailable()"
+   ]
+  },
+  {
+   "key": "morphe_external_downloader_name",
+   "title": "Downloader package name",
+   "summary": "Package name of your installed external downloader app",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "com.deniscerri.ytdl",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "ExternalDownloaderAvailability"
+   ],
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_external_downloader_overlay_button\") || S(\"morphe_external_downloader_menu\"))",
+   "availabilityParents": [
+    "morphe_download_mode",
+    "morphe_external_downloader_menu",
+    "morphe_external_downloader_overlay_button"
+   ]
+  },
+  {
+   "key": "morphe_external_downloader_overlay_button",
+   "title": "Show player overlay download button",
+   "summary": "Shows a button in the video player that opens your external downloader",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_external_downloader_quick_menu",
+   "title": "Quick download on tap",
+   "summary": "Prompts to download in the background. Tap and hold to open the downloader. Works with YTDLnis and YTindir",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "ExternalDownloaderAvailability"
+   ],
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_external_downloader_overlay_button\") || S(\"morphe_external_downloader_menu\"))",
+   "availabilityParents": [
+    "morphe_download_mode",
+    "morphe_external_downloader_menu",
+    "morphe_external_downloader_overlay_button"
+   ]
+  },
+  {
+   "key": "morphe_feed_download_flyout_button",
+   "title": "Force flyout download menu item",
+   "summary": "Adds a download item to the menus of feed videos that have none",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\" || S(\"morphe_download_mode\") === \"EXPORT\")",
+   "availabilityParents": [
+    "morphe_download_mode"
+   ]
+  },
+  {
+   "key": "morphe_shorts_download_flyout_button",
+   "title": "Show download in Shorts menu",
+   "summary": "Adds a download item to the menu of the Shorts player",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "DOWNLOADS",
+   "screenTitle": "Downloads",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Downloads",
+   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\" || S(\"morphe_download_mode\") === \"EXPORT\")",
+   "availabilityParents": [
+    "morphe_download_mode"
+   ]
+  },
+  {
    "key": "morphe_ads_channel_whitelist_flyout_menu",
    "title": "Ad whitelist in flyout menu",
    "summary": "Adds a flyout item that lets ads play on the channel of that video",
@@ -1465,7 +1781,7 @@
   {
    "key": "morphe_disable_auto_feed_refresh",
    "title": "Disable auto feed refresh",
-   "summary": "Prevents the Home and Subscriptions feeds from refreshing automatically after they become outdated",
+   "summary": "Prevents the Home and Subscriptions feeds and the playlists from refreshing automatically after they become outdated",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -1481,7 +1797,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Disable auto feed refresh",
-   "patchDescription": "Adds options to stop the Home and Subscriptions feeds from refreshing automatically after they become outdated, and to stop the Home feed from refreshing when the Home button is tapped.",
+   "patchDescription": "Adds options to stop the Home and Subscriptions feeds and the playlists from refreshing automatically after they become outdated, and to stop the Home feed from refreshing when the Home button is tapped.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedrefresh/DisableAutoFeedRefreshPatch.kt",
    "locationConfidence": "exact"
   },
@@ -1504,7 +1820,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Disable auto feed refresh",
-   "patchDescription": "Adds options to stop the Home and Subscriptions feeds from refreshing automatically after they become outdated, and to stop the Home feed from refreshing when the Home button is tapped.",
+   "patchDescription": "Adds options to stop the Home and Subscriptions feeds and the playlists from refreshing automatically after they become outdated, and to stop the Home feed from refreshing when the Home button is tapped.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedrefresh/DisableAutoFeedRefreshPatch.kt",
    "locationConfidence": "exact",
    "when": "((V(21,44)))"
@@ -1552,7 +1868,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Feed card layout",
-   "patchDescription": "Adds an option to show or hide the card layout of feed videos, which YouTube sends as an A/B test.",
+   "patchDescription": "Adds an option to show the feed videos that YouTube sends as cards in an A/B test with the classic layout.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedcards/FeedCardLayoutPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -1563,22 +1879,6 @@
     {
      "label": "Classic",
      "value": "CLASSIC"
-    },
-    {
-     "label": "Cards",
-     "value": "CARDS"
-    },
-    {
-     "label": "Cards with like, comment and save buttons",
-     "value": "CARDS_WITH_ACTION_BUTTONS"
-    },
-    {
-     "label": "Cards with avatar glow",
-     "value": "CARDS_WITH_AVATAR_GLOW"
-    },
-    {
-     "label": "Cards with like, comment and save buttons and avatar glow",
-     "value": "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW"
     }
    ]
   },
@@ -1660,7 +1960,74 @@
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/seekbar/FeedThumbnailScrubPatch.kt",
    "locationConfidence": "exact",
-   "categoryTitle": "Thumbnails"
+   "categoryTitle": "Thumbnails",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": "morphe_feed_thumbnail_scrub_screen",
+    "category": "morphe_feed_thumbnails_category"
+   }
+  },
+  {
+   "key": "morphe_feed_thumbnail_scrub_open_on_release",
+   "title": "Scrubbing opens video",
+   "summary": "Open the video at the selected time when releasing a thumbnail scrub. Turn off to preview only",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_feed_thumbnail_scrub",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_feed_thumbnails_category",
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/seekbar/FeedThumbnailScrubPatch.kt",
+   "locationConfidence": "exact",
+   "categoryTitle": "Thumbnails",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": "morphe_feed_thumbnail_scrub_screen",
+    "category": "morphe_feed_thumbnails_category"
+   }
+  },
+  {
+   "key": "morphe_feed_thumbnail_scrub_screen",
+   "title": "Scrub thumbnails to preview",
+   "summary": "Hold briefly on a feed video thumbnail and drag sideways to preview the video and open it at the selected time. Slide up or down outside the thumbnail to cancel",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/seekbar/FeedThumbnailScrubPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_thumbnails_category"
+   }
   },
   {
    "key": "morphe_feed_view_count",
@@ -7129,34 +7496,6 @@
    }
   },
   {
-   "key": "morphe_fix_status_bar_layout",
-   "title": "Fix status bar covering the top bars",
-   "summary": "Keeps the layout of the status bar consistent, so it does not cover the top bars and leaves no empty space above the player. Turn this off if the app crashes or the top bars look wrong",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": true,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "GENERAL",
-   "screenTitle": "General",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Hide status bar",
-   "patchDescription": "Adds options to hide the system status bar, always or only in the tabletop mode of foldable devices. Swipe down from the top edge to show it for a moment.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/statusbar/HideStatusBarPatch.kt",
-   "locationConfidence": "exact",
-   "morpheScreen": {
-    "screen": "APPEARANCE",
-    "subScreen": null,
-    "category": null
-   }
-  },
-  {
    "key": "morphe_force_animations",
    "title": "Force animations",
    "summary": null,
@@ -7329,6 +7668,29 @@
    }
   },
   {
+   "key": "morphe_hide_music_playlists",
+   "title": "Hide music playlists",
+   "summary": "Hides music playlists from the Save to playlist menu. Music playlists are the playlists you select below or mark with the menu of a playlist page, and the playlists whose name has one of the words below",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide music playlists",
+   "patchDescription": "Adds an option to hide music playlists from the Save to playlist menu. Music playlists are selected in the settings or marked with the menu of a playlist page, or have one of a list of words in their name.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/musicplaylists/HideMusicPlaylistsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_hide_navigation_new_content_dot",
    "title": "Hide new content dot",
    "summary": null,
@@ -7458,6 +7820,69 @@
     "subScreen": null,
     "category": null
    }
+  },
+  {
+   "key": "morphe_music_playlist_words",
+   "title": "Music playlist words",
+   "summary": "Playlists whose name contains one of these words or phrases are music playlists. Enter them separated by new lines",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_music_playlists",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide music playlists",
+   "patchDescription": "Adds an option to hide music playlists from the Save to playlist menu. Music playlists are selected in the settings or marked with the menu of a playlist page, or have one of a list of words in their name.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/musicplaylists/HideMusicPlaylistsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_music_playlists_select",
+   "title": "Select music playlists",
+   "summary": "Select which of your playlists are music playlists",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_music_playlists",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide music playlists",
+   "patchDescription": "Adds an option to hide music playlists from the Save to playlist menu. Music playlists are selected in the settings or marked with the menu of a playlist page, or have one of a list of words in their name.",
+   "onChange": {
+    "check": "MusicPlaylistsPreference",
+    "messages": {
+     "morphe_queue_manager_check_failed_auth": "Not logged in",
+     "morphe_music_playlists_failed": "Could not load your playlists"
+    }
+   },
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/musicplaylists/HideMusicPlaylistsPatch.kt",
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_native_snackbar",
@@ -7975,7 +8400,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Playlist search",
-   "patchDescription": "Adds a button to playlist pages to search the videos of that playlist.",
+   "patchDescription": "Adds a button to playlist pages to search the videos of that playlist, and a search field to the Save to playlist menu to find a playlist by its name.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlistsearch/PlaylistSearchPatch.kt",
    "locationConfidence": "exact"
   },
@@ -8058,6 +8483,29 @@
     "subScreen": null,
     "category": null
    }
+  },
+  {
+   "key": "morphe_save_to_playlist_search",
+   "title": "Search in Save to playlist menu",
+   "summary": "Adds a search field to the Save to playlist menu to find a playlist by its name",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Playlist search",
+   "patchDescription": "Adds a button to playlist pages to search the videos of that playlist, and a search field to the Save to playlist menu to find a playlist by its name.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlistsearch/PlaylistSearchPatch.kt",
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_searchbar_type",
@@ -10390,6 +10838,12 @@
    "category": null,
    "patch": "Series tracking",
    "patchDescription": "Adds a series library to History with local progress and episode continuation. This patch works with YouTube 21.02 and newer.",
+   "onChange": {
+    "check": "BackupPreference",
+    "messages": {
+     "morphe_series_tracker_backup_restored": "Restored %s series"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/series/SeriesTrackerPatch.kt",
    "locationConfidence": "exact"
   },
@@ -10446,6 +10900,12 @@
    "category": null,
    "patch": "Series tracking",
    "patchDescription": "Adds a series library to History with local progress and episode continuation. This patch works with YouTube 21.02 and newer.",
+   "onChange": {
+    "check": "RecordingPreference",
+    "messages": {
+     "morphe_series_tracker_identity_unavailable": "Tracking cannot be enabled in incognito or before YouTube has loaded the current account state. Return to Home and try again. No sign-in is required"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/series/SeriesTrackerPatch.kt",
    "locationConfidence": "exact"
   },
@@ -10534,6 +10994,12 @@
    "category": null,
    "patch": "Series tracking",
    "patchDescription": "Adds a series library to History with local progress and episode continuation. This patch works with YouTube 21.02 and newer.",
+   "onChange": {
+    "check": "SyncPreference",
+    "messages": {
+     "morphe_series_tracker_identity_unavailable": "Tracking cannot be enabled in incognito or before YouTube has loaded the current account state. Return to Home and try again. No sign-in is required"
+    }
+   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/series/SeriesTrackerPatch.kt",
    "locationConfidence": "exact"
   },
@@ -11279,6 +11745,29 @@
    ]
   },
   {
+   "key": "morphe_debug_render_next",
+   "title": "RenderNext logging",
+   "summary": "Logs the views, texts and images that RenderNext draws for each layout component. This can help find the inner parts of components that Litho logging does not show",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": "Logs the texts drawn on screen, which can include user data such as your channel name and comments",
+   "parents": [],
+   "customAvailability": [],
+   "screen": "MISC",
+   "screenTitle": "Miscellaneous",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/debugging/EnableDebuggingPatch.kt",
+   "locationConfidence": "file-screen"
+  },
+  {
    "key": "morphe_debug_save_push_notifications",
    "title": "Save push notifications",
    "summary": "Saves received push notifications to a file in the app data. The file can include private information, such as notification texts and channel names",
@@ -11538,8 +12027,8 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/settings/SettingsPatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/SettingsPatch.kt",
+   "locationConfidence": "unresolved",
    "entries": [
     {
      "label": "App language",
@@ -11855,7 +12344,7 @@
     }
    ],
    "morpheScreen": {
-    "screen": "MORPHE_SETTINGS",
+    "screen": null,
     "subScreen": null,
     "category": null
    }
@@ -11880,8 +12369,8 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/settings/SettingsPatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/SettingsPatch.kt",
+   "locationConfidence": "unresolved",
    "entries": [
     {
      "label": "Off",
@@ -11897,7 +12386,7 @@
     }
    ],
    "morpheScreen": {
-    "screen": "MORPHE_SETTINGS",
+    "screen": null,
     "subScreen": null,
     "category": null
    }
@@ -11945,10 +12434,10 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/settings/SettingsPatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/SettingsPatch.kt",
+   "locationConfidence": "unresolved",
    "morpheScreen": {
-    "screen": "MORPHE_SETTINGS",
+    "screen": null,
     "subScreen": null,
     "category": null
    }
@@ -12154,10 +12643,10 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/settings/SettingsPatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/SettingsPatch.kt",
+   "locationConfidence": "unresolved",
    "morpheScreen": {
-    "screen": "MORPHE_SETTINGS",
+    "screen": null,
     "subScreen": null,
     "category": null
    }
@@ -12182,8 +12671,8 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/settings/SettingsPatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/SettingsPatch.kt",
+   "locationConfidence": "unresolved",
    "range": {
     "min": 0,
     "max": 14,
@@ -12191,7 +12680,7 @@
     "unit": ""
    },
    "morpheScreen": {
-    "screen": "MORPHE_SETTINGS",
+    "screen": null,
     "subScreen": null,
     "category": null
    }
@@ -16353,7 +16842,7 @@
   {
    "key": "morphe_auto_captions_style",
    "title": "Automatic captions",
-   "summary": "Choosing a mode applies it to videos and Shorts. Each remembers later CC changes separately.",
+   "summary": "Choosing a mode applies it to videos and Shorts. Each remembers later CC changes separately",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "ListPreference",
@@ -16464,7 +16953,7 @@
   {
    "key": "morphe_caption_known_audio_languages",
    "title": "Known languages",
-   "summary": "Hide automatic captions for languages you understand.",
+   "summary": "Hide automatic captions for languages you understand",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "NonInteractivePreference",
@@ -16481,639 +16970,6 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "pick": {
-    "choices": [
-     {
-      "value": "aa",
-      "lang": true
-     },
-     {
-      "value": "ab",
-      "lang": true
-     },
-     {
-      "value": "af",
-      "lang": true
-     },
-     {
-      "value": "ak",
-      "lang": true
-     },
-     {
-      "value": "am",
-      "lang": true
-     },
-     {
-      "value": "ar",
-      "lang": true
-     },
-     {
-      "value": "as",
-      "lang": true
-     },
-     {
-      "value": "ay",
-      "lang": true
-     },
-     {
-      "value": "az",
-      "lang": true
-     },
-     {
-      "value": "ba",
-      "lang": true
-     },
-     {
-      "value": "be",
-      "lang": true
-     },
-     {
-      "value": "bg",
-      "lang": true
-     },
-     {
-      "value": "bho",
-      "lang": true
-     },
-     {
-      "value": "bn",
-      "lang": true
-     },
-     {
-      "value": "bo",
-      "lang": true
-     },
-     {
-      "value": "br",
-      "lang": true
-     },
-     {
-      "value": "bs",
-      "lang": true
-     },
-     {
-      "value": "ca",
-      "lang": true
-     },
-     {
-      "value": "ceb",
-      "lang": true
-     },
-     {
-      "value": "co",
-      "lang": true
-     },
-     {
-      "value": "crs",
-      "lang": true
-     },
-     {
-      "value": "cs",
-      "lang": true
-     },
-     {
-      "value": "cy",
-      "lang": true
-     },
-     {
-      "value": "da",
-      "lang": true
-     },
-     {
-      "value": "de",
-      "lang": true
-     },
-     {
-      "value": "dv",
-      "lang": true
-     },
-     {
-      "value": "dz",
-      "lang": true
-     },
-     {
-      "value": "ee",
-      "lang": true
-     },
-     {
-      "value": "el",
-      "lang": true
-     },
-     {
-      "value": "en",
-      "lang": true
-     },
-     {
-      "value": "eo",
-      "lang": true
-     },
-     {
-      "value": "es",
-      "lang": true
-     },
-     {
-      "value": "et",
-      "lang": true
-     },
-     {
-      "value": "eu",
-      "lang": true
-     },
-     {
-      "value": "fa",
-      "lang": true
-     },
-     {
-      "value": "fi",
-      "lang": true
-     },
-     {
-      "value": "fil",
-      "lang": true
-     },
-     {
-      "value": "fj",
-      "lang": true
-     },
-     {
-      "value": "fo",
-      "lang": true
-     },
-     {
-      "value": "fr",
-      "lang": true
-     },
-     {
-      "value": "fy",
-      "lang": true
-     },
-     {
-      "value": "ga",
-      "lang": true
-     },
-     {
-      "value": "gaa",
-      "lang": true
-     },
-     {
-      "value": "gd",
-      "lang": true
-     },
-     {
-      "value": "gl",
-      "lang": true
-     },
-     {
-      "value": "gn",
-      "lang": true
-     },
-     {
-      "value": "gu",
-      "lang": true
-     },
-     {
-      "value": "gv",
-      "lang": true
-     },
-     {
-      "value": "ha",
-      "lang": true
-     },
-     {
-      "value": "haw",
-      "lang": true
-     },
-     {
-      "value": "hi",
-      "lang": true
-     },
-     {
-      "value": "hmn",
-      "lang": true
-     },
-     {
-      "value": "hr",
-      "lang": true
-     },
-     {
-      "value": "ht",
-      "lang": true
-     },
-     {
-      "value": "hu",
-      "lang": true
-     },
-     {
-      "value": "hy",
-      "lang": true
-     },
-     {
-      "value": "id",
-      "lang": true
-     },
-     {
-      "value": "ig",
-      "lang": true
-     },
-     {
-      "value": "is",
-      "lang": true
-     },
-     {
-      "value": "it",
-      "lang": true
-     },
-     {
-      "value": "iu",
-      "lang": true
-     },
-     {
-      "value": "iw",
-      "lang": true
-     },
-     {
-      "value": "ja",
-      "lang": true
-     },
-     {
-      "value": "jv",
-      "lang": true
-     },
-     {
-      "value": "ka",
-      "lang": true
-     },
-     {
-      "value": "kha",
-      "lang": true
-     },
-     {
-      "value": "kk",
-      "lang": true
-     },
-     {
-      "value": "kl",
-      "lang": true
-     },
-     {
-      "value": "km",
-      "lang": true
-     },
-     {
-      "value": "kn",
-      "lang": true
-     },
-     {
-      "value": "ko",
-      "lang": true
-     },
-     {
-      "value": "kri",
-      "lang": true
-     },
-     {
-      "value": "ku",
-      "lang": true
-     },
-     {
-      "value": "ky",
-      "lang": true
-     },
-     {
-      "value": "la",
-      "lang": true
-     },
-     {
-      "value": "lb",
-      "lang": true
-     },
-     {
-      "value": "lg",
-      "lang": true
-     },
-     {
-      "value": "ln",
-      "lang": true
-     },
-     {
-      "value": "lo",
-      "lang": true
-     },
-     {
-      "value": "lt",
-      "lang": true
-     },
-     {
-      "value": "lua",
-      "lang": true
-     },
-     {
-      "value": "luo",
-      "lang": true
-     },
-     {
-      "value": "lv",
-      "lang": true
-     },
-     {
-      "value": "mfe",
-      "lang": true
-     },
-     {
-      "value": "mg",
-      "lang": true
-     },
-     {
-      "value": "mi",
-      "lang": true
-     },
-     {
-      "value": "mk",
-      "lang": true
-     },
-     {
-      "value": "ml",
-      "lang": true
-     },
-     {
-      "value": "mn",
-      "lang": true
-     },
-     {
-      "value": "mr",
-      "lang": true
-     },
-     {
-      "value": "ms",
-      "lang": true
-     },
-     {
-      "value": "mt",
-      "lang": true
-     },
-     {
-      "value": "my",
-      "lang": true
-     },
-     {
-      "value": "ne",
-      "lang": true
-     },
-     {
-      "value": "new",
-      "lang": true
-     },
-     {
-      "value": "nl",
-      "lang": true
-     },
-     {
-      "value": "no",
-      "lang": true
-     },
-     {
-      "value": "nso",
-      "lang": true
-     },
-     {
-      "value": "ny",
-      "lang": true
-     },
-     {
-      "value": "oc",
-      "lang": true
-     },
-     {
-      "value": "om",
-      "lang": true
-     },
-     {
-      "value": "or",
-      "lang": true
-     },
-     {
-      "value": "os",
-      "lang": true
-     },
-     {
-      "value": "pa",
-      "lang": true
-     },
-     {
-      "value": "pam",
-      "lang": true
-     },
-     {
-      "value": "pl",
-      "lang": true
-     },
-     {
-      "value": "ps",
-      "lang": true
-     },
-     {
-      "value": "pt",
-      "lang": true
-     },
-     {
-      "value": "pt-PT",
-      "lang": true
-     },
-     {
-      "value": "qu",
-      "lang": true
-     },
-     {
-      "value": "rn",
-      "lang": true
-     },
-     {
-      "value": "ro",
-      "lang": true
-     },
-     {
-      "value": "ru",
-      "lang": true
-     },
-     {
-      "value": "rw",
-      "lang": true
-     },
-     {
-      "value": "sa",
-      "lang": true
-     },
-     {
-      "value": "sd",
-      "lang": true
-     },
-     {
-      "value": "sg",
-      "lang": true
-     },
-     {
-      "value": "si",
-      "lang": true
-     },
-     {
-      "value": "sk",
-      "lang": true
-     },
-     {
-      "value": "sl",
-      "lang": true
-     },
-     {
-      "value": "sm",
-      "lang": true
-     },
-     {
-      "value": "sn",
-      "lang": true
-     },
-     {
-      "value": "so",
-      "lang": true
-     },
-     {
-      "value": "sq",
-      "lang": true
-     },
-     {
-      "value": "sr",
-      "lang": true
-     },
-     {
-      "value": "ss",
-      "lang": true
-     },
-     {
-      "value": "st",
-      "lang": true
-     },
-     {
-      "value": "su",
-      "lang": true
-     },
-     {
-      "value": "sv",
-      "lang": true
-     },
-     {
-      "value": "sw",
-      "lang": true
-     },
-     {
-      "value": "ta",
-      "lang": true
-     },
-     {
-      "value": "te",
-      "lang": true
-     },
-     {
-      "value": "tg",
-      "lang": true
-     },
-     {
-      "value": "th",
-      "lang": true
-     },
-     {
-      "value": "ti",
-      "lang": true
-     },
-     {
-      "value": "tk",
-      "lang": true
-     },
-     {
-      "value": "tn",
-      "lang": true
-     },
-     {
-      "value": "to",
-      "lang": true
-     },
-     {
-      "value": "tr",
-      "lang": true
-     },
-     {
-      "value": "ts",
-      "lang": true
-     },
-     {
-      "value": "tt",
-      "lang": true
-     },
-     {
-      "value": "tum",
-      "lang": true
-     },
-     {
-      "value": "ug",
-      "lang": true
-     },
-     {
-      "value": "uk",
-      "lang": true
-     },
-     {
-      "value": "ur",
-      "lang": true
-     },
-     {
-      "value": "uz",
-      "lang": true
-     },
-     {
-      "value": "ve",
-      "lang": true
-     },
-     {
-      "value": "vi",
-      "lang": true
-     },
-     {
-      "value": "war",
-      "lang": true
-     },
-     {
-      "value": "wo",
-      "lang": true
-     },
-     {
-      "value": "xh",
-      "lang": true
-     },
-     {
-      "value": "yi",
-      "lang": true
-     },
-     {
-      "value": "yo",
-      "lang": true
-     },
-     {
-      "value": "zh-Hans",
-      "lang": true
-     },
-     {
-      "value": "zh-Hant",
-      "lang": true
-     },
-     {
-      "value": "zu",
-      "lang": true
-     }
-    ],
-    "searchHint": "Search languages",
-    "noMatches": "No matching languages",
-    "message": "Hide automatic captions when the audio is in a language you select here.",
-    "save": "morphe_caption_known_audio_languages",
-    "join": ","
-   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/AutoCaptionsPatch.kt",
    "locationConfidence": "variable",
    "when": "((V(21,30)))",
@@ -17143,653 +16999,6 @@
    "category": null,
    "patch": "Captions",
    "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
-   "pick": {
-    "choices": [
-     {
-      "value": "default",
-      "label": "App language"
-     },
-     {
-      "value": "video",
-      "label": "Original video language"
-     },
-     {
-      "value": "aa",
-      "lang": true
-     },
-     {
-      "value": "ab",
-      "lang": true
-     },
-     {
-      "value": "af",
-      "lang": true
-     },
-     {
-      "value": "ak",
-      "lang": true
-     },
-     {
-      "value": "am",
-      "lang": true
-     },
-     {
-      "value": "ar",
-      "lang": true
-     },
-     {
-      "value": "as",
-      "lang": true
-     },
-     {
-      "value": "ay",
-      "lang": true
-     },
-     {
-      "value": "az",
-      "lang": true
-     },
-     {
-      "value": "ba",
-      "lang": true
-     },
-     {
-      "value": "be",
-      "lang": true
-     },
-     {
-      "value": "bg",
-      "lang": true
-     },
-     {
-      "value": "bho",
-      "lang": true
-     },
-     {
-      "value": "bn",
-      "lang": true
-     },
-     {
-      "value": "bo",
-      "lang": true
-     },
-     {
-      "value": "br",
-      "lang": true
-     },
-     {
-      "value": "bs",
-      "lang": true
-     },
-     {
-      "value": "ca",
-      "lang": true
-     },
-     {
-      "value": "ceb",
-      "lang": true
-     },
-     {
-      "value": "co",
-      "lang": true
-     },
-     {
-      "value": "crs",
-      "lang": true
-     },
-     {
-      "value": "cs",
-      "lang": true
-     },
-     {
-      "value": "cy",
-      "lang": true
-     },
-     {
-      "value": "da",
-      "lang": true
-     },
-     {
-      "value": "de",
-      "lang": true
-     },
-     {
-      "value": "dv",
-      "lang": true
-     },
-     {
-      "value": "dz",
-      "lang": true
-     },
-     {
-      "value": "ee",
-      "lang": true
-     },
-     {
-      "value": "el",
-      "lang": true
-     },
-     {
-      "value": "en",
-      "lang": true
-     },
-     {
-      "value": "eo",
-      "lang": true
-     },
-     {
-      "value": "es",
-      "lang": true
-     },
-     {
-      "value": "et",
-      "lang": true
-     },
-     {
-      "value": "eu",
-      "lang": true
-     },
-     {
-      "value": "fa",
-      "lang": true
-     },
-     {
-      "value": "fi",
-      "lang": true
-     },
-     {
-      "value": "fil",
-      "lang": true
-     },
-     {
-      "value": "fj",
-      "lang": true
-     },
-     {
-      "value": "fo",
-      "lang": true
-     },
-     {
-      "value": "fr",
-      "lang": true
-     },
-     {
-      "value": "fy",
-      "lang": true
-     },
-     {
-      "value": "ga",
-      "lang": true
-     },
-     {
-      "value": "gaa",
-      "lang": true
-     },
-     {
-      "value": "gd",
-      "lang": true
-     },
-     {
-      "value": "gl",
-      "lang": true
-     },
-     {
-      "value": "gn",
-      "lang": true
-     },
-     {
-      "value": "gu",
-      "lang": true
-     },
-     {
-      "value": "gv",
-      "lang": true
-     },
-     {
-      "value": "ha",
-      "lang": true
-     },
-     {
-      "value": "haw",
-      "lang": true
-     },
-     {
-      "value": "hi",
-      "lang": true
-     },
-     {
-      "value": "hmn",
-      "lang": true
-     },
-     {
-      "value": "hr",
-      "lang": true
-     },
-     {
-      "value": "ht",
-      "lang": true
-     },
-     {
-      "value": "hu",
-      "lang": true
-     },
-     {
-      "value": "hy",
-      "lang": true
-     },
-     {
-      "value": "id",
-      "lang": true
-     },
-     {
-      "value": "ig",
-      "lang": true
-     },
-     {
-      "value": "is",
-      "lang": true
-     },
-     {
-      "value": "it",
-      "lang": true
-     },
-     {
-      "value": "iu",
-      "lang": true
-     },
-     {
-      "value": "iw",
-      "lang": true
-     },
-     {
-      "value": "ja",
-      "lang": true
-     },
-     {
-      "value": "jv",
-      "lang": true
-     },
-     {
-      "value": "ka",
-      "lang": true
-     },
-     {
-      "value": "kha",
-      "lang": true
-     },
-     {
-      "value": "kk",
-      "lang": true
-     },
-     {
-      "value": "kl",
-      "lang": true
-     },
-     {
-      "value": "km",
-      "lang": true
-     },
-     {
-      "value": "kn",
-      "lang": true
-     },
-     {
-      "value": "ko",
-      "lang": true
-     },
-     {
-      "value": "kri",
-      "lang": true
-     },
-     {
-      "value": "ku",
-      "lang": true
-     },
-     {
-      "value": "ky",
-      "lang": true
-     },
-     {
-      "value": "la",
-      "lang": true
-     },
-     {
-      "value": "lb",
-      "lang": true
-     },
-     {
-      "value": "lg",
-      "lang": true
-     },
-     {
-      "value": "ln",
-      "lang": true
-     },
-     {
-      "value": "lo",
-      "lang": true
-     },
-     {
-      "value": "lt",
-      "lang": true
-     },
-     {
-      "value": "lua",
-      "lang": true
-     },
-     {
-      "value": "luo",
-      "lang": true
-     },
-     {
-      "value": "lv",
-      "lang": true
-     },
-     {
-      "value": "mfe",
-      "lang": true
-     },
-     {
-      "value": "mg",
-      "lang": true
-     },
-     {
-      "value": "mi",
-      "lang": true
-     },
-     {
-      "value": "mk",
-      "lang": true
-     },
-     {
-      "value": "ml",
-      "lang": true
-     },
-     {
-      "value": "mn",
-      "lang": true
-     },
-     {
-      "value": "mr",
-      "lang": true
-     },
-     {
-      "value": "ms",
-      "lang": true
-     },
-     {
-      "value": "mt",
-      "lang": true
-     },
-     {
-      "value": "my",
-      "lang": true
-     },
-     {
-      "value": "ne",
-      "lang": true
-     },
-     {
-      "value": "new",
-      "lang": true
-     },
-     {
-      "value": "nl",
-      "lang": true
-     },
-     {
-      "value": "no",
-      "lang": true
-     },
-     {
-      "value": "nso",
-      "lang": true
-     },
-     {
-      "value": "ny",
-      "lang": true
-     },
-     {
-      "value": "oc",
-      "lang": true
-     },
-     {
-      "value": "om",
-      "lang": true
-     },
-     {
-      "value": "or",
-      "lang": true
-     },
-     {
-      "value": "os",
-      "lang": true
-     },
-     {
-      "value": "pa",
-      "lang": true
-     },
-     {
-      "value": "pam",
-      "lang": true
-     },
-     {
-      "value": "pl",
-      "lang": true
-     },
-     {
-      "value": "ps",
-      "lang": true
-     },
-     {
-      "value": "pt",
-      "lang": true
-     },
-     {
-      "value": "pt-PT",
-      "lang": true
-     },
-     {
-      "value": "qu",
-      "lang": true
-     },
-     {
-      "value": "rn",
-      "lang": true
-     },
-     {
-      "value": "ro",
-      "lang": true
-     },
-     {
-      "value": "ru",
-      "lang": true
-     },
-     {
-      "value": "rw",
-      "lang": true
-     },
-     {
-      "value": "sa",
-      "lang": true
-     },
-     {
-      "value": "sd",
-      "lang": true
-     },
-     {
-      "value": "sg",
-      "lang": true
-     },
-     {
-      "value": "si",
-      "lang": true
-     },
-     {
-      "value": "sk",
-      "lang": true
-     },
-     {
-      "value": "sl",
-      "lang": true
-     },
-     {
-      "value": "sm",
-      "lang": true
-     },
-     {
-      "value": "sn",
-      "lang": true
-     },
-     {
-      "value": "so",
-      "lang": true
-     },
-     {
-      "value": "sq",
-      "lang": true
-     },
-     {
-      "value": "sr",
-      "lang": true
-     },
-     {
-      "value": "ss",
-      "lang": true
-     },
-     {
-      "value": "st",
-      "lang": true
-     },
-     {
-      "value": "su",
-      "lang": true
-     },
-     {
-      "value": "sv",
-      "lang": true
-     },
-     {
-      "value": "sw",
-      "lang": true
-     },
-     {
-      "value": "ta",
-      "lang": true
-     },
-     {
-      "value": "te",
-      "lang": true
-     },
-     {
-      "value": "tg",
-      "lang": true
-     },
-     {
-      "value": "th",
-      "lang": true
-     },
-     {
-      "value": "ti",
-      "lang": true
-     },
-     {
-      "value": "tk",
-      "lang": true
-     },
-     {
-      "value": "tn",
-      "lang": true
-     },
-     {
-      "value": "to",
-      "lang": true
-     },
-     {
-      "value": "tr",
-      "lang": true
-     },
-     {
-      "value": "ts",
-      "lang": true
-     },
-     {
-      "value": "tt",
-      "lang": true
-     },
-     {
-      "value": "tum",
-      "lang": true
-     },
-     {
-      "value": "ug",
-      "lang": true
-     },
-     {
-      "value": "uk",
-      "lang": true
-     },
-     {
-      "value": "ur",
-      "lang": true
-     },
-     {
-      "value": "uz",
-      "lang": true
-     },
-     {
-      "value": "ve",
-      "lang": true
-     },
-     {
-      "value": "vi",
-      "lang": true
-     },
-     {
-      "value": "war",
-      "lang": true
-     },
-     {
-      "value": "wo",
-      "lang": true
-     },
-     {
-      "value": "xh",
-      "lang": true
-     },
-     {
-      "value": "yi",
-      "lang": true
-     },
-     {
-      "value": "yo",
-      "lang": true
-     },
-     {
-      "value": "zh-Hans",
-      "lang": true
-     },
-     {
-      "value": "zh-Hant",
-      "lang": true
-     },
-     {
-      "value": "zu",
-      "lang": true
-     }
-    ],
-    "searchHint": "Search languages",
-    "noMatches": "No matching languages",
-    "message": "Your first available language is used.",
-    "ordered": true,
-    "limit": 3,
-    "limitMessage": "Up to 3 languages. Remove one to add another.",
-    "pickedTitle": "Selected languages",
-    "availableTitle": "Available languages",
-    "emptyMessage": "YouTube chooses the language",
-    "save": "morphe_caption_language_order",
-    "join": ","
-   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
    "locationConfidence": "variable",
    "morpheScreen": {
@@ -17846,657 +17055,6 @@
    "category": null,
    "patch": "Captions",
    "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
-   "pick": {
-    "choices": [
-     {
-      "value": "aa",
-      "lang": true
-     },
-     {
-      "value": "ab",
-      "lang": true
-     },
-     {
-      "value": "af",
-      "lang": true
-     },
-     {
-      "value": "ak",
-      "lang": true
-     },
-     {
-      "value": "am",
-      "lang": true
-     },
-     {
-      "value": "ar",
-      "lang": true
-     },
-     {
-      "value": "as",
-      "lang": true
-     },
-     {
-      "value": "ay",
-      "lang": true
-     },
-     {
-      "value": "az",
-      "lang": true
-     },
-     {
-      "value": "ba",
-      "lang": true
-     },
-     {
-      "value": "be",
-      "lang": true
-     },
-     {
-      "value": "bg",
-      "lang": true
-     },
-     {
-      "value": "bho",
-      "lang": true
-     },
-     {
-      "value": "bn",
-      "lang": true
-     },
-     {
-      "value": "bo",
-      "lang": true
-     },
-     {
-      "value": "br",
-      "lang": true
-     },
-     {
-      "value": "bs",
-      "lang": true
-     },
-     {
-      "value": "ca",
-      "lang": true
-     },
-     {
-      "value": "ceb",
-      "lang": true
-     },
-     {
-      "value": "co",
-      "lang": true
-     },
-     {
-      "value": "crs",
-      "lang": true
-     },
-     {
-      "value": "cs",
-      "lang": true
-     },
-     {
-      "value": "cy",
-      "lang": true
-     },
-     {
-      "value": "da",
-      "lang": true
-     },
-     {
-      "value": "de",
-      "lang": true
-     },
-     {
-      "value": "dv",
-      "lang": true
-     },
-     {
-      "value": "dz",
-      "lang": true
-     },
-     {
-      "value": "ee",
-      "lang": true
-     },
-     {
-      "value": "el",
-      "lang": true
-     },
-     {
-      "value": "en",
-      "lang": true
-     },
-     {
-      "value": "eo",
-      "lang": true
-     },
-     {
-      "value": "es",
-      "lang": true
-     },
-     {
-      "value": "et",
-      "lang": true
-     },
-     {
-      "value": "eu",
-      "lang": true
-     },
-     {
-      "value": "fa",
-      "lang": true
-     },
-     {
-      "value": "fi",
-      "lang": true
-     },
-     {
-      "value": "fil",
-      "lang": true
-     },
-     {
-      "value": "fj",
-      "lang": true
-     },
-     {
-      "value": "fo",
-      "lang": true
-     },
-     {
-      "value": "fr",
-      "lang": true
-     },
-     {
-      "value": "fy",
-      "lang": true
-     },
-     {
-      "value": "ga",
-      "lang": true
-     },
-     {
-      "value": "gaa",
-      "lang": true
-     },
-     {
-      "value": "gd",
-      "lang": true
-     },
-     {
-      "value": "gl",
-      "lang": true
-     },
-     {
-      "value": "gn",
-      "lang": true
-     },
-     {
-      "value": "gu",
-      "lang": true
-     },
-     {
-      "value": "gv",
-      "lang": true
-     },
-     {
-      "value": "ha",
-      "lang": true
-     },
-     {
-      "value": "haw",
-      "lang": true
-     },
-     {
-      "value": "hi",
-      "lang": true
-     },
-     {
-      "value": "hmn",
-      "lang": true
-     },
-     {
-      "value": "hr",
-      "lang": true
-     },
-     {
-      "value": "ht",
-      "lang": true
-     },
-     {
-      "value": "hu",
-      "lang": true
-     },
-     {
-      "value": "hy",
-      "lang": true
-     },
-     {
-      "value": "id",
-      "lang": true
-     },
-     {
-      "value": "ig",
-      "lang": true
-     },
-     {
-      "value": "is",
-      "lang": true
-     },
-     {
-      "value": "it",
-      "lang": true
-     },
-     {
-      "value": "iu",
-      "lang": true
-     },
-     {
-      "value": "iw",
-      "lang": true
-     },
-     {
-      "value": "ja",
-      "lang": true
-     },
-     {
-      "value": "jv",
-      "lang": true
-     },
-     {
-      "value": "ka",
-      "lang": true
-     },
-     {
-      "value": "kha",
-      "lang": true
-     },
-     {
-      "value": "kk",
-      "lang": true
-     },
-     {
-      "value": "kl",
-      "lang": true
-     },
-     {
-      "value": "km",
-      "lang": true
-     },
-     {
-      "value": "kn",
-      "lang": true
-     },
-     {
-      "value": "ko",
-      "lang": true
-     },
-     {
-      "value": "kri",
-      "lang": true
-     },
-     {
-      "value": "ku",
-      "lang": true
-     },
-     {
-      "value": "ky",
-      "lang": true
-     },
-     {
-      "value": "la",
-      "lang": true
-     },
-     {
-      "value": "lb",
-      "lang": true
-     },
-     {
-      "value": "lg",
-      "lang": true
-     },
-     {
-      "value": "ln",
-      "lang": true
-     },
-     {
-      "value": "lo",
-      "lang": true
-     },
-     {
-      "value": "lt",
-      "lang": true
-     },
-     {
-      "value": "lua",
-      "lang": true
-     },
-     {
-      "value": "luo",
-      "lang": true
-     },
-     {
-      "value": "lv",
-      "lang": true
-     },
-     {
-      "value": "mfe",
-      "lang": true
-     },
-     {
-      "value": "mg",
-      "lang": true
-     },
-     {
-      "value": "mi",
-      "lang": true
-     },
-     {
-      "value": "mk",
-      "lang": true
-     },
-     {
-      "value": "ml",
-      "lang": true
-     },
-     {
-      "value": "mn",
-      "lang": true
-     },
-     {
-      "value": "mr",
-      "lang": true
-     },
-     {
-      "value": "ms",
-      "lang": true
-     },
-     {
-      "value": "mt",
-      "lang": true
-     },
-     {
-      "value": "my",
-      "lang": true
-     },
-     {
-      "value": "ne",
-      "lang": true
-     },
-     {
-      "value": "new",
-      "lang": true
-     },
-     {
-      "value": "nl",
-      "lang": true
-     },
-     {
-      "value": "no",
-      "lang": true
-     },
-     {
-      "value": "nso",
-      "lang": true
-     },
-     {
-      "value": "ny",
-      "lang": true
-     },
-     {
-      "value": "oc",
-      "lang": true
-     },
-     {
-      "value": "om",
-      "lang": true
-     },
-     {
-      "value": "or",
-      "lang": true
-     },
-     {
-      "value": "os",
-      "lang": true
-     },
-     {
-      "value": "pa",
-      "lang": true
-     },
-     {
-      "value": "pam",
-      "lang": true
-     },
-     {
-      "value": "pl",
-      "lang": true
-     },
-     {
-      "value": "ps",
-      "lang": true
-     },
-     {
-      "value": "pt",
-      "lang": true
-     },
-     {
-      "value": "pt-PT",
-      "lang": true
-     },
-     {
-      "value": "qu",
-      "lang": true
-     },
-     {
-      "value": "rn",
-      "lang": true
-     },
-     {
-      "value": "ro",
-      "lang": true
-     },
-     {
-      "value": "ru",
-      "lang": true
-     },
-     {
-      "value": "rw",
-      "lang": true
-     },
-     {
-      "value": "sa",
-      "lang": true
-     },
-     {
-      "value": "sd",
-      "lang": true
-     },
-     {
-      "value": "sg",
-      "lang": true
-     },
-     {
-      "value": "si",
-      "lang": true
-     },
-     {
-      "value": "sk",
-      "lang": true
-     },
-     {
-      "value": "sl",
-      "lang": true
-     },
-     {
-      "value": "sm",
-      "lang": true
-     },
-     {
-      "value": "sn",
-      "lang": true
-     },
-     {
-      "value": "so",
-      "lang": true
-     },
-     {
-      "value": "sq",
-      "lang": true
-     },
-     {
-      "value": "sr",
-      "lang": true
-     },
-     {
-      "value": "ss",
-      "lang": true
-     },
-     {
-      "value": "st",
-      "lang": true
-     },
-     {
-      "value": "su",
-      "lang": true
-     },
-     {
-      "value": "sv",
-      "lang": true
-     },
-     {
-      "value": "sw",
-      "lang": true
-     },
-     {
-      "value": "ta",
-      "lang": true
-     },
-     {
-      "value": "te",
-      "lang": true
-     },
-     {
-      "value": "tg",
-      "lang": true
-     },
-     {
-      "value": "th",
-      "lang": true
-     },
-     {
-      "value": "ti",
-      "lang": true
-     },
-     {
-      "value": "tk",
-      "lang": true
-     },
-     {
-      "value": "tn",
-      "lang": true
-     },
-     {
-      "value": "to",
-      "lang": true
-     },
-     {
-      "value": "tr",
-      "lang": true
-     },
-     {
-      "value": "ts",
-      "lang": true
-     },
-     {
-      "value": "tt",
-      "lang": true
-     },
-     {
-      "value": "tum",
-      "lang": true
-     },
-     {
-      "value": "ug",
-      "lang": true
-     },
-     {
-      "value": "uk",
-      "lang": true
-     },
-     {
-      "value": "ur",
-      "lang": true
-     },
-     {
-      "value": "uz",
-      "lang": true
-     },
-     {
-      "value": "ve",
-      "lang": true
-     },
-     {
-      "value": "vi",
-      "lang": true
-     },
-     {
-      "value": "war",
-      "lang": true
-     },
-     {
-      "value": "wo",
-      "lang": true
-     },
-     {
-      "value": "xh",
-      "lang": true
-     },
-     {
-      "value": "yi",
-      "lang": true
-     },
-     {
-      "value": "yo",
-      "lang": true
-     },
-     {
-      "value": "zh-Hans",
-      "lang": true
-     },
-     {
-      "value": "zh-Hant",
-      "lang": true
-     },
-     {
-      "value": "zu",
-      "lang": true
-     }
-    ],
-    "searchHint": "Search languages",
-    "noMatches": "No matching languages",
-    "ordered": true,
-    "limit": 3,
-    "limitMessage": "Up to 3 languages. Remove one to add another.",
-    "pickedTitle": "Favorite languages",
-    "availableTitle": "Available languages",
-    "emptyMessage": "No favorite languages",
-    "save": "morphe_caption_favorites",
-    "join": ",",
-    "extras": [
-     {
-      "label": "Show recent languages",
-      "key": "morphe_caption_show_recent_languages",
-      "default": false
-     },
-     {
-      "label": "Show more languages",
-      "key": "morphe_auto_translate_additional_languages",
-      "default": false
-     }
-    ],
-    "saveDefault": "legacy"
-   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsPatch.kt",
    "locationConfidence": "file-screen",
    "morpheScreen": {
@@ -18562,6 +17120,34 @@
    }
   },
   {
+   "key": "morphe_captions_in_miniplayer",
+   "title": "Captions in miniplayer",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionsInPipPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
    "key": "morphe_captions_in_pip",
    "title": "Captions in picture-in-picture",
    "summary": null,
@@ -18592,7 +17178,7 @@
   {
    "key": "morphe_community_captions",
    "title": "Enable community captions",
-   "summary": "Send the current YouTube video ID to NekoCap to find public subtitles. Subtitle content is fetched only when you choose a track.",
+   "summary": "Send the current YouTube video ID to NekoCap to find public subtitles. Subtitle content is fetched only when you choose a track",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -18817,7 +17403,7 @@
   {
    "key": "morphe_secondary_caption_language",
    "title": "Secondary language",
-   "summary": "After choosing a language, turn on Bilingual captions in the player’s Captions menu. Uploaded tracks keep their timing and styles. If an external service translates captions, the app sends the caption text to that service.",
+   "summary": "Choosing a language can activate translation if Bilingual captions is on. Uploaded tracks keep their timing and styles. For provider translation, caption text is sent to Google or Microsoft",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "ListPreference",
@@ -18834,650 +17420,6 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "pick": {
-    "choices": [
-     {
-      "value": "off",
-      "label": "Off"
-     },
-     {
-      "value": "default",
-      "label": "App language"
-     },
-     {
-      "value": "video",
-      "label": "Original video language"
-     },
-     {
-      "value": "aa",
-      "lang": true
-     },
-     {
-      "value": "ab",
-      "lang": true
-     },
-     {
-      "value": "af",
-      "lang": true
-     },
-     {
-      "value": "ak",
-      "lang": true
-     },
-     {
-      "value": "am",
-      "lang": true
-     },
-     {
-      "value": "ar",
-      "lang": true
-     },
-     {
-      "value": "as",
-      "lang": true
-     },
-     {
-      "value": "ay",
-      "lang": true
-     },
-     {
-      "value": "az",
-      "lang": true
-     },
-     {
-      "value": "ba",
-      "lang": true
-     },
-     {
-      "value": "be",
-      "lang": true
-     },
-     {
-      "value": "bg",
-      "lang": true
-     },
-     {
-      "value": "bho",
-      "lang": true
-     },
-     {
-      "value": "bn",
-      "lang": true
-     },
-     {
-      "value": "bo",
-      "lang": true
-     },
-     {
-      "value": "br",
-      "lang": true
-     },
-     {
-      "value": "bs",
-      "lang": true
-     },
-     {
-      "value": "ca",
-      "lang": true
-     },
-     {
-      "value": "ceb",
-      "lang": true
-     },
-     {
-      "value": "co",
-      "lang": true
-     },
-     {
-      "value": "crs",
-      "lang": true
-     },
-     {
-      "value": "cs",
-      "lang": true
-     },
-     {
-      "value": "cy",
-      "lang": true
-     },
-     {
-      "value": "da",
-      "lang": true
-     },
-     {
-      "value": "de",
-      "lang": true
-     },
-     {
-      "value": "dv",
-      "lang": true
-     },
-     {
-      "value": "dz",
-      "lang": true
-     },
-     {
-      "value": "ee",
-      "lang": true
-     },
-     {
-      "value": "el",
-      "lang": true
-     },
-     {
-      "value": "en",
-      "lang": true
-     },
-     {
-      "value": "eo",
-      "lang": true
-     },
-     {
-      "value": "es",
-      "lang": true
-     },
-     {
-      "value": "et",
-      "lang": true
-     },
-     {
-      "value": "eu",
-      "lang": true
-     },
-     {
-      "value": "fa",
-      "lang": true
-     },
-     {
-      "value": "fi",
-      "lang": true
-     },
-     {
-      "value": "fil",
-      "lang": true
-     },
-     {
-      "value": "fj",
-      "lang": true
-     },
-     {
-      "value": "fo",
-      "lang": true
-     },
-     {
-      "value": "fr",
-      "lang": true
-     },
-     {
-      "value": "fy",
-      "lang": true
-     },
-     {
-      "value": "ga",
-      "lang": true
-     },
-     {
-      "value": "gaa",
-      "lang": true
-     },
-     {
-      "value": "gd",
-      "lang": true
-     },
-     {
-      "value": "gl",
-      "lang": true
-     },
-     {
-      "value": "gn",
-      "lang": true
-     },
-     {
-      "value": "gu",
-      "lang": true
-     },
-     {
-      "value": "gv",
-      "lang": true
-     },
-     {
-      "value": "ha",
-      "lang": true
-     },
-     {
-      "value": "haw",
-      "lang": true
-     },
-     {
-      "value": "hi",
-      "lang": true
-     },
-     {
-      "value": "hmn",
-      "lang": true
-     },
-     {
-      "value": "hr",
-      "lang": true
-     },
-     {
-      "value": "ht",
-      "lang": true
-     },
-     {
-      "value": "hu",
-      "lang": true
-     },
-     {
-      "value": "hy",
-      "lang": true
-     },
-     {
-      "value": "id",
-      "lang": true
-     },
-     {
-      "value": "ig",
-      "lang": true
-     },
-     {
-      "value": "is",
-      "lang": true
-     },
-     {
-      "value": "it",
-      "lang": true
-     },
-     {
-      "value": "iu",
-      "lang": true
-     },
-     {
-      "value": "iw",
-      "lang": true
-     },
-     {
-      "value": "ja",
-      "lang": true
-     },
-     {
-      "value": "jv",
-      "lang": true
-     },
-     {
-      "value": "ka",
-      "lang": true
-     },
-     {
-      "value": "kha",
-      "lang": true
-     },
-     {
-      "value": "kk",
-      "lang": true
-     },
-     {
-      "value": "kl",
-      "lang": true
-     },
-     {
-      "value": "km",
-      "lang": true
-     },
-     {
-      "value": "kn",
-      "lang": true
-     },
-     {
-      "value": "ko",
-      "lang": true
-     },
-     {
-      "value": "kri",
-      "lang": true
-     },
-     {
-      "value": "ku",
-      "lang": true
-     },
-     {
-      "value": "ky",
-      "lang": true
-     },
-     {
-      "value": "la",
-      "lang": true
-     },
-     {
-      "value": "lb",
-      "lang": true
-     },
-     {
-      "value": "lg",
-      "lang": true
-     },
-     {
-      "value": "ln",
-      "lang": true
-     },
-     {
-      "value": "lo",
-      "lang": true
-     },
-     {
-      "value": "lt",
-      "lang": true
-     },
-     {
-      "value": "lua",
-      "lang": true
-     },
-     {
-      "value": "luo",
-      "lang": true
-     },
-     {
-      "value": "lv",
-      "lang": true
-     },
-     {
-      "value": "mfe",
-      "lang": true
-     },
-     {
-      "value": "mg",
-      "lang": true
-     },
-     {
-      "value": "mi",
-      "lang": true
-     },
-     {
-      "value": "mk",
-      "lang": true
-     },
-     {
-      "value": "ml",
-      "lang": true
-     },
-     {
-      "value": "mn",
-      "lang": true
-     },
-     {
-      "value": "mr",
-      "lang": true
-     },
-     {
-      "value": "ms",
-      "lang": true
-     },
-     {
-      "value": "mt",
-      "lang": true
-     },
-     {
-      "value": "my",
-      "lang": true
-     },
-     {
-      "value": "ne",
-      "lang": true
-     },
-     {
-      "value": "new",
-      "lang": true
-     },
-     {
-      "value": "nl",
-      "lang": true
-     },
-     {
-      "value": "no",
-      "lang": true
-     },
-     {
-      "value": "nso",
-      "lang": true
-     },
-     {
-      "value": "ny",
-      "lang": true
-     },
-     {
-      "value": "oc",
-      "lang": true
-     },
-     {
-      "value": "om",
-      "lang": true
-     },
-     {
-      "value": "or",
-      "lang": true
-     },
-     {
-      "value": "os",
-      "lang": true
-     },
-     {
-      "value": "pa",
-      "lang": true
-     },
-     {
-      "value": "pam",
-      "lang": true
-     },
-     {
-      "value": "pl",
-      "lang": true
-     },
-     {
-      "value": "ps",
-      "lang": true
-     },
-     {
-      "value": "pt",
-      "lang": true
-     },
-     {
-      "value": "pt-PT",
-      "lang": true
-     },
-     {
-      "value": "qu",
-      "lang": true
-     },
-     {
-      "value": "rn",
-      "lang": true
-     },
-     {
-      "value": "ro",
-      "lang": true
-     },
-     {
-      "value": "ru",
-      "lang": true
-     },
-     {
-      "value": "rw",
-      "lang": true
-     },
-     {
-      "value": "sa",
-      "lang": true
-     },
-     {
-      "value": "sd",
-      "lang": true
-     },
-     {
-      "value": "sg",
-      "lang": true
-     },
-     {
-      "value": "si",
-      "lang": true
-     },
-     {
-      "value": "sk",
-      "lang": true
-     },
-     {
-      "value": "sl",
-      "lang": true
-     },
-     {
-      "value": "sm",
-      "lang": true
-     },
-     {
-      "value": "sn",
-      "lang": true
-     },
-     {
-      "value": "so",
-      "lang": true
-     },
-     {
-      "value": "sq",
-      "lang": true
-     },
-     {
-      "value": "sr",
-      "lang": true
-     },
-     {
-      "value": "ss",
-      "lang": true
-     },
-     {
-      "value": "st",
-      "lang": true
-     },
-     {
-      "value": "su",
-      "lang": true
-     },
-     {
-      "value": "sv",
-      "lang": true
-     },
-     {
-      "value": "sw",
-      "lang": true
-     },
-     {
-      "value": "ta",
-      "lang": true
-     },
-     {
-      "value": "te",
-      "lang": true
-     },
-     {
-      "value": "tg",
-      "lang": true
-     },
-     {
-      "value": "th",
-      "lang": true
-     },
-     {
-      "value": "ti",
-      "lang": true
-     },
-     {
-      "value": "tk",
-      "lang": true
-     },
-     {
-      "value": "tn",
-      "lang": true
-     },
-     {
-      "value": "to",
-      "lang": true
-     },
-     {
-      "value": "tr",
-      "lang": true
-     },
-     {
-      "value": "ts",
-      "lang": true
-     },
-     {
-      "value": "tt",
-      "lang": true
-     },
-     {
-      "value": "tum",
-      "lang": true
-     },
-     {
-      "value": "ug",
-      "lang": true
-     },
-     {
-      "value": "uk",
-      "lang": true
-     },
-     {
-      "value": "ur",
-      "lang": true
-     },
-     {
-      "value": "uz",
-      "lang": true
-     },
-     {
-      "value": "ve",
-      "lang": true
-     },
-     {
-      "value": "vi",
-      "lang": true
-     },
-     {
-      "value": "war",
-      "lang": true
-     },
-     {
-      "value": "wo",
-      "lang": true
-     },
-     {
-      "value": "xh",
-      "lang": true
-     },
-     {
-      "value": "yi",
-      "lang": true
-     },
-     {
-      "value": "yo",
-      "lang": true
-     },
-     {
-      "value": "zh-Hans",
-      "lang": true
-     },
-     {
-      "value": "zh-Hant",
-      "lang": true
-     },
-     {
-      "value": "zu",
-      "lang": true
-     }
-    ],
-    "single": true,
-    "searchHint": "Search languages",
-    "noMatches": "No matching languages",
-    "save": "morphe_secondary_caption_language"
-   },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/StableCaptionBlocksPatch.kt",
    "locationConfidence": "variable",
    "morpheScreen": {
@@ -19517,7 +17459,7 @@
   {
    "key": "morphe_stable_caption_blocks",
    "title": "Stable caption blocks",
-   "summary": "Show automatic captions as complete blocks",
+   "summary": "Show automatic captions in blocks when timing and space allow",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -20696,344 +18638,6 @@
    "morpheScreen": {
     "screen": "GESTURES",
     "subScreen": "morphe_disable_haptic_feedback",
-    "category": null
-   }
-  },
-  {
-   "key": "morphe_download_audio_language",
-   "title": "Preferred download audio language",
-   "summary": "Videos without an audio track in this language save the default track",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "ListPreference",
-   "type": "string",
-   "default": "",
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "DOWNLOADS",
-   "screenTitle": "Downloads",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "availability": "(S(\"morphe_download_mode\") === \"IN_APP\")",
-   "availabilityParents": [
-    "morphe_download_mode"
-   ],
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": "morphe_external_downloader_screen",
-    "category": null
-   }
-  },
-  {
-   "key": "morphe_download_force_4k",
-   "title": "Force 4K download availability",
-   "summary": "Offers 1440p and 4K downloads even if YouTube decides this device cannot play them",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "DOWNLOADS",
-   "screenTitle": "Downloads",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "availability": "(S(\"morphe_download_mode\") === \"IN_APP\")",
-   "availabilityParents": [
-    "morphe_download_mode"
-   ],
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": "morphe_external_downloader_screen",
-    "category": null
-   }
-  },
-  {
-   "key": "morphe_download_mode",
-   "title": "Download mode",
-   "summary": null,
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "ListPreference",
-   "type": "enum",
-   "default": "IN_APP",
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "DOWNLOADS",
-   "screenTitle": "Downloads",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "entries": [
-    {
-     "label": "Default",
-     "value": "DEFAULT"
-    },
-    {
-     "label": "Download in-app",
-     "value": "IN_APP"
-    },
-    {
-     "label": "Export to documents",
-     "value": "EXPORT"
-    },
-    {
-     "label": "External downloader",
-     "value": "EXTERNAL"
-    }
-   ],
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": "morphe_external_downloader_screen",
-    "category": null
-   }
-  },
-  {
-   "key": "morphe_download_quality_about",
-   "title": "1080p not available",
-   "summary": "If in-app downloads do not offer 1080p, turn on 'Spoof device dimensions' in Advanced settings",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "NonInteractivePreference",
-   "type": null,
-   "default": null,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "DOWNLOADS",
-   "screenTitle": "Downloads",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": "morphe_external_downloader_screen",
-    "category": null
-   }
-  },
-  {
-   "key": "morphe_external_downloader_mark_watched",
-   "title": "Mark downloads as watched",
-   "summary": "Videos you download are added to your YouTube watch history",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [
-    "MarkDownloadsWatchedAvailability"
-   ],
-   "screen": "DOWNLOADS",
-   "screenTitle": "Downloads",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "availability": "(U(\"isInAppDownloadMode\") || U(\"isAvailable\"))",
-   "availabilityParents": [],
-   "availabilityUnknown": [
-    "isInAppDownloadMode()",
-    "isAvailable()"
-   ],
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": "morphe_external_downloader_screen",
-    "category": null
-   }
-  },
-  {
-   "key": "morphe_external_downloader_name",
-   "title": "Downloader package name",
-   "summary": "Package name of your installed external downloader app",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "TextPreference",
-   "type": "string",
-   "default": "com.deniscerri.ytdl",
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [
-    "ExternalDownloaderAvailability"
-   ],
-   "screen": "DOWNLOADS",
-   "screenTitle": "Downloads",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_external_downloader_overlay_button\") || S(\"morphe_external_downloader_menu\"))",
-   "availabilityParents": [
-    "morphe_download_mode",
-    "morphe_external_downloader_menu",
-    "morphe_external_downloader_overlay_button"
-   ],
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": "morphe_external_downloader_screen",
-    "category": null
-   }
-  },
-  {
-   "key": "morphe_external_downloader_overlay_button",
-   "title": "Show player overlay download button",
-   "summary": "Shows a button in the video player that opens your external downloader",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": true,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "DOWNLOADS",
-   "screenTitle": "Downloads",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": "morphe_external_downloader_screen",
-    "category": null
-   }
-  },
-  {
-   "key": "morphe_external_downloader_quick_menu",
-   "title": "Quick download on tap",
-   "summary": "Prompts to download in the background. Tap and hold to open the downloader. Works with YTDLnis and YTindir",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [
-    "ExternalDownloaderAvailability"
-   ],
-   "screen": "DOWNLOADS",
-   "screenTitle": "Downloads",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_external_downloader_overlay_button\") || S(\"morphe_external_downloader_menu\"))",
-   "availabilityParents": [
-    "morphe_download_mode",
-    "morphe_external_downloader_menu",
-    "morphe_external_downloader_overlay_button"
-   ],
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": "morphe_external_downloader_screen",
-    "category": null
-   }
-  },
-  {
-   "key": "morphe_feed_download_flyout_button",
-   "title": "Force flyout download menu item",
-   "summary": "Adds a download item to the menus of feed videos that have none",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "DOWNLOADS",
-   "screenTitle": "Downloads",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\" || S(\"morphe_download_mode\") === \"EXPORT\")",
-   "availabilityParents": [
-    "morphe_download_mode"
-   ],
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": "morphe_external_downloader_screen",
-    "category": null
-   }
-  },
-  {
-   "key": "morphe_shorts_download_flyout_button",
-   "title": "Show download in Shorts menu",
-   "summary": "Adds a download item to the menu of the Shorts player",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": "DOWNLOADS",
-   "screenTitle": "Downloads",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "Downloads",
-   "patchDescription": "Adds support to download videos with an external downloader app using the in-app download button or a video player action button, adds an option to download videos in-app, and exports saved videos to the device.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/downloads/DownloadsPatch.kt",
-   "locationConfidence": "exact",
-   "availability": "(S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\" || S(\"morphe_download_mode\") === \"EXPORT\")",
-   "availabilityParents": [
-    "morphe_download_mode"
-   ],
-   "morpheScreen": {
-    "screen": "GENERAL",
-    "subScreen": "morphe_external_downloader_screen",
     "category": null
    }
   },
@@ -26132,7 +23736,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Copy video link",
-   "patchDescription": "Adds options to display buttons in the video player to copy video links.",
+   "patchDescription": "Adds options to display buttons in the video player to copy video links, and an item to the menu of the Shorts player.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/copyvideolink/CopyVideoLinkButtonPatch.kt",
    "locationConfidence": "exact"
   },
@@ -26150,7 +23754,11 @@
    "parents": [
     {
      "key": "morphe_copy_video_link_button",
-     "mode": "all"
+     "mode": "any"
+    },
+    {
+     "key": "morphe_shorts_copy_link_flyout_button",
+     "mode": "any"
     }
    ],
    "customAvailability": [],
@@ -26160,7 +23768,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Copy video link",
-   "patchDescription": "Adds options to display buttons in the video player to copy video links.",
+   "patchDescription": "Adds options to display buttons in the video player to copy video links, and an item to the menu of the Shorts player.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/copyvideolink/CopyVideoLinkButtonPatch.kt",
    "locationConfidence": "exact"
   },
@@ -26265,6 +23873,196 @@
    "patchDescription": "Adds a ghost mode to watch videos without affecting YouTube watch history or recommendations.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/privacy/ghostplay/GhostPlayPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_glass_player_control_buttons",
+   "title": "Glass player controls background",
+   "summary": "Draws the background of the player control buttons, the video time and the fullscreen quick actions as frosted glass. Requires Android 12 or later",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_player_control_buttons_background",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Glass player control buttons",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time and of the fullscreen quick actions as frosted glass.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": []
+  },
+  {
+   "key": "morphe_glass_player_control_buttons_tint",
+   "title": "Glass player controls tint",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "string",
+   "default": "none",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_player_control_buttons_background",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Glass player control buttons",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time and of the fullscreen quick actions as frosted glass.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "No tint",
+     "value": "none"
+    },
+    {
+     "label": "Blue",
+     "value": "#3EA6FF"
+    },
+    {
+     "label": "Green",
+     "value": "#2BA640"
+    },
+    {
+     "label": "Purple",
+     "value": "#A970FF"
+    },
+    {
+     "label": "Pink",
+     "value": "#FF4E86"
+    },
+    {
+     "label": "Orange",
+     "value": "#FF8A00"
+    },
+    {
+     "label": "Cyan",
+     "value": "#00D4E6"
+    },
+    {
+     "label": "Custom",
+     "value": "custom"
+    },
+    {
+     "label": "Ambient (colors of the video)",
+     "value": "ambient"
+    }
+   ],
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": []
+  },
+  {
+   "key": "morphe_glass_player_control_buttons_tint_custom_color",
+   "title": "Glass player controls tint color",
+   "summary": "The custom color of the glass of the player controls",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "#3EA6FF",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_player_control_buttons_background",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Glass player control buttons",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time and of the fullscreen quick actions as frosted glass.",
+   "onChange": {
+    "check": "ColorPickerPreference",
+    "messages": {
+     "morphe_settings_color_invalid": "Invalid color"
+    }
+   },
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": []
+  },
+  {
+   "key": "morphe_glass_player_control_buttons_tint_intensity",
+   "title": "Glass player controls tint intensity",
+   "summary": "How strong the color of the glass of the player controls is",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 30,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_player_control_buttons_background",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Glass player control buttons",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time and of the fullscreen quick actions as frosted glass.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "range": {
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "unit": "%"
+   },
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": []
   },
   {
    "key": "morphe_hide_autoplay_button",
@@ -26745,6 +24543,29 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_player_buttons_layout",
+   "title": "Button positions",
+   "summary": "Drag the buttons to move them to the top or bottom of the player",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "string",
+   "default": "",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/PlayerOverlayButtonsSettings.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_player_control_buttons_background_opacity",
    "title": "Control buttons background opacity",
    "summary": "Adjust the opacity of the background behind the player control buttons and the time bar (0 is invisible, 100 is solid)",
@@ -26806,6 +24627,29 @@
     "step": 1,
     "unit": "%"
    }
+  },
+  {
+   "key": "morphe_player_top_buttons_background",
+   "title": "Top buttons background",
+   "summary": "Shows the background of the control buttons behind the buttons at the top of the player too, so they stay readable over a bright video",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Hide player overlay buttons",
+   "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_playlist_panel_button",
@@ -27055,6 +24899,29 @@
    "patch": "Save to Watch later",
    "patchDescription": "Adds an option to display save to Watch later button in the video player, and adds a setting to redirect Watch later saves to a playlist of your choice.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/savetowatchlater/SaveToWatchLaterButtonPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_sleep_timer_button",
+   "title": "Show Sleep timer button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Sleep timer button",
+   "patchDescription": "Adds an option to display a button in the video player that opens the sleep timer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/sleeptimer/SleepTimerButtonPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -27405,10 +25272,15 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": null,
-   "patch": "Return YouTube Dislike",
-   "patchDescription": "Adds an option to show the dislike count of videos with Return YouTube Dislike, and the like count and like ratio on the thumbnails of feed videos.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/returnyoutubedislike/ReturnYouTubeDislikePatch.kt",
-   "locationConfidence": "exact"
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/returnyoutubedislike/LikeDislikeButtons.kt",
+   "locationConfidence": "unresolved",
+   "morpheScreen": {
+    "screen": null,
+    "subScreen": null,
+    "category": null
+   }
   },
   {
    "key": "morphe_ryd_dislike_percentage",
@@ -27433,10 +25305,15 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": null,
-   "patch": "Return YouTube Dislike",
-   "patchDescription": "Adds an option to show the dislike count of videos with Return YouTube Dislike, and the like count and like ratio on the thumbnails of feed videos.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/returnyoutubedislike/ReturnYouTubeDislikePatch.kt",
-   "locationConfidence": "exact"
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/returnyoutubedislike/LikeDislikeButtons.kt",
+   "locationConfidence": "unresolved",
+   "morpheScreen": {
+    "screen": null,
+    "subScreen": null,
+    "category": null
+   }
   },
   {
    "key": "morphe_ryd_enabled",
@@ -27456,10 +25333,15 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": null,
-   "patch": "Return YouTube Dislike",
-   "patchDescription": "Adds an option to show the dislike count of videos with Return YouTube Dislike, and the like count and like ratio on the thumbnails of feed videos.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/returnyoutubedislike/ReturnYouTubeDislikePatch.kt",
-   "locationConfidence": "exact"
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/returnyoutubedislike/LikeDislikeButtons.kt",
+   "locationConfidence": "unresolved",
+   "morpheScreen": {
+    "screen": null,
+    "subScreen": null,
+    "category": null
+   }
   },
   {
    "key": "morphe_ryd_estimated_like",
@@ -27484,10 +25366,15 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": null,
-   "patch": "Return YouTube Dislike",
-   "patchDescription": "Adds an option to show the dislike count of videos with Return YouTube Dislike, and the like count and like ratio on the thumbnails of feed videos.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/returnyoutubedislike/ReturnYouTubeDislikePatch.kt",
-   "locationConfidence": "exact"
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/returnyoutubedislike/LikeDislikeButtons.kt",
+   "locationConfidence": "unresolved",
+   "morpheScreen": {
+    "screen": null,
+    "subScreen": null,
+    "category": null
+   }
   },
   {
    "key": "morphe_ryd_feed_counts_position",
@@ -27610,10 +25497,15 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": null,
-   "patch": "Return YouTube Dislike",
-   "patchDescription": "Adds an option to show the dislike count of videos with Return YouTube Dislike, and the like count and like ratio on the thumbnails of feed videos.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/returnyoutubedislike/ReturnYouTubeDislikePatch.kt",
-   "locationConfidence": "exact"
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/returnyoutubedislike/LikeDislikeButtons.kt",
+   "locationConfidence": "unresolved",
+   "morpheScreen": {
+    "screen": null,
+    "subScreen": null,
+    "category": null
+   }
   },
   {
    "key": "morphe_custom_seekbar_thumb",
@@ -28471,6 +26363,29 @@
    "patch": "Shorts autoplay",
    "patchDescription": "Adds options to automatically play the next Short, and a Shorts player menu item to turn it on or off.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsautoplay/ShortsAutoplayPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_shorts_copy_link_flyout_button",
+   "title": "Show Copy link in the Shorts menu",
+   "summary": "Adds a Copy link item to the menu of the Shorts player. The link has a timestamp if 'Copy timestamp by default' is on",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Copy video link",
+   "patchDescription": "Adds options to display buttons in the video player to copy video links, and an item to the menu of the Shorts player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/copyvideolink/CopyVideoLinkButtonPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -29631,7 +27546,7 @@
    "subScreenTitle": "Shorts player",
    "category": null,
    "patch": "Shorts action buttons",
-   "patchDescription": "Adds Clear Screen and Download buttons to the Shorts player. The Clear Screen button works with YouTube 21.20 and newer.",
+   "patchDescription": "Adds Clear Screen and Download buttons and the view count to the Shorts player. The Clear Screen button works with YouTube 21.20 and newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsactionbuttons/ShortsActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "when": "((V(21,20)))",
@@ -29662,7 +27577,7 @@
    "subScreenTitle": "Shorts player",
    "category": null,
    "patch": "Shorts action buttons",
-   "patchDescription": "Adds Clear Screen and Download buttons to the Shorts player. The Clear Screen button works with YouTube 21.20 and newer.",
+   "patchDescription": "Adds Clear Screen and Download buttons and the view count to the Shorts player. The Clear Screen button works with YouTube 21.20 and newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsactionbuttons/ShortsActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "availability": "((false) && (false) && U(\"isAvailable\"))",
@@ -29672,6 +27587,34 @@
    "availabilityUnknown": [
     "isAvailable()"
    ],
+   "morpheScreen": {
+    "screen": "SHORTS_PLAYER",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_shorts_view_count",
+   "title": "Show view count",
+   "summary": "The view count of the Short is shown above the like button",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_player_screen",
+   "subScreenTitle": "Shorts player",
+   "category": null,
+   "patch": "Shorts action buttons",
+   "patchDescription": "Adds Clear Screen and Download buttons and the view count to the Shorts player. The Clear Screen button works with YouTube 21.20 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsactionbuttons/ShortsActionButtonsPatch.kt",
+   "locationConfidence": "exact",
    "morpheScreen": {
     "screen": "SHORTS_PLAYER",
     "subScreen": null,
@@ -29944,35 +27887,6 @@
    "locationConfidence": "exact"
   },
   {
-   "key": "morphe_sb_create_new_segment",
-   "title": "Show 'Create new segment' button",
-   "summary": "Adds a button to the video player allowing you to submit new SponsorBlock segments",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": true,
-   "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_sb_enabled",
-     "mode": "all"
-    }
-   ],
-   "customAvailability": [],
-   "screen": "SPONSORBLOCK",
-   "screenTitle": "SponsorBlock",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": "morphe_sb_create_segment_category",
-   "categoryTitle": "Creating new segments",
-   "patch": "SponsorBlock",
-   "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
    "key": "morphe_sb_create_new_segment_step",
    "title": "Time adjustment step",
    "summary": "Seek amount of the time adjustment buttons (in milliseconds)",
@@ -30113,9 +28027,38 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_sb_player_button",
+   "title": "Show SponsorBlock button",
+   "summary": "Adds a button to the video player to vote on SponsorBlock segments, or submit new ones",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_sb_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "SPONSORBLOCK",
+   "screenTitle": "SponsorBlock",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": "morphe_sb_appearance_category",
+   "categoryTitle": "Appearance",
+   "patch": "SponsorBlock",
+   "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_sb_private_user_id_Do_Not_Share",
    "title": "Your private user ID",
-   "summary": "This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you",
+   "summary": "The same user ID as SponsorBlock. This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "TextPreference",
@@ -30140,16 +28083,21 @@
    "subScreenTitle": null,
    "category": "morphe_sb_general",
    "categoryTitle": "General",
-   "patch": "SponsorBlock",
-   "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
+   "patch": "DeArrow",
+   "patchDescription": "Adds options to replace video thumbnails and titles using the DeArrow API, or replace video thumbnails with image captures from the video.",
    "onChange": {
     "check": "SponsorBlockPrivateUserIdPreference",
     "messages": {
      "morphe_private_user_id_invalid": "Private user ID must be at least 30 characters long"
     }
    },
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/dearrow/DeArrowPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "DEARROW",
+    "subScreen": null,
+    "category": "morphe_dearrow_submitting_category"
+   }
   },
   {
    "key": "morphe_sb_settings_ie",
@@ -30405,35 +28353,6 @@
    "type": "boolean",
    "default": false,
    "rebootApp": false,
-   "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_sb_enabled",
-     "mode": "all"
-    }
-   ],
-   "customAvailability": [],
-   "screen": "SPONSORBLOCK",
-   "screenTitle": "SponsorBlock",
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": "morphe_sb_appearance_category",
-   "categoryTitle": "Appearance",
-   "patch": "SponsorBlock",
-   "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
-  },
-  {
-   "key": "morphe_sb_voting_button",
-   "title": "Show voting button",
-   "summary": "Adds a button to upvote or downvote segments",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": false,
-   "rebootApp": true,
    "dialog": null,
    "parents": [
     {
@@ -33421,29 +31340,6 @@
    }
   },
   {
-   "key": "microg_settings",
-   "title": "MicroG",
-   "summary": "Open the MicroG settings",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "IntentPreference",
-   "type": null,
-   "default": null,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": null,
-   "screenTitle": null,
-   "subScreen": null,
-   "subScreenTitle": null,
-   "category": null,
-   "patch": "GmsCore support",
-   "patchDescription": "Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/gms/GmsCoreSupportPatch.kt",
-   "locationConfidence": "unresolved"
-  },
-  {
    "key": "morphe_about",
    "title": "About",
    "summary": null,
@@ -33464,6 +31360,29 @@
    "patch": null,
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/preference/BasePreferenceScreen.kt",
+   "locationConfidence": "unresolved"
+  },
+  {
+   "key": "morphe_auto_export",
+   "title": "Auto-export settings",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": "Off",
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": null,
+   "screenTitle": null,
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/SettingsPatch.kt",
    "locationConfidence": "unresolved"
   },
   {
@@ -33494,16 +31413,16 @@
    ]
   },
   {
-   "key": "morphe_gms_core_battery_optimization_dialog",
-   "title": "Show MicroG battery optimization dialog",
-   "summary": null,
+   "key": "morphe_gms_core_screen",
+   "title": "MicroG",
+   "summary": "Configure MicroG options",
    "summaryOn": null,
    "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": true,
-   "dialog": "Disabling this will hide the MicroG battery optimization prompt.\n\nIf battery optimizations are not changed then you may experience:\n• App may randomly close\n• Notifications may not work\n• Background playback may not work",
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
    "parents": [],
    "customAvailability": [],
    "screen": null,
@@ -33610,6 +31529,75 @@
      "value": "CUSTOM"
     }
    ]
+  },
+  {
+   "key": "microg_settings",
+   "title": "MicroG",
+   "summary": "Open the MicroG settings",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "IntentPreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": null,
+   "screenTitle": null,
+   "subScreen": "morphe_gms_core_screen",
+   "subScreenTitle": "MicroG",
+   "category": null,
+   "patch": "GmsCore support",
+   "patchDescription": "Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/gms/GmsCoreSupportPatch.kt",
+   "locationConfidence": "unresolved"
+  },
+  {
+   "key": "morphe_gms_core_battery_optimization_dialog",
+   "title": "Show MicroG battery optimization dialog",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": "Disabling this will hide the MicroG battery optimization prompt.\n\nIf battery optimizations are not changed then you may experience:\n• App may randomly close\n• Notifications may not work\n• Background playback may not work",
+   "parents": [],
+   "customAvailability": [],
+   "screen": null,
+   "screenTitle": null,
+   "subScreen": "morphe_gms_core_screen",
+   "subScreenTitle": "MicroG",
+   "category": null,
+   "patch": "GmsCore support",
+   "patchDescription": "Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/gms/GmsCoreSupportPatch.kt",
+   "locationConfidence": "unresolved"
+  },
+  {
+   "key": "morphe_gms_core_remote_auth",
+   "title": "Sign in to Google apps",
+   "summary": "Allows signing in to other Google apps via MicroG",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": null,
+   "screenTitle": null,
+   "subScreen": "morphe_gms_core_screen",
+   "subScreenTitle": "MicroG",
+   "category": null,
+   "patch": "GmsCore support",
+   "patchDescription": "Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/gms/GmsCoreSupportPatch.kt",
+   "locationConfidence": "unresolved"
   }
  ],
  "internalSettings": [
@@ -33620,7 +31608,7 @@
   "morphe_aislist_last_fetch_ms",
   "morphe_aislist_warnlist_cache",
   "morphe_ask_panel_template",
-  "morphe_auto_translate_additional_languages",
+  "morphe_auto_export_folder",
   "morphe_bilingual_caption_gap",
   "morphe_bilingual_caption_independent",
   "morphe_bilingual_caption_position",
@@ -33644,7 +31632,6 @@
   "morphe_caption_style_profile",
   "morphe_caption_width_mode",
   "morphe_caption_width_native_percent",
-  "morphe_check_environment_warnings_issued",
   "morphe_check_watch_history_domain_name",
   "morphe_custom_branding_icon_patched",
   "morphe_dearrow_seen_guidelines",
@@ -33657,6 +31644,12 @@
   "morphe_discord_rpc_show_album",
   "morphe_discord_rpc_token_expiry",
   "morphe_discord_rpc_user_name",
+  "morphe_download_export_audio_codec",
+  "morphe_download_export_audio_language",
+  "morphe_download_export_fps",
+  "morphe_download_export_hdr",
+  "morphe_download_export_quality",
+  "morphe_download_export_video_codec",
   "morphe_dual_captions_enabled",
   "morphe_experimental_app_target_confirmed",
   "morphe_external_downloader_menu",
@@ -33668,6 +31661,7 @@
   "morphe_forced_feature_flags",
   "morphe_gms_core_conflict_dialog_ignored",
   "morphe_gms_core_update_dialog_last_shown",
+  "morphe_hide_export_warning",
   "morphe_hide_shorts_like_fountain",
   "morphe_innertube_cold_config_data",
   "morphe_innertube_cold_hash_data",
@@ -33677,7 +31671,9 @@
   "morphe_keyword_hide_count_subscriptions",
   "morphe_keyword_hides_24h",
   "morphe_local_queue_items",
+  "morphe_local_queue_played_items",
   "morphe_loop_count_playlist_counts",
+  "morphe_music_playlist_ids",
   "morphe_navigation_bar_glass_button_spacing",
   "morphe_navigation_bar_glass_width",
   "morphe_navigation_buttons_discovered",
@@ -33739,9 +31735,7 @@
   "morphe_theme_last_splash_screen_index",
   "morphe_theme_last_used_dark_mode",
   "morphe_toolbar_buttons_discovered",
-  "morphe_video_action_bar_channel_bar_template",
   "morphe_video_caption_visibility",
-  "morphe_vot_hide_export_warning",
   "morphe_vot_original_audio_volume",
   "morphe_vot_session_enabled",
   "morphe_vot_show_http_error_dialog",
@@ -33749,13 +31743,7 @@
   "morphe_vot_tts_voice_type",
   "morphe_vot_use_native_tts",
   "morphe_window_above_navigation_bar",
-  "morphe_window_below_status_bar",
-  "morphe_download_export_audio_codec",
-  "morphe_download_export_audio_language",
-  "morphe_download_export_fps",
-  "morphe_download_export_hdr",
-  "morphe_download_export_quality",
-  "morphe_download_export_video_codec"
+  "morphe_window_below_status_bar"
  ],
  "renames": {
   "morphe_alt_thumbnail_dearrow_api_url": "morphe_dearrow_api_url",
@@ -33829,7 +31817,6 @@
   "sb_auto_hide_skip_button": "morphe_sb_auto_hide_skip_button",
   "sb_auto_hide_skip_button_duration": "morphe_sb_auto_hide_skip_button_duration",
   "sb_compact_skip_button": "morphe_sb_compact_skip_button",
-  "sb_create_new_segment": "morphe_sb_create_new_segment",
   "sb_create_new_segment_step": "morphe_sb_create_new_segment_step",
   "sb_enabled": "morphe_sb_enabled",
   "sb_filler": "morphe_sb_filler",
@@ -33866,8 +31853,7 @@
   "sb_unsubmitted": "morphe_sb_unsubmitted",
   "sb_unsubmitted_color": "morphe_sb_unsubmitted_color",
   "sb_user_is_vip": "morphe_sb_user_is_vip",
-  "sb_video_length_without_segments": "morphe_sb_video_length_without_segments",
-  "sb_voting_button": "morphe_sb_voting_button"
+  "sb_video_length_without_segments": "morphe_sb_video_length_without_segments"
  },
  "videoEffects": {
   "functions": "const float PI = 3.14159265;\n\n// Color at a point of the picture, where (0, 0) is the bottom left and (1, 1) the top right.\nvec3 pick(vec2 uv) {\n    uv = clamp(uv, 0.0, 1.0);\n    vec3 c = texture2D(texture, vTexOrigin + uv.x * vTexAxisX + uv.y * vTexAxisY).rgb;\n    if (uVideoTransfer == 0) return c;\n    c = hdrNitsToEffect(hdrVideoToNits(c));\n    hdrBrightest = max(hdrBrightest, max(c.r, max(c.g, c.b)));\n    return c;\n}\n\nfloat luma(vec3 c) {\n    return dot(c, vec3(0.2126, 0.7152, 0.0722));\n}\n\nfloat rand(vec2 co) {\n    return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453);\n}\n\nfloat vignette(vec2 uv, float strength) {\n    vec2 d = uv - 0.5;\n    return clamp(1.0 - dot(d, d) * strength, 0.0, 1.0);\n}\n\nvec3 adjustSaturation(vec3 c, float amount) {\n    return clamp(mix(vec3(luma(c)), c, amount), 0.0, 1.0);\n}\n\nvec3 hueRotate(vec3 c, float angle) {\n    const vec3 k = vec3(0.57735);\n    float cosAngle = cos(angle);\n    return c * cosAngle + cross(k, c) * sin(angle) + k * dot(k, c) * (1.0 - cosAngle);\n}\n\nvec3 hue(float h) {\n    return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);\n}\n\n// Strength of the edges around a point, with a Sobel filter of the brightness.\nfloat edges(vec2 uv, float width) {\n    vec2 px = width / uResolution;\n    float tl = luma(pick(uv + vec2(-px.x, px.y)));\n    float t = luma(pick(uv + vec2(0.0, px.y)));\n    float tr = luma(pick(uv + vec2(px.x, px.y)));\n    float l = luma(pick(uv + vec2(-px.x, 0.0)));\n    float r = luma(pick(uv + vec2(px.x, 0.0)));\n    float bl = luma(pick(uv + vec2(-px.x, -px.y)));\n    float b = luma(pick(uv + vec2(0.0, -px.y)));\n    float br = luma(pick(uv + vec2(px.x, -px.y)));\n    float gx = tr + 2.0 * r + br - tl - 2.0 * l - bl;\n    float gy = tl + 2.0 * t + tr - bl - 2.0 * b - br;\n    return length(vec2(gx, gy));\n}\n\n// S curve for each color channel, that darkens the dark parts and brightens the bright parts.\nvec3 contrast(vec3 c, float amount) {\n    return mix(c, c * c * (3.0 - 2.0 * c), amount);\n}\n\n// Point with the center of the picture at (0, 0) and the same scale on both axes.\nvec2 centered(vec2 uv) {\n    return (uv - 0.5) * vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);\n}\n\nvec2 uncentered(vec2 p) {\n    return p / vec2(uResolution.x / max(uResolution.y, 1.0), 1.0) + 0.5;\n}\n\nvec2 rotate(vec2 p, float angle) {\n    float c = cos(angle);\n    float s = sin(angle);\n    return vec2(c * p.x - s * p.y, s * p.x + c * p.y);\n}\n",
@@ -33937,8 +31923,8 @@
    }
   },
   "strings": {
-   "accessibility": "Android caption preferences may override your choices here.",
-   "accessibility_override": "Overridden by Android caption settings.",
+   "accessibility": "Android caption preferences do not change this profile",
+   "add_font": "Add font",
    "auto_save": "Changes save automatically",
    "automatic_position": "Automatic position",
    "automatic_width": "Automatic width",
@@ -33949,11 +31935,12 @@
    "bottom": "Bottom",
    "color_auto": "Auto",
    "condensed": "Condensed",
-   "custom_font_invalid": "Could not load the font. Choose a valid TTF or OTF file.",
-   "custom_font_remove_failed": "Could not remove the font.",
+   "custom_font_invalid": "Could not load the font. Choose a valid TTF or OTF file",
+   "custom_font_remove_failed": "Could not remove the font",
    "custom_font_remove_hint": "Long press to remove font",
-   "custom_font_remove_message": "Remove this font from all caption profiles? Profiles using it will use the default font.",
+   "custom_font_remove_message": "Remove this font from all caption profiles? Profiles using it will use the default font",
    "custom_font_remove_title": "Remove %s?",
+   "custom_font_unavailable": "The selected font is unavailable. Captions use the default font",
    "cyan": "Cyan",
    "default": "Default",
    "default_opacity": "Use default opacity",
@@ -33980,6 +31967,7 @@
    "none": "None",
    "opacity": "Opacity",
    "outline": "Outline",
+   "preview_primary_only": "Only the primary fits",
    "primary": "Primary",
    "primary_above": "Primary above",
    "primary_below": "Primary below",
@@ -33988,10 +31976,10 @@
    "red": "Red",
    "reset_bilingual": "Reset entire bilingual profile",
    "reset_primary": "Reset primary style",
-   "reset_primary_detail": "Restore the primary text, size, line background and edge defaults. Shared settings and the secondary appearance stay as they are.",
-   "reset_profile_detail": "Restore all settings for this profile to their defaults.",
+   "reset_primary_detail": "Restore the primary text, size, line background and edge defaults. Shared settings and the secondary appearance stay as they are",
+   "reset_profile_detail": "Restore all settings for this profile to their defaults",
    "reset_secondary": "Reset secondary style",
-   "reset_secondary_detail": "Restore the secondary text, size, line background and edge defaults. Shared settings and the primary appearance stay as they are.",
+   "reset_secondary_detail": "Restore the secondary text, size, line background and edge defaults. Shared settings and the primary appearance stay as they are",
    "reset_single": "Reset single profile",
    "sans_serif": "Sans serif",
    "secondary": "Secondary",
@@ -34003,7 +31991,7 @@
    "single": "Single captions",
    "soft_shadow": "Soft shadow",
    "style": "Style",
-   "style_summary": "Explicit Android caption styles take priority. Color and opacity can be inherited separately.",
+   "style_summary": "Caption profiles are independent of Android caption preferences. Color and opacity can be inherited separately",
    "text_color": "Text color",
    "text_group": "Text",
    "text_opacity": "Text opacity",
@@ -34020,38 +32008,64 @@
    "position": "Position"
   },
   "preview": [
-   "The lake is still this morning.",
-   "El lago está tranquilo esta mañana."
+   "The lake is perfectly still this morning",
+   null
   ]
  },
  "newSince": {
   "source": "MorpheApp/morphe-patches@5053fb434 2026-12-03",
   "keys": [
    "morphe_about",
+   "morphe_auto_export",
    "morphe_caption_appearance_editor",
    "morphe_caption_known_audio_languages",
    "morphe_caption_language_order",
    "morphe_caption_reset_cc",
    "morphe_caption_translation_menu",
    "morphe_captions_about_$section",
+   "morphe_captions_in_miniplayer",
+   "morphe_dearrow_anonymize",
+   "morphe_dearrow_unblur_thumbnails",
+   "morphe_debug_render_next",
+   "morphe_feed_glass_badges",
+   "morphe_feed_thumbnail_scrub_open_on_release",
+   "morphe_feed_thumbnail_scrub_screen",
+   "morphe_glass_player_control_buttons",
+   "morphe_glass_player_control_buttons_tint",
+   "morphe_glass_player_control_buttons_tint_custom_color",
+   "morphe_glass_player_control_buttons_tint_intensity",
+   "morphe_gms_core_remote_auth",
+   "morphe_gms_core_screen",
+   "morphe_hide_music_playlists",
+   "morphe_music_playlist_words",
+   "morphe_music_playlists_select",
    "morphe_niconico_comments_font_color",
    "morphe_niconico_comments_translate_deepl_api_key",
    "morphe_niconico_comments_translate_provider",
+   "morphe_player_buttons_layout",
+   "morphe_player_top_buttons_background",
+   "morphe_save_to_playlist_search",
+   "morphe_sb_player_button",
    "morphe_settings_ai_search_type",
    "morphe_settings_search_bar",
+   "morphe_shorts_copy_link_flyout_button",
+   "morphe_shorts_view_count",
+   "morphe_sleep_timer_button",
    "morphe_unwatched_videos_about",
    "morphe_unwatched_videos_screen",
-   "morphe_video_bookmarks_library",
-   "morphe_dearrow_unblur_thumbnails",
-   "morphe_feed_glass_badges"
+   "morphe_video_bookmarks_library"
   ],
   "values": {
    "morphe_auto_captions_style": [
     "DEFAULT"
    ],
-   "morphe_feed_card_layout": [
-    "CARDS_WITH_AVATAR_GLOW",
-    "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW"
+   "morphe_change_start_page": [
+    "PREMIUM_MEMBER_HUB",
+    "PURCHASES",
+    "YOUR_VIDEOS"
+   ],
+   "morphe_download_mode": [
+    "EXPORT"
    ],
    "morphe_searchbar_type": [
     "WIDE"
@@ -34063,14 +32077,6 @@
    ],
    "morphe_spoof_video_streams_client_type": [
     "WEB"
-   ],
-   "morphe_change_start_page": [
-    "PREMIUM_MEMBER_HUB",
-    "PURCHASES",
-    "YOUR_VIDEOS"
-   ],
-   "morphe_download_mode": [
-    "EXPORT"
    ]
   },
   "reviewed": [
@@ -34263,86 +32269,56 @@
   ],
   "added": {
    "morphe_about": "2026-12-03",
+   "morphe_auto_export": "2026-12-14",
    "morphe_caption_appearance_editor": "2026-12-04",
    "morphe_caption_known_audio_languages": "2026-12-04",
    "morphe_caption_language_order": "2026-12-04",
    "morphe_caption_reset_cc": "2026-12-04",
    "morphe_caption_translation_menu": "2026-12-04",
    "morphe_captions_about_$section": "2026-12-04",
-   "morphe_community_captions": "2026-12-04",
-   "morphe_copy_transcript_chapters": "2026-12-03",
-   "morphe_daily_video_limit_enabled": "2026-12-08",
-   "morphe_daily_video_limit_max": "2026-12-08",
-   "morphe_daily_video_limit_screen": "2026-12-08",
-   "morphe_dearrow_thumbnail_home": "2026-12-06",
-   "morphe_dearrow_thumbnail_library": "2026-12-10",
-   "morphe_dearrow_thumbnail_player": "2026-12-10",
-   "morphe_dearrow_thumbnail_search": "2026-12-10",
-   "morphe_dearrow_thumbnail_subscription": "2026-12-10",
-   "morphe_disable_post_history": "2026-12-06",
-   "morphe_disable_shorts_vertical_swiping": "2026-12-09",
-   "morphe_discord_rpc_about": "2026-12-09",
-   "morphe_discord_rpc_account": "2026-12-09",
-   "morphe_discord_rpc_activity_name": "2026-12-09",
-   "morphe_discord_rpc_button_label": "2026-12-09",
-   "morphe_discord_rpc_details_template": "2026-12-09",
-   "morphe_discord_rpc_enabled": "2026-12-09",
-   "morphe_discord_rpc_hide_when_paused": "2026-12-09",
-   "morphe_discord_rpc_show_buttons": "2026-12-09",
-   "morphe_discord_rpc_show_timestamps": "2026-12-09",
-   "morphe_discord_rpc_state_template": "2026-12-09",
-   "morphe_enhanced_ambient_mode_battery_saving": "2026-12-09",
-   "morphe_enhanced_ambient_mode_placement": "2026-12-08",
-   "morphe_ghost_play_player_button_action": "2026-12-08",
-   "morphe_hide_community_posts_channel": "2026-12-05",
-   "morphe_hide_community_posts_home": "2026-12-05",
-   "morphe_hide_community_posts_screen": "2026-12-05",
-   "morphe_hide_community_posts_subscriptions": "2026-12-05",
-   "morphe_hide_view_channel_button": "2026-12-08",
-   "morphe_hide_visit_channel_button": "2026-12-08",
-   "morphe_hide_visit_community_button": "2026-12-08",
-   "morphe_hide_watched_videos": "2026-12-05",
-   "morphe_hide_you_button": "2026-12-09",
-   "morphe_interface_ambient_colors": "2026-12-06",
-   "morphe_niconico_comments_filter": "2026-12-09",
+   "morphe_captions_in_miniplayer": "2026-12-15",
+   "morphe_dearrow_anonymize": "2026-12-15",
+   "morphe_dearrow_unblur_thumbnails": "2026-12-11",
+   "morphe_debug_render_next": "2026-12-14",
+   "morphe_feed_glass_badges": "2026-12-11",
+   "morphe_feed_thumbnail_scrub_open_on_release": "2026-12-11",
+   "morphe_feed_thumbnail_scrub_screen": "2026-12-11",
+   "morphe_glass_player_control_buttons": "2026-12-17",
+   "morphe_glass_player_control_buttons_tint": "2026-12-17",
+   "morphe_glass_player_control_buttons_tint_custom_color": "2026-12-17",
+   "morphe_glass_player_control_buttons_tint_intensity": "2026-12-17",
+   "morphe_gms_core_remote_auth": "2026-12-12",
+   "morphe_gms_core_screen": "2026-12-12",
+   "morphe_hide_music_playlists": "2026-12-15",
+   "morphe_music_playlist_words": "2026-12-15",
+   "morphe_music_playlists_select": "2026-12-15",
    "morphe_niconico_comments_font_color": "2026-12-09",
-   "morphe_niconico_comments_translate": "2026-12-09",
    "morphe_niconico_comments_translate_deepl_api_key": "2026-12-09",
-   "morphe_niconico_comments_translate_exclude": "2026-12-09",
-   "morphe_niconico_comments_translate_language": "2026-12-09",
    "morphe_niconico_comments_translate_provider": "2026-12-09",
-   "morphe_niconico_comments_translate_style": "2026-12-09",
-   "morphe_pip_action_center": "2026-12-06",
-   "morphe_pip_action_left": "2026-12-06",
-   "morphe_pip_action_right": "2026-12-06",
-   "morphe_playlist_cleanup": "2026-12-09",
-   "morphe_playlist_cleanup_open": "2026-12-09",
+   "morphe_player_buttons_layout": "2026-12-13",
+   "morphe_player_top_buttons_background": "2026-12-17",
+   "morphe_save_to_playlist_search": "2026-12-15",
+   "morphe_sb_player_button": "2026-12-13",
    "morphe_settings_ai_search_type": "2026-12-07",
    "morphe_settings_search_bar": "2026-12-03",
-   "morphe_shorts_ambient_mode": "2026-12-06",
-   "morphe_show_live_chat_all_messages": "2026-12-09",
+   "morphe_shorts_copy_link_flyout_button": "2026-12-17",
+   "morphe_shorts_view_count": "2026-12-17",
+   "morphe_sleep_timer_button": "2026-12-13",
    "morphe_unwatched_videos_about": "2026-12-05",
-   "morphe_unwatched_videos_button": "2026-12-05",
-   "morphe_unwatched_videos_channels": "2026-12-05",
-   "morphe_unwatched_videos_home": "2026-12-05",
    "morphe_unwatched_videos_screen": "2026-12-05",
-   "morphe_unwatched_videos_search": "2026-12-05",
-   "morphe_unwatched_videos_subscriptions": "2026-12-05",
-   "morphe_video_bookmarks_button": "2026-12-07",
-   "morphe_video_bookmarks_library": "2026-12-07",
-   "morphe_video_bookmarks_library_button": "2026-12-07",
-   "morphe_watched_video_percentage": "2026-12-05",
-   "morphe_dearrow_unblur_thumbnails": "2026-12-11",
-   "morphe_feed_glass_badges": "2026-12-11",
-   "morphe_feed_thumbnail_scrub": "2026-12-11"
+   "morphe_video_bookmarks_library": "2026-12-07"
   },
   "addedValues": {
    "morphe_auto_captions_style": {
     "DEFAULT": "2026-12-03"
    },
-   "morphe_feed_card_layout": {
-    "CARDS_WITH_AVATAR_GLOW": "2026-12-10",
-    "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW": "2026-12-10"
+   "morphe_change_start_page": {
+    "PREMIUM_MEMBER_HUB": "2026-12-11",
+    "PURCHASES": "2026-12-11",
+    "YOUR_VIDEOS": "2026-12-11"
+   },
+   "morphe_download_mode": {
+    "EXPORT": "2026-12-11"
    },
    "morphe_searchbar_type": {
     "WIDE": "2026-12-04"
@@ -34354,14 +32330,6 @@
    },
    "morphe_spoof_video_streams_client_type": {
     "WEB": "2026-12-04"
-   },
-   "morphe_change_start_page": {
-    "PREMIUM_MEMBER_HUB": "2026-12-11",
-    "PURCHASES": "2026-12-11",
-    "YOUR_VIDEOS": "2026-12-11"
-   },
-   "morphe_download_mode": {
-    "EXPORT": "2026-12-11"
    }
   }
  }

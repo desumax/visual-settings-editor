@@ -21,7 +21,8 @@ const NEW = "morphe_ve_check_new_glass_setting", HOLDS = "morphe_hide_player_con
 const row = (title, extra) => ({ type: "boolean", default: false, available: true, title, summary: "", screenTitle: "Player", subScreenTitle: "Overlay buttons", ...extra });
 const newerMorphe = blockedBy => fakeApp({ version: "21.47.483", values: { [HOLDS]: true, [OTHER]: false, [NEW]: false }, meta: {
   [HOLDS]: row("Hide player controls background"), [OTHER]: row("Hide Captions button"),
-  [NEW]: row("Glass player controls background", { available: false, ...(blockedBy ? { blockedBy } : {}) }) } });
+  // (a title no catalogue has: under Morphe's own title the editor takes NEW for a rename of the catalogue's row, as it should)
+  [NEW]: row("Check-only setting newer than the catalogue", { available: false, ...(blockedBy ? { blockedBy } : {}) }) } });
 const card = (p, k) => p.evaluate(async k => { await __rt.wait(700); const c = document.querySelector(`#list [data-row="${k}"]`);
   return { text: c ? c.innerText.replace(/\s+/g, " ") : "(no card)", takeMe: !!(c && c.querySelector(".goto")), locked: !parentsOk(k), blocker: blockerOf(k) }; }, k);
 

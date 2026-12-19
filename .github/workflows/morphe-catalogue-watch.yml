@@ -77,11 +77,19 @@ jobs:
           echo "run=true" >> "$GITHUB_OUTPUT"
 
       - name: Extract the catalogue
+        id: extract
         if: steps.need.outputs.run == 'true'
         working-directory: editor
         run: |
+          cp web/catalogue.json "$RUNNER_TEMP/before.json"
           python3 tools/catalogue_baseline.py web/catalogue.json "$RUNNER_TEMP/baseline.json"
           python3 tools/extract_catalogue.py "$RUNNER_TEMP/morphe" web/catalogue.json "$RUNNER_TEMP/baseline.json"
+          # what the release took away, and whether that looks like a misread by the extractor: the pull request is
+          # marked "Needs a look" and says what, it is never held back (2.7.0-dev.6 lost four pick lists unsaid)
+          python3 tools/catalogue_losses.py "$RUNNER_TEMP/before.json" web/catalogue.json > "$RUNNER_TEMP/losses.md" || {
+            echo "look=Needs a look: " >> "$GITHUB_OUTPUT"
+            echo "::warning::The new catalogue lost settings in a way that looks like a misread by extract_catalogue.py: see the pull request."
+          }
           # what the editor's previews name that this release renamed or removed (a report, never a failure)
           python3 tools/check_drift.py web/catalogue.json > "$RUNNER_TEMP/drift.txt" 2>&1 || true
 
@@ -103,6 +111,8 @@ jobs:
             echo "- Settings and list choices tagged **New** in the editor (not reviewed yet): $(echo $new | cut -d' ' -f1) settings, $(echo $new | cut -d' ' -f2) choices."
             echo "- **Editor checks** were started on branch \`$branch\` (Actions tab): they don't show on this pull request, because a pull request opened by this workflow starts none by itself."
             echo
+            cat "$RUNNER_TEMP/losses.md"
+            echo
             echo "<details><summary>Preview hints this release renamed or removed (check_drift.py)</summary>"
             echo
             echo '```'
@@ -111,7 +121,7 @@ jobs:
             echo "</details>"
           } > "$RUNNER_TEMP/body.md"
           base=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
-          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Settings catalogue from Morphe $tag" -f head="$branch" -f base="$base" -F body=@"$RUNNER_TEMP/body.md" --jq .html_url || {
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="${{ steps.extract.outputs.look }}Settings catalogue from Morphe $tag" -f head="$branch" -f base="$base" -F body=@"$RUNNER_TEMP/body.md" --jq .html_url || {
             echo "::error::GitHub refused to open the pull request. Repository Settings > Actions > General > Workflow permissions: tick \"Allow GitHub Actions to create and approve pull requests\". The branch $branch holds the catalogue; the next run opens the pull request."
             exit 1
           }

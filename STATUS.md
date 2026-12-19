@@ -2,6 +2,25 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Thread "Fix locked new player setting and toast" (branch `claude/new-settings-say-why-locked`, on `main` 0a3de99)
+- **Report (Dec 18):** on the phone (Morphe patches 2.7.0-dev) **Glass player controls background**, tagged New, was
+  locked with "Not available with the current settings"; a tap said "Not available here"; no Take me.
+- **Cause:** the lock is Morphe's own (the setting needs "Hide player controls background" off, and Android 12). The
+  shipped catalogue (2.6.0-dev.10) does not know the setting, so the editor had only Morphe's yes or no.
+  `Setting.getParentSettings()` is empty for it too (`parentsAll(Availability...)` lists no parents).
+- **Fix:** the app sends, for every locked setting, the settings that hold it (`LiveSettings.blockedBy`: the unmet parts
+  of its rule, read from the rule's own fields; exact value only for Setting's own single-switch rules) with the opening
+  state and with every availability answer. The page uses it where the catalogue's rule names no setting
+  (`liveNeeds`, list-needs.js): the card's line, the toast, Take me, the flash of the blocking setting.
+- **For the next new setting:** `tools/regress/checks/16.js` (`new-setting-lock-...`): the reported case (fails on
+  0a3de99, passes on the fix), an app build that sends no reasons, and a sweep of every lock of the catalogue (passes
+  on main's catalogue and on the watcher's 2.7.0-dev.6 one). The release watcher now starts Editor checks on its
+  catalogue branch. `scripts/check_morphe_api.py` knows the field read by name (`BY_NAME`): 0 missing on both libraries.
+- **Not run:** the Java part on Android (it compiles; on any failure it falls back to `getParentSettings()`), the full
+  regress and animation suites (CI on push), the phone. Asked the release thread for an emulator run before the release.
+- **Not done:** words for a lock by the Android version ("Needs Android 12 or later"); such a lock keeps the plain line.
+- **Context:** first compaction of this thread on Dec 19.
+
 ## Thread "Fix redesign missing on latest YouTube" (branch `claude/entry-survives-library-change`, on `main` 184f943)
 - **Report (Dec 16):** on YouTube 21.49.128 with Morphe patches 2.7.0-dev.4 the entry was missing and two toasts
   showed ("could not hide the list before opening", "could not add its entry").

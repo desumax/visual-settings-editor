@@ -2,6 +2,18 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## "Fix locked new player setting and toast" (Dec 19)
+- **Goal:** a setting newer than the catalogue that Morphe locks says which setting it needs and leads there; the
+  automatic catalogue path flags a lock the editor cannot explain.
+- **Progress and files:** see STATUS.md; branch `claude/new-settings-say-why-locked` (`LiveSettings.java`,
+  `WebEditorDialog.java`, `editor/app/app-pre.js`, `app-post.js`, `editor/web/js/list-needs.js`, `env.js`,
+  `tools/regress/checks/16.js`, `scripts/check_morphe_api.py`, `.github/workflows/morphe-catalogue-watch.yml`).
+- **How to run the checks:** from `editor/`, `node tools/regress/regress.js --only new-setting-lock`; from the root,
+  `./gradlew --offline :extensions:visualeditor:compileReleaseJavaWithJavac`, then `python scripts/check_morphe_api.py`.
+- **Next action:** the release thread confirms on the emulator (Morphe patches 2.7.0-dev.6, "Hide player controls
+  background" on) that **Glass player controls background** names it and unlocks after Take me, then cuts the test
+  release. Catalogue PR #36 (2.7.0-dev.6) is worth merging with it.
+
 ## "Fix redesign missing on latest YouTube" (Dec 16)
 - **Goal:** the entry and the editor work again on Morphe patches 2.7.0-dev, and a change like it is caught early.
 - **Progress and files:** see STATUS.md; branch `claude/entry-survives-library-change`

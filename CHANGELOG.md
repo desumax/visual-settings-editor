@@ -1,3 +1,9 @@
+## [0.1.41](https://github.com/desumax/visual-settings-editor/compare/v0.1.40...v0.1.41) (2026-12-19)
+
+### ✨ New Features
+
+* settings list from Morphe 2.7.0-dev.6, with what the stable Morphe still has kept ([bd05cb8](https://github.com/desumax/visual-settings-editor/commit/bd05cb8781b7ffff090f97eb5b25a671873631bc))
+
 ## [0.1.40](https://github.com/desumax/visual-settings-editor/compare/v0.1.39...v0.1.40) (2026-12-19)
 
 ### ✨ New Features

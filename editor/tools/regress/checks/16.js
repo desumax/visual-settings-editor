@@ -91,4 +91,22 @@ module.exports = [
         ok(!errors.length, errors.join("; "));
       } finally { await ctx.close(); }
     } },
+  { name: "glass-light-toast-reads-on-every-glass-level",
+    report: "Max, Dec 18 (the toast that spawns): on a light YouTube with the Glass design, the toast was dark words on a dark pill (about 1.4:1) wherever the full glass is off",
+    async run() {
+      const lum = c => { const m = /(\d+), (\d+), (\d+)/.exec(c); return m ? [1, 2, 3].map(i => { const v = m[i] / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0) : -1; };
+      const { f, ctx, errors } = await open("index.html", { light: true });
+      try {
+        const r = await f.evaluate(async () => { setPicker(false); uiPick("glass"); await new Promise(r => setTimeout(r, 500));
+          const ph = $("phone"), s = document.createElement("div"); s.className = "snack"; s.innerHTML = "Needs a setting <button>OK</button>"; ph.appendChild(s);
+          const out = {}; for (const gt of ["0", "1", "2"]) { ph.dataset.gt = gt; const c = getComputedStyle(s); out[gt] = { lite: ph.classList.contains("lite"), bg: c.backgroundColor, fg: c.color, btn: getComputedStyle(s.querySelector("button")).color }; }
+          s.remove(); return out; });
+        for (const [gt, x] of Object.entries(r)) {
+          ok(x.lite, `setup: glass level ${gt}: YouTube light gave no light look`);
+          const a = lum(x.bg), b = lum(x.fg), cr = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+          ok(cr >= 4.5, `glass level ${gt}: the toast's words do not read on its pill: ${x.fg} on ${x.bg} (${cr.toFixed(1)}:1)`);
+        }
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+    } },
 ];

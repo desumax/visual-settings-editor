@@ -2,6 +2,8 @@
 
 Pending work, highest priority first. Remove items when done.
 
+0. **Previews follow the settings:** the maintainer's answer on the refactor proposal (one model of YouTube's screen
+   parts for live scenes and stories); review the 68 single look-alikes in the engine's `records/follow.json` "maybe".
 0. **Animation engine:** review the 106 decisions that differ from the editor's table, in small batches (`ENGINE_ON` switches a story on).
 1. **Review the refilmed Comment font color film** (maintainer): its value pills now carry their colour.
 2. **Check the Discord First line / Second line pickers** in the preview (Video title, Channel name, Title · Channel,

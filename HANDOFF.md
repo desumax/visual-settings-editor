@@ -2,6 +2,18 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## "Fix locked new player setting and toast" (Dec 19)
+- **Goal:** a setting newer than the catalogue that Morphe locks says which setting it needs and leads there; the
+  automatic catalogue path flags a lock the editor cannot explain.
+- **Progress and files:** see STATUS.md; branch `claude/new-settings-say-why-locked` (`LiveSettings.java`,
+  `WebEditorDialog.java`, `editor/app/app-pre.js`, `app-post.js`, `editor/web/js/list-needs.js`, `env.js`,
+  `tools/regress/checks/16.js`, `scripts/check_morphe_api.py`, `.github/workflows/morphe-catalogue-watch.yml`).
+- **How to run the checks:** from `editor/`, `node tools/regress/regress.js --only new-setting-lock`; from the root,
+  `./gradlew --offline :extensions:visualeditor:compileReleaseJavaWithJavac`, then `python scripts/check_morphe_api.py`.
+- **Next action:** the release thread confirms on the emulator (Morphe patches 2.7.0-dev.6, "Hide player controls
+  background" on) that **Glass player controls background** names it and unlocks after Take me, then cuts the test
+  release. Catalogue PR #36 (2.7.0-dev.6) is worth merging with it.
+
 ## "Fix redesign missing on latest YouTube" (Dec 16)
 - **Goal:** the entry and the editor work again on Morphe patches 2.7.0-dev, and a change like it is caught early.
 - **Progress and files:** see STATUS.md; branch `claude/entry-survives-library-change`
@@ -14,6 +26,25 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Next action:** release 0.1.39 from the release thread once the branch is merged.
 
 ## "Hunt and fix bugs (Dec 14)" (current)
+
+## "Previews follow your other settings" (current, Dec 15)
+- **Goal:** stories and live previews follow the settings already changed, through shared code, with an engine check
+  that flags what does not; then a refactor proposal (no refactor without the maintainer's OK).
+- **Progress:** mechanism, engine check, fixes and 6 regression checks are done and committed on
+  `claude/previews-follow-settings` in both repos (editor on `main` 184f943). See STATUS.md.
+- **Files:** `editor/web/js/stories/kit.js` (`part7`, `partNow`, `storyKey`), `kit-more.js` (`barNow`, `pb7`, `sb7`,
+  `nav7`, `top7`, `shortUI7`), `scenes/miniplayer.js` (`navNow`), `css/motion.css` (`data-part-now`),
+  `tools/regress/checks/15.js`; engine `engine/follow.js`, `engine/records/follow.json`.
+- **Run the engine check:** `VSE_EDITOR=<path to editor/> NODE_PATH=<vse-node>/node_modules node engine/follow.js`
+  (2 minutes); `--keys a,b` for some stories, `--check` judges the record without a browser.
+- **Next action:** review the 68 single look-alikes in `records/follow.json` "maybe" (a watch page's action bar, the
+  Shorts search icon and gear icons in menus are among them), tag the real ones with `part7`; then act on the
+  maintainer's answer to the refactor proposal (https://claude.ai/artifact/NqDHV8tGqXF4DDKCWCf98z: option B, one
+  parts table, is recommended; nothing of it is started). No pull request has been asked for yet.
+- **Open question to the maintainer:** stories now show the Morphe defaults (no Subscribe button on Shorts); keep,
+  or show stock buttons unless a setting was changed by hand?
+
+## "Hunt and fix bugs (Dec 14)"
 - **Goal:** find bugs without waiting for reports (workers read code and run previews headless), fix each with a
   regression check, publish a preview, report item by item. Two stages asked for by the maintainer.
 - **Progress and files:** see STATUS.md; checks in `tools/regress/checks/14.js`; branch `claude/bug-hunt-dec14`.

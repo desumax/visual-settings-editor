@@ -2,6 +2,25 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Thread "Fix locked new player setting and toast" (branch `claude/new-settings-say-why-locked`, on `main` 0a3de99)
+- **Report (Dec 18):** on the phone (Morphe patches 2.7.0-dev) **Glass player controls background**, tagged New, was
+  locked with "Not available with the current settings"; a tap said "Not available here"; no Take me.
+- **Cause:** the lock is Morphe's own (the setting needs "Hide player controls background" off, and Android 12). The
+  shipped catalogue (2.6.0-dev.10) does not know the setting, so the editor had only Morphe's yes or no.
+  `Setting.getParentSettings()` is empty for it too (`parentsAll(Availability...)` lists no parents).
+- **Fix:** the app sends, for every locked setting, the settings that hold it (`LiveSettings.blockedBy`: the unmet parts
+  of its rule, read from the rule's own fields; exact value only for Setting's own single-switch rules) with the opening
+  state and with every availability answer. The page uses it where the catalogue's rule names no setting
+  (`liveNeeds`, list-needs.js): the card's line, the toast, Take me, the flash of the blocking setting.
+- **For the next new setting:** `tools/regress/checks/16.js` (`new-setting-lock-...`): the reported case (fails on
+  0a3de99, passes on the fix), an app build that sends no reasons, and a sweep of every lock of the catalogue (passes
+  on main's catalogue and on the watcher's 2.7.0-dev.6 one). The release watcher now starts Editor checks on its
+  catalogue branch. `scripts/check_morphe_api.py` knows the field read by name (`BY_NAME`): 0 missing on both libraries.
+- **Not run:** the Java part on Android (it compiles; on any failure it falls back to `getParentSettings()`), the full
+  regress and animation suites (CI on push), the phone. Asked the release thread for an emulator run before the release.
+- **Not done:** words for a lock by the Android version ("Needs Android 12 or later"); such a lock keeps the plain line.
+- **Context:** first compaction of this thread on Dec 19.
+
 ## Thread "Fix redesign missing on latest YouTube" (branch `claude/entry-survives-library-change`, on `main` 184f943)
 - **Report (Dec 16):** on YouTube 21.49.128 with Morphe patches 2.7.0-dev.4 the entry was missing and two toasts
   showed ("could not hide the list before opening", "could not add its entry").
@@ -16,6 +35,26 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   the same two errors and no entry; the fix opens the editor (the saved "on" was kept), Disable and the switch save.
   Not run on the phone or on YouTube 21.49.128; an import from the editor on the new library was not run.
 - **Blocker:** none. Release 0.1.39 goes through the release thread.
+
+## Thread "Previews follow your other settings" (branch `claude/previews-follow-settings`, on `main` 184f943; same branch name in the engine repo)
+- **What it is:** every story phone and live scene follows the settings the user has already changed (a hidden
+  toolbar button is gone from every top bar a story draws), through shared code in the story kit, plus an engine
+  check that flags parts drawn without their setting. Ends with a refactor proposal (no refactor without Max's OK).
+- **Dec 15, inventory:** live scenes tag 325 parts; 0 of 353 stories tagged any part.
+- **Dec 15, done:** `part7` / `barNow` / `pb7` / `sb7` in the story kit (ARCHITECTURE.md "Parts that follow the
+  settings"); 215 of 353 stories now draw parts that follow 33 settings; the Shorts and Miniplayer live scenes'
+  navigation bar follows the navigation settings; 61 hide stories and two tables of pages are drawn when they play,
+  not when the editor loads. Engine check `engine/follow.js`: 347 findings on the first run, 0 open now, 68 single
+  look-alike icons recorded but not judged (`records/follow.json` "maybe").
+- **Checks:** `tools/regress/checks/15.js` (`previews-follow-settings-...`, 6 checks), all failing on 184f943 and
+  passing on the branch. The full regress and animcheck suites were not run locally (left to CI on push).
+- **Preview v272** published (Dec 15) from this branch, every file of the build (the published v271 was older than
+  `main` in files this thread did not touch).
+- **Visible change at Morphe's defaults:** the Subscribe button is gone from the Shorts drawn in stories, because
+  Hide Subscribe button is on by default.
+- **Context:** first compaction on Dec 15 before the first edit; second compaction on Dec 15 after the first full
+  engine run. A fresh thread is recommended for what is left (HANDOFF.md).
+- **Blocker:** none.
 
 ## Thread "Hunt and fix bugs (Dec 14)" (branch `claude/bug-hunt-dec14`, from `claude/project-thread-b8x2ef` at 018bd16)
 - **What it is:** a hunt without reports from the maintainer: workers read the code and ran every preview headless, the

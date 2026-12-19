@@ -19,7 +19,45 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Not run:** the Java part on Android (it compiles; on any failure it falls back to `getParentSettings()`), the full
   regress and animation suites (CI on push), the phone. Asked the release thread for an emulator run before the release.
 - **Not done:** words for a lock by the Android version ("Needs Android 12 or later"); such a lock keeps the plain line.
-- **Context:** first compaction of this thread on Dec 19.
+- **Context:** first compaction of this thread on Dec 19, second one later that day (see HANDOFF.md).
+
+## Same thread, second task: the catalogue reads Morphe 2.7.0-dev.6 (branch `claude/catalogue-reads-morphe-2.7`)
+- **Report (release thread, Dec 19):** with the watcher's catalogue (PR #36) merged, the regress checks failed in all
+  four parts; main passes.
+- **Misreads, fixed in `editor/tools/extract_catalogue.py`:** (1) `switchesDialogPreference(...)`, 2.7's dialog of
+  switches, was not read: the rows Fullscreen gestures, Haptic feedback, Filter bar and Hide community posts were lost.
+  (2) Caption dialogs are shown through `CaptionDialogs.show(builder)` and the language list moved to
+  `CaptionLanguage.TRANSLATION_LANGUAGES = List.of(...)`: the pick lists of Known languages, Preferred languages,
+  Auto-translate menu and Secondary language were lost. (3) The header logo's arrays are named by a local
+  `val entries = if (...) "a" else "b"`: its choices were lost. (4) Windows only: backslash paths (now `as_posix()`).
+  (5) A setting declared with a body of its own (`new StringSetting(...) { ... };`, 2.7's recent languages) swallowed
+  the declaration after it: "Show more languages" of the Auto-translate menu was lost. (6) A dialog note set under a
+  condition was read as the dialog's own note.
+- **Real Morphe changes:** `morphe_fix_status_bar_layout` removed; hold gesture launcher slots 1 to 5 and their count
+  replaced by one row `morphe_hold_gesture_launcher_actions`; SponsorBlock's voting and create-segment switches
+  replaced by `morphe_sb_player_button`; live chat, niconico and post translate settings renamed to `morphe_translate_*`
+  (Morphe's own renames); the two custom theme colours have no row any more (the theme list's dialog picks them, the
+  settings remain); six text rows became Morphe dialogs (filter strings, Music app, speed button speeds); Feed card
+  layout went from 6 choices to 2; YouTube 21.47.484 and 21.46.524 left the version list.
+- **Kept for the stable Morphe:** removed rows stay in the catalogue with `removedIn` (22 now: 13 removed, 9 merged
+  into the four `morphe_translate_*` rows), and so do the 4 dropped choices of Feed card layout; see DECISIONS.md.
+  Morphe's new Translation screen (the four `morphe_translate_*` rows) shows in the Comments tab
+  (`web/js/core.js` SECTIONS).
+- **Checks changed (they named what 2.7 changed, the editor was right):** `06.js` placement accepts a setting beside
+  its parent; `14.js` pinch takes its YouTube versions from the catalogue; `16.js` uses a title no catalogue has;
+  `08.js` "every New setting has a preview" got a waiting list of 2.7's 46 new settings (ROADMAP.md).
+- **Verified (Dec 19, PC):** whole regress suite with the new catalogue: 0 failed (`scroll-less-sensitive` failed in
+  its shard and passed alone, a timing check); extraction of 2.6.0-dev.10 with the changed extractor equals `main`'s
+  catalogue. Not run: animation suite, Gradle, emulator, phone. The preview artifact was not republished.
+- **Guard:** `editor/tools/catalogue_losses.py <before> <after>` (self-test in Editor checks); the watcher puts its
+  report in the pull request and titles it "Needs a look" on a suspected misread.
+- **How to extract on Windows:** `PYTHONUTF8=1`, a Morphe checkout with `core.autocrlf false`, and the out file must be
+  a copy of the current catalogue (the extractor keeps reviewed places and removed rows from it):
+  `python tools/catalogue_baseline.py web/catalogue.json base.json; python tools/extract_catalogue.py <morphe> web/catalogue.json base.json`.
+  One row differs from CI by file order (`morphe_sb_private_user_id_Do_Not_Share` has two declarations; Linux picks
+  SponsorBlock's, Windows DeArrow's): taken from CI's extraction (PR #36).
+- **Found, not fixed (in the app on Morphe 2.7):** the custom theme colours have no row there, so the in-app editor
+  hides them (`LiveSettings.meta` lists only settings with a row): Custom can be picked, its colour cannot.
 
 ## Thread "Fix redesign missing on latest YouTube" (branch `claude/entry-survives-library-change`, on `main` 184f943)
 - **Report (Dec 16):** on YouTube 21.49.128 with Morphe patches 2.7.0-dev.4 the entry was missing and two toasts

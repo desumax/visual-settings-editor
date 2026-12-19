@@ -2,6 +2,19 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## "Fix locked new player setting and toast", second task: catalogue from Morphe 2.7.0-dev.6 (Dec 19)
+- **Goal:** `editor/tools/extract_catalogue.py` reads Morphe 2.7.0-dev.6 without losing rows, pick lists or choices; the
+  regress checks pass with the new catalogue; the watcher says when a new catalogue lost something.
+- **Progress and files:** see STATUS.md (same thread, second task). Branch `claude/catalogue-reads-morphe-2.7`, on top
+  of `claude/new-settings-say-why-locked`: `editor/tools/extract_catalogue.py`, `editor/tools/catalogue_losses.py` (new),
+  `editor/web/catalogue.json` (2.7.0-dev.6), `.github/workflows/morphe-catalogue-watch.yml`, `editor-checks.yml`.
+- **How to run the checks:** from `editor/`, `python tools/catalogue_losses.py --self-test`;
+  `python tools/catalogue_losses.py <old catalogue> web/catalogue.json`; `node tools/run-parallel.js --only regress`.
+- **Context:** this thread compacted three times on Dec 19. Continue in a fresh thread.
+- **Next action:** the release thread merges the branch into the next test release (it replaces PR #36; PRs #34 and #35
+  are older catalogues and can be closed). Open work for a new thread: the in-app editor on Morphe 2.7 hides the two
+  custom theme colours, because they have no row there (`LiveSettings.meta`).
+
 ## "Fix locked new player setting and toast" (Dec 19)
 - **Goal:** a setting newer than the catalogue that Morphe locks says which setting it needs and leads there; the
   automatic catalogue path flags a lock the editor cannot explain.

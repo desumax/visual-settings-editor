@@ -151,6 +151,14 @@ developer.
 - The release watcher starts the editor checks on the branch of each new catalogue. One of them
   (`tools/regress/checks/16.js`) locks every setting of the catalogue in turn and fails when one
   cannot say which setting it needs.
+- A new catalogue keeps what the release dropped: a row, or a choice of a list, that is gone stays
+  as the catalogue before had it, marked `removedIn`. The stable Morphe still has it, and in the
+  app a row the installed Morphe lacks is never shown. Delete such a row by hand, with its story,
+  once no supported Morphe has it.
+- `../tools/catalogue_losses.py <before> <after>` lists what a new catalogue lost. The watcher puts
+  the list in its pull request and titles it "Needs a look" when a loss looks like a misread of
+  Morphe's code and not a change in Morphe (a row gone while its setting is still declared, a pick
+  list or every choice of a list gone, more than 10 rows gone).
 
 ## What to tell the maintainers (PR summary)
 

@@ -1,3 +1,9 @@
+## [0.1.42-dev.1](https://github.com/desumax/visual-settings-editor/compare/v0.1.41...v0.1.42-dev.1) (2026-12-21)
+
+### 🔧 Improvements
+
+* smooth Full Glass navigation and speed up search results ([e279af6](https://github.com/desumax/visual-settings-editor/commit/e279af6d633dde5acec5547a72f057569b6ddb90))
+
 ## [0.1.41](https://github.com/desumax/visual-settings-editor/compare/v0.1.40...v0.1.41) (2026-12-19)
 
 ### ✨ New Features

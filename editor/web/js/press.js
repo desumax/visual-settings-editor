@@ -559,14 +559,14 @@ $("list").addEventListener("change", e => {
 });
 
 $("secPill").onclick = () => setPicker(!pickerOpen);
-$("tabs").addEventListener("click", e => { if (tabDrag.justDragged) { tabDrag.justDragged = false; return; } const t = e.target.closest("[data-tab]"); if (!t || t.dataset.tab === ($("tabs").dataset.sel || section)) return; /* (the tab already marked: a switch to it may still be on its way) */ setReturnTo(null); markTab(t.dataset.tab); switchSection(t.dataset.tab); });
+$("tabs").addEventListener("click", e => { if ($("tabs").inert) return; if (tabDrag.justDragged) { tabDrag.justDragged = false; return; } const t = e.target.closest("[data-tab]"); if (!t || t.dataset.tab === ($("tabs").dataset.sel || section)) return; /* (the tab already marked: a switch to it may still be on its way) */ setReturnTo(null); markTab(t.dataset.tab); switchSection(t.dataset.tab); });
 // Tabs scroll sideways (touch, mouse wheel, mouse drag). Holding a tab lifts it; drag it to reorder.
 const tabDrag = { justDragged: false };
 (() => {
   const box = $("tabs"); let st = null;
   box.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   box.addEventListener("pointerdown", e => {
-    if (e.button > 0) return;
+    if (box.inert || e.button > 0) return;
     const t = e.target.closest("[data-tab]");
     // In the Glass design a hold drives the liquid glass along the row (liquid.js; at the row's ends it scrolls it), so
     // it does not pick the tab up to move it: both at once moved the tabs under the glass, the words jumped and the

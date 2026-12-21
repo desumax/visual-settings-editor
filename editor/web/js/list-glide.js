@@ -676,18 +676,26 @@ const refit = (list, els) => listQuiet(() => { fitOpts(els); fitLines(list); });
 function foldPlan(h, els, list, shutNow) {
   const z = h.getBoundingClientRect().width / h.offsetWidth || 1, rect = e => { const r = e.getBoundingClientRect(); return { top: r.top / z, bottom: r.bottom / z, height: r.height / z }; }; // (in the list's own px: the preview is drawn scaled on a computer)
   const box = h.matches(".shead") ? h.parentElement : null, last = els[els.length - 1];
-  const setShut = on => { h.classList.toggle("bandshut", on); els.forEach(e => e.classList.toggle("secfold", on)); };
+  // In a single stack the end moves from the last card's bottom margin to the heading's. Keep the
+  // cards laid out when closing and avoid inserting a marker (which restyles every following card).
+  const host = h.parentElement;
+  const stack = !box && host === last.parentElement && host.matches(".group") && getComputedStyle(host).columnCount === "auto";
+  const setShut = on => { h.classList.toggle("bandshut", on); if (!stack || shutNow) els.forEach(e => e.classList.toggle("secfold", on)); };
   // (where the content after the section starts: a 1 px mark right after its last card, so no margin collapses through it)
-  const mark = document.createElement("i"); mark.style.cssText = "display:block;height:1px;margin-top:-1px;pointer-events:none";
-  last.after(mark); const endAt = () => rect(mark).top - rect(list).top;
+  const mark = stack ? null : document.createElement("i");
+  if (mark) { mark.style.cssText = "display:block;height:1px;margin-top:-1px;pointer-events:none"; last.after(mark); }
+  const endAt = () => rect(mark).top - rect(list).top;
   h.style.transition = "none";
-  setShut(true); const shutEnd = endAt(), cs = getComputedStyle(h), shutBox = box && rect(box).height;
+  setShut(true); const cs = getComputedStyle(h), shutEnd = stack ? px(cs.marginBottom) : endAt(), shutBox = box && rect(box).height;
   const shutR = px(cs.borderBottomLeftRadius), shutLine = cs.borderBottomColor;
-  setShut(false); if (shutNow) refit(list, els);
-  const openEnd = endAt(), bandBottom = rect(h).bottom; mark.remove();
+  setShut(false);
+  // Only now can bandJoin see the first card. Fit the newly visible controls at their open width.
+  if (shutNow) { bandJoin(h)?.classList.add("bandjoin"); refit(list, els); }
+  const bandBottom = rect(h).bottom, m = px(getComputedStyle(last).marginBottom);
+  const openEnd = stack ? rect(last).bottom - bandBottom + m : endAt(); mark?.remove();
   const rects = els.map(e => { const r = rect(e); return { top: r.top, h: r.height, own: bottomRadius(e) }; });
   const cardsEnd = Math.max(...rects.map(r => r.top + r.h));
-  return { box, openBox: box && rect(box).height, shutBox, last, drop: openEnd - shutEnd, m: px(getComputedStyle(last).marginBottom), bandBottom, rects, reach: cardsEnd - bandBottom,
+  return { box, openBox: box && rect(box).height, shutBox, last, drop: openEnd - shutEnd, m, bandBottom, rects, reach: cardsEnd - bandBottom,
     R: shutR || bottomRadius(last), shutR, joined: Math.abs(rects[0].top - bandBottom) < 1.5, openLine: getComputedStyle(h).borderBottomColor, shutLine };
 }
 // the frames for a fold from open (p = 0) to shut (p = 1), or back
@@ -714,35 +722,41 @@ function foldFrames(P, h, els, fold) {
 }
 function toggleBand(h) {
   const id = bandId(h), f = !folded.has(id); f ? folded.add(id) : folded.delete(id);
-  h.setAttribute("aria-expanded", String(!f));
-  const els = bandBody(h).filter(e => !e.classList.contains("gone")), ms = GLIDE_REDUCED.matches ? 0 : 300, list = $("list");
+  listQuiet(() => h.setAttribute("aria-expanded", String(!f)));
   // tapped again while it folds: the same motion runs back from where it is
   if (h._fold && h._fold.anims[0].playState === "running") { h._fold.shut = f; h._fold.anims.forEach(a => a.reverse()); return; }
-  const join = bandJoin(h);
+  const els = bandBody(h).filter(e => !e.classList.contains("gone")), ms = GLIDE_REDUCED.matches ? 0 : 300, list = $("list");
+  const close = () => { bandJoin(h)?.classList.remove("bandjoin"); h.classList.add("bandshut"); els.forEach(e => e.classList.add("secfold")); };
   // a fold still running is ended where it is
   [h, h.parentElement, ...els].forEach(e => e.getAnimations().forEach(a => { if (a.id === "fold") a.cancel(); }));
   if (!ms || !els.length) {
-    h.classList.toggle("bandshut", f); els.forEach(e => e.classList.toggle("secfold", f));
-    if (!f) { join?.classList.add("bandjoin"); refit(list, els); } else join?.classList.remove("bandjoin");
+    if (f) close();
+    else {
+      h.classList.remove("bandshut"); els.forEach(e => e.classList.remove("secfold"));
+      bandJoin(h)?.classList.add("bandjoin"); refit(list, els);
+    }
     return;
   }
-  // (unfolding: the cards are laid out for their width before they are measured; a box's columns were worked out while
-  // it was hidden, and set again only once it showed, so it opened at one height and jumped to another at the end)
-  if (!f) join?.classList.add("bandjoin");
   // the band stays where the finger is: the browser's scroll anchoring would hold the content after the section still
   // and move the band and the cards up instead
   const sc = $("scroller"); if (sc) sc.style.overflowAnchor = "none";
-  const P = foldPlan(h, els, list, !f), F = foldFrames(P, h, els, f), o = { duration: ms, easing: "linear", fill: "both", id: "fold" };
-  if (P.box) P.box.style.overflow = "clip";
+  // The mark and the temporary styles do not change the fit. Observing them refitted the whole list
+  // again on the first and last animation frames.
+  const P = listQuiet(() => {
+    const plan = foldPlan(h, els, list, !f);
+    if (plan.box) plan.box.style.overflow = "clip";
+    return plan;
+  });
+  const F = foldFrames(P, h, els, f), o = { duration: ms, easing: "linear", fill: "both", id: "fold" };
   const anims = [(P.box || P.last).animate(F.last, o)];
   if (!P.box) { anims.push(h.animate(F.band, o)); els.forEach((e, i) => anims.push(e.animate(F.cards[i], o))); }
   const run = h._fold = { anims, shut: f };
   anims[0].onfinish = () => {
-    if (run.shut) { h.classList.add("bandshut"); els.forEach(e => e.classList.add("secfold")); join?.classList.remove("bandjoin"); }
+    if (run.shut) close();
     anims.forEach(a => a.cancel());
     if (P.box) P.box.style.overflow = "";
     if (sc) sc.style.overflowAnchor = "";
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (!h.getAnimations().some(a => a.id === "fold")) h.style.transition = ""; }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (h._fold === run) listQuiet(() => { h.style.transition = ""; }); }));
   };
 }
 // a search result or a part pressed in the preview whose card is in a folded section: the section opens, at once

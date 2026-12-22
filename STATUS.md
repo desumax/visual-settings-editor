@@ -19,8 +19,21 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   from the moment at which a frame was caught.
 - **GitHub on 450e23c:** three failures. The toggle check was the real bug of (4). The thumbnail badge check passes here
   three times out of three. The changelog check fails since `dev` got the version name 0.1.42-dev.1.
+- **Drawing the list (Max, Dec 22, "find optimization paths and tricks"; 61ce4e9):** kept: (a) open sub-settings are
+  written open instead of opened after the first page was measured (Watch page laid out six cards too many, down to
+  2545 px on an 861 px screen); (b) a new screen's cards are no longer marked `.painting`, whose removal styled each one
+  again; (c) `growHold` reads a page's worth of cards per layout; (d) the list being left is not measured; (e) `twinTitled`,
+  `overOf`, `condOf` and `keyWords` are remembered; (f) the rows after the landing start with one card, not four.
+  Median `renderList` / whole tap, ms, 166e897 to now (7 paired runs): Feed 16.4 to 13.4 / 31.6 to 28.2, Watch page 13.3
+  to 8.5 / 29.5 to 21.2, Playback 11.0 to 8.1 / 22.9 to 18.9, Player 13.0 to 10.5 / 25.0 to 22.6, App 11.9 to 10.7 /
+  21.9 to 21.1, Browsing 6.2 to 5.2 / 15.9 to 14.7. Before (f) all tabs of the six cards had the same list, place by
+  place, and the opened cards the same pixels, in Glass Full and Original (Glass without App's and Browsing's other tabs).
+- **Unsteady before and after:** `dec12-1640-glass-thumbnail-badges-grow-while-they-frost-over` fails about 3 times in 8
+  on 166e897 too (the badge is read a moment before it settles: 1.03 instead of 1).
+- **Version (Max, Dec 22):** 0.1.42-dev.1 was a mistake; its version files are reverted here (01741fe). The published
+  pre-release and its tag are still on GitHub, and `dev` still has the name.
 - **Not run:** the phone; the full regress and animation suites (GitHub, on push).
-- **Context:** this thread compacted twice on Dec 22.
+- **Context:** this thread compacted three times on Dec 22.
 
 ## Thread "Fix locked new player setting and toast" (branch `claude/new-settings-say-why-locked`, on `main` 0a3de99)
 - **Report (Dec 18):** on the phone (Morphe patches 2.7.0-dev) **Glass player controls background**, tagged New, was

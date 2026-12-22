@@ -6,15 +6,18 @@ import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { cssNum, motion } from "./motion.js";
-import { esc, PREF, selected, section, changedPrefs, state, bulkPrefs, isCompanion, loadPrefs, store, V, parentsOk,
-  classicParentsOk } from "./core.js";
+import { esc, GROUPS, grouped, openingTab, PREF, selected, section, changedPrefs, state, bulkPrefs, isCompanion,
+  loadPrefs, store, V, parentsOk, classicParentsOk } from "./core.js";
+import { SCENES } from "./scenes/shared.js";
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
+import { MEMBERS } from "./demos/more.js";
 import { sectionOf } from "./stories/members.js";
-import { growHeld, growWaitArm, growRelease, growPause, renderBar, pickDirty, paintPicker } from "./list.js";
+import { listQuiet, growHeld, growWaitArm, growRelease, growPause, renderBar, pickDirty, paintPicker } from "./list.js";
 import { setPicker } from "./list-menu.js";
 import { choicesDialog } from "./list-dialogs.js";
+import { rowHTML } from "./list-render.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
 import { searching, resultsBack, backToResults, openResult, commit, commitAnswer } from "./list-search.js";
 import { pendingRestart, DLG_OPEN_MS, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
@@ -298,7 +301,9 @@ if (INAPP) {
     // arrow, as they do with the Back slide (the phone, Nov 30: they went in one frame, then search jumped)
     const arrow = on && !nav.menu && src && !GLIDE_REDUCED.matches;
     if (arrow) barMorphStart();
-    nav.go(on ? "menu" : "screen", on ? "the menu takes over" : "the menu is left");
+    // (straight to its growth: hidden for the menu and shown again under it, the whole screen was styled twice in the
+    // arrow's tap, 1100 elements each time, 12 ms headless)
+    nav.go(arrow ? "menuGrow" : on ? "menu" : "screen", on ? "the menu takes over" : "the menu is left");
     menuRest(on);
     if (on) { $("scroller").scrollTop = 0; $("app").classList.remove("barhidden"); }
     // opening: from the Back arrow when it was tapped, else no growth (Back key, swipe: the menu is the page
@@ -307,7 +312,8 @@ if (INAPP) {
     // the menu growing out of the Back arrow grows over the screen, which stays drawn under it until the menu
     // covers it (the phone, recorded: the screen went at once, an empty frame, then the menu grew)
     const pop = on && $("picker")._pop;
-    if (pop) { growPop = pop; nav.go("menuGrow", "out of " + (src.id || "a button")); pop.finished.catch(() => {}).then(() => { if (nav.is("menuGrow") && growPop === pop) nav.go("menu", "its growth ended"); /* (unless a newer one runs) */ }); }
+    if (pop) { growPop = pop; if (!arrow) nav.go("menuGrow", "out of " + (src.id || "a button")); pop.finished.catch(() => {}).then(() => { if (nav.is("menuGrow") && growPop === pop) nav.go("menu", "its growth ended"); /* (unless a newer one runs) */ }); }
+    else if (arrow) nav.go("menu", "nothing grew");
     $("app").style.setProperty("--abh", document.querySelector(".appbar").offsetHeight + "px");
     // The top bar's parts that have just appeared fade in: with the screen's growth when there is one (they
     // stood there at full strength while the screen was still unseen), else over a few frames. On the phone
@@ -363,7 +369,7 @@ if (INAPP) {
     if (GLIDE_REDUCED.matches || !r || r.width < 8 || __trace.flag("nogrow")) { growRelease(); quiet(); __trace.mark("grow", "none (reduced motion, no card, or switched off): the screen is in place at once"); return; }
     if (ed._grow) ed._grow.cancel();
     nav.go("growing", "out of its card");
-    const lvl = growLevel(), app = $("app"); app.dataset.grow = lvl; // (app.css: what rests while it grows)
+    const lvl = growLevel(), app = $("app"); app.dataset.grow = lvl; if (lvl !== "full") app.dataset.lite = ""; // (app.css: what rests while it grows)
     // the top two cards began their growth at the top edge of the menu, not at their
     // own. The screen started at the card's width but at its own tall shape, centred on the card: far taller
     // than the card, so over the top cards it ran past the menu's top (and past the bottom over the lowest).
@@ -445,7 +451,7 @@ if (INAPP) {
       // Retire only this opening's fades so the next one starts with its own opacity.
       bar.forEach(x => x.cancel());
       ed._grow = ed._growEnd = null;
-      ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel(); later.forEach(x => x.classList.remove("growlater")); delete app.dataset.grow;
+      ed.style.transformOrigin = ed.style.borderRadius = sc.style.borderRadius = ""; clip.cancel(); later.forEach(x => x.classList.remove("growlater")); delete app.dataset.grow; delete app.dataset.lite;
       // A newer tab owns its own settling timer if it replaced this screen mid-growth.
       if (growHeld === pending) growRelease(true);
       __trace.mark("grow", a.playState === "finished" ? "ended" : "stopped early at " + Math.round(a.currentTime || 0) + " ms");
@@ -505,18 +511,31 @@ if (INAPP) {
   // (WebEditorDialog.reveal calls morpheEnter), then grows in on the same clocks. An app that never calls it (older
   // build) gets it after 600 ms.
   if (!GLIDE_REDUCED.matches) { phone.style.transformOrigin = "50% 50%"; Object.assign(phone.style, AWAY); }
+  // The first time a card opened, the browser met its preview's and rows' fonts, symbols and icons in the tap itself,
+  // or in the frames after it (a heading's "⋮", in no font of the page, stopped Feed's list for 15 ms)
+  // (headless: the preview took 6 to 10 ms, 3 to 5 once they were known). While the menu rests after the entry, each
+  // card's preview and first rows are laid out once unseen and thrown away, one piece per idle moment.
+  const warmCards = () => {
+    if (!window.requestIdleCallback) return;
+    const lay = (box, html) => {
+      const h = document.createElement("div"); h.className = "warmcard"; h.innerHTML = html;
+      h.style.cssText = "position:absolute;left:0;top:0;width:100%;height:600px;visibility:hidden;contain:strict;pointer-events:none";
+      listQuiet(() => { box.appendChild(h); void h.offsetHeight; h.remove(); });
+    };
+    const steps = [glassLowEnd, ...(grouped ? GROUPS.map(openingTab) : []).filter(id => id && id !== section).flatMap(id => [
+      () => { if (SCENES[id]) lay($("stage"), SCENES[id]()); },
+      () => { const m = MEMBERS[id]; if (m) lay($("list"), `<div class="subhead band">⋮</div><div class="group">${[...m.live, ...m.misc].slice(0, 10).map(k => rowHTML(k, m.live.includes(k))).join("")}</div>`); },
+    ])];
+    let tries = 200;
+    const step = deadline => {
+      if (closing || !nav.is("menu") || searching || $("dlg").classList.contains("open") || document.hidden) return;
+      if (deadline.timeRemaining() >= 10) { try { steps.shift()(); } catch (e) { /* the card draws it when opened */ } }
+      if (steps.length && --tries) requestIdleCallback(step); // (a page that is never idle long enough is left alone)
+    };
+    requestIdleCallback(step);
+  };
   const settleEntry = () => {
-    // The first fallback-font lookup for the vertical ellipsis in Video
-    // menu can stall a deferred Feed batch. Resolve it with the list font
-    // only if the menu is still idle after the entry animation.
-    if (window.requestIdleCallback) requestIdleCallback(deadline => {
-      if (closing || !nav.is("menu") || searching || $("dlg").classList.contains("open") ||
-          document.hidden || deadline.timeRemaining() < 10) return;
-      const ctx = document.createElement("canvas").getContext("2d");
-      if (!ctx) return;
-      ctx.font = "600 14px " + getComputedStyle($("list")).fontFamily;
-      ctx.measureText("⋮");
-    });
+    warmCards();
     if (!closing) { try { MorpheApp.entered(); } catch (e) { /* older app: its own timer does it */ } }
   };
   window.morpheEnter = () => {

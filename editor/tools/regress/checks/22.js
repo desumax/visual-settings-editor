@@ -2,6 +2,61 @@
 const { open, ok } = require("../harness.js");
 
 module.exports = [{
+  name: "dec22-first-card-opening-is-prepared-and-back-styles-the-screen-once",
+  report: "Dec 22 (Max): make Glass as responsive as the other designs: the first opening of a card, its preview and its settings",
+  async run() {
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true });
+    try {
+      // the cards' previews and rows are laid out unseen while the menu rests, and nothing of it stays
+      await p.addInitScript(() => {
+        window.testWarm = { stage: 0, list: 0, seen: 0 };
+        new MutationObserver(rs => { for (const r of rs) for (const n of r.addedNodes) if (n.className === "warmcard") {
+          testWarm[r.target.id]++; if (n.style.visibility !== "hidden" || n.style.position !== "absolute") testWarm.seen++; } }).observe(document, { childList: true, subtree: true });
+      });
+      await p.reload();
+      await p.waitForFunction(() => window.nav && nav.is("menu") && window.morpheEnter);
+      await p.evaluate(() => morpheEnter());
+      const want = await p.evaluate(() => GROUPS.map(openingTab).filter(id => id && id !== section).length);
+      await p.waitForFunction(n => testWarm.list >= n, want, { timeout: 20000 });
+      const w = await p.evaluate(() => ({ ...testWarm, left: document.querySelectorAll(".warmcard").length }));
+      ok(want > 3 && w.stage >= want - 1 && !w.seen && !w.left, "preparing the cards: " + JSON.stringify({ want, ...w }));
+
+      await p.evaluate(() => { setTheme("glass"); setGlassForce(2); applyTheme(); renderAll(); });
+      // the Back arrow: the menu grows over a screen that was never hidden in between
+      await p.locator("#pickGrid [data-group=g_feed]").tap();
+      await p.waitForFunction(() => nav.is("screen")); await p.waitForTimeout(700);
+      await p.evaluate(() => {
+        window.testNav = []; const go = nav.go; nav.go = (to, why) => { testNav.push(to); return go(to, why); };
+        const still = $("picker"); window.testStill = [];
+        new MutationObserver(() => testStill.push("still" in still.dataset ? getComputedStyle(still).transitionProperty : "off")).observe(still, { attributes: true, attributeFilter: ["data-still"] });
+      });
+      await p.locator("#btnBack").tap();
+      await p.waitForFunction(() => nav.is("menu")); await p.waitForTimeout(400);
+      const b = await p.evaluate(() => ({ nav: testNav.join(), still: testStill, cls: document.documentElement.className, left: $("picker").hasAttribute("data-still") || $("app").hasAttribute("data-lite") }));
+      ok(b.nav === "menuGrow,menu", "Back went through " + b.nav);
+      ok(!b.left && !/peekreset|menupop/.test(b.cls), "left over after Back: " + JSON.stringify(b));
+
+      // no rule for "every element" hangs on a class of <html> that comes and goes with the navigation: it makes
+      // the browser style the whole page again at each step
+      const wide = await p.evaluate(() => {
+        const states = new Set(Object.values(NAV_CLASSES).flat().concat("peekreset")), bad = [];
+        const walk = rules => { for (const r of rules) { if (r.cssRules) walk(r.cssRules); if (!r.selectorText) continue;
+          let depth = 0, one = "";
+          for (const ch of r.selectorText + ",") {
+            if (ch === "," && !depth) {
+              const root = one.match(/^\s*html((?:\.[\w-]+)+)/);
+              if (root && root[1].slice(1).split(".").some(c => states.has(c)) && /(^|[\s>+~(,])\*/.test(one)) bad.push(one.trim());
+              one = "";
+            } else { depth += ch === "(" ? 1 : ch === ")" ? -1 : 0; one += ch; }
+          } } };
+        for (const s of document.styleSheets) walk(s.cssRules);
+        return bad;
+      });
+      ok(!wide.length, "restyles the whole page: " + wide.join(" | "));
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  },
+}, {
   name: "menu-reopen-layout",
   report: "An unchanged grouped menu should keep its fitted sizes on Back and refit after a resize.",
   async run() {

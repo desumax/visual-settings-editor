@@ -4,7 +4,7 @@ import "./select.js"; // runs first: the files keep their old order (tools/esm/c
 import { expose } from "./env.js";
 import { $, textSwap } from "./dom.js";
 import { motion } from "./motion.js";
-import { I, esc, GROUPS, grouped, setGrouped, lastTab, groupOf, tabOrder, tabsOf, A, mode, selected, section, PREF,
+import { I, esc, GROUPS, grouped, setGrouped, groupOf, tabOrder, openingTab, A, mode, selected, section, PREF,
   setSelected, setModeValue, state, setPref, store, defaults, shown, SHOWS_NOTHING_UNLESS, design, setDesign,
   shownTitle, DRAWS_NOTHING, entryLabel, tapFeel } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
@@ -630,7 +630,7 @@ $("pickGrid").addEventListener("click", e => {
     renderStage(); store.save(); if (grouped) tutOnce("groups"); return;
   }
   const gb = e.target.closest("[data-group]");
-  if (gb) { const g = GROUPS.find(x => x.id === gb.dataset.group), tabs = tabsOf(g), id = lastTab[g.id] && tabs.some(([t]) => t === lastTab[g.id]) ? lastTab[g.id] : tabs[0][0]; setReturnTo(null); chooseCard();
+  if (gb) { const g = GROUPS.find(x => x.id === gb.dataset.group), id = openingTab(g); setReturnTo(null); chooseCard();
     if (menuCovers()) { quickSection(id); setPicker(false); } else { setPicker(false); switchSection(id); } return; }
   // leaves the new design for Morphe's own settings screen; in the app the patch's switch at the top
   // of Morphe's settings turns it back on

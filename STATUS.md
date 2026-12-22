@@ -2,6 +2,26 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Glass performance, taken over from Codex (branch `claude/glass-performance-0.1.42`, on `dev` 57667cd)
+- **Request (Max, Dec 22):** commit Codex's unfinished Glass work and carry on with its three targets: the first
+  opening of a card, building its preview, drawing its settings. The look and the motion stay the same.
+- **Done:** Codex's work as it left it (450e23c). On top: (1) while the menu rests after the entry, each card's preview
+  and first rows are laid out once unseen, one piece per idle moment (`warmCards`, app-post.js); (2) the rules for
+  "every element" that hung on `<html>`'s `peekreset` and `cardgrow` now hang on `#picker[data-still]` and
+  `.app[data-lite]` (app.css); (3) the Back arrow goes straight to `menuGrow`, so the screen is not hidden and shown
+  again in the tap; (4) a quick tap's thumb is no longer cut off when Morphe answers mid-slide (`tapSlides`,
+  list-glide.js; came with Codex's quick tap, never released).
+- **Measured** (headless, pinned to fast cores, 6 runs each, median time in the tap, 450e23c against now): opening Feed
+  46 to 37 ms, Playback 38 to 29, Watch page 42 to 36; Back from them 18 to 5, 10 to 5, 9 to 6. Feed's 15 ms stall after
+  the opening (the "⋮" of a heading, a symbol no font of the page has) is gone.
+- **Checked:** 67 related regression checks, then 27 toggle and glass checks after (4); the static checks; pictures and
+  boxes of six groups in Glass (Full, Light, Flat, light theme), Morphe and Original: same at rest, and in motion apart
+  from the moment at which a frame was caught.
+- **GitHub on 450e23c:** three failures. The toggle check was the real bug of (4). The thumbnail badge check passes here
+  three times out of three. The changelog check fails since `dev` got the version name 0.1.42-dev.1.
+- **Not run:** the phone; the full regress and animation suites (GitHub, on push).
+- **Context:** this thread compacted twice on Dec 22.
+
 ## Thread "Fix locked new player setting and toast" (branch `claude/new-settings-say-why-locked`, on `main` 0a3de99)
 - **Report (Dec 18):** on the phone (Morphe patches 2.7.0-dev) **Glass player controls background**, tagged New, was
   locked with "Not available with the current settings"; a tap said "Not available here"; no Take me.

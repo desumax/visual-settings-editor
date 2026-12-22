@@ -2,6 +2,17 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Glass performance, taken over from Codex (Dec 22)
+- **Goal:** Glass answers as quickly as Original and Morphe, with the same look and motion.
+- **Progress and files:** see STATUS.md; branch `claude/glass-performance-0.1.42`: `editor/app/app-post.js`, `app.css`,
+  `nav.js`, `editor/web/js/core.js`, `press.js`, `list-glide.js`, checks in `tools/regress/checks/22.js` and `05.js`.
+  Codex was told to stop; its checkout of this branch is the one in use.
+- **How to run the checks:** from `editor/`, with `NODE_PATH` at the main checkout's `node_modules`:
+  `node tools/regress/regress.js --only dec22,toggles-keep-their-glide`.
+- **Next action:** Max tries it on the phone, then it goes into 0.1.42 as a plain version. Left to gain: the list's first
+  drawing (`renderList`, about 17 to 22 ms of the tap) and the page-wide pass as a Back lands (about 6 ms).
+- **Context:** this thread compacted twice. Continue in a fresh thread.
+
 ## "Fix locked new player setting and toast", second task: catalogue from Morphe 2.7.0-dev.6 (Dec 19)
 - **Goal:** `editor/tools/extract_catalogue.py` reads Morphe 2.7.0-dev.6 without losing rows, pick lists or choices; the
   regress checks pass with the new catalogue; the watcher says when a new catalogue lost something.

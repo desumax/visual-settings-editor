@@ -6,6 +6,13 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-22 · performance: timings that said nothing
+- **Tried:** timing card openings with six runs at once, or without pinning the browser to cores.
+- **Why it failed:** the PC has fast and slow cores; the same build came out in two groups of times, further apart than
+  the change measured. Pin to the fast cores, at most three runs at once, and interleave the two builds.
+- **Also dropped (Codex, Dec 21 and 22):** promoting clip paths to layers, promoting the cards after a folding section,
+  and drawing larger batches near the bottom of the page: no gain.
+
 ## 2026-12-19 · catalogue: a renamed setting takes the place of the setting it replaced
 - **Tried:** in `extract_catalogue.py`, the four `morphe_translate_*` rows of Morphe 2.7 (merged from live chat, flying
   comments and post translation) took the reviewed place of the first key they replaced, the Live chat translation

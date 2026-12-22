@@ -115,27 +115,23 @@ function growBelow(list, limit) {
   walk(list); out.forEach(el => el.classList.add("growwait"));
   return out;
 }
+const GROW_ROW = 110; // px: about one card with its gap
 function growHold(list, limit) {
   const ct = $("content"), top = el => (layoutPos(el, ct) || { y: 0 }).y;
   const wait = el => el.classList.add("growwait"), go = el => el.classList.remove("growwait");
-  // Groups may be very large. Lay out a few of their direct children per read
-  // and hide any overshoot before the first fit, keeping the same boundary.
-  const fill = items => {
-    for (let i = 0; i < items.length; i++) {
-      const el = items[i], grp = el.classList.contains("group"), kids = grp ? [...el.children] : null;
-      // Measure the group and its first few cards in a single layout.
-      if (grp) kids.slice(4).forEach(wait);
-      go(el);
-      if (top(el) >= limit) { wait(el); if (grp) kids.slice(4).forEach(go); return true; }
-      if (grp) for (let j = 0; j < kids.length; j += 4) {
-        const batch = kids.slice(j, j + 4); if (j) batch.forEach(go);
-        const past = batch.findIndex(k => top(k) >= limit);
-        if (past >= 0) { batch.slice(past).forEach(wait); return true; }
-      }
-    }
-    return false;
-  };
-  const items = [...list.children]; items.forEach(wait); fill(items);
+  // The parts in order, a group followed by its cards, shown a page's worth at a time and read together: each read is a
+  // layout, and shown one by one a page took one per heading and one per four cards. The first part that starts below
+  // the page waits, with all after it; a group that does waits whole.
+  const parts = [...list.children].flatMap(el => el.classList.contains("group") ? [el, ...el.children] : [el]);
+  parts.forEach(wait);
+  for (let i = 0, y = 0; i < parts.length;) {
+    const some = parts.slice(i, i + Math.max(3, Math.ceil((limit - y) / GROW_ROW)));
+    some.forEach(go);
+    const at = some.map(top), past = at.findIndex(v => v >= limit);
+    if (past >= 0) { some.slice(past).forEach(wait); break; }
+    i += some.length; y = at.at(-1);
+  }
+  parts.forEach(el => { if (el.classList.contains("group") && el.classList.contains("growwait")) [...el.children].forEach(go); });
   const out = [...list.querySelectorAll(".growwait")]; if (out.length) growKeep(out);
 }
 // fitting the first page after the draw (pills in columns, descriptions, title lines) can make it taller: parts it
@@ -151,14 +147,15 @@ function growKeep(els) { growHeld = els; setTimeout(() => { if (growHeld === els
 // until all are: all of them were laid out, fitted and painted in the growth's last frame, so the screen landed and
 // then stood still for that long ("animates and then hitches at the very last frames ... beyond the last frame",
 // Dec 9; headless at a quarter of the speed: 120 to 280 ms in that one frame). They are all below the first page; a
-// finger on the list, or anything drawing it again, draws the rest at once.
+// finger on the list, or anything drawing it again, draws the rest at once. (One card first, more as they prove quick:
+// Watch page's next card holds a dozen sub-settings, and with three others it made one frame of 50 ms.)
 const GROW_DRIP_MS = 4;
 let growDrip = null;
 function growRelease(soon) {
   if (!growDrip && !growHeld) return;
   const els = [...growDripStop(), ...(growHeld || [])];
   growHeld = tabHeld = null;
-  if (soon && els.length) { growDrip = { els, batch: 4, raf: requestAnimationFrame(growDripStep) }; return; }
+  if (soon && els.length) { growDrip = { els, batch: 1, raf: requestAnimationFrame(growDripStep) }; return; }
   growShow(els);
 }
 // Back and a tab switch do not need the outgoing list's scroll range. Keep its remaining
@@ -251,7 +248,7 @@ function paintList(list, parts, ...marks) {
   if (same) list.getAnimations({ subtree: true }).forEach(a => { const t = a.effect && a.effect.target, c = t && cardOf(t); if (c) listTouched.add(c); });
   else list.textContent = "";
   const fresh = [], tpl = document.createElement("template");
-  const make = t => { tpl.innerHTML = t; const n = tpl.content.firstElementChild; n.__src = t; n.classList.add("painting"); fresh.push(n); return n; };
+  const make = t => { tpl.innerHTML = t; const n = tpl.content.firstElementChild; n.__src = t; if (same) n.classList.add("painting"); fresh.push(n); return n; };
   const isGroup = e => e.classList.contains("group");
   // one level: what left the screen goes, what is unchanged stays, the rest is made new in its place
   const walk = (box, items, keep) => {
@@ -275,13 +272,18 @@ function paintList(list, parts, ...marks) {
     while (cur) { const nx = cur.nextElementSibling; cur.remove(); cur = nx; }
   };
   walk(list, parts, false);
+  // (a screen drawn new has nothing to move from: its marks go on before the first layout. Marked .painting as a redraw's
+  // cards are, every card on it had its styles worked out a second time when the mark came off)
+  if (!same) for (const m of marks) m(list);
   const held = growArm && !same ? growArm : 0;
   if (held && growTarget) growPastResult(list, growTarget, held);
   else if (held) growHold(list, held);
   growArm = 0;
-  for (const m of marks) m(list);
-  void list.offsetHeight;
-  fresh.forEach(n => n.classList.remove("painting"));
+  if (same) {
+    for (const m of marks) m(list);
+    void list.offsetHeight;
+    fresh.forEach(n => n.classList.remove("painting"));
+  }
   growTrimAt = growTarget ? 0 : held;
   list.__cards = true; listTouched.clear(); listSeen.takeRecords(); // the draw itself is not a change
   return fresh;
@@ -470,20 +472,21 @@ expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => l
   clsSet: () => clsSet, bandDraws: () => bandDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS,
   selOut: () => selOut, selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey,
   srcKey: () => srcKey, lockedCard: () => lockedCard, growArm: () => growArm, growHeld: () => growHeld,
-  growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm, growBelow: () => growBelow, growHold: () => growHold,
-  growTrim: () => growTrim, growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS, growDrip: () => growDrip,
-  growRelease: () => growRelease, growPause: () => growPause, fitCards: () => fitCards, growShow: () => growShow,
-  TAB_LONG: () => TAB_LONG, tabHeld: () => tabHeld, growTarget: () => growTarget, growPastResult: () => growPastResult,
-  drawTab: () => drawTab, growDripStep: () => growDripStep, growDripStop: () => growDripStop,
-  growInput: () => growInput, discardPendingCards: () => discardPendingCards, paintList: () => paintList,
-  secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty, pickLater: () => pickLater,
-  pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET, paintPickerLater: () => paintPickerLater,
-  setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen, chooseCard: () => chooseCard,
-  markCurrent: () => markCurrent, groupToggle: () => groupToggle, groupTogglePut: () => groupTogglePut,
-  paintPicker: () => paintPicker, ICON_INK: () => ICON_INK, inkOffset: () => inkOffset, centreIcons: () => centreIcons,
-  screenMark: () => screenMark, NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast,
-  DEV_WEB: () => DEV_WEB, tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo,
-  tourLabel: () => tourLabel, tourOpen: () => tourOpen },
+  growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm, growBelow: () => growBelow, GROW_ROW: () => GROW_ROW,
+  growHold: () => growHold, growTrim: () => growTrim, growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS,
+  growDrip: () => growDrip, growRelease: () => growRelease, growPause: () => growPause, fitCards: () => fitCards,
+  growShow: () => growShow, TAB_LONG: () => TAB_LONG, tabHeld: () => tabHeld, growTarget: () => growTarget,
+  growPastResult: () => growPastResult, drawTab: () => drawTab, growDripStep: () => growDripStep,
+  growDripStop: () => growDripStop, growInput: () => growInput, discardPendingCards: () => discardPendingCards,
+  paintList: () => paintList, secInfo: () => secInfo, renderBar: () => renderBar, pickDirty: () => pickDirty,
+  pickLater: () => pickLater, pickLeaving: () => pickLeaving, PICK_QUIET: () => PICK_QUIET,
+  paintPickerLater: () => paintPickerLater, setPickLeaving: () => setPickLeaving, menuChosen: () => menuChosen,
+  chooseCard: () => chooseCard, markCurrent: () => markCurrent, groupToggle: () => groupToggle,
+  groupTogglePut: () => groupTogglePut, paintPicker: () => paintPicker, ICON_INK: () => ICON_INK,
+  inkOffset: () => inkOffset, centreIcons: () => centreIcons, screenMark: () => screenMark,
+  NO_PREVIEW_OK: () => NO_PREVIEW_OK, ampBreak: () => ampBreak, markLast: () => markLast, DEV_WEB: () => DEV_WEB,
+  tourKeys: () => tourKeys, tourAt: () => tourAt, tourGo: () => tourGo, tourLabel: () => tourLabel,
+  tourOpen: () => tourOpen },
   { fitLinesRaf: v => (fitLinesRaf = v), fitLinesSoon: v => (fitLinesSoon = v), selOut: v => (selOut = v),
   listQuiet: v => (listQuiet = v), growArm: v => (growArm = v), growHeld: v => (growHeld = v),
   growTrimAt: v => (growTrimAt = v), growWaitArm: v => (growWaitArm = v), growBelow: v => (growBelow = v),

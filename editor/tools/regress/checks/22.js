@@ -203,4 +203,44 @@ module.exports = [{
       ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }
   }
-}))];
+})),
+{
+  name: "dec22-an-opening-card-draws-only-its-first-page-once",
+  report: "Dec 22 (Max): find ways to make drawing the list cheaper when a card opens",
+  async run() {
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true });
+    try {
+      await p.evaluate(() => { setTheme("glass"); setGlassForce(2); applyTheme(); renderAll(); setPicker(true, null); });
+      await p.waitForFunction(() => nav.is("menu")); await p.waitForTimeout(600);
+      await p.evaluate(() => {
+        const draw = renderList;
+        window.renderList = function () {
+          const list = $("list"), limit = $("scroller").clientHeight, ct = $("content"), add = DOMTokenList.prototype.add, get = Element.prototype.getBoundingClientRect;
+          const old = new Set(list.querySelectorAll("*")), r = window.testDraw = { marked: 0, old: 0 };
+          DOMTokenList.prototype.add = function (...a) { if (a.includes("painting")) r.marked++; return add.apply(this, a); };
+          Element.prototype.getBoundingClientRect = function () { if (old.has(this)) r.old++; return get.call(this); };
+          try { draw.apply(this, arguments); } finally { DOMTokenList.prototype.add = add; Element.prototype.getBoundingClientRect = get; }
+          const cards = [...list.children].flatMap(e => e.matches(".group") ? [...e.children] : [e]);
+          r.cards = cards.length; r.waiting = cards.filter(e => e.closest(".growwait")).length;
+          r.past = cards.filter(e => !e.closest(".growwait") && e.offsetHeight && layoutPos(e, ct).y >= limit).map(e => e.dataset.row || cardKey(e));
+          r.full = !r.waiting || cards.some(e => !e.closest(".growwait") && layoutPos(e, ct).y + e.offsetHeight >= limit - 24);
+          r.shut = [...list.querySelectorAll(".kids.open")].filter(e => !/class="kids open"/.test(cardOf(e).__src)).length;
+        };
+      });
+      // sub-settings that are open are drawn open, before the page is measured: opened after it, Watch page laid out six
+      // cards below the first page (down to 2545 px on an 861 px screen)
+      for (const g of ["g_watch", "g_playback", "g_player", "g_feed"]) {
+        await p.locator(`#pickGrid [data-group=${g}]`).tap();
+        await p.waitForFunction(() => nav.is("screen")); await p.waitForTimeout(300);
+        const r = await p.evaluate(() => testDraw);
+        ok(r.waiting > 0 && !r.past.length && r.full, `${g}: the first page is not what was drawn: ` + JSON.stringify(r));
+        ok(!r.marked && !r.shut, `${g}: its new cards are styled twice: ` + JSON.stringify(r));
+        ok(!r.old, `${g}: the list being left is measured: ` + JSON.stringify(r));
+        await p.waitForFunction(() => !document.querySelector("#list .growwait"), null, { timeout: 5000 });
+        await p.locator("#btnBack").tap(); await p.waitForFunction(() => nav.is("menu")); await p.waitForTimeout(300);
+      }
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  },
+},
+];

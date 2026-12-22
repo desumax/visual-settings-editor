@@ -98,8 +98,12 @@ let growArm = 0, growHeld = null, growTrimAt = 0;
 // the next draw of a new screen (a card's tap, in this task) lays out only parts that start above limit px
 // The screen already drawn (the card of the screen shown last: it is not drawn again) waits below its first page too:
 // laid out already, its places are all read first, then the parts below are marked (one layout, none after).
-function growWaitArm(limit) {
+function growWaitArm(limit, card) {
   growArm = limit; setTimeout(() => { growArm = 0; }, 0);
+  // A different destination replaces the hidden list. Only a return to
+  // the same screen needs its existing rows measured and held.
+  if (card?.dataset.group && card.dataset.group !== groupOf(section)?.id) return;
+  if (card?.dataset.sec && card.dataset.sec !== section) return;
   const list = $("list"); if (growHeld || !list.firstElementChild) return;
   const out = growBelow(list, limit);
   if (out.length) growKeep(out);
@@ -119,11 +123,12 @@ function growHold(list, limit) {
   const fill = items => {
     for (let i = 0; i < items.length; i++) {
       const el = items[i], grp = el.classList.contains("group"), kids = grp ? [...el.children] : null;
-      if (grp) kids.forEach(wait);
+      // Measure the group and its first few cards in a single layout.
+      if (grp) kids.slice(4).forEach(wait);
       go(el);
-      if (top(el) >= limit) { wait(el); if (grp) kids.forEach(go); return true; }
+      if (top(el) >= limit) { wait(el); if (grp) kids.slice(4).forEach(go); return true; }
       if (grp) for (let j = 0; j < kids.length; j += 4) {
-        const batch = kids.slice(j, j + 4); batch.forEach(go);
+        const batch = kids.slice(j, j + 4); if (j) batch.forEach(go);
         const past = batch.findIndex(k => top(k) >= limit);
         if (past >= 0) { batch.slice(past).forEach(wait); return true; }
       }
@@ -208,9 +213,17 @@ function drawTab(draw, ms, key = null) {
 }
 function growDripStep() {
   const d = growDrip; if (!d) return;
-  // One fit per batch, with a bounded step up for cheap rows. A whole group can be a single item.
+  // A single group can contain more controls than a dozen simple rows.
+  // Give dense groups their own frame without reordering pending cards.
   const t0 = performance.now();
-  growShow(d.els.splice(0, d.batch).filter(el => el.isConnected));
+  let count = 0, nodes = 0;
+  while (count < d.batch && count < d.els.length) {
+    const size = d.els[count].getElementsByTagName("*").length + 1;
+    if (count && nodes + size > 180) break;
+    nodes += size;
+    count++;
+  }
+  growShow(d.els.splice(0, count).filter(el => el.isConnected));
   const cost = Math.max(.25, performance.now() - t0);
   d.batch = Math.max(1, Math.min(12, d.batch + 2, Math.floor(d.batch * GROW_DRIP_MS / cost)));
   if (d.els.length) d.raf = requestAnimationFrame(growDripStep); else growDrip = null;

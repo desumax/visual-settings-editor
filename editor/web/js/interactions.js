@@ -137,7 +137,7 @@ function highlight(k, flash = true, reveal = false) {
     fitOutline(e);
     // big components (bars, shelves) only glow: scaling them up looked like the whole preview jumping
     if (flash) flashStage(e);
-  }); if (flash) proxy.forEach(e => { fitRing(e); flashStage(e); }); };
+  }); if (flash) proxy.forEach(e => flashStage(e)); };
   const finish0 = finish;
   const finishAll = () => { finish0(); lastFlash = { k, t: Date.now() }; if (parentFlashFor === k) flashParents(k); };
   if (!reveal || skipReveal) { skipReveal = false; return finishAll(); }
@@ -165,6 +165,7 @@ function flashStage(e, times = 1) {
   // a part that is folded away (hidden by its setting, drawn at no size) has nothing to light up: its glow showed
   // around the part next to it (on the Explore menu the previous item flashed, not the one changed)
   const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || e.classList.contains("leaving")) return;
+  if (!e.matches(".sel, .ghost")) fitRing(e);
   const big = e.offsetWidth > $("stage").clientWidth * .5 || e.offsetHeight > 80; // big components only glow
   clearTimeout(e._flashT); e.classList.remove("flash", "flat", "twice"); void e.offsetWidth;
   if (!big) popOrigin(e);
@@ -348,6 +349,17 @@ function wakeRings() { ringQuiet = 0; if (!ringRAF) ringRAF = requestAnimationFr
 function ringTick() {
   ringRAF = 0;
   ringQuiet = syncRings() ? 0 : ringQuiet + 1;
+  // Once the preview is still, polling its geometry can force layout on
+  // every frame of an unrelated list animation. Keep the longer watch for
+  // delayed motion inside the preview or on a container moving it.
+  if (ringQuiet === 6) {
+    const st = $("stage");
+    if (!st || !ringQuick) return;
+    const running = a => a.pending || a.playState === "running";
+    let moving = st.getAnimations({ subtree: true }).some(running);
+    for (let el = st.parentElement; el && !moving; el = el.parentElement) moving = el.getAnimations().some(running);
+    if (!moving) return;
+  }
   if (ringQuiet < 45) ringRAF = requestAnimationFrame(ringTick);
 }
 // The boxes around el that clip it (overflow other than visible), up to stop. The ring layer asks every
@@ -468,7 +480,7 @@ function syncRings() {
   return changed;
 }
 // anything that moves or resizes the selected part wakes the ring layer for a moment
-["scroll", "animationstart", "animationiteration", "transitionrun"].forEach(t => document.addEventListener(t, e => {
+["scroll", "animationstart", "animationiteration", "transitionrun", "transitionstart"].forEach(t => document.addEventListener(t, e => {
   // a comparison or demo playing over the preview (#canvas) moves nothing a ring follows
   const st = $("stage"); if (st && e.target instanceof Element && (st.contains(e.target) || e.target.contains(st)) && !e.target.closest("#canvas")) wakeRings();
 }, { capture: true, passive: true }));

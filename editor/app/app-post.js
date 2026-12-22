@@ -266,7 +266,7 @@ if (INAPP) {
     }
     const c = nav.menu && e.target.closest && e.target.closest("#picker .pick");
     opened = c ? { rect: stillRect(c), radius: getComputedStyle(c).borderRadius, t: performance.now() } : null;
-    if (c) growWaitArm($("scroller").clientHeight || innerHeight); // (its screen is drawn as far as its first page: list.js growHold)
+    if (c) growWaitArm($("scroller").clientHeight || innerHeight, c); // (its screen is drawn as far as its first page: list.js growHold)
   }, true);
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
   // A comparison playing on the screen behind stops once the menu has covered it for a moment, and plays again when that
@@ -506,6 +506,17 @@ if (INAPP) {
   // build) gets it after 600 ms.
   if (!GLIDE_REDUCED.matches) { phone.style.transformOrigin = "50% 50%"; Object.assign(phone.style, AWAY); }
   const settleEntry = () => {
+    // The first fallback-font lookup for the vertical ellipsis in Video
+    // menu can stall a deferred Feed batch. Resolve it with the list font
+    // only if the menu is still idle after the entry animation.
+    if (window.requestIdleCallback) requestIdleCallback(deadline => {
+      if (closing || !nav.is("menu") || searching || $("dlg").classList.contains("open") ||
+          document.hidden || deadline.timeRemaining() < 10) return;
+      const ctx = document.createElement("canvas").getContext("2d");
+      if (!ctx) return;
+      ctx.font = "600 14px " + getComputedStyle($("list")).fontFamily;
+      ctx.measureText("⋮");
+    });
     if (!closing) { try { MorpheApp.entered(); } catch (e) { /* older app: its own timer does it */ } }
   };
   window.morpheEnter = () => {
@@ -531,7 +542,7 @@ if (INAPP) {
     const draw = () => {
       if (!closing && nav.is("menu") && !searching && !$("dlg").classList.contains("open") && ext.drawBehind) ext.drawBehind();
     };
-    setTimeout(() => {
+    setTimeout(function queueHiddenDraw() {
       if (window.requestIdleCallback) requestIdleCallback(draw);
       else draw();
     }, delay);

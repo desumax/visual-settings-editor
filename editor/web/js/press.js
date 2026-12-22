@@ -55,7 +55,7 @@ function down(e) {
   if (e.pointerType === "mouse" && e.target.closest("#stage")) drag = { x: e.clientX, y: e.clientY, t: e.target, on: false };
   // tapping a switch flips it straight away (the row itself keeps tap = select, hold = switch)
   if (e.target.closest(".sw,.lt7")) return;
-  if (e.target.closest("input,select,textarea,button.opt,.lst,.lreset,.filepick,.goto,.kidbtn,[data-tray],.wheel")) return; // (a value wheel selects on its own press)
+  if (e.target.closest("input,select,textarea,button.opt,.selbtn,.lst,.lreset,.filepick,.goto,.kidbtn,[data-tray],.wheel")) return; // (a value wheel selects on its own press)
   const el = e.target.closest("[data-k]"); if (!el) return;
   const k = el.dataset.k; const from = el.closest("#stage") ? "stage" : "list";
   // holding only does something for settings it can switch (on/off, or a short list it can step

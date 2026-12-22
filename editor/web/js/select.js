@@ -136,7 +136,7 @@ function ghost(k, grow = true) {
   stageEls(k).forEach(sizeSnap);
   clearGhost(k);
   ghosts.add(k);
-  stageEls(k).forEach(e => { e.getAnimations().forEach(a => a.cancel()); e.classList.remove("ghost-out", "leaving"); e.classList.add("ghost"); hugWidth(e); if (grow && !already && !e.classList.contains("intray")) sizeAnim(e, true); });
+  stageEls(k).forEach(e => { e.getAnimations().forEach(a => a.cancel()); e.classList.remove("ghost-out", "leaving"); e.classList.add("ghost"); hugWidth(e); fitRing(e); if (grow && !already && !e.classList.contains("intray")) sizeAnim(e, true); });
 }
 function unghost(k) {
   (ghostTimers.get(k) || []).forEach(clearTimeout);

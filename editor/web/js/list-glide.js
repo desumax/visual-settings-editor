@@ -11,7 +11,7 @@ import { editorRuleUnmet, blockerOf } from "./list-needs.js";
 import { fitLines } from "./list-fit.js";
 import { LOCK_COVER, lockHost, lockOpening, lockClosed, lockLens } from "./list-lock.js";
 import { sizeAnim } from "./select.js";
-import { liquidGlide } from "./liquid.js";
+import { liquidGlide, liquidTapSwitch } from "./liquid.js";
 
 // Option pills: as many columns as the longest label allows on this screen width, then the rows evened
 // out (6 speeds a row, 5 qualities, all pitches on one line when they fit), worked out again whenever
@@ -495,6 +495,38 @@ function thumbBox(x) {
 }
 function toggleGlide(x, was, now, put) {
   if (!x || !x.isConnected || !x.offsetWidth || String(was) === String(now)) { put(now); return; }
+  if (liquidTapSwitch(x) && Array.isArray(was) && was[1] !== now[1]) {
+    const thumb = x.querySelector(":scope > i"), right = now[1] === "r";
+    const old = thumb.getAnimations().find(a => a.id === "glass-slide");
+    const from = old ? getComputedStyle(thumb).transform : right ? "translateX(0%)" : "translateX(100%)";
+    old?.cancel();
+    const duration = 280 / TOGGLE_PACE;
+    // In light mode the inactive ink is dark. Keep the outgoing word
+    // light until the moving thumb clears it, including on a reversal.
+    if ($("phone").classList.contains("lite")) {
+      const words = [...x.querySelectorAll(":scope > span")];
+      x.classList.add("still");
+      put(was);
+      const colors = words.map(word => getComputedStyle(word).color);
+      words.forEach(word => word.getAnimations().forEach(a => { if (a.id === "glass-ink") a.cancel(); }));
+      put(now);
+      const end = words.map(word => getComputedStyle(word).color);
+      x.classList.remove("still");
+      words.forEach((word, i) => {
+        const entering = i === (right ? 1 : 0);
+        word.animate([{ color: colors[i] }, { color: colors[i], offset: entering ? .05 : .70 },
+          { color: end[i], offset: entering ? .27 : .87 }, { color: end[i] }],
+          { id: "glass-ink", duration, easing: "ease-out" });
+      });
+    } else put(now);
+    thumb.animate([
+      { transform: from, scale: "1" },
+      { scale: "1.11 1.08", offset: .32 },
+      { transform: right ? "translateX(103%)" : "translateX(-3%)", offset: .78 },
+      { transform: right ? "translateX(100%)" : "translateX(0%)", scale: "1" }
+    ], { id: "glass-slide", duration, easing: "ease-out" });
+    return;
+  }
   const running = glideNow(x); glideStop(x);
   x.classList.add("still"); put(was); void x.offsetWidth; const f = thumbBox(x);
   put(now); void x.offsetWidth; const t = thumbBox(x); // read at once: the style object is live
@@ -718,7 +750,11 @@ function foldFrames(P, h, els, fold) {
       cards[i].push({ offset: t, clipPath: `inset(0px 0px ${cut}px 0px round 0px 0px ${rr}px ${rr}px / 0px 0px ${rr}px ${rr}px)` });
     });
   }
-  return { band, cards, last };
+  // A card is fully visible or fully clipped for most of the fold. Keep
+  // both ends of each constant interval so reversals have the same timing.
+  const compact = (frames, key) => frames.filter((frame, i) => !i || i === frames.length - 1 ||
+    frame[key] !== frames[i - 1][key] || frame[key] !== frames[i + 1][key]);
+  return { band: compact(band, "borderBottomLeftRadius"), cards: cards.map(c => compact(c, "clipPath")), last };
 }
 function toggleBand(h) {
   const id = bandId(h), f = !folded.has(id); f ? folded.add(id) : folded.delete(id);
@@ -756,7 +792,7 @@ function toggleBand(h) {
     anims.forEach(a => a.cancel());
     if (P.box) P.box.style.overflow = "";
     if (sc) sc.style.overflowAnchor = "";
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (h._fold === run) listQuiet(() => { h.style.transition = ""; }); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (h._fold === run) { h._fold = null; listQuiet(() => { h.style.transition = ""; }); } }));
   };
 }
 // a search result or a part pressed in the preview whose card is in a folded section: the section opens, at once

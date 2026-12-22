@@ -211,10 +211,14 @@ function stagePositions() {
   if (posCache.sec === section || st.dataset.sec !== section) return posCache.pos;
   const pos = {}, sr = st.getBoundingClientRect();
   st.classList.add("measure");
+  const scroll = new Map();
   st.querySelectorAll("[data-k], [data-also]").forEach(e => {
     const k = e.dataset.k || (e.dataset.also || "").split(" ")[0], r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
     let y = r.top - sr.top, x = r.left - sr.left;
-    for (let q = e.parentElement; q && q !== st; q = q.parentElement) { y += q.scrollTop; x += q.scrollLeft; }
+    for (let q = e.parentElement; q && q !== st; q = q.parentElement) {
+      if (!scroll.has(q)) scroll.set(q, [q.scrollTop, q.scrollLeft]);
+      const delta = scroll.get(q); y += delta[0]; x += delta[1];
+    }
     const v = Math.round(y / 14) * 10000 + Math.max(0, Math.round(x));
     if (pos[k] === undefined || v < pos[k]) pos[k] = v;
     if (e.dataset.also && e.dataset.k && (pos[e.dataset.k] === undefined || v < pos[e.dataset.k])) pos[e.dataset.k] = v;
@@ -226,7 +230,9 @@ function stagePositions() {
   return pos;
 }
 // pos: the preview's places, when already measured (planList)
-function byPosition(keys, pos = stagePositions()) {
+function byPosition(keys, pos) {
+  if (keys.length < 2) return keys.slice();
+  if (pos === undefined) pos = stagePositions();
   const idx = new Map(keys.map((k, i) => [k, i]));
   const at = k => pos[k] !== undefined ? pos[k] : null;
   const placed = keys.filter(k => at(k) !== null).sort((a, b) => at(a) - at(b) || idx.get(a) - idx.get(b));
@@ -521,7 +527,10 @@ function renderList() {
   if (textsWere) requestAnimationFrame(() => { if (list.dataset.view === section) swapRowTexts(list, textsWere); });
   // (on the screen already shown only the cards just drawn are fitted here; the whole list is fitted once more before this
   // frame is shown, fitLinesSoon, as after any change: both passes went over every card at every tap)
-  const goneNow = listQuiet(() => { fitOpts(fresh); if (headsWere) fitCards(fresh); else fitLines(list); return hideLocked(list); });
+  // Hidden cards are fitted by growShow at their real width. Reading
+  // their pill and description sizes now would only measure zeroes.
+  const visibleFresh = fresh.filter(n => !n.closest(".growwait"));
+  const goneNow = listQuiet(() => { fitOpts(visibleFresh); if (headsWere) fitCards(fresh); else fitLines(list); return hideLocked(list); });
   if (headsWere) fitLinesSoon();
   growTrim(list);
   midFold.forEach((h, grp) => {
@@ -561,7 +570,7 @@ function renderList() {
   });
   const keepOpen = [...list.querySelectorAll(".row > .txt > .sum")].filter(e => wasOpen.has(e.closest(".row").dataset.row));
   keepOpen.forEach(e => { e.style.transition = "none"; e.style.maxHeight = wasOpen.get(e.closest(".row").dataset.row) + "px"; });
-  listQuiet(() => fitSums(fresh, new Set(keepOpen)));
+  listQuiet(() => fitSums(visibleFresh, new Set(keepOpen)));
   // the unfold carries on once the redraw and everything after it is done (two frames on), so it
   // doesn't start inside that busy stretch and skip its first frames
   if (keepOpen.length) { void list.offsetHeight; afterBusy(() => keepOpen.forEach(e => { e.style.transition = ""; e.style.maxHeight = ""; })); }

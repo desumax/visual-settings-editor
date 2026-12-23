@@ -114,4 +114,51 @@ module.exports = [{
       ok(!stale.length, stale.join("; ")); ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }
   },
+}, {
+  name: "dec23-a-tap-paints-each-part-once",
+  report: REPORT + " On an emulator the graphics thread was busy for the whole of every tap: opening a card and Back painted the menu and the screen two or three times.",
+  async run() {
+    const bad = [];
+    for (const theme of ["glass", "original"]) {
+      const { p, ctx, errors } = await opened({ theme });
+      try {
+        await p.waitForTimeout(1500); const cdp = await ctx.newCDPSession(p);
+        for (const [what, sel, most] of [["opening Feed", "#pickGrid [data-group=g_feed]", 8], ["Back from it", "#btnBack", 20], ["opening Player", "#pickGrid [data-group=g_player]", 8], ["Back from it", "#btnBack", 20]]) {
+          const ev = [], on = e => ev.push(...e.value); cdp.on("Tracing.dataCollected", on);
+          await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["cc", "devtools.timeline", "disabled-by-default-devtools.timeline"] } });
+          await p.locator(sel).tap(); await p.waitForTimeout(900);
+          const done = new Promise(y => cdp.once("Tracing.tracingComplete", y)); await cdp.send("Tracing.end"); await done; cdp.off("Tracing.dataCollected", on);
+          await p.waitForTimeout(700);
+          // (tiles of a layer painted in another frame than the one that painted most of it)
+          const by = {}; for (const e of ev) if (e.name === "RasterTask" && e.ph === "X") { const { layerId: l, sourceFrameNumber: f } = e.args.tileData; by[l] ||= {}; by[l][f] = (by[l][f] || 0) + 1; }
+          const counts = Object.values(by).map(f => Object.values(f)), again = counts.reduce((n, v) => n + v.reduce((a, b) => a + b) - Math.max(...v), 0);
+          ok(counts.length > 3, "no painting seen: the check no longer sees what it counts");
+          if (again > most) bad.push(`${theme}, ${what}: ${again} pieces painted again, at most ${most}`);
+        }
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+    }
+    ok(!bad.length, bad.join("; "));
+  },
+}, {
+  name: "dec23-the-menu-stays-in-view-beside-the-opening-screens-round-corners",
+  report: REPORT + " (found before it shipped: with the screen's backdrop on a part of its own the browser took the menu for covered, and the corners were black once the screen had its full size)",
+  async run() {
+    const { p, ctx, errors } = await opened();
+    try {
+      await p.waitForTimeout(1500);
+      await p.evaluate(() => { window.held = 0; const look = () => { const g = document.querySelector(".editor")._grow; if (g && g.playState === "running") { document.getAnimations().forEach(a => a.pause()); held = 1; } else requestAnimationFrame(look); }; requestAnimationFrame(look); });
+      await p.locator("#pickGrid [data-group=g_feed]").tap(); await p.waitForFunction(() => held);
+      const at = await p.evaluate(() => { document.getAnimations().forEach(a => { a.currentTime = 260; }); const e = document.querySelector(".editor"), r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), radius: parseFloat(e.style.borderRadius) }; });
+      ok(at.radius > 8 && at.x === 0, "the held screen is not full size with round corners: " + JSON.stringify(at));
+      const corner = async () => { // (the whole page is drawn: a small clip does not leave the menu out)
+        await p.waitForTimeout(100); const png = (await p.screenshot()).toString("base64");
+        return p.evaluate(async ([png, x, y]) => { const i = new Image(); i.src = "data:image/png;base64," + png; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); const k = i.width / innerWidth; return [...g.getImageData(Math.round((x + 1) * k), Math.round((y + 1) * k), 1, 1).data].slice(0, 3); }, [png, at.x, at.y]);
+      };
+      const seen = await corner(); await p.evaluate(() => { document.querySelector(".editor").style.visibility = "hidden"; });
+      const menu = await corner();
+      ok(seen.every((v, i) => Math.abs(v - menu[i]) < 12), `the corner is ${seen}, the menu there ${menu}`);
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  },
 }];

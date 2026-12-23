@@ -17,7 +17,7 @@ import { GLIDE_REDUCED } from "./list-glide.js";
 import { renderInspector } from "./list-search.js";
 import { progScrollUntil, setProgScrollUntil } from "./list-changes.js";
 import { fT, unghost } from "./select.js";
-import { cancelPress } from "./press.js";
+import { pressWait, cancelPress } from "./press.js";
 
 // ------------------------------------------------------------------ interactions
 let snackTimer = null, undoFn = null;
@@ -674,7 +674,7 @@ function rubberBand(sc, topEl, botEl) {
       if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { pull = null; return; } // sideways: the browser's
       if (Math.abs(dy) < 8) return;
       pull.on = true; pull.y += Math.sign(dy) * 8;
-      document.documentElement.classList.add("touchwait"); // no press looks while the list moves (as when the browser scrolled)
+      pressWait(t.target); // no press looks while the list moves (as when the browser scrolled)
       // nor a hold: its line under a row, or a hidden part of the preview showing as it charges, lit up for a
       // moment on swipes that began slowly (the hold only let go 10 px in, two px after the list moved)
       if (typeof cancelPress === "function") cancelPress();

@@ -1196,9 +1196,20 @@ module.exports = [
           if (!mid || !promoted()) out.push(`${g.title} > ${id}: the list has no layer of its own ${mid ? "after" : "during"} its slide-in`); }
         // (Dec 6 code review) the other big parts that move keep theirs at rest too, on the menu and on a screen: the
         // screen (card growth, Back swipe), the card menu (its growth out of the Back arrow) and the preview (tab slides)
-        const big = where => { for (const [sel, need] of [[".editor", /transform/], ["#picker", /transform/], ["#stage", /transform/]]) { const e = document.querySelector(sel); if (!e || !need.test(getComputedStyle(e).willChange)) out.push(`${where}: ${sel} has no layer of its own at rest (will-change ${e && getComputedStyle(e).willChange})`); } };
+        const big = where => { for (const [sel, need] of [[".editor", /transform|opacity/], ["#picker", /transform|opacity/], ["#stage", /transform/]]) { const e = document.querySelector(sel); if (!e || !need.test(getComputedStyle(e).willChange)) out.push(`${where}: ${sel} has no layer of its own at rest (will-change ${e && getComputedStyle(e).willChange})`); } };
         big("a screen"); setPicker(true); await wait(1500); big("the card menu"); setPicker(false); await wait(1500); big("back on a screen");
         return out; });
+      // (Dec 23: the screen and the menu keep theirs by opacity, so the browser is asked too: which layers are there, and why)
+      const cdp = await ctx.newCDPSession(p); let layers = []; cdp.on("LayerTree.layerTreeDidChange", e => { if (e.layers) layers = e.layers; });
+      await cdp.send("DOM.enable"); await cdp.send("LayerTree.enable");
+      for (const [where, menu, sels] of [["the card menu", true, ["#picker"]], ["a screen", false, [".editor", "#stage"]]]) {
+        await p.evaluate(m => { setPicker(m); if (!m) quickSection("watch"); }, menu); await p.waitForTimeout(1500); // (a screen with a preview)
+        for (const sel of sels) {
+          const { result } = await cdp.send("Runtime.evaluate", { expression: `document.querySelector("${sel}")` }), { node } = await cdp.send("DOM.describeNode", { objectId: result.objectId });
+          const why = []; for (const l of layers.filter(l => l.backendNodeId === node.backendNodeId)) why.push(...(await cdp.send("LayerTree.compositingReasons", { layerId: l.layerId })).compositingReasonIds);
+          if (!why.some(w => /^WillChange/.test(w))) bad.push(`${where}: the browser keeps no layer for ${sel} at rest (${why.join(", ") || "none"})`);
+        }
+      }
       ok(!bad.length, bad.slice(0, 10).join("; "));
       ok(!errors.length, errors.join("; "));
       await ctx.close();

@@ -41,7 +41,8 @@ const UNSUPPORTED_TEXT = "Preview unsupported yet";
 const NO_PREVIEW = new Set(["morphe_about", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
   "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
   "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
-  "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type"]);
+  "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type",
+  "morphe_force_rendernext", "morphe_theme_colors"]); // (another renderer for the same picture; a row that opens the colour choices)
 function unsupported(k, v = state[k]) {
   const p = PREF[k];
   if (!p || NO_PREVIEW.has(k)) return false;

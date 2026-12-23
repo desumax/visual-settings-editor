@@ -403,7 +403,7 @@ if (INAPP) {
     else for (let i = 0; i <= GROW_STEPS; i++) {
       const p = i / GROW_STEPS, q = Math.min(1, p / CUT_END), sx = s0 + (1 - s0) * p, t = Math.round(cut * h * (1 - q) * 10) / 10;
       kfEd.push({ offset: p, transform: `translate(${(dx * (1 - p)).toFixed(1)}px, ${(dy * (1 - p)).toFixed(1)}px) scale(${sx.toFixed(4)}) translateY(${-t}px)`,
-        opacity: Math.min(1, p / .22) });
+        opacity: Math.min(.999, p / .22) }); // (just under 1: a solid part in a screen at 1 counts as covering the menu, its round corners too, and they were black at full size)
       kfSc.push({ offset: p, transform: `translateY(${2 * t}px)` });
     }
     // The corners stay the card's own size for the whole growth, so they are drawn once (still not smooth;

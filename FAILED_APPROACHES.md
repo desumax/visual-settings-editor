@@ -6,6 +6,16 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-23 · performance: layers kept with `will-change: transform`, and one solid backdrop
+- **Tried before:** `will-change: transform` to keep the screen's and the menu's layers at rest. It keeps them, but such a
+  layer is painted for one place and size at rest, for others as a motion starts, and again as it ends.
+- **Instead:** `will-change: opacity` keeps the layer without that.
+- **Tried:** `opacity: .999` on the opening screen's backdrop alone, against black round corners (the browser leaves out
+  what lies behind a solid part, also where the part's parent cuts the corners round).
+- **Why it failed:** any solid part inside the screen does it, so dark Glass stayed black. It has to be on the screen itself.
+- **Evidence:** regress `dec23-the-menu-stays-in-view-beside-the-opening-screens-round-corners`. Only whole-page pictures
+  show it, a small clip does not.
+
 ## 2026-12-22 · performance: drawing a card's list, tricks without gain
 - **Tried:** (1) reading the pills' and the toggles' sizes in one pass before writing either; (2) handing the browser the
   whole list's markup at once instead of one `innerHTML` per card (Feed has 131).

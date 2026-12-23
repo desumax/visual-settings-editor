@@ -1,8 +1,8 @@
 "use strict";
 const { open, ok } = require("../harness.js");
 const REPORT = "Dec 23 (Max), told that drawing the preview is about 15% of the work when Feed opens: \"Something is seriously wrong if this is why the UI navigation is so laggy.\"";
-const opened = async (o = {}) => {
-  const r = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true, light: true });
+const opened = async (o = {}, light = true) => {
+  const r = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true, light });
   await r.p.evaluate(({ theme = "glass", design = "clean" }) => { setTheme(theme); if (theme === "glass") setGlassForce(2); setDesign(design); applyTheme(); renderAll(); setPicker(true, null); morpheEnter(); }, o);
   return r;
 };
@@ -142,23 +142,27 @@ module.exports = [{
   },
 }, {
   name: "dec23-the-menu-stays-in-view-beside-the-opening-screens-round-corners",
-  report: REPORT + " (found before it shipped: with the screen's backdrop on a part of its own the browser took the menu for covered, and the corners were black once the screen had its full size)",
+  report: REPORT + " (found in the pictures compared for it, one corner of 0.1.42 too: the browser took the menu for covered by the solid parts of the opening screen, and its corners were black at full size)",
   async run() {
-    const { p, ctx, errors } = await opened();
-    try {
+    const bad = [];
+    for (const [theme, light] of [["glass", true], ["glass", false], ["original", true]]) { // (Original dark: menu and page are both black)
+     const { p, ctx, errors } = await opened({ theme }, light);
+     try {
       await p.waitForTimeout(1500);
       await p.evaluate(() => { window.held = 0; const look = () => { const g = document.querySelector(".editor")._grow; if (g && g.playState === "running") { document.getAnimations().forEach(a => a.pause()); held = 1; } else requestAnimationFrame(look); }; requestAnimationFrame(look); });
       await p.locator("#pickGrid [data-group=g_feed]").tap(); await p.waitForFunction(() => held);
-      const at = await p.evaluate(() => { document.getAnimations().forEach(a => { a.currentTime = 260; }); const e = document.querySelector(".editor"), r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), radius: parseFloat(e.style.borderRadius) }; });
+      const at = await p.evaluate(() => { document.getAnimations().forEach(a => { a.currentTime = 260; }); const e = document.querySelector(".editor"), r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), right: Math.round(r.right), radius: parseFloat(e.style.borderRadius) }; });
       ok(at.radius > 8 && at.x === 0, "the held screen is not full size with round corners: " + JSON.stringify(at));
       const corner = async () => { // (the whole page is drawn: a small clip does not leave the menu out)
         await p.waitForTimeout(100); const png = (await p.screenshot()).toString("base64");
-        return p.evaluate(async ([png, x, y]) => { const i = new Image(); i.src = "data:image/png;base64," + png; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); const k = i.width / innerWidth; return [...g.getImageData(Math.round((x + 1) * k), Math.round((y + 1) * k), 1, 1).data].slice(0, 3); }, [png, at.x, at.y]);
+        return p.evaluate(async ([png, x, y]) => { const i = new Image(); i.src = "data:image/png;base64," + png; await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0); const k = i.width / innerWidth; return x.map(x => [...g.getImageData(Math.round(x * k), Math.round((y + 1) * k), 1, 1).data].slice(0, 3)); }, [png, [at.x + 1, at.right - 2], at.y]);
       };
       const seen = await corner(); await p.evaluate(() => { document.querySelector(".editor").style.visibility = "hidden"; });
       const menu = await corner();
-      ok(seen.every((v, i) => Math.abs(v - menu[i]) < 12), `the corner is ${seen}, the menu there ${menu}`);
+      seen.forEach((c, i) => { if (c.some((v, j) => Math.abs(v - menu[i][j]) > 3)) bad.push(`${theme} ${light ? "light" : "dark"}, ${i ? "right" : "left"} corner: ${c}, the menu there ${menu[i]}`); });
       ok(!errors.length, errors.join("; "));
-    } finally { await ctx.close(); }
+     } finally { await ctx.close(); }
+    }
+    ok(!bad.length, bad.join("; "));
   },
 }];

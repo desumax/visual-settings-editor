@@ -31,8 +31,9 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Unsteady before and after:** `dec12-1640-glass-thumbnail-badges-grow-while-they-frost-over` fails about 3 times in 8
   on 166e897 too (the badge is read a moment before it settles: 1.03 instead of 1).
 - **Version (Max, Dec 22):** 0.1.42-dev.1 was a mistake; its version files are reverted here (01741fe). The published
-  pre-release and its tag are still on GitHub, and `dev` still has the name.
-- **Not run:** the phone; the full regress and animation suites (GitHub, on push).
+  pre-release and its tag were deleted on Dec 23 at Max's request, before the plain 0.1.42.
+- **Not run:** the phone. The full regress and animation suites pass on GitHub (dae6085).
+- **Left out of 0.1.42:** the catalogue from Morphe 2.7.0 (PR #41): 4 checks fail (previews and words of new settings).
 - **Context:** this thread compacted three times on Dec 22.
 
 ## Thread "Fix locked new player setting and toast" (branch `claude/new-settings-say-why-locked`, on `main` 0a3de99)

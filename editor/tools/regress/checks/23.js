@@ -131,4 +131,43 @@ module.exports = [{
       } finally { await ctx.close(); }
     },
   },
+  {
+    name: "dec23-a-pressed-menu-card-has-its-screen-drawn-before-the-finger-lifts",
+    report: "Dec 23 (Max): \"opening feed with the home tab as default seems to be the slowest\": the tap drew the whole screen before its first frame; it is drawn while the finger rests on the card, and a press that is no tap leaves everything as it was.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true });
+      try {
+        await p.evaluate(() => { setTheme("glass"); setGlassForce(2); setDesign("clean"); applyTheme(); renderAll(); setPicker(true, null); });
+        await p.waitForFunction(() => nav.is("menu")); await p.waitForTimeout(500);
+        const cdp = await ctx.newCDPSession(p), touch = (type, at) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+        const mid = g => p.evaluate(g => { const r = document.querySelector(`#pickGrid [data-group=${g}]`).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, g);
+        const at = () => p.evaluate(() => ({ section, stage: $("stage").dataset.sec, view: $("list").dataset.view, last: { ...lastTab }, nav: nav.state, current: [...document.querySelectorAll("#pickGrid [aria-current=true]")].map(e => e.dataset.group).join() }));
+        const settled = () => p.waitForFunction(() => nav.is("screen") && !document.querySelector("#list .growwait"), null, { timeout: 6000 });
+        const same = (a, b, what) => ok(a.section === b.section && JSON.stringify(a.last) === JSON.stringify(b.last) && a.current === b.current && b.nav === a.nav, `${what}: ${JSON.stringify([a, b])}`);
+        const start = await at();
+        // a scroll, a scroll after a rest, a card held until it is picked up: the menu and the screen shown last stay
+        let xy = await mid("g_feed");
+        await touch("touchStart", xy); await touch("touchMove", [xy[0], xy[1] - 30]); await p.waitForTimeout(120); same(start, await at(), "a scroll drew a screen"); await touch("touchEnd"); await p.waitForTimeout(250);
+        xy = await mid("g_player");
+        await touch("touchStart", xy); await p.waitForTimeout(150); ok((await at()).view === "player", "a resting finger drew nothing: " + JSON.stringify(await at()));
+        await touch("touchMove", [xy[0], xy[1] - 40]); await touch("touchEnd"); await p.waitForTimeout(250); same(start, await at(), "a press that became a scroll");
+        xy = await mid("g_feed");
+        await touch("touchStart", xy); await p.waitForTimeout(900); await touch("touchEnd"); await p.waitForTimeout(500); same(start, await at(), "a card held and let go");
+        // a tap: drawn before the lift, not again in the tap; the screen is Feed's, whole
+        xy = await mid("g_feed");
+        await p.evaluate(() => { window.__draws = []; const was = renderList; window.renderList = renderList = (...a) => { __draws.push(performance.now()); return was(...a); }; addEventListener("click", () => (window.__click = performance.now()), { capture: true, once: true }); });
+        await touch("touchStart", xy); await p.waitForTimeout(150); await touch("touchEnd"); await settled();
+        const r = await p.evaluate(() => ({ before: __draws.filter(t => t < __click).length, after: __draws.filter(t => t >= __click && t < __click + 500).length, section, cards: document.querySelectorAll("#list [data-row]").length, view: $("list").dataset.view, stage: $("stage").dataset.sec }));
+        ok(r.section === "feed" && r.view === "feed" && r.stage === "feed" && r.cards > 100, `Feed did not open: ${JSON.stringify(r)}`);
+        ok(r.before === 1 && !r.after, `drawn ${r.before} times under the finger and ${r.after} times in the tap`);
+        // after a press that was no tap, the card of the screen shown last opens that screen
+        await p.locator("#btnBack").tap(); await p.waitForFunction(() => nav.is("menu")); await p.waitForTimeout(400);
+        xy = await mid("g_player"); await touch("touchStart", xy); await p.waitForTimeout(150); await touch("touchMove", [xy[0], xy[1] - 40]); await touch("touchEnd"); await p.waitForTimeout(250);
+        await p.locator("#pickGrid [data-group=g_feed]").tap(); await settled();
+        const b = await p.evaluate(() => ({ section, view: $("list").dataset.view, stage: $("stage").dataset.sec, title: $("secLabel").textContent }));
+        ok(b.section === "feed" && b.view === "feed" && b.stage === "feed" && /Feed/.test(b.title), `after a press on another card: ${JSON.stringify(b)}`);
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+    },
+  },
 ];

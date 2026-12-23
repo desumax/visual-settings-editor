@@ -6,20 +6,21 @@ import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { cssNum, motion } from "./motion.js";
-import { esc, GROUPS, grouped, openingTab, PREF, selected, section, changedPrefs, state, bulkPrefs, isCompanion,
-  loadPrefs, store, V, parentsOk, classicParentsOk } from "./core.js";
+import { esc, GROUPS, grouped, lastTab, groupOf, openingTab, PREF, section, selected, setSection, changedPrefs, state,
+  bulkPrefs, isCompanion, loadPrefs, store, V, parentsOk, classicParentsOk } from "./core.js";
 import { SCENES } from "./scenes/shared.js";
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
 import { MEMBERS } from "./demos/more.js";
 import { sectionOf } from "./stories/members.js";
-import { listQuiet, growHeld, growWaitArm, growRelease, growPause, renderBar, pickDirty, paintPicker } from "./list.js";
+import { listQuiet, growHeld, growWaitArm, growRelease, growPause, renderBar, pickDirty, setPickLeaving,
+  paintPicker } from "./list.js";
 import { setPicker } from "./list-menu.js";
 import { choicesDialog } from "./list-dialogs.js";
 import { rowHTML } from "./list-render.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
-import { searching, resultsBack, backToResults, openResult, commit, commitAnswer } from "./list-search.js";
+import { searching, resultsBack, backToResults, openResult, renderAll, commit, commitAnswer } from "./list-search.js";
 import { pendingRestart, DLG_OPEN_MS, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
   pendingDialog } from "./list-popups.js";
 import { placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list-changes.js";
@@ -272,6 +273,34 @@ if (INAPP) {
     opened = c ? { rect: stillRect(c), radius: getComputedStyle(c).borderRadius, t: performance.now() } : null;
     if (c) growWaitArm($("scroller").clientHeight || innerHeight, c); // (its screen is drawn as far as its first page: list.js growHold)
   }, true);
+  // A finger resting on a card of the menu is nearly always a tap (Dec 23, "opening feed ... seems to be the slowest"): its
+  // screen is drawn behind the menu while the finger is still down, so that the tap only has to grow it (Feed, headless
+  // at a quarter of the speed: 308 to 122 ms in the tap). A finger that moves within PREDRAW_MS is a scroll, and a
+  // shorter tap draws it as before. When no tap comes of it (a scroll after all, a card picked up), the screen
+  // shown last is the current one again, drawn when it is next needed.
+  const PREDRAW_MS = 40;
+  let pre = null;
+  const preStop = () => { if (pre) clearTimeout(pre.t); };
+  $("pickGrid").addEventListener("pointerdown", e => {
+    const card = e.target.closest(".pick"); if (!card || e.button > 0 || !nav.is("menu") || searching) return;
+    if (pre) preUndo();
+    const p = pre = { x: e.clientX, y: e.clientY, was: section, t: setTimeout(() => {
+      const id = card.dataset.sec || openingTab(GROUPS.find(g => g.id === card.dataset.group));
+      if (pre !== p || !nav.is("menu") || id === section) return;
+      p.id = id; p.tab = lastTab[groupOf(id).id];
+      growWaitArm($("scroller").clientHeight || innerHeight, card); quickSection(id);
+    }, PREDRAW_MS) };
+  });
+  const preUndo = () => {
+    const p = pre; if (!p) return; preStop(); pre = null;
+    if (!p.id || !nav.is("menu") || section !== p.id) return; // (nothing drawn, or it was opened)
+    if (p.tab === undefined) delete lastTab[groupOf(p.id).id]; else lastTab[groupOf(p.id).id] = p.tab;
+    setSection(p.was); store.save();
+    ext.drawBehind = () => { ext.drawBehind = null; setPickLeaving(true); try { renderAll(); } finally { setPickLeaving(false); } };
+  };
+  addEventListener("pointermove", e => { if (pre && Math.hypot(e.clientX - pre.x, e.clientY - pre.y) > 6) preStop(); }, { passive: true });
+  addEventListener("pointercancel", preUndo);
+  addEventListener("pointerup", () => { if (pre) { preStop(); setTimeout(preUndo, 80); } }); // (the click comes first)
   // src (opening): the button the menu grows from, null when it is already in place (after a Back swipe)
   // A comparison playing on the screen behind stops once the menu has covered it for a moment, and plays again when that
   // screen comes back (it went on drawing unseen for as long as the menu stood there)

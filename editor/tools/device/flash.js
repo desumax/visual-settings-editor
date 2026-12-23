@@ -3,11 +3,12 @@
 // again. The device needs a WebView open to DevTools (an emulator always, a phone in a debug run: README.md) with the
 // editor on its screen, and adb and ffmpeg on the computer. Node 22 or newer.
 //
-//   node tools/device/flash.js <adb serial> <out folder> [bands|search|all] [runs]
+//   node tools/device/flash.js <adb serial> <out folder> [bands|search|all] [runs] [css]   css: a rule to try on the page
+//   node tools/device/flash.js scan <folder>                                                films made earlier, looked at again
 "use strict";
 const cp = require("child_process"), fs = require("fs"), path = require("path");
-const [serial, out, what = "all", runs = "3"] = process.argv.slice(2);
-if (!serial || !out) { console.log("usage: flash.js <adb serial> <out folder> [bands|search|all] [runs]"); process.exit(1); }
+const [serial, out, what = "all", runs = "3", css = ""] = process.argv.slice(2);
+if (!serial || !out) { console.log("usage: flash.js <adb serial> <out folder> [bands|search|all] [runs] [css] | flash.js scan <folder>"); process.exit(1); }
 const adb = (...a) => cp.execFileSync("adb", ["-s", serial, ...a], { maxBuffer: 1 << 28 }).toString();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(out, { recursive: true });
@@ -37,14 +38,37 @@ function frames(mp4) {
   const n = Math.floor(raw.length / (W * H));
   return { H, list: Array.from({ length: n }, (_, i) => ({ t: +probe.frames[i]?.pts_time || 0, px: raw.subarray(i * W * H, (i + 1) * W * H) })) };
 }
-// how much two frames differ where they differ most: the mean difference of the worst 12 x 12 block
-function apart(a, b, H) {
-  let worst = 0;
-  for (let y = 0; y + 12 <= H; y += 12) for (let x = 0; x + 12 <= W; x += 12) {
-    let s = 0; for (let j = 0; j < 12; j++) for (let i = 0; i < 12; i++) { const p = (y + j) * W + x + i; s += Math.abs(a[p] - b[p]); }
-    worst = Math.max(worst, s / 144);
+// which 6 x 6 blocks of a frame have something drawn in them (words, a switch), and which are plain
+const B = 6;
+function detail(px, H) {
+  const w = W / B, out = new Uint8Array(w * Math.floor(H / B));
+  for (let i = 0; i < out.length; i++) {
+    const x0 = i % w * B, y0 = Math.floor(i / w) * B; let lo = 255, hi = 0;
+    for (let y = y0; y < y0 + B; y++) for (let x = x0; x < x0 + B; x++) { const v = px[y * W + x]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    out[i] = hi - lo > 30 ? 2 : hi - lo < 14 ? 0 : 1;
   }
-  return worst;
+  return out;
+}
+// A flash: blocks drawn in frame i and again in frame i+n+1 (in place or a block up or down: the list may move), plain in
+// the 1 to 3 frames between. A word of a heading is 4 blocks or more. Content that only moves or leaves does not return.
+function flashes({ H, list }) {
+  const w = W / B, d = list.map(f => detail(f.px, H)), hits = [];
+  for (let i = 0; i < d.length; i++) for (let n = 1; n <= 3 && i + n + 1 < d.length; n++) {
+    let lost = 0; const after = d[i + n + 1];
+    for (let b = w; b < d[i].length - w; b++) {
+      if (d[i][b] !== 2 || !(after[b] === 2 || after[b - w] === 2 || after[b + w] === 2)) continue;
+      let plain = true; for (let j = 1; j <= n && plain; j++) plain = d[i + j][b] === 0 && d[i + j][b - w] !== 2 && d[i + j][b + w] !== 2;
+      if (plain) lost++;
+    }
+    if (lost >= 4) { hits.push({ at: i + 1, n, t: +list[i + 1].t.toFixed(2), blocks: lost }); i += n; break; }
+  }
+  return hits;
+}
+function report(name, mp4) {
+  const f = frames(mp4), hits = flashes(f), keep = new Set(hits.slice(0, 4).flatMap(h => [h.at - 1, h.at, h.at + h.n]));
+  if (keep.size) cp.execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp4, "-vf", `select='${[...keep].map(k => `eq(n,${k})`).join("+")}'`, "-fps_mode", "passthrough", path.join(path.dirname(mp4), name + "_flash_%02d.png")]);
+  console.log(`${name}: ${f.list.length} frames, ${hits.length} flash(es) ${JSON.stringify(hits.slice(0, 4))}`);
+  return { ...f, hits };
 }
 async function film(name, act) {
   const on = `/sdcard/flash_${name}.mp4`, mp4 = path.join(out, name + ".mp4");
@@ -52,25 +76,18 @@ async function film(name, act) {
   await sleep(1200); await act(); await sleep(900);
   adb("shell", "pkill -INT screenrecord || true"); await new Promise(r => rec.on("exit", r)); await sleep(400);
   adb("pull", on, mp4); adb("shell", "rm", on);
-  const { H, list } = frames(mp4), hits = [];
-  // a flash: frames i+1 .. i+n unlike frame i, and frame i+n+1 like it again
-  for (let i = 0; i < list.length; i++) for (let n = 1; n <= 3 && i + n + 1 < list.length; n++) {
-    const off = Math.min(...Array.from({ length: n }, (_, j) => apart(list[i].px, list[i + 1 + j].px, H))), back = apart(list[i].px, list[i + n + 1].px, H);
-    if (off > 14 && back < off / 3) { hits.push({ at: i + 1, n, t: list[i + 1].t, off: +off.toFixed(1), back: +back.toFixed(1) }); break; }
-  }
-  const keep = new Set(hits.slice(0, 4).flatMap(h => [h.at - 1, h.at, h.at + h.n]));
-  if (keep.size) cp.execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp4, "-vf", `select='${[...keep].map(k => `eq(n,${k})`).join("+")}'`, "-fps_mode", "passthrough", path.join(out, name + "_flash_%02d.png")]);
-  console.log(`${name}: ${list.length} frames, ${hits.length} flash(es) ${JSON.stringify(hits.slice(0, 4))}`);
-  return { H, list, mp4 };
+  return report(name, mp4);
 }
 
 (async () => {
+  if (serial === "scan") { for (const f of fs.readdirSync(out).filter(x => x.endsWith(".mp4")).sort()) report(f.slice(0, -4), path.join(out, f)); return; }
   const { ev, close } = await page();
   // where the page's top left corner is on the screen: a tap is noted by the page and compared
   const dpr = await ev("devicePixelRatio");
   const [, sw, sh] = /(\d+)x(\d+)\s*$/.exec(adb("shell", "wm size").trim()).map(Number);
   const tap = (x, y) => adb("shell", "input", "tap", String(Math.round(x)), String(Math.round(y)));
   await ev(`setTheme("glass"); setGlassForce(2); setDesign("clean"); applyTheme(); renderAll(); setPicker(false); quickSection("player"); window.__at = null; addEventListener("pointerdown", e => { __at = [e.clientX, e.clientY]; e.stopPropagation(); }, { capture: true, once: true }); 1`);
+  if (css) await ev(`{ const s = document.createElement("style"); s.id = "flashCss"; s.textContent = ${JSON.stringify(css)}; document.getElementById("flashCss")?.remove(); document.head.append(s); } 1`);
   await sleep(1500); tap(sw / 2, sh * .2); await sleep(400);
   const at = await ev("__at"); if (!at) throw new Error("the tap did not reach the page");
   const ox = Math.round(sw / 2) - at[0] * dpr, oy = Math.round(sh * .2) - at[1] * dpr;
@@ -92,5 +109,6 @@ async function film(name, act) {
     console.log("  lower half empty, % of its rows: " + f.list.map(x => `${x.t.toFixed(2)}s ${empty(x.px)}`).join(", "));
     adb("shell", "input", "keyevent", "4"); await sleep(700); adb("shell", "input", "keyevent", "4"); await sleep(900);
   }
+  if (css) await ev(`document.getElementById("flashCss")?.remove(); 1`);
   close();
 })().catch(e => { console.log("FAILED " + e.message); process.exit(1); });

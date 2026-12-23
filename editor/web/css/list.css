@@ -49,7 +49,7 @@
 .row > .txt > .ttl.tone { white-space: nowrap; width: max-content; }
 .row > .txt > .ttl .twm { display: inline-block; }
 .row > .txt > .ttl .tghost { position: absolute; margin: 0; pointer-events: none; white-space: nowrap; }
-.row.tmeas > .txt > .sum.open { max-height: 2.8em; }
+.row.tmeas > .txt > .sum { max-height: 2.8em !important; } /* (over the height an unfolding description is given inline) */
 .row > .txt > .ttl.tsplit .tico { display: block; }
 .row > .txt > .ttl.tsplit .tico > :first-child { margin-left: 0; }
 /* the sub-options pill up in the card's top right corner, the toggle moved down under it (fitTitles); the line's last
@@ -69,8 +69,8 @@
 /* one card height for every setting with a description (title + two lines), one for those without */
 .row:has(> .txt > .sum) { min-height: 70px; }
 .row:not(:has(> .txt > .sum)) { min-height: 56px; }
-.kidbtn.kidoff { opacity: .55; cursor: pointer; }
-.kidbtn.kidoff[aria-expanded="true"] { opacity: .85; }
+.kidbtn.kidoff { --op: .55; cursor: pointer; }
+.kidbtn.kidoff[aria-expanded="true"] { --op: .85; }
 .kidbtn.kidin { cursor: default; } /* a sub-option's own sub-options: shown under it, no folding */
 .kidbtn.kidoff svg { width: 12px; height: 12px; }
 .row .sum.need { color: var(--m-warning); display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; -webkit-line-clamp: unset; }

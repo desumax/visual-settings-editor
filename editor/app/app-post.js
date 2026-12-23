@@ -25,6 +25,7 @@ import { pendingRestart, DLG_OPEN_MS, setDlgOnClose, openDialog, closeDialog, le
 import { placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list-changes.js";
 import { snack } from "./interactions.js";
 import { select, quickSection } from "./select.js";
+import { kbComing } from "./press.js";
 import { glassTier, glassLowEnd, layoutPos, liquidSync } from "./layout.js";
 import { LIVE } from "./app-pre.js";
 import { nav } from "./nav.js";
@@ -636,6 +637,8 @@ if (INAPP) {
   // Morphe closed its dialog itself: the editor's copy goes too
   window.morpheNativeDialogClosed = id => { if (nativeDlg !== id) return; nativeDlg = 0; setDlgOnClose(null); closeDialog(); };
   let actionRan = false;
+  // a keyboard on its way up will take this many px of the page (0: it is not coming after all)
+  window.morpheKeyboard = kbComing;
   window.morpheReloadValues = () => {
     let live; try { live = JSON.parse(MorpheApp.state()); } catch (e) { return; }
     const vals = (live && live.values) || {}, next = {};

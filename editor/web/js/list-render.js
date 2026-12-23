@@ -385,8 +385,8 @@ function relatedness(a, b) {
   if (sa && sa === sb) return 2;
   const wa = keyWords(a), wb = keyWords(b); let n = 0; wa.forEach(w => { if (wb.has(w)) n++; });
   // (the same feature word first, "ryd_attribution" and "ryd_enabled", is related whatever follows)
-  const fa = [...wa][0], fb = [...wb][0], same = fa && fa === fb && fa.length >= 3 ? .4 : 0;
-  return Math.max(same, n / Math.max(1, new Set([...wa, ...wb]).size));
+  const [fa] = wa, [fb] = wb, same = fa && fa === fb && fa.length >= 3 ? .4 : 0;
+  return Math.max(same, n / Math.max(1, wa.size + wb.size - n));
 }
 const REL_MIN = .34;
 // the keys an entry of the plan stands for: a card and its sub-settings, or every card of a box
@@ -575,7 +575,7 @@ function renderList() {
     // it eases between its two looks below, see kidWas)
     if (fold && fold.btn && nb && nb.outerHTML !== fold.btn && !(nb.matches(".kidoff") && /class="kidbtn kidoff"/.test(fold.btn))) {
       const fresh = nb.outerHTML; nb.outerHTML = fold.btn;
-      setTimeout(() => { const cur = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (cur && !list.querySelector(`[data-kids-of="${grp}"]`)?.classList.contains("open")) { cur.outerHTML = fresh; const n = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (n) n.animate([{ opacity: 0 }, { opacity: getComputedStyle(n).opacity }], { duration: 160 }); } }, Math.max(0, fold.until - performance.now()) + 20);
+      setTimeout(() => { const cur = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (cur && !list.querySelector(`[data-kids-of="${grp}"]`)?.classList.contains("open")) { cur.outerHTML = fresh; const n = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (n) n.animate([{ "--op": 0 }, { "--op": getComputedStyle(n).opacity }], { duration: 160 }); } }, Math.max(0, fold.until - performance.now()) + 20);
     }
     const kin = list.querySelector(`[data-kids-of="${grp}"] > .kin`); if (!kin) return;
     // (taken clean: a card that stayed through this redraw may still wear an unlock that is playing)
@@ -588,7 +588,7 @@ function renderList() {
     const was = kidWas.get(x.dataset.kidpeek), now = x.getAttribute("aria-expanded"); if (!was || was[0] === now) return;
     // the icon turns through its own transition (old state for one style pass), the pill's strength eases with it
     x.setAttribute("aria-expanded", was[0]); void getComputedStyle(x.querySelector("svg") || x).transform; x.setAttribute("aria-expanded", now);
-    x.animate([{ opacity: was[1] }, { opacity: getComputedStyle(x).opacity }], { duration: KID_TURN_MS, easing: "cubic-bezier(.2,0,0,1)" });
+    x.animate([{ "--op": was[1] }, { "--op": getComputedStyle(x).opacity }], { duration: KID_TURN_MS, easing: "cubic-bezier(.2,0,0,1)" });
   });
   const keepOpen = [...list.querySelectorAll(".row > .txt > .sum")].filter(e => wasOpen.has(e.closest(".row").dataset.row));
   keepOpen.forEach(e => { e.style.transition = "none"; e.style.maxHeight = wasOpen.get(e.closest(".row").dataset.row) + "px"; });

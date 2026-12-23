@@ -218,6 +218,12 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
    that took longer than a frame on the phone and the list showed blank. Measured on the phone: 4 of 4 switches
    flashed, 0 of 8 with this. */
 #list:not(:has(.typing7)) { will-change: opacity; } /* (not while a card is typed in: it is lifted over the preview, outside the list) */
+/* And every card on it a layer of its own, from when it is drawn: a fold or a card that changes its height moves all that
+   follow, and with one layer for all of them the whole list was drawn again in every frame of it; the phone's WebView fell
+   behind and showed cards blank for a frame (Dec 23, "a fast flash of the settings list": every emulator film). Layers given
+   in the tap, or as the finger came down, still blanked the first fold's first frame. (Cards far from the screen get none
+   from the browser.) */
+#list:not(:has(.typing7)) > :not(.group), #list:not(:has(.typing7)) > .group > * { will-change: transform; }
 @container ed (min-width: 600px) {
   .content { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 var(--sp-l); padding: 0 var(--sp-l); align-items: start; }
   .stick { top: var(--sp-l); margin-top: var(--sp-l); padding-top: 0; border-radius: var(--r-l); overflow: hidden; box-shadow: none; }

@@ -194,8 +194,15 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 .row.segcol .ctl .opt[aria-pressed="true"]:not(.neg, [data-val="ignore"]), .theme-glass .row.segcol .ctl .opt[aria-pressed="true"]:not(.neg, [data-val="ignore"]) { background-color: var(--seg-col); border-color: var(--seg-col); color: var(--seg-ink); }
 .seg3 button[aria-disabled="true"] { opacity: .38; cursor: not-allowed; } /* a choice this device can't use (Glass on an old Android) */
 .kidbtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 20px; min-width: 51px; padding: 0 8px; margin-left: 6px; border-radius: 10px; border: 0; background: var(--m-c-highest); color: var(--m-on-var); font-size: calc(11px * var(--tx, 1)); line-height: 1; font-weight: 600; cursor: pointer; vertical-align: 2px; }
-.kidbtn svg { display: block; width: 16px; height: 16px; fill: currentColor; transition: transform var(--kid-turn) var(--ease); }
-.kidbtn[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* The arrows turn by an angle of their own, not by a transition of transform: that one gives the arrow a layer while it
+   turns, and with it everything drawn after it, the whole list below. Both layers going at the end of the turn was
+   one more redraw of the whole list as a fold ends (Dec 23, "a fast flash of the settings list": base.css #list,
+   list-glide.js). The pill's strength (--op) moves the same way, for the same reason. */
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --op { syntax: "<number>"; inherits: false; initial-value: 1; }
+.kidbtn { opacity: var(--op); }
+.kidbtn svg { display: block; width: 16px; height: 16px; fill: currentColor; transform: rotate(var(--turn)); transition: --turn var(--kid-turn) var(--ease); }
+.kidbtn[aria-expanded="true"] svg { --turn: 180deg; }
 /* unlock */
 /* in step with the lock, now .56 s: 20% faster than .7 s. The green comes and goes on a layer of its own
    (opacity), under the card's words: an animated background repainted every unlocking card on every frame, which with a
@@ -383,8 +390,8 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
 .phone.phone.phone.lite .band::before { box-shadow: inset 0 2px 4px rgba(0,0,0,.10); }
 html:not(.touchwait) .phone.phone.phone .band:active::before { opacity: 1; transition-duration: .06s; }
 .phone.phone.phone .band > .bandbtn { margin-left: auto; min-width: 0; width: 34px; height: 22px; padding: 0; flex: none; }
-.phone.phone.phone .band > .bandbtn svg { width: 16px; height: 16px; transform: rotate(180deg); transition: transform .3s cubic-bezier(.4,0,.2,1); }
-.phone.phone.phone .band[aria-expanded="false"] > .bandbtn svg { transform: none; } /* (as the sub-settings pill: up while open, down while folded) */
+.phone.phone.phone .band > .bandbtn svg { width: 16px; height: 16px; --turn: 180deg; transition: --turn .3s cubic-bezier(.4,0,.2,1); }
+.phone.phone.phone .band[aria-expanded="false"] > .bandbtn svg { --turn: 0deg; } /* (as the sub-settings pill: up while open, down while folded) */
 html:not(.touchwait) .phone.phone.phone.theme-glass .band:active > .bandbtn:not(.lift):not(.lifted) { transform: scale(.96); background-color: var(--g-press); }
 html:not(.touchwait) .phone.phone.phone:not(.theme-glass) .band:active > .bandbtn { filter: brightness(1.15); }
 /* A caption or a group title in the card designs is the rounded top of the card it heads, the same as an area box's

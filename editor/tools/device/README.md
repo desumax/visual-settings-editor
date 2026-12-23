@@ -45,3 +45,8 @@ it sent Back), `pointerdown` / `pointerup` / `click` (what they landed on), `cla
 | `nogrow` | the growth out of a card and the Back slide: screens change at once |
 
 Whichever flag makes the flash (or the ghost text) go away names the cause.
+
+## Filming for flashes
+
+`node tools/device/flash.js <adb serial> <out folder> [bands|search|all] [runs] [try]` films sections folding and the search
+opening with its keyboard in the installed editor, and names every picture that comes for one to three frames and goes again.

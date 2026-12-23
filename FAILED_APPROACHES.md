@@ -303,3 +303,20 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Why it failed:** "does not look like the option I picked", and a high-end phone got the slow-device warning; large scrolling surfaces with backdrop-filter are costly; lab art was not wanted at all.
 - **Evidence:** v125 and v126 rounds (Nov 23).
 - **What worked / rule:** never put backdrop-filter on anything large that scrolls; lens only on top bar, tabs, dialogs, menu, snackbar and up to 6 thumbs in Full tier; keep the darker original glows; warn only for detected low-end devices (8+ cores never). Glass strength is two numbers: `--g-k` and `GLASS_K` (.7).
+
+## 2026-12-23 · the list flashes as a section finishes folding
+- **Tried:** (1) turning the arrow without a layer; (2) leaving the end of the fold out of the list's own refit.
+  (3) layers for the cards from the tap, then from `pointerdown` (`cardLayers`).
+- **Why it failed:** (1) and (2) removed redraws, but every frame of the fold still drew the whole list again; the emulator's films
+  kept the blank (6 of 6 for "Bottom area").
+- **Evidence:** the clean-up run one step every 400 ms blanked at none of its steps: the blank came as the movement ended.
+- **What worked / rule:** content that moves needs a layer of its own before it moves, and keeps it. With (3) the first fold's
+  first frame still blanked (6 of 6 films), though the layers were there 150 ms before the click; with layers from when
+  the screen stands, 0 of 6. So every card has one from when it is drawn (base.css `#list`).
+
+## 2026-12-23 · drawing a menu card's screen while the finger still rests on it
+- **Tried:** `quickSection` 40 ms after `pointerdown`, first on a timer, then counted in frames.
+- **Why it failed:** the WebView holds timers back while a finger is down (148 to 203 ms on the emulator, after the click;
+  headless Chromium does not). Counted in frames it did run before the click (6 of 6), but the growth began later: Feed 405
+  against 271 ms after the lift without it (8 films each in turn on the emulator).
+- **What worked / rule:** nothing yet. Less script in the tap is no proof of an earlier frame: film it on a device.

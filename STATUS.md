@@ -9,14 +9,14 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **New tag:** the room for a title was measured with the words of the switch's current position. Now both positions'
   words are measured, and what a tap changes is no part of the remembered fit (`sumBoth`, `titleSig`, list-fit.js).
 - **Flash:** a fold moved every card below it in every frame, and all share one layer: 332 tiles drawn again per fold,
-  and the WebView showed the list without its cards for a frame or two (every emulator film of 0.1.42). The cards from
-  the fold down now get layers of their own (`cardLayers`, list-glide.js: 44 to 90 tiles; sub-settings too), the arrow
+  and the WebView showed the list without its cards for a frame or two (every emulator film of 0.1.42). Every card
+  now has a layer of its own from when it is drawn (one rule, base.css `#list`: 44 to 90 tiles; sub-settings too), the arrow
   turns without a layer (`--turn`) and the fold's end no longer fits every card again.
 - **White block:** Android tells the full keyboard height as it starts to rise, and the page ended there at once. The app
   waits until it stands and tells the page before (`WebEditorDialog.java`, `morpheKeyboard`). Emulator: gone in 3 of 3.
-- **Feed:** its screen is drawn while the finger rests on the card (`PREDRAW_MS`, app-post.js; lift to first frame 189 to
-  149 ms headless, processor at 2/3 speed); the first scroll no longer draws all 97 waiting cards in one frame
-  (`growHurry`, list.js: 47 to 6 ms). On the emulator the scroll part alone made no measurable difference.
+- **Feed:** the first scroll no longer draws all 97 waiting cards in one frame (`growHurry`, list.js: 47 to 6 ms headless).
+  The opening itself is not measurably faster on the emulator: drawing the screen under the finger was tried and taken
+  out (FAILED_APPROACHES.md).
 - **Morphe 2.7.0:** 12 new settings. Discord's custom activity name has its story, Force RenderNext and Theme colors have
   nothing to show, nine wait for previews (`WAITING`, checks/08.js). The three theme colour rows really left Morphe's
   screen: Theme colors opens them.

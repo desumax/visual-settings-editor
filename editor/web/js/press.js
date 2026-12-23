@@ -14,7 +14,7 @@ import { liveScenario, playScenario, stopScenario } from "./stories/section-orde
 import { stopDemo } from "./demos/engine.js";
 import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
 import { sectionOf } from "./stories/members.js";
-import { listQuiet, renderBar, chooseCard, groupTogglePut } from "./list.js";
+import { renderBar, chooseCard, groupTogglePut } from "./list.js";
 import { markTab, setCustomOrder, applyOrder, setGroupOrder, pickSuppress, setPicker, setStageStale,
   renderStage } from "./list-menu.js";
 import { sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd, listRemove,
@@ -23,7 +23,7 @@ import { blockerOf, availKeys } from "./list-needs.js";
 import { choiceDialog, pickDialog, textDialog, orderDialog, colCss, colorPop, runActionRow } from "./list-dialogs.js";
 import { FILE_PICK, slideLine } from "./list-fit.js";
 import { pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList } from "./list-render.js";
-import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide, cardLayers, toggleBand } from "./list-glide.js";
+import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide, toggleBand } from "./list-glide.js";
 import { searching, setQuery, setSearch, openResult, commit } from "./list-search.js";
 import { setCardTap, DLG_CLOSE_MS, openDialog, lowFit, closeDialog, popFrom } from "./list-popups.js";
 import { designPopup, seg3Snap, borrowPopup } from "./list-changes.js";
@@ -447,13 +447,6 @@ $("dlgBox").addEventListener("focusout", e => {
 // the list moves under the card (the phone scrolls it as the keyboard opens, or the finger does): the card
 // stays under the top bar
 $("scroller").addEventListener("scroll", () => { if (typing) typingPlace(true); }, { passive: true });
-// the cards a fold will move get their layers as the finger comes down (cardLayers): given in the tap itself, the first
-// fold's first frame came before they were drawn and showed them blank (Dec 23, "Player controls background")
-$("list").addEventListener("pointerdown", e => {
-  const at = e.target.closest("[data-kidtoggle], [data-kidpeek], [data-sw], .band"), k = at && at.closest("[data-row]")?.dataset.row;
-  const from = at && (at.closest(".band") || (k && document.querySelector(`[data-kids-of="${k}"]`)));
-  if (from) listQuiet(() => cardLayers(from));
-}, { passive: true });
 $("list").addEventListener("click", e => {
   const res = e.target.closest("[data-res]");
   if (res) { openResult(res.dataset.res); return; }
@@ -464,7 +457,7 @@ $("list").addEventListener("click", e => {
     const k = kb.dataset.kidtoggle, open = collapsed.has(k);
     if (open) collapsed.delete(k); else collapsed.add(k);
     kb.setAttribute("aria-expanded", String(open));
-    const box = document.querySelector(`[data-kids-of="${k}"]`); if (box) { listQuiet(() => cardLayers(box)); box.classList.toggle("open", open); }
+    const box = document.querySelector(`[data-kids-of="${k}"]`); if (box) box.classList.toggle("open", open);
     if (open) lastOpen.add(k); else lastOpen.delete(k);
     return;
   }

@@ -306,13 +306,17 @@ repository (before this one started on 2026-11-29) and may not exist here.
 
 ## 2026-12-23 · the list flashes as a section finishes folding
 - **Tried:** (1) turning the arrow without a layer; (2) leaving the end of the fold out of the list's own refit.
-- **Why it failed:** both removed redraws, but every frame of the fold still drew the whole list again; the emulator's films
+  (3) layers for the cards from the tap, then from `pointerdown` (`cardLayers`).
+- **Why it failed:** (1) and (2) removed redraws, but every frame of the fold still drew the whole list again; the emulator's films
   kept the blank (6 of 6 for "Bottom area").
 - **Evidence:** the clean-up run one step every 400 ms blanked at none of its steps: the blank came as the movement ended.
-- **What worked / rule:** content that moves needs a layer of its own before it moves, and keeps it afterwards (`cardLayers`).
+- **What worked / rule:** content that moves needs a layer of its own before it moves, and keeps it. With (3) the first fold's
+  first frame still blanked (6 of 6 films), though the layers were there 150 ms before the click; with layers from when
+  the screen stands, 0 of 6. So every card has one from when it is drawn (base.css `#list`).
 
-### Work under a resting finger, on a timer (Dec 23)
-- **Tried:** `setTimeout(draw, 40)` from `pointerdown`, to draw a menu card's screen before the finger lifts.
-- **Why it failed:** the WebView holds timers back while a finger is down: 148 to 203 ms on the emulator, after the click.
-  Headless Chromium runs them on time, so the check passed.
-- **What worked / rule:** count frames (`requestAnimationFrame`, 47 to 55 ms on the emulator). The layers of a fold's cards are given at `pointerdown` too: in the tap, the first fold's first frame showed them blank.
+## 2026-12-23 · drawing a menu card's screen while the finger still rests on it
+- **Tried:** `quickSection` 40 ms after `pointerdown`, first on a timer, then counted in frames.
+- **Why it failed:** the WebView holds timers back while a finger is down (148 to 203 ms on the emulator, after the click;
+  headless Chromium does not). Counted in frames it did run before the click (6 of 6), but the growth began later: Feed 405
+  against 271 ms after the lift without it (8 films each in turn on the emulator).
+- **What worked / rule:** nothing yet. Less script in the tap is no proof of an earlier frame: film it on a device.

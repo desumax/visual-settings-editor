@@ -447,6 +447,13 @@ $("dlgBox").addEventListener("focusout", e => {
 // the list moves under the card (the phone scrolls it as the keyboard opens, or the finger does): the card
 // stays under the top bar
 $("scroller").addEventListener("scroll", () => { if (typing) typingPlace(true); }, { passive: true });
+// the cards a fold will move get their layers as the finger comes down (cardLayers): given in the tap itself, the first
+// fold's first frame came before they were drawn and showed them blank (Dec 23, "Player controls background")
+$("list").addEventListener("pointerdown", e => {
+  const at = e.target.closest("[data-kidtoggle], [data-kidpeek], [data-sw], .band"), k = at && at.closest("[data-row]")?.dataset.row;
+  const from = at && (at.closest(".band") || (k && document.querySelector(`[data-kids-of="${k}"]`)));
+  if (from) listQuiet(() => cardLayers(from));
+}, { passive: true });
 $("list").addEventListener("click", e => {
   const res = e.target.closest("[data-res]");
   if (res) { openResult(res.dataset.res); return; }

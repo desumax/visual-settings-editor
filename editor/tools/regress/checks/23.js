@@ -95,6 +95,13 @@ module.exports = [{
             seen.slice(1).forEach((now, i) => { for (const [id, size] of seen[i]) if (!now.has(id)) bad.push(`${name}, ${way} tap: a layer of ${size} px went`); });
           }
         }
+        // the layers are there as the finger comes down, not only in the tap: the first fold's first frame was blank without
+        for (const name of ["Top area", "sub-settings"]) {
+          const xy = await p.evaluate(f => { document.querySelectorAll("#list *").forEach(e => { if (e.style.willChange) e.style.willChange = ""; }); const a = eval(f)(); $("scroller").scrollTop += a.getBoundingClientRect().top - 330; const r = a.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, `(${arrows[name]})`);
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: xy[0], y: xy[1] }] }); await p.waitForTimeout(60);
+          const n = await p.evaluate(() => [...document.querySelectorAll("#list .group > *")].filter(e => e.style.willChange === "transform").length); if (!n) bad.push(`${name}: no layers while the finger is down`);
+          await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await p.waitForTimeout(500);
+        }
         ok(!bad.length, bad.join("; ")); ok(!errors.length, errors.join("; "));
       } finally { await ctx.close(); }
     },

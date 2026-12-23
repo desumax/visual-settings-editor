@@ -18,7 +18,7 @@ async function page() {
   const sock = [...adb("shell", "cat /proc/net/unix").matchAll(/@(webview_devtools_remote_\d+)/g)].map(m => m[1]);
   for (const s of new Set(sock)) {
     const port = adb("forward", "tcp:0", "localabstract:" + s).trim();
-    const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json().catch(() => []);
+    const list = await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(2000) }).then(r => r.json()).catch(() => []);
     for (const t of list) {
       const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((y, n) => { ws.onopen = y; ws.onerror = n; });
       let id = 0; const waits = new Map();

@@ -276,20 +276,25 @@ if (INAPP) {
   // A finger resting on a card of the menu is nearly always a tap (Dec 23, "opening feed ... seems to be the slowest"): its
   // screen is drawn behind the menu while the finger is still down, so that the tap only has to grow it (Feed, headless
   // at a quarter of the speed: 308 to 122 ms in the tap). A finger that moves within PREDRAW_MS is a scroll, and a
-  // shorter tap draws it as before. When no tap comes of it (a scroll after all, a card picked up), the screen
+  // shorter tap draws it as before. (Counted in frames: a WebView holds its timers back for some 150 ms while a finger is
+  // down, 40 ms came after the click.) When no tap comes of it (a scroll after all, a card picked up), the screen
   // shown last is the current one again, drawn when it is next needed.
   const PREDRAW_MS = 40;
   let pre = null;
-  const preStop = () => { if (pre) clearTimeout(pre.t); };
+  const preStop = () => { if (pre) pre.off = true; };
   $("pickGrid").addEventListener("pointerdown", e => {
     const card = e.target.closest(".pick"); if (!card || e.button > 0 || !nav.is("menu") || searching) return;
     if (pre) preUndo();
-    const p = pre = { x: e.clientX, y: e.clientY, was: section, t: setTimeout(() => {
+    const p = pre = { x: e.clientX, y: e.clientY, was: section }, down = performance.now();
+    const rest = () => {
+      if (pre !== p || p.off) return;
+      if (performance.now() - down < PREDRAW_MS) { requestAnimationFrame(rest); return; }
       const id = card.dataset.sec || openingTab(GROUPS.find(g => g.id === card.dataset.group));
-      if (pre !== p || !nav.is("menu") || id === section) return;
+      if (!nav.is("menu") || id === section) return;
       p.id = id; p.tab = lastTab[groupOf(id).id];
       growWaitArm($("scroller").clientHeight || innerHeight, card); quickSection(id);
-    }, PREDRAW_MS) };
+    };
+    requestAnimationFrame(rest);
   });
   const preUndo = () => {
     const p = pre; if (!p) return; preStop(); pre = null;

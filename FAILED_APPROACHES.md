@@ -310,3 +310,9 @@ repository (before this one started on 2026-11-29) and may not exist here.
   kept the blank (6 of 6 for "Bottom area").
 - **Evidence:** the clean-up run one step every 400 ms blanked at none of its steps: the blank came as the movement ended.
 - **What worked / rule:** content that moves needs a layer of its own before it moves, and keeps it afterwards (`cardLayers`).
+
+### Work under a resting finger, on a timer (Dec 23)
+- **Tried:** `setTimeout(draw, 40)` from `pointerdown`, to draw a menu card's screen before the finger lifts.
+- **Why it failed:** the WebView holds timers back while a finger is down: 148 to 203 ms on the emulator, after the click.
+  Headless Chromium runs them on time, so the check passed.
+- **What worked / rule:** count frames (`requestAnimationFrame`, 47 to 55 ms on the emulator). The layers of a fold's cards are given at `pointerdown` too: in the tap, the first fold's first frame showed them blank.

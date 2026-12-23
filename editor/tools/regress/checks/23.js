@@ -82,7 +82,12 @@ module.exports = [{
         for (const [name, find] of Object.entries(arrows)) {
           await p.evaluate(f => { window.__arrow = eval(f); $("scroller").scrollTop += __arrow().getBoundingClientRect().top - 330; }, `(${find})`); await p.waitForTimeout(500);
           for (const way of ["first", "second"]) {
-            seen.length = 0; await p.evaluate(() => __arrow().click()); await p.waitForTimeout(650);
+            seen.length = 0; await p.evaluate(() => {
+              window.__fit = 0; const own = __arrow().closest(".shared, .unit"), rows = [...document.querySelectorAll("#list .row, #list .kin")].filter(e => !own.contains(e));
+              window.__watch?.disconnect(); window.__watch = new MutationObserver(l => { __fit += l.filter(m => rows.includes(m.target)).length; });
+              __watch.observe($("list"), { subtree: true, attributes: true, attributeFilter: ["style", "class"] }); __arrow().click(); });
+            await p.waitForTimeout(650);
+            if (name !== "sub-settings") { const n = await p.evaluate(() => __fit); if (n) bad.push(`${name}, ${way} tap: ${n} other cards were fitted again`); }
             ok(seen.length > 5, `${name}, ${way} tap: nothing moved (${seen.length} frames)`);
             seen.slice(1).forEach((now, i) => { for (const [id, size] of seen[i]) if (!now.has(id)) bad.push(`${name}, ${way} tap: a layer of ${size} px went`); });
           }

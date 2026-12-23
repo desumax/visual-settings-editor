@@ -195,9 +195,9 @@ html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(1
 .seg3 button[aria-disabled="true"] { opacity: .38; cursor: not-allowed; } /* a choice this device can't use (Glass on an old Android) */
 .kidbtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 20px; min-width: 51px; padding: 0 8px; margin-left: 6px; border-radius: 10px; border: 0; background: var(--m-c-highest); color: var(--m-on-var); font-size: calc(11px * var(--tx, 1)); line-height: 1; font-weight: 600; cursor: pointer; vertical-align: 2px; }
 /* The arrows turn by an angle of their own, not by a transition of transform: that one gives the arrow a layer while it
-   turns, and with it everything drawn after it, the whole list below. When both layers went at the end of the turn the
-   WebView showed that part of the list blank for a frame or two (Dec 23, "a fast flash of the settings list"; filmed on
-   the emulator, "Bottom area" and "Top area"). The pill's strength (--op) moves the same way, for the same reason. */
+   turns, and with it everything drawn after it, the whole list below. Both layers going at the end of the turn was
+   one more redraw of the whole list as a fold ends (Dec 23, "a fast flash of the settings list": cardLayers,
+   list-glide.js). The pill's strength (--op) moves the same way, for the same reason. */
 @property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @property --op { syntax: "<number>"; inherits: false; initial-value: 1; }
 .kidbtn { opacity: var(--op); }

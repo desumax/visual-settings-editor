@@ -65,8 +65,8 @@ module.exports = [{
   },
 },
   {
-    name: "dec23-a-turning-arrow-gives-the-list-no-layer-of-its-own",
-    report: "Dec 23 (Max): \"Controls ... when I press on the drop down button for 'Bottom area', at the end of the animation there's a fast flash of the settings list\": the arrow's turn put all that follows it on a layer that went when the turn ended.",
+    name: "dec23-a-fold-only-moves-the-cards-below-it",
+    report: "Dec 23 (Max): \"Controls ... when I press on the drop down button for 'Bottom area', at the end of the animation there's a fast flash of the settings list\": every frame of the fold drew the whole list again, the arrow's turn put all that follows it on a layer that went with it, and its end fitted every card again.",
     async run() {
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 411, height: 860 }, touch: true, dpr: 2 });
       try {
@@ -84,9 +84,12 @@ module.exports = [{
           for (const way of ["first", "second"]) {
             seen.length = 0; await p.evaluate(() => {
               window.__fit = 0; const own = __arrow().closest(".shared, .unit"), rows = [...document.querySelectorAll("#list .row, #list .kin")].filter(e => !own.contains(e));
-              window.__watch?.disconnect(); window.__watch = new MutationObserver(l => { __fit += l.filter(m => rows.includes(m.target)).length; });
+              window.__watch?.disconnect(); window.__watch = new MutationObserver(l => { __fit += l.filter(m => rows.includes(m.target) && m.target.getAttribute("style") !== "will-change: transform;").length; });
               __watch.observe($("list"), { subtree: true, attributes: true, attributeFilter: ["style", "class"] }); __arrow().click(); });
             await p.waitForTimeout(650);
+            // the cards from the arrow down only move: each is drawn once, on a layer of its own (all of them were drawn again in every frame)
+            const flat = await p.evaluate(() => { const a = __arrow(); return [...document.querySelectorAll("#list > :not(.group), #list > .group > *")].filter(e => e.offsetHeight && (e.contains(a) || a.compareDocumentPosition(e) & 4) && e.getBoundingClientRect().top < innerHeight && getComputedStyle(e).willChange !== "transform").length; });
+            if (flat) bad.push(`${name}, ${way} tap: ${flat} cards below share the list's layer`);
             if (name !== "sub-settings") { const n = await p.evaluate(() => __fit); if (n) bad.push(`${name}, ${way} tap: ${n} other cards were fitted again`); }
             ok(seen.length > 5, `${name}, ${way} tap: nothing moved (${seen.length} frames)`);
             seen.slice(1).forEach((now, i) => { for (const [id, size] of seen[i]) if (!now.has(id)) bad.push(`${name}, ${way} tap: a layer of ${size} px went`); });

@@ -303,3 +303,10 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Why it failed:** "does not look like the option I picked", and a high-end phone got the slow-device warning; large scrolling surfaces with backdrop-filter are costly; lab art was not wanted at all.
 - **Evidence:** v125 and v126 rounds (Nov 23).
 - **What worked / rule:** never put backdrop-filter on anything large that scrolls; lens only on top bar, tabs, dialogs, menu, snackbar and up to 6 thumbs in Full tier; keep the darker original glows; warn only for detected low-end devices (8+ cores never). Glass strength is two numbers: `--g-k` and `GLASS_K` (.7).
+
+## 2026-12-23 · the list flashes as a section finishes folding
+- **Tried:** (1) turning the arrow without a layer; (2) leaving the end of the fold out of the list's own refit.
+- **Why it failed:** both removed redraws, but every frame of the fold still drew the whole list again; the emulator's films
+  kept the blank (6 of 6 for "Bottom area").
+- **Evidence:** the clean-up run one step every 400 ms blanked at none of its steps: the blank came as the movement ended.
+- **What worked / rule:** content that moves needs a layer of its own before it moves, and keeps it afterwards (`cardLayers`).

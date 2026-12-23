@@ -2,6 +2,27 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Fixes after 0.1.42 (branch `claude/project-thread-msf402`, pull request 43)
+- **Request (Max, Dec 23):** the New tag jumps to a second line on a tap; the list flashes as "Bottom area" (Player >
+  Controls) finishes folding; a white block where the keyboard will come in search; Feed opens slowest; the Morphe 2.7.0
+  settings list left out of 0.1.42 fixed and merged.
+- **New tag:** the room for a title was measured with the words of the switch's current position. Now both positions'
+  words are measured, and what a tap changes is no part of the remembered fit (`sumBoth`, `titleSig`, list-fit.js).
+- **Flash:** a fold moved every card below it in every frame, and all share one layer: 332 tiles drawn again per fold,
+  and the WebView showed the list without its cards for a frame or two (every emulator film of 0.1.42). The cards from
+  the fold down now get layers of their own (`cardLayers`, list-glide.js: 44 to 90 tiles; sub-settings too), the arrow
+  turns without a layer (`--turn`) and the fold's end no longer fits every card again.
+- **White block:** Android tells the full keyboard height as it starts to rise, and the page ended there at once. The app
+  waits until it stands and tells the page before (`WebEditorDialog.java`, `morpheKeyboard`). Emulator: gone in 3 of 3.
+- **Feed:** its screen is drawn while the finger rests on the card (`PREDRAW_MS`, app-post.js; lift to first frame 189 to
+  149 ms headless, processor at 2/3 speed); the first scroll no longer draws all 97 waiting cards in one frame
+  (`growHurry`, list.js: 47 to 6 ms). On the emulator the scroll part alone made no measurable difference.
+- **Morphe 2.7.0:** 12 new settings. Discord's custom activity name has its story, Force RenderNext and Theme colors have
+  nothing to show, nine wait for previews (`WAITING`, checks/08.js). The three theme colour rows really left Morphe's
+  screen: Theme colors opens them.
+- **Checks:** `tools/regress/checks/23.js`, each fails on 0.1.42. `tools/device/flash.js` films the installed editor and
+  counts blank frames.
+
 ## Glass performance, taken over from Codex (branch `claude/glass-performance-0.1.42`, on `dev` 57667cd)
 - **Request (Max, Dec 22):** commit Codex's unfinished Glass work and carry on with its three targets: the first
   opening of a card, building its preview, drawing its settings. The look and the motion stay the same.

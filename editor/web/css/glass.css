@@ -95,7 +95,7 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 
 /* role: chrome */
 .theme-glass .appbar > .iconbtn, .theme-glass .secpill, .theme-glass .seg { background-color: var(--g-chrome); box-shadow: var(--g-chrome-edge); }
-.theme-glass .appbar > .iconbtn:hover, .theme-glass .secpill:hover { background-color: rgba(40,40,56,.5); }
+@media (hover: hover) { .theme-glass .appbar > .iconbtn:hover, .theme-glass .secpill:hover { background-color: rgba(40,40,56,.5); } }
 .theme-glass .seg { --seg-on: var(--g-blue); padding: 3px; }
 .theme-glass .seg::before { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); box-shadow: var(--g-thumb-edge); }
 .theme-glass .seg:has(#btnOrig[aria-pressed="true"])::before { background: rgba(160,32,32,.78); }

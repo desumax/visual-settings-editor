@@ -49,7 +49,7 @@
 .row > .txt > .ttl.tone { white-space: nowrap; width: max-content; }
 .row > .txt > .ttl .twm { display: inline-block; }
 .row > .txt > .ttl .tghost { position: absolute; margin: 0; pointer-events: none; white-space: nowrap; }
-.row.tmeas > .txt > .sum.open { max-height: 2.8em; }
+.row.tmeas > .txt > .sum { max-height: 2.8em !important; } /* (over the height an unfolding description is given inline) */
 .row > .txt > .ttl.tsplit .tico { display: block; }
 .row > .txt > .ttl.tsplit .tico > :first-child { margin-left: 0; }
 /* the sub-options pill up in the card's top right corner, the toggle moved down under it (fitTitles); the line's last

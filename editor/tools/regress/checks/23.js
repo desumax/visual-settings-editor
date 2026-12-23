@@ -63,4 +63,67 @@ module.exports = [{
       ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }
   },
-}];
+},
+  {
+    name: "dec23-a-turning-arrow-gives-the-list-no-layer-of-its-own",
+    report: "Dec 23 (Max): \"Controls ... when I press on the drop down button for 'Bottom area', at the end of the animation there's a fast flash of the settings list\": the arrow's turn put all that follows it on a layer that went when the turn ended.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 411, height: 860 }, touch: true, dpr: 2 });
+      try {
+        await p.evaluate(() => { setTheme("glass"); setGlassForce(2); setDesign("clean"); applyTheme(); renderAll(); setPicker(false); quickSection("player"); });
+        await p.waitForTimeout(1200);
+        const cdp = await ctx.newCDPSession(p); await cdp.send("LayerTree.enable");
+        const seen = []; cdp.on("LayerTree.layerTreeDidChange", e => { if (e.layers) seen.push(new Map(e.layers.filter(l => l.drawsContent && l.width > 200).map(l => [l.layerId, `${Math.round(l.width)}x${Math.round(l.height)}`]))); });
+        const bad = [];
+        // (pressed from the script: a finger's glass lens over the pill is a layer of its own)
+        const arrows = { "Bottom area": () => [...document.querySelectorAll("#list .band")].find(x => x.textContent.trim() === "Bottom area").querySelector(".bandbtn"),
+          "Top area": () => [...document.querySelectorAll("#list .band")].find(x => x.textContent.trim() === "Top area").querySelector(".bandbtn"),
+          "sub-settings": () => [...document.querySelectorAll("#list .unit .kidbtn")].find(x => x.offsetHeight && !x.closest(".band")) };
+        for (const [name, find] of Object.entries(arrows)) {
+          await p.evaluate(f => { window.__arrow = eval(f); $("scroller").scrollTop += __arrow().getBoundingClientRect().top - 330; }, `(${find})`); await p.waitForTimeout(500);
+          for (const way of ["first", "second"]) {
+            seen.length = 0; await p.evaluate(() => __arrow().click()); await p.waitForTimeout(650);
+            ok(seen.length > 5, `${name}, ${way} tap: nothing moved (${seen.length} frames)`);
+            seen.slice(1).forEach((now, i) => { for (const [id, size] of seen[i]) if (!now.has(id)) bad.push(`${name}, ${way} tap: a layer of ${size} px went`); });
+          }
+        }
+        ok(!bad.length, bad.join("; ")); ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+    },
+  },
+  {
+    name: "dec23-a-finger-on-a-long-list-just-opened-does-not-wait-for-all-of-it",
+    report: "Dec 23 (Max): \"opening feed with the home tab as default seems to be the slowest ... not as smooth\": a finger on Feed right after it opened drew its 97 waiting cards in one frame.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true });
+      try {
+        await p.evaluate(() => { setTheme("glass"); setGlassForce(2); setDesign("clean"); applyTheme(); renderAll(); setPicker(true, null); });
+        await p.waitForFunction(() => nav.is("menu"));
+        await p.evaluate(() => {
+          const left = () => document.querySelectorAll("#list .growwait").length, step = () => {
+            if (!nav.is("screen")) return requestAnimationFrame(step);
+            const before = left(); $("scroller").dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 1 })); const at = left(), per = []; let last = at, frames = 0;
+            const count = () => { const n = left(); per.push(last - n); last = n; frames++; if (n && frames < 200) requestAnimationFrame(count); else window.__hurry = { before, at, most: Math.max(...per), left: n, frames }; };
+            requestAnimationFrame(count);
+          };
+          requestAnimationFrame(step);
+        });
+        await p.locator("#pickGrid [data-group=g_feed]").tap();
+        await p.waitForFunction(() => window.__hurry, null, { timeout: 8000 });
+        const r = await p.evaluate(() => __hurry);
+        ok(r.before > 60, `Feed had no waiting cards when it had opened: ${JSON.stringify(r)}`);
+        ok(r.at === r.before && r.most <= 12, `the touch drew ${r.before - r.at} cards at once, a frame after it ${r.most}: ${JSON.stringify(r)}`);
+        ok(!r.left, `cards were never drawn: ${JSON.stringify(r)}`);
+        // near the end of what is drawn the rest comes at once: a fling never meets the end of a short list
+        const jump = await p.evaluate(async () => {
+          switchSection("feed"); quickSection("shorts"); await new Promise(r => setTimeout(r, 900)); $("tabs").querySelector("[data-tab=feed]").click();
+          await new Promise(done => { const f = () => section === "feed" && $("list").querySelector(".growwait") ? done() : requestAnimationFrame(f); f(); });
+          const sc = $("scroller"), had = $("list").querySelectorAll(".growwait").length; sc.scrollTop = sc.scrollHeight; sc.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 1 }));
+          return { had, left: $("list").querySelectorAll(".growwait").length };
+        });
+        ok(jump.had > 0 && !jump.left, `at the end of the drawn part the rest was not drawn: ${JSON.stringify(jump)}`);
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+    },
+  },
+];

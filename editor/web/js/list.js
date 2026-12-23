@@ -155,8 +155,18 @@ function growRelease(soon) {
   if (!growDrip && !growHeld) return;
   const els = [...growDripStop(), ...(growHeld || [])];
   growHeld = tabHeld = null;
-  if (soon && els.length) { growDrip = { els, batch: 1, raf: requestAnimationFrame(growDripStep) }; return; }
+  if (soon && els.length) { growDrip = { els, batch: 1, ms: GROW_DRIP_MS, nodes: 180, raf: requestAnimationFrame(growDripStep) }; return; }
   growShow(els);
+}
+// A finger on the list just after it opened drew all that was left in that one frame (Feed: 97 cards, 47 to 64 ms at full
+// speed), so the first scroll stuck. The parts come faster instead, a few frames for all of them: a finger cannot pass
+// the page and more already drawn in that time, and if the scroll does come near the end, the rest is drawn at once.
+const GROW_HURRY = { batch: 4, ms: 8, nodes: 500 };
+function growHurry() {
+  const sc = $("scroller");
+  if (sc.scrollHeight - sc.clientHeight - sc.scrollTop < sc.clientHeight / 3 && sc.scrollTop > 0) return growRelease();
+  if (!growDrip) growRelease(true);
+  if (growDrip.ms !== GROW_HURRY.ms) Object.assign(growDrip, GROW_HURRY);
 }
 // Back and a tab switch do not need the outgoing list's scroll range. Keep its remaining
 // work for a same-card return, with a new identity so old tab and safety timers cannot run.
@@ -216,13 +226,13 @@ function growDripStep() {
   let count = 0, nodes = 0;
   while (count < d.batch && count < d.els.length) {
     const size = d.els[count].getElementsByTagName("*").length + 1;
-    if (count && nodes + size > 180) break;
+    if (count && nodes + size > d.nodes) break;
     nodes += size;
     count++;
   }
   growShow(d.els.splice(0, count).filter(el => el.isConnected));
   const cost = Math.max(.25, performance.now() - t0);
-  d.batch = Math.max(1, Math.min(12, d.batch + 2, Math.floor(d.batch * GROW_DRIP_MS / cost)));
+  d.batch = Math.max(1, Math.min(12, d.batch + 2, Math.floor(d.batch * d.ms / cost)));
   if (d.els.length) d.raf = requestAnimationFrame(growDripStep); else growDrip = null;
 }
 function growDripStop() { const d = growDrip; growDrip = null; if (!d) return []; cancelAnimationFrame(d.raf); return d.els.filter(el => el.isConnected); }
@@ -233,6 +243,7 @@ function growInput(e) {
   if (e.type === "keydown") {
     if (!["Tab", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) return;
   } else if (!$("scroller").contains(e.target) || $("tabs").contains(e.target)) return;
+  else if (/^(touch|pointer|scroll|wheel)/.test(e.type)) return growHurry();
   growRelease();
 }
 ["touchstart", "wheel", "pointerdown", "keydown", "focusin"].forEach(t => document.addEventListener(t, growInput, { capture: true, passive: true }));

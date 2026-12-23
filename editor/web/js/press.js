@@ -698,13 +698,14 @@ const countAt = i => i <= 0 ? 0 : COUNT_STEPS[(i - 1) % 6] * 10 ** (2 + Math.flo
 function countIdx(v) { if (!(v > 0)) return 0; let i = 0; while (countAt(i + 1) <= v) i++; const a = countAt(i), b = countAt(i + 1); return i + (v - a) / (b - a); }
 const wheelVal = (w, i) => w.scale ? countAt(i) : w.min + i * w.step;
 const wheelIdx = (w, v) => w.scale ? countIdx(Number(v)) : (Number(v) - w.min) / w.step;
-const wheelTxt = (w, v) => w.scale ? Number(v).toLocaleString("en-US") : wheelFmt(v, w.step);
+const COUNT_TXT = new Intl.NumberFormat("en-US"); // (toLocaleString makes one per number)
+const wheelTxt = (w, v) => w.scale ? COUNT_TXT.format(Number(v)) : wheelFmt(v, w.step);
 // a typed count between two of the round ones: the wheel rests on the nearer one and shows the typed number there
 const offScale = (w, pos) => w.scale && Math.abs(pos - Math.round(pos)) > 1e-6;
 const wheelPx = w => Math.max(1.5, Math.min(40, 9 * 100 / (isFinite(w.n) && w.n > 0 ? w.n : 100)));
 function wheelHTML(k, min, max, step, v, dis) {
-  const w = { k, min, max, step, scale: COUNT_WHEEL.test(k), n: isFinite(max) ? Math.round((max - min) / step) : Infinity }, p0 = wheelIdx(w, v), pos = offScale(w, p0) ? Math.round(p0) : p0, exact = pos !== p0 ? Number(v) : null;
-  return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}"${w.scale ? ' data-scale="count"' : ""} data-pos="${pos}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}"${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${wheelItems(w, pos, exact)}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${wheelItems(w, pos, exact)}</div></b></div>`;
+  const w = { k, min, max, step, scale: COUNT_WHEEL.test(k), n: isFinite(max) ? Math.round((max - min) / step) : Infinity }, p0 = wheelIdx(w, v), pos = offScale(w, p0) ? Math.round(p0) : p0, exact = pos !== p0 ? Number(v) : null, items = wheelItems(w, pos, exact);
+  return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}"${w.scale ? ' data-scale="count"' : ""} data-pos="${pos}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}"${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${items}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${items}</div></b></div>`;
 }
 // the values around pos (a fractional index): each placed on the drum (y = R sin a), squeezed and faded
 // toward the top and bottom; the glass design blurs them too

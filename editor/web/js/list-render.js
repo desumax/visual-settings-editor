@@ -385,8 +385,8 @@ function relatedness(a, b) {
   if (sa && sa === sb) return 2;
   const wa = keyWords(a), wb = keyWords(b); let n = 0; wa.forEach(w => { if (wb.has(w)) n++; });
   // (the same feature word first, "ryd_attribution" and "ryd_enabled", is related whatever follows)
-  const fa = [...wa][0], fb = [...wb][0], same = fa && fa === fb && fa.length >= 3 ? .4 : 0;
-  return Math.max(same, n / Math.max(1, new Set([...wa, ...wb]).size));
+  const [fa] = wa, [fb] = wb, same = fa && fa === fb && fa.length >= 3 ? .4 : 0;
+  return Math.max(same, n / Math.max(1, wa.size + wb.size - n));
 }
 const REL_MIN = .34;
 // the keys an entry of the plan stands for: a card and its sub-settings, or every card of a box

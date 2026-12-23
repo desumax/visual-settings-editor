@@ -1,5 +1,5 @@
 {
- "source": "MorpheApp/morphe-patches@49148694a 2026-12-22",
+ "source": "MorpheApp/morphe-patches@98a04d887 2026-12-22",
  "youtubeVersions": [
   {
    "version": "21.50.524",
@@ -32,9 +32,9 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 1016,
+  "preferences": 1020,
   "removed": 27,
-  "settingsDeclared": 1058,
+  "settingsDeclared": 1062,
   "internalOnly": 164,
   "unresolvedScreen": 11
  },
@@ -4098,7 +4098,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Playlist improvements",
-   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player.",
+   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, keep the position of the playlist panel, and restore the old button that opens the playlist below the player.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlist/PlaylistPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -4126,7 +4126,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Playlist improvements",
-   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player.",
+   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, keep the position of the playlist panel, and restore the old button that opens the playlist below the player.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlist/PlaylistPatch.kt",
    "locationConfidence": "exact",
    "when": "((V(21,05)))",
@@ -4155,7 +4155,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Playlist improvements",
-   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player.",
+   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, keep the position of the playlist panel, and restore the old button that opens the playlist below the player.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlist/PlaylistPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -4755,6 +4755,29 @@
    "patch": "Restore original titles",
    "patchDescription": "Adds an option to show the original video titles, video descriptions and channel descriptions instead of the auto-translated ones.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/originaltitles/RestoreOriginalTitlesPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_show_full_feed_titles",
+   "title": "Show full video titles in feeds",
+   "summary": "Wraps long video titles in feeds, channel videos, playlists, subscriptions and watch history",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -13494,6 +13517,11 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "alsoIn": [
+    [
+     "Hide Shorts components"
+    ]
+   ],
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/litho/rendernext/ForceRenderNextPatch.kt",
    "locationConfidence": "exact",
    "when": "(!(!V(21,50)))"
@@ -15053,7 +15081,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact"
   },
@@ -15252,6 +15280,35 @@
    "patchDescription": "Adds an option to disable player double tap gestures.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/doubletap/DisableChapterSkipDoubleTapPatch.kt",
    "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "GESTURES",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_disable_double_tap_seek_pill",
+   "title": "Disable double-tap seek pill",
+   "summary": "Disables the pill with the skipped seconds that follows the seekbar handle after a double-tap",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Disable double tap actions",
+   "patchDescription": "Adds an option to disable player double tap gestures.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/doubletap/DisableChapterSkipDoubleTapPatch.kt",
+   "locationConfidence": "exact",
+   "when": "((V(21,30)))",
    "morpheScreen": {
     "screen": "GESTURES",
     "subScreen": null,
@@ -16256,6 +16313,29 @@
    }
   },
   {
+   "key": "morphe_keep_playlist_panel_position",
+   "title": "Keep playlist panel position",
+   "summary": "The playlist below the player does not scroll when you tap a video in it",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Playlist improvements",
+   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, keep the position of the playlist panel, and restore the old button that opens the playlist below the player.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlist/PlaylistPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_live_chat_screen",
    "title": "Live chat",
    "summary": "Choose which components appear in the live chat",
@@ -16672,7 +16752,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Playlist improvements",
-   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, and restore the old button that opens the playlist below the player.",
+   "patchDescription": "Adds options to widen playlist drag handles, reorder videos by long press, hide removal confirmations, keep the position of the playlist panel, and restore the old button that opens the playlist below the player.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/playlist/PlaylistPatch.kt",
    "locationConfidence": "exact",
    "when": "((V(21,25)))"
@@ -17933,7 +18013,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact"
   },
@@ -17961,7 +18041,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact"
   },
@@ -17986,7 +18066,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact",
    "availability": "(!S(\"morphe_enhanced_ambient_mode\") && !S(\"morphe_disable_ambient_mode\"))",
@@ -18014,7 +18094,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact"
   },
@@ -18042,7 +18122,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -18084,7 +18164,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact",
    "range": {
@@ -18122,7 +18202,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact",
    "range": {
@@ -18156,7 +18236,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact"
   },
@@ -18184,7 +18264,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -18226,7 +18306,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact"
   },
@@ -18254,7 +18334,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact",
    "range": {
@@ -18289,7 +18369,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact",
    "range": {
@@ -18318,7 +18398,7 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact"
   },
@@ -18341,7 +18421,30 @@
    "subScreenTitle": "Ambient mode",
    "category": null,
    "patch": "Ambient mode",
-   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page and channel pages, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_watch_page_ambient_colors",
+   "title": "Watch page ambient colors",
+   "summary": "Colors the watch page below the player with a soft glow from the video thumbnail while Ambient mode is off in the player menu. Turns off Enhanced Ambient mode",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_ambient_mode_screen",
+   "subScreenTitle": "Ambient mode",
+   "category": null,
+   "patch": "Ambient mode",
+   "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
    "locationConfidence": "exact"
   },
@@ -36932,6 +37035,7 @@
    "morphe_dearrow_icon",
    "morphe_dearrow_unblur_thumbnails",
    "morphe_debug_render_next",
+   "morphe_disable_double_tap_seek_pill",
    "morphe_disable_tv_autoconnect",
    "morphe_discord_rpc_custom_activity_name",
    "morphe_feed_glass_badges",
@@ -36952,6 +37056,7 @@
    "morphe_hide_shorts_header",
    "morphe_hide_toolbar_settings_button",
    "morphe_hold_gesture_launcher_actions",
+   "morphe_keep_playlist_panel_position",
    "morphe_keyboard_shortcut_fullscreen",
    "morphe_keyboard_shortcut_hold_speed",
    "morphe_keyboard_shortcut_miniplayer",
@@ -36988,6 +37093,7 @@
    "morphe_shorts_copy_link_flyout_button",
    "morphe_shorts_view_count",
    "morphe_show_downloads_button",
+   "morphe_show_full_feed_titles",
    "morphe_show_history_button",
    "morphe_sleep_timer_button",
    "morphe_theme_colors",
@@ -36995,7 +37101,8 @@
    "morphe_transcript_search_flyout",
    "morphe_unwatched_videos_about",
    "morphe_unwatched_videos_screen",
-   "morphe_video_bookmarks_library"
+   "morphe_video_bookmarks_library",
+   "morphe_watch_page_ambient_colors"
   ],
   "values": {
    "morphe_auto_captions_style": [
@@ -37229,6 +37336,7 @@
    "morphe_dearrow_icon": "2026-12-21",
    "morphe_dearrow_unblur_thumbnails": "2026-12-11",
    "morphe_debug_render_next": "2026-12-18",
+   "morphe_disable_double_tap_seek_pill": "2026-12-22",
    "morphe_disable_tv_autoconnect": "2026-12-18",
    "morphe_discord_rpc_custom_activity_name": "2026-12-19",
    "morphe_feed_glass_badges": "2026-12-11",
@@ -37249,6 +37357,7 @@
    "morphe_hide_shorts_header": "2026-12-19",
    "morphe_hide_toolbar_settings_button": "2026-12-19",
    "morphe_hold_gesture_launcher_actions": "2026-12-18",
+   "morphe_keep_playlist_panel_position": "2026-12-22",
    "morphe_keyboard_shortcut_fullscreen": "2026-12-18",
    "morphe_keyboard_shortcut_hold_speed": "2026-12-18",
    "morphe_keyboard_shortcut_miniplayer": "2026-12-18",
@@ -37285,6 +37394,7 @@
    "morphe_shorts_copy_link_flyout_button": "2026-12-18",
    "morphe_shorts_view_count": "2026-12-18",
    "morphe_show_downloads_button": "2026-12-21",
+   "morphe_show_full_feed_titles": "2026-12-22",
    "morphe_show_history_button": "2026-12-21",
    "morphe_sleep_timer_button": "2026-12-18",
    "morphe_theme_colors": "2026-12-21",
@@ -37292,7 +37402,8 @@
    "morphe_transcript_search_flyout": "2026-12-18",
    "morphe_unwatched_videos_about": "2026-12-05",
    "morphe_unwatched_videos_screen": "2026-12-05",
-   "morphe_video_bookmarks_library": "2026-12-07"
+   "morphe_video_bookmarks_library": "2026-12-07",
+   "morphe_watch_page_ambient_colors": "2026-12-22"
   },
   "addedValues": {
    "morphe_auto_captions_style": {

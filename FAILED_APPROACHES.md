@@ -320,3 +320,16 @@ repository (before this one started on 2026-11-29) and may not exist here.
   headless Chromium does not). Counted in frames it did run before the click (6 of 6), but the growth began later: Feed 405
   against 271 ms after the lift without it (8 films each in turn on the emulator).
 - **What worked / rule:** nothing yet. Less script in the tap is no proof of an earlier frame: film it on a device.
+
+## 2026-12-23 · a universal rule behind :has() or an attribute on a part that changes often
+- **Tried:** `#list:not(:has(.typing7)) > .group > * { will-change: transform; }` (the cards' own layers, pull request 43).
+- **Why it failed:** the look was right, but every part put into `#list` or taken out made the browser style all of it again:
+  1302 parts, 14 ms instead of 0.2 at full speed, in every redraw. No check saw it, as nothing looked wrong.
+- **What worked / rule:** no `:has(...) > *`, `[style...] > *` or inherited custom property on `#list`, `#content`, `.editor` or
+  `<html>` for something that changes in use: a class on the part itself. `dec23-a-change-of-one-part-styles-that-part-and-not-the-screen`
+  counts the parts.
+
+## 2026-12-23 · leaving the menu state straight for the growth in a card's tap
+- **Tried:** `setMenu` going from `menu` to `growing` at once, to spare hiding and showing the menu.
+- **Why it failed:** 8 parts fewer styled, but the tap's scripts took longer (133 to 204 ms, best of 5, CPU 4x slower).
+- **What worked / rule:** nothing; taken out. Compare in turn in one browser (old, new, new, old) and by CPU time.

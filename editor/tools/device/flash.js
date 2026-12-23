@@ -3,12 +3,13 @@
 // again. The device needs a WebView open to DevTools (an emulator always, a phone in a debug run: README.md) with the
 // editor on its screen, and adb and ffmpeg on the computer. Node 22 or newer.
 //
-//   node tools/device/flash.js <adb serial> <out folder> [bands|search|all] [runs] [css]   css: a rule to try on the page
+//   node tools/device/flash.js <adb serial> <out folder> [bands|search|all] [runs] [try] [wait]   try: a .css or .js file
+//   to put on the page; wait: ms after each tap on a section (1100)
 //   node tools/device/flash.js scan <folder>                                                films made earlier, looked at again
 "use strict";
 const cp = require("child_process"), fs = require("fs"), path = require("path");
-const [serial, out, what = "all", runs = "3", css = ""] = process.argv.slice(2);
-if (!serial || !out) { console.log("usage: flash.js <adb serial> <out folder> [bands|search|all] [runs] [css] | flash.js scan <folder>"); process.exit(1); }
+const [serial, out, what = "all", runs = "3", trial = "", wait = "1100"] = process.argv.slice(2);
+if (!serial || !out) { console.log("usage: flash.js <adb serial> <out folder> [bands|search|all] [runs] [try] [wait] | flash.js scan <folder>"); process.exit(1); }
 const adb = (...a) => cp.execFileSync("adb", ["-s", serial, ...a], { maxBuffer: 1 << 28 }).toString();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(out, { recursive: true });
@@ -50,7 +51,9 @@ function detail(px, H) {
   return out;
 }
 // A flash: blocks drawn in frame i and again in frame i+n+1 (in place or a block up or down: the list may move), plain in
-// the 1 to 3 frames between. A word of a heading is 4 blocks or more. Content that only moves or leaves does not return.
+// the 1 to 3 frames between. A list that slides loses up to about 80 blocks this way (Dec 23, 24 films), a blank 150 or
+// more; a single word that goes is under the limit and only seen by eye.
+const LOST = 100;
 function flashes({ H, list }) {
   const w = W / B, d = list.map(f => detail(f.px, H)), hits = [];
   for (let i = 0; i < d.length; i++) for (let n = 1; n <= 3 && i + n + 1 < d.length; n++) {
@@ -60,14 +63,14 @@ function flashes({ H, list }) {
       let plain = true; for (let j = 1; j <= n && plain; j++) plain = d[i + j][b] === 0 && d[i + j][b - w] !== 2 && d[i + j][b + w] !== 2;
       if (plain) lost++;
     }
-    if (lost >= 4) { hits.push({ at: i + 1, n, t: +list[i + 1].t.toFixed(2), blocks: lost }); i += n; break; }
+    if (lost >= LOST) { hits.push({ at: i + 1, n, t: +list[i + 1].t.toFixed(2), blocks: lost }); i += n; break; }
   }
   return hits;
 }
 function report(name, mp4) {
   const f = frames(mp4), hits = flashes(f), keep = new Set(hits.slice(0, 4).flatMap(h => [h.at - 1, h.at, h.at + h.n]));
   if (keep.size) cp.execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp4, "-vf", `select='${[...keep].map(k => `eq(n,${k})`).join("+")}'`, "-fps_mode", "passthrough", path.join(path.dirname(mp4), name + "_flash_%02d.png")]);
-  console.log(`${name}: ${f.list.length} frames, ${hits.length} flash(es) ${JSON.stringify(hits.slice(0, 4))}`);
+  console.log(`${name}: ${f.list.length} frames, ${hits.length} flash(es) ${JSON.stringify(hits)}`);
   return { ...f, hits };
 }
 async function film(name, act) {
@@ -87,7 +90,12 @@ async function film(name, act) {
   const [, sw, sh] = /(\d+)x(\d+)\s*$/.exec(adb("shell", "wm size").trim()).map(Number);
   const tap = (x, y) => adb("shell", "input", "tap", String(Math.round(x)), String(Math.round(y)));
   await ev(`setTheme("glass"); setGlassForce(2); setDesign("clean"); applyTheme(); renderAll(); setPicker(false); quickSection("player"); window.__at = null; addEventListener("pointerdown", e => { __at = [e.clientX, e.clientY]; e.stopPropagation(); }, { capture: true, once: true }); 1`);
-  if (css) await ev(`{ const s = document.createElement("style"); s.id = "flashCss"; s.textContent = ${JSON.stringify(css)}; document.getElementById("flashCss")?.remove(); document.head.append(s); } 1`);
+  if (trial) {
+    const text = fs.readFileSync(trial, "utf8");
+    const r = await ev(trial.endsWith(".js") ? text + "\n;1" : `{ const s = document.createElement("style"); s.textContent = ${JSON.stringify(text)}; document.head.append(s); } 1`);
+    if (r !== 1) throw new Error("the trial did not run: " + r);
+    console.log("with " + trial + " (it stays until the editor is opened again)");
+  }
   await sleep(1500); tap(sw / 2, sh * .2); await sleep(400);
   const at = await ev("__at"); if (!at) throw new Error("the tap did not reach the page");
   const ox = Math.round(sw / 2) - at[0] * dpr, oy = Math.round(sh * .2) - at[1] * dpr;
@@ -98,7 +106,7 @@ async function film(name, act) {
     await ev(`quickSection("player"); 1`); await sleep(900);
     await ev(`$("scroller").scrollTop += ${band}.getBoundingClientRect().top - ${y}; 1`); await sleep(500);
     const shut = [];
-    await film(`${area[0]}${y}_${i}`, async () => { for (let k = 0; k < 2; k++) { await press(`${band}.querySelector(".bandbtn")`); await sleep(1100); shut.push(await ev(`${band}.classList.contains("bandshut")`)); } });
+    await film(`${area[0]}${y}_${i}`, async () => { for (let k = 0; k < 2; k++) { await press(`${band}.querySelector(".bandbtn")`); await sleep(+wait); shut.push(await ev(`${band}.classList.contains("bandshut")`)); } });
     if (String(shut) !== "true,false") console.log("  NOT VALID: the band did not fold and unfold: " + shut);
   }
   if (what !== "bands") for (let i = 0; i < +runs; i++) {
@@ -109,6 +117,5 @@ async function film(name, act) {
     console.log("  lower half empty, % of its rows: " + f.list.map(x => `${x.t.toFixed(2)}s ${empty(x.px)}`).join(", "));
     adb("shell", "input", "keyevent", "4"); await sleep(700); adb("shell", "input", "keyevent", "4"); await sleep(900);
   }
-  if (css) await ev(`document.getElementById("flashCss")?.remove(); 1`);
   close();
 })().catch(e => { console.log("FAILED " + e.message); process.exit(1); });

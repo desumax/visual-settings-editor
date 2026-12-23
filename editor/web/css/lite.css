@@ -161,7 +161,7 @@ html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-high
 .phone.theme-glass.lite .lk7:not(.go), .phone.theme-glass.lite .lk7.go .lkh { box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), inset 0 1px 0 rgba(255,255,255,.9); }
 .phone.theme-glass.lite .ctl > .lk7 .lkk { fill: #ffffff; }
 .phone.theme-glass.lite .offnew { background-color: color-mix(in srgb, var(--g-ctl) 70%, rgba(220,60,50,.16)); color: #b3261e; }
-html:not(.touchwait) .phone.theme-glass.lite .group > .row:active, html:not(.touchwait) .phone.theme-glass.lite .row:active { background-color: rgba(0,0,0,.04); }
+html .phone.theme-glass.lite .group > .row:active:not(.touchwait), html .phone.theme-glass.lite .row:active:not(.touchwait) { background-color: rgba(0,0,0,.04); }
 .phone.theme-glass.lite .tut { background: rgba(243,245,251,.9); }
 
 /* the page around the editor in the app takes the same colour (app.css uses --app-bg) */

@@ -161,8 +161,8 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
   transition: transform var(--spring-dur-l) var(--spring), background-color .32s var(--ease), width var(--spring-dur) var(--spring); }
 .lt7[data-at="r"] > i { transform: translateX(100%); }
 .lt7[data-tone="neg"] > i { background: #5c2b2b; }
-html:not(.touchwait) .lt7:active > i { width: calc(50% + 4px); } /* the thumb stretches a little under the finger */
-html:not(.touchwait) .lt7[data-at="r"]:active > i { transform: translateX(calc(100% - 12px)); }
+html .lt7:active:not(.touchwait) > i { width: calc(50% + 4px); } /* the thumb stretches a little under the finger */
+html .lt7[data-at="r"]:active:not(.touchwait) > i { transform: translateX(calc(100% - 12px)); }
 .lt7 > span { display: grid; place-items: center; min-width: max(34px, var(--lt-half, 0px)); padding: 0 calc(7px - (var(--tx, 1) - 1) * 13px); white-space: nowrap; border-radius: 999px; color: var(--m-on-var, #aaa); transition: color .3s var(--ease); }
 .lt7[data-at="l"] > span:first-of-type, .lt7[data-at="r"] > span:last-of-type { color: var(--on-green-ink); }
 .lt7[data-tone="neg"][data-at="l"] > span:first-of-type, .lt7[data-tone="neg"][data-at="r"] > span:last-of-type { color: #ffd9d6; }
@@ -324,7 +324,10 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
 #thumbBubble { transition: opacity .2s; }
 #thumbBubble:not(.dragging) > .c:not(.sel):not(.ghost) { opacity: 0; transition: opacity .2s; }
 .stage.dragging, .stage.dragging * { cursor: grabbing !important; user-select: none; }
-.stage [style*="overflow-x:auto"] > * { flex-shrink: 0; }
+/* a row of the preview that scrolls sideways. (By a class, not by [style*="overflow-x:auto"]: with "> *" after it, that
+   rule made the browser style everything inside an element anew whenever a script changed any inline style of it: the
+   whole screen, 369 elements, for the corners of a card that opens, Dec 23) */
+.stage .hs7 > * { flex-shrink: 0; }
 .stage *::-webkit-scrollbar, .canvas *::-webkit-scrollbar, .phone::-webkit-scrollbar, .phone *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 
 
@@ -388,12 +391,12 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
 .phone.phone.phone .band::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--band-press); opacity: 0; pointer-events: none; z-index: -1;
   box-shadow: inset 0 2px 5px rgba(0,0,0,.28); transition: opacity .2s var(--ease, ease); }
 .phone.phone.phone.lite .band::before { box-shadow: inset 0 2px 4px rgba(0,0,0,.10); }
-html:not(.touchwait) .phone.phone.phone .band:active::before { opacity: 1; transition-duration: .06s; }
+html .phone.phone.phone .band:active:not(.touchwait)::before { opacity: 1; transition-duration: .06s; }
 .phone.phone.phone .band > .bandbtn { margin-left: auto; min-width: 0; width: 34px; height: 22px; padding: 0; flex: none; }
 .phone.phone.phone .band > .bandbtn svg { width: 16px; height: 16px; --turn: 180deg; transition: --turn .3s cubic-bezier(.4,0,.2,1); }
 .phone.phone.phone .band[aria-expanded="false"] > .bandbtn svg { --turn: 0deg; } /* (as the sub-settings pill: up while open, down while folded) */
-html:not(.touchwait) .phone.phone.phone.theme-glass .band:active > .bandbtn:not(.lift):not(.lifted) { transform: scale(.96); background-color: var(--g-press); }
-html:not(.touchwait) .phone.phone.phone:not(.theme-glass) .band:active > .bandbtn { filter: brightness(1.15); }
+html .phone.phone.phone.theme-glass .band:active:not(.touchwait) > .bandbtn:not(.lift):not(.lifted) { transform: scale(.96); background-color: var(--g-press); }
+html .phone.phone.phone:not(.theme-glass) .band:active:not(.touchwait) > .bandbtn { filter: brightness(1.15); }
 /* A caption or a group title in the card designs is the rounded top of the card it heads, the same as an area box's
    name (Dec 11 16:50, Max: "Fullscreen > On the player (correct) vs Swipe zones"; "in some areas they appear to have
    different shading and design all together"): the card's colour and rim under the section tint, the card under it

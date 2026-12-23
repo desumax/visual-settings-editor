@@ -95,11 +95,11 @@ button { font: inherit; color: inherit; }
 .appbar { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px 8px 4px; background: var(--m-bg); position: relative; z-index: 30; }
 .iconbtn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; flex: none; transition: background var(--dur) var(--ease), transform var(--spring-dur) var(--spring); }
 .iconbtn:hover { background: rgba(227,226,230,.08); }
-html:not(.touchwait) .iconbtn:active { transform: scale(.92); }
+html .iconbtn:active:not(.touchwait) { transform: scale(.92); }
 .iconbtn svg { width: 24px; height: 24px; fill: var(--m-on); }
 .secpill { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border-radius: 999px; border: 0; background: var(--m-c-high); cursor: pointer; min-width: 0; max-width: max-content; transition: background var(--dur) var(--ease), transform var(--spring-dur) var(--spring); }
 .secpill:hover { background: var(--m-c-highest); }
-html:not(.touchwait) .secpill:active { transform: scale(.96); }
+html .secpill:active:not(.touchwait) { transform: scale(.96); }
 .secpill svg { width: 20px; height: 20px; fill: var(--m-primary); flex: none; }
 .secpill { flex: none; }
 .secpill .lbl { display: none; font-size: calc(15px * var(--tx, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -209,6 +209,10 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
    every side, enough for the ring, so the preview itself gets the room. */
 .stick { padding-top: 2px; }
 .stick > .stagebox { margin-top: 2px; }
+/* (not passed down, and set on the two moving parts alone: set on #content and inherited, it made the browser work out the
+   look of everything on the screen, 666 parts, at every tab tap, Dec 23) */
+@property --dir { syntax: "<length>"; inherits: false; initial-value: 24px; }
+.swap-l { --dir: -24px; }
 #stage.swap-out, #list.swap-out { opacity: 0; transform: translateX(var(--dir, 24px)); transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
 #stage.swap-in, #list.swap-in { animation: axisin var(--dur-axis) var(--ease); }
 @keyframes axisin { from { opacity: 0; transform: translateX(calc(var(--dir, 24px) * -1)); } to { opacity: 1; transform: none; } }
@@ -217,13 +221,13 @@ html.pickopen .appbar:not(.barmorph) .seg, html.pickopen .appbar:not(.barmorph) 
    list once more into the page in that frame; with the preview's big blurs and the wheels' blurred numbers on screen
    that took longer than a frame on the phone and the list showed blank. Measured on the phone: 4 of 4 switches
    flashed, 0 of 8 with this. */
-#list:not(:has(.typing7)) { will-change: opacity; } /* (not while a card is typed in: it is lifted over the preview, outside the list) */
+#list:not(.typinglist) { will-change: opacity; } /* (not while a card is typed in: it is lifted over the preview, outside the list) */
 /* And every card on it a layer of its own, from when it is drawn: a fold or a card that changes its height moves all that
    follow, and with one layer for all of them the whole list was drawn again in every frame of it; the phone's WebView fell
    behind and showed cards blank for a frame (Dec 23, "a fast flash of the settings list": every emulator film). Layers given
    in the tap, or as the finger came down, still blanked the first fold's first frame. (Cards far from the screen get none
    from the browser.) */
-#list:not(:has(.typing7)) > :not(.group), #list:not(:has(.typing7)) > .group > * { will-change: transform; }
+#list > :not(.group):not(.typing7), #list > .group > :not(.typing7) { will-change: transform; }
 @container ed (min-width: 600px) {
   .content { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 0 var(--sp-l); padding: 0 var(--sp-l); align-items: start; }
   .stick { top: var(--sp-l); margin-top: var(--sp-l); padding-top: 0; border-radius: var(--r-l); overflow: hidden; box-shadow: none; }

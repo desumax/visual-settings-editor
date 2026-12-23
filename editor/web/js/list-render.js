@@ -620,7 +620,7 @@ function renderList() {
   // (layout and a repaint of the whole list each frame; Watch page from 1900 to 3600 px). A new screen shows them
   // open at once; only a change on the same screen unfolds them.
   const drawnNow = new Set(fresh), still = [], boxes = [...list.querySelectorAll(".kids")];
-  const moves = sameSec && boxes.find(e => e.offsetParent && wantOpen.has(e.dataset.kidsOf) !== e.classList.contains("open")); if (moves) cardLayers(moves);
+  const moves = sameSec && boxes.find(e => e.offsetParent && wantOpen.has(e.dataset.kidsOf) !== e.classList.contains("open")); if (moves) listQuiet(() => cardLayers(moves)); // (quiet: a layer is no change to a card, it is not drawn anew at the next tap)
   boxes.forEach(e => {
     const k = e.dataset.kidsOf, on = wantOpen.has(k);
     if (!sameSec && on !== e.classList.contains("open")) { e.style.transition = "none"; still.push(e); }

@@ -1146,8 +1146,10 @@ module.exports = [
         const xy = await p.evaluate(K => { const k = document.querySelector(`#list [data-row="${K}"] .kidbtn:not(.kidin)`); if (!k || k.getAttribute("aria-expanded") !== "true") return null; const q = k.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }, K);
         if (!xy) { out.push(`${width}: setup: the sub-options pill is missing or folded`); await ctx.close(); continue; }
         // where the pill is in its card each frame, and every change the list sees that is not the glass's own
+        // (nor the layers a press gives the cards a fold will move, cardLayers: set out of the list's sight, and that one property alone)
         await p.evaluate(K => { const W = window; W.__pl = []; W.__rec = [];
-          W.__mo = new MutationObserver(rs => rs.forEach(r => { if (!(typeof glassOwns === "function" && glassOwns(r))) W.__rec.push(r.type + ":" + (r.attributeName || "") + ":" + (r.target.className || r.target.nodeName)); }));
+          const bare = css => (css || "").replace(/(^|;)\s*will-change:\s*transform\s*(;|$)/, "$1").trim(), layer = r => r.attributeName === "style" && bare(r.oldValue) === bare(r.target.getAttribute("style"));
+          W.__mo = new MutationObserver(rs => rs.forEach(r => { if (!(typeof glassOwns === "function" && glassOwns(r)) && !layer(r)) W.__rec.push(r.type + ":" + (r.attributeName || "") + ":" + (r.target.className || r.target.nodeName)); }));
           W.__mo.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
           const t0 = performance.now(), f = () => { const r = document.querySelector(`#list [data-row="${K}"]`), k = r && r.querySelector(".kidbtn:not(.kidin)"); if (k) { const q = k.getBoundingClientRect(), rr = r.getBoundingClientRect(); W.__pl.push([Math.round(q.x - rr.x), Math.round(q.y - rr.y)].join()); } if (performance.now() - t0 < 600) requestAnimationFrame(f); }; requestAnimationFrame(f); }, K);
         await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await sleep(500);

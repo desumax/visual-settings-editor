@@ -13,6 +13,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Screens drawn ahead:** while the page rests, the screens the next tap can open (the menu's cards, a screen's other tabs)
   are drawn unseen by the same `renderStage` and `renderList` (web/js/ready.js); the tap puts the finished parts in place.
   Used once, and only while nothing they were drawn from has changed (`readySig`; any redraw of a screen drops them all).
+  The two lists share the page for a moment, so the scroll position of the one in view is put back (it could jump).
 - **Measured** (headless, CPU 4x slower, 0.1.42 and this in turn, medians): tap to first moving frame Feed 363 to 174 ms, App
   359 to 247; a tab's tap, longest stall 266 to 121 ms.
 - **Painted again:** the graphics thread painted the menu, its cards and the opening screen two or three times per tap,
@@ -26,8 +27,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   Original light on both sides): the browser took the menu behind for covered. The screen's opacity now ends at .999
   until the growth is over.
 - **Checks:** `tools/regress/checks/24.js`: parts restyled per change, every screen drawn ahead against the one its tap
-  draws (markup, places, notes; both designs), none shown stale, each part painted once per tap, the menu in view beside
-  the round corners.
+  draws (markup, places, notes; both designs), none shown stale, the list in view not moved by it, each part painted once
+  per tap, the menu in view beside the round corners.
 
 ## Fixes after 0.1.42 (branch `claude/project-thread-msf402`, pull request 43)
 - **Request (Max, Dec 23):** the New tag jumps to a second line on a tap; the list flashes as "Bottom area" (Player >

@@ -165,4 +165,28 @@ module.exports = [{
     }
     ok(!bad.length, bad.join("; "));
   },
+}, {
+  name: "dec23-drawing-a-screen-ahead-leaves-the-list-in-view-where-it-is",
+  report: REPORT + " (found by list-stretches-past-its-end-without-jumping-back on GitHub: a list pulled at its end jumped from 1655 to 398 as another screen was drawn ahead)",
+  async run() {
+    const { p, ctx, errors } = await opened();
+    try {
+      await p.evaluate(() => setPicker(false)); await p.waitForTimeout(600);
+      const bad = await p.evaluate(async () => {
+        const out = [], sc = $("scroller"), frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), wait = ms => new Promise(r => setTimeout(r, ms));
+        for (const here of ["flyout", "feed", "player"]) {
+          quickSection(here); await wait(500); growRelease(); await wait(400);
+          for (const at of [60, 1e5]) for (const { id } of SECTIONS) {
+            if (id === here) continue;
+            sc.scrollTop = at; await frames(); const was = sc.scrollTop; if (was < 40) { out.push(`${here}: setup: it does not scroll`); break; }
+            readyClear(); readyDraw(id); const now = sc.scrollTop; await frames();
+            if (!ready.has(id)) out.push(`${here}: setup: ${id} was not drawn ahead`);
+            if (Math.abs(now - was) > 1 || Math.abs(sc.scrollTop - was) > 1) out.push(`${here} at ${Math.round(was)}, ${id} drawn ahead: ${Math.round(now)}, then ${Math.round(sc.scrollTop)}`);
+          }
+        }
+        return out;
+      });
+      ok(!bad.length, `${bad.length}: ` + bad.slice(0, 6).join("; ")); ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  },
 }];

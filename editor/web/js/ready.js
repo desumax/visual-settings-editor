@@ -33,6 +33,7 @@ function readyDraw(id) {
   const sig = readySig(); if (id === section || searching || stageHold || ghosts.size || growDrip) return;
   ready.delete(id);
   const was = [section, selected, peekKid, peekPar], state = listState(), stick = $("stick"), hid = stick.hidden, bare = stick.classList.contains("noscene");
+  const sc = $("scroller"), at = sc.scrollTop;
   const [stage, list] = ["stage", "list"].map(x => { const e = $(x), n = e.cloneNode(false); delete n.dataset.sec; delete n.dataset.view; e.before(n); return n; });
   try {
     setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null);
@@ -43,7 +44,8 @@ function readyDraw(id) {
   } finally {
     list.remove(); stage.remove(); stick.hidden = hid; stick.classList.toggle("noscene", bare);
     setSection(was[0]); setSelected(was[1]); setPeekKid(was[2]); setPeekPar(was[3]); listState(state);
-    readyRoom = $("scroller").clientHeight; // (read here, or the next tap would lay out the screen behind the menu for it)
+    if (sc.scrollTop !== at) sc.scrollTop = at; // (two lists for a moment, or no preview: the browser moved the one in view)
+    readyRoom = sc.clientHeight; // (read here, or the next tap would lay out the screen behind the menu for it)
   }
 }
 // draws the first of these that is not there yet; false when all are

@@ -883,6 +883,14 @@ function unlockFx(row, out = false) {
   if (!ulkBatch) return unlockBatch(() => unlockFx(row, out));
   if (!ulkBatch.has(row)) ulkBatch.set(row, out);
 }
+// The openings that waited for a group to unfold begin in the next frame together: where every card ended up is read
+// first (most of a long group is off screen, and each of those cards played its doors too: Niconico comments, 18 at
+// once with 6 on screen), then the cards are written.
+const ulkLate = [];
+function unlockLate(far, go) {
+  if (ulkLate.push([far, go]) > 1) return;
+  requestAnimationFrame(() => ulkLate.splice(0).map(([far, go]) => [far(), go]).forEach(([unseen, go]) => go(unseen)));
+}
 // reads only; returns the row's writes. When the row resumes an opening they return { row, host, el }:
 // its animations are then moved to el, where the opening was
 function unlockPlan(row, out) {
@@ -897,8 +905,8 @@ function unlockPlan(row, out) {
   // a card out of sight (below or above the screen) opens without its doors: a switch that unlocks many cards at once
   // played every card's opening, nearly all of them off screen, and their layers dropped frames on the phone
   // (Settings button unlocking all of YouTube's entries). It is simply unlocked when scrolled to.
-  const unseen = !resume && !out && !moving.length && !ulkMust.has(k) && offScreen(row);
-  const go = () => {
+  const far = () => !resume && !out && !ulkMust.has(k) && offScreen(row), atOnce = !moving.length && far();
+  const go = (unseen = atOnce) => {
     if (!row.isConnected) return null;
     if (unseen) { row.querySelectorAll(".ulk, .lk7").forEach(e => e.remove()); unlocking.delete(k); return null; }
     if (!resume && moving.length) unlocking.set(k, performance.now()); // the opening plays whole once the row stops moving
@@ -919,7 +927,7 @@ function unlockPlan(row, out) {
     // the control stays locked (greyed, gold lock) until its opening starts, so it never shows unlocked first
     if (!resume && !out) { const h = lockHost(row); if (h && !h.querySelector(".lk7")) h.insertAdjacentHTML("beforeend", LOCK_COVER); }
     if (!moving.length) return go();
-    let done = false; const once = () => { if (!done) { done = true; go(); } };
+    let done = false; const once = () => { if (!done) { done = true; unlockLate(far, go); } };
     Promise.all(moving.map(a => a.finished.catch(() => {}))).then(once); setTimeout(once, 700);
     return null;
   };
@@ -989,8 +997,8 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody, syncHeads: () => syncHeads,
   syncGroups: () => syncGroups, foldAway: () => foldAway, mergeZonePreview: () => mergeZonePreview,
   ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch, unlockBatch: () => unlockBatch,
-  unlockFx: () => unlockFx, unlockPlan: () => unlockPlan, relockFx: () => relockFx, ulkMust: () => ulkMust,
-  offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
+  unlockFx: () => unlockFx, ulkLate: () => ulkLate, unlockLate: () => unlockLate, unlockPlan: () => unlockPlan,
+  relockFx: () => relockFx, ulkMust: () => ulkMust, offScreen: () => offScreen, carryUnlocks: () => carryUnlocks },
   { optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
   fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
   gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
@@ -1007,5 +1015,5 @@ expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () =>
   foldFrames: v => (foldFrames = v), toggleBand: v => (toggleBand = v), unfoldFor: v => (unfoldFor = v),
   headBody: v => (headBody = v), syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v),
   mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v),
-  unlockFx: v => (unlockFx = v), unlockPlan: v => (unlockPlan = v), relockFx: v => (relockFx = v),
-  offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });
+  unlockFx: v => (unlockFx = v), unlockLate: v => (unlockLate = v), unlockPlan: v => (unlockPlan = v),
+  relockFx: v => (relockFx = v), offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });

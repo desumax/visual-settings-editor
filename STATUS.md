@@ -2,6 +2,22 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## First opening of a dropdown (branch `claude/niconico-first-open`, Dec 24)
+- **Request (Max):** "Niconico comments" needs an optimization pass on its cold open, and the other affected dropdowns.
+- **Glass pictures:** the glass's bend maps were drawn on canvases of the graphics chip, and turning one into a picture waited
+  for the chip in the middle of the opening (83 of about 100 ms). They are now kept in memory (`willReadFrequently`: liquid.js,
+  layout.js, scenes/ambient.js). Liquid maps identical to the bit, lens maps at most 1 of 255 levels off.
+- **Lock openings:** cards that waited for the group to unfold played theirs off screen too (18 at once, 6 on screen). Where
+  each card ended up is now asked as the openings begin (`unlockLate`, list-glide.js).
+- **Measured on the emulator** (app patched with 0.1.43 plus its fixes against this branch before the ambient.js line, first
+  opening after a fresh start, two runs each): longest stall Niconico comments 94 to 123 ms, now 36 to 44; Live chat
+  translation 84 to 109, now 55; SponsorBlock 84 to 116, now 45 to 51.
+- **Left alone:** the fonts for Japanese, Korean and emoji cost 200 ms headless on Windows, but 1 to 2 ms on Android (32 ms once
+  after a restart of the device).
+- **Check:** `dec24-a-dropdown-opens-without-work-...` in `tools/regress/checks/25.js`, five dropdowns, fails on 0.1.44.
+- **Not seen:** nothing on the phone. The emulator still shows late frames of 100 to 200 ms as the doors open, on the first
+  and later openings alike, with the page itself idle: its own drawing, so unknown for the phone.
+
 ## Glitches found in 0.1.43 (branch `claude/fix-0143-glitches`, Dec 24)
 - **Request (Max):** the glows jump as the keyboard comes in search; an expanded card snaps closed when a toggle is
   pressed; the "Ambient mode" tab opens with a lag, and any other tab like it; the editor flashes on coming back to YouTube.

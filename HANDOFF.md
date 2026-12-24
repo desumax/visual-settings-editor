@@ -2,6 +2,12 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## First opening of a dropdown (Dec 24)
+- **State and files:** STATUS.md, first section. Branch `claude/niconico-first-open`, pushed, no pull request, no release asked.
+- **To measure:** on the emulator only (headless Windows shows other causes): start the app fresh, wait 9 s, tap the switch over
+  the DevTools socket with tracing on, compare the longest main thread task with a second opening.
+- **Next action:** Max tries it on the phone.
+
 ## Glitches found in 0.1.43 (Dec 24)
 - **State and files:** STATUS.md, first section. Branch `claude/fix-0143-glitches`, pushed, no pull request, no release asked.
 - **To see the return flash:** emulator, editor open, home, wait 4 s, `am send-trim-memory app.morphe.android.youtube BACKGROUND`,

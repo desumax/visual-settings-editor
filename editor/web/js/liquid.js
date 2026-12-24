@@ -51,7 +51,9 @@ const lqKeep = (key, m) => { liquidMaps.set(key, m); if (liquidMaps.size > 48) l
 function lqBendMap(w, h, r, inset = 0) {
   const R = LR(), key = [Math.round(w), Math.round(h), Math.round(r), Math.round(inset), R].join(); if (liquidMaps.has(key)) return liquidMaps.get(key);
   const W = Math.max(2, Math.round(w * R)), H = Math.max(2, Math.round(h * R)), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const cx = cv.getContext("2d"), im = cx.createImageData(W, H), P = im.data, hx = w / 2, hy = h / 2;
+  // (kept in memory: a canvas on the graphics chip has to be fetched back to become a picture, and that fetch waits
+  // for all the chip is drawing: 83 of 100 ms on the first opening of a long group, Dec 24)
+  const cx = cv.getContext("2d", { willReadFrequently: true }), im = cx.createImageData(W, H), P = im.data, hx = w / 2, hy = h / 2;
   // (on a part narrower than its rim bands, a toggle's half or a top bar button, the band is cut to what there is, so
   // the bend fades to nothing at the middle: it used to start there at a third of its strength, pushing left on one
   // side of the middle and right on the other, and a held glass showed a seam down its middle)
@@ -75,7 +77,7 @@ function lqBendMap(w, h, r, inset = 0) {
 function lqCapMaps(h, r, inset) {
   const R = LR(), C = Math.round(inset + RIM_BAND), key = ["cap", Math.round(h), Math.round(r), C, R].join(); if (liquidMaps.has(key)) return liquidMaps.get(key);
   const src = lqBendMap(2 * C + 4, h, r, inset).cv, W = src.width, H = src.height, cw = Math.round(C * R);
-  const cut = (sx, w) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = H; cv.getContext("2d").drawImage(src, sx, 0, w, H, 0, 0, w, H); return cv.toDataURL(); };
+  const cut = (sx, w) => { const cv = document.createElement("canvas"); cv.width = w; cv.height = H; cv.getContext("2d", { willReadFrequently: true }).drawImage(src, sx, 0, w, H, 0, 0, w, H); return cv.toDataURL(); };
   const set = { C: cw / R, left: cut(0, cw), mid: cut(Math.round(W / 2) - 1, 2), right: cut(W - cw, cw), ready: false };
   lqDecoded(set, [set.left, set.mid, set.right]); lqKeep(key, set);
   return set;

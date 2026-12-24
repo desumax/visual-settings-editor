@@ -191,7 +191,7 @@ function lensFilter(w, h, r, L) {
   w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); r = Math.min(r, w / 2, h / 2);
   const key = [w, h, Math.round(r), L.band, L.amount, L.chroma || 0, L.blur || 0, L.sat].join();
   if (lensMaps.has(key)) { const id = lensMaps.get(key); lensMaps.delete(key); lensMaps.set(key, id); lensDealt.add(id); return id; } // now the newest
-  const cv = lensCv; cv.width = w; cv.height = h; const cx = cv.getContext("2d"), im = cx.createImageData(w, h), D = im.data;
+  const cv = lensCv; cv.width = w; cv.height = h; const cx = cv.getContext("2d", { willReadFrequently: true }), im = cx.createImageData(w, h), D = im.data;
   const hw = w / 2, hh = h / 2, gr = Math.min(r * 1.5, hw, hh), B = L.band, A = L.amount, S = 2 * (A + 1);
   for (let i = 0; i < w * h; i++) { D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = 128; D[i * 4 + 3] = 255; }
   // only the band at the edge moves: rows and columns deeper than B are skipped
@@ -238,7 +238,7 @@ function lensMap(w, h, r, L) {
   const D = LENS_DPR(); w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); r = Math.min(r, w / 2, h / 2);
   const key = [w, h, Math.round(r), L.band, L.amount, D].join(); if (lensMapCache.has(key)) return lensMapCache.get(key);
   const W = Math.round(w * D), H = Math.round(h * D), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const cx = cv.getContext("2d"), im = cx.createImageData(W, H), P = im.data;
+  const cx = cv.getContext("2d", { willReadFrequently: true }), im = cx.createImageData(W, H), P = im.data; // (in memory, as in liquid.js lqBendMap)
   const hw = w / 2, hh = h / 2, gr = Math.min(r * 1.5, hw, hh), B = L.band, A = L.amount, S = 2 * (A + 1);
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
     const i = (Y * W + X) * 4; P[i] = P[i + 1] = P[i + 2] = 128; P[i + 3] = 255;
@@ -250,7 +250,7 @@ function lensMap(w, h, r, L) {
     P[i] = Math.round((.5 - gx / l * d / S) * 255); P[i + 1] = Math.round((.5 - gy / l * d / S) * 255);
   }
   cx.putImageData(im, 0, 0);
-  const out = document.createElement("canvas"); out.width = W; out.height = H; const ox = out.getContext("2d");
+  const out = document.createElement("canvas"); out.width = W; out.height = H; const ox = out.getContext("2d", { willReadFrequently: true });
   ox.fillStyle = "rgb(128,128,128)"; ox.fillRect(0, 0, W, H); ox.filter = `blur(${(D * .6).toFixed(1)}px)`; ox.drawImage(cv, 0, 0);
   const m = { href: out.toDataURL(), S, w, h, W, ready: false }; lensMapCache.set(key, m); if (lensMapCache.size > 32) lensMapCache.delete(lensMapCache.keys().next().value);
   // the map is a picture the browser decodes in the background: a filter drawn with it before that draws nothing,

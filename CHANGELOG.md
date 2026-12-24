@@ -1,3 +1,19 @@
+## [0.1.45](https://github.com/desumax/visual-settings-editor/compare/v0.1.44...v0.1.45) (2026-12-24)
+
+### 🔧 Improvements
+
+* a long screen comes back sooner when search is closed ([9fb191b](https://github.com/desumax/visual-settings-editor/commit/9fb191be83ba29631bb13cee671f12f489aed810))
+* a switch on Feed, Player or Miscellaneous redraws only the setting it changed ([6ad0f4a](https://github.com/desumax/visual-settings-editor/commit/6ad0f4a3d3d7a67fc45f340d5a8439b9e6c532be))
+* dropdowns with many settings open without a stall the first time ([8457207](https://github.com/desumax/visual-settings-editor/commit/8457207b7408d734ca84ee9ff0001be19a2fd370))
+* folds and Original / Morphe answer a tap with less work, and long screens open more evenly ([c803df7](https://github.com/desumax/visual-settings-editor/commit/c803df787be697bfe074bba4bd6f77cc61a18502))
+* settings groups open and close more smoothly at Full glass ([2de99e1](https://github.com/desumax/visual-settings-editor/commit/2de99e1aa258d177e97004370fbb0570fec979d0))
+* tabs are ready sooner after a screen opens ([a68786b](https://github.com/desumax/visual-settings-editor/commit/a68786b56074eece68cbbc74fee4de97869aee1d))
+
+### 🐛 Bug Fixes
+
+* the Change foreground color preview ends on the Home page, where its words turn the theme colour ([0a4c0e9](https://github.com/desumax/visual-settings-editor/commit/0a4c0e959ba288e57941d8391899ffc2fe4347e8))
+* toggles on Fullscreen keep their width when a section is folded ([555e8d9](https://github.com/desumax/visual-settings-editor/commit/555e8d95697effbf244084c584ab1897171fab4e))
+
 ## [0.1.44](https://github.com/desumax/visual-settings-editor/compare/v0.1.43...v0.1.44) (2026-12-24)
 
 ### 🔧 Improvements

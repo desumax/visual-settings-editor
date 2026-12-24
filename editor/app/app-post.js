@@ -25,6 +25,7 @@ import { snack } from "./interactions.js";
 import { select, quickSection, switching } from "./select.js";
 import { kbComing } from "./press.js";
 import { glassTier, glassLowEnd, layoutPos, liquidSync } from "./layout.js";
+import { stillMoving } from "./liquid.js";
 import { LIVE } from "./app-pre.js";
 import { nav } from "./nav.js";
 if (INAPP) {
@@ -521,7 +522,7 @@ if (INAPP) {
       let tries = 100; // (a page that is never idle long enough is left alone)
       const step = deadline => {
         if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !--tries) return;
-        if (!nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady(); // (still moving)
+        if (!nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching || stillMoving()) return getReady();
         if (deadline.timeRemaining() < 10 || readyNext(readyIds())) requestIdleCallback(step);
       };
       requestIdleCallback(step);

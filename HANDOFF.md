@@ -2,6 +2,15 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Smoother motion at Full glass (Dec 24)
+- **State and files:** STATUS.md, first section. Branch `claude/smoother-animations`, pushed, no pull request, no release asked. It
+  contains `claude/niconico-first-open`, also unmerged.
+- **To measure:** `editor/tools/device/open.js` with two page folders, one timing run at a time on the emulator, nothing else running.
+- **Left to gain:** the reads of the page's layout in every frame of the moving glass (`lqGone`, `lqDraw` in liquid.js); small next to the
+  drawing on the emulator, unknown on the phone.
+- **Next action:** Max tries it on the phone, or allows a timed run there (it needs `setprop debug.morphe.ve 1` and a restart of
+  the settings screen).
+
 ## First opening of a dropdown (Dec 24)
 - **State and files:** STATUS.md, first section. Branch `claude/niconico-first-open`, pushed, no pull request, no release asked.
 - **To measure:** on the emulator only (headless Windows shows other causes): start the app fresh, wait 9 s, tap the switch over

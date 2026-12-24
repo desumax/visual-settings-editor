@@ -2,6 +2,26 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Smoother motion at Full glass (branch `claude/smoother-animations`, on top of `claude/niconico-first-open`, Dec 24)
+- **Request (Max):** go through the sections, press things, and refine timings and dropped frames, above all at the heaviest
+  glass; improve the core of the animations where that helps the glass.
+- **Walked:** 214 taps over all sections on the emulator, each traced. Late frames wait for the graphics side (drawing and
+  handing over pieces of the page), hardly ever for the page's own code.
+- **Glass edge of a group:** one box as tall as the group, so all of it was drawn anew at every frame of a fold. Now two
+  parts of a fixed size (glass.css). The look is the same but for a few pixels where the sides meet the bottom corners.
+- **Work for later:** the glass prepared ahead (`liquidWarm`) and the screens drawn ahead (`getReady`) ran between the frames of a
+  motion. They now wait for `stillMoving()` (liquid.js) to say it has landed.
+- **Value wheels:** each kept a graphics layer at rest (18 on Flying comments). Now only while it turns (list.css).
+- **Measured** (emulator, old and new in turn, medians of 4 taps, final version): longest pause Flying comments on 199 to 117 ms,
+  off 142 to 129; Ghost mode on 149 and 158, off 120 and 120 (no difference; an earlier run had it 140 to 99). Pieces drawn per
+  tap about 10 to 25 % fewer in both. Choices, tabs, card openings and long presses: no difference.
+- **Timings:** no duration or curve was changed.
+- **Device tool:** `tools/device/open.js` had timed the installed page for every version (FAILED_APPROACHES.md); it now loads each
+  version for real (`tools/device/page.js`).
+- **Checks:** three in `tools/regress/checks/26.js`, all fail on the old code.
+- **Not seen:** nothing on the phone.
+- **Context:** this thread has compacted at least four times. Continue in a fresh thread.
+
 ## First opening of a dropdown (branch `claude/niconico-first-open`, Dec 24)
 - **Request (Max):** "Niconico comments" needs an optimization pass on its cold open, and the other affected dropdowns.
 - **Glass pictures:** the glass's bend maps were drawn on canvases of the graphics chip, and turning one into a picture waited

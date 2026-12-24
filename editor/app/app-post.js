@@ -522,7 +522,9 @@ if (INAPP) {
       let tries = 100; // (a page that is never idle long enough is left alone)
       const step = deadline => {
         if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !--tries) return;
-        if (!nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching || stillMoving()) return getReady();
+        if (!nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady();
+        // (a motion ends soon: waiting the whole rest again, the next tab was not drawn yet when its tap came)
+        if (stillMoving()) return setTimeout(() => requestIdleCallback(step), 150);
         if (deadline.timeRemaining() < 10 || readyNext(readyIds())) requestIdleCallback(step);
       };
       requestIdleCallback(step);

@@ -40,6 +40,9 @@ Current work per thread, verified results and blockers. Replace a thread's entry
     of the speed: 412 to 214 ms, after typing 525 to 152; back to the menu 283 to 254 (within the noise).
   - Fullscreen with "On the player" folded: the next tap made seven other toggles 22 px narrower. A folded section now keeps its say in the
     shared width (`evenToggles`). The other 60 folds were right already.
+  - Since this branch's first commit the screens drawn ahead waited their whole rest again after any motion, so a tab tapped soon after a
+    screen opened was drawn only then. They now look again 150 ms later (`getReady`): ready about 0.8 s after opening a screen instead of
+    1.6. GitHub's check `tab-tap-lays-out-the-row-a-few-times` had failed on both earlier pushes for this: 64 and 57 style passes, limit 50; 33 now.
   - Checks: two more in `tools/regress/checks/26.js`, both fail on the old code. 34 related older ones pass; the full suite is left to CI.
   - Tried without a clear gain and taken out: FAILED_APPROACHES.md, Dec 24. What is left, ranked: ROADMAP.md.
 - **Not seen:** nothing on the phone (Max: later). The published preview is v277, without the third part.

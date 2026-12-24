@@ -127,9 +127,13 @@ function layoutPos(el, anc) {
 // growing out of its menu card (scaled to 46%, off to one side) the preview's copy was put 210 px to the
 // side and stayed there until the next resize, a hard-edged green block behind the tabs
 // (SponsorBlock). A layout place is the same whatever moves or scales on the way.
+let artW = 0, artH = 0, artKb = false;
 function glassArtPlace() {
   const ph = $("phone"), app = $("app"), st = $("stick"); if (!ph || !app || theme !== "glass") return;
-  ph.style.setProperty("--g-art-w", ph.clientWidth + "px"); ph.style.setProperty("--g-art-h", ph.clientHeight + "px");
+  // a keyboard covers the page's end: the glows keep the whole page's size until it has gone, also once its field is left
+  // (kbUp, press.js, does not count the search field)
+  const w = ph.clientWidth, h = ph.clientHeight; artKb = w === artW && h < artH && (artKb || !!document.activeElement?.matches("input, textarea"));
+  if (!artKb) { artW = w; artH = h; ph.style.setProperty("--g-art-w", w + "px"); ph.style.setProperty("--g-art-h", h + "px"); }
   const a = layoutPos(app, ph); if (a) ph.style.setProperty("--g-art-top", Math.round(a.y) + "px");
   const p = st && st.offsetWidth && layoutPos(st, ph); if (p) ph.style.setProperty("--g-art-x", Math.round(p.x) + "px");
 }
@@ -669,24 +673,25 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   GLASS_TIER_NAMES: () => GLASS_TIER_NAMES, GLASS_MIN_ANDROID: () => GLASS_MIN_ANDROID,
   glassUnsupported: () => glassUnsupported, uiOff: () => uiOff, uiNo: () => uiNo, uiPick: () => uiPick,
   GLASS_SLOW_MSG: () => GLASS_SLOW_MSG, glassLowEnd: () => glassLowEnd, glassSlowWarn: () => glassSlowWarn,
-  layoutPos: () => layoutPos, glassArtPlace: () => glassArtPlace, GLASS_K: () => GLASS_K, LENS: () => LENS,
-  LENS_ROLES: () => LENS_ROLES, LENS_CAP: () => LENS_CAP, lensOK: () => lensOK, lensMaps: () => lensMaps,
-  LENS_KEEP: () => LENS_KEEP, lensN: () => lensN, lensR: () => lensR, lensCv: () => lensCv, lensSd: () => lensSd,
-  lensDefs: () => lensDefs, lensDisp: () => lensDisp, lensOnly: () => lensOnly, lensDealt: () => lensDealt,
-  lensFilter: () => lensFilter, LENS_DPR: () => LENS_DPR, lensMapCache: () => lensMapCache, lensMap: () => lensMap,
-  lensSplit: () => lensSplit, lensInstN: () => lensInstN, lensInstance: () => lensInstance,
-  LENS_MOTION: () => LENS_MOTION, LENS_WHEEL: () => LENS_WHEEL, GLASS_LOOK_PROPS: () => GLASS_LOOK_PROPS,
-  GLASS_NODES: () => GLASS_NODES, GLASS_CLASSES: () => GLASS_CLASSES, GLASS_ANY: () => GLASS_ANY,
-  glassStyled: () => glassStyled, glassLookProp: () => glassLookProp, glassNode: () => glassNode,
-  glassStyleMap: () => glassStyleMap, glassOwns: () => glassOwns, glassPlain: () => glassPlain,
-  motionLensOK: () => motionLensOK, lensCopyOf: () => lensCopyOf, lensOn: () => lensOn, lensRaf: () => lensRaf,
-  lensWaiting: () => lensWaiting, lensClear: () => lensClear, liquidSync: () => liquidSync,
-  liquidSoon: () => liquidSoon, GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF,
-  GLASS_SLOW_MS: () => GLASS_SLOW_MS, GLASS_CRAWL: () => GLASS_CRAWL, GLASS_FAST_OF: () => GLASS_FAST_OF,
-  GLASS_FLAG_WIN: () => GLASS_FLAG_WIN, GLASS_FLAG_OF: () => GLASS_FLAG_OF, GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS,
-  glassWatch: () => glassWatch, glassVisit: () => glassVisit, glassBusyPhone: () => glassBusyPhone,
-  glassSample: () => glassSample, glassJudge: () => glassJudge, setGlassForce: () => setGlassForce,
-  YT_THEME_KEY: () => YT_THEME_KEY, ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
+  layoutPos: () => layoutPos, artW: () => artW, artH: () => artH, artKb: () => artKb,
+  glassArtPlace: () => glassArtPlace, GLASS_K: () => GLASS_K, LENS: () => LENS, LENS_ROLES: () => LENS_ROLES,
+  LENS_CAP: () => LENS_CAP, lensOK: () => lensOK, lensMaps: () => lensMaps, LENS_KEEP: () => LENS_KEEP,
+  lensN: () => lensN, lensR: () => lensR, lensCv: () => lensCv, lensSd: () => lensSd, lensDefs: () => lensDefs,
+  lensDisp: () => lensDisp, lensOnly: () => lensOnly, lensDealt: () => lensDealt, lensFilter: () => lensFilter,
+  LENS_DPR: () => LENS_DPR, lensMapCache: () => lensMapCache, lensMap: () => lensMap, lensSplit: () => lensSplit,
+  lensInstN: () => lensInstN, lensInstance: () => lensInstance, LENS_MOTION: () => LENS_MOTION,
+  LENS_WHEEL: () => LENS_WHEEL, GLASS_LOOK_PROPS: () => GLASS_LOOK_PROPS, GLASS_NODES: () => GLASS_NODES,
+  GLASS_CLASSES: () => GLASS_CLASSES, GLASS_ANY: () => GLASS_ANY, glassStyled: () => glassStyled,
+  glassLookProp: () => glassLookProp, glassNode: () => glassNode, glassStyleMap: () => glassStyleMap,
+  glassOwns: () => glassOwns, glassPlain: () => glassPlain, motionLensOK: () => motionLensOK,
+  lensCopyOf: () => lensCopyOf, lensOn: () => lensOn, lensRaf: () => lensRaf, lensWaiting: () => lensWaiting,
+  lensClear: () => lensClear, liquidSync: () => liquidSync, liquidSoon: () => liquidSoon,
+  GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF, GLASS_SLOW_MS: () => GLASS_SLOW_MS,
+  GLASS_CRAWL: () => GLASS_CRAWL, GLASS_FAST_OF: () => GLASS_FAST_OF, GLASS_FLAG_WIN: () => GLASS_FLAG_WIN,
+  GLASS_FLAG_OF: () => GLASS_FLAG_OF, GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS, glassWatch: () => glassWatch,
+  glassVisit: () => glassVisit, glassBusyPhone: () => glassBusyPhone, glassSample: () => glassSample,
+  glassJudge: () => glassJudge, setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY,
+  ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
   ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
   sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
   youAccent: () => youAccent, applyAppColors: () => applyAppColors, appVars: () => appVars,
@@ -698,17 +703,18 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   glassTierDetect: v => (glassTierDetect = v), glassTierApply: v => (glassTierApply = v),
   glassUnsupported: v => (glassUnsupported = v), uiNo: v => (uiNo = v), uiPick: v => (uiPick = v),
   glassLowEnd: v => (glassLowEnd = v), glassSlowWarn: v => (glassSlowWarn = v), layoutPos: v => (layoutPos = v),
-  glassArtPlace: v => (glassArtPlace = v), lensN: v => (lensN = v), lensR: v => (lensR = v), lensSd: v => (lensSd = v),
-  lensDefs: v => (lensDefs = v), lensFilter: v => (lensFilter = v), lensMap: v => (lensMap = v),
-  lensSplit: v => (lensSplit = v), lensInstN: v => (lensInstN = v), lensInstance: v => (lensInstance = v),
-  glassStyleMap: v => (glassStyleMap = v), glassOwns: v => (glassOwns = v), glassPlain: v => (glassPlain = v),
-  lensCopyOf: v => (lensCopyOf = v), lensOn: v => (lensOn = v), lensRaf: v => (lensRaf = v),
-  lensWaiting: v => (lensWaiting = v), lensClear: v => (lensClear = v), liquidSync: v => (liquidSync = v),
-  liquidSoon: v => (liquidSoon = v), glassWatch: v => (glassWatch = v), glassVisit: v => (glassVisit = v),
-  glassBusyPhone: v => (glassBusyPhone = v), glassSample: v => (glassSample = v), glassJudge: v => (glassJudge = v),
-  setGlassForce: v => (setGlassForce = v), ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v),
-  ytThemeChanged: v => (ytThemeChanged = v), renderAgain: v => (renderAgain = v), appBg: v => (appBg = v),
-  lift: v => (lift = v), sink: v => (sink = v), mixHex: v => (mixHex = v), youAccent: v => (youAccent = v),
-  applyAppColors: v => (applyAppColors = v), appVars: v => (appVars = v), applyLayout: v => (applyLayout = v),
-  fitSig: v => (fitSig = v), device_: v => (device_ = v), uiScale: v => (uiScale = v),
-  setDevice_: v => (setDevice_ = v), applyDevice: v => (applyDevice = v) });
+  artW: v => (artW = v), artH: v => (artH = v), artKb: v => (artKb = v), glassArtPlace: v => (glassArtPlace = v),
+  lensN: v => (lensN = v), lensR: v => (lensR = v), lensSd: v => (lensSd = v), lensDefs: v => (lensDefs = v),
+  lensFilter: v => (lensFilter = v), lensMap: v => (lensMap = v), lensSplit: v => (lensSplit = v),
+  lensInstN: v => (lensInstN = v), lensInstance: v => (lensInstance = v), glassStyleMap: v => (glassStyleMap = v),
+  glassOwns: v => (glassOwns = v), glassPlain: v => (glassPlain = v), lensCopyOf: v => (lensCopyOf = v),
+  lensOn: v => (lensOn = v), lensRaf: v => (lensRaf = v), lensWaiting: v => (lensWaiting = v),
+  lensClear: v => (lensClear = v), liquidSync: v => (liquidSync = v), liquidSoon: v => (liquidSoon = v),
+  glassWatch: v => (glassWatch = v), glassVisit: v => (glassVisit = v), glassBusyPhone: v => (glassBusyPhone = v),
+  glassSample: v => (glassSample = v), glassJudge: v => (glassJudge = v), setGlassForce: v => (setGlassForce = v),
+  ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v), ytThemeChanged: v => (ytThemeChanged = v),
+  renderAgain: v => (renderAgain = v), appBg: v => (appBg = v), lift: v => (lift = v), sink: v => (sink = v),
+  mixHex: v => (mixHex = v), youAccent: v => (youAccent = v), applyAppColors: v => (applyAppColors = v),
+  appVars: v => (appVars = v), applyLayout: v => (applyLayout = v), fitSig: v => (fitSig = v),
+  device_: v => (device_ = v), uiScale: v => (uiScale = v), setDevice_: v => (setDevice_ = v),
+  applyDevice: v => (applyDevice = v) });

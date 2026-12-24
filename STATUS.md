@@ -2,6 +2,23 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Glitches found in 0.1.43 (branch `claude/fix-0143-glitches`, Dec 24)
+- **Request (Max):** the glows jump as the keyboard comes in search; an expanded card snaps closed when a toggle is
+  pressed; the "Ambient mode" tab opens with a lag, and any other tab like it; the editor flashes on coming back to YouTube.
+- **Glows:** `glassArtPlace` (layout.js) sized them to the page the keyboard left. They keep the whole page's size while
+  a keyboard covers its end. `kbUp` (press.js) cannot tell: it does not count the search field.
+- **Expanded card:** a toggle redraws the list, and the redrawn card did not take over the running fold (list-render.js).
+- **Ambient mode:** its light was two page-wide live blurs behind masks; now one quarter-size picture per Light blur value
+  (`ambLight`), at most 16 of 255 levels off. Every number of a number wheel was a layer with a blur of its own (33 there, 61 on
+  Flying comments); now one layer a wheel (list.css).
+- **Return flash:** Android's WebView drops its drawn page after a while out of sight. `WebEditorDialog` keeps a picture of the
+  page as YouTube is left and shows it until the WebView has drawn again (at most 1.5 s). It also lies on the settings
+  window behind, which is drawn first and white.
+- **Checks:** `tools/regress/checks/25.js`, all four fail on 0.1.43. The flash itself shows only on Android: filmed on the
+  emulator after 65 s away and after `send-trim-memory ... BACKGROUND`, before and after.
+- **Not seen:** nothing of this on the phone. The Ambient mode speedup is counted in layers and blurs, not timed: headless
+  frame times did not differ between old and new.
+
 ## Navigation speed (branch `claude/project-thread-msf402`, after pull request 43)
 - **Request (Max, Dec 23):** told that the preview is about 15% of the work when Feed opens: find where the rest goes and
   cut it. The look and the motion stay the same.

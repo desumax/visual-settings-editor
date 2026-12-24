@@ -420,9 +420,11 @@ html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
 .wheel.off { opacity: .45; cursor: default; }
 .wheel:focus-visible { box-shadow: 0 0 0 2px var(--m-primary); }
 .wheel .wlens { position: absolute; left: 4px; right: 4px; top: 50%; height: 22px; translate: 0 -50%; border-radius: 8px; background: var(--m-secondary-c); }
-.wheel .wtrack { position: absolute; inset: 0; }
+/* (one layer for all of a wheel's numbers: a layer and a blur each came to 33 on the Ambient mode tab, all blurred anew
+   in every frame of its opening card, Dec 24) */
+.wheel .wtrack { position: absolute; inset: 0; will-change: transform; }
 .wheel .wi { position: absolute; left: 0; right: 0; top: 50%; margin-top: -9px; height: 18px; line-height: 18px; text-align: center; font-size: calc(14px * var(--tx, 1)); font-variant-numeric: tabular-nums; white-space: nowrap;
-  color: color-mix(in srgb, var(--m-on) calc(var(--wn, 0) * 100%), var(--m-on-var)); font-weight: calc(400 + var(--wn, 0) * 200); will-change: transform, opacity; }
+  color: color-mix(in srgb, var(--m-on) calc(var(--wn, 0) * 100%), var(--m-on-var)); font-weight: calc(400 + var(--wn, 0) * 200); }
 .wheel .wi.gone { display: none; }
 .theme-yt .wheel { background: #272727; }
 .theme-yt .wheel .wlens { background: #3f3f3f; }

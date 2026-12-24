@@ -83,7 +83,7 @@ html .goto:active:not(.touchwait) { transform: scale(.96); }
 .ctl { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 /* a number or colour box sits on the right of the card, where a toggle would be: no extra line */
 .row .txt:has(> .ctl.side) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
-.row .txt:has(> .ctl.side) > :not(.ctl) { grid-column: 1; }
+.row .txt > :not(.ctl) { grid-column: 1; } /* (no :has here: ending in "any part", it had every part of a card styled again at each change in it, Dec 24) */
 .row .ctl.side { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; flex-direction: column; flex-wrap: nowrap; gap: 1px; align-self: center; }
 /* the card is only as tall as its text: the side box takes no line of its own */
 .row:has(> .txt > .ctl.side) { min-height: 0; }
@@ -422,7 +422,10 @@ html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
 .wheel .wlens { position: absolute; left: 4px; right: 4px; top: 50%; height: 22px; translate: 0 -50%; border-radius: 8px; background: var(--m-secondary-c); }
 /* (one layer for all of a wheel's numbers: a layer and a blur each came to 33 on the Ambient mode tab, all blurred anew
    in every frame of its opening card, Dec 24) */
-.wheel .wtrack { position: absolute; inset: 0; will-change: transform; }
+.wheel .wtrack { position: absolute; inset: 0; }
+/* (only while it turns: at rest each wheel was four layers with the cards around it, made anew with every tap that draws
+   the group again, and the graphics chip took a frame or more to make them all) */
+.wheel.turning .wtrack { will-change: transform; }
 .wheel .wi { position: absolute; left: 0; right: 0; top: 50%; margin-top: -9px; height: 18px; line-height: 18px; text-align: center; font-size: calc(14px * var(--tx, 1)); font-variant-numeric: tabular-nums; white-space: nowrap;
   color: color-mix(in srgb, var(--m-on) calc(var(--wn, 0) * 100%), var(--m-on-var)); font-weight: calc(400 + var(--wn, 0) * 200); }
 .wheel .wi.gone { display: none; }

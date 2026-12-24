@@ -6,6 +6,18 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-24 · performance: giving the installed editor other files over DevTools
+- **Tried:** `Fetch.enable` on the app's page address, to time two versions without building an app (tools/device/open.js).
+- **Why it failed:** the app answers its editor's requests itself, and DevTools never sees them: both versions were the
+  installed one. Device comparisons made with open.js before this date compared the installed page with itself.
+- **Instead:** `tools/device/page.js` writes the page into an empty document of the same address.
+
+## 2026-12-24 · performance: folds, tricks without gain
+- **Tried:** `will-change: opacity` in place of `transform` on the groups of a fold; hiding the glass copies on the lock doors.
+- **What happened:** no clear gain on the emulator in interleaved runs. Both left out.
+- **Also:** `overflow: clip` on a group does not keep its first part's margin inside as `hidden` does (Feed, **Filter bar** moved);
+  it needs `display: flow-root`.
+
 ## 2026-12-23 · performance: layers kept with `will-change: transform`, and one solid backdrop
 - **Tried before:** `will-change: transform` to keep the screen's and the menu's layers at rest. It keeps them, but such a
   layer is painted for one place and size at rest, for others as a motion starts, and again as it ends.
@@ -343,3 +355,12 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Tried:** `setMenu` going from `menu` to `growing` at once, to spare hiding and showing the menu.
 - **Why it failed:** 8 parts fewer styled, but the tap's scripts took longer (133 to 204 ms, best of 5, CPU 4x slower).
 - **What worked / rule:** nothing; taken out. Compare in turn in one browser (old, new, new, old) and by CPU time.
+
+## 2026-12-24 · three ideas for the work of one tap (headless, a quarter of the speed, old and new in turn)
+- **Tried:** (1) the glass's word copies built once per quick value tap, and repeat lens deals skipped; (2) no width motion of the
+  value pill's thumb, no ring on the preview, no row colour; (3) after a tap only the changed cards measured, not the whole list
+  (`fitLines`), with a set of touched cards kept by the list's observer.
+- **Why it failed:** (1) work 717 against 730 ms and 946 against 941. (2) Fewer layouts (62 to 43), no less work on the main thread.
+  (3) Leaving the pass out altogether gives about a tenth, but the version that stays right gave 923 to 927 on Player, 576 to 567 on
+  Comments and 961 to 881 on Feed: too little for the bookkeeping it adds.
+- **What worked / rule:** stub the part out first: that is the most it can ever give. A value tap costs the same in Original as in Glass.

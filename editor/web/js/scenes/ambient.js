@@ -36,7 +36,7 @@ const ambPics = new Map(); // by Light blur
 function ambLight(b, VT, VB) {
   if (ambPics.has(b)) return ambPics.get(b);
   const VH = VB - VT, far = VH * ambMix(1, .3, b), soft = VH * ambMix(.9, .15, b), sharp = AMB_W / 32 * ambMix(1, 4, b), wide = AMB_W / 10;
-  const sheet = pad => { const cv = document.createElement("canvas"); cv.width = (AMB_W + 2 * pad) * AMB_Q; cv.height = (AMB_H + 2 * pad) * AMB_Q; const g = cv.getContext("2d"); g.scale(AMB_Q, AMB_Q); g.translate(pad, pad); return g; };
+  const sheet = pad => { const cv = document.createElement("canvas"); cv.width = (AMB_W + 2 * pad) * AMB_Q; cv.height = (AMB_H + 2 * pad) * AMB_Q; const g = cv.getContext("2d", { willReadFrequently: true }); g.scale(AMB_Q, AMB_Q); g.translate(pad, pad); return g; };
   const fade = (g, y0, y1, from, to) => { const f = g.createLinearGradient(0, y0, 0, y1); f.addColorStop(0, `rgba(0,0,0,${from})`); f.addColorStop(1, `rgba(0,0,0,${to})`); g.globalCompositeOperation = "destination-in"; g.fillStyle = f; g.fillRect(-AMB_PAD, -AMB_PAD, AMB_W + 2 * AMB_PAD, AMB_H + 2 * AMB_PAD); };
   const avg = sheet(AMB_PAD); for (const [c, x0, x1] of AMB_COLUMNS) { avg.fillStyle = c; avg.fillRect(x0 / 100 * AMB_W, VB, (x1 - x0) / 100 * AMB_W, AMB_H + AMB_PAD - VB); }
   fade(avg, VB, VB + far, 0, 1);

@@ -2,6 +2,80 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Smoother motion at Full glass (branch `claude/smoother-animations`, on top of `claude/niconico-first-open`, Dec 24)
+- **Request (Max):** go through the sections, press things, and refine timings and dropped frames, above all at the heaviest
+  glass; improve the core of the animations where that helps the glass.
+- **Walked:** 214 taps over all sections on the emulator, each traced. Late frames wait for the graphics side (drawing and
+  handing over pieces of the page), hardly ever for the page's own code.
+- **Glass edge of a group:** one box as tall as the group, so all of it was drawn anew at every frame of a fold. Now two
+  parts of a fixed size (glass.css). The look is the same but for a few pixels where the sides meet the bottom corners.
+- **Work for later:** the glass prepared ahead (`liquidWarm`) and the screens drawn ahead (`getReady`) ran between the frames of a
+  motion. They now wait for `stillMoving()` (liquid.js) to say it has landed.
+- **Value wheels:** each kept a graphics layer at rest (18 on Flying comments). Now only while it turns (list.css).
+- **Measured** (emulator, old and new in turn, medians of 4 taps, final version): longest pause Flying comments on 199 to 117 ms,
+  off 142 to 129; Ghost mode on 149 and 158, off 120 and 120 (no difference; an earlier run had it 140 to 99). Pieces drawn per
+  tap about 10 to 25 % fewer in both. Choices, tabs, card openings and long presses: no difference.
+- **Timings:** no duration or curve was changed.
+- **Device tool:** `tools/device/open.js` had timed the installed page for every version (FAILED_APPROACHES.md); it now loads each
+  version for real (`tools/device/page.js`).
+- **Checks:** three in `tools/regress/checks/26.js`, all fail on the old code.
+- **Second part (a new thread, same branch), the taps themselves, on every design:**
+  - Three style rules ended in "any part" (`> :not(.ctl)` after `:has()`, `+ .group > :first-child`, `.painting *`), and the
+    browser then styled whole cards and groups again at every tap. They now name their parts (list.css, workbench.css, motion.css).
+  - A redraw gave its new cards their marks after a first pass as `.painting`; now before the browser first looks at them (`paintList`).
+  - Original / Morphe glided every changed toggle of the list, 18 on Feed; now only those on the screen (`renderList`).
+  - A group that waited whole below a new screen's first page came in one frame (Feed: 95 cards); now card by card (`growRelease`).
+  - Work of one tap, old and new in turn, headless at a quarter of the speed, medians: Feed switch 257 to 194 ms, Player switch 170 to
+    148, SponsorBlock 213 to 163, Ghost mode 123 to 100, Seekbar switch 139 to 109, Flying comments 163 to 131, Shorts switch 153 to
+    127, Original / Morphe 454 to 345. Not measured on the emulator or the phone.
+  - Same look: every part's place and style on all 28 sections at rest, in Glass, Material and YouTube, old against new.
+    Of 96 filmed glass presses 66 are the same; the tabs differ as much between two runs of the old code, and the Original / Morphe pill by a
+    line of one pixel at its edge while it moves.
+  - The full regress suite passes. One check (`switches-design-has-a-glass-look`) tapped a switch above the screen; it now taps one in view.
+  - Checks: three more in `tools/regress/checks/26.js`, all fail on the old code.
+- **Third part (thread "find new optimization targets", same branch), the whole editor used by hand, headless:** 28 sections, 543 taps, 28
+  rapid, interrupted or combined scenarios, all 61 section folds. No page error, no stuck motion, no wrong value.
+  - Closing search drew the whole screen in one step. A long screen now comes back first page first, as in a tab switch (`setSearch`,
+    `drawTab`); behind the menu the rest waits until it is opened. Longest frame on Feed, old and new in turn, medians of 5, a quarter
+    of the speed: 412 to 214 ms, after typing 525 to 152; back to the menu 283 to 254 (within the noise).
+  - Fullscreen with "On the player" folded: the next tap made seven other toggles 22 px narrower. A folded section now keeps its say in the
+    shared width (`evenToggles`). The other 60 folds were right already.
+  - Since this branch's first commit the screens drawn ahead waited their whole rest again after any motion, so a tab tapped soon after a
+    screen opened was drawn only then. They now look again 150 ms later (`getReady`): ready about 0.8 s after opening a screen instead of
+    1.6. GitHub's check `tab-tap-lays-out-the-row-a-few-times` had failed on both earlier pushes for this: 64 and 57 style passes, limit 50; 33 now.
+  - Checks: two more in `tools/regress/checks/26.js`, both fail on the old code. 34 related older ones pass; the full suite is left to CI.
+  - Tried without a clear gain and taken out: FAILED_APPROACHES.md, Dec 24. What is left, ranked: ROADMAP.md.
+- **Fourth part (thread "Continue to next speed target", same branch), one switch redraws only what it changed:**
+  - One switch on Feed made 30 cards new and 1 had changed: headings, notes and locked cards were always made new. Now they are kept
+    when their markup is the same (`paintList`). Player made 9, Miscellaneous 10; all three make 1 now.
+  - Three of Player's were area boxes whose rows the fitting had put in another order: a drawn card is now matched by its markup (`cardKey`).
+  - `hideLocked` now also brings a kept card back, and `syncHeads` writes a title's count only when it differs.
+  - Work of one tap, old and new in turn, alone, headless at a quarter of the speed, medians of 14: Feed 181 to 149 ms (first frame 248 to
+    192), Player 127 to 75 (first frame 174 to 111).
+  - Same look: place, size and 15 style properties of every part on all 28 sections after switching and folding, in Glass, Morphe and
+    Original, old against new: no difference.
+  - Check `dec24-a-switch-draws-only-the-cards-it-changed` fails on the old code. `dec24-a-tap-styles-only-what-it-changed` measured against
+    the number of new parts, now next to none; it has a fixed limit of 700 (402 and 495 now, 983 and 1247 with the bug it guards).
+    The other related checks pass; the full suites are left to CI.
+- **Not seen:** nothing on the phone (Max: later); the fourth part not on the emulator either. The preview is v279, all four parts.
+- **Context:** the first thread compacted at least four times, the second twice, the third twice, the fourth once.
+
+## First opening of a dropdown (branch `claude/niconico-first-open`, Dec 24)
+- **Request (Max):** "Niconico comments" needs an optimization pass on its cold open, and the other affected dropdowns.
+- **Glass pictures:** the glass's bend maps were drawn on canvases of the graphics chip, and turning one into a picture waited
+  for the chip in the middle of the opening (83 of about 100 ms). They are now kept in memory (`willReadFrequently`: liquid.js,
+  layout.js, scenes/ambient.js). Liquid maps identical to the bit, lens maps at most 1 of 255 levels off.
+- **Lock openings:** cards that waited for the group to unfold played theirs off screen too (18 at once, 6 on screen). Where
+  each card ended up is now asked as the openings begin (`unlockLate`, list-glide.js).
+- **Measured on the emulator** (app patched with 0.1.43 plus its fixes against this branch before the ambient.js line, first
+  opening after a fresh start, two runs each): longest stall Niconico comments 94 to 123 ms, now 36 to 44; Live chat
+  translation 84 to 109, now 55; SponsorBlock 84 to 116, now 45 to 51.
+- **Left alone:** the fonts for Japanese, Korean and emoji cost 200 ms headless on Windows, but 1 to 2 ms on Android (32 ms once
+  after a restart of the device).
+- **Check:** `dec24-a-dropdown-opens-without-work-...` in `tools/regress/checks/25.js`, five dropdowns, fails on 0.1.44.
+- **Not seen:** nothing on the phone. The emulator still shows late frames of 100 to 200 ms as the doors open, on the first
+  and later openings alike, with the page itself idle: its own drawing, so unknown for the phone.
+
 ## Glitches found in 0.1.43 (branch `claude/fix-0143-glitches`, Dec 24)
 - **Request (Max):** the glows jump as the keyboard comes in search; an expanded card snaps closed when a toggle is
   pressed; the "Ambient mode" tab opens with a lag, and any other tab like it; the editor flashes on coming back to YouTube.

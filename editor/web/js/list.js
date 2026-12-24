@@ -155,8 +155,10 @@ const GROW_DRIP_MS = 4;
 let growDrip = null;
 function growRelease(soon) {
   if (!growDrip && !growHeld) return;
-  const els = [...growDripStop(), ...(growHeld || [])];
+  let els = [...growDripStop(), ...(growHeld || [])];
   growHeld = tabHeld = null;
+  // (a group that waited whole comes card by card too: Feed's 89 cards came in one frame, the longest after its card opened)
+  if (soon) els = els.flatMap(el => { if (!el.classList.contains("group")) return [el]; const cs = [...el.children]; cs.forEach(c => c.classList.add("growwait")); el.classList.remove("growwait"); return cs; });
   if (soon && els.length) { growDrip = { els, batch: 1, ms: GROW_DRIP_MS, nodes: 180, raf: requestAnimationFrame(growDripStep) }; return; }
   growShow(els);
 }
@@ -261,7 +263,7 @@ function paintList(list, parts, ...marks) {
   if (same) list.getAnimations({ subtree: true }).forEach(a => { const t = a.effect && a.effect.target, c = t && cardOf(t); if (c) listTouched.add(c); });
   else list.textContent = "";
   const fresh = [], tpl = document.createElement("template");
-  const make = t => { tpl.innerHTML = t; const n = tpl.content.firstElementChild; n.__src = t; if (same) n.classList.add("painting"); fresh.push(n); return n; };
+  const make = t => { tpl.innerHTML = t; const n = tpl.content.firstElementChild; n.__src = t; fresh.push(n); return n; };
   const isGroup = e => e.classList.contains("group");
   // one level: what left the screen goes, what is unchanged stays, the rest is made new in its place
   const walk = (box, items, keep) => {
@@ -285,18 +287,13 @@ function paintList(list, parts, ...marks) {
     while (cur) { const nx = cur.nextElementSibling; cur.remove(); cur = nx; }
   };
   walk(list, parts, false);
-  // (a screen drawn new has nothing to move from: its marks go on before the first layout. Marked .painting as a redraw's
-  // cards are, every card on it had its styles worked out a second time when the mark came off)
-  if (!same) for (const m of marks) m(list);
+  // (the marks go on before the browser first looks at the new cards, so nothing moves from how they were without them.
+  // Cards of a redraw waited one pass as .painting for that: each was then styled twice at every tap, Dec 24)
+  for (const m of marks) m(list);
   const held = growArm && !same ? growArm : 0;
   if (held && growTarget) growPastResult(list, growTarget, held);
   else if (held) growHold(list, held);
   growArm = 0;
-  if (same) {
-    for (const m of marks) m(list);
-    void list.offsetHeight;
-    fresh.forEach(n => n.classList.remove("painting"));
-  }
   growTrimAt = growTarget ? 0 : held;
   list.__cards = true; listTouched.clear(); listSeen.takeRecords(); // the draw itself is not a change
   return fresh;

@@ -83,7 +83,7 @@ html .goto:active:not(.touchwait) { transform: scale(.96); }
 .ctl { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 /* a number or colour box sits on the right of the card, where a toggle would be: no extra line */
 .row .txt:has(> .ctl.side) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
-.row .txt:has(> .ctl.side) > :not(.ctl) { grid-column: 1; }
+.row .txt > :not(.ctl) { grid-column: 1; } /* (no :has here: ending in "any part", it had every part of a card styled again at each change in it, Dec 24) */
 .row .ctl.side { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; flex-direction: column; flex-wrap: nowrap; gap: 1px; align-self: center; }
 /* the card is only as tall as its text: the side box takes no line of its own */
 .row:has(> .txt > .ctl.side) { min-height: 0; }

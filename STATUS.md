@@ -19,8 +19,22 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Device tool:** `tools/device/open.js` had timed the installed page for every version (FAILED_APPROACHES.md); it now loads each
   version for real (`tools/device/page.js`).
 - **Checks:** three in `tools/regress/checks/26.js`, all fail on the old code.
+- **Second part (a new thread, same branch), the taps themselves, on every design:**
+  - Three style rules ended in "any part" (`> :not(.ctl)` after `:has()`, `+ .group > :first-child`, `.painting *`), and the
+    browser then styled whole cards and groups again at every tap. They now name their parts (list.css, workbench.css, motion.css).
+  - A redraw gave its new cards their marks after a first pass as `.painting`; now before the browser first looks at them (`paintList`).
+  - Original / Morphe glided every changed toggle of the list, 18 on Feed; now only those on the screen (`renderList`).
+  - A group that waited whole below a new screen's first page came in one frame (Feed: 95 cards); now card by card (`growRelease`).
+  - Work of one tap, old and new in turn, headless at a quarter of the speed, medians: Feed switch 257 to 194 ms, Player switch 170 to
+    148, SponsorBlock 213 to 163, Ghost mode 123 to 100, Seekbar switch 139 to 109, Flying comments 163 to 131, Shorts switch 153 to
+    127, Original / Morphe 454 to 345. Not measured on the emulator or the phone.
+  - Same look: every part's place and style on all 28 sections at rest, in Glass, Material and YouTube, old against new.
+    Of 96 filmed glass presses 66 are the same; the tabs differ as much between two runs of the old code, and the Original / Morphe pill by a
+    line of one pixel at its edge while it moves.
+  - The full regress suite passes. One check (`switches-design-has-a-glass-look`) tapped a switch above the screen; it now taps one in view.
+  - Checks: three more in `tools/regress/checks/26.js`, all fail on the old code.
 - **Not seen:** nothing on the phone.
-- **Context:** this thread has compacted at least four times. Continue in a fresh thread.
+- **Context:** the first thread compacted at least four times, the second twice. Continue in a fresh thread.
 
 ## First opening of a dropdown (branch `claude/niconico-first-open`, Dec 24)
 - **Request (Max):** "Niconico comments" needs an optimization pass on its cold open, and the other affected dropdowns.

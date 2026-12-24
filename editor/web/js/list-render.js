@@ -564,9 +564,10 @@ function renderList() {
     box.classList.remove("open");
     box.animate([{ height: h + "px", gridTemplateRows: "1fr" }, { height: "0px", gridTemplateRows: "1fr" }], { duration: left, easing: "cubic-bezier(.2,0,0,1)" });
   });
-  list.querySelectorAll("[data-sw], [data-lch]").forEach(x => {
-    const was = swWas.get(swKey(x)), now = [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone];
-    if (!was || was[0] === now[0]) return;
+  // (those off the screen are at their new place already: Original / Morphe glided every toggle of the list, 18 on Feed)
+  const swMoved = [...list.querySelectorAll("[data-sw], [data-lch]")].map(x => [x, swWas.get(swKey(x)), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]])
+    .filter(([x, was, now]) => was && was[0] !== now[0] && !offScreen(x));
+  swMoved.forEach(([x, was, now]) => {
     const put = v => { x.setAttribute("aria-checked", v[0]); if (v[1]) x.dataset.at = v[1]; else delete x.dataset.at; if (v[2]) x.dataset.tone = v[2]; else delete x.dataset.tone; };
     toggleGlide(x, was, now, put); // a switch or the two-way toggle: the thumb glides like every other choice
   });

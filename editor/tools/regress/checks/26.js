@@ -79,4 +79,74 @@ module.exports = [{
     ok(r.turning === "transform", `a wheel being turned has no layer of its own (${r.turning})`);
     ok(!r.rest && !r.after, `${r.rest} wheels at rest and ${r.after} after a turn keep a layer of their own`);
   },
+}, {
+  name: "dec24-a-tap-styles-only-what-it-changed",
+  report: REPORT + " (three style rules ending in \"any part\", and a second pass over the new cards, had whole cards and groups styled again at every tap)",
+  async run() {
+    const { p, ctx, errors } = await phone(), n = {};
+    try {
+      const cdp = await ctx.newCDPSession(p);
+      for (const sec of ["feed", "sponsorblock"]) {
+        await p.evaluate(s => { setPicker(false); quickSection(s); }, sec); await p.waitForTimeout(1500); await p.evaluate(() => growRelease()); await p.waitForTimeout(700);
+        const ev = [], on = e => ev.push(...e.value); cdp.on("Tracing.dataCollected", on);
+        await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline"] } });
+        const r = await p.evaluate(async () => {
+          const t = [...document.querySelectorAll("#list .row:not(.dis) .lt7[data-sw]")].find(e => e.offsetParent), row = t.closest(".row").dataset.row, on = () => document.querySelector(`#list .row[data-row="${row}"] .lt7`).getAttribute("aria-checked"), was = on(), old = new Set(document.querySelectorAll("#list *"));
+          t.click(); void document.body.offsetHeight; await new Promise(y => requestAnimationFrame(y)); const all = document.querySelectorAll("#list *");
+          return { moved: on() !== was, fresh: [...all].filter(e => !old.has(e)).length, all: all.length };
+        });
+        const done = new Promise(y => cdp.once("Tracing.tracingComplete", y)); await cdp.send("Tracing.end"); await done; cdp.off("Tracing.dataCollected", on);
+        n[sec] = { ...r, styled: ev.filter(e => e.name === "UpdateLayoutTree").reduce((s, e) => s + (e.args.elementCount || 0), 0) };
+        await p.waitForTimeout(900);
+      }
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    if (process.env.SHOW) console.log(JSON.stringify(n));
+    for (const [s, r] of Object.entries(n)) ok(r.fresh > 0 && r.fresh < r.all, `${s}: setup: ${r.fresh} of ${r.all} parts drawn anew`);
+    const bad = Object.entries(n).filter(([, r]) => r.styled > r.fresh * 1.6).map(([s, r]) => `${s}: ${r.styled} parts styled for ${r.fresh} new ones`);
+    ok(!bad.length, bad.join(" | "));
+  },
+}, {
+  name: "dec24-original-and-morphe-glide-only-the-toggles-on-screen",
+  report: REPORT + " (every toggle of the list glided, 18 on Feed, most of them off the screen)",
+  async run() {
+    const { p, ctx, errors } = await phone(); let r;
+    try {
+      await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await p.waitForTimeout(1500); await p.evaluate(() => growRelease()); await p.waitForTimeout(700);
+      r = await p.evaluate(async () => {
+        const at = () => Object.fromEntries([...document.querySelectorAll("#list [data-sw]")].map(x => [x.dataset.sw, x.getAttribute("aria-checked")])), before = at();
+        const glided = new Set(), anim = Element.prototype.animate; Element.prototype.animate = function (...a) { const x = this.closest("#list [data-sw]"); if (x) glided.add(x); return anim.apply(this, a); };
+        const flip = () => [...document.querySelectorAll(".appbar .seg button")].find(b => b.getAttribute("aria-pressed") !== "true" && b.getAttribute("aria-checked") !== "true").click();
+        flip(); await new Promise(y => setTimeout(y, 1500)); // (once to learn which toggles differ, then back with one of them in view)
+        const now = at(), k = Object.keys(now).find(k => before[k] !== undefined && before[k] !== now[k] && document.querySelector(`#list [data-sw="${k}"]`).offsetWidth); document.querySelector(`#list [data-sw="${k}"]`).scrollIntoView({ block: "center" }); await new Promise(y => setTimeout(y, 400));
+        glided.clear(); flip();
+        await new Promise(y => setTimeout(y, 60)); const moving = [...document.querySelectorAll("#list [data-sw]")].filter(x => x.matches(".gliding, .still, .lqhold") || x.getAnimations({ subtree: true }).length || glided.has(x));
+        const seen = x => { const b = x.getBoundingClientRect(); return b.bottom > -80 && b.top < innerHeight + 80; }, out = moving.filter(x => !seen(x)).length, inn = moving.length - out;
+        await new Promise(y => setTimeout(y, 1500)); const after = at();
+        return { out, inn, changed: Object.keys(after).filter(k => now[k] !== undefined && now[k] !== after[k]).length };
+      });
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    if (process.env.SHOW) console.log(JSON.stringify(r));
+    ok(r.changed > 3 && r.inn > 0, `setup: ${r.changed} toggles changed, ${r.inn} glided in view`);
+    ok(!r.out, `${r.out} toggles off the screen glided (${r.inn} on it)`);
+  },
+}, {
+  name: "dec24-a-long-group-below-the-page-comes-card-by-card",
+  report: REPORT + " (Feed's 89 cards below its first page came in one frame, the longest after its card opened)",
+  async run() {
+    const { p, ctx, errors } = await phone({ viewport: { width: 360, height: 744 } }); /* (the group's name just below the first page: it waits whole) */ let r;
+    try {
+      r = await p.evaluate(async () => {
+        const steps = [], hidden = () => new Set([...document.querySelectorAll("#list .row")].filter(e => e.closest(".growwait"))); let last = null;
+        document.querySelector('#pickGrid [data-group="g_feed"]').click();
+        for (const t0 = performance.now(); performance.now() - t0 < 6000;) { await new Promise(requestAnimationFrame); const h = hidden(); if (last) { const n = [...last].filter(e => e.isConnected && !h.has(e)).length; if (n) steps.push(n); } if (last && last.size && !h.size) break; last = h; }
+        return { steps, most: Math.max(0, ...steps), all: steps.reduce((a, b) => a + b, 0) };
+      });
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    if (process.env.SHOW) console.log(JSON.stringify(r));
+    ok(r.all > 60, `setup: ${r.all} cards waited below the page`);
+    ok(r.most <= 24, `${r.most} cards came in one frame`);
+  },
 }];

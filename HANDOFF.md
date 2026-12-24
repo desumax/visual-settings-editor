@@ -6,14 +6,15 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **State and files:** STATUS.md, first section. Branch `claude/smoother-animations`, pushed, no pull request, no release asked. It
   contains `claude/niconico-first-open`, also unmerged.
 - **To measure:** `editor/tools/device/open.js` with two page folders, one timing run at a time on the emulator, nothing else running.
+- **Headless timing:** 360x744 at device pixel ratio 3 (at 1 the glass makes extra word copies the phone does not), CPU 4x slower, old and new
+  in turn in one run, at most three pages side by side. Medians of 5 still move by about 10 %.
 - **Left to gain in a tap** (headless profile at a quarter of the speed): the first layout after the redraw (`pillsMeasure`, 40 to 65 ms), and in
   Original / Morphe the whole page's colours changing with the mode (about 110 ms, a real change).
 - **Rule of thumb:** a style rule whose last part names nothing (`> *`, `> :first-child`, `> :not(.x)`) behind `:has()` or `+` makes the browser
   style the whole box again at each change in it. Name the parts.
 - **Left to gain:** the reads of the page's layout in every frame of the moving glass (`lqGone`, `lqDraw` in liquid.js); small next to the
   drawing on the emulator, unknown on the phone.
-- **Next action:** Max tries it on the phone, or allows a timed run there (it needs `setprop debug.morphe.ve 1` and a restart of
-  the settings screen).
+- **Next action:** the first item left in ROADMAP.md "Heaviest taps left". The timed run on the phone waits until Max asks for it.
 
 ## First opening of a dropdown (Dec 24)
 - **State and files:** STATUS.md, first section. Branch `claude/niconico-first-open`, pushed, no pull request, no release asked.

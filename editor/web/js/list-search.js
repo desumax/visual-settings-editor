@@ -15,7 +15,7 @@ import { stopDemo } from "./demos/engine.js";
 import { isAnimated } from "./demos/gestures.js";
 import { MEMBERS } from "./demos/more.js";
 import { PARENT_OF, sectionOf, placeLabel } from "./stories/members.js";
-import { discardPendingCards, renderBar, chooseCard, NO_PREVIEW_OK } from "./list.js";
+import { drawTab, discardPendingCards, renderBar, chooseCard, NO_PREVIEW_OK } from "./list.js";
 import { setPicker, renderStage } from "./list-menu.js";
 import { sumHtml, summaryFor, typedLinesOut, cleanSum } from "./list-words.js";
 import { fmtSum } from "./list-controls.js";
@@ -68,7 +68,9 @@ function setSearch(on, back = false, landing = false) {
     $("scroller").scrollTop = 0; renderList();
   } else {
     $("q").blur();
-    if (!landing) { renderStage(); renderList(); }
+    // (a long screen comes back first page first, as in a tab switch: Feed was drawn whole in this one step, also when
+    // only the menu was coming back over it)
+    if (!landing) drawTab(() => { renderStage(); renderList(); }, 320, null, $("scroller").scrollTop);
     if (searchFromMenu) { searchFromMenu = false; setPicker(true); }
   }
 }

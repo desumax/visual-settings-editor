@@ -355,3 +355,12 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Tried:** `setMenu` going from `menu` to `growing` at once, to spare hiding and showing the menu.
 - **Why it failed:** 8 parts fewer styled, but the tap's scripts took longer (133 to 204 ms, best of 5, CPU 4x slower).
 - **What worked / rule:** nothing; taken out. Compare in turn in one browser (old, new, new, old) and by CPU time.
+
+## 2026-12-24 · three ideas for the work of one tap (headless, a quarter of the speed, old and new in turn)
+- **Tried:** (1) the glass's word copies built once per quick value tap, and repeat lens deals skipped; (2) no width motion of the
+  value pill's thumb, no ring on the preview, no row colour; (3) after a tap only the changed cards measured, not the whole list
+  (`fitLines`), with a set of touched cards kept by the list's observer.
+- **Why it failed:** (1) work 717 against 730 ms and 946 against 941. (2) Fewer layouts (62 to 43), no less work on the main thread.
+  (3) Leaving the pass out altogether gives about a tenth, but the version that stays right gave 923 to 927 on Player, 576 to 567 on
+  Comments and 961 to 881 on Feed: too little for the bookkeeping it adds.
+- **What worked / rule:** stub the part out first: that is the most it can ever give. A value tap costs the same in Original as in Glass.

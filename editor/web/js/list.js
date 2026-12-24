@@ -214,10 +214,11 @@ function growPastResult(list, key, limit) {
     }
   }
 }
-function drawTab(draw, ms, key = null) {
+// (from: how far down the list stands)
+function drawTab(draw, ms, key = null, from = 0) {
   const m = MEMBERS[section];
   if (!INAPP || !m || (m.live.length + m.misc.length < TAB_LONG && !ready.has(section))) { draw(); return; }
-  growArm = readyRoom || $("scroller").clientHeight || innerHeight;
+  growArm = from + (readyRoom || $("scroller").clientHeight || innerHeight);
   growTarget = key;
   try { draw(); } finally { growArm = 0; growTarget = null; }
   const els = tabHeld = growHeld; if (els) setTimeout(() => { if (growHeld === els) growRelease(true); }, ms);

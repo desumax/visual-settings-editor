@@ -6,6 +6,7 @@ const phone = async (o = {}) => {
   await r.p.waitForTimeout(600); return r;
 };
 const REPORT = "Dec 24 (Max): \"I want more refinement of timings, frame drops, etc. especially at the heaviest glass\"";
+const HUNT = "Dec 24 (Max): \"navigate around the UI, enabling disabling things, testing animations, hunting edge cases\"";
 
 module.exports = [{
   name: "dec24-a-group-folding-never-redraws-its-glass-rim",
@@ -148,5 +149,47 @@ module.exports = [{
     if (process.env.SHOW) console.log(JSON.stringify(r));
     ok(r.all > 60, `setup: ${r.all} cards waited below the page`);
     ok(r.most <= 24, `${r.most} cards came in one frame`);
+  },
+}, {
+  name: "dec24-closing-search-brings-a-long-screen-back-first-page-first",
+  report: HUNT + " (closing search drew all of Feed in one step, also when only the menu came back over it)",
+  async run() {
+    const { p, ctx, errors } = await phone(); const r = {};
+    try {
+      for (const from of ["screen", "menu"]) {
+        await p.evaluate(m => { quickSection("feed"); setPicker(m, null); }, from === "menu"); await p.waitForTimeout(1500); await p.evaluate(() => growRelease());
+        await p.evaluate(() => $("btnSearch").click()); await p.waitForTimeout(700);
+        r[from] = await p.evaluate(async () => {
+          $("qClose").click(); const list = $("list"), waiting = () => [...list.querySelectorAll(".row")].filter(e => e.closest(".growwait")).length;
+          const at = { view: list.dataset.view, menu: pickerOpen, waits: waiting() }; setPicker(false); await new Promise(y => setTimeout(y, 3000)); return { ...at, left: waiting() }; // (behind the menu they wait until it closes)
+        });
+      }
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    if (process.env.SHOW) console.log(JSON.stringify(r));
+    for (const [from, x] of Object.entries(r)) {
+      ok(x.view === "feed" && x.menu === (from === "menu"), `setup, from the ${from}: ${JSON.stringify(x)}`);
+      ok(x.waits > 60, `from the ${from}: only ${x.waits} cards waited for the first page`);
+      ok(!x.left, `from the ${from}: ${x.left} cards never came`);
+    }
+  },
+}, {
+  name: "dec24-folding-a-section-leaves-the-other-toggles-their-width",
+  report: HUNT + " (Fullscreen: with \"On the player\" folded, the next tap made seven other toggles 22 px narrower)",
+  async run() {
+    const { p, ctx, errors } = await phone(); let r;
+    try {
+      await p.evaluate(() => { setPicker(false); quickSection("fullscreen"); }); await p.waitForTimeout(1500); await p.evaluate(() => growRelease()); await p.waitForTimeout(500);
+      r = await p.evaluate(async () => {
+        const wide = () => Object.fromEntries([...document.querySelectorAll("#list .row > .side > .lt7")].filter(e => e.offsetWidth).map(e => [e.closest(".row").dataset.row, e.offsetWidth]));
+        const before = wide(); document.querySelector("#list .bandbtn").click(); await new Promise(y => setTimeout(y, 1000));
+        fitLinesSoon(); await new Promise(y => setTimeout(y, 300)); const after = wide();
+        return { left: Object.keys(after).length, folded: Object.keys(before).length - Object.keys(after).length, moved: Object.keys(after).filter(k => before[k] !== after[k]).map(k => `${k} ${before[k]} to ${after[k]}`) };
+      });
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    if (process.env.SHOW) console.log(JSON.stringify(r));
+    ok(r.left > 3 && r.folded > 0, `setup: ${r.left} toggles left, ${r.folded} folded`);
+    ok(!r.moved.length, `toggles changed width: ${r.moved.join(", ")}`);
   },
 }];

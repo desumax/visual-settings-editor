@@ -33,8 +33,17 @@ Current work per thread, verified results and blockers. Replace a thread's entry
     line of one pixel at its edge while it moves.
   - The full regress suite passes. One check (`switches-design-has-a-glass-look`) tapped a switch above the screen; it now taps one in view.
   - Checks: three more in `tools/regress/checks/26.js`, all fail on the old code.
-- **Not seen:** nothing on the phone.
-- **Context:** the first thread compacted at least four times, the second twice. Continue in a fresh thread.
+- **Third part (thread "find new optimization targets", same branch), the whole editor used by hand, headless:** 28 sections, 543 taps, 28
+  rapid, interrupted or combined scenarios, all 61 section folds. No page error, no stuck motion, no wrong value.
+  - Closing search drew the whole screen in one step. A long screen now comes back first page first, as in a tab switch (`setSearch`,
+    `drawTab`); behind the menu the rest waits until it is opened. Longest frame on Feed, old and new in turn, medians of 5, a quarter
+    of the speed: 412 to 214 ms, after typing 525 to 152; back to the menu 283 to 254 (within the noise).
+  - Fullscreen with "On the player" folded: the next tap made seven other toggles 22 px narrower. A folded section now keeps its say in the
+    shared width (`evenToggles`). The other 60 folds were right already.
+  - Checks: two more in `tools/regress/checks/26.js`, both fail on the old code. 34 related older ones pass; the full suite is left to CI.
+  - Tried without a clear gain and taken out: FAILED_APPROACHES.md, Dec 24. What is left, ranked: ROADMAP.md.
+- **Not seen:** nothing on the phone (Max: later). The published preview is v277, without the third part.
+- **Context:** the first thread compacted at least four times, the second twice, the third twice. Continue in a fresh thread.
 
 ## First opening of a dropdown (branch `claude/niconico-first-open`, Dec 24)
 - **Request (Max):** "Niconico comments" needs an optimization pass on its cold open, and the other affected dropdowns.

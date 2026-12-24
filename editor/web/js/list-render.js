@@ -528,6 +528,8 @@ function renderList() {
   // drawn in its new state it showed a lock and its "Needs ..." line, grew, then shrank
   const oldKidRows = new Map(); if (shownHere) list.querySelectorAll(".kids .row:not(.hide)").forEach(r => oldKidRows.set(r.dataset.row, r.outerHTML));
   const wasOpen = new Map([...list.querySelectorAll(".row > .txt > .sum.open")].map(e => [e.closest(".row").dataset.row, e.getBoundingClientRect().height]));
+  // and one just let go (this tap selected another card) still folds: its card drawn new carries on from there (it was short at once)
+  const folding = new Map(); if (shownHere) list.querySelectorAll(".row > .txt > .sum.long:not(.open)").forEach(e => { if (e.getAnimations().length) folding.set(e.closest(".row").dataset.row, [e, e.getBoundingClientRect().height]); });
   const headsWere = list.dataset.view === section ? shownHeads(list) : null;
   // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
   // height and the two fade where they were, instead of the card snapping shorter
@@ -592,7 +594,7 @@ function renderList() {
     x.setAttribute("aria-expanded", was[0]); void getComputedStyle(x.querySelector("svg") || x).transform; x.setAttribute("aria-expanded", now);
     x.animate([{ "--op": was[1] }, { "--op": getComputedStyle(x).opacity }], { duration: KID_TURN_MS, easing: "cubic-bezier(.2,0,0,1)" });
   });
-  const keepOpen = [...list.querySelectorAll(".row > .txt > .sum")].filter(e => wasOpen.has(e.closest(".row").dataset.row));
+  const keepOpen = [...list.querySelectorAll(".row > .txt > .sum")].filter(e => { const k = e.closest(".row").dataset.row, f = folding.get(k); if (f && f[0] !== e) wasOpen.set(k, f[1]); return wasOpen.has(k); });
   keepOpen.forEach(e => { e.style.transition = "none"; e.style.maxHeight = wasOpen.get(e.closest(".row").dataset.row) + "px"; });
   listQuiet(() => fitSums(visibleFresh, new Set(keepOpen)));
   // the unfold carries on once the redraw and everything after it is done (two frames on), so it

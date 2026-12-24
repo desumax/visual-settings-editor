@@ -1,3 +1,16 @@
+## [0.1.44](https://github.com/desumax/visual-settings-editor/compare/v0.1.43...v0.1.44) (2026-12-24)
+
+### 🔧 Improvements
+
+* tabs with number wheels have far less to draw while they open ([78c5e1d](https://github.com/desumax/visual-settings-editor/commit/78c5e1db74a91193f9447bd66f6f042243a448b8))
+* the Ambient mode tab has far less to draw while it opens ([fb9d497](https://github.com/desumax/visual-settings-editor/commit/fb9d4977e72de154918605ad7c0a85af4e1fa46c))
+
+### 🐛 Bug Fixes
+
+* an expanded setting closes smoothly when a toggle on another setting is pressed ([0246bae](https://github.com/desumax/visual-settings-editor/commit/0246baeaefd1ef31893b5521eb2cc9305251a9a2))
+* coming back to YouTube no longer flashes the settings ([f9d17b0](https://github.com/desumax/visual-settings-editor/commit/f9d17b08f48c2e7883dd27a3c4ffd3afab54a381))
+* the coloured background stays in place when the keyboard comes up ([6522aa1](https://github.com/desumax/visual-settings-editor/commit/6522aa1517072191acc266e047500f7ae9a002f1))
+
 ## [0.1.43](https://github.com/desumax/visual-settings-editor/compare/v0.1.42...v0.1.43) (2026-12-23)
 
 ### ✨ New Features

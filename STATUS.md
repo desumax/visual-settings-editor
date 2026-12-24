@@ -45,7 +45,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
     1.6. GitHub's check `tab-tap-lays-out-the-row-a-few-times` had failed on both earlier pushes for this: 64 and 57 style passes, limit 50; 33 now.
   - Checks: two more in `tools/regress/checks/26.js`, both fail on the old code. 34 related older ones pass; the full suite is left to CI.
   - Tried without a clear gain and taken out: FAILED_APPROACHES.md, Dec 24. What is left, ranked: ROADMAP.md.
-- **Not seen:** nothing on the phone (Max: later). The published preview is v277, without the third part.
+- **Not seen:** nothing on the phone (Max: later). The preview is v278 (`4178c72`), all three parts.
 - **Context:** the first thread compacted at least four times, the second twice, the third twice. Continue in a fresh thread.
 
 ## First opening of a dropdown (branch `claude/niconico-first-open`, Dec 24)

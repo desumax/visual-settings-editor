@@ -14,6 +14,7 @@ One section per thread. Update it before a thread ends or nears its context limi
   style the whole box again at each change in it. Name the parts.
 - **Left to gain:** the reads of the page's layout in every frame of the moving glass (`lqGone`, `lqDraw` in liquid.js); small next to the
   drawing on the emulator, unknown on the phone.
+- **Context:** three threads so far, each compacted twice or more. Continue in a fresh thread.
 - **Next action:** the first item left in ROADMAP.md "Heaviest taps left". The timed run on the phone waits until Max asks for it.
 
 ## First opening of a dropdown (Dec 24)

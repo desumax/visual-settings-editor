@@ -45,8 +45,20 @@ Current work per thread, verified results and blockers. Replace a thread's entry
     1.6. GitHub's check `tab-tap-lays-out-the-row-a-few-times` had failed on both earlier pushes for this: 64 and 57 style passes, limit 50; 33 now.
   - Checks: two more in `tools/regress/checks/26.js`, both fail on the old code. 34 related older ones pass; the full suite is left to CI.
   - Tried without a clear gain and taken out: FAILED_APPROACHES.md, Dec 24. What is left, ranked: ROADMAP.md.
-- **Not seen:** nothing on the phone (Max: later). The preview is v278 (`4178c72`), all three parts.
-- **Context:** the first thread compacted at least four times, the second twice, the third twice. Continue in a fresh thread.
+- **Fourth part (thread "Continue to next speed target", same branch), one switch redraws only what it changed:**
+  - One switch on Feed made 30 cards new and 1 had changed: headings, notes and locked cards were always made new. Now they are kept
+    when their markup is the same (`paintList`). Player made 9, Miscellaneous 10; all three make 1 now.
+  - Three of Player's were area boxes whose rows the fitting had put in another order: a drawn card is now matched by its markup (`cardKey`).
+  - `hideLocked` now also brings a kept card back, and `syncHeads` writes a title's count only when it differs.
+  - Work of one tap, old and new in turn, alone, headless at a quarter of the speed, medians of 14: Feed 181 to 149 ms (first frame 248 to
+    192), Player 127 to 75 (first frame 174 to 111).
+  - Same look: place, size and 15 style properties of every part on all 28 sections after switching and folding, in Glass, Morphe and
+    Original, old against new: no difference.
+  - Check `dec24-a-switch-draws-only-the-cards-it-changed` fails on the old code. `dec24-a-tap-styles-only-what-it-changed` measured against
+    the number of new parts, now next to none; it has a fixed limit of 700 (402 and 495 now, 983 and 1247 with the bug it guards).
+    The other related checks pass; the full suites are left to CI.
+- **Not seen:** nothing on the phone (Max: later); the fourth part not on the emulator either. The preview is v279, all four parts.
+- **Context:** the first thread compacted at least four times, the second twice, the third twice, the fourth once.
 
 ## First opening of a dropdown (branch `claude/niconico-first-open`, Dec 24)
 - **Request (Max):** "Niconico comments" needs an optimization pass on its cold open, and the other affected dropdowns.

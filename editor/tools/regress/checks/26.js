@@ -104,7 +104,8 @@ module.exports = [{
     } finally { await ctx.close(); }
     if (process.env.SHOW) console.log(JSON.stringify(n));
     for (const [s, r] of Object.entries(n)) ok(r.fresh > 0 && r.fresh < r.all, `${s}: setup: ${r.fresh} of ${r.all} parts drawn anew`);
-    const bad = Object.entries(n).filter(([, r]) => r.styled > r.fresh * 1.6).map(([s, r]) => `${s}: ${r.styled} parts styled for ${r.fresh} new ones`);
+    // (a fixed limit, as a tap may draw next to nothing anew: 402 and 495 parts now, 983 and 1247 with the report's bug)
+    const bad = Object.entries(n).filter(([, r]) => r.styled > 700).map(([s, r]) => `${s}: ${r.styled} parts styled for ${r.fresh} new ones`);
     ok(!bad.length, bad.join(" | "));
   },
 }, {
@@ -191,5 +192,28 @@ module.exports = [{
     if (process.env.SHOW) console.log(JSON.stringify(r));
     ok(r.left > 3 && r.folded > 0, `setup: ${r.left} toggles left, ${r.folded} folded`);
     ok(!r.moved.length, `toggles changed width: ${r.moved.join(", ")}`);
+  },
+}, {
+  name: "dec24-a-switch-draws-only-the-cards-it-changed",
+  report: "Dec 24 (Max): \"Continue to next speed target\" (one switch on Feed made 30 cards new and one on Player 9, with 1 changed: every heading and locked card, and area boxes whose rows had been put in another order)",
+  async run() {
+    const { p, ctx, errors } = await phone(), out = {};
+    try {
+      for (const sec of ["feed", "player", "misc"]) {
+        await p.evaluate(s => { setPicker(false); quickSection(s); }, sec); await p.waitForTimeout(1500); await p.evaluate(() => growRelease()); await p.waitForTimeout(700);
+        out[sec] = await p.evaluate(async () => {
+          const cards = () => [...document.querySelectorAll("#list > :not(.group), #list > .group > *")], row = [...document.querySelectorAll("#list .row:not(.dis) .lt7[data-sw]")].find(e => e.offsetParent).closest(".row").dataset.row;
+          const tap = async () => { const was = new Map(cards().map(c => [srcKey(c.__src), c])); document.querySelector(`#list .row[data-row="${row}"] .lt7`).click(); const now = cards(), fresh = now.filter(c => was.get(srcKey(c.__src)) !== c); await new Promise(y => setTimeout(y, 1600)); return { fresh: fresh.length, same: fresh.filter(c => was.get(srcKey(c.__src))?.__src === c.__src).map(c => srcKey(c.__src)) }; };
+          await tap(); const r = await tap(); // (the first tap also draws what opening the screen had touched)
+          return { ...r, heads: document.querySelectorAll("#list :is(.subhead, .gtitle)").length, counted: document.querySelectorAll("#list .gn").length, locked: document.querySelectorAll("#list .group > .row.dis, #list .unit > .row.dis:first-child").length };
+        });
+      }
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    if (process.env.SHOW) console.log(JSON.stringify(out));
+    const all = Object.values(out), sum = k => all.reduce((a, r) => a + r[k], 0);
+    ok(all.every(r => r.fresh > 0) && sum("heads") > 5 && sum("counted") > 0 && sum("locked") > 3, `setup: ${JSON.stringify(out)}`);
+    const bad = Object.entries(out).filter(([, r]) => r.same.length).map(([s, r]) => `${s}: ${r.same.length} unchanged cards drawn anew (${r.same.slice(0, 5).join(", ")})`);
+    ok(!bad.length, bad.join(" | "));
   },
 }];

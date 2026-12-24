@@ -625,9 +625,10 @@ const lockedFromAfar = k => { const b = blockerOf(k); return !!b && sectionOf(b)
 function hideLocked(list) {
   const gone = new Set();
   list.querySelectorAll(".row.dis[data-row]").forEach(r => {
-    const k = r.dataset.row; if (k === selected || r.closest(".kids") || editorRuleUnmet(k)?.keepShown || lockedFromAfar(k)) return;
+    const k = r.dataset.row; if (r.closest(".kids")) return;
+    const out = k !== selected && !editorRuleUnmet(k)?.keepShown && !lockedFromAfar(k);
     const unit = r.parentElement.classList.contains("unit") && r.parentElement.firstElementChild === r ? r.parentElement : r;
-    unit.classList.add("gone", "gunit"); gone.add(k);
+    unit.classList.toggle("gone", out); unit.classList.toggle("gunit", out); if (out) gone.add(k);
   });
   syncHeads(list, null);
   return gone;
@@ -822,7 +823,7 @@ function syncHeads(list, before) {
   list.querySelectorAll(".shared").forEach(c => c.classList.toggle("gone", ![...c.querySelectorAll(":scope > .row, :scope > .kin > .row")].some(n => !isOut(n)))); // a family card's rows sit in its grid
   list.querySelectorAll(HEADS).forEach(h => {
     const items = headBody(h).filter(n => !isOut(n)), show = items.length > 0, going = h.classList.contains("going");
-    const gn = h.querySelector(".gn"); if (gn && show) gn.textContent = items.length;
+    const gn = h.querySelector(".gn"); if (gn && show && gn.textContent !== String(items.length)) gn.textContent = items.length; // (written again it counts as a change, and the heading is drawn anew at the next tap)
     const was = before ? before.has(headId(h)) : show;
     if (was === show && !(going && show)) { if (!going) h.classList.toggle("gone", !show); return; }
     h.getAnimations().forEach(a => a.cancel()); h.classList.remove("going", "gone", "sizing", "sizew", "sizei");

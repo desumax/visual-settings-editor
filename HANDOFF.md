@@ -3,7 +3,7 @@
 One section per thread. Update it before a thread ends or nears its context limit.
 
 ## Smoother motion at Full glass (Dec 24)
-- **State and files:** STATUS.md, first section. Branch `claude/smoother-animations`, pushed, no pull request, no release asked. It
+- **State and files:** STATUS.md, first section. Branch `claude/smoother-animations`, pushed, no pull request. It
   contains `claude/niconico-first-open`, also unmerged.
 - **To measure:** `editor/tools/device/open.js` with two page folders, one timing run at a time on the emulator, nothing else running.
 - **Headless timing:** 360x744 at device pixel ratio 3 (at 1 the glass makes extra word copies the phone does not), CPU 4x slower, old and new
@@ -14,8 +14,8 @@ One section per thread. Update it before a thread ends or nears its context limi
   style the whole box again at each change in it. Name the parts.
 - **Left to gain:** the reads of the page's layout in every frame of the moving glass (`lqGone`, `lqDraw` in liquid.js); small next to the
   drawing on the emulator, unknown on the phone.
-- **Context:** three threads so far, each compacted twice or more. Continue in a fresh thread.
-- **Next action:** the first item left in ROADMAP.md "Heaviest taps left". The timed run on the phone waits until Max asks for it.
+- **Next action:** the test release with this branch (release thread, asked by Max Dec 24). Then the value buttons, first in ROADMAP.md
+  "Heaviest taps left". The timed run on the phone waits until Max asks for it.
 
 ## First opening of a dropdown (Dec 24)
 - **State and files:** STATUS.md, first section. Branch `claude/niconico-first-open`, pushed, no pull request, no release asked.

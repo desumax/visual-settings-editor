@@ -31,7 +31,7 @@ module.exports = [
     const start = await p.evaluate(() => motion.get($("secPill"), "fade")?.effect.getKeyframes()[0].opacity);
     ok(+start === 0, "the next fade started at " + start);
   }),
-  app("card-lands-once", "The title and switch grew past their final size, then shrank again.", async p => {
+  app("card-lands-on-its-size", "The title and switch follow the opening card's soft spring together: a little past their size, then back to it once.", async p => {
     await p.evaluate(() => setPicker(true, null));
     await p.locator("#pickGrid [data-group=g_feed]").tap();
     const sizes = await p.evaluate(() => {
@@ -49,7 +49,10 @@ module.exports = [
       return widths;
     });
     ok(sizes[0].every((w, i) => w > 0 && w < sizes.at(-1)[i]), "expected an expanding card");
-    ok(sizes.every((pair, i) => !i || pair.every((w, j) => w >= sizes[i - 1][j] - .02)), JSON.stringify(sizes));
+    for (const j of [0, 1]) {
+      const w = sizes.map(pair => pair[j] / sizes.at(-1)[j]), top = w.indexOf(Math.max(...w));
+      ok(w[top] < 1.035 && w.every((x, i) => !i || (i <= top ? x >= w[i - 1] - .001 : x <= w[i - 1] + .001)), JSON.stringify(w));
+    }
   }),
   ...["finish", "cancel"].map(end => app("resize-" + end, "A second tab interrupting a preview resize glitches the new page.", async p => {
     await p.evaluate(() => {

@@ -11,7 +11,7 @@ import { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle } from "./list-glide.j
 import { trial } from "./rehearse.js";
 import { openDialog, closeDialog } from "./list-popups.js";
 import { barStays, tabletCheck } from "./list-changes.js";
-import { snack } from "./interactions.js";
+import { snack, fitSums } from "./interactions.js";
 import { glassClass, glassFacts } from "./glassclass.js"; // (outside the load order: plain functions, tools/glassperf/classcheck.mjs runs them in Node)
 
 // ------------------------------------------------------------------ theme and tablet layout
@@ -27,7 +27,7 @@ function applyTheme() {
   if (theme === "glass") glassTierApply(); else { ph.removeAttribute("data-gt"); liquidSync(); }
   applyAppColors();
   // the designs differ in type size (Original's titles are larger): a list already drawn is fitted again, as on a resize
-  if ($("list")?.firstChild) listQuiet(() => { fitOpts(); fitLines($("list")); });
+  if ($("list")?.firstChild) listQuiet(() => { fitOpts(); fitLines($("list")); fitSums(); }); // (each design has its own text size: a description that fits now loses its fade)
 }
 // Glass adapts to the device, after ntvien/liquid-glass's device tiers: the same design is drawn with as
 // much real glass as the device can afford, so it never stutters. Only small, still things bend what is
@@ -567,7 +567,6 @@ const APP_VARS = ["--m-c", "--m-c-high", "--m-c-highest", "--m-primary", "--m-on
 // The accent: a Material You theme colours the editor's accent (links, selection, the screen titles) from the
 // phone's palette as YouTube does (primary tone 80 dark, 40 light); any other theme keeps the design's own.
 function youAccent(dark, get) {
-  if (typeof mode !== "undefined" && mode === "orig") return null;
   const t = String(get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light") || "");
   if (!/^MATERIAL_YOU_/.test(t)) return null;
   const h = youHue();
@@ -580,7 +579,7 @@ let pageRule = null;
 function pageRules() {
   if (!pageRule) {
     const s = document.head.appendChild(document.createElement("style"));
-    s.textContent = ".phone, .status, .appbar, .picker, .editor, .scroller, .stick {} .stick, .swc {}"; pageRule = [...s.sheet.cssRules];
+    s.textContent = ".phone, .status, .appbar, .picker, .editor, .scroller, .stick {} .stick, .swc, .tut {}"; pageRule = [...s.sheet.cssRules];
   }
   return pageRule;
 }
@@ -596,7 +595,7 @@ function applyAppColors() {
   put(own, "--page", theme === "glass" && !dark ? sink(bg, GLASS_LITE_SINK) : bg); put(down, "--m-bg", bg);
   if (INAPP) put(document.documentElement, "--app-bg", bg); // the page behind the phone (app.css)
   // the YouTube pictures in the preview are drawn in YouTube's dark theme, with its dark colour, as before
-  put(down, "--yt-bg", dark ? bg : themeColor(true, get));
+  put(down, "--yt-bg", themeColor(true));
   // the app's window behind the page (seen while it comes in and goes) takes the same colour
   if (INAPP) { try { window.MorpheApp && MorpheApp.backdrop && MorpheApp.backdrop(bg); } catch { /* older app */ } }
   // (only what differs is written: cleared and set again, the same colours restyled the whole page at every tap)

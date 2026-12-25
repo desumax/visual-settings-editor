@@ -2,6 +2,13 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Performance pass over the whole editor (Dec 25)
+- **State and files:** STATUS.md, first section; figures in OPTIMIZATION_LEDGER.md. Branch `claude/optimization-ledger`, released as test 0.1.47.
+- **To measure:** `editor/tools/bench/bench.js <old editor> <new editor> <tap> --slow 4 --rounds 10`, at most three at a time and nothing else running. Medians of 5 to 7
+  still move by 10 to 30 %: three taps that looked slower with 7 pairs were not with 24. Measure again before believing one.
+- **To compare the look:** `equiv/capture.js`, `compare.js`, then `recheck.js`. What recheck calls REAL can still be chance: draw 0.1.46 against itself first.
+- **Next action:** the ledger's priorities: what is left of Original / Morphe is new cards, so the switches (row 2) come next. The timed run on the phone waits until Max asks.
+
 ## Smoother motion at Full glass (Dec 24)
 - **State and files:** STATUS.md, first section. Branch `claude/smoother-animations`, pushed, no pull request. It
   contains `claude/niconico-first-open`, also unmerged.

@@ -8,6 +8,7 @@ import { lchHex, youHue, themeColor } from "./stories/misc.js";
 import { listQuiet, renderBar } from "./list.js";
 import { fitLines, LENS_NODES } from "./list-fit.js";
 import { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle } from "./list-glide.js";
+import { trial } from "./rehearse.js";
 import { openDialog, closeDialog } from "./list-popups.js";
 import { barStays, tabletCheck } from "./list-changes.js";
 import { snack } from "./interactions.js";
@@ -479,10 +480,10 @@ function glassSample(ev) {
   if (ev && ev.type === "scroll") { if (ev.target !== $("scroller") && ev.target !== $("picker")) return; } // the preview's own motion isn't a scroll of the list
   else setTimeout(liquidSoon, 40); // a menu or dialog opening: its glass gets its lens once it shows (a scroll never deals the
   // glass again: liquidSync's choice does not depend on where things are scrolled)
-  if (theme !== "glass" || glassWatch || typeof glassForced === "number" || document.hidden) return;
+  if (theme !== "glass" || glassWatch || trial || typeof glassForced === "number" || document.hidden) return; // (trial: rehearse.js, its slow first frames say nothing about the device)
   const dts = []; let last = 0, skip = 8;
   glassWatch = requestAnimationFrame(function f(t) {
-    if (document.hidden) { glassWatch = null; return; }
+    if (document.hidden || trial) { glassWatch = null; return; }
     if (last && --skip < 0) { const dt = t - last; if (dt < 200) dts.push(dt); }
     last = t;
     if (dts.length < 90) { glassWatch = requestAnimationFrame(f); return; }

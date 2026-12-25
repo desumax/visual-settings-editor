@@ -2,6 +2,30 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## First openings after a fresh start, and the glass of quick taps (branch `claude/project-thread-msf402`, Dec 24, for 0.1.46)
+- **Request (Max):** Niconico comments still stutters on its first cold open, as other first openings do, and is smooth afterwards;
+  the glass toggles lost their pop and their transitions.
+- **Quick taps:** since 0.1.42 a tap under 100 ms on a toggle, a section arrow or a dropdown button skipped the glass and only slid the
+  thumb. Taken out (`lqQuickTap`, `liquidTapSwitch`, the `glass-slide` animation): quick, late and held taps move as in 0.1.41, frame by
+  frame in dark and light.
+- **First openings, cause:** the first time a look is drawn, the graphics side builds its drawing programs in the middle of the motion:
+  51 on the first tap of Niconico comments, 8 to 13 on the second, 4 to 7 later. The page's own work is the same each time.
+- **Fix:** `web/js/rehearse.js`. While the page rests, a copy of each screen, at an opacity of .004, goes once through the motions of a tap:
+  the glass on a tab, a toggle and a pill, the slide of a tab change, a group opening with its unlock doors, a fold, a pop-up, the
+  slide back to the menu. A finger, a key or a call from the app takes it away at once. The screens a tap can open next come first, then the other tabs in the order of the menu (all 31 in about half a minute).
+- **Counted** (`tools/cold/cold.js`, a new browser each time, 0.1.44 to now, menu at rest for 16 s): a card 22 to 0-4 programs, Seekbar tab
+  37 to 5-8, Flying comments tab 31 to 9, Niconico comments 51 to 7, first toggle on Feed 27 to 11, Back 21 to 9, search 25 to 10.
+- **Left:** a tap in the first seconds after opening comes before the rehearsal; a preview's own drawings that no copy shows.
+- **Motion audit (Dec 25; Max: "I don't want the look changed, only optimized."):** about 45 motions of 0.1.41 and this branch filmed on a
+  stepped clock, side by side, in all three designs, dark and light. Speed work since 0.1.41 had changed six more, now as they were:
+  - an opening card's soft spring at the end (app-post.js `cardGrow`: `--spring-soft`);
+  - the glass on a tapped tab where the preview changes height (liquid.js `lqGone`: the tab row is `inert` then, not covered);
+  - a search result slides in (select.js, list-search.js: no direct draw; it costs about a quarter second against 0.1.45);
+  - a tap during Back: the rest of the slide at 90 ms for the whole way, at least 40 (it was 52 and 20);
+  - the faint shade a tapped button keeps on a touch screen (no `@media (hover: hover)` around the shades);
+  - a selected card's tint when its own toggle is tapped (list.css: no `@starting-style` on `--sel`, it blinked).
+  - Also: the two parts of a group's glass edge no longer draw the same pixels where they meet (glass.css).
+
 ## Smoother motion at Full glass (branch `claude/smoother-animations`, on top of `claude/niconico-first-open`, Dec 24)
 - **Request (Max):** go through the sections, press things, and refine timings and dropped frames, above all at the heaviest
   glass; improve the core of the animations where that helps the glass.
@@ -150,8 +174,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   screen, ready.js); (2) the rules for
   "every element" that hung on `<html>`'s `peekreset` and `cardgrow` now hang on `#picker[data-still]` and
   `.app[data-lite]` (app.css); (3) the Back arrow goes straight to `menuGrow`, so the screen is not hidden and shown
-  again in the tap; (4) a quick tap's thumb is no longer cut off when Morphe answers mid-slide (`tapSlides`,
-  list-glide.js; came with Codex's quick tap, never released).
+  again in the tap; (4) a quick tap's thumb is no longer cut off when Morphe answers mid-slide (gone with
+  the quick tap itself, Dec 24).
 - **Measured** (headless, pinned to fast cores, 6 runs each, median time in the tap, 450e23c against now): opening Feed
   46 to 37 ms, Playback 38 to 29, Watch page 42 to 36; Back from them 18 to 5, 10 to 5, 9 to 6. Feed's 15 ms stall after
   the opening (the "⋮" of a heading, a symbol no font of the page has) is gone.

@@ -625,8 +625,9 @@ module.exports = [
     async run() {
       for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "yt"]) {
         const { p, ctx, errors } = await open(page);
+        await p.evaluate(() => ext.booted); // (a page still starting on a slow machine saves over the state below)
         await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t, design: "classic", grouped: true })); }, theme);
-        await p.reload(); await sleep(1500);
+        await p.reload(); await p.evaluate(() => ext.booted); await sleep(1500); // (until the page has started its design is the default, Clean: read too early on a slow machine)
         await p.evaluate(() => setPicker(true)); await sleep(900);
         const r = await p.evaluate(() => {
           const de = document.querySelector('#pickGrid .seg3[data-seg="design"]'), ui = document.querySelector('#pickGrid .seg3[data-seg="ui"]');

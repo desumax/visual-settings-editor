@@ -14,9 +14,21 @@ Current work per thread, verified results and blockers. Replace a thread's entry
     drew no glass bar. One set of measures now: `scenes/nav.js` `glassShape`, `glassButton`; `navRoom()` in `scenes/miniplayer.js` places what sits above;
   - in the app, the phone's Maximum width and Button spacing never reached the page (settings without a row: `rowless()` in core.js and
     `editable` in WebEditorDialog.java).
-- **Pop-up:** Morphe 2.8.0 (Dec 25), `LiquidGlassPatch` / `LiquidGlassStudio`, row `morphe_liquid_glass_settings`, nine settings without rows.
-  The editor opens Morphe's own dialog and its live preview does not know the nine. **Nothing built: waits for Max's choice.** Options in HANDOFF.md.
-- **Checked:** two new checks in 28.js fail on 0.1.47 and pass now. Whole regression suite: one fails, `dec23-a-tap-paints-each-part-once`, and
+- **Max's choice (Dec 25):** "bypass the official one and use our [live] previews, while adapting to the changes the official patches made"; drawing
+  stories for the new settings waits for Max's review on the PC. Then: "Finish this and make new test release" (the release thread makes it).
+- **Liquid glass, built:** Morphe 2.8.0's nine settings behind its `morphe_liquid_glass_settings` pop-up are cards of the editor on the Navigation tab, under
+  "Liquid glass"; Morphe's row is left out (`REDESIGN_OMITS`). The phone sends them, with Morphe's own words, although they have no row
+  (`LiveSettings.IN_POPUP`; also the glass bar's height, Maximum width and Button spacing), and a saved one is loaded back into Morphe's own class
+  (`WebEditorDialog.liquidGlassChanged`). A Morphe without Liquid glass, or a build without a part's glass patch, shows no card for it.
+- **Drawn live:** the navigation bar, the Detached search button and Tint (Navigation), the bar and miniplayer (Miniplayer), the bar (Shorts), the badges (Home), and
+  Move You button to toolbar. Hold and slide tabs, Menus and popups, and Player buttons say "Preview unsupported yet", as do the Miniplayer and
+  Thumbnail badges cards themselves.
+- **Catalogue 2.8.0:** in this branch, 1042 settings, with the reader fixed for 2.8 (sliders, conditional rows, pop-up settings). Pull request 50 is the watcher's own,
+  made by the old reader: 39 rows are lost in it. Do not merge it; this branch replaces it.
+- **Merged in:** `claude/project-thread-msf402` (tonight's four other branches).
+- **Checked, Liquid glass:** @@RESULT@@
+- **Context:** this thread was compacted seven times on Dec 25.
+- **Checked, first part (`2a0fe01`):** two new checks in 28.js fail on 0.1.47 and pass now. Whole regression suite: one fails, `dec23-a-tap-paints-each-part-once`, and
   `round-7-5-pills-read-well-and-hold-still` failed once and passed alone; both failed on 0.1.46 on this PC too. Animation check at both sizes: nothing about these
   settings. ES module checks, Java compile and `check_morphe_api.py` clean. Story check (`follow.js`, 354 stories): two findings, Downloads and
   History are missing from the engine's `morphe-facts.json`, which is from before Morphe 2.7.

@@ -3,16 +3,14 @@
 One section per thread. Update it before a thread ends or nears its context limit.
 
 ## Morphe's Liquid glass pop-up (Dec 25)
-- **State and files:** STATUS.md, first section. Branch `claude/preview-pass-dec25`, pushed, no pull request.
-- **Options put to Max:** (A) keep Morphe's pop-up and only let the live preview read its values; (B, recommended) draw its nine controls in the
-  editor, by the navigation bar's glass settings, writing the same settings, with Morphe's pop-up as the fallback; (C) hide it.
-- **Trap for A and B:** `LiquidGlassSettings` keeps the nine values in static fields read once, and `saveAll()` writes all nine from them. After a
-  change from outside, call its private static `load()` and then `notifyChanged()` (reflection; list both in `scripts/check_morphe_api.py`
-  `BY_NAME`), or the next save in Morphe's pop-up puts the old values back.
-- **To reuse:** `ACTION_ROWS` with `own: true` (list-dialogs.js), `rowless()` (core.js), `editable.add` (WebEditorDialog.java). The same dialog class
-  serves the Shorts seekbar position and the Shorts liked heart. The "Glass navigation bar size" pop-up (2.5.0) has two controls the editor lacks,
-  Maximum width and Button spacing: they fit in the same work.
-- **Next action:** Max's choice.
+- **State and files:** STATUS.md, first section. Branch `claude/preview-pass-dec25`, pushed, no pull request. Preview: `scenes/nav.js` (`liquid`,
+  `liquidTint`, `liquidPaint`, `searchOrb`), used by `scenes/miniplayer.js`, `scenes/feed.js`, `stories/nav.js`. Phone: `LiveSettings.java` `IN_POPUP`, `WebEditorDialog.java`.
+- **Trap:** `LiquidGlassSettings` keeps the nine values in static fields read once, and `saveAll()` writes all nine from them. So after each save the editor calls its
+  private static `load()` and then `notifyChanged()` by reflection. If Morphe renames them, the setting is still saved and shows after a restart. The API check
+  cannot see that class: it is not in Morphe's library.
+- **A new pop-up of Morphe's:** add its settings to `IN_POPUP` and its row to `REDESIGN_OMITS`; `extract_catalogue.py` has the same map (`IN_POPUP`).
+- **Next action:** Max tries it in the test release; then Max's review on the PC of stories for the new 2.8 settings (`WAITING` in `tools/regress/checks/08.js`).
+
 ## The first opening since YouTube started (Dec 25)
 - **State and files:** STATUS.md, first section; L-30 and L-31 in OPTIMIZATION_LEDGER.md. Branch `claude/first-open-smooth`. `EngineWarmup.java`, its call in `VisualSettingsEditorPatch.kt`.
 - **To measure:** patch YouTube with the old and the new bundle, install in turn (`install -r`, by serial), force-stop, start, rest 9 s, open Morphe's settings under a Perfetto

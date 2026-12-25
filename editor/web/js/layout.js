@@ -11,7 +11,7 @@ import { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle } from "./list-glide.j
 import { trial } from "./rehearse.js";
 import { openDialog, closeDialog } from "./list-popups.js";
 import { barStays, tabletCheck } from "./list-changes.js";
-import { snack } from "./interactions.js";
+import { snack, fitSums } from "./interactions.js";
 import { glassClass, glassFacts } from "./glassclass.js"; // (outside the load order: plain functions, tools/glassperf/classcheck.mjs runs them in Node)
 
 // ------------------------------------------------------------------ theme and tablet layout
@@ -27,7 +27,7 @@ function applyTheme() {
   if (theme === "glass") glassTierApply(); else { ph.removeAttribute("data-gt"); liquidSync(); }
   applyAppColors();
   // the designs differ in type size (Original's titles are larger): a list already drawn is fitted again, as on a resize
-  if ($("list")?.firstChild) listQuiet(() => { fitOpts(); fitLines($("list")); });
+  if ($("list")?.firstChild) listQuiet(() => { fitOpts(); fitLines($("list")); fitSums(); }); // (each design has its own text size: a description that fits now loses its fade)
 }
 // Glass adapts to the device, after ntvien/liquid-glass's device tiers: the same design is drawn with as
 // much real glass as the device can afford, so it never stutters. Only small, still things bend what is

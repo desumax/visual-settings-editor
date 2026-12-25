@@ -4,6 +4,7 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 25 | Morphe's own Liquid glass pop-up is not opened from the redesign: its nine settings are cards of the editor, shown in the editor's live preview. No stories for the new 2.8 settings until Max has reviewed them on the PC. | Max: "we should bypass the official one and use our [live] previews, while adapting to the changes the official patches made." |
 | Dec 25 | Original / Morphe changes only the live preview. Cards, dialogs, locks, Reset and the page's colour read `state[k]` (the saved value); only the scenes read `V(k)`. | Max: "Must only be inside the live preview." |
 | Dec 22 | Versions are plain increments released from `main` (0.1.42, 0.1.43), never `-dev.N`; the Release workflow is not run on `dev`. | Max: "The dev tag was a mistake by codex, I wanted numbering to continue as you were doing between releases." |
 | Dec 22 | No style rule for "every element" (`*`) under a class of `<html>` that the navigation sets; use a mark on the part concerned (`#picker[data-still]`, `.app[data-lite]`). A regression check reads the style sheets for it. | The browser styles the whole page again each time such a class comes or goes: 1766 elements, twice at the end of every Back. |

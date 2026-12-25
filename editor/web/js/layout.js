@@ -350,10 +350,11 @@ function lensCopyOf(box) {
   c.querySelectorAll("glide-layer, .glayer").forEach(e => e.remove());
   c.classList.add("lenscopy"); c.classList.remove("gliding", "glanding"); c.setAttribute("aria-hidden", "true"); c.inert = true;
   box.after(c);
-  const k = box.getBoundingClientRect().width / (box.offsetWidth || 1) || 1, b = box.getBoundingClientRect(), r = c.getBoundingClientRect();
-  c.style.left = (c.offsetLeft + (b.left - r.left) / k) + "px"; c.style.top = (c.offsetTop + (b.top - r.top) / k) + "px";
-  c.style.width = box.offsetWidth + "px"; c.style.height = box.offsetHeight + "px";
-  c.scrollLeft = box.scrollLeft; c.scrollTop = box.scrollTop; // a scrolled tab row: the copy shows the same part
+  // (all read, then all set: each read after a write laid the page out again, 5 times per copy in the first frame of a press)
+  const b = box.getBoundingClientRect(), r = c.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, k = b.width / (w || 1) || 1;
+  const x = c.offsetLeft + (b.left - r.left) / k, y = c.offsetTop + (b.top - r.top) / k, sx = box.scrollLeft, sy = box.scrollTop;
+  c.style.left = x + "px"; c.style.top = y + "px"; c.style.width = w + "px"; c.style.height = h + "px";
+  if (sx) c.scrollLeft = sx; if (sy) c.scrollTop = sy; // a scrolled tab row: the copy shows the same part
   // the words' colours keep easing in the control (a tab's label turning dark as the white arrives); the copy takes
   // them from there every frame (liquid.js lqDraw), so it never shows a colour the control doesn't
   const own = el => [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());

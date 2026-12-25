@@ -15,16 +15,16 @@ afterwards. Asked for by Max on Dec 25; the look and the motion stay as they are
   that share its code, so that a later change does not quietly undo an earlier one.
 
 ## Priorities
-**Last measured Dec 24, before the last changes of 0.1.46. The order is provisional: measure 0.1.46 before picking the first target.**
-Headless at a quarter of the speed, median longest frame.
+**Last measured Dec 25, after L-21 to L-25.** Glass, dark, headless at a quarter of the speed, warm, median longest gap between frames, 7 to 72 runs. The
+older table (Dec 24: value buttons 544 ms, dropdowns 474 ms) came from another tool and other conditions; do not compare the two.
 
-| # | Interaction | Last value | Known so far |
+| # | Interaction | Longest gap | Known so far |
 | --- | --- | --- | --- |
-| 1 | Value buttons | 544 ms | About the same in all three designs, so the list's redraw and the preview, not the glass (L-14, L-15, L-16) |
-| 2 | Original / Morphe | 475 and 353 ms | The whole page's colours change |
-| 3 | Dropdowns | 474 ms | First opening improved (L-05); the rest not split up |
-| 4 | Switches | 288 ms | Before L-02, which made them lighter |
-| 5 | A tap in the first seconds after opening | not recorded | Comes before the rehearsal of L-01 |
+| 1 | Original / Morphe | Feed 481 ms, Player 285 ms | The whole page's colours change; only fewer parts on the page would help (L-26) |
+| 2 | Switches | Niconico 252, Feed 261, Ghost mode 204, Player 170, Seekbar 154 ms | Not split up since L-02 |
+| 3 | Value buttons | SponsorBlock 219, Miniplayer 194, Search bar 157, Shorts 142, Quality 123 ms | L-14 to L-16, L-22, L-23 |
+| 4 | Opening a card | Player 136, Feed 87 ms | First tap on a fast display: L-21 |
+| 5 | Fold, tab, dropdown, search | 90, 71, 64, 59 ms | |
 | 6 | Opening a search result | not recorded | About 250 ms slower than in 0.1.45, to give its slide back (L-19) |
 
 ## Entry form
@@ -262,9 +262,99 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
   With them cancelled an idle moment has 50 ms again. Opening the screen then starts the same transitions as before. Separately, a hidden part shown
   faintly on the covered screen stopped the drawing ahead, while the rehearsal counted its screens as shown.
 - **Solution:** `getReady` (app-post.js) cancels finished transitions of the covered screen, and asks for 60% of a frame where that is less than 10 ms;
-  `readyDraw` keeps the faint parts aside instead of giving up.
+  `readyDraw` keeps the faint parts aside instead of giving up. Beside a selected setting it still asks for the whole 10 ms: a review the same day
+  showed that whole screens were otherwise made ready between the frames of the playing preview, which 0.1.46 never did at 120 Hz.
 - **Result:** PC at 240 Hz 5 / 13, emulator at 120 Hz 5 / 14, as at 60 Hz. First tap 4 s after a start, PC at full speed, 240 Hz, 5 pairs, longest frame:
-  Feed 83 to 22 ms, Player 86 to 14 ms; the press itself unchanged within the noise.
-- **Visual equivalence:** no drawing changed; see the comparison of the whole pass.
-- **Decision:** retained. `dec25-screens-are-made-ready-on-a-fast-display-too`. Not kept: a rule against drawing under a resting finger; the
+  Feed 83 to 22 ms, Player 86 to 14 ms; the press itself unchanged within the noise. Measured again on the final code, 8 pairs: Feed 102 to 25, Player
+  100 to 17 ms; first changed frame on Feed 53 to 19 ms. The price is work at rest: 60 and 83 ms more main thread time in the 900 ms after that tap
+  and about 350 ms in the second that follows, one screen per idle moment, stopped by a touch.
+- **Visual equivalence:** see "The whole pass of Dec 25" below.
+- **Decision:** retained. `dec25-screens-are-made-ready-on-a-fast-display-too`, `dec25-nothing-is-made-ready-beside-a-playing-preview-on-a-fast-display`. Not kept: a rule against drawing under a resting finger; the
   browser gives no idle time while a finger is down, so it did nothing.
+
+### L-22 · The glass's word copy and an unpicked button read and write in turn · Dec 25 · RETAINED
+- **Interaction:** the first frame of a press on a value button, a tab or the Original / Morphe switch in Glass.
+- **Baseline:** 0.1.46, headless, quarter speed, one traced tap on Search bar: 96 ms in the finger-up event, 39 ms of it forced style and layout.
+  `lensCopyOf` forced layout up to 5 times per copy, about 3.5 ms; `lqUnpick` forced style 5 times per button, 4.3 and 4.4 ms.
+- **Suspected cause:** each reads a size or a computed style after writing one, so the browser works the page out again for every property.
+- **Evidence:** confirmed by the trace's own code lines.
+- **Solution:** both read everything first and write afterwards (`layout.js`, `liquid.js`).
+- **Result:** headless, quarter speed, ten taps on Search bar: `lensCopyOf` 14.6 to 9.3 ms and `lqUnpick` 11.6 to 7.4 ms of forced work, the finger-up event 126 to
+  111 ms (one run each). Whole taps, 10 pairs: style passes 10 to 16% fewer (value_look 138 to 117), layouts 7 to 21% fewer with L-23. Times: no clear difference.
+- **Visual equivalence:** see "The whole pass of Dec 25" below.
+- **Decision:** retained: the same values are written, with less work. L-14 rejected drawing the copies less often; this keeps them all.
+
+### L-23 · The list is fitted again for the glide's own marks · Dec 25 · RETAINED
+- **Interaction:** a value button, all designs.
+- **Baseline:** 0.1.46, 5 pairs, quarter speed, layouts per tap: Search bar 74, Miniplayer 100, Quality 65, SponsorBlock 80.
+- **Suspected cause:** the gliding colour adds and removes its layer and classes; the list's observer took that for new content and ran `fitLines` over
+  the whole list when it landed and once more after.
+- **Evidence:** confirmed: those passes changed nothing.
+- **Solution:** `glideDraws` in `list.js`, beside `wheelDraws`: the cards are still noted as touched, only the extra pass is left out.
+- **Result:** layouts 65, 94, 59 and 73 (together with `lensCopyOf` of L-22). Times: no clear difference.
+- **Visual equivalence:** see "The whole pass of Dec 25" below.
+- **Decision:** retained as needless work removed. No gain in time is claimed.
+
+### L-24 · A listener stays behind after every change · Dec 25 · RETAINED
+- **Interaction:** long use; every change of a setting.
+- **Baseline:** 0.1.46, 100 changes in Glass: listeners 210 to 312, elements steady at 2,987, heap 7.9 to 9.6 MB.
+- **Suspected cause:** `holdRow` (select.js) waits for a touch, a pointer or a wheel, each removed only once it has fired. A phone never sends a wheel.
+- **Evidence:** confirmed: one listener per change.
+- **Solution:** the three share one `AbortController`, ended with the hold.
+- **Result:** 40 changes: listeners 210 to 252 before, 210 to 210 now; elements and heap the same (9.3 and 9.2 MB).
+- **Visual equivalence:** see "The whole pass of Dec 25" below.
+- **Decision:** retained. `dec25-a-change-leaves-no-listener-behind`, which fails on 0.1.46.
+
+### L-25 · Buttons of equal width but another height had no bend picture ready · Dec 25 · RETAINED
+- **Interaction:** the first press on some single buttons in Glass.
+- **Baseline:** 10 screens, 891 glass controls: 14 without a picture made ahead; the picture takes about 4 ms at full speed, during the press.
+- **Suspected cause:** `liquidWarm` skips a button whose width it has seen, whatever its height.
+- **Evidence:** confirmed for buttons of 318 x 34, 309 x 32, 299 x 34 and 299 x 32.
+- **Solution:** width and height are compared.
+- **Result:** 6 s on each of 10 screens, two runs each: 14 and 14 of 607 controls without a picture before, 11 and 4 now. The buttons of 318 x 34 and 309 x 32
+  were missing in both runs before and in none now. With 1.8 s per screen the count says nothing: the pictures are still being made. Not timed: about
+  4 ms of one press each. Left: a few pills whose words stand at another distance from the rim, and one button of 318 x 32 on Feed.
+- **Visual equivalence:** see "The whole pass of Dec 25" below.
+- **Decision:** retained.
+
+### L-26 · Original / Morphe restyles the whole page · Dec 25 · REJECTED, nothing to remove
+- **Interaction:** the Original / Morphe switch; the slowest tap of the editor.
+- **Baseline:** 0.1.46, Feed, headless, quarter speed: 276 ms in the finger-up event.
+- **Suspected cause:** the page's colours change.
+- **Evidence:** confirmed: one style pass over 1,759 elements, 98 ms, because the app's own background really goes from #000000 to #0f0f0f and every part
+  inherits it; the text of the new cards 35 ms.
+- **Solution:** none that keeps the look. Only fewer parts on the page would help.
+- **Result:** not applicable.
+- **Visual equivalence:** not applicable.
+- **Decision:** left alone. The largest remaining cost of a single tap.
+
+### L-27 · Smaller ideas of Dec 25 · REJECTED
+- **Interaction:** taps in general.
+- **Baseline:** as L-22.
+- **Suspected cause:** repeated work seen in the traces.
+- **Evidence:** each was measured before writing a fix:
+  - *Not drawing the preview when it would come out the same:* of 28 changes made again, 7 were truly identical, and the drawing is about 2 of 29 ms at full speed.
+  - *The glass's reads in every frame:* they come first in their frame, so they are the layout the frame needs anyway; under 1 ms at quarter speed.
+  - *One shared frame loop for ring, glass and unlock lens:* saves at most one pass, 1 ms at quarter speed, and needs a scheduler.
+  - *No drawing ahead under a resting finger:* the browser gives no idle time while a finger is down, so the rule did nothing.
+- **Solution:** none kept.
+- **Result:** below what can be measured, or none.
+- **Visual equivalence:** not applicable.
+- **Decision:** rejected. Known and left: a switch tapped while Original is shown draws the screen twice (`select.js`, `setMode` then `afterChange`); rare, and
+  joining the two could change how cards fold.
+
+## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
+- **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of
+  them in all three re-draws. Those 58 differ between two runs of 0.1.46 as well (an empty `style=""` on a menu title, set or not by chance).
+- **Motion:** `glassperf frames`, every frame of 48 glass presses, App and web, normal and Full glass, dark and light, 1x and 3x. The scenarios that differ (tabs, one
+  pill frame of 5 px) also differ between runs of 0.1.46: a CSS transition starts on the compositor's own clock. One tiny state (at most 12 px by 3 of
+  255 levels) came up more often in the new runs (5 of 10 against 1 of 11); not visible, not explained further.
+- **Behaviour:** animation check at 412x896 and 360x740 without a failure; 30 random runs clean; regression suite: two checks fail, on 0.1.46 too on this PC
+  (`dec23-a-tap-paints-each-part-once`, `round-7-5-pills-read-well-and-hold-still`).
+- **Stories:** `equiv --part stories --lite`, 360x740, App view, 2,240 captures at four moments: 224 differed once, four in all three re-draws. Those four are one
+  story whose markup has two forms, both drawn by 0.1.46 as well (6 runs each side); two more blur stories are never drawn the same twice by one version.
+- **Other designs and conditions, times:** Morphe and Original, quarter speed, 5 pairs: no difference that held (the Morphe tab, slower with 5 pairs, 114 to 104 ms
+  with 24). Full speed, 60 Hz, 7 pairs: longest gaps 19 to 44 ms, no clear difference; the main thread works 12 ms more in Original / Morphe on Feed, not explained.
+  First tap after a start, quarter speed, 60 Hz, 6 pairs: no clear difference, as expected, for 60 Hz was always prepared. Ten taps on Search bar 130 ms
+  apart, 8 rounds: style passes 752 to 670, layouts 346 to 306, 95th percentile 71 and 78 ms, longest gap 102 and 119 ms, no clear difference.
+- **Not covered:** stories in the web view and at 412x896, light theme for the times, and anything on a phone.

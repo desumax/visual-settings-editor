@@ -33,4 +33,47 @@ module.exports = [{
     ok(!r.still, `${r.still} transitions still keep the menu drawing`); ok(r.menu > 2, `${r.menu} screens drawn ahead on a 120 Hz display`);
     ok(r.ghost > 2, `${r.ghost} screens drawn ahead with a hidden part selected`); ok(r.kept === r.ghosts, `the parts shown faintly were ${r.ghosts}, now ${r.kept}`);
   },
+}, {
+  name: "dec25-nothing-is-made-ready-beside-a-playing-preview-on-a-fast-display",
+  report: "Dec 25 (review of the fix above): with a setting selected on a 120 Hz display, whole screens were drawn ahead between the frames of its playing preview; before the fix nothing was",
+  async run() {
+    // (a display of 120: frames half as far apart, idle moments of 8 ms at most)
+    const { p, ctx, errors } = await phone({ rehearse: true, init: () => {
+      const idle = window.requestIdleCallback.bind(window), raf = window.requestAnimationFrame.bind(window);
+      window.requestIdleCallback = (f, o) => idle(d => f({ didTimeout: d.didTimeout, timeRemaining: () => Math.min(8, d.timeRemaining()) }), o);
+      window.requestAnimationFrame = f => raf(t => f(t / 2));
+    } });
+    let r;
+    try {
+      r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), drawn = async () => { rehearseStop(); readyClear(); $("app").dispatchEvent(new Event("scroll")); for (let i = 0; i < 25; i++) { await wait(150); if (ready.size || trial) return true; } return false; };
+        setPicker(false); quickSection("seekbar"); await wait(900); const plain = await drawn();
+        select("morphe_seekbar_thumbnail_preview"); const sel = selected; if (!sel) return { plain };
+        return { plain, sel, beside: await drawn() };
+      });
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    ok(r.plain, "nothing was drawn ahead with no setting selected"); ok(r.sel, "the check selected no setting");
+    ok(!r.beside, "screens are made ready beside a selected setting");
+  },
+}, {
+  name: "dec25-a-change-leaves-no-listener-behind",
+  report: "Dec 25 (Max): \"no unbounded memory growth\" (found by counting: the card held in place after a change listened for a wheel until one came, and a phone never sends one: 100 changes left 100 listeners)",
+  async run() {
+    const { p, ctx, errors } = await phone({ init: () => {
+      window.heard = 0; const add = EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener = function (t, f, o) { return add.call(this, t, t === "wheel" && this.id === "scroller" ? function (e) { heard++; return f.call(this, e); } : f, o); };
+    } });
+    let r;
+    try {
+      r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), turn = () => { heard = 0; $("scroller").dispatchEvent(new WheelEvent("wheel", { deltaY: 1 })); return heard; };
+        setPicker(false); quickSection("look"); await wait(600); const before = turn(), at = renderCount;
+        for (let i = 0; i < 4; i++) { document.querySelector('#list .opt[data-set="morphe_searchbar_type"][aria-pressed=false]').click(); await wait(80); }
+        const drawn = renderCount - at; await wait(1500); return { before, drawn, after: turn() };
+      });
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    ok(r.drawn >= 4, `only ${r.drawn} changes were made`); ok(r.after === r.before, `${r.after - r.before} listeners stayed behind after 4 changes`);
+  },
 }];

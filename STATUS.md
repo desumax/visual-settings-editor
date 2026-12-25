@@ -2,6 +2,19 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; not released)
+- **Request (Max):** find and remove stalls, dropped frames and late reactions in all designs, Full Glass first, without changing look or motion, and keep a ledger.
+- **Done:** five fixes, L-21 to L-25 in OPTIMIZATION_LEDGER.md, which holds every figure, the rejected ideas and what was compared. The one that can be
+  noticed: on a display faster than 60 Hz nothing was made ready after opening (`getReady`, app-post.js).
+- **Measured:** first tap 4 s after a start, this PC at 240 Hz, 8 pairs, longest pause: Feed 102 to 25 ms, Player 100 to 17 ms. Ordinary taps: fewer
+  style and layout passes, times without a clear difference.
+- **Tools:** nine cases where a measuring tool could pass or fail without a proper measurement now stop with an error (`equiv`, `glassperf`, `animcheck`, `fuzz`,
+  `run-parallel`, `device/open.js`, `bench`). `bench.js` starts every tap in Morphe, except the Original / Morphe one.
+- **Checked:** 7,680 screens and opened cards, 2,240 story pictures and 48 glass presses against 0.1.46: no real difference. Animation check and 30 random runs clean.
+  Regression suite: two checks fail, on 0.1.46 too on this PC (`dec23-a-tap-paints-each-part-once`, `round-7-5-pills-read-well-and-hold-still`).
+- **Not done:** nothing measured on a phone (parked until Max asks).
+- **Thread:** compacted six times on Dec 25.
+
 ## First openings after a fresh start, and the glass of quick taps (branch `claude/project-thread-msf402`, Dec 24, for 0.1.46)
 - **Request (Max):** Niconico comments still stutters on its first cold open, as other first openings do, and is smooth afterwards;
   the glass toggles lost their pop and their transitions.

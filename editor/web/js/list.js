@@ -72,7 +72,18 @@ const wheelDraws = r => { const e = r.target.nodeType === 1 ? r.target : r.targe
 // Deferred cards are measured explicitly when shown.
 const BAND_CLS = /(^|\s)(bandjoin|bandshut|growwait|growlater|swap-in|swap-out|swap-l|typinglist)(?=\s|$)/g, clsSet = c => [...new Set(String(c || "").replace(BAND_CLS, " ").split(/\s+/).filter(Boolean))].sort().join(" ");
 const bandDraws = r => r.type === "attributes" && r.attributeName === "class" && r.target.nodeType === 1 && clsSet(r.oldValue) === clsSet(r.target.className);
-const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r) && !bandDraws(r)); if (!recs.length) return; listNote(recs); if (recs.every(wheelDraws)) return; fitLinesSoon(); });
+// (nor a glide's own marks: its layers, its classes, the styles it writes on the pills. fitLines went over the whole list
+// again as the colour landed and once more after it, and changed nothing; the cards are still noted as touched)
+const GLIDE_CLS = /^(gliding|glanding|glto|gpath)$/, names = c => new Set(String(c || "").split(/\s+/).filter(Boolean));
+const glideDraws = r => {
+  const e = r.target; if (e.nodeType !== 1) return false;
+  if (r.type === "childList") return [...r.addedNodes, ...r.removedNodes].every(n => n.nodeType === 1 && n.matches(".glayer"));
+  if (r.attributeName === "style") return e.matches(".optgrid, .optgrid > .opt");
+  if (r.attributeName !== "class") return false;
+  const was = names(r.oldValue), now = names(e.className);
+  return [...was].filter(c => !now.has(c)).concat([...now].filter(c => !was.has(c))).every(c => GLIDE_CLS.test(c));
+};
+const listSeen = new MutationObserver(recs => { recs = recs.filter(r => !glassOwns(r) && !lockDraws(r) && !bandDraws(r)); if (!recs.length) return; listNote(recs); if (recs.every(r => wheelDraws(r) || glideDraws(r))) return; fitLinesSoon(); });
 listSeen.observe($("list"), { subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true });
 // A card that stops being the selected one fades its tint out (the selection colour popped in and out):
 // .selout keeps the selected look while --sel eases to 0 (list.css), whether the class was taken off the card or the
@@ -490,14 +501,15 @@ export { cardOf, listNote, fitLinesSoon, listSeen, listQuiet, growHeld, growWait
   pickDirty, setPickLeaving, chooseCard, groupTogglePut, paintPicker, screenMark, NO_PREVIEW_OK };
 expose({ listTouched: () => listTouched, cardOf: () => cardOf, listNote: () => listNote, fitLinesRaf: () => fitLinesRaf,
   fitLinesSoon: () => fitLinesSoon, lockDraws: () => lockDraws, wheelDraws: () => wheelDraws, BAND_CLS: () => BAND_CLS,
-  clsSet: () => clsSet, bandDraws: () => bandDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS,
-  selOut: () => selOut, selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey,
-  srcKey: () => srcKey, growArm: () => growArm, growHeld: () => growHeld, growTrimAt: () => growTrimAt,
-  growWaitArm: () => growWaitArm, growBelow: () => growBelow, setGrowArm: () => setGrowArm, GROW_ROW: () => GROW_ROW,
-  growHold: () => growHold, growTrim: () => growTrim, growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS,
-  growDrip: () => growDrip, growRelease: () => growRelease, GROW_HURRY: () => GROW_HURRY, growHurry: () => growHurry,
-  growPause: () => growPause, fitCards: () => fitCards, growShow: () => growShow, TAB_LONG: () => TAB_LONG,
-  tabHeld: () => tabHeld, growTarget: () => growTarget, growPastResult: () => growPastResult, drawTab: () => drawTab,
+  clsSet: () => clsSet, bandDraws: () => bandDraws, GLIDE_CLS: () => GLIDE_CLS, names: () => names,
+  glideDraws: () => glideDraws, listSeen: () => listSeen, SEL_FADE_MS: () => SEL_FADE_MS, selOut: () => selOut,
+  selSeen: () => selSeen, listQuiet: () => listQuiet, cardKey: () => cardKey, srcKey: () => srcKey,
+  growArm: () => growArm, growHeld: () => growHeld, growTrimAt: () => growTrimAt, growWaitArm: () => growWaitArm,
+  growBelow: () => growBelow, setGrowArm: () => setGrowArm, GROW_ROW: () => GROW_ROW, growHold: () => growHold,
+  growTrim: () => growTrim, growKeep: () => growKeep, GROW_DRIP_MS: () => GROW_DRIP_MS, growDrip: () => growDrip,
+  growRelease: () => growRelease, GROW_HURRY: () => GROW_HURRY, growHurry: () => growHurry, growPause: () => growPause,
+  fitCards: () => fitCards, growShow: () => growShow, TAB_LONG: () => TAB_LONG, tabHeld: () => tabHeld,
+  growTarget: () => growTarget, growPastResult: () => growPastResult, drawTab: () => drawTab,
   growDripStep: () => growDripStep, growDripStop: () => growDripStop, growInput: () => growInput,
   discardPendingCards: () => discardPendingCards, paintList: () => paintList, growState: () => growState,
   listTake: () => listTake, growTake: () => growTake, secInfo: () => secInfo, renderBar: () => renderBar,

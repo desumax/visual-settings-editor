@@ -394,3 +394,15 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **What worked / rule:** film the motions of the last release and the new version on a stepped clock and lay them side by side before a
   release with speed work; compare duration and curve of every animation too. The look and the motion stay, only their cost may change.
   `dec25-speed-work-leaves-the-motions-as-they-were`.
+
+## 2026-12-25 · four ideas for the rest of a tap (figures: OPTIMIZATION_LEDGER.md L-26, L-27)
+- **Tried on paper or in a copy, each measured first:** not drawing the preview when it would come out the same; gathering the glass's reads per frame; one shared
+  frame loop; no drawing ahead while a finger rests on the screen.
+- **Why not:** only a quarter of repeated changes come out the same, for 2 of 29 ms; the reads are the layout the frame needs anyway; one pass a frame is
+  about 1 ms at a quarter of the speed; the browser gives no idle time under a finger, so that rule did nothing.
+- **Rule:** in a trace, a forced layout that comes first in its frame costs nothing extra. Only one after a write in the same frame does.
+
+## 2026-12-25 · timing with the page's own 60 Hz assumption
+- **Tried:** all preparation was checked in the headless shell, which runs at 60 Hz.
+- **Why it failed:** on a 120 Hz display the page never got the 10 ms of idle time it asked for, so nothing was made ready there, and no check noticed.
+- **Rule:** check anything that waits for idle time on a fast display too: `bench.js --gpu --hz <n>` on this computer's screen, or the emulator at 120 Hz.

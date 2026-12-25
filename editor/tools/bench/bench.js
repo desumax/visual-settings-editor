@@ -37,7 +37,7 @@ const SCEN = {
   value_look: ["look", ...opt("morphe_searchbar_type")],
   value_mini: ["miniplayer", ...opt("morphe_miniplayer_type")],
   value_quality: ["playback", ...opt("morphe_video_quality_default_wifi")],
-  value_shorts: ["shorts", ...opt("morphe_shorts_player_type")],
+  value_shorts: ["shorts", ...opt("morphe_shorts_playback_speed_default")],
   value_sb: ["sponsorblock", ...opt("morphe_sb_sponsor")],
   switch_feed: ["feed", ...sw("morphe_hide_playlist_cards")],
   switch_player: ["player", ...sw("morphe_hide_collapse_button")],
@@ -91,7 +91,9 @@ async function open(b) {
   const br = await chromium.launch(GPU ? { channel: "chromium", ignoreDefaultArgs: ["--disable-gpu", "--use-angle=swiftshader-webgl", "--enable-unsafe-swiftshader"], args: ["--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--use-angle=d3d11"] } : {});
   const ctx = await br.newContext({ viewport: { width: 360, height: 744 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, colorScheme: arg("light") ? "light" : "dark" }), p = await ctx.newPage(), errors = [];
   p.on("pageerror", e => errors.push(e.message)); await routeFonts(p); await p.addInitScript(PAGE);
-  await p.addInitScript(() => { for (const x of ["torial", "t-tabs", "t-clean", "t-grouped"]) localStorage.setItem("morphe-visual-editor-v1-tu" + x, "1"); });
+  await p.addInitScript(() => { for (const x of ["torial", "t-tabs", "t-clean", "t-grouped"]) localStorage.setItem("morphe-visual-editor-v1-tu" + x, "1");
+    // (app-post.js simWatch: a loop the page in a browser runs in every frame, and the app never; it kept a resting page busy)
+    const raf = requestAnimationFrame; window.requestAnimationFrame = f => f.name === "simWatch" ? 0 : raf(f); });
   const cdp = await ctx.newCDPSession(p), browser = await br.newBrowserCDPSession(); await cdp.send("Performance.enable");
   await p.goto(b.url + "/app/index.html"); await p.waitForFunction(() => typeof MEMBERS !== "undefined" && typeof setGlassForce === "function");
   await p.evaluate(theme => { setGlassForce(2); setTheme(theme); setDesign("clean"); setGrouped(true); applyTheme(); renderAll(); setPicker(true); }, THEME);
@@ -103,10 +105,11 @@ const rested = P => P.p.evaluate(async () => { if (typeof rehearsed === "undefin
 
 async function tap(P, name) {
   const [where, sel, proof] = SCEN[name], { p, cdp } = P;
-  await p.evaluate(async where => {
+  await p.evaluate(async ([where, proof]) => {
+    if (proof !== "mode" && mode === "orig") setMode("mod"); // (in Original the buttons show Original's values: a tap on the saved one changes nothing)
     if ($("dlg").classList.contains("open")) closeDialog(); if (searching) setSearch(false);
     if (where === "menu") { if (!document.documentElement.classList.contains("menupage")) setPicker(true); } else { setPicker(false); if (section !== where) switchSection(where); }
-  }, where);
+  }, [where, proof]);
   await sleep(1100);
   const find = () => p.evaluate(sel => {
     const mid = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, free = e => e.contains(document.elementFromPoint(...mid(e)));

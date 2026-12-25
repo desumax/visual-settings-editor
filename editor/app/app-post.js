@@ -525,7 +525,8 @@ if (INAPP) {
         // (a motion ends soon: waiting the whole rest again, the next tab was not drawn yet when its tap came)
         if (trial || stillMoving()) return setTimeout(() => requestIdleCallback(step), 150);
         if (nav.is("menu")) endCovered();
-        if (deadline.timeRemaining() < room || readyNext(readyIds())) return requestIdleCallback(step);
+        // (beside a selected setting the whole 10 ms: its preview is playing, and a short frame's rest is not idle time then)
+        if (deadline.timeRemaining() < (selected && !nav.is("menu") ? 10 : room) || readyNext(readyIds())) return requestIdleCallback(step);
         if (rehearseNext([...readyIds(), ...(grouped ? orderedGroups().flatMap(g => tabsOf(g).map(([id]) => id)) : [])])) { tries = 100; requestIdleCallback(step); }
       };
       requestAnimationFrame(a => requestAnimationFrame(b => { room = Math.min(10, (b - a) * .6); requestIdleCallback(step); }));

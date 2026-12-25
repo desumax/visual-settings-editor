@@ -4,7 +4,7 @@ import "./sheets.js"; // runs first: the files keep their old order (tools/esm/c
 import { expose } from "../env.js";
 import { I, V } from "../core.js";
 import { BTNS, isShown, inOrder } from "../btnorder.js";
-import { glassNavOn, glassShape, glassButton } from "./nav.js";
+import { glassNavOn, liquid, SEARCH_GAP, searchOrb, glassShape, glassButton } from "./nav.js";
 
 // Its buttons are the ones the settings leave (hidden ones gone, the buttons Morphe adds in, the swap and the saved
 // order applied: BTNS, btnorder.js), as on the Navigation tab; they are not parts to select here. data-part names the
@@ -19,9 +19,12 @@ function navBarStatic(paint = "background:#0f0f0f;border-top:1px solid #222") {
 }
 // ...and as the glass navigation bar draws it: a capsule in the size, place and edge the settings give it, the page
 // running on behind it (stories/nav.js has the full bar)
-function navBarGlassStatic() {
-  const [keys, icons, labels] = navNow(), W = document.getElementById("stage")?.clientWidth || 360;
-  return `<div data-part="${keys}" style="display:flex;justify-content:space-around;align-items:center;width:${labels.length * glassButton(labels, W).bw}px;margin:0 auto;${glassShape(labels.some(Boolean)).css};box-sizing:border-box">${icons}</div>`;
+// (dark: over a Short, where Liquid glass is darker and has no search button beside it)
+function navBarGlassStatic(dark = false) {
+  const [keys, icons, labels] = navNow(), W = document.getElementById("stage")?.clientWidth || 360, g = glassShape(labels.some(Boolean), dark);
+  const orb = !dark && liquid("navigation_bar") && V("morphe_liquid_glass_detached_search");
+  const bar = `<div data-part="${keys}" style="display:flex;justify-content:space-around;align-items:center;width:${labels.length * glassButton(labels, W, orb ? g.h + SEARCH_GAP : 0).bw}px;${orb ? "" : "margin:0 auto;"}${g.css};box-sizing:border-box">${icons}</div>`;
+  return orb ? `<div class="lgrow">${bar}${searchOrb(g.h)}</div>` : bar;
 }
 // the room the bar takes at the bottom of the screen: what sits above it moves with its size, and down where it is hidden
 const navRoom = () => { if (barOff()) return 0; if (!glassNavOn()) return 52; const g = glassShape(navNow()[2].some(Boolean)); return g.h + g.under; };

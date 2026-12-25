@@ -2,8 +2,9 @@
 // Stories: the navigation bar (glass bar).
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { $ } from "../dom.js";
-import { ART, def } from "../core.js";
-import { navBar, glassNavOn, setNavBar, contentW, glassShape, glassButton } from "../scenes/nav.js";
+import { ART, def, C } from "../core.js";
+import { navBar, glassNavOn, setNavBar, liquid, SEARCH_GAP, searchOrb, contentW, glassShape,
+  glassButton } from "../scenes/nav.js";
 import { SCN_HOLD, scen, pairPill, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
 import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
@@ -45,7 +46,8 @@ import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
     const tabs = tabsOf(bar), labels = tabs.map(labelOf), n = Math.max(1, tabs.length);
     const W = ($("stage") && $("stage").clientWidth) || 360;
     if (!bar.classList.contains("glassnav")) { const cell = contentW(labels) + 6; setFit(bar, { "--nw": Math.max(52, cell) + "px", "--nfit": Math.min(1, (W - 8) / n / cell).toFixed(3) }); return; }
-    const { bw, min } = glassButton(labels, W);
+    const orb = bar.nextElementSibling, out = orb && (!orb.classList.contains("off") || orb.classList.contains("ghost") && !orb.classList.contains("leaving")) && !folding(orb);
+    const { bw, min } = glassButton(labels, W, out ? parseFloat(orb.firstElementChild.style.height) + SEARCH_GAP : 0);
     setFit(bar, { "--gbw": bw + "px", "--nfit": Math.min(1, bw / min).toFixed(3), width: n * bw + "px" });
   };
   setNavBar(function (plain) {
@@ -57,8 +59,11 @@ import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
     const g = glassShape(tabs.map(labelOf).some(Boolean));
     bar.classList.add("glassnav");
     bar.setAttribute("style", `--gr:${g.r}px;${g.css}`);
+    if (!liquid("navigation_bar")) { fitBar(bar); return bar.outerHTML; }
+    const row = document.createElement("div"); row.className = "lgrow"; row.append(bar);
+    row.insertAdjacentHTML("beforeend", C("liquid_glass_detached_search", searchOrb(g.h)));
     fitBar(bar);
-    return bar.outerHTML;
+    return row.outerHTML;
   });
   // a button pressed into view (ghost) or leaving again: the bar is laid out again, its buttons gliding to their new size
   let navMo = null;
@@ -74,10 +79,11 @@ import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
     const room = inner - fixed - gap * (btns.length + 1), v = Math.max(.5, Math.min(1, room / (btns.length * 40))).toFixed(3);
     if (row.style.getPropertyValue("--nfit") !== v) row.style.setProperty("--nfit", v);
   });
-  const watchNav = () => { const st = $("stage"); if (!st || navMo) return; navMo = new MutationObserver(ms => { const bars = new Set(); let rows = false; for (const m of ms) { if (m.type === "childList") { rows = true; continue; } const b = m.target.closest && m.target.closest(".navbar"); if (b && m.target.parentElement === b) bars.add(b); if (m.target.parentElement && m.target.parentElement.classList.contains("fitrow")) rows = true; } bars.forEach(fitBar); if (rows) fitRows(st); }); navMo.observe(st, { attributes: true, attributeFilter: ["class"], subtree: true, childList: true }); };
+  const watchNav = () => { const st = $("stage"); if (!st || navMo) return; navMo = new MutationObserver(ms => { const bars = new Set(); let rows = false; for (const m of ms) { if (m.type === "childList") { rows = true; continue; } const b = m.target.closest && m.target.closest(".navbar"); if (b && m.target.parentElement === b) bars.add(b); if (m.target.parentElement && m.target.parentElement.className === "lgrow" && !b) bars.add(m.target.previousElementSibling); if (m.target.parentElement && m.target.parentElement.classList.contains("fitrow")) rows = true; } bars.forEach(fitBar); if (rows) fitRows(st); }); navMo.observe(st, { attributes: true, attributeFilter: ["class"], subtree: true, childList: true }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchNav); else watchNav();
 }
-def("nav", "style", "hide_account_picture hide_account_picture_as_library navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_bottom_margin");
+def("nav", "style", "hide_account_picture hide_account_picture_as_library navigation_bar_glass navigation_bar_glass_opacity navigation_bar_glass_height navigation_bar_glass_round navigation_bar_glass_width navigation_bar_glass_button_spacing navigation_bar_glass_edge navigation_bar_glass_bottom_margin move_you_button_to_toolbar liquid_glass liquid_glass_navigation_bar liquid_glass_tint_opacity");
+def("nav", "vis", "liquid_glass_detached_search");
 scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
   situation("Scrolling the home feed");
   box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7().replace(' style="', ' class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons

@@ -169,10 +169,10 @@ module.exports = [{
   },
 }, {
   name: "dec25-the-phones-glass-bar-width-and-spacing-reach-the-preview",
-  report: "Dec 25 (Max): \"make a pass regarding how live preview behaves regarding the navigation adjustment\" (Glass navigation bar size is one row for three settings; the page dropped the two without a row, and drew 100 % wide and 48 apart whatever the phone had)",
+  report: "Dec 25 (Max): \"make a pass regarding how live preview behaves regarding the navigation adjustment\" (Glass navigation bar size is one row for three settings; the page dropped the two without a row, and drew 100 % wide and 48 apart whatever the phone had; LiveSettings.IN_POPUP sends them as cards of their own)",
   async run() {
     const W = "morphe_navigation_bar_glass_width", B = "morphe_navigation_bar_glass_button_spacing", H = "morphe_navigation_bar_glass_height";
-    const meta = { morphe_navigation_bar_glass: { type: "boolean", default: false }, [H]: { type: "integer", default: 100 }, morphe_hide_home_button: { type: "boolean", default: false } };
+    const meta = { morphe_navigation_bar_glass: { type: "boolean", default: false }, [H]: { type: "integer", default: 100 }, [W]: { type: "integer", default: 100 }, [B]: { type: "integer", default: 48 }, morphe_hide_home_button: { type: "boolean", default: false } };
     const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true, ...h.fakeApp({ values: { morphe_navigation_bar_glass: true, [H]: 100, [W]: 60, [B]: 10 }, meta }) }); let r;
     try {
       r = await p.evaluate(async ([W, B]) => { setPicker(false); quickSection("nav"); await new Promise(r => setTimeout(r, 1200)); const b = document.querySelector("#stage .navbar"); return [V(W), V(B), Math.round(b.offsetWidth / $("stage").offsetWidth * 100)]; }, [W, B]);
@@ -305,5 +305,65 @@ module.exports = [{
       } finally { await ctx.close(); }
       const bad = Object.keys(r).filter(k => !r[k]); ok(!bad.length, `${grouped ? "grouped" : "ungrouped"}: ${bad.join(", ")}`);
     }
+  },
+}, {
+  name: "dec25-liquid-glass-is-cards-of-ours-not-morphes-pop-up",
+  report: "Dec 25 (Max): \"Focus on the pop up conflict with our own design, I think we should bypass the official one and use our love previews, while adapting to the changes the official patches made\" (Morphe 2.8's Liquid glass row opened Morphe's own pop-up over the redesign)",
+  async run() {
+    const L = "morphe_liquid_glass", b = { type: "boolean", default: true }, G = "morphe_navigation_bar_glass";
+    const parts = ["_navigation_bar", "_detached_search", "_hold_drag_tabs", "_miniplayer", "_menus", "_badges", "_player_buttons"];
+    const popup = { [L + "_settings"]: { type: "action", available: true, title: "Liquid glass", summary: "Customize" }, [L]: { type: "boolean", default: false, title: "Flüssiges Glas" }, [L + "_tint_opacity"]: { type: "integer", default: 20 }, ...Object.fromEntries(parts.map(x => [L + x, b])) };
+    const base = { [G]: { type: "boolean", default: false }, morphe_miniplayer_glass: b, morphe_miniplayer_type: { type: "string", default: "DEFAULT" }, morphe_hide_home_button: { type: "boolean", default: false } };
+    const look = async (meta, values) => {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true, ...h.fakeApp({ values, meta }) });
+      try {
+        const r = await p.evaluate(async ([L, all]) => { setPicker(false); quickSection("nav"); await new Promise(r => setTimeout(r, 900));
+          return { row: !!PREF[L + "_settings"], title: PREF[L]?.title, has: all.filter(x => PREF[L + x]), cards: all.filter(x => document.querySelector(`#list [data-row="${L + x}"]`)), under: all.filter(x => PREF[L + x] && PARENT_OF[L + x]), tint: PREF[L + "_tint_opacity"]?.range,
+            locked: !!document.querySelector(`#list [data-row="${L}_miniplayer"].dis`), text: $("list").textContent.includes("Customize") }; }, [L, ["", "_tint_opacity", ...parts]]);
+        ok(!errors.length, errors.join("; ")); return r;
+      } finally { await ctx.close(); }
+    };
+    // a build with the glass navigation bar and miniplayer, without the glass menus, badges and player buttons
+    const on = await look({ ...base, ...popup }, { [G]: true, [L]: true, morphe_miniplayer_glass: false });
+    const want = ["", "_tint_opacity", "_navigation_bar", "_detached_search", "_hold_drag_tabs", "_miniplayer"].join();
+    ok(!on.row && !on.text, "Morphe's own pop-up is still offered"); ok(on.has.join() === want && on.cards.join() === want, `the settings here: ${on.has}; their cards: ${on.cards}`);
+    ok(on.under.length === 5, `in the Liquid glass card's group: ${on.under}`); ok(on.title === "Flüssiges Glas", `the phone's own words are not used: ${on.title}`);
+    ok(on.tint && on.tint.max === 60, `Tint's range: ${JSON.stringify(on.tint)}`); ok(on.locked, "Miniplayer is not locked with Glass miniplayer off");
+    const off = await look(base, { [G]: true }); // a Morphe without Liquid glass
+    ok(!off.has.length && !off.row, `without Liquid glass in the build: ${off.has}`);
+  },
+}, {
+  name: "dec25-the-live-preview-follows-liquid-glass-and-the-moved-you-button",
+  report: "Dec 25 (Max): \"use our love previews, while adapting to the changes the official patches made\" (Morphe 2.8: Liquid glass, its Tint and Detached search button, and Move You button to toolbar changed nothing in the preview)",
+  async run() {
+    const { p, ctx, errors } = await open("index.html", { viewport: { width: 360, height: 632 } }); let r;
+    try {
+      r = await p.evaluate(async () => {
+        setPicker(false); const wait = ms => new Promise(r => setTimeout(r, ms)), st = $("stage"), K = "morphe_", out = {};
+        const put = async (sec, o) => { for (const k in o) setPref(K + k, o[k]); commit(); quickSection(sec); await wait(700); };
+        const box = e => { const s = st.getBoundingClientRect(), b = e.getBoundingClientRect(), z = s.width / st.offsetWidth; return [(b.left - s.left) / z, (s.right - b.right) / z, b.width / z, b.height / z].map(Math.round); };
+        const bg = e => e && getComputedStyle(e).backgroundColor, nav = () => { const b = st.querySelector(".navbar"), o = st.querySelector('[data-k="morphe_liquid_glass_detached_search"]:not(.off) .lgorb'); return { bg: bg(b), bar: box(b), orb: o && box(o) }; };
+        await put("nav", { navigation_bar_glass: true }); out.plain = nav();
+        await put("nav", { liquid_glass: true }); out.liquid = nav();
+        await put("nav", { liquid_glass_tint_opacity: 60 }); out.tint = nav();
+        setMode("orig"); await wait(400); out.orig = !!st.querySelector(".lgorb"); setMode("mod"); await wait(400);
+        await put("nav", { liquid_glass_detached_search: false }); await wait(700); out.alone = nav();
+        await put("nav", { liquid_glass_detached_search: true, liquid_glass_navigation_bar: false }); out.partOff = nav();
+        const you = () => { const e = st.querySelector('[data-k="morphe_hide_you_button"]'); return e && !!e.closest(".fitrow"); };
+        out.you = [you()]; await put("nav", { move_you_button_to_toolbar: true }); out.you.push(you(), st.querySelectorAll('[data-k="morphe_hide_you_button"]').length);
+        await put("miniplayer", { miniplayer_type: "MINIMAL_BAR", miniplayer_glass: true, liquid_glass_navigation_bar: true }); out.mini = [bg(st.querySelector(".mini")), box(st.querySelector(".lgorb"))];
+        await put("miniplayer", { liquid_glass_miniplayer: false }); out.mini.push(bg(st.querySelector(".mini")));
+        await put("shorts", {}); out.shorts = !!st.querySelector(".lgorb");
+        await put("feed", { feed_glass_badges: true }); await wait(2000); out.badge = [bg(st.querySelector(".dur"))]; await put("feed", { liquid_glass_badges: false }); out.badge.push(bg(st.querySelector(".dur")));
+        return out;
+      });
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    ok(!r.plain.orb && r.liquid.orb, "no search button beside the liquid bar"); const { bar, orb } = r.liquid;
+    ok(Math.abs(bar[0] - 12) <= 3 && Math.abs(orb[1] - 12) <= 3 && orb[2] === orb[3] && Math.abs(orb[3] - bar[3]) <= 1, `bar ${bar}, search button ${orb}`);
+    ok(r.plain.bg !== r.liquid.bg && r.liquid.bg !== r.tint.bg, `glass ${r.plain.bg}, liquid ${r.liquid.bg}, tint 60 ${r.tint.bg}`); ok(!r.orig, "Original shows the search button");
+    ok(!r.alone.orb && Math.abs(r.alone.bar[2] - r.plain.bar[2]) <= 1, `without the search button the bar is ${r.alone.bar[2]} px wide, was ${r.plain.bar[2]}`); ok(!r.partOff.orb && r.partOff.bg === r.plain.bg, `Navigation bar off: ${JSON.stringify(r.partOff)}`);
+    ok(r.you.join() === "false,true,1", `You in the toolbar: ${r.you}`); ok(r.mini[0] !== r.mini[2] && Math.abs(r.mini[1][1] - 12) <= 3, `miniplayer: ${JSON.stringify(r.mini)}`);
+    ok(!r.shorts, "a search button beside the bar over a Short"); ok(r.badge[0] !== r.badge[1], `badges: ${r.badge}`);
   },
 }];

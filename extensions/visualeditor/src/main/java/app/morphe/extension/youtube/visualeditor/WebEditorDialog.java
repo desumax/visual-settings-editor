@@ -324,11 +324,6 @@ final class WebEditorDialog extends Dialog {
             for (String order : new String[]{"morphe_navigation_buttons_order", "morphe_toolbar_buttons_order"}) {
                 if (m.has(order)) editable.add(order.replace("_order", "_discovered"));
             }
-            // Glass navigation bar size: one row for three settings, the width and the button spacing have none of their own
-            if (m.has("morphe_navigation_bar_glass_height")) {
-                editable.add("morphe_navigation_bar_glass_width");
-                editable.add("morphe_navigation_bar_glass_button_spacing");
-            }
             meta = m; // not changed after this; state() hands it to the page as it is
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: live settings unavailable", ex);
@@ -597,7 +592,26 @@ final class WebEditorDialog extends Dialog {
             if (beforeAction != null) beforeAction.put(s.key, String.valueOf(s.get()));
             if (!value.equals(String.valueOf(asJsonValue(s)))) sendBack(s);
             if (CAPTION_EDITOR_KEY.matcher(s.key).matches()) captionsChanged();
+            if (s.key.startsWith("morphe_liquid_glass")) liquidGlassChanged();
             pushAvailability();
+        }
+
+        /**
+         * Morphe keeps its own copy of the Liquid glass settings and writes that copy back when its pop-up
+         * saves: it reads them again now, and the glass on screen follows, as after a change in the pop-up.
+         */
+        private void liquidGlassChanged() {
+            try {
+                Class<?> c = Class.forName("app.morphe.extension.youtube.patches.liquidglass.LiquidGlassSettings");
+                java.lang.reflect.Method load = c.getDeclaredMethod("load");
+                load.setAccessible(true);
+                load.invoke(null);
+                java.lang.reflect.Method changed = c.getDeclaredMethod("notifyChanged");
+                changed.setAccessible(true);
+                changed.invoke(null);
+            } catch (Throwable ignored) {
+                // a Morphe that names them otherwise: the change shows after YouTube restarts
+            }
         }
 
         /** The caption look changed: the captions on screen take it at once, as after Morphe's own editor closes. */
@@ -1086,14 +1100,8 @@ final class WebEditorDialog extends Dialog {
 
     /** The title Morphe gives the question it asks before some changes ("Do you wish to proceed?"). */
     private static String confirmTitle() {
-        try {
-            // Looked up by name, so a Morphe that moves or renames it costs only the translated title.
-            Object t = Class.forName("app.morphe.extension.shared.StringRef").getMethod("str", String.class)
-                    .invoke(null, "morphe_settings_confirm_user_dialog_title");
-            return t == null ? "" : t.toString();
-        } catch (Throwable ex) {
-            return "";
-        }
+        String t = LiveSettings.str("morphe_settings_confirm_user_dialog_title");
+        return t == null ? "" : t;
     }
 
     private static java.util.Map<String, String> snapshot() {

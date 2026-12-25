@@ -222,7 +222,9 @@ const STALE_VALUES = {}; // key -> Set of values (as strings) the hints don't kn
 // (Dec 11, Max on Show search bar in settings: "we don't have this design in morphe redesign so this will have
 // to be the first setting that should be omitted from our redesign"). The redesign leaves them out entirely: no
 // card, no New entry, no search hit, no count; Morphe's own screen (Disable redesign) still has them.
-const REDESIGN_OMITS = new Set(["morphe_settings_search_bar"]);
+// Liquid glass (Morphe 2.8) opens a pop-up with a preview of its own: "we should bypass the official one and use our
+// lovely previews" (Max, Dec 25), so its settings are cards here (catalogue "via") and the row that opens it goes
+const REDESIGN_OMITS = new Set(["morphe_settings_search_bar", "morphe_liquid_glass_settings"]);
 function omitFromRedesign(cat) {
   if (!cat) return;
   cat.preferences = (cat.preferences || []).filter(p => !REDESIGN_OMITS.has(p.key));
@@ -420,9 +422,6 @@ const rowless = () => rowlessOf && rowlessOf.cat === CAT ? rowlessOf.keys : (row
   ...Object.values(CAT?.captionEditor?.settings || {}).map(x => [x.key, { def: x.default, owner: "morphe_caption_appearance_editor" }]),
   ...(CAT?.preferences || []).flatMap(x => x.pick ? [[x.pick.save, { def: x.pick.saveDefault ?? "", owner: x.key }], ...(x.pick.extras || []).map(e => [e.key, { def: e.default, owner: x.key }])] : []),
   ["morphe_settings_menu_filter_strings", { def: "", owner: "morphe_settings_menu_filter" }],
-  // Glass navigation bar size is one row for three settings: without these the preview drew 100 and 48 whatever the phone had
-  ["morphe_navigation_bar_glass_width", { def: 100, owner: "morphe_navigation_bar_glass_height" }],
-  ["morphe_navigation_bar_glass_button_spacing", { def: 48, owner: "morphe_navigation_bar_glass_height" }],
   ["morphe_series_tracker_completion_percent", { def: 92, owner: "morphe_series_tracker_completion" }],
   ["morphe_series_tracker_completion_seconds", { def: 30, owner: "morphe_series_tracker_completion" }],
 ].filter(([k, r]) => k && !(CAT.preferences || []).some(p => p.key === k) && (CAT.preferences || []).some(p => p.key === r.owner))) }).keys;

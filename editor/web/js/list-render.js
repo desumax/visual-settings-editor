@@ -131,7 +131,7 @@ const twinTitled = k => {
   return titleTwins.has(k);
 };
 // (Shorts' "Hide in Home feed & related videos" sits in Feed > Home, away from the other Shorts places: it says "Shorts")
-const OVER_AWAY = { morphe_hide_shorts_home: "Shorts" };
+const OVER_AWAY = { morphe_hide_shorts_home: "Shorts", morphe_liquid_glass_navigation_bar: "Liquid glass", morphe_liquid_glass_miniplayer: "Liquid glass" };
 // SponsorBlock's categories all said "What SponsorBlock does with this kind of segment": once, over the first (Dec 11, Max, UX review)
 const SB_SUM = "What SponsorBlock does with this kind of segment", SB_SAYS = "What SponsorBlock does with each kind of segment";
 // Locked sub-settings say what unlocks them once, at the top of their group, when that is the card right above them

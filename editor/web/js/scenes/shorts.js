@@ -58,7 +58,7 @@ SCENES.shorts = () => {
         ${C("hide_shorts_full_video_link_label", `<span style="font-size:11.5px">${I("play", "ico", 'style="width:14px;height:14px;display:inline;vertical-align:-3px"')} Full video</span>`, { tag: "span" })}
       </div>
     </div>
-    ${C("hide_shorts_navigation_bar", glassNavOn() ? navBarGlassStatic() : navBarStatic(), { style: "position:absolute;left:0;right:0;bottom:0" })}
+    ${C("hide_shorts_navigation_bar", glassNavOn() ? navBarGlassStatic(true) : navBarStatic(), { style: "position:absolute;left:0;right:0;bottom:0" })}
     <div id="heart" style="position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(0);transition:transform .25s;z-index:70">${I("heart", "ico", 'style="width:80px;height:80px;fill:#fff;filter:drop-shadow(0 2px 8px rgba(0,0,0,.55))"')}</div>
     <div class="finger" id="finger"></div>
   </div>`;

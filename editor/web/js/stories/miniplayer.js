@@ -4,7 +4,7 @@ import "./watch.js"; // runs first: the files keep their old order (tools/esm/co
 import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, mine, C } from "../core.js";
 import { SCENES, SCENE_ABSENT } from "../scenes/shared.js";
-import { barPaint, glassNavOn, glassPaint, glassAlpha } from "../scenes/nav.js";
+import { barPaint, glassNavOn, glassPaint, glassAlpha, liquid, liquidPaint } from "../scenes/nav.js";
 import { navBarStatic, navBarGlassStatic, navRoom } from "../scenes/miniplayer.js";
 import { inVersion, VE } from "./version.js";
 
@@ -29,7 +29,7 @@ SCENES.miniplayer = () => {
   const ttl = (extra = "") => C("miniplayer_hide_title", `<div style="min-width:0;${extra}"><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[0].t)}</div><div class="t2" style="font-size:11px">${VIDEOS[0].c}</div></div>`, { style: "flex:1;min-width:0" });
   const ic = (n, s = 20) => I(n, "ico", `style="width:${s}px;height:${s}px"`);
   // the glass of the glass navigation bar (its Glass opacity too), with 16 dp corners (none docked)
-  const surface = glass ? glassPaint(glassAlpha()) + ";box-sizing:border-box" : "background:#212121";
+  const surface = glass ? (liquid("miniplayer") ? liquidPaint(1, { blur: 5 }) : glassPaint(glassAlpha())) + ";box-sizing:border-box" : "background:#212121";
   const radius = glass ? 16 : round ? 14 : 0;
   const prog = `<div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.25)"><div style="width:30%;height:2px;background:#ff0033"></div></div>`;
   const room = navRoom(), pos = docked ? `right:0;bottom:${room}px` : `right:10px;bottom:${room + 10}px`;

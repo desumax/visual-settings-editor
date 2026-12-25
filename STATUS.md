@@ -10,6 +10,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Original / Morphe demo:** only its preview changes, as Max asked for the editor on the same day (that fix is another thread's).
 - **Checked:** every page in the app at 360x632, dark and light; two new regression checks (checks/28.js), both failing on 0.1.47. Not on a phone, full suite not run.
 - **Not added:** newer features (New tab, folding sections, drag to rearrange).
+- **Thread:** compacted once on Dec 25.
 
 ## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)
 - **Request (Max):** find and remove stalls, dropped frames and late reactions in all designs, Full Glass first, without changing look or motion, and keep a ledger.

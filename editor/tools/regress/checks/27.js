@@ -1,7 +1,7 @@
 "use strict";
 const { open, ok } = require("../harness.js");
-const phone = async then => {
-  const r = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true });
+const phone = async (then, o = {}) => {
+  const r = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true, ...o });
   await r.p.evaluate(() => { setTheme("glass"); setGlassForce(2); setDesign("clean"); applyTheme(); renderAll(); setPicker(true, null); });
   if (then) await r.p.evaluate(then);
   return r;
@@ -41,7 +41,7 @@ module.exports = [{
   name: "dec24-first-openings-are-rehearsed-unseen-while-the-page-rests",
   report: "Dec 24 (Max): \"Nicotino comments on first cold open still stutters ... Things work normally after the first load but not on first load\" (the graphics side built its drawing programs in the middle of the first motion)",
   async run() {
-    const { p, ctx, errors } = await phone(() => morpheEnter()); let cut, r;
+    const { p, ctx, errors } = await phone(() => morpheEnter(), { rehearse: true }); let cut, r;
     try {
       // a finger takes the copy away at once, and what it cut short is shown again at the next rest
       await p.waitForFunction(() => trial && trial.did.includes("tabs"), null, { timeout: 15000 });

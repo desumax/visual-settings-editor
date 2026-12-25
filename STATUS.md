@@ -2,6 +2,15 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## The first opening since YouTube started (branch `claude/first-open-smooth`, Dec 25, on 0.1.47)
+- **Request (Max):** "continue investigating how to smooth out cold start of the redesign when triggered. It works fine after the first but first always stutters...ram prewarm?"
+- **Done:** L-30 in OPTIMIZATION_LEDGER.md. The web engine and Morphe's texts are made ready while YouTube rests (`EngineWarmup`). Emulator, 9 fresh starts each: the first frame
+  after the tap 672 to 260 ms (a second opening: 116). Costs about 36 MB while the redesign is on.
+- **Tried and taken out:** drawing the page unseen before it grows in (L-31): a shorter pause, but the editor came 0.9 s later.
+- **Checked:** `check_morphe_api.py` on Morphe 2.8.0; the build patched and opened on the emulator. No regression check (native, needs a patched YouTube).
+- **Open:** nothing measured on a phone; the growth's own frames can only be judged there.
+- **Thread:** compacted once on Dec 25.
+
 ## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)
 - **Request (Max):** find and remove stalls, dropped frames and late reactions in all designs, Full Glass first, without changing look or motion, and keep a ledger.
 - **Original / Morphe (Max: "continue on optimizing the Morphe to original work"):** L-28. In Glass the longest pause is about 30 % shorter on Feed and 18 % on Player at quarter

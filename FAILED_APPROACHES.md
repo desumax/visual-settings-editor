@@ -6,6 +6,11 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-25 · performance: drawing the page unseen before the first opening grows in
+- **Tried:** the page waits at opacity .004 instead of 0, so that its first drawing is done before the growth (first opening only).
+- **What happened:** emulator, 5 pairs: longest pause 420 to 323 ms, but the editor comes 0.9 s later. L-31 in OPTIMIZATION_LEDGER.md.
+- **Also:** a page address with `#` is "not found" for the app's `serve()`, so the editor came only with its 2.5 s fallback; no headless check sees that.
+
 ## 2026-12-24 · performance: giving the installed editor other files over DevTools
 - **Tried:** `Fetch.enable` on the app's page address, to time two versions without building an app (tools/device/open.js).
 - **Why it failed:** the app answers its editor's requests itself, and DevTools never sees them: both versions were the

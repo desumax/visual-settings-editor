@@ -15,7 +15,7 @@ import { stopDemo } from "./demos/engine.js";
 import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
 import { sectionOf } from "./stories/members.js";
 import { renderBar, chooseCard, groupTogglePut } from "./list.js";
-import { markTab, setCustomOrder, applyOrder, setGroupOrder, pickSuppress, setPicker, setStageStale,
+import { markTab, setCustomOrder, applyOrder, setGroupOrder, pickSuppress, setPicker, menuSwap, setStageStale,
   renderStage } from "./list-menu.js";
 import { sameVal, listNumeric, listJSON, listItems, setLchPeek, inlineSwOf, listChoose, listAdd, listRemove,
   listSet } from "./list-controls.js";
@@ -639,10 +639,13 @@ $("pickGrid").addEventListener("click", e => {
   if (ui) { if (ui.dataset.ui === theme || uiNo(ui.dataset.ui)) return; seg3Snap(undefined, ui.closest(".seg3")); uiPick(ui.dataset.ui); return; }
   if (e.target.closest("[data-group-toggle]")) {
     const y0 = e.target.closest("[data-group-toggle]").getBoundingClientRect().top;
-    const was = grouped; setGrouped(!grouped); renderBar();
-    const tog = document.querySelector("#pickGrid [data-group-toggle]"), sw = tog && tog.querySelector(".lt7"); // drawn again: it glides from the old state
-    if (tog) $("picker").scrollTop += tog.getBoundingClientRect().top - y0; // the list of screens above changed length: the toggle stays under the finger
-    if (sw) toggleGlide(sw, String(was), String(grouped), v => groupTogglePut(sw, v));
+    const was = grouped;
+    menuSwap(() => {
+      setGrouped(!grouped); renderBar();
+      const tog = document.querySelector("#pickGrid [data-group-toggle]"), sw = tog && tog.querySelector(".lt7"); // drawn again: it glides from the old state
+      if (tog) $("picker").scrollTop += tog.getBoundingClientRect().top - y0; // the list of screens above changed length: the toggle stays under the finger
+      if (sw) toggleGlide(sw, String(was), String(grouped), v => groupTogglePut(sw, v));
+    });
     renderStage(); store.save(); if (grouped) tutOnce("groups"); return;
   }
   const gb = e.target.closest("[data-group]");
@@ -669,7 +672,7 @@ function askEditorOff() {
 function askOrderReset() {
     openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Reset screen order?</h2><p>The screens go back to Morphe's own order. Your settings are not changed.</p><div class="acts"><button class="dbtn primary" data-dlg-ok>Reset</button><button class="dbtn tonal" data-dlg-cancel>Cancel</button></div>`);
     $("dlgBox").querySelector("[data-dlg-cancel]").onclick = closeDialog;
-    $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { setCustomOrder(null); setGroupOrder(null); applyOrder(); renderBar(); store.save(); closeDialog(); snack("Screens are back in Morphe's order"); };
+    $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { menuSwap(() => { setCustomOrder(null); setGroupOrder(null); applyOrder(); renderBar(); }); store.save(); closeDialog(); snack("Screens are back in Morphe's order"); };
 }
 document.addEventListener("keydown", e => { 
   // Escape leaves what is on top, one layer at a time: the dialog, then the search, then the screen menu

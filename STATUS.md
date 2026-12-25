@@ -32,6 +32,20 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Not added:** folding sections, drag to rearrange.
 - **Thread:** compacted once on Dec 25.
 
+## Settings that jumped now move (branch `claude/animate-layout-toggles`, Dec 25, on 0.1.47)
+- **Request (Max):** "group screens into tabs toggle doesn't have an animation when toggled...needs to be smoothed out. See if any other setting doesn't have an animation."
+- **Found:** 689 toggles and option lists tapped twice in the app view at 395x860 (Clean, Original design, dark); 70 flagged, 23 again from a page at rest. Hidden
+  and locked cards were not tapped, an option list only on its first other option, and changes inside the preview were not measured.
+- **Group screens into tabs, Reset screen order:** the old cards fade out where they stood, the new ones fade in, a row that moved glides (`menuSwap`, list-menu.js).
+- **Preview area** in tabs without one (Discord, Ghost mode) and in New: eases open and shut (`stageEase`, `stageShut`, select.js). `.stageshut` while it closes.
+- **A card that locks again** keeps its height until its lock is shut, also a card of its own (`holdRelocks`; class `closing`; `rowHid`: `.hide` counts only inside a fold).
+- **Toggles in two columns** glide to one column and back (`duoGlide`, list-render.js; DeArrow titles, Action bar buttons). **A group's notice** unfolds and folds.
+- **Checks:** `tools/regress/checks/29.js`, five, each fails on 0.1.47. The 25 cards measured again: none moves in one frame. 128 related regression checks run: one slowdown found and fixed
+  (a group's notice was measured off screen too); `round-7-5-pills-read-well-and-hold-still` fails now and then, on 0.1.47 as well. Whole suite and animation check not run.
+- **Left as it was:** UI design changes the colours at once (nothing moves). **Not done:** nothing seen on a phone.
+- **State:** branch pushed, no pull request, no release asked.
+- **Thread:** compacted twice on Dec 25.
+
 ## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)
 - **Request (Max):** find and remove stalls, dropped frames and late reactions in all designs, Full Glass first, without changing look or motion, and keep a ledger.
 - **Original / Morphe (Max: "continue on optimizing the Morphe to original work"):** L-28. In Glass the longest pause is about 30 % shorter on Feed and 18 % on Player at quarter

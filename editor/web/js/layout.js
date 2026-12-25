@@ -579,7 +579,7 @@ let pageRule = null;
 function pageRules() {
   if (!pageRule) {
     const s = document.head.appendChild(document.createElement("style"));
-    s.textContent = ".phone, .status, .appbar, .picker, .editor, .scroller, .stick {} .stick, .swc {}"; pageRule = [...s.sheet.cssRules];
+    s.textContent = ".phone, .status, .appbar, .picker, .editor, .scroller, .stick {} .stick, .swc, .tut {}"; pageRule = [...s.sheet.cssRules];
   }
   return pageRule;
 }

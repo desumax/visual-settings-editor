@@ -19,6 +19,17 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Tried and taken out:** drawing the page unseen before it grows in (L-31): a shorter pause, but the editor came 0.9 s later.
 - **Checked:** `check_morphe_api.py` on Morphe 2.8.0; the build patched and opened on the emulator. No regression check (native, needs a patched YouTube).
 - **Open:** nothing measured on a phone; the growth's own frames can only be judged there.
+
+## Tutorial brought up to date (branch `claude/tutorial-up-to-date`, Dec 25, on 0.1.47; not merged)
+- **Request (Max):** see if the tutorial is up to date, make a pass. Read as: fix what is outdated, no redesign.
+- **Light theme:** with YouTube light, Original and Morphe drew dark text on the tutorial's dark cover, and Glass white tab names on white. It now has its light look (lite.css).
+- **Matches the editor again:** the menu opens from the back arrow in the app (from the icon on the web), its rows are the real ones (UI design, Settings design,
+  Group screens into tabs as Off / On), comments show on the Comments tab, the search bar and its count, "Only Player controls" in Reset, "another screen" when screens are not grouped.
+- **Original / Morphe demo:** only its preview changes, as Max asked for the editor on the same day (that fix is another thread's).
+- **Checked:** every page in the app at 360x632, dark and light; two new regression checks (checks/28.js), both failing on 0.1.47. Not on a phone, full suite not run.
+- **New tab page (Max: "The new tab is important"):** after Search, reset and compare. Opens App, then New (the New settings screen while screens are not grouped); the
+  preview folds away and the list shows under each page's name. It is shown also while nothing is new, when the real tab is absent. Check: `dec25-tutorial-explains-the-new-tab`.
+- **Not added:** folding sections, drag to rearrange.
 - **Thread:** compacted once on Dec 25.
 
 ## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)

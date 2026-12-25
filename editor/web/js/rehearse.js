@@ -65,9 +65,9 @@ async function rehearse(id) {
   // a pill of a row of pills is picked
   const pills = [...list.querySelectorAll(".ctl.optgrid")].find(e => e.offsetWidth && !e.closest(".dis"));
   if (pills && once("pills")) { look(pills); press(pills); await pause(220); if (!on()) return; lift(); await pause(400); if (!on()) return; }
-  // a section folds
-  const h = [...list.querySelectorAll(BANDS)].find(h => h.offsetHeight && bandBody(h).some(e => e.offsetHeight)), els = h && bandBody(h);
-  if (h && once("fold")) {
+  // a section folds: a card with an area's name in it, and cards of their own under a heading
+  for (const what of ["area", "heading"]) {
+    const h = [...list.querySelectorAll(BANDS)].find(h => h.matches(".shead") === (what === "area") && h.offsetHeight && bandBody(h).some(e => e.offsetHeight)), els = h && bandBody(h); if (!h || !once(what)) continue;
     look(h); const P = foldPlan(h, els, list, false), F = foldFrames(P, h, els, true), o = { duration: 300, fill: "both" };
     (P.box || P.last).animate(F.last, o); if (!P.box) { h.animate(F.band, o); els.forEach((e, i) => e.animate(F.cards[i], o)); }
     await pause(340); if (!on()) return;

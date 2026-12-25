@@ -12,7 +12,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   51 on the first tap of Niconico comments, 8 to 13 on the second, 4 to 7 later. The page's own work is the same each time.
 - **Fix:** `web/js/rehearse.js`. While the page rests, a copy of each screen, at an opacity of .004, goes once through the motions of a tap:
   the glass on a tab, a toggle and a pill, the slide of a tab change, a group opening with its unlock doors, a fold, a pop-up, the
-  slide back to the menu. A finger, a key or a call from the app takes it away at once. The screens a tap can open next come first.
+  slide back to the menu. A finger, a key or a call from the app takes it away at once. The screens a tap can open next come first, then the other tabs in the order of the menu (all 31 in about half a minute).
 - **Counted** (`tools/cold/cold.js`, a new browser each time, 0.1.44 to now, menu at rest for 16 s): a card 22 to 0-4 programs, Seekbar tab
   37 to 5-8, Flying comments tab 31 to 9, Niconico comments 51 to 7, first toggle on Feed 27 to 11, Back 21 to 9, search 25 to 10.
 - **Left:** a tap in the first seconds after opening comes before the rehearsal; a preview's own drawings that no copy shows.

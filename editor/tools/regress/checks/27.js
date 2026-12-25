@@ -48,7 +48,7 @@ module.exports = [{
       cut = await p.evaluate(() => { const was = [...trial.did], box = trial.box; $("app").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerId: 5 }));
         return { left: box.isConnected || liquidSessions.size > 0, kept: was.filter(x => rehearsed.has(x)) }; });
       r = await p.evaluate(async () => {
-        const seen = { glass: 0, doors: 0, bad: new Set(), ids: 0 }, all = ["tabs", "off", "pills", "fold", "pop", "back"];
+        const seen = { glass: 0, doors: 0, bad: new Set(), ids: 0 }, all = ["tabs", "off", "pills", "area", "heading", "pop", "back"];
         for (const t0 = performance.now(); performance.now() - t0 < 45000 && (all.some(x => !rehearsed.has(x)) || rehearsed.size < all.length + 4);) {
           if (trial) {
             const b = trial.box, cs = getComputedStyle(b);

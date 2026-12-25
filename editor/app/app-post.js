@@ -527,7 +527,7 @@ if (INAPP) {
         // (a motion ends soon: waiting the whole rest again, the next tab was not drawn yet when its tap came)
         if (trial || stillMoving()) return setTimeout(() => requestIdleCallback(step), 150);
         if (deadline.timeRemaining() < 10 || readyNext(readyIds())) return requestIdleCallback(step);
-        if (rehearseNext(readyIds())) { tries = 100; requestIdleCallback(step); }
+        if (rehearseNext([...readyIds(), ...(grouped ? orderedGroups().flatMap(g => tabsOf(g).map(([id]) => id)) : [])])) { tries = 100; requestIdleCallback(step); }
       };
       requestIdleCallback(step);
     }, READY_REST);

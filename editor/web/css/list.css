@@ -15,7 +15,6 @@
    selected card's tint went out and came back at every tap on its own toggle. */
 @property --sel { syntax: "<number>"; inherits: true; initial-value: 0; }
 .row.sel { --sel: 1; }
-@starting-style { .row.sel { --sel: 0; } .row.selout:not(.sel) { --sel: 1; } }
 /* the swipe zones' preview: a button under the zones (Dec 11, Max: "a normal button ... a nice glass effect on press") */
 .row.zprev { justify-content: center; padding-top: 6px; padding-bottom: 14px; border-top: 0 !important; }
 .row.zprev > .txt { flex: none; }

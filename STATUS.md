@@ -2,6 +2,15 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Tutorial brought up to date (branch `claude/tutorial-up-to-date`, Dec 25, on 0.1.47; not merged)
+- **Request (Max):** see if the tutorial is up to date, make a pass. Read as: fix what is outdated, no redesign.
+- **Light theme:** with YouTube light, Original and Morphe drew dark text on the tutorial's dark cover, and Glass white tab names on white. It now has its light look (lite.css).
+- **Matches the editor again:** the menu opens from the back arrow in the app (from the icon on the web), its rows are the real ones (UI design, Settings design,
+  Group screens into tabs as Off / On), comments show on the Comments tab, the search bar and its count, "Only Player controls" in Reset, "another screen" when screens are not grouped.
+- **Original / Morphe demo:** only its preview changes, as Max asked for the editor on the same day (that fix is another thread's).
+- **Checked:** every page in the app at 360x632, dark and light; two new regression checks (checks/28.js), both failing on 0.1.47. Not on a phone, full suite not run.
+- **Not added:** newer features (New tab, folding sections, drag to rearrange).
+
 ## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)
 - **Request (Max):** find and remove stalls, dropped frames and late reactions in all designs, Full Glass first, without changing look or motion, and keep a ledger.
 - **Original / Morphe (Max: "continue on optimizing the Morphe to original work"):** L-28. In Glass the longest pause is about 30 % shorter on Feed and 18 % on Player at quarter

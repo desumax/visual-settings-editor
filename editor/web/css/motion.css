@@ -180,9 +180,8 @@
 .tut .tres { width: 100%; max-height: 0; opacity: 0; overflow: hidden; border-radius: 12px; background: #2a2c31; transition: max-height .35s var(--ease), opacity .25s var(--ease); margin-top: -8px; }
 .tut .tdemo.searching .tres { max-height: 140px; opacity: 1; margin-top: 0; }
 .tut .tres-hint { padding: 12px 14px; font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); }
-.tut .tres-n, .tut .tsres { display: none; }
+.tut .tsres { display: none; }
 .tut .tdemo.found .tres-hint { display: none; }
-.tut .tdemo.found .tres-n { display: block; padding: 8px 14px 2px; font-size: calc(11px * var(--tx, 1)); color: var(--m-on-var); }
 .tut .tdemo.found .tsres { display: flex; flex-direction: column; gap: 1px; padding: 8px 14px 10px; animation: tmorph .3s var(--ease); transition: background 150ms; }
 .tut .tsres .ttl { font-size: calc(14px * var(--tx, 1)); color: var(--m-on); }
 .tut .tsres .ttl mark { background: rgba(164,201,255,.22); color: inherit; border-radius: 3px; }

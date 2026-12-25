@@ -1,6 +1,6 @@
 "use strict";
 // Search.
-import "./ready.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./rehearse.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";

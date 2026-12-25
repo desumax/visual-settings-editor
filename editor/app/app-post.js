@@ -17,6 +17,7 @@ import { orderedGroups, setPicker } from "./list-menu.js";
 import { choicesDialog } from "./list-dialogs.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
 import { readyRoom, readyNext } from "./ready.js";
+import { trial, rehearseStop, rehearseNext } from "./rehearse.js";
 import { searching, resultsBack, backToResults, openResult, commit, commitAnswer } from "./list-search.js";
 import { pendingRestart, DLG_OPEN_MS, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
   pendingDialog } from "./list-popups.js";
@@ -521,16 +522,17 @@ if (INAPP) {
     const mine = readyT = setTimeout(() => {
       let tries = 100; // (a page that is never idle long enough is left alone)
       const step = deadline => {
-        if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !--tries) return;
+        if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !trial && !--tries) return;
         if (!nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady();
         // (a motion ends soon: waiting the whole rest again, the next tab was not drawn yet when its tap came)
-        if (stillMoving()) return setTimeout(() => requestIdleCallback(step), 150);
-        if (deadline.timeRemaining() < 10 || readyNext(readyIds())) requestIdleCallback(step);
+        if (trial || stillMoving()) return setTimeout(() => requestIdleCallback(step), 150);
+        if (deadline.timeRemaining() < 10 || readyNext(readyIds())) return requestIdleCallback(step);
+        if (rehearseNext(readyIds())) { tries = 100; requestIdleCallback(step); }
       };
       requestIdleCallback(step);
     }, READY_REST);
   }
-  ["pointerdown", "touchmove", "touchend", "scroll"].forEach(t => $("app").addEventListener(t, getReady, { capture: true, passive: true }));
+  ["pointerdown", "touchmove", "touchend", "scroll"].forEach(t => $("app").addEventListener(t, e => { if (!trial?.box.contains(e.target)) getReady(); }, { capture: true, passive: true }));
   const settleEntry = () => {
     glassLowEnd(); getReady();
     if (!closing) { try { MorpheApp.entered(); } catch (e) { /* older app: its own timer does it */ } }
@@ -876,6 +878,7 @@ if (INAPP) {
     const real = window[name]; if (typeof real !== "function") continue;
     window[name] = function (...a) {
       if (name === "morpheBackStart") steps = 0;
+      rehearseStop();
       if (name !== "morpheBackProgress") __trace.mark("java", `${name}(${a.map(x => typeof x === "number" ? Math.round(x * 100) / 100 : typeof x).join(", ")})`);
       else if (!steps++) __trace.mark("java", "morpheBackProgress (the first of this gesture)");
       return real.apply(this, a);

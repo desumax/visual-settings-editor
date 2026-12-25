@@ -358,7 +358,8 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
   Script time is 16 to 33 ms higher at quarter speed and equal at full speed; not traced further, the main thread's total is the same.
 - **Visual equivalence:** the switch both ways, every 16 ms, 36 combinations (three designs, dark and light, own colours, App and web), 1,656 frames, and every part's place and colours
   at the end: nothing beyond what `ca10fae` shows against itself. `equiv` at 412x896, App and web, 12,168 captures, three rounds: no picture differs beyond chance; the ones that kept
-  coming (the demo's hand a step earlier or later, a title that fits or not) were drawn up to 16 more times per version and appear in both. Animation check without a failure at both sizes.
+  coming (the demo's hand a step earlier or later, a title that fits or not) were drawn up to 16 more times per version and appear in both. Frames and animation check were repeated on the final code:
+  no failure at 412x896 and 360x740; one light Glass frame (Seekbar, 96 ms) has two forms, 7 of 18 draws before and 2 of 18 after.
 - **Decision:** retained. Guarded by `dec25-original-morphe-styles-only-what-shows-it` (fails on `ca10fae`) and `dec25-every-box-that-paints-the-page-has-its-colour`: a new box that
   paints the page must be named in `pageRules`.
 

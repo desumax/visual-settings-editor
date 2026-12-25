@@ -15,7 +15,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Checked:** 7,680 screens and opened cards, 2,240 story pictures and 48 glass presses against 0.1.46: no real difference. Animation check and 30 random runs clean.
   Regression suite: two checks fail, on 0.1.46 too on this PC (`dec23-a-tap-paints-each-part-once`, `round-7-5-pills-read-well-and-hold-still`).
 - **Not done:** nothing measured on a phone (parked until Max asks).
-- **Thread:** compacted eight times on Dec 25.
+- **Thread:** compacted nine times on Dec 25.
 
 ## First openings after a fresh start, and the glass of quick taps (branch `claude/project-thread-msf402`, Dec 24, for 0.1.46)
 - **Request (Max):** Niconico comments still stutters on its first cold open, as other first openings do, and is smooth afterwards;

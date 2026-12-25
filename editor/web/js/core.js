@@ -479,6 +479,7 @@ function stockOf(k) {
   if (p.type === "boolean") return false;
   return defaults[k];
 }
+// The preview's value: stock in Original. What is outside the preview (list, dialogs, page colour) reads state[k].
 const V = k => (mode === "orig" ? stockOf(k) : prefValues[k]); // the hot read: straight from the values, not through the guard
 function shown(k) { const v = V(k); return isHideKey(k) ? !v : !!v; }
 // Settings Morphe gives no parent although the part one hides sits inside the part another hides, so
@@ -617,7 +618,7 @@ const ROW_TOGGLES = {};
 // turning their wheel redraws nothing and flashes nothing (each step stuttered the preview)
 const DRAWS_NOTHING = new Set(["morphe_niconico_comments_max_refresh_rate"]);
 function toggleHTML(k) {
-  const c = cleanOf(k), on = !!V(k), [l0, l1] = c.labels, cur = on ? l1 : l0;
+  const c = cleanOf(k), on = !!state[k], [l0, l1] = c.labels, cur = on ? l1 : l0;
   // (Off / On in that order; a pair written the other way round is turned; two choices, Create / Notifications, keep theirs)
   const [left, right] = NEG_WORD.has(l0) || !NEG_WORD.has(l1) ? [l0, l1] : [l1, l0];
   return `<button class="lt7" role="switch" data-sw="${k}" aria-checked="${on}" data-at="${cur === left ? "l" : "r"}" data-tone="${NEG_WORD.has(cur) ? "neg" : "pos"}" aria-label="${esc(c.title)}: ${cur}"><i></i><span>${left}</span><span>${right}</span></button>`;

@@ -163,9 +163,9 @@ function youColor(name, dark) {
   const [pal, chroma] = THEME_YOU[name], hue = youHue() + (pal === "a3" ? 60 : 0);
   return lchHex(dark ? (pal === "n1" ? 10 : 20) : (pal === "n1" ? 90 : 80), chroma, hue);
 }
-// the background a theme shows with the settings as they are (get: V for the preview's values, or the saved state)
+// the background a theme shows with the settings as they are (get: V for the preview's values, YouTube's own in Original, or the saved state)
 function themeColor(dark, get = V) {
-  if (typeof mode !== "undefined" && mode === "orig") return dark ? "#0f0f0f" : "#ffffff";
+  if (get === V && mode === "orig") return dark ? "#0f0f0f" : "#ffffff";
   const t = get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light") || (dark ? "PURE_BLACK" : "WHITE");
   if (t === "CUSTOM") return androidColor(get(dark ? "morphe_theme_color_dark_custom" : "morphe_theme_color_light_custom")) || (dark ? "#0f0f0f" : "#ffffff");
   if (THEME_YOU[t]) return youColor(t, dark);

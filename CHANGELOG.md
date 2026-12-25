@@ -1,3 +1,19 @@
+## [0.1.46](https://github.com/desumax/visual-settings-editor/compare/v0.1.45...v0.1.46) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* a search result slides into view again ([70f8eaa](https://github.com/desumax/visual-settings-editor/commit/70f8eaaaa705fe8c0a891ee4453356d0a413495f))
+* a selected card's blue tint no longer blinks when its own toggle is tapped ([3928ec1](https://github.com/desumax/visual-settings-editor/commit/3928ec125b7ad519281277b1fb7e51e4fcfc1ce1))
+* a tap while a screen slides back keeps the slide's earlier pace ([4dae1b7](https://github.com/desumax/visual-settings-editor/commit/4dae1b7eddc044829e787781bc5c86764c2383a3))
+* a tapped button keeps its faint shade on a touch screen again ([9089e98](https://github.com/desumax/visual-settings-editor/commit/9089e98f20aa954c0b73735debda428718ff2783))
+* an opening card has the small spring at its end again ([d311cdd](https://github.com/desumax/visual-settings-editor/commit/d311cddb74132d7e8855a68c023a40db674f0b34))
+* cards, tabs, dropdowns, toggles and pop-ups no longer stutter on their first opening after a fresh start ([73ea3a9](https://github.com/desumax/visual-settings-editor/commit/73ea3a9214c368370801eed8614e6e47e0fb5c06))
+* Flying comments loads its Japanese, Korean and emoji characters before the first tap ([e9ca3c0](https://github.com/desumax/visual-settings-editor/commit/e9ca3c077a71a5780dd8f55c2d5e234b9f94bd67))
+* Glass toggles, section arrows and dropdown buttons play their full glass again on a quick tap ([b3eea4f](https://github.com/desumax/visual-settings-editor/commit/b3eea4fc1037509ab56dc9c4600fbac368816d48))
+* Niconico comments opens smoothly the first time too ([8a70148](https://github.com/desumax/visual-settings-editor/commit/8a70148d4b2a834c95e389eb7e2910d211ad78d8))
+* the edge of a glass group is even where its sides meet the bottom corners ([b6db0f2](https://github.com/desumax/visual-settings-editor/commit/b6db0f2ba1e3fd89ca79bff40715060e46872d71))
+* the glass on a tapped tab plays to its end where the preview changes its height ([7d1f4df](https://github.com/desumax/visual-settings-editor/commit/7d1f4df105c391f54b47a7dfc75ea205c47d941c))
+
 ## [0.1.45](https://github.com/desumax/visual-settings-editor/compare/v0.1.44...v0.1.45) (2026-12-24)
 
 ### 🔧 Improvements

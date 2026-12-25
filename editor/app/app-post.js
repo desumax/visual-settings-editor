@@ -194,7 +194,7 @@ if (INAPP) {
   // finger lifts and the next screen is drawn (on the phone it was a quarter of the way off and then gone in
   // one step). While the finger is down the menu does not take over (it would show its own top bar for
   // those frames): it does when the finger lifts without a tap.
-  const HURRY_MS = 52, HURRY_MIN = 20;
+  const HURRY_MS = 90, HURRY_MIN = 40;
   const hurryTime = left => Math.max(HURRY_MIN, Math.round(HURRY_MS * left));
   const hurryEase = "cubic-bezier(.3, .7, .4, 1)";
   // (nav.js backKey: Back from the key or the button, no finger on the edge. The app sends its start and then

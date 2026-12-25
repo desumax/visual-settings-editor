@@ -2,7 +2,7 @@
 // Stories: the miniplayer, one design per type.
 import "./watch.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, C } from "../core.js";
+import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, mine, C } from "../core.js";
 import { SCENES, SCENE_ABSENT } from "../scenes/shared.js";
 import { barPaint, glassNavOn, glassPaint, glassAlpha } from "../scenes/nav.js";
 import { navBarStatic, navBarGlassStatic, navRoom } from "../scenes/miniplayer.js";
@@ -70,7 +70,7 @@ SCENES.miniplayer = () => {
   }
   const resume = C("miniplayer_disable_resuming", `<div style="${surface};border-radius:14px;padding:8px;display:flex;gap:8px;align-items:center"><div style="width:72px;flex:none;border-radius:8px;overflow:hidden">${thumb(1, "border-radius:0")}</div><div style="min-width:0;flex:1"><div class="t2" style="font-size:10.5px">Continue watching</div><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[1].t)}</div></div>${ic("close", 18)}</div>`, { also: "miniplayer_disable_resuming", style: "position:absolute;left:10px;right:10px;top:60px;z-index:2" });
   const notAvail = "";
-  return `<div style="background:#0f0f0f;height:${350 + Math.max(0, room - 62)}px;position:relative;overflow:hidden" id="miniStage">
+  return `<div style="background:#0f0f0f;height:${350 + Math.max(0, mine(navRoom) - 62)}px;position:relative;overflow:hidden" id="miniStage">
     <div style="margin:8px 10px;background:#2b2b2b;border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:center">
       <div style="width:40px;height:40px;border-radius:8px;background:${ART[0]};flex:none"></div>
       <div style="flex:1;min-width:0"><div style="font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[0].t)}</div><div class="t2">YouTube · media notification</div>

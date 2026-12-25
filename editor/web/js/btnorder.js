@@ -41,29 +41,30 @@ const BTNS = {
 const FIXED = {
   morphe_navigation_buttons_order: () => [],
   morphe_toolbar_buttons_order: () => [
-    ["cast", !V("morphe_hide_toolbar_cast_button")], ["phone", !V("morphe_hide_toolbar_companion_button")],
-    ["ghost", !!(V("morphe_ghost_play_toolbar_button") && V("morphe_ghost_play_enabled"))]].filter(x => x[1]).map(x => x[0]),
+    ["cast", !state.morphe_hide_toolbar_cast_button], ["phone", !state.morphe_hide_toolbar_companion_button],
+    ["ghost", !!(state.morphe_ghost_play_toolbar_button && state.morphe_ghost_play_enabled)]].filter(x => x[1]).map(x => x[0]),
 };
 const fixedParts = k => (FIXED[k] ? FIXED[k]() : []);
 const ORDER_KEYS = new Set(Object.keys(BTNS));
 const ADDS = /^morphe_(series_tracker_)?show_/; // a setting that adds a button (the others hide one)
-const isShown = s => !s || (ADDS.test(s) ? !!V(s) : !V(s));
-const savedOrder = k => String(V(k) || "").split(",").filter(Boolean);
+const isShown = (s, get = V) => !s || (ADDS.test(s) ? !!get(s) : !get(s));
+const savedOrder = (k, get = V) => String(get(k) || "").split(",").filter(Boolean);
+// (from here to orderList, the setting's row and dialog: your settings, also while the preview shows Original)
 // every button of the list: the preview's own, or the ones the app saved it saw (with the preview's icon when known)
 function buttonsOf(k) {
-  const own = BTNS[k]();
+  const saved = x => state[x], own = BTNS[k](state[SWAP_KEY]);
   let seen = null;
   // (…_discovered has no row of its own: the app hands its value over beside the order's, WebEditorDialog)
-  try { const d = k.replace(/_order$/, "_discovered"), raw = state[d] ?? V(d); if (raw) seen = JSON.parse(raw); } catch (e) { seen = null; }
-  if (!Array.isArray(seen) || !seen.length) return own.map(([id, label, icon, s]) => ({ id, label, icon, shown: isShown(s) }));
-  return seen.filter(b => b && b.id).map(b => { const o = own.find(x => x[0] === b.id); return { id: b.id, label: b.label || b.id, icon: o ? o[2] : null, shown: o ? isShown(o[3]) : true }; });
+  try { const d = k.replace(/_order$/, "_discovered"), raw = state[d]; if (raw) seen = JSON.parse(raw); } catch (e) { seen = null; }
+  if (!Array.isArray(seen) || !seen.length) return own.map(([id, label, icon, s]) => ({ id, label, icon, shown: isShown(s, saved) }));
+  return seen.filter(b => b && b.id).map(b => { const o = own.find(x => x[0] === b.id); return { id: b.id, label: b.label || b.id, icon: o ? o[2] : null, shown: o ? isShown(o[3], saved) : true }; });
 }
 // The list with no saved order: the buttons shown, then the others (what Reset gives back)
 const defaultOrderList = k => { const all = buttonsOf(k); return [...all.filter(b => b.shown), ...all.filter(b => !b.shown)]; };
 // The dialog's list (onClick): the saved order, or the order of the buttons shown, then the others as seen
 function orderList(k) {
   const all = buttonsOf(k), byId = new Map(all.map(b => [b.id, b])), out = [];
-  const first = savedOrder(k).length ? savedOrder(k) : all.filter(b => b.shown).map(b => b.id);
+  const own = savedOrder(k, x => state[x]), first = own.length ? own : all.filter(b => b.shown).map(b => b.id);
   first.forEach(id => { if (byId.has(id) && !out.includes(byId.get(id))) out.push(byId.get(id)); });
   all.forEach(b => { if (!out.includes(b)) out.push(b); });
   return out;

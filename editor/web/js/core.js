@@ -483,8 +483,11 @@ function stockOf(k) {
   if (p.type === "boolean") return false;
   return defaults[k];
 }
+// The preview's value: stock in Original. What is outside the preview (list, dialogs, page colour) reads state[k].
 const V = k => (mode === "orig" ? stockOf(k) : prefValues[k]); // the hot read: straight from the values, not through the guard
 function shown(k) { const v = V(k); return isHideKey(k) ? !v : !!v; }
+// What `fn` reads with your settings, also while the preview shows Original: the stage's height, so the list below it never moves
+const mine = fn => { const m = mode; mode = "mod"; try { return fn(); } finally { mode = m; } };
 // Settings Morphe gives no parent although the part one hides sits inside the part another hides, so
 // with that one hidden the other can never show (read from Morphe's filters). The editor locks them under
 // it like a sub-setting (Subscribe button did nothing while Channel and Subscribe button was
@@ -621,7 +624,7 @@ const ROW_TOGGLES = {};
 // turning their wheel redraws nothing and flashes nothing (each step stuttered the preview)
 const DRAWS_NOTHING = new Set(["morphe_niconico_comments_max_refresh_rate"]);
 function toggleHTML(k) {
-  const c = cleanOf(k), on = !!V(k), [l0, l1] = c.labels, cur = on ? l1 : l0;
+  const c = cleanOf(k), on = !!state[k], [l0, l1] = c.labels, cur = on ? l1 : l0;
   // (Off / On in that order; a pair written the other way round is turned; two choices, Create / Notifications, keep theirs)
   const [left, right] = NEG_WORD.has(l0) || !NEG_WORD.has(l1) ? [l0, l1] : [l1, l0];
   return `<button class="lt7" role="switch" data-sw="${k}" aria-checked="${on}" data-at="${cur === left ? "l" : "r"}" data-tone="${NEG_WORD.has(cur) ? "neg" : "pos"}" aria-label="${esc(c.title)}: ${cur}"><i></i><span>${left}</span><span>${right}</span></button>`;
@@ -695,7 +698,7 @@ export { P, I, esc, svgArt, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, groupe
   hintOk, hintFailed, dropHints, def, PLAYER_BUTTONS, STOCK, KIND_NAME, mode, selected, PREF, CAT, section, setSelected,
   setModeValue, setSection, setCAT, prefValues, changedPrefs, state, slid, setPref, bulkPrefs, setPrefs, rowless,
   isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, LS_STATE, store, COMPUTED_DEFAULTS, initialValue, defaults,
-  changedOnly, isHideKey, stockOf, V, shown, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk,
+  changedOnly, isHideKey, stockOf, V, shown, mine, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk,
   classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE,
   ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
@@ -715,16 +718,17 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS,
   LS_STATE: () => LS_STATE, store: () => store, COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
   initialValue: () => initialValue, defaults: () => defaults, changedOnly: () => changedOnly, ad: () => ad,
-  isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V, shown: () => shown, COVERED_BY: () => COVERED_BY,
-  addCoveredParents: () => addCoveredParents, SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED,
-  ytAppRules: () => ytAppRules, addEditorRules: () => addEditorRules, parentsOk: () => parentsOk,
-  classicParentsOk: () => classicParentsOk, TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title,
-  unitCache: () => unitCache, unitOf: () => unitOf, design: () => design, setDesign: () => setDesign,
-  CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE, cleanOf: () => cleanOf, cleanOf0: () => cleanOf0,
-  shownTitle: () => shownTitle, stateWord: () => stateWord, cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD,
-  OFF_CHOICE: () => OFF_CHOICE, ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING,
-  toggleHTML: () => toggleHTML, entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock,
-  feelAct: () => feelAct, feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
+  isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V, shown: () => shown, mine: () => mine,
+  COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
+  SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED, ytAppRules: () => ytAppRules,
+  addEditorRules: () => addEditorRules, parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk,
+  TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title, unitCache: () => unitCache, unitOf: () => unitOf,
+  design: () => design, setDesign: () => setDesign, CLEAN_RE: () => CLEAN_RE, CLEAN_MODE: () => CLEAN_MODE,
+  cleanOf: () => cleanOf, cleanOf0: () => cleanOf0, shownTitle: () => shownTitle, stateWord: () => stateWord,
+  cleanBroken: () => cleanBroken, NEG_WORD: () => NEG_WORD, OFF_CHOICE: () => OFF_CHOICE,
+  ROW_TOGGLES: () => ROW_TOGGLES, DRAWS_NOTHING: () => DRAWS_NOTHING, toggleHTML: () => toggleHTML,
+  entryLabel: () => entryLabel, C: () => C, pb: () => pb, clock: () => clock, feelAct: () => feelAct,
+  feelLast: () => feelLast, HAPTIC_MS: () => HAPTIC_MS, tapFeel: () => tapFeel },
   { grouped: v => (grouped = v), setGrouped: v => (setGrouped = v), tabOrder: v => (tabOrder = v),
   setTabOrder: v => (setTabOrder = v), omitFromRedesign: v => (omitFromRedesign = v), newFresh: v => (newFresh = v),
   newOf: v => (newOf = v), newSince: v => (newSince = v), hintFailed: v => (hintFailed = v),

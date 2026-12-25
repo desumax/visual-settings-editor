@@ -7,7 +7,7 @@ import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { cssNum, motion } from "./motion.js";
 import { esc, grouped, groupOf, tabsOf, openingTab, PREF, selected, section, CAT, changedPrefs, state, bulkPrefs,
-  isCompanion, loadPrefs, store, V, parentsOk, classicParentsOk } from "./core.js";
+  isCompanion, loadPrefs, store, parentsOk, classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
@@ -132,7 +132,7 @@ if (INAPP) {
     // every change is saved, and Morphe answers each
     let simSeen = "", simDue = 0;
     (function simWatch() {
-      const sig = changedPrefs.size ? [...changedPrefs].map(k => k + "=" + JSON.stringify(V(k))).join("|") : "";
+      const sig = changedPrefs.size ? [...changedPrefs].map(k => k + "=" + JSON.stringify(state[k])).join("|") : "";
       if (sig && sig !== simSeen && !simDue) { simSeen = sig; simDue = setTimeout(() => { simDue = 0; ext.simAnswer(); }, SIM_ANSWER_MS); }
       if (!sig) simSeen = "";
       requestAnimationFrame(simWatch);

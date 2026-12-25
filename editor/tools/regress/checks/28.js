@@ -84,14 +84,15 @@ module.exports = [{
     try {
       const cdp = await ctx.newCDPSession(p);
       await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await p.waitForTimeout(1500); await p.evaluate(() => growRelease()); await p.waitForTimeout(900);
-      for (const to of ["orig", "mod"]) {
+      for (const to of ["orig", "mod", "DARK_RED", "PURE_BLACK"]) { // (the switch, then the background itself: the switch leaves that alone since the check at the end of this file)
         const ev = [], on = e => ev.push(...e.value); cdp.on("Tracing.dataCollected", on);
         await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline"] } });
         const r = await p.evaluate(m => {
           const set = CSSStyleDeclaration.prototype.setProperty, bg = appBg(); let late = 0;
           CSSStyleDeclaration.prototype.setProperty = function (k, ...a) { if (k === "--lt-half") late += [...document.querySelectorAll("#list .lt7")].some(t => t.style === this); return set.call(this, k, ...a); };
-          try { setMode(m); } finally { CSSStyleDeclaration.prototype.setProperty = set; }
-          return { late, turned: mode === m && appBg() !== bg, all: document.querySelectorAll("#phone *").length };
+          const own = m !== "orig" && m !== "mod";
+          try { if (own) { setPref("morphe_theme_color_dark", m); commit(); } else setMode(m); } finally { CSSStyleDeclaration.prototype.setProperty = set; }
+          return { late, turned: own ? appBg() !== bg : mode === m, all: document.querySelectorAll("#phone *").length };
         }, to);
         const done = new Promise(y => cdp.once("Tracing.tracingComplete", y)); await cdp.send("Tracing.end"); await done; cdp.off("Tracing.dataCollected", on);
         n.push({ ...r, styled: Math.max(...ev.filter(e => e.name === "UpdateLayoutTree").map(e => e.args.elementCount || 0)) });
@@ -100,7 +101,7 @@ module.exports = [{
       ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }
     if (process.env.SHOW) console.log(JSON.stringify(n));
-    for (const r of n) { ok(r.turned, "setup: the switch did not change the colour"); ok(r.styled < r.all / 3, `${r.styled} of ${r.all} parts styled in one go`); ok(r.late === 0, `${r.late} toggles got their width after they were drawn`); }
+    for (const r of n) { ok(r.turned, "setup: the switch or the colour did not change"); ok(r.styled < r.all / 3, `${r.styled} of ${r.all} parts styled in one go`); ok(r.late === 0, `${r.late} toggles got their width after they were drawn`); }
   },
 }, {
   name: "dec25-every-box-that-paints-the-page-has-its-colour",
@@ -178,5 +179,131 @@ module.exports = [{
       ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }
     ok(r[0] === 60 && r[1] === 10, `the phone has 60 % and 10, the page ${r[0]} and ${r[1]}`); ok(r[2] < 65, `the bar is ${r[2]} % of the screen`);
+  },
+}, {
+  name: "dec25-original-morphe-changes-only-the-live-preview",
+  report: "Dec 25 (Max, 0.1.47): \"Why are things outside the live preview changing when Original vs Morphe are toggles... unintended bug. Must only be inside the live preview\" (the cards showed YouTube's own values, the page took YouTube's background, Reset went grey; removing a list's entry in Original started from the default list)",
+  async run() {
+    const bad = []; let turned = 0, seen = 0;
+    await Promise.all([false, true].map(async light => {
+      const { p, ctx, errors } = await open("app/index.html", { light, viewport: { width: 395, height: 860 }, touch: true });
+      try {
+        const r = await p.evaluate(async light => {
+          const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], KW = "morphe_hide_keyword_content_phrases"; let turned = 0, seen = 0;
+          setPref(light ? "morphe_theme_color_light" : "morphe_theme_color_dark", light ? "LIGHT_GREEN" : "DARK_RED"); setPref(KW, "one\ntwo"); setPicker(false);
+          const look = () => {
+            const o = { reset: $("btnReset").disabled, page: getComputedStyle(document.body).backgroundColor, "the list's place": Math.round($("list").getBoundingClientRect().top + $("scroller").scrollTop) };
+            for (const e of document.querySelectorAll("#phone, .status, .appbar, .editor, #scroller, #stick, #tabs, #tabs .tab7")) { const c = getComputedStyle(e); o[(e.id || e.className) + (e.textContent.length < 40 ? e.textContent : "")] = [c.backgroundColor, c.getPropertyValue("--page"), c.getPropertyValue("--m-bg"), c.getPropertyValue("--m-c"), c.getPropertyValue("--m-primary")].join(); }
+            document.querySelectorAll("#list .row").forEach(e => { o[e.dataset.row] = e.outerHTML.replace(/ style="[^"]*"/g, "").replace(/ class="[^"]*"/g, c => c.replace(/ (gliding|still|flash)\b/g, "")); });
+            document.querySelectorAll("#list .swd").forEach((e, i) => { o["swatch " + i] = e.style.cssText; });
+            return o;
+          };
+          for (const [t, d] of [["glass", "clean"], ["yt", "toggles"], ["m3", "clean"]]) {
+            setTheme(t); setDesign(d); applyTheme();
+            for (const s of t === "glass" ? SECTIONS.map(x => x.id) : ["feed", "shorts", "seekbar", "look"]) {
+              setMode("mod"); quickSection(s); growRelease(); await wait(700); // (the tab's glass and the cards have come to rest)
+              const was = look(), pic = $("stage").innerHTML; setMode("orig"); const now = look();
+              seen += Object.keys(was).length; if ($("stage").innerHTML !== pic) turned++;
+              for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) if (was[k] !== now[k]) out.push(`${t} ${d} ${s}: ${k}`);
+            }
+          }
+          setMode("orig"); listRemove0(KW, 0); if (state[KW] !== "two") out.push(`removing "one" in Original left ${JSON.stringify(state[KW])}`);
+          return { out, turned, seen };
+        }, light);
+        ok(!errors.length, errors.join("; ")); bad.push(...r.out.map(x => (light ? "light " : "dark ") + x)); turned += r.turned; seen += r.seen;
+      } finally { await ctx.close(); }
+    }));
+    if (process.env.SHOW) console.log(turned, seen, bad.length, "\n" + bad.join("\n"));
+    ok(turned > 25 && seen > 1500, `setup: ${turned} previews changed, ${seen} parts looked at`);
+    ok(!bad.length, `${bad.length} parts outside the preview changed: ${bad.slice(0, 8).join("; ")}`);
+  },
+}, {
+  name: "dec25-tutorial-shows-the-editor-as-it-is",
+  report: "Dec 25, Max: see if the tutorial is up to date. In the app it opened the menu from the screen's icon (the back arrow opens it), called Settings design \"List design\", showed the comments on the Ambient mode tab and typed a search over the bar's icons",
+  async run() {
+    for (const page of ["app/index.html", "index.html"]) {
+      const { p, ctx, errors } = await open(page, { viewport: { width: 360, height: 632 }, touch: true }); let r;
+      try {
+        r = await p.evaluate(async () => {
+          const wait = ms => new Promise(y => setTimeout(y, ms)), txt = e => e.textContent.trim(), out = {};
+          const until = async f => { for (let i = 0; i < 160 && !f(); i++) await wait(50); return !!f(); };
+          setPicker(true); await wait(400);
+          const menu = [...document.querySelectorAll("#pickGrid .themerow .tt")].map(e => e.firstChild.textContent.trim());
+          setPicker(false); setSearch(true); await wait(300); const hint = txt(document.querySelector("#list .shint")).replace(/\.$/, ""); setSearch(false); await wait(300);
+          // the finger goes where the menu opens from
+          const over = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.left < y.right && x.right > y.left; };
+          runTutorial(); const at = []; const mv = fingerShow;
+          fingerShow = (f, x, y, ms) => { at.push(x + $("tut").getBoundingClientRect().left); return mv(f, x, y, ms); };
+          out.menu = [...document.querySelectorAll("#tPick .tprow")].every((e, i) => e.firstChild.textContent.trim() === menu[i]) && document.querySelectorAll("#tPick .tprow").length === menu.length;
+          out.fits = await until(() => $("tPick").classList.contains("show")) && $("tGrow").getBoundingClientRect().bottom <= $("tPick").getBoundingClientRect().bottom;
+          const b = (INAPP ? $("tBack") : $("tPill")).getBoundingClientRect(); out.opens = at.length > 0 && at[0] > b.left && at[0] < b.right;
+          out.tab = await until(() => $("tStage").dataset.view === "comments") && txt(document.querySelector("#tTabs .on")) === "Comments";
+          const c = document.querySelector("#tTabs .on").getBoundingClientRect(), tb = $("tTabs").getBoundingClientRect(); out.tabSeen = c.right <= tb.right + 1;
+          fingerShow = mv;
+          document.querySelectorAll("#tut .steps button")[tutPages().indexOf("tools")].click(); out.hint = txt($("tHint")) === hint;
+          out.search = await until(() => $("tQt").textContent.length > 3) && (await wait(300), [...$("tBar").children].every(e => e === $("tQ") || !over(e, $("tQ")) || +getComputedStyle(e).opacity < .05 || !txt(e) && !e.firstChild));
+          const card = () => $("tlSw").dataset.at || $("tlSw").getAttribute("aria-checked"); await until(() => $("tMenu").classList.contains("show")); const was = card();
+          out.card = await until(() => $("tStage").classList.contains("stock")) && (await wait(400), card() === was);
+          return out;
+        });
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+      const bad = Object.keys(r).filter(k => !r[k]); ok(!bad.length, `${page}: ${bad.join(", ")}`);
+    }
+  },
+}, {
+  name: "dec25-tutorial-reads-in-light-theme",
+  report: "Dec 25, Max: see if the tutorial is up to date. While YouTube is in its light theme, Original and Morphe drew dark text on the tutorial's dark cover, and Glass white tab names on white",
+  async run() {
+    for (const theme of ["yt", "m3", "glass"]) {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true, light: true }); let r;
+      try {
+        r = await p.evaluate(async theme => {
+          const wait = ms => new Promise(y => setTimeout(y, ms)), bad = new Set();
+          setTheme(theme); if (theme === "glass") setGlassForce(2); setDesign("clean"); applyTheme(); renderAll(); setPicker(true, null); runTutorial(); await wait(700);
+          if (!$("phone").classList.contains("lite")) return ["the editor is not in its light look"];
+          const cv = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+          const px = cs => { cv.fillStyle = "#fff"; cv.fillRect(0, 0, 1, 1); for (const c of cs) { cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); } return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+          const lum = c => { const [a, b, d] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * a + .7152 * b + .0722 * d; };
+          // the plain words on the cover, its cards, the menu, the reset box and the tabs (a picked choice sits on its own moving thumb)
+          const words = [...document.querySelectorAll("#tut :is(h2, .tsub, .tcap, .tcap small, .tl-t, .tprow, .tpg span, .tsrow, .tdlg b, .tdlg p, .tch span, .tch small, #tTabs span, .tq)")];
+          for (const e of words) {
+            const bgs = []; for (let n = e; n && n.id !== "phone"; n = n.parentElement) { if (n.classList.contains("tstage")) break; bgs.unshift(getComputedStyle(n).backgroundColor); }
+            const bg = px(bgs), a = lum(bg), b = lum(px([`rgb(${bg})`, getComputedStyle(e).color])), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+            if (k < 3) bad.add(`${e.className || e.id || e.tagName} "${e.textContent.trim().slice(0, 16)}" ${k.toFixed(1)}`);
+          }
+          return [...bad];
+        }, theme);
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+      ok(!r.length, `${theme}: hard to read: ${r.slice(0, 6).join(", ")}`);
+    }
+  },
+}, {
+  name: "dec25-tutorial-explains-the-new-tab",
+  report: "Dec 25, Max: \"Not covered: the New tab ...\" \"The new tab is important.\" The tutorial had no page about it",
+  async run() {
+    for (const grouped of [true, false]) {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true, init: g => localStorage.setItem("morphe-visual-editor-v1-app", JSON.stringify({ lv: 2, theme: "glass", design: "clean", grouped: g })), initArg: grouped }); let r;
+      try {
+        r = await p.evaluate(async g => {
+          const wait = ms => new Promise(y => setTimeout(y, ms)), out = {}, until = async f => { for (let i = 0; i < 160 && !f(); i++) await wait(50); return !!f(); };
+          out.setup = grouped === g && newKeys().length > 0;
+          const tabs = GROUPS.find(x => x.id === "g_app").tabs.map(([, n]) => n), at = tutPages().indexOf("new"); out.page = at >= 0; if (at < 0) return out;
+          runTutorial(); document.querySelectorAll("#tut .steps button")[at].click();
+          out.list = await until(() => document.querySelector(".tdemo.newlist")); await wait(500);
+          const h = e => e.getBoundingClientRect().height, list = $("tNew");
+          out.noPreview = h($("tStage")) < 1 && h($("tlist")) < 1; // as in the real tab: no picture until a setting is pressed
+          out.whole = list.scrollHeight <= Math.ceil(h(list)) && list.querySelectorAll(".tag.new").length > 1;
+          const top = list.getBoundingClientRect().top - $("tBar").getBoundingClientRect().bottom; out.noGap = g || top < 16;
+          const shownTabs = [...document.querySelectorAll("#tTabs span")].filter(e => e.style.display !== "none").map(e => e.textContent);
+          out.tab = !g || shownTabs.join() === tabs.join() && document.querySelector("#tTabs .on").textContent === "New" && tabs.at(-1) === "New";
+          document.querySelectorAll("#tut .steps button")[tutPages().indexOf("tools")].click(); await until(() => document.querySelector(".tdemo.searching")); await wait(500); out.search = h(list) < 1 && h($("tRes")) > 20;
+          return out;
+        }, grouped);
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+      const bad = Object.keys(r).filter(k => !r[k]); ok(!bad.length, `${grouped ? "grouped" : "ungrouped"}: ${bad.join(", ")}`);
+    }
   },
 }];

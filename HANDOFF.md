@@ -13,6 +13,17 @@ One section per thread. Update it before a thread ends or nears its context limi
   serves the Shorts seekbar position and the Shorts liked heart. The "Glass navigation bar size" pop-up (2.5.0) has two controls the editor lacks,
   Maximum width and Button spacing: they fit in the same work.
 - **Next action:** Max's choice.
+## The first opening since YouTube started (Dec 25)
+- **State and files:** STATUS.md, first section; L-30 and L-31 in OPTIMIZATION_LEDGER.md. Branch `claude/first-open-smooth`. `EngineWarmup.java`, its call in `VisualSettingsEditorPatch.kt`.
+- **To measure:** patch YouTube with the old and the new bundle, install in turn (`install -r`, by serial), force-stop, start, rest 9 s, open Morphe's settings under a Perfetto
+  trace (gfx, view, webview, am): time from `activityStart` to the next `Choreographer#doFrame` on the main thread.
+- **Next action:** if Max still sees a stutter on the phone, trace the growth there: the emulator cannot show it.
+
+## Settings that jumped now move (Dec 25)
+- **State and files:** STATUS.md, "Settings that jumped now move". Branch `claude/animate-layout-toggles`, pushed, no pull request, no release asked.
+- **Checks:** `node tools/regress/regress.js --only dec25-` (checks/29.js holds this request's five).
+- **Watch out for:** a redraw while cards fold (`relockRedraw`) must keep the columns and heights on screen: `list-fit.js` (`held`), `duoGlide` and `holdRow` depend on it.
+- **Next action:** Max tries it in a test release (release thread).
 
 ## Performance pass over the whole editor (Dec 25)
 - **State and files:** STATUS.md, first section; figures in OPTIMIZATION_LEDGER.md. Branch `claude/optimization-ledger`, released as test 0.1.47.

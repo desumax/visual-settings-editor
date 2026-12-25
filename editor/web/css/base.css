@@ -124,6 +124,7 @@ html .secpill:active:not(.touchwait) { transform: scale(.96); }
   transform-origin: 60px 0; opacity: 0; transform: scale(.95) translateY(-6px); pointer-events: none; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); max-height: calc(100% - 70px); overflow: auto; }
 .picker.open { opacity: 1; transform: none; pointer-events: auto; }
 .picker .grid { display: grid; gap: 4px; }
+.picker > .pgout { position: absolute; pointer-events: none; } /* the cards a change of the menu replaced, fading out (list-menu.js menuSwap) */
 .pick { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-m); border: 0; background: transparent; text-align: left; cursor: pointer; opacity: 0; transform: translateY(-4px); transition: background var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
 .picker.open .pick { opacity: 1; transform: none; }
 .pick:hover { background: rgba(227,226,230,.06); }

@@ -377,6 +377,9 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Why it failed:** programs belong to exact combinations of shape, clip, shadow and filter: 51 went to 29 only. The glass on a copy
   under the page also ended at once (`lqGone`: covered, out of a finger's reach), so nothing of it was drawn.
 - **What worked / rule:** the real screens, drawn ahead anyway, going through the real motions: 51 to 7.
+- **Also (Dec 25):** the test machines had no Japanese, Korean or emoji fonts, a phone loads each at its first character: with the fonts
+  installed (`fonts-noto-cjk`) the first tap on Niconico comments blocked for 312 ms against about 195 later (a quarter of the speed),
+  without them there was no difference. `SCRIPTS` in rehearse.js.
 
 ## 2026-12-22 · a lighter glass for quick taps
 - **Tried:** taps under 100 ms slid the thumb or scaled the button without the glass, to save work.

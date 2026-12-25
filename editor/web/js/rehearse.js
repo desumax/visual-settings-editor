@@ -8,13 +8,17 @@
 import "./ready.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
-import { SECTIONS, section, design } from "./core.js";
+import { SECTIONS, section, prefValues, design } from "./core.js";
+import { SCENES } from "./scenes/shared.js";
 import { GLIDE_REDUCED, BANDS, bandBody, foldPlan, foldFrames } from "./list-glide.js";
 import { lockHost, lockOpening, lockLens } from "./list-lock.js";
 import { ready, readyDraw } from "./ready.js";
 import { theme, ytDark } from "./layout.js";
 import { liquidTier, liquidKind, liquidSessions, liquidStart, liquidEnd } from "./liquid.js";
 const FAINT = ".004"; // (at 0 nothing is drawn at all)
+// Characters the page's own font has not got: the browser loads the font of each script at its first one, in the middle
+// of the motion that brings it (Flying comments on: 草, きれい, 진짜, 🔥). One of each kind the previews and stories show.
+const SCRIPTS = ["草", "き", "パ", "진", "تح", "पै", "🔥", "❄️", "✦", "𝗧"];
 const rehearsed = new Set(); // what has been shown in this visit
 let rehearsedLook = ""; // ...in this look: another design draws everything anew
 let trial = null; // { box, s, did }: the copy on the page, the glass pressed in it, and what it shows
@@ -26,6 +30,7 @@ function rehearseStop() {
 }
 ["pointerdown", "keydown", "click", "resize"].forEach(e => addEventListener(e, rehearseStop, { capture: true, passive: true }));
 const pause = ms => new Promise(r => setTimeout(r, ms));
+const nameless = box => box.querySelectorAll("*").forEach(e => { if (e.dataset.sw) e._sw = e.dataset.sw; for (const a of ["row", "k", "sw", "set", "tab"]) delete e.dataset[a]; }); // (no one looks a setting up here)
 // a copy of screen id over the page, seen by nothing but the graphics side
 function trialBox(id) {
   const r = ready.get(id), real = $("content"), box = document.querySelector(".editor").cloneNode(false), sc = $("scroller").cloneNode(false), ct = real.cloneNode(false);
@@ -33,7 +38,7 @@ function trialBox(id) {
   const put = (sel, e) => ct.querySelector(sel)?.replaceWith(e.cloneNode(true));
   if (r) { put("#list", r.list); put("#stage", r.stage); }
   [...ct.querySelectorAll("#list .unit")].slice(16).forEach(e => e.remove()); // (its first page is enough)
-  ct.querySelectorAll("*").forEach(e => { for (const a of ["row", "k", "sw", "set", "tab"]) delete e.dataset[a]; }); // (no one looks a setting up here)
+  nameless(ct);
   sc.append(ct); box.append(sc); box.inert = true; box.setAttribute("aria-hidden", "true"); box.classList.add("trial7"); box.style.opacity = FAINT;
   $("app").append(box);
   return box;
@@ -45,6 +50,10 @@ async function rehearse(id) {
   // a press of the glass on toggle sw, carried to its other end
   const press = sw => { const k = liquidTier() < 0 ? null : liquidKind(sw), s = t.s = k && liquidStart(sw, Object.assign(k, { find: () => sw })); if (s) { s.goneN = .5; s.tx = Math.abs(s.cx - s.minX) > 1 ? s.minX : Math.min(s.maxX, sw.clientWidth - s.mw / 2); } }; // (goneN: under the page's cards and out of a finger's reach, it would end at once, lqGone)
   const lift = () => { if (t.s) t.s.letGo = t.s.picked = true; };
+  if (once("fonts")) for (const x of SCRIPTS) {
+    const e = document.createElement("div"); e.style.cssText = "position:absolute;top:0;left:0;text-shadow:0 0 2px #000"; e.innerHTML = `${x} <b>${x}</b>`; t.box.append(e);
+    await pause(30); if (!on()) return; e.remove();
+  }
   // the tab changes: the glass on its name, its preview and its list slide in, and out again (base.css)
   const tabs = t.box.querySelector("#tabs"); if (tabs.offsetWidth && once("tabs")) { press(tabs); await pause(220); if (!on()) return; lift(); }
   parts.forEach(p => p.classList.add("swap-in")); await pause(340); if (!on()) return;
@@ -54,6 +63,9 @@ async function rehearse(id) {
   const units = [...list.querySelectorAll(".unit")], u = units.find(u => u.querySelector(":scope > .kids:not(.open) .row.dis") && u.querySelector(".lt7"));
   if (u) {
     const kids = u.querySelector(":scope > .kids"); look(u); press(u.querySelector(".lt7"));
+    // ... and the preview is drawn as the tap leaves it (Flying comments: a dozen comments, each a layer of its own)
+    const k = u.querySelector(".lt7")._sw, was = prefValues[k];
+    if (SCENES[id] && typeof was === "boolean") try { prefValues[k] = !was; parts[0].innerHTML = SCENES[id](); nameless(parts[0]); } finally { prefValues[k] = was; }
     u.querySelector(".row").classList.add("sel"); kids.querySelectorAll(".row.hide").forEach(x => x.classList.remove("hide", "dis")); kids.classList.add("open");
     await pause(220); if (!on()) return; lift();
     [...kids.querySelectorAll(".row")].slice(0, 6).forEach(x => { x.classList.add("unlock"); const h = lockHost(x); if (h) { h.querySelectorAll(".lk7").forEach(e => e.remove()); lockLens(h, lockOpening(h)); } });
@@ -96,8 +108,8 @@ function rehearseNext(ids) {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { trial, rehearseStop, rehearseNext };
-expose({ FAINT: () => FAINT, rehearsed: () => rehearsed, rehearsedLook: () => rehearsedLook, trial: () => trial,
-  rehearseStop: () => rehearseStop, pause: () => pause, trialBox: () => trialBox, rehearse: () => rehearse,
-  rehearseNext: () => rehearseNext },
+expose({ FAINT: () => FAINT, SCRIPTS: () => SCRIPTS, rehearsed: () => rehearsed, rehearsedLook: () => rehearsedLook,
+  trial: () => trial, rehearseStop: () => rehearseStop, pause: () => pause, nameless: () => nameless,
+  trialBox: () => trialBox, rehearse: () => rehearse, rehearseNext: () => rehearseNext },
   { rehearsedLook: v => (rehearsedLook = v), trial: v => (trial = v), rehearseStop: v => (rehearseStop = v),
   trialBox: v => (trialBox = v), rehearse: v => (rehearse = v), rehearseNext: v => (rehearseNext = v) });

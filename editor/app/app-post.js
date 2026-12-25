@@ -19,7 +19,7 @@ import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
 import { readyRoom, readyNext } from "./ready.js";
 import { trial, rehearseStop, rehearseNext } from "./rehearse.js";
 import { searching, resultsBack, backToResults, openResult, commit, commitAnswer } from "./list-search.js";
-import { pendingRestart, DLG_OPEN_MS, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
+import { pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
   pendingDialog } from "./list-popups.js";
 import { placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list-changes.js";
 import { snack } from "./interactions.js";
@@ -194,8 +194,6 @@ if (INAPP) {
   // finger lifts and the next screen is drawn (on the phone it was a quarter of the way off and then gone in
   // one step). While the finger is down the menu does not take over (it would show its own top bar for
   // those frames): it does when the finger lifts without a tap.
-  // A second press should spend only the remaining distance on the outgoing screen.
-  // Leave time for the transition's first and last frames and the menu handoff.
   const HURRY_MS = 52, HURRY_MIN = 20;
   const hurryTime = left => Math.max(HURRY_MIN, Math.round(HURRY_MS * left));
   const hurryEase = "cubic-bezier(.3, .7, .4, 1)";
@@ -338,7 +336,7 @@ if (INAPP) {
   let barArrowN = 0, growPop = null; // (share of the growth's time after which the screen covers the menu; the menu's growth out of the arrow)
   // A card opens its screen the way a popup opens from its button ("cards on the main menu also
   // have a pop-in animation with the appropriate morph effect"): the screen starts as the card, in its
-  // place and with its round corners, and grows to the whole page while the menu stays
+  // place and with its round corners, and grows to the whole page with the soft spring while the menu stays
   // still underneath. Going back stays the Back swipe (or the arrow).
   // The list's parts that start below the first screen (top-level rows and group parts, one level into a group that
   // runs past it): marked growlater (app.css: not drawn) while a card grows, given back when it ends.
@@ -357,7 +355,7 @@ if (INAPP) {
   //   full   Full glass: the growth as it is
   //   light  Light glass: the same growth, but the glass lenses of the moving screen and the top bar rest while it
   //          grows (they bend what is under them again at every frame); they come back as it lands
-  //   flat   Flat glass: a shorter growth (260 ms against 380 ms): fewer frames
+  //   flat   Flat glass: a shorter growth without the spring's overshoot (260 ms against 380 ms): fewer frames
   //   low    a low-end device: no growth; the screen fades in from 96% in 200 ms
   const GROW_LEVEL_MS = { flat: 260, low: 200 };
   function growLevel() {
@@ -384,7 +382,7 @@ if (INAPP) {
     // The card's shape is not a clip that changes every frame ("opening most of the cards appears
     // sluggish"; the emulator, measured: the rounded clip-path made the WebView raster the whole screen again at
     // every frame of the growth, 33 to 50 ms frames). Only transforms and opacity move; the cut ends a little
-    // before the growth (CUT_END) so the whole screen is in view before it settles.
+    // before the growth (CUT_END) so the soft spring's overshoot past the end does not open a gap.
     // (card opens still hitch, App on its Snackbar tab most): the content's stretch (#scroller scaleY up to
     // about 2) made the WebView draw it again and again at new sizes while it grew (headless: twice the raster work
     // of the same growth without it; the emulator: 2.5 times the GPU images on a later App open). The card's shape
@@ -395,11 +393,7 @@ if (INAPP) {
     // so every moving part keeps one shape and is drawn once (headless: App 199 -> 141 raster tasks per open, Feed
     // 216 -> 112, Player 220 -> 191, Watch 332 -> 229).
     const sc = $("scroller"), D = GROW_LEVEL_MS[lvl] || DLG_OPEN_MS + 30;
-    // The spring took a 220 px title to 223 px and back, even with a stable list.
-    // Keep its initial acceleration, then approach the final size from below.
-    // The editor and scroller must follow exactly the same curve.
-    const growEase = "linear(0, .07, .23, .419, .602, .75, .841, .901, .942, .968, .984, .993, .998, 1 65%, 1 100%)";
-    const timing = { duration: D, easing: lvl === "flat" ? "cubic-bezier(.2, .8, .25, 1)" : lvl === "low" ? "ease-out" : growEase };
+    const timing = { duration: D, easing: lvl === "flat" ? "cubic-bezier(.2, .8, .25, 1)" : lvl === "low" ? "ease-out" : cssVar("--spring-soft") || "ease-out" };
     const kfEd = [], kfSc = [];
     if (lvl === "low") { kfEd.push({ transform: "scale(.96)", opacity: 0 }, { transform: "none", opacity: 1 }); kfSc.push({ transform: "none" }, { transform: "none" }); }
     else for (let i = 0; i <= GROW_STEPS; i++) {
@@ -433,7 +427,7 @@ if (INAPP) {
     // the screen's card-shaped clip, and after a Back it was sometimes drawn before it was ready: for that
     // frame the screen was not drawn and the menu under it showed through. By GROWN_AT the screen covers the
     // menu, which then is put away (html.grown, app.css), so nothing is left to show through.
-    // (the preview's top two corners flashed twice next to its rounded top): the old spring took the
+    // (the preview's top two corners flashed twice next to its rounded top): the soft spring takes the
     // screen past the whole page and back, so its round corners came into view once on the way out and once on the
     // way back, and after GROWN_AT the menu behind them is put away, so they showed the black page under it. The
     // corners now go square as soon as the screen first reaches the page's whole width (it is the page's size then,

@@ -44,7 +44,7 @@ function backToResults() {
   return true;
 }
 let searchFocus;
-function setSearch(on, back = false, landing = false) {
+function setSearch(on, back = false) {
   if (on === searching) return;
   clearTimeout(searchFocus);
   if (on) {
@@ -70,7 +70,7 @@ function setSearch(on, back = false, landing = false) {
     $("q").blur();
     // (a long screen comes back first page first, as in a tab switch: Feed was drawn whole in this one step, also when
     // only the menu was coming back over it)
-    if (!landing) drawTab(() => { renderStage(); renderList(); }, 320, null, $("scroller").scrollTop);
+    drawTab(() => { renderStage(); renderList(); }, 320, null, $("scroller").scrollTop);
     if (searchFromMenu) { searchFromMenu = false; setPicker(true); }
   }
 }
@@ -200,10 +200,7 @@ $("list").addEventListener("click", e => { if (e.target.closest("[data-resall]")
 function openResult(k) {
   if (offDevice(k)) { const r = $("list").querySelector(`[data-res="${k}"] .need`); if (r) r.animate([{ opacity: .35 }, { opacity: 1 }, { opacity: .35 }, { opacity: 1 }], { duration: 700 }); return; }
   const back = { q: query, top: $("scroller").scrollTop, menu: searchFromMenu };
-  searchFromMenu = false; chooseCard();
-  // Leave the result list in place until goToSetting resolves inline controls and sub-screens.
-  // Rebuilding the previous tab here paid for two lists in a single navigation.
-  setSearch(false, false, true); setReturnTo(null); goToSetting(k);
+  searchFromMenu = false; chooseCard(); setSearch(false); setReturnTo(null); goToSetting(k);
   fromResults = back;
 }
 hook("openResult", f => { openResult = f; }); // set from another file

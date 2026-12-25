@@ -77,7 +77,7 @@ module.exports = [
     await p.waitForFunction(() => section === "miniplayer", null, { timeout: 2000 });
     ok(await p.evaluate(() => !$("tabs").inert), "equal heights locked the tabs");
   })),
-  app("search-landing", "Opening a result rebuilt the outgoing list. A distant destination scrolled through the whole tab.", async p => {
+  app("search-landing", "A result opened at once where the screens used to slide (Dec 25, Max: \"I don't want the look changed, only optimized\"): the screen under the search slides out and the setting's screen in, as in 0.1.41.", async p => {
     await p.evaluate(() => {
       quickSection("feed");
       const list = $("list"), rows = [...list.querySelectorAll(".row[data-row]")];
@@ -85,24 +85,22 @@ module.exports = [
       window.__open = key => {
         setSearch(true); setQuery(key); renderSearch();
         if (!document.querySelector('[data-res="' + key + '"]')) throw Error("missing " + key);
-        const original = renderList, draws = [];
-        window.renderList = (...a) => { draws.push(section); return original(...a); };
-        try { openResult(key); } finally { window.renderList = original; }
-        return draws;
+        const parts = [$("stage"), $("list")], seen = [], from = section, note = () => { const s = parts.every(p => p.classList.contains("swap-out")) ? "out " + section : parts.every(p => p.classList.contains("swap-in")) ? "in " + section : ""; if (s && seen.at(-1) !== s) seen.push(s); };
+        openResult(key); note();
+        new MutationObserver(note).observe($("list"), { attributes: true, attributeFilter: ["class"] });
+        window.__seen = seen; return from;
       };
     });
-    const draws = await p.evaluate(() => __open("morphe_custom_speed_menu"));
-    ok(draws.join() === "playback", "expected only Playback, drew " + draws);
+    await p.evaluate(() => __open("morphe_custom_speed_menu"));
     await p.waitForFunction(() => selected === "morphe_custom_speed_menu", null, { timeout: 2500 });
+    const seen = await p.evaluate(() => __seen.join());
+    ok(seen === "out feed,in playback", "the screens slide " + seen);
     ok(await p.evaluate(() => backToResults() && searching && $("q").value === "morphe_custom_speed_menu"), "Back lost results");
-    const deep = await p.evaluate(() => {
-      const draws = __open(__deep), sc = $("scroller"), row = document.querySelector('[data-row="' + __deep + '"]');
-      return { draws, top: sc.scrollTop, distance: row.getBoundingClientRect().top - sc.getBoundingClientRect().top, height: sc.clientHeight };
-    });
-    ok(deep.draws.join() === "feed" && deep.top > deep.height && deep.distance <= deep.height, JSON.stringify(deep));
+    await p.evaluate(() => __open(__deep));
     await p.waitForFunction(() => selected === __deep, null, { timeout: 2500 });
-    const same = await p.evaluate(() => __open("morphe_feed_glass_badges"));
-    ok(same.join() === "feed", "same tab did not rebuild exactly once");
+    // the setting comes into view, whole, though the cards after it still wait
+    await p.waitForFunction(() => { const r = document.querySelector('[data-row="' + __deep + '"]').getBoundingClientRect(), s = $("scroller").getBoundingClientRect(); return r.height && r.top >= s.top + $("stick").offsetHeight - 2 && r.bottom <= s.bottom + 2; }, null, { timeout: 2500 });
+    await p.evaluate(() => __open("morphe_feed_glass_badges"));
     await p.waitForFunction(() => selected === "morphe_feed_glass_badges", null, { timeout: 2500 });
     ok(await p.evaluate(() => document.activeElement !== $("q")), "late focus reopened keyboard");
   }),

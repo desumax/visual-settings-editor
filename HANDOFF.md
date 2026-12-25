@@ -2,6 +2,12 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Settings that jumped now move (Dec 25)
+- **State and files:** STATUS.md, "Settings that jumped now move". Branch `claude/animate-layout-toggles`, pushed, no pull request, no release asked.
+- **Checks:** `node tools/regress/regress.js --only dec25-` (checks/29.js holds this request's five).
+- **Watch out for:** a redraw while cards fold (`relockRedraw`) must keep the columns and heights on screen: `list-fit.js` (`held`), `duoGlide` and `holdRow` depend on it.
+- **Next action:** Max tries it in a test release (release thread).
+
 ## Performance pass over the whole editor (Dec 25)
 - **State and files:** STATUS.md, first section; figures in OPTIMIZATION_LEDGER.md. Branch `claude/optimization-ledger`, released as test 0.1.47.
 - **To measure:** `editor/tools/bench/bench.js <old editor> <new editor> <tap> --slow 4 --rounds 10`, at most three at a time and nothing else running. Medians of 5 to 7

@@ -26,7 +26,9 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Catalogue 2.8.0:** in this branch, 1042 settings, with the reader fixed for 2.8 (sliders, conditional rows, pop-up settings). Pull request 50 is the watcher's own,
   made by the old reader: 39 rows are lost in it. Do not merge it; this branch replaces it.
 - **Merged in:** `claude/project-thread-msf402` (tonight's four other branches).
-- **Checked, Liquid glass:** @@RESULT@@
+- **Checked, Liquid glass:** two new checks in 28.js (the cards, the live preview) fail on the code before and pass now. On `cb7d040` GitHub ran both suites: all passed.
+  On this PC `dec23-a-tap-paints-each-part-once` still fails, as on 0.1.47. Java compile and `check_morphe_api.py` clean; story check: the same two old findings.
+  Not on a phone, and the saving into Morphe's class not run in a real YouTube.
 - **Context:** this thread was compacted seven times on Dec 25.
 - **Checked, first part (`2a0fe01`):** two new checks in 28.js fail on 0.1.47 and pass now. Whole regression suite: one fails, `dec23-a-tap-paints-each-part-once`, and
   `round-7-5-pills-read-well-and-hold-still` failed once and passed alone; both failed on 0.1.46 on this PC too. Animation check at both sizes: nothing about these

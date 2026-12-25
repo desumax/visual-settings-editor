@@ -377,9 +377,11 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Why it failed:** programs belong to exact combinations of shape, clip, shadow and filter: 51 went to 29 only. The glass on a copy
   under the page also ended at once (`lqGone`: covered, out of a finger's reach), so nothing of it was drawn.
 - **What worked / rule:** the real screens, drawn ahead anyway, going through the real motions: 51 to 7.
-- **Also (Dec 25):** the test machines had no Japanese, Korean or emoji fonts, a phone loads each at its first character: with the fonts
-  installed (`fonts-noto-cjk`) the first tap on Niconico comments blocked for 312 ms against about 195 later (a quarter of the speed),
-  without them there was no difference. `SCRIPTS` in rehearse.js.
+- **Also (Dec 25), the fonts:** the test machines had no Japanese, Korean or emoji fonts, which a browser loads at their first character.
+  With them (`fonts-noto-cjk`) the first characters took about 10 ms here, on the emulator under 2 ms: loaded ahead (`SCRIPTS` in
+  rehearse.js), but not what made the first tap slow. One single run had suggested so (312 ms against 195): repeat before believing.
+- **Emulator, five fresh starts each:** longest pause of the first tap on Niconico comments 197 ms (0.1.45) to 100, later taps about 70.
+  What is left is drawing: more pieces than at a later tap (51 to 58 against 35), next to no program building.
 
 ## 2026-12-22 · a lighter glass for quick taps
 - **Tried:** taps under 100 ms slid the thumb or scaled the button without the glass, to save work.

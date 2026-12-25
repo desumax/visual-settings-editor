@@ -2,7 +2,7 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
-## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; not released)
+## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)
 - **Request (Max):** find and remove stalls, dropped frames and late reactions in all designs, Full Glass first, without changing look or motion, and keep a ledger.
 - **Original / Morphe (Max: "continue on optimizing the Morphe to original work"):** L-28. In Glass the longest pause is about 30 % shorter on Feed and 18 % on Player at quarter
   speed, 46 to 34 and 33 to 26 ms at full speed; the Morphe and YouTube designs are unchanged. Regression suite: the same two checks fail as before. Not on a phone.

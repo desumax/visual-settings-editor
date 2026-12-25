@@ -718,6 +718,9 @@ def load_prefs():
                     outer = colls[-1]
                     vm = re.findall(r'\bval\s+(\w+)\s*=', text[max(0, outer[1] - 300):outer[1]])
                     if vm: var = vm[-1]
+                    # (a set added to a group: `navigationBarGlassPreferences += setOf(...)`, the glass navigation bar in Morphe 2.8)
+                    gm = re.search(r'(\w+)\s*\+=\s*[\w.]+(?:<\w+>)?\s*$', text[max(0, outer[1] - 200):outer[1]])
+                    if gm: var = gm.group(1)
                 if not var:
                     gm = re.search(r'(\w+)\s*(?:\+=|\.add)\s*\(?\s*$', text[max(0, o - 200):o].rsplit(base, 1)[0])
                     if gm: var = gm.group(1)
@@ -1161,6 +1164,38 @@ for key, p in PREFS.items():
         if unk: item["availabilityUnknown"] = unk
     catalogue.append(item)
 
+# Settings that one row of Morphe edits together in a pop-up of its own ("via" that row): the editor shows each as a card,
+# with the pop-up's words (Max, Dec 25: "bypass the official one and use our live previews"). Morphe gives them no row and
+# mostly no rule; `needs` is what the pop-up's note says ("Turn those on in their own settings"). LiveSettings.java
+# (IN_POPUP) sends the same ones from the app.
+LG, NB = "morphe_liquid_glass", "morphe_navigation_bar_glass"
+LG_ROW, SIZE_ROW = LG + "_settings", NB + "_height"
+IN_POPUP = [  # key, the row, title, summary, parents, needs, range
+    (LG, LG_ROW, LG + "_studio_title", LG + "_studio_enabled_summary", [], None, None),
+    (LG + "_tint_opacity", LG_ROW, LG + "_studio_tint_title", LG + "_studio_tint_summary", [LG], None, (0, 60, 1, "%")),
+    (LG + "_navigation_bar", LG_ROW, LG + "_navigation_bar_title", LG + "_navigation_bar_summary", [LG], NB, None),
+    (LG + "_detached_search", LG_ROW, LG + "_studio_detached_search_title", LG + "_studio_detached_search_summary", [LG, LG + "_navigation_bar"], NB, None),
+    (LG + "_hold_drag_tabs", LG_ROW, LG + "_studio_hold_drag_title", LG + "_studio_hold_drag_summary", [LG, LG + "_navigation_bar"], NB, None),
+    (LG + "_miniplayer", LG_ROW, LG + "_miniplayer_title", LG + "_miniplayer_summary", [LG], "morphe_miniplayer_glass", None),
+    (LG + "_menus", LG_ROW, LG + "_menus_title", LG + "_menus_summary", [LG], "morphe_glass_menus", None),
+    (LG + "_badges", LG_ROW, LG + "_badges_title", LG + "_badges_summary", [LG], "morphe_feed_glass_badges", None),
+    (LG + "_player_buttons", LG_ROW, LG + "_player_buttons_title", LG + "_player_buttons_summary", [LG], "morphe_glass_player_control_buttons", None),
+    (NB + "_width", SIZE_ROW, NB + "_size_width", None, None, None, (50, 100, 5, "%")),
+    (NB + "_button_spacing", SIZE_ROW, NB + "_size_button_spacing", None, None, None, (8, 96, 4, "dp")),
+]
+_by = {c["key"]: c for c in catalogue}
+for key, row, tk, sk, parents, needs, rng in IN_POPUP:
+    o, s = _by.get(row), SETTINGS.get(key)
+    if not o or not s or key in _by: continue
+    item = {**o, "key": key, "title": STRINGS.get(tk), "summary": STRINGS.get(sk or ""), "summaryOn": None, "summaryOff": None,
+            "widget": "SwitchPreference" if s.get("type") == "boolean" else "NonInteractivePreference",
+            "type": s.get("type"), "default": s.get("default"), "rebootApp": s.get("rebootApp", False), "via": row}
+    if parents is not None: item["parents"] = [{"key": x, "mode": "all"} for x in parents]
+    if needs: item.update(availability='(S("%s"))' % needs, availabilityParents=[needs])
+    if rng: item["range"] = dict(zip(("min", "max", "step", "unit"), rng))
+    catalogue.append(item)
+    if row == SIZE_ROW: o.update(title=STRINGS.get(NB + "_size_height"), summary=None)  # (the row's own words name all three)
+
 # a category of a screen (PLAYER_AUTOPLAY) is that screen, under that category; titles of the screens Morphe declares
 for name, d in SCREEN_DEFS.items():
     if not d.get("category") and d["title"]: SCREEN_TITLES.setdefault(name, d["title"])
@@ -1228,7 +1263,7 @@ for c in catalogue:
         has = {str(e["value"]) for e in c["entries"] + [e for v in c.get("entryVariants") or [] for e in v["entries"]]}
         c["entries"] = c["entries"] + [dict(e, removedIn=e.get("removedIn") or rev) for e in was if str(e["value"]) not in has]
 catalogue.sort(key=lambda x: (x["screen"] or "~", x["subScreen"] or "", x["key"]))
-internal = sorted(k for k in SETTINGS if k not in PREFS)
+internal = sorted(k for k in SETTINGS if k not in PREFS and k not in {c["key"] for c in catalogue})
 consts = (ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube/shared/Constants.kt").read_text()
 yt_versions = [{"version": m.group(1), "experimental": "isExperimental = true" in m.group(0)}
                for m in re.finditer(r'AppTarget\(\s*version\s*=\s*"([^"]+)"[^)]*\)', consts)]

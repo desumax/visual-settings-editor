@@ -16,6 +16,15 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Counted** (`tools/cold/cold.js`, a new browser each time, 0.1.44 to now, menu at rest for 16 s): a card 22 to 0-4 programs, Seekbar tab
   37 to 5-8, Flying comments tab 31 to 9, Niconico comments 51 to 7, first toggle on Feed 27 to 11, Back 21 to 9, search 25 to 10.
 - **Left:** a tap in the first seconds after opening comes before the rehearsal; a preview's own drawings that no copy shows.
+- **Motion audit (Dec 25; Max: "I don't want the look changed, only optimized."):** about 45 motions of 0.1.41 and this branch filmed on a
+  stepped clock, side by side, in all three designs, dark and light. Speed work since 0.1.41 had changed six more, now as they were:
+  - an opening card's soft spring at the end (app-post.js `cardGrow`: `--spring-soft`);
+  - the glass on a tapped tab where the preview changes height (liquid.js `lqGone`: the tab row is `inert` then, not covered);
+  - a search result slides in (select.js, list-search.js: no direct draw; it costs about a quarter second against 0.1.45);
+  - a tap during Back: the rest of the slide at 90 ms for the whole way, at least 40 (it was 52 and 20);
+  - the faint shade a tapped button keeps on a touch screen (no `@media (hover: hover)` around the shades);
+  - a selected card's tint when its own toggle is tapped (list.css: no `@starting-style` on `--sel`, it blinked).
+  - Also: the two parts of a group's glass edge no longer draw the same pixels where they meet (glass.css).
 
 ## Smoother motion at Full glass (branch `claude/smoother-animations`, on top of `claude/niconico-first-open`, Dec 24)
 - **Request (Max):** go through the sections, press things, and refine timings and dropped frames, above all at the heaviest

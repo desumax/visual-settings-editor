@@ -382,3 +382,10 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Tried:** taps under 100 ms slid the thumb or scaled the button without the glass, to save work.
 - **Why it failed:** nearly every tap is that quick, so the glass was gone in daily use; Max saw a regression.
 - **What worked / rule:** make the full glass cheaper, never leave it out. `dec24-a-quick-tap-on-a-glass-control-plays-the-full-glass`.
+
+## 2026-12-25 · speed work compared only by screens at rest
+- **Tried:** speed changes since 0.1.41 were checked by timings, layer counts and pictures of finished screens.
+- **Why it failed:** seven motions had become shorter, plainer or uneven, and no check looked at a motion's course.
+- **What worked / rule:** film the motions of the last release and the new version on a stepped clock and lay them side by side before a
+  release with speed work; compare duration and curve of every animation too. The look and the motion stay, only their cost may change.
+  `dec25-speed-work-leaves-the-motions-as-they-were`.

@@ -9,7 +9,9 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   Group screens into tabs as Off / On), comments show on the Comments tab, the search bar and its count, "Only Player controls" in Reset, "another screen" when screens are not grouped.
 - **Original / Morphe demo:** only its preview changes, as Max asked for the editor on the same day (that fix is another thread's).
 - **Checked:** every page in the app at 360x632, dark and light; two new regression checks (checks/28.js), both failing on 0.1.47. Not on a phone, full suite not run.
-- **Not added:** newer features (New tab, folding sections, drag to rearrange).
+- **New tab page (Max: "The new tab is important"):** after Search, reset and compare. Opens App, then New (the New settings screen while screens are not grouped); the
+  preview folds away and the list shows under each page's name. It is shown also while nothing is new, when the real tab is absent. Check: `dec25-tutorial-explains-the-new-tab`.
+- **Not added:** folding sections, drag to rearrange.
 - **Thread:** compacted once on Dec 25.
 
 ## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)

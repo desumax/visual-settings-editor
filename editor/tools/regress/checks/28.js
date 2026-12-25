@@ -188,4 +188,31 @@ module.exports = [{
       ok(!r.length, `${theme}: hard to read: ${r.slice(0, 6).join(", ")}`);
     }
   },
+}, {
+  name: "dec25-tutorial-explains-the-new-tab",
+  report: "Dec 25, Max: \"Not covered: the New tab ...\" \"The new tab is important.\" The tutorial had no page about it",
+  async run() {
+    for (const grouped of [true, false]) {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true, init: g => localStorage.setItem("morphe-visual-editor-v1-app", JSON.stringify({ lv: 2, theme: "glass", design: "clean", grouped: g })), initArg: grouped }); let r;
+      try {
+        r = await p.evaluate(async g => {
+          const wait = ms => new Promise(y => setTimeout(y, ms)), out = {}, until = async f => { for (let i = 0; i < 160 && !f(); i++) await wait(50); return !!f(); };
+          out.setup = grouped === g && newKeys().length > 0;
+          const tabs = GROUPS.find(x => x.id === "g_app").tabs.map(([, n]) => n), at = tutPages().indexOf("new"); out.page = at >= 0; if (at < 0) return out;
+          runTutorial(); document.querySelectorAll("#tut .steps button")[at].click();
+          out.list = await until(() => document.querySelector(".tdemo.newlist")); await wait(500);
+          const h = e => e.getBoundingClientRect().height, list = $("tNew");
+          out.noPreview = h($("tStage")) < 1 && h($("tlist")) < 1; // as in the real tab: no picture until a setting is pressed
+          out.whole = list.scrollHeight <= Math.ceil(h(list)) && list.querySelectorAll(".tag.new").length > 1;
+          const top = list.getBoundingClientRect().top - $("tBar").getBoundingClientRect().bottom; out.noGap = g || top < 16;
+          const shownTabs = [...document.querySelectorAll("#tTabs span")].filter(e => e.style.display !== "none").map(e => e.textContent);
+          out.tab = !g || shownTabs.join() === tabs.join() && document.querySelector("#tTabs .on").textContent === "New" && tabs.at(-1) === "New";
+          document.querySelectorAll("#tut .steps button")[tutPages().indexOf("tools")].click(); await until(() => document.querySelector(".tdemo.searching")); await wait(500); out.search = h(list) < 1 && h($("tRes")) > 20;
+          return out;
+        }, grouped);
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+      const bad = Object.keys(r).filter(k => !r[k]); ok(!bad.length, `${grouped ? "grouped" : "ungrouped"}: ${bad.join(", ")}`);
+    }
+  },
 }];

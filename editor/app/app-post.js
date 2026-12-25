@@ -6,7 +6,7 @@ import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { cssNum, motion } from "./motion.js";
-import { esc, grouped, groupOf, tabsOf, openingTab, PREF, selected, section, changedPrefs, state, bulkPrefs,
+import { esc, grouped, groupOf, tabsOf, openingTab, PREF, selected, section, CAT, changedPrefs, state, bulkPrefs,
   isCompanion, loadPrefs, store, V, parentsOk, classicParentsOk } from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
@@ -517,7 +517,7 @@ if (INAPP) {
       let tries = 100; // (a page that is never idle long enough is left alone)
       const step = deadline => {
         if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !trial && !--tries) return;
-        if (!nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady();
+        if (!CAT || !nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady();
         // (a motion ends soon: waiting the whole rest again, the next tab was not drawn yet when its tap came)
         if (trial || stillMoving()) return setTimeout(() => requestIdleCallback(step), 150);
         if (deadline.timeRemaining() < 10 || readyNext(readyIds())) return requestIdleCallback(step);

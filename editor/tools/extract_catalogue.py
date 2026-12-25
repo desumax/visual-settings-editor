@@ -328,11 +328,33 @@ ENUM_METHODS = {
     "isCustom": '(X == "CUSTOM")',
 }
 
+def _availability_source(text, consts):
+    """Rules written once and reused (Morphe 2.8's miniplayer), spelled out in each class that uses them: a base class
+    given its values (`extends MiniplayerTypeAvailability { super(MODERN_1); }`), another rule asked by name
+    (`MODERN.isAvailable()`) and a constant worked out elsewhere (SpoofAppVersionPatch.HAS_EXPERIMENTAL_ICONS)."""
+    body_of = lambda name: next((_block(text, m.end() - 1) for m in re.finditer(r'class %s\s[^{]*\{' % name, text)), "")
+    says = lambda body, method: (re.search(r'%s\(\)\s*\{\s*(?://[^\n]*\s*)*return ([^;]+);\s*\}' % method, body) or [None, None])[1]
+    for m in list(re.finditer(r'class (\w+Availability) extends (\w+Availability)\s*\{', text)):
+        own, base = _block(text, m.end() - 1), body_of(m.group(2))
+        of, args = re.match(r'\w+\.contains\((.+)\)$', says(base, "isAvailable") or ""), re.search(r'super\(([^)]*)\)', own)
+        if not of or not args: continue
+        is_one = "(%s)" % " || ".join("%s == %s" % (of.group(1), v.strip()) for v in args.group(1).split(","))
+        text += "\nclass %s implements Setting.Availability { boolean isAvailable() { return %s; } List getParentSettings() { return %s; } }" % (
+            m.group(1), (says(own, "isAvailable") or "super.isAvailable()").replace("super.isAvailable()", is_one),
+            says(own, "getParentSettings") or says(base, "getParentSettings"))
+    for m in list(re.finditer(r'Setting\.Availability (\w+) = new (\w+)\(\);', text)):
+        rule, parents = says(body_of(m.group(2)), "isAvailable"), says(body_of(m.group(2)), "getParentSettings")
+        if rule: text = re.sub(r'\b%s\.isAvailable\(\)' % m.group(1), lambda _: "(%s)" % rule, text)
+        if parents: text = re.sub(r'\b%s\.getParentSettings\(\)' % m.group(1), lambda _: parents, text)
+    return re.sub(r'\b[A-Z]\w+\.[A-Z][A-Z0-9_]+\b(?!\s*\()', lambda m: "(%s)" % consts[m.group(0)] if m.group(0) in consts else m.group(0), text)
+
 def load_availability():
-    rules = {}
-    for f in (ROOT / "extensions").rglob("*.java"):
-        text = f.read_text()
+    rules, sources = {}, {f: f.read_text(encoding="utf-8") for f in (ROOT / "extensions").rglob("*.java")}
+    consts = {"%s.%s" % (f.stem, m.group(1)): m.group(2) for f, x in sources.items()
+              for m in re.finditer(r'public static final boolean (HAS_\w+)\s*=\s*([^;]+);', x)}
+    for f, text in sources.items():
         if "Setting.Availability" not in text: continue
+        text = _availability_source(text, consts)
         helpers = {}
         for m in re.finditer(r'(?:private|public)?\s*static boolean (\w+)\(\)\s*\{', text):
             body = _block(text, m.end() - 1)
@@ -576,11 +598,15 @@ def _paren_end(text, open_idx):
             if d == 0: return i
         i += 1
     return n - 1
-def expand_helpers(text):
-    """Kotlin builds some rows through a small function of its own file, `fun custom(key: String, className: String,
-    summary: Boolean = false) = NonInteractivePreference(key = key, tag = "...captions.$className", ...)` (Captions:
-    Caption language order, Translation menu; PiP actions; DeArrow thumbnails). Each call is written out as the row it
-    makes, so its key, tag and keys read as if listed by hand (the rows were missing from the catalogue, Dec 10)."""
+def helper_defs(text):
+    """The small functions of a file that make one row: name -> (widget, its arguments, its parameters)."""
+    # one that picks a name first (iconStylePreference: `val prefix = if (hasCustomIcons) "${key}_custom" else key`, then
+    # `return ListPreference(...)`) is read with the name an ordinary build has, the else
+    def plain(m):
+        body = m.group(3)
+        for v in re.finditer(r'\bval (\w+) = if \([^)]*\) "[^"]*" else (\w+)\n', body): body = body.replace("${%s}" % v.group(1), "${%s}" % v.group(2))
+        return "fun %s(%s) = %s\n}" % (m.group(1), m.group(2), body[body.rindex("return ") + 7:])
+    text = re.sub(r'\bfun (\w+)\(([^()]*)\): \w*Preference \{\n((?:(?!\n\}).)*?\n    return \w*Preference\((?:(?!\n\}).)*)\n\}', plain, text, flags=re.S)
     defs = {}
     for m in re.finditer(r'\bfun\s+(\w+)\s*\(([^()]*)\)\s*=\s*(\w*Preference)\s*\(', text):
         params = []
@@ -590,14 +616,23 @@ def expand_helpers(text):
             params.append((pm.group(1), pm.group(2)))
         else:
             o = m.end() - 1
-            defs[m.group(1)] = (m.group(3), text[o + 1:_paren_end(text, o)], params, m.start())
+            defs[m.group(1)] = (m.group(3), text[o + 1:_paren_end(text, o)], params)
+    return defs
+def expand_helpers(text, shared={}):
+    """Kotlin builds some rows through a small function of its own file, `fun custom(key: String, className: String,
+    summary: Boolean = false) = NonInteractivePreference(key = key, tag = "...captions.$className", ...)` (Captions:
+    Caption language order, Translation menu; PiP actions; DeArrow thumbnails). Each call is written out as the row it
+    makes, so its key, tag and keys read as if listed by hand (the rows were missing from the catalogue, Dec 10).
+    shared: the ones another file declares for all (seekBarPreference, bulletPointPreference, Morphe 2.8: 39 sliders and
+    notes were missing, Dec 25)."""
+    defs = {**shared, **helper_defs(text)}
     if not defs: return text
     out, pos = [], 0
     calls = sorted((cm.start(), cm.end() - 1, name) for name in defs for cm in re.finditer(r'(?<![\w.])%s\s*\(' % name, text)
                    if not re.search(r'\bfun\s+$', text[max(0, cm.start() - 8):cm.start()]))
     for st, o, name in calls:
         if st < pos: continue
-        widget, body, params, _ = defs[name]
+        widget, body, params = defs[name]
         c = _paren_end(text, o)
         vals, i = {}, 0
         for a in split_top(text[o + 1:c]):
@@ -605,7 +640,7 @@ def expand_helpers(text):
             if nm and any(p == nm.group(1) for p, _ in params): vals[nm.group(1)] = nm.group(2).strip()
             elif i < len(params): vals[params[i][0]] = a.strip(); i += 1
         for p, d in params:
-            if p not in vals and d is not None: vals[p] = d.strip()
+            if p not in vals and d is not None: vals[p] = re.sub(r'\$\{(\w+)\}', lambda x: vals[x.group(1)][1:-1] if re.fullmatch(r'"[^"$]*"', vals.get(x.group(1), "")) else x.group(0), d.strip())
         b = body
         lit = {p: v[1:-1] for p, v in vals.items() if re.fullmatch(r'"[^"$]*"', v)}
         for p, v in vals.items():  # inside strings: "${key}_summary", "...$className"
@@ -625,7 +660,9 @@ def load_prefs():
     prefs = {}
     kt_root = ROOT / "patches/src/main/kotlin/app/morphe/patches"
     files = list((kt_root / "youtube").rglob("*.kt")) + list((kt_root / "shared").rglob("*.kt"))
-    texts = {f: expand_helpers(expand_ranges(f.read_text())) for f in files}
+    raw = {f: expand_ranges(f.read_text(encoding="utf-8")) for f in files}
+    helpers = {k: v for x in raw.values() for k, v in helper_defs(x).items() if re.search(r'\binternal fun %s\(' % k, x)}
+    texts = {f: expand_helpers(x, helpers) for f, x in raw.items()}
     # Morphe 2.7 opens a group of switches in a dialog (switchesDialogPreference(key, preferences = ...), a helper in
     # another file) where 2.6 opened a sub-screen: its row and its switches are read as that sub-screen. Unread, the row
     # of Disable fullscreen gestures, Disable haptic feedback, Filter bar and Community posts left the catalogue (Dec 19)
@@ -817,9 +854,13 @@ def change_messages(occs):
         cls = tag.strip('"').split(".")[-1]
         jf = _JAVA_BY_NAME.get(cls)
         if not jf: continue
-        t = jf.read_text(errors="ignore")
+        t = jf.read_text(encoding="utf-8")
+        # (what it shares with a neighbour sits in their base class, in the same folder: ConsentSwitchPreference, Morphe 2.8)
+        base = re.search(r'\bclass %s extends (\w+)' % cls, t)
+        if base and (jf.parent / (base.group(1) + ".java")).exists() and "/series/" in jf.as_posix(): t += (jf.parent / (base.group(1) + ".java")).read_text(encoding="utf-8")
         keys = re.findall(r'show(?:Toast|Snackbar)\w*\(\s*str\(\s*"([a-z0-9_]+)"', t)
         keys += re.findall(r'return\s+str\(\s*"([a-z0-9_]+_invalid)"', t)  # a message handed back by a getter
+        keys += re.findall(r'importPickedFile\([^;]*?,\s*str\(\s*"([a-z0-9_]+_invalid)"', re.sub(r';(?=[^;]*\n {20})', '', t))  # or to the file picker
         msgs = {k: STRINGS[k] for k in dict.fromkeys(keys) if STRINGS.get(k)}
         if msgs: return {"check": cls, "messages": msgs}
     return None

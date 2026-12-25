@@ -2,6 +2,17 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Original / Morphe changes only the live preview (branch `claude/original-morphe-preview-only`, Dec 25, on 0.1.47)
+- **Request (Max):** "Why are things outside the live preview changing when Original vs Morphe are toggles... unintended bug. Must only be inside the live preview..."
+- **Cause:** the cards, dialogs, locks, Reset and the page's colour read the preview's value (`V`, YouTube's own values in Original) instead of the saved one (`state`).
+  Old: 0.1.41 has it too, parts of it since 0.1.13. 0.1.47 did not cause it.
+- **Fix:** everything outside the preview reads `state`. This also ends a loss of data: in Original, removing one entry of a list setting (Hide keyword content) emptied the whole list.
+- **Look inside the preview:** the scenes' HTML is the same in both modes on all screens (four sets of values, Glass and YouTube), except that Shorts keeps
+  its height in Original (464 px instead of 420 while Clear screen or Download is on), so the list below stays where it is.
+- **Checked:** `dec25-original-morphe-changes-only-the-live-preview` (new, fails on 0.1.47 with 7,298 parts changed) and the regression checks that touch the switch, colours, orders, locks and lists.
+- **Not done:** nothing checked on a phone.
+- **Thread:** compacted once on Dec 25.
+
 ## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)
 - **Request (Max):** find and remove stalls, dropped frames and late reactions in all designs, Full Glass first, without changing look or motion, and keep a ledger.
 - **Original / Morphe (Max: "continue on optimizing the Morphe to original work"):** L-28. In Glass the longest pause is about 30 % shorter on Feed and 18 % on Player at quarter

@@ -363,6 +363,9 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Decision:** retained. Guarded by `dec25-original-morphe-styles-only-what-shows-it` (fails on `ca10fae`) and `dec25-every-box-that-paints-the-page-has-its-colour`: a new box that
   paints the page must be named in `pageRules`.
 
+- **Later (Dec 25):** the switch no longer changes the page's colour or the list at all (DECISIONS.md), so its figures above are out of date. The rules stay for a change of
+  background, and `dec25-original-morphe-styles-only-what-shows-it` now covers the switch and that change. Not measured again.
+
 ### L-29 · The same for the card colours of the Morphe and YouTube designs, and bullets kept between draws · Dec 25 · REJECTED
 - **Interaction:** Original / Morphe.
 - **Baseline:** as L-28.

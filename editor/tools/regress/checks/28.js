@@ -84,14 +84,15 @@ module.exports = [{
     try {
       const cdp = await ctx.newCDPSession(p);
       await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await p.waitForTimeout(1500); await p.evaluate(() => growRelease()); await p.waitForTimeout(900);
-      for (const to of ["orig", "mod"]) {
+      for (const to of ["orig", "mod", "DARK_RED", "PURE_BLACK"]) { // (the switch, then the background itself: the switch leaves that alone since the check at the end of this file)
         const ev = [], on = e => ev.push(...e.value); cdp.on("Tracing.dataCollected", on);
         await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline"] } });
         const r = await p.evaluate(m => {
           const set = CSSStyleDeclaration.prototype.setProperty, bg = appBg(); let late = 0;
           CSSStyleDeclaration.prototype.setProperty = function (k, ...a) { if (k === "--lt-half") late += [...document.querySelectorAll("#list .lt7")].some(t => t.style === this); return set.call(this, k, ...a); };
-          try { setMode(m); } finally { CSSStyleDeclaration.prototype.setProperty = set; }
-          return { late, turned: mode === m && appBg() !== bg, all: document.querySelectorAll("#phone *").length };
+          const own = m !== "orig" && m !== "mod";
+          try { if (own) { setPref("morphe_theme_color_dark", m); commit(); } else setMode(m); } finally { CSSStyleDeclaration.prototype.setProperty = set; }
+          return { late, turned: own ? appBg() !== bg : mode === m, all: document.querySelectorAll("#phone *").length };
         }, to);
         const done = new Promise(y => cdp.once("Tracing.tracingComplete", y)); await cdp.send("Tracing.end"); await done; cdp.off("Tracing.dataCollected", on);
         n.push({ ...r, styled: Math.max(...ev.filter(e => e.name === "UpdateLayoutTree").map(e => e.args.elementCount || 0)) });
@@ -100,7 +101,7 @@ module.exports = [{
       ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }
     if (process.env.SHOW) console.log(JSON.stringify(n));
-    for (const r of n) { ok(r.turned, "setup: the switch did not change the colour"); ok(r.styled < r.all / 3, `${r.styled} of ${r.all} parts styled in one go`); ok(r.late === 0, `${r.late} toggles got their width after they were drawn`); }
+    for (const r of n) { ok(r.turned, "setup: the switch or the colour did not change"); ok(r.styled < r.all / 3, `${r.styled} of ${r.all} parts styled in one go`); ok(r.late === 0, `${r.late} toggles got their width after they were drawn`); }
   },
 }, {
   name: "dec25-every-box-that-paints-the-page-has-its-colour",
@@ -125,5 +126,42 @@ module.exports = [{
       } finally { await ctx.close(); }
       ok(!bad.length, `${light ? "light" : "dark"}: ${bad.slice(0, 5).join("; ")} (${bad.length})`);
     }
+  },
+}, {
+  name: "dec25-original-morphe-changes-only-the-live-preview",
+  report: "Dec 25 (Max, 0.1.47): \"Why are things outside the live preview changing when Original vs Morphe are toggles... unintended bug. Must only be inside the live preview\" (the cards showed YouTube's own values, the page took YouTube's background, Reset went grey; removing a list's entry in Original started from the default list)",
+  async run() {
+    const bad = []; let turned = 0, seen = 0;
+    await Promise.all([false, true].map(async light => {
+      const { p, ctx, errors } = await open("app/index.html", { light, viewport: { width: 395, height: 860 }, touch: true });
+      try {
+        const r = await p.evaluate(async light => {
+          const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], KW = "morphe_hide_keyword_content_phrases"; let turned = 0, seen = 0;
+          setPref(light ? "morphe_theme_color_light" : "morphe_theme_color_dark", light ? "LIGHT_GREEN" : "DARK_RED"); setPref(KW, "one\ntwo"); setPicker(false);
+          const look = () => {
+            const o = { reset: $("btnReset").disabled, page: getComputedStyle(document.body).backgroundColor, "the list's place": Math.round($("list").getBoundingClientRect().top + $("scroller").scrollTop) };
+            for (const e of document.querySelectorAll("#phone, .status, .appbar, .editor, #scroller, #stick, #tabs, #tabs .tab7")) { const c = getComputedStyle(e); o[(e.id || e.className) + (e.textContent.length < 40 ? e.textContent : "")] = [c.backgroundColor, c.getPropertyValue("--page"), c.getPropertyValue("--m-bg"), c.getPropertyValue("--m-c"), c.getPropertyValue("--m-primary")].join(); }
+            document.querySelectorAll("#list .row").forEach(e => { o[e.dataset.row] = e.outerHTML.replace(/ style="[^"]*"/g, "").replace(/ class="[^"]*"/g, c => c.replace(/ (gliding|still|flash)\b/g, "")); });
+            document.querySelectorAll("#list .swd").forEach((e, i) => { o["swatch " + i] = e.style.cssText; });
+            return o;
+          };
+          for (const [t, d] of [["glass", "clean"], ["yt", "toggles"], ["m3", "clean"]]) {
+            setTheme(t); setDesign(d); applyTheme();
+            for (const s of t === "glass" ? SECTIONS.map(x => x.id) : ["feed", "shorts", "seekbar", "look"]) {
+              setMode("mod"); quickSection(s); growRelease(); await wait(700); // (the tab's glass and the cards have come to rest)
+              const was = look(), pic = $("stage").innerHTML; setMode("orig"); const now = look();
+              seen += Object.keys(was).length; if ($("stage").innerHTML !== pic) turned++;
+              for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) if (was[k] !== now[k]) out.push(`${t} ${d} ${s}: ${k}`);
+            }
+          }
+          setMode("orig"); listRemove0(KW, 0); if (state[KW] !== "two") out.push(`removing "one" in Original left ${JSON.stringify(state[KW])}`);
+          return { out, turned, seen };
+        }, light);
+        ok(!errors.length, errors.join("; ")); bad.push(...r.out.map(x => (light ? "light " : "dark ") + x)); turned += r.turned; seen += r.seen;
+      } finally { await ctx.close(); }
+    }));
+    if (process.env.SHOW) console.log(turned, seen, bad.length, "\n" + bad.join("\n"));
+    ok(turned > 25 && seen > 1500, `setup: ${turned} previews changed, ${seen} parts looked at`);
+    ok(!bad.length, `${bad.length} parts outside the preview changed: ${bad.slice(0, 8).join("; ")}`);
   },
 }];

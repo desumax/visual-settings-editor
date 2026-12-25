@@ -106,7 +106,7 @@ const rested = P => P.p.evaluate(async () => { if (typeof rehearsed === "undefin
 async function tap(P, name) {
   const [where, sel, proof] = SCEN[name], { p, cdp } = P;
   await p.evaluate(async ([where, proof]) => {
-    if (proof !== "mode" && mode === "orig") setMode("mod"); // (in Original the buttons show Original's values: a tap on the saved one changes nothing)
+    if (proof !== "mode" && mode === "orig") setMode("mod"); // (in Original the preview shows YouTube's own values: a tap on a setting changes nothing in it)
     if ($("dlg").classList.contains("open")) closeDialog(); if (searching) setSearch(false);
     if (where === "menu") { if (!document.documentElement.classList.contains("menupage")) setPicker(true); } else { setPicker(false); if (section !== where) switchSection(where); }
   }, [where, proof]);

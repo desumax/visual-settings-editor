@@ -1,7 +1,7 @@
 "use strict";
 // The Shorts player.
 import "./feed.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { I, ART, av, V, shown, C } from "../core.js";
+import { I, ART, av, state, V, shown, C } from "../core.js";
 import { SCENES } from "./shared.js";
 import { navBarStatic } from "./miniplayer.js";
 
@@ -18,11 +18,13 @@ SCENES.shorts = () => {
   // with Morphe's two buttons on top the column holds eight buttons: they get a little smaller and the stage grows
   // a little, so the column stays below the Short's top bar (a phone's Shorts player is taller than this stage)
   const many = shown("morphe_shorts_clear_screen_button") || shown("morphe_shorts_download_action_button"), bs = many ? 32 : 36;
+  // (the stage's height follows your settings, also while it shows Original: the list below it must not move)
+  const tall = state.morphe_shorts_clear_screen_button || state.morphe_shorts_download_action_button;
   const rb = (k, icon, label) => C(k, `<div style="display:grid;justify-items:center;gap:1px"><div class="pbtn" style="width:${bs}px;height:${bs}px;background:rgba(255,255,255,.12)">${icon}</div>${lab(label)}</div>`);
   // ShortsActionButtonsPatch: Clear Screen (YouTube 21.20+) then Download, added above the topmost action button (like)
   // and styled like the action buttons; Clear Screen turns on the menu's clear screen, Download starts a download
   const added = rb("shorts_clear_screen_button", I("full"), "Clear Screen") + rb("shorts_download_action_button", I("dl"), "Download");
-  return `<div style="position:relative;height:${many ? 464 : 420}px;background:${ART[5]};overflow:hidden" id="shortsStage">
+  return `<div style="position:relative;height:${tall ? 464 : 420}px;background:${ART[5]};overflow:hidden" id="shortsStage">
     <div style="position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.7))"></div>
     <div style="position:absolute;right:10px;top:8px;display:flex;gap:6px">${I("search")}${I("more")}</div>
     ${C("hide_shorts_action_button_labels", `

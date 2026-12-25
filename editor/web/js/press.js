@@ -5,7 +5,7 @@ import { expose } from "./env.js";
 import { $, textSwap } from "./dom.js";
 import { motion } from "./motion.js";
 import { I, esc, GROUPS, grouped, setGrouped, groupOf, tabOrder, openingTab, A, mode, selected, section, PREF,
-  setSelected, setModeValue, state, setPref, store, defaults, shown, SHOWS_NOTHING_UNLESS, design, setDesign,
+  setSelected, setModeValue, state, setPref, store, defaults, shown, SHOWS_NOTHING_UNLESS, parentsOk, design, setDesign,
   shownTitle, DRAWS_NOTHING, entryLabel, tapFeel } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
@@ -679,7 +679,7 @@ document.addEventListener("keydown", e => {
 function setMode(m) {
   const was = mode; setModeValue(m);
   modeButtons(was, m); // glides like every other toggle
-  commit(); if (selected) select(selected);
+  commit(); if (selected) (parentsOk(selected) ? select : selectQuiet)(selected); // (a locked one would flash the cards that lock it)
 }
 // a two-way toggle: a tap anywhere on it switches between Original and Morphe
 document.querySelector(".appbar .seg").onclick = () => setMode(mode === "orig" ? "mod" : "orig");

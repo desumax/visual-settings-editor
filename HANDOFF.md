@@ -2,6 +2,18 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Morphe's Liquid glass pop-up (Dec 25)
+- **State and files:** STATUS.md, first section. Branch `claude/preview-pass-dec25`, pushed, no pull request.
+- **Options put to Max:** (A) keep Morphe's pop-up and only let the live preview read its values; (B, recommended) draw its nine controls in the
+  editor, by the navigation bar's glass settings, writing the same settings, with Morphe's pop-up as the fallback; (C) hide it.
+- **Trap for A and B:** `LiquidGlassSettings` keeps the nine values in static fields read once, and `saveAll()` writes all nine from them. After a
+  change from outside, call its private static `load()` and then `notifyChanged()` (reflection; list both in `scripts/check_morphe_api.py`
+  `BY_NAME`), or the next save in Morphe's pop-up puts the old values back.
+- **To reuse:** `ACTION_ROWS` with `own: true` (list-dialogs.js), `rowless()` (core.js), `editable.add` (WebEditorDialog.java). The same dialog class
+  serves the Shorts seekbar position and the Shorts liked heart. The "Glass navigation bar size" pop-up (2.5.0) has two controls the editor lacks,
+  Maximum width and Button spacing: they fit in the same work.
+- **Next action:** Max's choice.
+
 ## Performance pass over the whole editor (Dec 25)
 - **State and files:** STATUS.md, first section; figures in OPTIMIZATION_LEDGER.md. Branch `claude/optimization-ledger`, released as test 0.1.47.
 - **To measure:** `editor/tools/bench/bench.js <old editor> <new editor> <tap> --slow 4 --rounds 10`, at most three at a time and nothing else running. Medians of 5 to 7

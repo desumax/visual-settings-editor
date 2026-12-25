@@ -273,7 +273,7 @@ html .lt7[data-at="r"]:active:not(.touchwait) > i { transform: translateX(calc(1
 .stage *, .canvas *, .phone, .phone * { scrollbar-width: none !important; }
 .stage .inner-scroll { overflow-x: hidden; }
 .navbar .ntab { flex: 1 1 0; min-width: 0; transition: flex .5s var(--ease), opacity var(--dur) var(--ease); }
-.navbar.narrow .ntab { flex: 0 0 52px; }
+.navbar.narrow .ntab { flex: 0 1 var(--nw, 52px); }
 .navbar .ntab.sizing { flex: 0 0 auto !important; }
 /* the glass navigation bar (stories/nav.js): a floating capsule, buttons sized by Maximum width and Button spacing */
 /* the glass navigation bar (stories/nav.js, after YouTubeGlassNavigationBar): a capsule as wide as its buttons,

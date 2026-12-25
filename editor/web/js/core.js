@@ -63,6 +63,7 @@ const P = {
   reload: "M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z",
   link: "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z",
   speed: "M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z",
+  history: "M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
   clock: "M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z",
   plist: "M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z",
   save: "M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z",
@@ -336,7 +337,7 @@ def("feed", "style", "feed_glass_badges");
 def("shorts", "vis", "hide_shorts_like_button hide_shorts_comments_button hide_shorts_share_button hide_shorts_remix_button hide_shorts_sound_button hide_shorts_save_button hide_shorts_channel_bar hide_shorts_subscribe_button hide_shorts_join_button hide_shorts_video_title hide_shorts_sound_metadata_label hide_shorts_location_label hide_shorts_full_video_link_label hide_shorts_info_panel hide_shorts_tagged_products hide_shorts_shop_button hide_shorts_use_template_button hide_shorts_effect_button hide_shorts_green_screen_button hide_shorts_hashtag_button hide_shorts_super_thanks_button hide_shorts_ai_button hide_shorts_preview_comment hide_shorts_navigation_bar hide_shorts_use_sound_button");
 def("shorts", "gesture", "disable_shorts_double_tap_to_like");
 
-def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button hide_navigation_new_content_dot hide_you_button");
+def("nav", "vis", "hide_navigation_bar hide_home_button hide_shorts_button hide_create_button hide_subscriptions_button hide_notifications_button hide_navigation_button_labels show_search_button show_settings_button show_watch_later_button show_downloads_button show_history_button hide_navigation_new_content_dot hide_you_button");
 def("nav", "vis", "hide_toolbar_cast_button hide_toolbar_create_button hide_toolbar_notification_button hide_toolbar_search_button hide_toolbar_chat_button show_toolbar_settings_button hide_toolbar_companion_button");
 def("nav", "layout", "swap_create_with_notifications_button header_logo navigation_buttons_order toolbar_buttons_order");
 def("nav", "style", "narrow_navigation_buttons navigation_bar_style");
@@ -419,6 +420,9 @@ const rowless = () => rowlessOf && rowlessOf.cat === CAT ? rowlessOf.keys : (row
   ...Object.values(CAT?.captionEditor?.settings || {}).map(x => [x.key, { def: x.default, owner: "morphe_caption_appearance_editor" }]),
   ...(CAT?.preferences || []).flatMap(x => x.pick ? [[x.pick.save, { def: x.pick.saveDefault ?? "", owner: x.key }], ...(x.pick.extras || []).map(e => [e.key, { def: e.default, owner: x.key }])] : []),
   ["morphe_settings_menu_filter_strings", { def: "", owner: "morphe_settings_menu_filter" }],
+  // Glass navigation bar size is one row for three settings: without these the preview drew 100 and 48 whatever the phone had
+  ["morphe_navigation_bar_glass_width", { def: 100, owner: "morphe_navigation_bar_glass_height" }],
+  ["morphe_navigation_bar_glass_button_spacing", { def: 48, owner: "morphe_navigation_bar_glass_height" }],
   ["morphe_series_tracker_completion_percent", { def: 92, owner: "morphe_series_tracker_completion" }],
   ["morphe_series_tracker_completion_seconds", { def: 30, owner: "morphe_series_tracker_completion" }],
 ].filter(([k, r]) => k && !(CAT.preferences || []).some(p => p.key === k) && (CAT.preferences || []).some(p => p.key === r.owner))) }).keys;

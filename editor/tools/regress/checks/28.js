@@ -1,5 +1,5 @@
 "use strict";
-const { open, ok } = require("../harness.js");
+const h = require("../harness.js"), { open, ok } = h;
 const phone = async (o = {}) => {
   const r = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true, ...o });
   await r.p.evaluate(() => { setTheme("glass"); setGlassForce(2); setDesign("clean"); applyTheme(); renderAll(); setPicker(true, null); });
@@ -125,5 +125,58 @@ module.exports = [{
       } finally { await ctx.close(); }
       ok(!bad.length, `${light ? "light" : "dark"}: ${bad.slice(0, 5).join("; ")} (${bad.length})`);
     }
+  },
+}, {
+  name: "dec25-every-navigation-setting-shows-in-the-preview",
+  report: "Dec 25 (Max): \"make a pass regarding how live preview behaves regarding the navigation adjustment, permutation of different settings\" (a glass bar whose width changed came to rest off centre, half off the screen; Narrow navigation buttons with every button shown ran off both ends; Downloads, History, Series and Hide account picture drew nothing, and Search sat before Watch later; the Miniplayer and Shorts bars kept one size and stayed with Hide navigation bar on, and Shorts had no glass bar)",
+  async run() {
+    const { p, ctx, errors } = await phone(); let r;
+    try {
+      r = await p.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), out = {}, G = { navigation_bar_glass: true };
+        const all = ["search", "watch_later", "settings", "downloads", "history"].map(x => `show_${x}_button`), ALL = Object.fromEntries(all.map(k => [k, true]));
+        let was = [];
+        const set = async o => { was.forEach(k => setPref(k, defaults[k])); was = Object.keys(o).map(k => "morphe_" + k); for (const k in o) setPref("morphe_" + k, o[k]); commit(); await wait(800); };
+        const S = () => $("stage").getBoundingClientRect(), bar = () => document.querySelector("#stage .navbar");
+        const tabs = () => [...bar().children].filter(e => !e.classList.contains("off") && e.getClientRects().length);
+        const off = () => { const s = S(), b = bar().getBoundingClientRect(); return Math.round(Math.abs(b.left + b.width / 2 - s.left - s.width / 2)); };
+        const cut = () => { const s = S(); return tabs().filter(e => { const q = e.getBoundingClientRect(); return q.left < s.left - 1 || q.right > s.right + 1; }).length; };
+        setPicker(false); quickSection("nav"); await wait(900);
+        out.off = {}; for (const [n, o] of Object.entries({ on: {}, w60: { navigation_bar_glass_width: 60 }, back: {}, one: { hide_shorts_button: true, hide_create_button: true, hide_subscriptions_button: true, hide_you_button: true }, more: ALL, swap: { swap_create_with_notifications_button: true } })) { await set({ ...G, ...o }); out.off[n] = [off(), cut()]; }
+        await set({ narrow_navigation_buttons: true, ...ALL }); out.narrow = cut(); out.words = tabs().map(e => e.textContent.trim()).join();
+        await set({ narrow_navigation_buttons: true }); out.short = [...document.querySelectorAll("#stage .navbar .ntab span span")].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent);
+        await set({ series_tracker: true, series_tracker_show_navigation_button: true }); out.series = tabs().map(e => e.textContent.trim()).join();
+        const you = () => bar().querySelector('[data-k="morphe_hide_you_button"]'); out.you = [];
+        for (const o of [{}, { hide_account_picture: true }, { hide_account_picture_as_library: true }]) { await set(o); out.you.push([you().querySelectorAll("svg").length, you().textContent.trim()].join()); }
+        // the still bars of the other two tabs
+        const still = async (tab, o) => { await set(o); quickSection(tab); await wait(700); const s = S(), e = document.querySelector('#stage [data-part~="morphe_hide_home_button"]'); if (!e) return null;
+          const q = e.getBoundingClientRect(), k = s.width / $("stage").offsetWidth; return [Math.round(q.width / k), Math.round(q.height / k), Math.round((s.bottom - q.bottom) / k), Math.round(Math.abs(q.left + q.width / 2 - s.left - s.width / 2) / k)]; };
+        for (const tab of ["miniplayer", "shorts"]) { out[tab] = [await still(tab, {}), await still(tab, G), await still(tab, { ...G, navigation_bar_glass_height: 150, navigation_bar_glass_bottom_margin: 48, navigation_bar_glass_width: 60 }), await still(tab, { hide_navigation_bar: true })];
+          if (tab === "shorts") { await set({ ...G, navigation_bar_glass_height: 150, navigation_bar_glass_bottom_margin: 48 }); quickSection("shorts"); await wait(700); out.top = Math.round(document.querySelector('#stage [data-k="morphe_hide_shorts_action_button_labels"]').getBoundingClientRect().top - S().top); } }
+        await set({}); return out;
+      });
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    if (process.env.SHOW) console.log(JSON.stringify(r));
+    for (const [n, [off, cut]] of Object.entries(r.off)) ok(off <= 2 && !cut, `glass bar (${n}): ${off} px off centre, ${cut} buttons off the screen`);
+    ok(!r.narrow, `narrow buttons, all shown: ${r.narrow} off the screen`); ok(!r.short.length, `narrow buttons: cut to "${r.short}"`);
+    ok(/Subscriptions,Watch later,Downloads,History,Search,Settings,You$/.test(r.words), `Morphe's buttons in Morphe's order: ${r.words}`); ok(/Subscriptions,Series,You$/.test(r.series), `Series button: ${r.series}`);
+    ok(r.you.join("|") === "0,You|1,You|1,Library", `account picture, plain icon, Library: ${r.you.join("|")}`);
+    for (const t of ["miniplayer", "shorts"]) { const [plain, glass, big, none] = r[t]; ok(plain && plain[1] >= 52 && plain[2] <= 1, `${t}, plain: ${plain}`); ok(glass && Math.abs(glass[1] - 52) <= 1 && Math.abs(glass[2] - 10) <= 1, `${t}, glass: ${glass}`);
+      ok(big && Math.abs(big[1] - 78) <= 1 && Math.abs(big[2] - 58) <= 1 && big[0] < glass[0] * .7 && big[3] <= 2, `${t}, glass at 150 %, 60 % wide, 48 dp up: ${big}`); ok(!none, `${t}: a bar with Hide navigation bar on: ${none}`); }
+    ok(r.top >= 30, `Shorts: the buttons run into the top bar (${r.top} px from the top)`);
+  },
+}, {
+  name: "dec25-the-phones-glass-bar-width-and-spacing-reach-the-preview",
+  report: "Dec 25 (Max): \"make a pass regarding how live preview behaves regarding the navigation adjustment\" (Glass navigation bar size is one row for three settings; the page dropped the two without a row, and drew 100 % wide and 48 apart whatever the phone had)",
+  async run() {
+    const W = "morphe_navigation_bar_glass_width", B = "morphe_navigation_bar_glass_button_spacing", H = "morphe_navigation_bar_glass_height";
+    const meta = { morphe_navigation_bar_glass: { type: "boolean", default: false }, [H]: { type: "integer", default: 100 }, morphe_hide_home_button: { type: "boolean", default: false } };
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 395, height: 860 }, touch: true, ...h.fakeApp({ values: { morphe_navigation_bar_glass: true, [H]: 100, [W]: 60, [B]: 10 }, meta }) }); let r;
+    try {
+      r = await p.evaluate(async ([W, B]) => { setPicker(false); quickSection("nav"); await new Promise(r => setTimeout(r, 1200)); const b = document.querySelector("#stage .navbar"); return [V(W), V(B), Math.round(b.offsetWidth / $("stage").offsetWidth * 100)]; }, [W, B]);
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    ok(r[0] === 60 && r[1] === 10, `the phone has 60 % and 10, the page ${r[0]} and ${r[1]}`); ok(r[2] < 65, `the bar is ${r[2]} % of the screen`);
   },
 }];

@@ -9,6 +9,10 @@ Pending work, highest priority first. Remove items when done.
 0. **Heaviest taps left** (Dec 25, Glass, headless at a quarter of the speed, median longest gap; the table is in OPTIMIZATION_LEDGER.md "Priorities"):
    Original / Morphe 338 ms on Feed and 233 on Player (481 and 285 before L-28), switches 154 to 261,
    value buttons 123 to 219. Read the ledger before starting on one.
+0. **Morphe's Liquid glass pop-up** (2.8.0): waits for Max's choice, HANDOFF.md first section. Whatever is chosen, Maximum width and Button spacing
+   of the glass navigation bar still have no control in the editor.
+0. **Catalogue reader:** `extract_catalogue.py` does not read upstream's new `seekBarPreference(...)`, so the open catalogue pull request 50 loses
+   39 rows, among them the glass navigation bar's opacity and bottom margin. Fix before any 2.8 catalogue is merged.
 0. **Previews follow the settings:** the maintainer's answer on the refactor proposal (one model of YouTube's screen
    parts for live scenes and stories); review the 68 single look-alikes in the engine's `records/follow.json` "maybe".
 0. **Animation engine:** review the 106 decisions that differ from the editor's table, in small batches (`ENGINE_ON` switches a story on).

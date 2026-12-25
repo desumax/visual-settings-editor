@@ -323,6 +323,11 @@ final class WebEditorDialog extends Dialog {
             for (String order : new String[]{"morphe_navigation_buttons_order", "morphe_toolbar_buttons_order"}) {
                 if (m.has(order)) editable.add(order.replace("_order", "_discovered"));
             }
+            // Glass navigation bar size: one row for three settings, the width and the button spacing have none of their own
+            if (m.has("morphe_navigation_bar_glass_height")) {
+                editable.add("morphe_navigation_bar_glass_width");
+                editable.add("morphe_navigation_bar_glass_button_spacing");
+            }
             meta = m; // not changed after this; state() hands it to the page as it is
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: live settings unavailable", ex);

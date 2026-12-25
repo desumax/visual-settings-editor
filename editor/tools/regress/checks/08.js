@@ -2737,14 +2737,14 @@ module.exports = [
       // any other New setting without one still fails here.
       const WAITING = `
         auto_export captions_in_miniplayer dearrow_anonymize debug_render_next disable_tv_autoconnect feed_thumbnail_scrub_open_on_release glass_player_control_buttons
-        glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity gms_core_remote_auth hide_account_picture hide_account_picture_as_library hide_music_playlists
+        glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity gms_core_remote_auth hide_music_playlists
         hold_gesture_launcher_actions keyboard_shortcut_fullscreen keyboard_shortcut_hold_speed keyboard_shortcut_miniplayer keyboard_shortcut_mute keyboard_shortcut_next_previous
         keyboard_shortcut_percentage keyboard_shortcut_play_pause keyboard_shortcut_refresh keyboard_shortcut_search keyboard_shortcut_seek keyboard_shortcut_seek_length
         keyboard_shortcut_speed keyboard_shortcut_start_end keyboard_shortcut_step keyboard_shortcut_volume keyboard_shortcuts keyboard_shortcuts_hide_controls
         keyboard_shortcuts_show_list live_chat_translate_text_color music_playlist_words music_playlists_select player_buttons_layout player_top_buttons_background
         restore_home_feed restore_home_feed_redo save_to_playlist_search sb_player_button shorts_copy_link_flyout_button shorts_view_count sleep_timer_button transcript_search
         transcript_search_flyout
-        clear_search_on_open dearrow_icon hide_course_cards hide_playlist_cards hide_podcast_cards hide_shorts_header hide_toolbar_settings_button show_downloads_button show_history_button`.trim().split(/\s+/).map(k => "morphe_" + k);
+        clear_search_on_open dearrow_icon hide_course_cards hide_playlist_cards hide_podcast_cards hide_shorts_header hide_toolbar_settings_button`.trim().split(/\s+/).map(k => "morphe_" + k);
       const r = await p.evaluate(NONE => CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !NONE.includes(k) && !SCN[k] && !(A[k] && A[k].kind !== "scenario")), NONE);
       const late = r.filter(k => !WAITING.includes(k)), drawn = WAITING.filter(k => !r.includes(k));
       ok(!late.length, `New settings with no story and no live part: ${late.join(", ")}`);

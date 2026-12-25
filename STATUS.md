@@ -2,6 +2,27 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Live preview and the navigation settings, and Morphe's Liquid glass pop-up (branch `claude/preview-pass-dec25`, Dec 25, on 0.1.47)
+- **Request (Max):** a pass over how the live preview behaves with the navigation settings and their combinations, and what to do with the
+  new pop-up of the official patches (override, merge, investigate).
+- **Preview, fixed** (48 combinations drawn on the PC at phone size, compared with Morphe 2.7.0's code):
+  - a glass bar whose width changed came to rest off centre or past the edge (`hugComponents` pinned its margin in px while it still glided);
+  - Narrow navigation buttons with many buttons ran off both ends, and cut "Subscriptions" with five;
+  - Downloads, History, Series, Hide account picture and Show the tab as Library drew nothing; Morphe's own buttons were in the wrong order
+    (now Watch later, Downloads, History, Search, Settings, Series, then You: `btnorder.js BTNS`);
+  - the Miniplayer and Shorts tabs' bars ignored Hide navigation bar, and the glass bar's height, width, spacing, bottom margin and edge; Shorts
+    drew no glass bar. One set of measures now: `scenes/nav.js` `glassShape`, `glassButton`; `navRoom()` in `scenes/miniplayer.js` places what sits above;
+  - in the app, the phone's Maximum width and Button spacing never reached the page (settings without a row: `rowless()` in core.js and
+    `editable` in WebEditorDialog.java).
+- **Pop-up:** Morphe 2.8.0 (Dec 25), `LiquidGlassPatch` / `LiquidGlassStudio`, row `morphe_liquid_glass_settings`, nine settings without rows.
+  The editor opens Morphe's own dialog and its live preview does not know the nine. **Nothing built: waits for Max's choice.** Options in HANDOFF.md.
+- **Checked:** two new checks in 28.js fail on 0.1.47 and pass now. Whole regression suite: one fails, `dec23-a-tap-paints-each-part-once`, and
+  `round-7-5-pills-read-well-and-hold-still` failed once and passed alone; both failed on 0.1.46 on this PC too. Animation check at both sizes: nothing about these
+  settings. ES module checks, Java compile and `check_morphe_api.py` clean. Story check (`follow.js`, 354 stories): two findings, Downloads and
+  History are missing from the engine's `morphe-facts.json`, which is from before Morphe 2.7.
+- **Not done:** not on a phone; a glass bar with every button hidden still draws a small empty capsule (Morphe's own behaviour not looked up).
+- **Thread:** compacted twice on Dec 25.
+
 ## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)
 - **Request (Max):** find and remove stalls, dropped frames and late reactions in all designs, Full Glass first, without changing look or motion, and keep a ledger.
 - **Original / Morphe (Max: "continue on optimizing the Morphe to original work"):** L-28. In Glass the longest pause is about 30 % shorter on Feed and 18 % on Player at quarter

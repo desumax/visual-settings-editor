@@ -27,6 +27,8 @@ older table (Dec 24: value buttons 544 ms, dropdowns 474 ms) came from another t
 | 5 | Fold, tab, dropdown, search | 90, 71, 64, 59 ms | |
 | 6 | Opening a search result | not recorded | About 250 ms slower than in 0.1.45, to give its slide back (L-19) |
 
+First opening since YouTube started (emulator, another measure, so not ranked above): first frame 260 ms after L-30, 672 before; the growth itself is not judged there (L-31).
+
 ## Entry form
     ### L-nn · Title · date · RETAINED / REJECTED / OPEN
     - **Interaction:**
@@ -376,6 +378,31 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
   what a part costs that only inherits. Bullets, 36 pairs: 449 to 443, no clear difference.
 - **Visual equivalence:** not compared.
 - **Decision:** rejected. More than 60 rules to rewrite and a list to keep up, for one design and at most 14 %.
+
+### L-30 · The first opening starts the web engine and looks up Morphe's texts · Dec 25 · RETAINED
+- **Interaction:** the first opening of the editor since YouTube started.
+- **Baseline:** 0.1.47, emulator, 9 fresh starts: from the tap's new screen to its first frame, median 672 ms (179 to 722). A second opening: 116 ms (3 runs).
+- **Suspected cause:** Android's web engine starts on the main thread.
+- **Evidence:** confirmed (142 to 351 ms of main-thread work on a first opening, 7 to 13 ms on a second), but only half of it: with the engine started ahead the first frame
+  still took 520 to 570 ms. Sampling the main thread showed the rest: `LiveSettings.meta()` reads each setting's question (`userDialogMessage`), Morphe looks its text
+  up by name at the first use, and its settings search holds the same lock on another thread meanwhile.
+- **Solution:** `EngineWarmup`, called from Morphe's `Utils.setActivity()`: once YouTube has drawn nothing for 0.6 s, 3 s or more after its start, the texts are looked up and
+  the engine's files loaded on a background thread, then the engine is started. Only while the redesign is on, not on phones Android calls low on memory.
+- **Result:** in turn with the baseline, 9 fresh starts: median 260 ms (212 to 307). The web engine takes 8 to 23 ms of the opening. The editor shows about 0.18 s sooner
+  (4 pairs). The cost: one main-thread step of about 60 ms while YouTube rests, YouTube 31 MB larger and a spare web process of 5 MB (2 runs each).
+- **Visual equivalence:** no page, style or motion file is touched.
+- **Decision:** retained. No automatic check: it needs a patched YouTube on a device. The patch logs a warning if Morphe's method is gone. Not on a phone.
+
+### L-31 · The page drawn once, unseen, before the editor grows in · Dec 25 · REJECTED
+- **Interaction:** as L-30, the growth itself.
+- **Baseline:** 0.1.47, emulator, 5 fresh starts: longest pause in the growth, median 420 ms; the growth begins 2,121 ms after the screen opens (a busy PC).
+- **Suspected cause:** the page waits at opacity 0, where the browser draws nothing, so its first drawing falls into the growth.
+- **Evidence:** confirmed: waiting at .004, up to 0.3 s of drawing moves ahead of the growth.
+- **Solution:** tried for the first opening only: the app opened `index.html?first`, and the page waited at .004.
+- **Result:** 5 pairs, with L-30: longest pause 323 ms, but the growth begins 0.9 s later (3,029 ms), as every unseen frame the app waits for is now a drawn one.
+- **Visual equivalence:** not compared.
+- **Decision:** rejected, taken out. The emulator has no real graphics chip and draws every frame of the growth in 60 to 150 ms, on a second opening too, so only a phone
+  can tell what is left there. For the next try: the app answers `index.html#x` with "not found" (it takes the part after `#` as the file name); after `?` works.
 
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of

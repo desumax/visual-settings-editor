@@ -2,6 +2,12 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## The first opening since YouTube started (Dec 25)
+- **State and files:** STATUS.md, first section; L-30 and L-31 in OPTIMIZATION_LEDGER.md. Branch `claude/first-open-smooth`. `EngineWarmup.java`, its call in `VisualSettingsEditorPatch.kt`.
+- **To measure:** patch YouTube with the old and the new bundle, install in turn (`install -r`, by serial), force-stop, start, rest 9 s, open Morphe's settings under a Perfetto
+  trace (gfx, view, webview, am): time from `activityStart` to the next `Choreographer#doFrame` on the main thread.
+- **Next action:** if Max still sees a stutter on the phone, trace the growth there: the emulator cannot show it.
+
 ## Performance pass over the whole editor (Dec 25)
 - **State and files:** STATUS.md, first section; figures in OPTIMIZATION_LEDGER.md. Branch `claude/optimization-ledger`, released as test 0.1.47.
 - **To measure:** `editor/tools/bench/bench.js <old editor> <new editor> <tap> --slow 4 --rounds 10`, at most three at a time and nothing else running. Medians of 5 to 7

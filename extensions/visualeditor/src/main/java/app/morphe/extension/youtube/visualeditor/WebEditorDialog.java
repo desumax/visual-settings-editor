@@ -130,6 +130,7 @@ final class WebEditorDialog extends Dialog {
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     WebEditorDialog(Activity activity) {
         super(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+        EngineWarmup.opened = true;
         this.activity = activity;
         ytDark = isYouTubeDark(activity);
         backdrop = themeBackground(activity);

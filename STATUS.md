@@ -11,6 +11,14 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   its height in Original (464 px instead of 420 while Clear screen or Download is on), so the list below stays where it is.
 - **Checked:** `dec25-original-morphe-changes-only-the-live-preview` (new, fails on 0.1.47 with 7,298 parts changed) and the regression checks that touch the switch, colours, orders, locks and lists.
 - **Not done:** nothing checked on a phone.
+
+## The first opening since YouTube started (branch `claude/first-open-smooth`, Dec 25, on 0.1.47)
+- **Request (Max):** "continue investigating how to smooth out cold start of the redesign when triggered. It works fine after the first but first always stutters...ram prewarm?"
+- **Done:** L-30 in OPTIMIZATION_LEDGER.md. The web engine and Morphe's texts are made ready while YouTube rests (`EngineWarmup`). Emulator, 9 fresh starts each: the first frame
+  after the tap 672 to 260 ms (a second opening: 116). Costs about 36 MB while the redesign is on.
+- **Tried and taken out:** drawing the page unseen before it grows in (L-31): a shorter pause, but the editor came 0.9 s later.
+- **Checked:** `check_morphe_api.py` on Morphe 2.8.0; the build patched and opened on the emulator. No regression check (native, needs a patched YouTube).
+- **Open:** nothing measured on a phone; the growth's own frames can only be judged there.
 - **Thread:** compacted once on Dec 25.
 
 ## Performance pass over the whole editor (branch `claude/optimization-ledger`, Dec 25, on 0.1.46; released as test 0.1.47)

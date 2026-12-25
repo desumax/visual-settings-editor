@@ -1,3 +1,14 @@
+## [0.1.47](https://github.com/desumax/visual-settings-editor/compare/v0.1.46...v0.1.47) (2026-12-25)
+
+### 🔧 Improvements
+
+* Original / Morphe answers sooner in the Glass design ([ad11cf9](https://github.com/desumax/visual-settings-editor/commit/ad11cf9815e1a794349e95f7639fe2fa26c3d712))
+* taps on toggles and choices do less work ([65edac0](https://github.com/desumax/visual-settings-editor/commit/65edac0db3a98e006b0df23d9b76e6c46f7e49d6))
+
+### 🐛 Bug Fixes
+
+* the first taps after opening are smooth on displays faster than 60 Hz too ([6b2f274](https://github.com/desumax/visual-settings-editor/commit/6b2f274a94cab7874ba2615697858ce1685829f4))
+
 ## [0.1.46](https://github.com/desumax/visual-settings-editor/compare/v0.1.45...v0.1.46) (2026-12-25)
 
 ### 🐛 Bug Fixes

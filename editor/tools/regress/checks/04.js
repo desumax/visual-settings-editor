@@ -168,7 +168,7 @@ module.exports = [
       const r = await p.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms)), out = {};
         const look = async (sel, prefs) => { for (const [k, v] of Object.entries(prefs)) setPref(k, v); commit(); goToSetting(sel); await wait(900); const e = document.querySelector("#stage .look7"); return e ? getComputedStyle(e).backgroundColor : "none"; };
-        const ed = () => getComputedStyle($("phone")).getPropertyValue("--m-bg").trim();
+        const ed = () => getComputedStyle($("stick")).getPropertyValue("--m-bg").trim();
         setPicker(false);
         out.light = await look("morphe_theme_color_light", { morphe_theme_color_light: "LIGHT_GREEN" });
         out.custom = await look("morphe_theme_color_dark_custom", { morphe_theme_color_dark: "CUSTOM", morphe_theme_color_dark_custom: "#80123456" });

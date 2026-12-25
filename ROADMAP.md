@@ -7,7 +7,7 @@ Pending work, highest priority first. Remove items when done.
    checkout of each, then `node tools/device/open.js <adb serial> 5 old=<folder> new=<folder>`. It needs `setprop debug.morphe.ve 1`
    (and back to 0), Morphe's settings opened again, and the phone unused for a while; it flips one Feed switch and puts it back.
 0. **Heaviest taps left** (Dec 25, Glass, headless at a quarter of the speed, median longest gap; the table is in OPTIMIZATION_LEDGER.md "Priorities"):
-   Original / Morphe 481 ms on Feed and 285 on Player (the whole page's colours; only fewer parts on the page would help), switches 154 to 261,
+   Original / Morphe 338 ms on Feed and 233 on Player (481 and 285 before L-28), switches 154 to 261,
    value buttons 123 to 219. Read the ledger before starting on one.
 0. **Previews follow the settings:** the maintainer's answer on the refactor proposal (one model of YouTube's screen
    parts for live scenes and stories); review the 68 single look-alikes in the engine's `records/follow.json` "maybe".

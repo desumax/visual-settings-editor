@@ -563,7 +563,7 @@ function lift(hex, amt) { const n = parseInt(hex.slice(1), 16); const c = [n >> 
 function sink(hex, amt) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.round(v * (1 - amt)))); return "#" + c.map(v => v.toString(16).padStart(2, "0")).join(""); }
 function mixHex(a, b, t) { const p = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, x = p(a), y = p(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); }
 const GLASS_LITE_SINK = .14; // see applyAppColors
-const APP_VARS = ["--m-bg", "--m-surface", "--m-c", "--m-c-high", "--m-c-highest", "--g-bg", "--m-primary", "--m-on-primary", "--m-primary-c", "--m-on-primary-c", "--m-card-edge"];
+const APP_VARS = ["--m-c", "--m-c-high", "--m-c-highest", "--m-primary", "--m-on-primary", "--m-primary-c", "--m-on-primary-c", "--m-card-edge"];
 // The accent: a Material You theme colours the editor's accent (links, selection, the screen titles) from the
 // phone's palette as YouTube does (primary tone 80 dark, 40 light); any other theme keeps the design's own.
 function youAccent(dark, get) {
@@ -574,15 +574,29 @@ function youAccent(dark, get) {
   return dark ? { p: lchHex(80, 36, h), on: lchHex(20, 30, h), c: lchHex(30, 36, h), onc: lchHex(90, 16, h) }
     : { p: lchHex(40, 48, h), on: "#ffffff", c: lchHex(90, 20, h), onc: lchHex(10, 30, h) };
 }
+// The page's own colour is written in a rule that names the few boxes that paint it. Set on the phone, every part of the
+// page took it over and was styled again (Feed 2,400 parts, a quarter of the time of Original / Morphe).
+let pageRule = null;
+function pageRules() {
+  if (!pageRule) {
+    const s = document.head.appendChild(document.createElement("style"));
+    s.textContent = ".phone, .status, .appbar, .picker, .editor, .scroller, .stick {} .stick, .swc {}"; pageRule = [...s.sheet.cssRules];
+  }
+  return pageRule;
+}
 function applyAppColors() {
   const ph = $("phone"), dark = ytDark(), bg = appBg(), get = k => state[k];
   ph.classList.toggle("lite", !dark);
   document.documentElement.classList.toggle("ytlite", !dark);
   const put = (el, v, c) => { if (el.style.getPropertyValue(v) !== c) el.style.setProperty(v, c); };
-  put(ph, "--app-bg", bg);
+  const [own, down] = pageRules();
+  // Glass light: the ground a step darker than YouTube's page colour (same hue), so the white cards stand out from the
+  // list behind them ("better contrast specifically between setting pills, aka background of
+  // the settings list. only in the glass design"); YouTube's white page under white cards had none
+  put(own, "--page", theme === "glass" && !dark ? sink(bg, GLASS_LITE_SINK) : bg); put(down, "--m-bg", bg);
   if (INAPP) put(document.documentElement, "--app-bg", bg); // the page behind the phone (app.css)
   // the YouTube pictures in the preview are drawn in YouTube's dark theme, with its dark colour, as before
-  put(ph, "--yt-bg", dark ? bg : themeColor(true, get));
+  put(down, "--yt-bg", dark ? bg : themeColor(true, get));
   // the app's window behind the page (seen while it comes in and goes) takes the same colour
   if (INAPP) { try { window.MorpheApp && MorpheApp.backdrop && MorpheApp.backdrop(bg); } catch { /* older app */ } }
   // (only what differs is written: cleared and set again, the same colours restyled the whole page at every tap)
@@ -594,11 +608,7 @@ function appVars(dark, bg, get) {
   const want = {}, set = (v, c) => { want[v] = c; };
   const acc = youAccent(dark, get);
   if (acc) { set("--m-primary", acc.p); set("--m-on-primary", acc.on); set("--m-primary-c", acc.c); set("--m-on-primary-c", acc.onc); }
-  set("--m-bg", bg); set("--m-surface", bg);
-  // Glass light: the ground a step darker than YouTube's page colour (same hue), so the white cards stand out from the
-  // list behind them ("better contrast specifically between setting pills, aka background of
-  // the settings list. only in the glass design"); YouTube's white page under white cards had none
-  if (theme === "glass") { set("--g-bg", dark ? bg : sink(bg, GLASS_LITE_SINK)); return want; }
+  if (theme === "glass") return want;
   const tint = acc ? acc.p : dark ? "#a4c9ff" : "#0061a4"; // (Manager's primary, base.css; no style read here)
   if (theme === "m3") {
     // Morphe Manager's cards: the surface with a little of the accent in it (Manager's cardFill), and its edge
@@ -696,9 +706,10 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
   ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
   sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
-  youAccent: () => youAccent, applyAppColors: () => applyAppColors, appVars: () => appVars,
-  applyLayout: () => applyLayout, fitSig: () => fitSig, DEVICES: () => DEVICES, device_: () => device_,
-  uiScale: () => uiScale, setDevice_: () => setDevice_, applyDevice: () => applyDevice },
+  youAccent: () => youAccent, pageRule: () => pageRule, pageRules: () => pageRules,
+  applyAppColors: () => applyAppColors, appVars: () => appVars, applyLayout: () => applyLayout, fitSig: () => fitSig,
+  DEVICES: () => DEVICES, device_: () => device_, uiScale: () => uiScale, setDevice_: () => setDevice_,
+  applyDevice: () => applyDevice },
   { theme: v => (theme = v), setTheme: v => (setTheme = v), applyTheme: v => (applyTheme = v),
   glassTier: v => (glassTier = v), glassCap: v => (glassCap = v), glassForced: v => (glassForced = v),
   glassGC: v => (glassGC = v), glassDevice: v => (glassDevice = v), glassHighEnd: v => (glassHighEnd = v),
@@ -716,7 +727,7 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   glassSample: v => (glassSample = v), glassJudge: v => (glassJudge = v), setGlassForce: v => (setGlassForce = v),
   ytDark: v => (ytDark = v), setYtTheme: v => (setYtTheme = v), ytThemeChanged: v => (ytThemeChanged = v),
   renderAgain: v => (renderAgain = v), appBg: v => (appBg = v), lift: v => (lift = v), sink: v => (sink = v),
-  mixHex: v => (mixHex = v), youAccent: v => (youAccent = v), applyAppColors: v => (applyAppColors = v),
-  appVars: v => (appVars = v), applyLayout: v => (applyLayout = v), fitSig: v => (fitSig = v),
-  device_: v => (device_ = v), uiScale: v => (uiScale = v), setDevice_: v => (setDevice_ = v),
-  applyDevice: v => (applyDevice = v) });
+  mixHex: v => (mixHex = v), youAccent: v => (youAccent = v), pageRule: v => (pageRule = v),
+  pageRules: v => (pageRules = v), applyAppColors: v => (applyAppColors = v), appVars: v => (appVars = v),
+  applyLayout: v => (applyLayout = v), fitSig: v => (fitSig = v), device_: v => (device_ = v),
+  uiScale: v => (uiScale = v), setDevice_: v => (setDevice_ = v), applyDevice: v => (applyDevice = v) });

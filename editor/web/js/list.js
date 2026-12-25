@@ -292,6 +292,8 @@ function paintList(list, parts, ...marks) {
       const n = make(t);
       if (cur && !isGroup(cur) && cardKey(cur) === cardKey(n)) {
         const nx = cur.nextElementSibling, was = (cur.matches(".row.sel") ? [cur] : [...cur.querySelectorAll(".row.sel")]).map(r => r.dataset.row);
+        // (a toggle keeps the width its group had, evenToggles: without it the whole list was laid out twice)
+        cur.querySelectorAll(".lt7[style]").forEach(o => { const w = o.style.getPropertyValue("--lt-half"), t = w && n.querySelector(`.lt7[data-sw="${o.dataset.sw}"]`); if (t && !t.closest(".row.hide")) t.style.setProperty("--lt-half", w); });
         cur.replaceWith(n); cur = nx;
         was.forEach(k => { const r = n.matches(`.row[data-row="${k}"]`) ? n : n.querySelector(`.row[data-row="${k}"]`); if (r && !r.classList.contains("sel")) selOut(r); }); // (its tint fades out)
       } else box.insertBefore(n, cur);

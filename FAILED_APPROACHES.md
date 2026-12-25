@@ -402,6 +402,11 @@ repository (before this one started on 2026-11-29) and may not exist here.
   about 1 ms at a quarter of the speed; the browser gives no idle time under a finger, so that rule did nothing.
 - **Rule:** in a trace, a forced layout that comes first in its frame costs nothing extra. Only one after a write in the same frame does.
 
+## 2026-12-25 · handing the Morphe and YouTube card colours out by rule (figures: OPTIMIZATION_LEDGER.md L-28, L-29)
+- **Tried:** what sped up Glass (a colour written only on the boxes that paint it) for the card colours of the other two designs, 68 selectors; and keeping packed bullet lists.
+- **Why not:** a part named by a changed rule costs about four times one that only inherits, so naming hundreds gives the gain back. Bullets: nothing measurable.
+- **Rule:** hand a changing colour out by rule only where few parts use it. And "it cannot be avoided" (L-26) needs the test too: stub the work out and measure the ceiling.
+
 ## 2026-12-25 · timing with the page's own 60 Hz assumption
 - **Tried:** all preparation was checked in the headless shell, which runs at 60 Hz.
 - **Why it failed:** on a 120 Hz display the page never got the 10 ms of idle time it asked for, so nothing was made ready there, and no check noticed.

@@ -15,12 +15,12 @@ afterwards. Asked for by Max on Dec 25; the look and the motion stay as they are
   that share its code, so that a later change does not quietly undo an earlier one.
 
 ## Priorities
-**Last measured Dec 25, after L-21 to L-25.** Glass, dark, headless at a quarter of the speed, warm, median longest gap between frames, 7 to 72 runs. The
+**Last measured Dec 25, after L-21 to L-25; row 1 again after L-28.** Glass, dark, headless at a quarter of the speed, warm, median longest gap between frames, 7 to 72 runs. The
 older table (Dec 24: value buttons 544 ms, dropdowns 474 ms) came from another tool and other conditions; do not compare the two.
 
 | # | Interaction | Longest gap | Known so far |
 | --- | --- | --- | --- |
-| 1 | Original / Morphe | Feed 481 ms, Player 285 ms | The whole page's colours change; only fewer parts on the page would help (L-26) |
+| 1 | Original / Morphe | Feed 338 ms, Player 233 ms | L-28. What is left is mostly drawing about 22 new cards and styling them once |
 | 2 | Switches | Niconico 252, Feed 261, Ghost mode 204, Player 170, Seekbar 154 ms | Not split up since L-02 |
 | 3 | Value buttons | SponsorBlock 219, Miniplayer 194, Search bar 157, Shorts 142, Quality 123 ms | L-14 to L-16, L-22, L-23 |
 | 4 | Opening a card | Player 136, Feed 87 ms | First tap on a fast display: L-21 |
@@ -317,7 +317,7 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Visual equivalence:** see "The whole pass of Dec 25" below.
 - **Decision:** retained.
 
-### L-26 · Original / Morphe restyles the whole page · Dec 25 · REJECTED, nothing to remove
+### L-26 · Original / Morphe restyles the whole page · Dec 25 · REJECTED, then OVERTURNED by L-28
 - **Interaction:** the Original / Morphe switch; the slowest tap of the editor.
 - **Baseline:** 0.1.46, Feed, headless, quarter speed: 276 ms in the finger-up event.
 - **Suspected cause:** the page's colours change.
@@ -342,6 +342,36 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Visual equivalence:** not applicable.
 - **Decision:** rejected. Known and left: a switch tapped while Original is shown draws the screen twice (`select.js`, `setMode` then `afterChange`); rare, and
   joining the two could change how cards fold.
+
+### L-28 · Original / Morphe hands its colour only to what shows it · Dec 25 · RETAINED (overturns L-26)
+- **Interaction:** the Original / Morphe switch.
+- **Baseline:** `ca10fae`, Glass, dark, headless, quarter speed, warm, 24 pairs, medians: longest gap Feed 485 ms, Player 283 ms; tap to first new frame 649 and 394 ms.
+- **Suspected cause:** L-26 took the restyling of the whole page as unavoidable because the background really changes. But only a few boxes paint that colour.
+- **Evidence:** confirmed. In a trace five colour variables written on `html` and `.phone` have 1,775 to 1,789 parts styled in one pass on Feed, 954 to 966 on Player. A stub without
+  those writes was 36 % (Feed) and 32 % (Player) shorter: the ceiling. Second cause: each of 21 redrawn toggles got its width after the list had been laid out, so it was laid out again.
+- **Solution:** `--page` and `--app-bg` are registered as not inherited. One style rule (`pageRules`, layout.js) writes them on the boxes that paint them, a second one writes `--m-bg` and
+  `--yt-bg` on `.stick` and the list's swatches. Pseudo-elements take theirs with `inherit`. A redrawn card's toggles take over the width they had (`paintList`), except in hidden rows.
+- **Result:** the first pass styles 162 to 175 parts. Same conditions and runs: longest gap Feed 485 to 338 ms (pairs -143 [-174, -93]), Player 283 to 233 (-45 [-106, -2]); tap to frame
+  649 to 503 and 394 to 344. Two more sets agree: 10 pairs, 457 to 374 and 301 to 189; light YouTube, 8 pairs, 460 to 381 and 354 to 213. Full speed, 12 pairs: 46 to 34 and 33 to 26.
+  This PC's screen at 240 Hz, 8 pairs: 51 to 34 (-9 [-26, -1]), Player 31 to 27, not certain. The width alone, 36 pairs, Feed: 484 to 444 (-42 [-57, -32]).
+  Morphe and YouTube designs: no clear difference, their cards use the changed colours too. All other taps, 10 pairs: no harm; Niconico and Search looked slower and were not with 24.
+  Script time is 16 to 33 ms higher at quarter speed and equal at full speed; not traced further, the main thread's total is the same.
+- **Visual equivalence:** the switch both ways, every 16 ms, 36 combinations (three designs, dark and light, own colours, App and web), 1,656 frames, and every part's place and colours
+  at the end: nothing beyond what `ca10fae` shows against itself. `equiv` at 412x896, App and web, 12,168 captures, three rounds: no picture differs beyond chance; the ones that kept
+  coming (the demo's hand a step earlier or later, a title that fits or not) were drawn up to 16 more times per version and appear in both. Animation check without a failure at both sizes.
+- **Decision:** retained. Guarded by `dec25-original-morphe-styles-only-what-shows-it` (fails on `ca10fae`) and `dec25-every-box-that-paints-the-page-has-its-colour`: a new box that
+  paints the page must be named in `pageRules`.
+
+### L-29 · The same for the card colours of the Morphe and YouTube designs, and bullets kept between draws · Dec 25 · REJECTED
+- **Interaction:** Original / Morphe.
+- **Baseline:** as L-28.
+- **Suspected cause:** those designs mix their card colours from the background, so the whole page is styled again there. And bullet lists are packed anew on every redrawn card.
+- **Evidence:** confirmed for the colours (329 of 2,196 parts use them in Morphe, 209 in YouTube), not for the bullets.
+- **Solution:** tried in copies: the colours through a rule on 68 selectors; the packed bullets moved over to the new card.
+- **Result:** colours: YouTube Feed, 9 pairs, 472 to 407 ms (-76 [-135, -25]), Morphe Player 375 to 363, no clear difference: a part named by a rule costs about four times
+  what a part costs that only inherits. Bullets, 36 pairs: 449 to 443, no clear difference.
+- **Visual equivalence:** not compared.
+- **Decision:** rejected. More than 60 rules to rewrite and a list to keep up, for one design and at most 14 %.
 
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of

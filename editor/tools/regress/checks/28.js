@@ -76,4 +76,54 @@ module.exports = [{
     } finally { await ctx.close(); }
     ok(r.drawn >= 4, `only ${r.drawn} changes were made`); ok(r.after === r.before, `${r.after - r.before} listeners stayed behind after 4 changes`);
   },
+}, {
+  name: "dec25-original-morphe-styles-only-what-shows-it",
+  report: "Dec 25 (Max): \"Continue on optimizing the Morphe to original work\" (the page's colour was handed down from the phone, so all 1,800 parts of Feed were styled again; and every redrawn toggle got its width after the list had been laid out)",
+  async run() {
+    const { p, ctx, errors } = await phone(), n = [];
+    try {
+      const cdp = await ctx.newCDPSession(p);
+      await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await p.waitForTimeout(1500); await p.evaluate(() => growRelease()); await p.waitForTimeout(900);
+      for (const to of ["orig", "mod"]) {
+        const ev = [], on = e => ev.push(...e.value); cdp.on("Tracing.dataCollected", on);
+        await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline"] } });
+        const r = await p.evaluate(m => {
+          const set = CSSStyleDeclaration.prototype.setProperty, bg = appBg(); let late = 0;
+          CSSStyleDeclaration.prototype.setProperty = function (k, ...a) { if (k === "--lt-half") late += [...document.querySelectorAll("#list .lt7")].some(t => t.style === this); return set.call(this, k, ...a); };
+          try { setMode(m); } finally { CSSStyleDeclaration.prototype.setProperty = set; }
+          return { late, turned: mode === m && appBg() !== bg, all: document.querySelectorAll("#phone *").length };
+        }, to);
+        const done = new Promise(y => cdp.once("Tracing.tracingComplete", y)); await cdp.send("Tracing.end"); await done; cdp.off("Tracing.dataCollected", on);
+        n.push({ ...r, styled: Math.max(...ev.filter(e => e.name === "UpdateLayoutTree").map(e => e.args.elementCount || 0)) });
+        await p.waitForTimeout(900);
+      }
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    if (process.env.SHOW) console.log(JSON.stringify(n));
+    for (const r of n) { ok(r.turned, "setup: the switch did not change the colour"); ok(r.styled < r.all / 3, `${r.styled} of ${r.all} parts styled in one go`); ok(r.late === 0, `${r.late} toggles got their width after they were drawn`); }
+  },
+}, {
+  name: "dec25-every-box-that-paints-the-page-has-its-colour",
+  report: "Dec 25: the page's colour is written on the boxes that paint it (pageRules, layout.js), no longer handed down to every part: one left out would keep the design's own colour",
+  async run() {
+    for (const light of [false, true]) {
+      const { p, ctx, errors } = await open("app/index.html", { light, viewport: { width: 395, height: 860 }, touch: true }); let bad;
+      try {
+        bad = await p.evaluate(async () => {
+          const out = [], wait = ms => new Promise(r => setTimeout(r, ms)), rules = [], OWN = { "--m-bg": 0, "--yt-bg": 0, "--g-bg": 1, "--page": 1 };
+          const walk = l => { for (const r of l) { if (r.style && r.selectorText) for (const v in OWN) if (r.style.cssText.includes(`var(${v}`)) rules.push([v, r.selectorText.replace(/::[\w-]+/g, "")]); if (r.cssRules && r.cssRules.length) walk(r.cssRules); } };
+          [...document.styleSheets].forEach(s => walk(s.cssRules)); if (rules.length < 12) out.push(`setup: ${rules.length} rules found`);
+          setPref(ytDark() ? "morphe_theme_color_dark" : "morphe_theme_color_light", ytDark() ? "DARK_RED" : "LIGHT_GREEN"); setPicker(false);
+          for (const t of ["yt", "m3", "glass"]) { setTheme(t); applyTheme();
+            for (const m of ["orig", "mod"]) for (const sec of ["feed", "seekbar", "look"]) { setMode(m); quickSection(sec); await wait(250); const bg = appBg();
+              for (const [v, sel] of rules) for (const e of document.querySelectorAll(sel)) { if (!e.closest("#phone")) continue; const c = getComputedStyle(e), page = c.getPropertyValue("--page").trim();
+                if (OWN[v] ? !page : !page && c.getPropertyValue(v).trim() !== bg) out.push(`${t} ${m} ${sec}: ${e.className || e.id} (${v})`); }
+              for (const e of [document.documentElement, document.body, ...(t === "glass" && !ytDark() ? [] : [$("phone")])]) { e.style.color = bg; const c = getComputedStyle(e); if (c.backgroundColor !== c.color) out.push(`${t} ${m}: ${e.id || e.tagName} is ${c.backgroundColor}, not ${bg}`); e.style.color = ""; } } }
+          return [...new Set(out)];
+        });
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+      ok(!bad.length, `${light ? "light" : "dark"}: ${bad.slice(0, 5).join("; ")} (${bad.length})`);
+    }
+  },
 }];

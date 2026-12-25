@@ -376,6 +376,7 @@ function lqSettle(s) {
 function lqGone(s) {
   const b = s.box; if (!b.offsetParent) return true;
   const cs = getComputedStyle(b); if (cs.visibility === "hidden" || cs.pointerEvents === "none" || +cs.opacity < .5) return true;
+  if (b.inert) return false; // (the tabs take no tap while the preview grows to its new height, select.js, and are in view all the time: the tapped tab's glass was cut short there)
   // covered: its middle and both ends, kept inside the control's own box (a long tab row clips its far tabs), all
   // under something else (a small floating button over one end leaves it). A dialog does not count (its scrim, or the popup
   // growing out of the button): the glass of a button that opened one plays on under it (the Reset

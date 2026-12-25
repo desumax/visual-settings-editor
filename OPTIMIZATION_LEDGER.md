@@ -248,3 +248,23 @@ as a whole; which motion belongs to which entry was not recorded.
 - **Result:** none.
 - **Visual equivalence:** at risk: a card's text depends on a dozen things besides its value, and one forgotten shows an old state.
 - **Decision:** left alone; the risk is larger than the estimated gain.
+
+## Entries of the pass of Dec 25
+Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/bench/bench.js`, old and new in turn). None of it was measured on a phone.
+
+### L-21 · Nothing is made ready on a display faster than 60 Hz · Dec 25 · RETAINED
+- **Interaction:** every first tap after opening the editor, until a card has been opened once.
+- **Baseline:** 0.1.46, start with saved settings, menu untouched, screens drawn ahead / motions rehearsed after 11 s. PC at 60 Hz 5 / 13, at 240 Hz
+  0 / 0. Emulator (WebView 145) at 60 Hz 5 / 14, at 120 Hz 0 / 0. So L-01 and "drawn ahead" did nothing on a 120 Hz display.
+- **Suspected cause:** the preparation asks for 10 ms of idle time, and at 120 Hz a frame is 8.3 ms.
+- **Evidence:** confirmed, with a second cause below it. Idle time is one frame at most only while something asks for frames, and the resting menu always did: a
+  transition still running on the screen as the menu covers it (`content-visibility: hidden`) is finished but never removed, 5 to 27 of them.
+  With them cancelled an idle moment has 50 ms again. Opening the screen then starts the same transitions as before. Separately, a hidden part shown
+  faintly on the covered screen stopped the drawing ahead, while the rehearsal counted its screens as shown.
+- **Solution:** `getReady` (app-post.js) cancels finished transitions of the covered screen, and asks for 60% of a frame where that is less than 10 ms;
+  `readyDraw` keeps the faint parts aside instead of giving up.
+- **Result:** PC at 240 Hz 5 / 13, emulator at 120 Hz 5 / 14, as at 60 Hz. First tap 4 s after a start, PC at full speed, 240 Hz, 5 pairs, longest frame:
+  Feed 83 to 22 ms, Player 86 to 14 ms; the press itself unchanged within the noise.
+- **Visual equivalence:** no drawing changed; see the comparison of the whole pass.
+- **Decision:** retained. `dec25-screens-are-made-ready-on-a-fast-display-too`. Not kept: a rule against drawing under a resting finger; the
+  browser gives no idle time while a finger is down, so it did nothing.

@@ -43,7 +43,7 @@ async function rehearse(id) {
   const look = e => { sc.scrollTop = Math.max(0, e.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 2); }, once = what => !rehearsed.has(what) && rehearsed.add(what) && t.did.push(what);
   once(id);
   // a press of the glass on toggle sw, carried to its other end
-  const press = sw => { const k = liquidTier() < 0 ? null : liquidKind(sw), s = t.s = k && liquidStart(sw, Object.assign(k, { find: () => sw })); if (s) { s.goneN = .5; s.tx = Math.abs(s.cx - s.minX) > 1 ? s.minX : s.maxX; } }; // (goneN: under the page's cards and out of a finger's reach, it would end at once, lqGone)
+  const press = sw => { const k = liquidTier() < 0 ? null : liquidKind(sw), s = t.s = k && liquidStart(sw, Object.assign(k, { find: () => sw })); if (s) { s.goneN = .5; s.tx = Math.abs(s.cx - s.minX) > 1 ? s.minX : Math.min(s.maxX, sw.clientWidth - s.mw / 2); } }; // (goneN: under the page's cards and out of a finger's reach, it would end at once, lqGone)
   const lift = () => { if (t.s) t.s.letGo = t.s.picked = true; };
   // the tab changes: the glass on its name, its preview and its list slide in, and out again (base.css)
   const tabs = t.box.querySelector("#tabs"); if (tabs.offsetWidth && once("tabs")) { press(tabs); await pause(220); if (!on()) return; lift(); }

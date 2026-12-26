@@ -2,12 +2,18 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Four speed fixes (Dec 26)
+- **State and files:** STATUS.md, first section; L-33, L-34, L-35, L-38, L-40. Branch `claude/speed-fixes-dec26`, pushed, no pull request, no release asked. Contains the analysis branch.
+- **Checks:** `node tools/regress/regress.js --only dec26-` (`checks/31.js` to `34.js`).
+- **Watch out for:** `morpheSetValue` is now `morpheSetValues({key: json})`. With the menu open the cards of the screen behind it wait, up to about 108: not a fault.
+- **Next action:** Max tries it in a test release: a flick right after opening Feed, Reset and undo, a preview opened and left.
+
 ## Performance analysis of 0.1.49 (Dec 26)
 - **State and files:** STATUS.md, first section; L-33 to L-43; prototypes in `docs/prototypes/dec26`. Branch `claude/perf-analysis-dec26`, no pull request.
 - **To measure:** one timed run at a time on the PC; old, new and old again in one run. Tap with a real finger event: a tap by function call missed the focus that spoils L-40.
 - **Watch out for:** bench.js's `after` is main-thread work in the second after its window, not a time until the page is quiet. A few screenshots did not show the two motions the
   preview prototypes first broke; `equiv` and a look on the real clock did.
-- **Next action:** build what Max picks, each with a regression check.
+- **Next action:** see the section above.
 
 ## Emulator test: a change made in the editor is saved (Dec 26)
 - **State and files:** STATUS.md, first section. Branch `claude/emulator-save-test`, `editor/tools/device/saved.js`.

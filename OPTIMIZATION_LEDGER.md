@@ -18,17 +18,20 @@ afterwards. Asked for by Max on Dec 25; the look and the motion stay as they are
 **Last measured Dec 26, 0.1.49.** Glass, dark, headless, warm, longest gap between frames, medians of 6 to 8 at a quarter of the speed and 8 at full speed (60 Hz: 17 ms is the least). The
 same files differ by up to 30 % within a run and by two times between runs (Player switch 80 and 235 ms), so the order below row 1 is not proven, and a comparison with an older table
 says nothing. **At full speed no tap on a settled screen loses more than one frame.** Nothing here was timed on a phone.
+After L-33, L-34, L-35, L-38 and L-40 were built (Dec 26, branch `claude/speed-fixes-dec26`) all taps of the table were timed again, old and new in turn, 8 pairs at both speeds: no
+settled tap got slower. Fold looked 30 % slower with 8 pairs and was not with 24. Rows 1 and 2 have the new figures, from a busy PC, so they are not comparable with the rows below;
+the order is unchanged, as the others did not move.
 
 | # | Interaction | Quarter speed | Full speed | Known so far |
 | --- | --- | --- | --- | --- |
-| 1 | A tap or scroll while a screen is still being drawn | tap 429 to 602 ms, scroll 27 ms a frame | tap 63 ms | L-34, L-40: prototypes, 222 to 290 ms and 17 ms |
-| 2 | Many settings at once (emulator) | not measured | 60: 167 ms, 300: 863 ms | L-38: prototype, 51 and 139 ms |
+| 1 | A tap or scroll while a screen is still being drawn | tap 369 to 530 ms (before: 770, 895) | tap 44 to 53 ms (81, 95) | L-34, L-40: built |
+| 2 | Many settings at once (emulator) | not measured | 300: 179 ms (before: 822) | L-38: built |
 | 3 | Value buttons | Shorts 260, Quality 215, Search bar 155, Miniplayer 147, SponsorBlock 116 ms | 20 to 30 ms | No large piece; fitting the pills is 44 ms of Quality |
 | 4 | Original / Morphe, list drawn | Feed 223, Player 170 ms | 26, 25 ms | L-28 |
 | 5 | Tab, fold, opening a card | Niconico 234, fold 205, cards 193 ms | 19 to 25 ms | |
 | 6 | Switches, list drawn | 80 to 235 ms | 22 to 27 ms | L-41 |
-| 7 | Previews (main thread per second, not a gap) | median 183 ms, heaviest 817 | 49 to 153 ms in the two timed | L-35 to L-37 |
-| 8 | Scrolling a drawn list | 17 ms a frame, one of about 30 | no late frame | L-33 is about its length |
+| 7 | Previews (main thread per second, not a gap) | median 183 ms, heaviest 817 | 49 to 153 ms in the two timed | L-36, L-37; L-35 (after a preview) built |
+| 8 | Scrolling a drawn list | 17 ms a frame, one of about 30 | no late frame | L-33 (its length) built |
 
 First opening since YouTube started (emulator, another measure, so not ranked above): first frame 260 ms after L-30, 672 before; the growth itself is not judged there (L-31).
 
@@ -421,39 +424,39 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Visual equivalence:** not meant: Max chose a new layout. No unlock doors and no fold in these tabs any more.
 - **Decision:** retained, controls greyed. Guarded by checks/30.js (the switch draws no other card again). Not on a phone.
 
-### L-33 · A fling's length depends on how busy the page is · Dec 26 · OPEN
+### L-33 · A fling's length depends on how busy the page is · Dec 26 · RETAINED
 - **Interaction:** flicking a list, above all right after its screen opens.
 - **Baseline:** 0.1.49, headless, quarter speed, the same finger each time (1,060 px intended): 258 to 5,136 px on a first Feed scroll; 7 of 87 first flings lost.
   Full speed at rest: median 1,188 px (1,168 to 1,324).
 - **Suspected cause:** the finger's speed is taken from `performance.now()`, the moment the page gets round to the touch, not the moment of the touch.
 - **Evidence:** confirmed twice, with two finger scripts and with a page kept busy at full speed (632 to 921 px).
-- **Solution:** prototype: `e.timeStamp` in `touchmove` and the end of the touch (`interactions.js`, two lines).
-- **Result:** 1,052 to 1,064 px every time, 0 of 28 lost. Frame gaps unchanged.
-- **Visual equivalence:** no: an ordinary fling gets about 11 % shorter than today, since today's run too far. Raising the distance factor would keep today's average.
-- **Decision:** open, Max decides on the feel. Whether Android's WebView stamps touches the same way was not measured.
+- **Solution:** built: the touch's own time (`e.timeStamp`) in `touchmove` and at the end of the touch (`interactions.js`, two lines).
+- **Result:** 8 runs each in turn, the same finger. First scroll of Feed at a quarter of the speed: 813 to 824 px, 0.1.49 282 to 2,307. A drawn list at full speed: median 822 against 865 px.
+- **Visual equivalence:** no, by choice: an ordinary flick is about 5 % shorter here, 11 % in the analysis.
+- **Decision:** retained (on branch `claude/speed-fixes-dec26`, not on `main`). Max, Dec 26: "Yes fix the flick." Guard: `dec26-a-flick-goes-as-far-however-busy-the-page-is`. That Android's WebView stamps touches the same way is not tested.
 
-### L-34 · The first scroll of a freshly opened screen · Dec 26 · OPEN
+### L-34 · The first scroll of a freshly opened screen · Dec 26 · RETAINED
 - **Interaction:** a fling 0.6 s after opening Feed.
 - **Baseline:** 0.1.49, headless, quarter speed, 6 runs: median gap 27.5 ms, longest 52, 32 late frames. A list already drawn: 16.7 ms, one late frame of about 30.
 - **Suspected cause:** `growHurry` draws the waiting cards faster as soon as a finger lands, with more than a screen already drawn below.
 - **Evidence:** confirmed by the result.
-- **Solution:** prototype: nothing is drawn while the list moves and a page is left below; near the end one page, not all the rest.
-- **Result:** in turn with L-33 alone, 6 runs: median 16.6 against 27.7 ms, longest 33 against 54, 1 late frame against 28. A finger 0.3 s after opening: longest 89 against 321 ms
-  (5 runs). Spreading only the last batch (first try) gained nothing.
-- **Visual equivalence:** the list at rest the same picture on Feed, Player and Miscellaneous. A tap, a fold or a preview while the held cards are drawn, slow drags and the
-  other designs were not compared.
-- **Decision:** open, worth building. The regression checks for the list's growth have to run on it.
+- **Solution:** built: nothing is drawn while the list moves, nor for 150 ms after, as long as more than a screen is drawn below; with less the cards come faster, under a third all at once as before.
+- **Result:** all four fixes together, 8 runs in turn on a busy PC: 10 late frames against 35. The fix alone, two scripts, 5 runs each: longest frame 80 against 112 ms and 67 against 100.
+- **Visual equivalence:** every card and control at rest the same in three designs; 0 frames with an undrawn end in fast flicks. 461 of 6,224 captures differed, 509 between two runs of 0.1.49 itself; drawn
+  again, one was left, with the same picture: cards below the view were still waiting.
+- **Decision:** retained (on branch `claude/speed-fixes-dec26`, not on `main`). Guard: `dec26-a-list-still-being-drawn-draws-nothing-while-it-moves-with-a-page-left-below`.
 
-### L-35 · A preview's animations go on after it is gone · Dec 26 · OPEN
+### L-35 · A preview's animations go on after it is gone · Dec 26 · RETAINED
 - **Interaction:** the page at rest after a preview.
 - **Baseline:** 0.1.49, headless, quarter speed, 4 runs, main thread per second at rest: after Gradient loading screen 84 ms, without end; after an ordinary one 54 ms until its 11 s
   are over. A page at rest otherwise takes 0.3.
 - **Suspected cause:** an animation started from code keeps running when its part leaves the page.
 - **Evidence:** confirmed: the progress line in 43 of 43 previews tried, endless ones in four settings.
-- **Solution:** prototype: `endIn` cancels the animations in a drawing just before it is removed (`section-order.js`).
-- **Result:** 1.1 and 0.6 ms per second. This is battery and heat; no stutter was shown.
-- **Visual equivalence:** 71 previews at 6 moments: no more difference than 0.1.49 against itself.
-- **Decision:** open, the safest of the pass.
+- **Solution:** built: `drawOver` in `section-order.js` lists a drawing's animations, lets the new drawing or the removal happen, then ends those whose part is gone. Listed before, because Chromium
+  reports none for a removed part.
+- **Result:** main thread per second at rest, 4 runs in turn: Gradient loading screen 0.3 against 68 ms, an ordinary one 0.3 against 57. Battery and heat; no power was measured.
+- **Visual equivalence:** 560 previews and demos at 8 moments, and 14,000 captures of quick changes between previews: no more difference than 0.1.49 against itself.
+- **Decision:** retained (on branch `claude/speed-fixes-dec26`, not on `main`). Guard: `dec26-a-previews-animations-end-with-its-drawing`. Demos may leave a flash of 0.9 s at most.
 
 ### L-36 · Enhanced Ambient mode's battery-saving preview · Dec 26 · OPEN
 - **Interaction:** that preview playing.
@@ -476,16 +479,18 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
   until corrected.
 - **Decision:** open. Battery rather than stutter; every reader of the finger has to be looked at.
 
-### L-38 · Many settings at once are written one by one · Dec 26 · OPEN
+### L-38 · Many settings at once are written one by one · Dec 26 · RETAINED
 - **Interaction:** Reset, undo and taking back pending changes.
 - **Baseline:** 0.1.49, emulator, longest gap in the page: 60 settings 167 ms (8 runs), 300 settings 863 ms (4 runs). A single tap: about 6 ms, of it 4 for the file.
 - **Suspected cause:** Morphe writes its whole settings file for each setting and waits for the disk, on the main thread.
 - **Evidence:** confirmed in the installed app's code (`commit()`) and by timing.
-- **Solution:** two prototypes: a worker thread; one shared commit for the whole change.
-- **Result:** shared commit 51 and 139 ms, done after 55 and 159 ms (265 and 1,186 before). Worker 72 and 241 ms, done no sooner.
-- **Visual equivalence:** not touched.
-- **Decision:** open, the shared commit. Not the worker: a restart right after lost 262 of 300 values. The shared commit needs a flush before restart, close and
-  take-back as well (13 of 300 lost without one), one answer per change, and take-back's own path (`PendingChanges.reset`, 41 ms for 12 settings).
+- **Solution:** built: the page sends all values in one call (`setBulkAll`); `SettingsBridge.saveAll` sets them and commits once, on the main thread, in one piece of work. If Morphe lacks something it
+  needs, the values are saved one by one as before. Taking back pending changes goes the same way.
+- **Result:** emulator, old and new in turn: 300 settings 179 against 822 ms (8 samples), a second script 115 against 756. Taking back 200: 96 against 751. 60 settings: no gain in the first
+  script (210 against 179), 49 against 154 in the second.
+- **Visual equivalence:** Morphe's settings file is the same as with 0.1.49 (apart from a time stamp Morphe writes). The page draws values sent back once together instead of one by one.
+- **Decision:** retained (on branch `claude/speed-fixes-dec26`, not on `main`). Restart, close or take-back right after 300 changes lost none. Guard: the four checks in `checks/32.js`, for the page only: the Java side has none, so a
+  commit per setting could come back unseen. `saveAll` repeats Morphe's storage format for its six kinds of setting; any other kind saves itself.
 
 ### L-39 · The list drawn again after a lock or unlock · Dec 26 · OPEN
 - **Interaction:** a tap that locks or unlocks other settings.
@@ -498,15 +503,17 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
   than a frame of travel.
 - **Decision:** open, low value.
 
-### L-40 · A tap while the list is still being drawn · Dec 26 · OPEN
+### L-40 · A tap while the list is still being drawn · Dec 26 · RETAINED
 - **Interaction:** Original / Morphe or a switch within about 0.7 s of opening Feed (3 s at a quarter of the speed).
 - **Baseline:** 0.1.49, headless, quarter speed: Original / Morphe 429 ms (5 runs), a switch 602 (4 runs). Full speed, 0.3 s after opening: 63 ms. Once the list is drawn: 223 and 26 ms.
 - **Suspected cause:** a redraw shows all waiting cards at once (`paintList`, `growRelease`).
 - **Evidence:** confirmed; for a switch the focus of the tap does it once more (`growInput`).
-- **Solution:** prototype: waiting cards go on waiting; a focus that is not `:focus-visible` is ignored.
-- **Result:** in turn: 222 ms, 290 ms, and 24 ms at full speed. The work is spread: 18 late frames instead of 8, the list complete after 2.2 s instead of 0.5.
-- **Visual equivalence:** at rest 1,823 of 1,823 parts the same, no blank area in a fling. Frames, keyboard and accessibility use not compared.
-- **Decision:** open, worth building together with L-34: the same code.
+- **Solution:** built: waiting cards go on waiting through a redraw; the focus of the finger's own tap is ignored for 1 s. Keys, folds, jumps and any other focus still draw everything.
+- **Result:** in turn, 5 runs, quarter speed: Original / Morphe 369 against 770 ms, a switch 530 against 895. Full speed, 60 ms after opening, 6 runs: 44 against 81 and 53 against 95. The work is
+  spread: a few more slightly late frames (9 against 7, 18 against 10).
+- **Visual equivalence:** as L-34; the tapped control's animations the same in three designs.
+- **Decision:** retained (on branch `claude/speed-fixes-dec26`, not on `main`). Guard: `dec26-a-tap-on-a-list-still-being-drawn-leaves-the-rest-waiting`, `dec26-what-needs-the-whole-list-still-finds-it-after-a-tap-left-it-waiting`.
+  TalkBack itself was not tried.
 
 ### L-41 · A switch in a box of many settings draws the box anew · Dec 26 · OPEN
 - **Interaction:** a switch on Player or Seekbar.

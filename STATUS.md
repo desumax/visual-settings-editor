@@ -2,12 +2,23 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Four speed fixes (branch `claude/speed-fixes-dec26`, Dec 26, on 0.1.49)
+- **Request (Max):** "Perform those analysis then, parallelize work", then "Yes fix the flick." The other three were built on the coordinator's word, before Max asked to merge.
+- **Built:** L-34 with L-40 (a screen still being drawn: `list.js`, `list-render.js`), L-38 (many settings saved with one write: `app-post.js`, `SettingsBridge`, `PendingChanges`,
+  `WebEditorDialog`), L-35 (previews that never stopped: `section-order.js`), L-33 (even flicks: `interactions.js`). Figures in OPTIMIZATION_LEDGER.md.
+- **Checked:** animation check, 0 failures at both sizes. Regression checks: three fail, and fail the same way on 0.1.49 on this PC: `dec23-a-tap-paints-each-part-once`,
+  `round-7-5-pills-read-well`, and `dec11-1711-relock-folds` (now and then: 6 of 8 on either). `scroll-less-sensitive` and `fling-never-jumps-to-the-top` (`checks/01.js`) now
+  give their finger's own times: on this PC it rested 45 ms before it lifted, which the even flick rightly takes as standing still (over 40 ms, as Android does).
+  Look and motion against 0.1.49: no visible difference but the length of a flick.
+- **Not checked:** a phone; TalkBack; the Java side of L-38 has no check of its own (tried on the emulator with Morphe 2.7.0-dev.6 only).
+- **Next action:** Max, Dec 26: "Merge everything, make new test release" (the release thread does both).
+
 ## Performance analysis of 0.1.49 (branch `claude/perf-analysis-dec26`, Dec 26)
 - **Request (Max):** measure scrolling, playing previews, saving, and the slow taps. Analysis only: no product file is changed.
 - **Done:** four areas, each measured and then measured again by a second, independent pass; L-33 to L-43 and a new priorities table in OPTIMIZATION_LEDGER.md.
 - **Outcome:** at full PC speed the editor is fast. Worth building: L-34 with L-40 (a screen still being drawn), L-38 (many settings at once), L-35 (previews that never stop).
 - **Not covered:** any phone. The prototypes in `docs/prototypes/dec26` did not go through the regression checks.
-- **Next action:** Max says which to build, and whether an ordinary fling may get about 11 % shorter (L-33).
+- **Next action:** L-36, L-37, L-39, L-41 and L-42 stay open; the rest is built (section above).
 
 ## Emulator test: a change made in the editor is saved (branch `claude/emulator-save-test`, Dec 26, on 0.1.49)
 - **Request (Max):** an automatic test that changes a setting inside YouTube and checks that it is saved.

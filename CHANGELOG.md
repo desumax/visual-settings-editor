@@ -1,3 +1,13 @@
+## [0.1.49](https://github.com/desumax/visual-settings-editor/compare/v0.1.48...v0.1.49) (2026-12-26)
+
+### ✨ New Features
+
+* tabs with one main switch start with it, and their settings stay grey until it is on ([4a45c57](https://github.com/desumax/visual-settings-editor/commit/4a45c57955ababa5f0eeed84a76e1114a46cfa8b))
+
+### 🐛 Bug Fixes
+
+* Morphe's own settings list: the title Visual settings editor sits centered beside its switch ([ab95263](https://github.com/desumax/visual-settings-editor/commit/ab95263c5d20258d7a737d9c21aea4ce800bc477))
+
 ## [0.1.48](https://github.com/desumax/visual-settings-editor/compare/v0.1.47...v0.1.48) (2026-12-25)
 
 ### ✨ New Features

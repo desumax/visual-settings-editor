@@ -2,6 +2,13 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Performance analysis of 0.1.49 (branch `claude/perf-analysis-dec26`, Dec 26)
+- **Request (Max):** measure scrolling, playing previews, saving, and the slow taps. Analysis only: no product file is changed.
+- **Done:** four areas, each measured and then measured again by a second, independent pass; L-33 to L-43 and a new priorities table in OPTIMIZATION_LEDGER.md.
+- **Outcome:** at full PC speed the editor is fast. Worth building: L-34 with L-40 (a screen still being drawn), L-38 (many settings at once), L-35 (previews that never stop).
+- **Not covered:** any phone. The prototypes in `docs/prototypes/dec26` did not go through the regression checks.
+- **Next action:** Max says which to build, and whether an ordinary fling may get about 11 % shorter (L-33).
+
 ## Tabs with one main switch (branch `claude/main-switch-designs`, Dec 26, on 0.1.48)
 - **Request (Max):** the main toggle on top without a card, like the info notes; its settings below as normal ones, greyed until it is on. Of three designs Max
   picked the first, with the controls left out or greyed, "whatever offers best performance".

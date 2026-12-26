@@ -2,6 +2,13 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Performance analysis of 0.1.49 (Dec 26)
+- **State and files:** STATUS.md, first section; L-33 to L-43; prototypes in `docs/prototypes/dec26`. Branch `claude/perf-analysis-dec26`, no pull request.
+- **To measure:** one timed run at a time on the PC; old, new and old again in one run. Tap with a real finger event: a tap by function call missed the focus that spoils L-40.
+- **Watch out for:** bench.js's `after` is main-thread work in the second after its window, not a time until the page is quiet. A few screenshots did not show the two motions the
+  preview prototypes first broke; `equiv` and a look on the real clock did.
+- **Next action:** build what Max picks, each with a regression check.
+
 ## Tabs with one main switch (Dec 26)
 - **State and files:** STATUS.md, first section. Branch `claude/main-switch-designs`, pushed, no pull request, no release asked.
 - **Another such tab:** add it to `MAIN_SWITCH` in `list-layout.js`; the switch must be the parent of its settings and sit on that tab. `checks/30.js` counts five.

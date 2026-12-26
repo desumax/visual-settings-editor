@@ -1,0 +1,38 @@
+--- web/js/stories/section-order.js
++++ web/js/stories/section-order.js
+@@ -136,6 +136,9 @@
+ // Save and restore brightness "should be looping, instead it's shown only once with a long cooldown at the end":
+ // at one run a 3.8 s story was stretched to its cap and then stood still for the rest of the 11 s round).
+ const loopRuns = L => { const n = Math.floor(SC_TOTAL / (L * 1.45)); return n >= 2 ? n : Math.max(1, Math.floor(SC_TOTAL / (L + 400))); };
++// An animation started from code runs on after its part is taken off the page, and the page draws every frame for it (the
++// progress line for the rest of its 11 s, the Gradient loading screen's shimmer for good): they end with the drawing.
++const endIn = box => box.getAnimations({ subtree: true }).forEach(a => { if (a.effect && a.effect.target !== box) a.cancel(); });
+ function playScenario(k, prevValue) {
+   const fn = SCN[k]; if (!fn) return;
+   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
+@@ -152,7 +155,7 @@
+   // (after the comparison is drawn: it is measured in the preview at its full height)
+   const easeOpen = () => { if (opens && scClose) stageEase(shutting ? document.querySelector(".stagebox").offsetHeight : 0); };
+   // the comparison draws inside the preview as it is: the preview area never grows for it
+-  canvas.innerHTML = `<div class="cap"><b>${esc(shownTitle(k))}</b></div><div class="sit"></div><div class="scbox" style="display:grid;place-items:center"></div><div class="foot"></div><div class="prog"></div>`;
++  endIn($("canvas")); canvas.innerHTML = `<div class="cap"><b>${esc(shownTitle(k))}</b></div><div class="sit"></div><div class="scbox" style="display:grid;place-items:center"></div><div class="foot"></div><div class="prog"></div>`;
+   canvas.classList.add("show");
+   const box = canvas.querySelector(".scbox"), self = SCN_SELF_DUO.has(k);
+   // no title line in any comparison, the phones get that height (the selected card already names it);
+@@ -193,6 +196,7 @@
+     cell.querySelector(".side").innerHTML = `<div class="ask7${c ? " ask" + c + "7" : ""}" style="width:${dw};height:${c ? `calc(${dh} - ${cropCut(dev)}px)` : dh}"><span>Choose an option</span></div>`;
+   };
+   const drawSides = () => {
++    endIn(box);
+     if (self) {
+       const foot = fn(box, V(k), prevValue);
+       if (foot && !scTold) canvas.querySelector(".foot").textContent = foot;
+@@ -235,7 +239,7 @@
+ let scClose = null;
+ function stopScenario() {
+   clock.stop("scenario"); clock.stop("steps"); cancelAnimationFrame(liveRaf); $("canvas").classList.remove("show");
+-  clock.after("scenario", 500, () => $("canvas").replaceChildren()); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
++  clock.after("scenario", 500, () => { endIn($("canvas")); $("canvas").replaceChildren(); }); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
+   if (scClose) { const c = scClose; scClose = null; c(); }
+   if (stageStale) renderStage(); // the redraw skipped while the comparison covered the preview
+ }

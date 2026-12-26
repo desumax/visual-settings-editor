@@ -15,6 +15,13 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Not checked:** on a phone.
 - **Next action:** Max tries it in a test release.
 
+## The entry's title in Morphe's own settings list (branch `claude/center-entry-title`, Dec 26, on 0.1.48)
+- **Request (Max):** "Why is the text of the visual settings here not centered?"
+- **Cause:** the entry copies the row layout of the first entry below it. Since Morphe groups its list, that is the section header Content, whose
+  title has 24dp above and 6dp below (YouTube 21.44, `preference_group_title`), so the title sat 9dp lower than the switch.
+- **Fix:** `EntrySwitch.onCreateView` gives the title the same room above and below; the row's height, font and left edge stay.
+- **Not done:** not seen on a phone or the emulator. No regression check (native, needs a patched YouTube).
+
 ## Live preview and the navigation settings, and Morphe's Liquid glass pop-up (branch `claude/preview-pass-dec25`, Dec 25, on 0.1.47)
 - **Request (Max):** a pass over how the live preview behaves with the navigation settings and their combinations, and what to do with the
   new pop-up of the official patches (override, merge, investigate).

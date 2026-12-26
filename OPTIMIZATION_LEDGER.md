@@ -404,6 +404,20 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Decision:** rejected, taken out. The emulator has no real graphics chip and draws every frame of the growth in 60 to 150 ms, on a second opening too, so only a phone
   can tell what is left there. For the next try: the app answers `index.html#x` with "not found" (it takes the part after `#` as the file name); after `?` works.
 
+### L-32 · A tab's main switch redraws and restyles all its settings · Dec 26 · RETAINED
+- **Interaction:** Niconico comments on and off, at the top of Flying comments (26 settings under it). The same in Discord, Snackbar, SponsorBlock and Ghost mode.
+- **Baseline:** 0.1.48, headless at a quarter of the speed, warm, Morphe design, 7 runs each way: from letting go to the first new frame 312 ms on, 364 ms off; longest gap 258
+  and 312 ms.
+- **Suspected cause:** its settings were sub-settings: every tap drew them all again, locked or not, and played their fold.
+- **Evidence:** confirmed. With the same markup on and off the switch draws one card. What was left was style: `.dis` and `inert` each restyle every part of every
+  control (260 ms to answer turning it on, 163 without both, 7 runs; `inert` one card a frame, or 0.7 s later, gave most of the gain back).
+- **Solution:** cards of their own, not redrawn; one class (`.asleep`) with only `opacity`, and a guard in `press.js` in place of `inert`.
+- **Result:** in turn with the baseline: 209 ms on, 197 ms off; longest gap 150 and 153 ms; work of the tap 921 to 668 ms and 944 to 576. Against leaving the controls out
+  until it is on (7 runs): on 192 ms against 252, off 205 against 172. In the Glass design (7 runs each way): 357 to 220 ms
+  on, 385 to 227 off; longest gap 242 to 126 and 216 to 123.
+- **Visual equivalence:** not meant: Max chose a new layout. No unlock doors and no fold in these tabs any more.
+- **Decision:** retained, controls greyed. Guarded by checks/30.js (the switch draws no other card again). Not on a phone.
+
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of
   them in all three re-draws. Those 58 differ between two runs of 0.1.46 as well (an empty `style=""` on a menu title, set or not by chance).

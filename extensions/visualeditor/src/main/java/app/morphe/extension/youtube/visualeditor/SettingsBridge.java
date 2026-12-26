@@ -145,7 +145,11 @@ final class SettingsBridge {
             // (a Morphe without one of these) Each value goes back, or saveFromString would see no change to write
             Logger.printDebug(() -> "Visual editor: settings are saved one by one: " + ex);
             for (Map.Entry<Setting<?>, String> e : before.entrySet()) {
-                Setting.privateSetValueFromString(e.getKey(), e.getValue());
+                try {
+                    Setting.privateSetValueFromString(e.getKey(), e.getValue());
+                } catch (RuntimeException | LinkageError ex2) {
+                    Logger.printException(() -> "Visual editor: could not put back " + e.getKey().key, ex2);
+                }
             }
             alone = new ArrayList<>(values.keySet());
         }

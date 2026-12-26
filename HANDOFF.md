@@ -9,6 +9,11 @@ One section per thread. Update it before a thread ends or nears its context limi
   preview prototypes first broke; `equiv` and a look on the real clock did.
 - **Next action:** build what Max picks, each with a regression check.
 
+## Emulator test: a change made in the editor is saved (Dec 26)
+- **State and files:** STATUS.md, first section. Branch `claude/emulator-save-test`, `editor/tools/device/saved.js`.
+- **Trap:** the page is drawn before it grows in, small and unseen, and stands still like that: a tap then misses its button or lands on Morphe's list underneath. `editor()` waits for the growth to end.
+- **Next action:** a YouTube version that Morphe 2.8 supports, then a run on it.
+
 ## Tabs with one main switch (Dec 26)
 - **State and files:** STATUS.md, first section. Branch `claude/main-switch-designs`, pushed, no pull request, no release asked.
 - **Another such tab:** add it to `MAIN_SWITCH` in `list-layout.js`; the switch must be the parent of its settings and sit on that tab. `checks/30.js` counts five.

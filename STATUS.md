@@ -2,6 +2,14 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Emulator test: a change made in the editor is saved (branch `claude/emulator-save-test`, Dec 26, on 0.1.49)
+- **Request (Max):** an automatic test that changes a setting inside YouTube and checks that it is saved.
+- **Built:** `editor/tools/device/saved.js` (what it does and how to run it: the README beside it). `connect.js`: `open.js`'s way into the editor's page, now shared.
+- **Checked on MorpheVE36** (YouTube 21.44.528, Morphe patches 2.7.0-dev.6): passes on 0.1.49 (three runs), also with the editor switched off at the start.
+  Fails on 0.1.48 (the row's title 11.4 dp low) and on 0.1.38 (no entry, the bug of Dec 16, with the two logged errors).
+- **Limit:** Morphe patches 2.8.0 do not apply to YouTube 21.44.528 any more ("Spoof video streams" finds no match), the only YouTube file at hand. So the test
+  has not run on the newest Morphe; that needs a newer YouTube file. Run by hand, before a release.
+
 ## Tabs with one main switch (branch `claude/main-switch-designs`, Dec 26, on 0.1.48)
 - **Request (Max):** the main toggle on top without a card, like the info notes; its settings below as normal ones, greyed until it is on. Of three designs Max
   picked the first, with the controls left out or greyed, "whatever offers best performance".
@@ -20,7 +28,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Cause:** the entry copies the row layout of the first entry below it. Since Morphe groups its list, that is the section header Content, whose
   title has 24dp above and 6dp below (YouTube 21.44, `preference_group_title`), so the title sat 9dp lower than the switch.
 - **Fix:** `EntrySwitch.onCreateView` gives the title the same room above and below; the row's height, font and left edge stay.
-- **Not done:** not seen on a phone or the emulator. No regression check (native, needs a patched YouTube).
+- **Seen on the emulator** (Dec 26): the title 2.3 dp off the switch's middle, 11.4 before. Regression check: `editor/tools/device/saved.js`. Not seen on a phone.
 
 ## Live preview and the navigation settings, and Morphe's Liquid glass pop-up (branch `claude/preview-pass-dec25`, Dec 25, on 0.1.47)
 - **Request (Max):** a pass over how the live preview behaves with the navigation settings and their combinations, and what to do with the

@@ -2,6 +2,26 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Tabs with one main switch (branch `claude/main-switch-designs`, Dec 26, on 0.1.48)
+- **Request (Max):** the main toggle on top without a card, like the info notes; its settings below as normal ones, greyed until it is on. Of three designs Max
+  picked the first, with the controls left out or greyed, "whatever offers best performance".
+- **Built:** `MAIN_SWITCH` in `list-layout.js` names the tabs: Flying comments, Discord, Snackbar, SponsorBlock, Ghost mode. `mainPlan` and `markUnder` in
+  `list-render.js` list and grey them; a press on a grey control is stopped in `press.js`. The controls stay, greyed: the faster of the two (L-32).
+- **Unchanged:** Explore menu and Enhanced Ambient mode keep their sub-settings (borderline, not asked). `PARENT_OF` still names the main switch, so locks, search and the
+  previews work as before.
+- **Checked on the PC:** all five tabs off and on (new check in `tools/regress/checks/30.js`), in the Morphe, Glass and light YouTube designs; the regression checks. Nine or so checks
+  that used these tabs as their example of sub-settings now use Translate live chat, or expect the new layout. Animation check: 0 failures at both sizes.
+  Two checks fail here with and without this change: `dec23-a-tap-paints-each-part-once`, and `round-7-5-pills-read-well` (now and then).
+- **Not checked:** on a phone.
+- **Next action:** Max tries it in a test release.
+
+## The entry's title in Morphe's own settings list (branch `claude/center-entry-title`, Dec 26, on 0.1.48)
+- **Request (Max):** "Why is the text of the visual settings here not centered?"
+- **Cause:** the entry copies the row layout of the first entry below it. Since Morphe groups its list, that is the section header Content, whose
+  title has 24dp above and 6dp below (YouTube 21.44, `preference_group_title`), so the title sat 9dp lower than the switch.
+- **Fix:** `EntrySwitch.onCreateView` gives the title the same room above and below; the row's height, font and left edge stay.
+- **Not done:** not seen on a phone or the emulator. No regression check (native, needs a patched YouTube).
+
 ## Live preview and the navigation settings, and Morphe's Liquid glass pop-up (branch `claude/preview-pass-dec25`, Dec 25, on 0.1.47)
 - **Request (Max):** a pass over how the live preview behaves with the navigation settings and their combinations, and what to do with the
   new pop-up of the official patches (override, merge, investigate).

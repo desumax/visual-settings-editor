@@ -2,6 +2,12 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Tabs with one main switch (Dec 26)
+- **State and files:** STATUS.md, first section. Branch `claude/main-switch-designs`, pushed, no pull request, no release asked.
+- **Another such tab:** add it to `MAIN_SWITCH` in `list-layout.js`; the switch must be the parent of its settings and sit on that tab. `checks/30.js` counts five.
+- **Watch out for:** `.asleep` is neither `.dis` nor `inert` on purpose (L-32); a new kind of control is covered by the guard in `press.js` only for pointer, click and keys.
+- **Next action:** Max tries it in a test release (release thread).
+
 ## Morphe's Liquid glass pop-up (Dec 25)
 - **State and files:** STATUS.md, first section. Branch `claude/preview-pass-dec25`, pushed, no pull request. Preview: `scenes/nav.js` (`liquid`,
   `liquidTint`, `liquidPaint`, `searchOrb`), used by `scenes/miniplayer.js`, `scenes/feed.js`, `stories/nav.js`. Phone: `LiveSettings.java` `IN_POPUP`, `WebEditorDialog.java`.

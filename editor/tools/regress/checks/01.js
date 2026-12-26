@@ -446,13 +446,13 @@ module.exports = [
       const r = await p.evaluate(async () => {
         setPicker(false); setPref("morphe_niconico_comments", true); setPref("morphe_niconico_comments_separate_portrait", false); commit(); quickSection("danmaku"); await new Promise(r => setTimeout(r, 700));
         const row = k => document.querySelector(`#list [data-row="morphe_niconico_comments_${k}"]`);
-        const lock = !!row("separate_portrait")?.querySelector(".kidbtn.kidoff");
+        const grey = !!row("portrait_font_size")?.matches(".asleep"); // (cards of their own under the main switch since Dec 26, no lock pill)
         toggle("morphe_niconico_comments_separate_portrait"); await new Promise(r => setTimeout(r, 900));
         const rows = [...document.querySelectorAll("#list [data-row]")].filter(e => e.offsetParent).map(e => e.dataset.row);
         const at = x => rows.indexOf("morphe_niconico_comments_" + x);
-        return { lock, below: ["portrait_display_area", "portrait_font_size", "portrait_travel_duration"].every(x => at(x) > at("separate_portrait")) };
+        return { grey, below: ["portrait_display_area", "portrait_font_size", "portrait_travel_duration"].every(x => at(x) > at("separate_portrait")) };
       });
-      ok(r.lock, "Separate settings for portrait has no lock pill while its settings are hidden");
+      ok(r.grey, "the portrait settings are not greyed out while Separate settings for portrait is off");
       ok(r.below, "the portrait settings are not below Separate settings for portrait");
       await ctx.close();
     },

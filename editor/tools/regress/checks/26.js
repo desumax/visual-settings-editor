@@ -14,7 +14,7 @@ module.exports = [{
   async run() {
     const bad = [], { p, ctx, errors } = await phone();
     try {
-      for (const sec of ["ghost", "danmaku"]) {
+      for (const sec of ["comments", "ambient"]) {
         await p.evaluate(s => { setPicker(false); quickSection(s); }, sec); await p.waitForTimeout(1200);
         for (const step of ["first tap", "second tap"]) {
           const r = await p.evaluate(async () => {

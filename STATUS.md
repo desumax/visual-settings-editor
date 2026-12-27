@@ -17,9 +17,10 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   language, and Player overlay opacity had no place. All fixed in `extract_catalogue.py`; Morphe 2.8.0 read again gives `main`'s catalogue but for the DeepL key.
 - **The three checks:** 19 new settings have no preview (now on the waiting list, `checks/08.js`); `glass-list-tap-release` and `-light` tapped a switch the new
   "HDR video" card had pushed below the screen (the check now scrolls to it). No fault in the editor.
-- **Checked:** the new check in `checks/16.js` fails on the catalogue as the watcher made it and passes now; the three checks pass. The whole set runs on GitHub.
+- **Checked:** the new check in `checks/16.js` fails on the catalogue as the watcher made it and passes now; the whole set passes on GitHub.
+  `two-list-designs-morphe-is-the-switches-one` failed there once and passed when repeated, and three times on this PC (timing).
 - **Not checked:** a phone; the look of the 19 new cards.
-- **Next action:** Max merges pull request 56. On Morphe 2.9 the live preview does not follow the ten new lists until they are wired (ROADMAP.md).
+- **Next action:** none here; merged on Max's word (Dec 27). On Morphe 2.9 the live preview does not follow the ten new lists until they are wired (ROADMAP.md).
 - This thread was compacted once (Dec 27).
 
 ## Four speed fixes (branch `claude/speed-fixes-dec26`, Dec 26, on 0.1.49)
@@ -413,7 +414,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   a copy of the current catalogue (the extractor keeps reviewed places and removed rows from it):
   `python tools/catalogue_baseline.py web/catalogue.json base.json; python tools/extract_catalogue.py <morphe> web/catalogue.json base.json`.
   The Morphe checkout must be a full clone: with `--filter=blob:none` the dates of the New tags take many minutes.
-- **Found, not fixed (in the app on Morphe 2.7):** the custom theme colours have no row there, so the in-app editor
+- **Found, left as Morphe has it (DECISIONS.md, Dec 27; in the app on Morphe 2.7):** the custom theme colours have no row there, so the in-app editor
   hides them (`LiveSettings.meta` lists only settings with a row): Custom can be picked, its colour cannot.
 
 ## Thread "Fix redesign missing on latest YouTube" (branch `claude/entry-survives-library-change`, on `main` 184f943)

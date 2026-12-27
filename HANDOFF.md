@@ -9,11 +9,17 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Files:** `editor/web/js/parts.js` (`PARTS`), `btnorder.js` (`BTNS`, `FIXED`), `stories/kit.js` (`part7`), `stories/kit-more.js` (`barNow`, `pb7`, `sb7`,
   `item7`), `core.js` (`SEEKBAR_USERS`, `NEEDS`), `tools/regress/checks/35.js` and `15.js`; engine `engine/follow.js`, `engine/records/follow.json`,
   `engine/records/follow-known.json`.
+- **Done, batch 1 (measurement):** `follow.js --measure`, `engine/records/follow-places.json`, `follow-measure.json`. Result in STATUS.md and in the plan's section
+  "What the measurement found"; the ranked list again without a browser: `node engine/follow.js --measure --check`.
 - **Run the engine check:** `VSE_EDITOR=<path to editor/> NODE_PATH=<vse-node>/node_modules node engine/follow.js` (2 minutes, 0 open findings expected);
   `--keys a,b` for some stories, `--check` judges the record without a browser.
-- **Next action:** Max's three decisions in the plan (https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey). If he agrees: batch 1 (measure: add the parts under a
-  video to `PARTS`, run the check, count), then batch 2. Before that, regenerate `engine/records/morphe-facts.json` (it is from Dec 11) and, once the Morphe 2.9
-  catalogue branch is merged, make `BTNS` read `settings_button` / `toolbar_settings_button` where the old switches are gone.
+- **Next action: batch 2, under a video** (plan: https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey; Max agreed to it and its order). Start with the "Up next" rows
+  (`hide_player_related_videos`, 30 stories: about ten through `watch7` in `stories/playback.js`, others through `ghWatch7` and `ambPage`, the rest single), then the
+  action bar and its Like / Save / Share / Clip buttons (12), the comments entry (7), the channel bar (4) and the description's chapters (1, `hide_shorts_video_description`).
+  Name the parts in `PARTS`, draw them through the kit's builders, then: engine check 0 open, `follow.json` compared (no story differs at Morphe's defaults), one
+  regression check, preview published, `--measure` again.
+- **Watch out for:** a new or renamed box in a story makes `--measure` stop with "not placed": add the box to `follow-places.json`. The ten Morphe 2.9 lists belong to the
+  branch `claude/new-setting-previews`: tell its thread when `parts.js` or a builder changes.
 - **Left for Max:** `vse-out\v272` (7 MB, an old preview build) could not be deleted by the thread.
 
 ## Four speed fixes (Dec 26)

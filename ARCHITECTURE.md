@@ -93,6 +93,7 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   before its setting could be read (`early`), a finger that taps another part once parts are hidden or moved
   (`position`), an icon the table names drawn untagged, a tag the table does not have, and a live scene that draws a
   bar by hand. A finding that is something else is listed with its reason in `records/follow-known.json`.
+  `follow.js --measure` ranks the settings whose parts stories still draw by hand outside the table (the plan's batches).
 - A story that acts on a part another setting hides gets it lent: the seekbar through `SEEKBAR_USERS`, others through
   `NEEDS` (`core.js`), or by passing its own button as markup to the bar.
 

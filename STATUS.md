@@ -43,8 +43,18 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   (Morphe reads the count before hiding it), so it is marked as a look-alike.
 - **Checked for it:** engine check on all 354 stories 0 open findings, 11 known; `--measure`: 0 settings still drawn by hand; `checks/37.js` fails on the old previews and
   passes now, `checks/36.js` passes; 24 changed previews compared by eye, old, new and with the settings on. Not run: the full regression suite and the animation check.
-- **Preview:** v282, with the Morphe 2.9 catalogue. Max has not reviewed v281 or v282 yet.
-- **Thread:** compacted twice during batches 4 and 5; batch 6 goes to a fresh thread (HANDOFF.md).
+- **Batch 6, the look settings, is done** (thread "Draw look settings in every preview", Dec 27); it was the plan's last batch. Drawn through the kit's builders, so every
+  preview that uses the part follows: the header logo (about 60 previews with YouTube's header, the live feed, the search and theme pages), the feed card layout (about 55
+  previews with a large feed video; the live feed now draws the two glow layouts too), navigation button labels and You as Library, narrow buttons, bar style and glass bar
+  (31 previews with the navigation bar), Shorts action button labels (12) and the video action bar layout (12).
+- **Left out of batch 6:** colours (Max's decision); the glass bar's size and bottom margin (live preview only); icon styles, search bar type, miniplayer type and corners,
+  glass badges, SponsorBlock's square and compact buttons, the swipe overlay style. "Default" of the action bar layout is YouTube's own test, drawn as Classic.
+- **Checked for it:** all 2,240 story pictures and 714 live screen pictures at Morphe's defaults against the version before: the only shift it caused (a channel name in
+  Swipe up to expand) was put back; the others that differ also differ between two runs of the old version. Engine check 0 open findings, 11 known. `checks/38.js` fails on the
+  old previews and passes now; 35 to 37 pass. GitHub's checks of d423dbf2 failed in two of 35's checks, which did not draw the parts batches 4 and 5 had added; corrected.
+  Not run: the full regression suite and the animation check (GitHub runs them on the push).
+- **Preview:** v284 = this branch merged with `claude/new-setting-previews` (ee6d758c, live as v283). Max has not reviewed v281 to v284 yet.
+- **Thread:** the batches 4 and 5 thread compacted twice; the batch 6 thread more than once.
 - **Not done:** no pull request (none asked for). The Morphe 2.9 lists that replace switches (`settings_button`, `toolbar_settings_button`) are not read by `BTNS`
   yet: the thread "Finish previews for new Morphe settings" does them (branch `claude/new-setting-previews`); tell it when `parts.js` or a builder changes.
 

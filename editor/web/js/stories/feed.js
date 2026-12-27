@@ -7,8 +7,9 @@ import { PARTS } from "../parts.js";
 import { SCN_HOLD, scen, duo7, part7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, views7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7, check7,
-  fingerOn, MARK_T, markGone, hidePage, feed7, search7, you7, player7, next7, acts7, chat7 } from "./kit-more.js";
+import { ico7, tab7, top7, row7, big7, item7, views7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7,
+  check7, fingerOn, MARK_T, markGone, hidePage, feed7, search7, you7, player7, next7, acts7,
+  chat7 } from "./kit-more.js";
 import { lchPeek } from "../list-controls.js";
 
 // ---------- Home feed
@@ -249,7 +250,7 @@ function youMenuScen(key, plan, opens = false, menu = YOU_MENU) {
     const you = pageRows(you7(`<div style="display:grid;gap:2px">${secs}</div>`));
     if (!opens) { box.innerHTML = device("port", you); menuMarks(box.querySelector(".dev"), focus, nameHit); return ""; }
     // Home first; the You tab is tapped in the bar at the bottom
-    box.innerHTML = device("port", `<div class="yh7" style="position:absolute;left:0;right:0;top:0;bottom:16px">${pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")))}</div>` + nav7(["home", "shorts", "plus", "subs", `<span class="op7" style="display:grid">${ico7("you", 8)}</span>`]));
+    box.innerHTML = device("port", `<div class="yh7" style="position:absolute;left:0;right:0;top:0;bottom:16px">${pageRows(feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")))}</div>` + nav7(["home", "shorts", "plus", "subs", `<span class="op7" style="display:grid">${ico7(tab7("you"), 8)}</span>`]));
     // the tab opens scrolled so its last row clears the bar, the same on both phones (the rows are the same until the
     // filter's leave), so Time watched is in view on the phone that keeps it too
     opener(box, you, dev => { const h = dev.querySelector(".yh7"); h.innerHTML = you; h.style.animation = "ghostin .2s var(--ease)";
@@ -359,7 +360,7 @@ function flyoutScen(key, plan, opens = false) {
       return "";
     }
     // the video's ⋮ is tapped and its menu slides up from the bottom
-    const card = big7(3, "Building a tiny cabin").replace(/<\/span><\/div><\/div>$/, `</span><span class="op7" style="margin-left:auto;display:grid">${ico7("more", 7)}</span></div></div>`);
+    const card = big7(3, "Building a tiny cabin", "", undefined, `<span class="op7" style="margin-left:auto;display:grid">${ico7("more", 7)}</span>`);
     box.innerHTML = device("port", pageRows(feed7(card + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery"))));
     opener(box, rows, dev => dev.insertAdjacentHTML("beforeend", `<div class="fm7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 6px;display:grid;gap:0;font-size:7px;color:#ddd;z-index:4;animation:sheetup .25s var(--ease)">${rows}</div>`), dev => at(250, () => markGone(dev.querySelectorAll(".fm7 .tgt7"), true)));
     return "";
@@ -636,7 +637,7 @@ scen("nav", "you_button_account_switcher", (box, on) => {
 // to the end, without playing it, and toasts "Marked as watched". Needs a signed-in account.
 scen("feed", "mark_as_watched_flyout_button", (box, on) => {
   const prog = `<i class="wp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033;transition:width .5s var(--ease)"></i>`;
-  box.innerHTML = device("port", pageRows(feed7(`<div style="position:relative">${big7(3, "Tiny cabin build", prog)}<span class="mo7" style="position:absolute;right:0;bottom:1px;display:grid">${ico7("more", 8)}</span></div>${row7(4, "Night train to Bodø")}`)));
+  box.innerHTML = device("port", pageRows(feed7(`${big7(3, "Tiny cabin build", prog, undefined, `<span class="mo7" style="margin:0 0 1px auto;display:grid">${ico7("more", 8)}</span>`)}${row7(4, "Night train to Bodø")}`)));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(300, () => fingerOn(dev, f, dev.querySelector(".mo7"))); at(650, () => tapF(f));
   at(900, () => { f.classList.remove("show"); sheet7(dev, sheetRows([...(on ? [["check", "Mark as watched"]] : []), ["clock", "Save to Watch later"], ["plist", "Save to playlist"], ["dl", "Download"], ["share", "Share"], ["close", "Not interested"]])); if (on) dev.querySelector(".sh7 > div").classList.add("new7"); });

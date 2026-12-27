@@ -6,6 +6,7 @@ import { $ } from "../dom.js";
 import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, GROUPS, A, isNewKey, hintOk, def, PREF, selected, mode, V,
   C } from "../core.js";
 import { SCENES, SCENE_SEL } from "../scenes/shared.js";
+import { headerLogo } from "../scenes/nav.js";
 import { SCN, SCN_KNOWS, scen, device, playerArea, situation, at, fingerTo, tapF } from "./kit.js";
 import { inVersion } from "./version.js";
 import { inkOn } from "./sponsorblock.js";
@@ -214,7 +215,7 @@ SCENES.look = () => {
   return `<div class="look7${dark ? "" : " lite7"}" style="--ink7:${ink};background:${bg};color:${ink};fill:${ink};height:330px;position:relative;overflow:hidden;font-family:${font};transition:background .3s,color .3s">
     <div data-proxy="morphe_hide_status_bar">${statusBar()}</div>
     <div style="display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px">
-      ${extra ? "" : `<div style="width:24px;height:17px;border-radius:5px;background:#ff0033;flex:none"></div><b style="font-size:16px;letter-spacing:-.4px">YouTube</b>${wide ? "" : `<div style="flex:1"></div>`}`}
+      ${extra ? "" : `<div style="width:24px;height:17px;border-radius:5px;background:${headerLogo()[1]};flex:none"></div><b style="font-size:16px;letter-spacing:-.4px">${headerLogo()[0]}</b>${wide ? "" : `<div style="flex:1"></div>`}`}
       ${C("searchbar_type", wide ? `<div style="flex:1;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:${soft}.1);padding:0 12px;color:${dark ? "#aaa" : "#606060"};font-size:13px;min-width:${extra ? 250 : 0}px;white-space:nowrap;overflow:hidden">${I("search", "ico", 'style="width:18px;height:18px;fill:#aaa"')}Search YouTube</div>` : `<div class="pbtn">${I("search")}</div>`, { style: wide ? `flex:1;min-width:0${extra ? "" : ";margin-left:8px"}` : "" })}
       <div style="position:relative"><div class="pbtn">${I("bell")}</div><b class="ncount7" style="position:absolute;right:3px;top:4px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:${(indicatorColor(dark) || {}).bg || "#cc0000"};color:${(indicatorColor(dark) || {}).ink || "#fff"};font-size:9px;line-height:14px;font-weight:500;text-align:center;font-family:Roboto,sans-serif">9+</b></div>
     </div>

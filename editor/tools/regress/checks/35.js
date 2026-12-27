@@ -12,8 +12,8 @@ const on = (name, report, run) => ({ name: "parts-table-" + name, report, async 
 const SAID = "Max, Dec 27 (one table of screen parts): ";
 // page side: every part of the table that the story kit draws, in one piece of markup; the settings of the parts drawn
 const kit = `window.__all = () => shortUI7(1) + shortsNav7() + nav7() + top7("YouTube", ["cast", "phone", "chat", "bell", "search"]) + feed7("") + search7("", "")
-    + ["down", "cc", "cast", "gear", "full"].map(n => pb7(n, 8)).join("") + miniSeek() + miniTime("1:00") + next7(2, "")
-    + acts7(["like", "comment", "share", "save", "clip"].map(n => [n, chip7(n)]));
+    + Object.keys(PARTS.player).filter(n => !/^(seekbar|time)$/.test(n)).map(n => pb7(n, 8)).join("") + miniSeek() + miniTime("1:00") + next7(2, "")
+    + acts7(["like", "comment", "share", "save", "clip", "moreh"].map(n => [n, chip7(n)])) + Object.keys(PARTS.menu).map(n => menu7(n, n)).join("") + views7("1K views");
   window.__drawn = () => { const t = document.createElement("template"); t.innerHTML = __all();
     return [...new Set([...t.content.querySelectorAll("[data-part]")].filter(e => e.dataset.part && e.dataset.partNow !== "gone").flatMap(e => e.dataset.part.split(" ")))]; };`;
 
@@ -27,7 +27,7 @@ module.exports = [
       // every part: drawn while its setting shows it, gone while it hides it (a Show setting the other way round)
       const table = [...Object.values(PARTS).flatMap(z => Object.values(z)).filter(Boolean).flatMap(k => k.split(" ").map(x => "morphe_" + x)),
         ...Object.values(BTNS).flatMap(f => f(false, false)).map(x => x[3]).filter(Boolean)].filter(k => PREF[k] && inVersion(k));
-      const showing = k => (ADDS.test(k) ? true : false), bad = [];
+      const showing = k => !isHideKey(k), bad = [];
       for (const k of table) setPref(k, showing(k));
       const all = __drawn(), undrawn = table.filter(k => !all.includes(k));
       for (const k of all) { setPref(k, !showing(k)); if (has(k)) bad.push(k + " stays"); setPref(k, showing(k)); if (!has(k)) bad.push(k + " does not come back"); }
@@ -36,8 +36,9 @@ module.exports = [
     ok(!r.a && r.b && !r.c, `the Subscribe button on a story's Short: out at Morphe's default, drawn once shown, out again once hidden (${r.a}, ${r.b}, ${r.c})`);
     ok(r.n >= 30 && !r.bad.length, `each of the ${r.n} parts the kit draws goes and comes back with its setting: ${r.bad.join("; ") || "all do"}`);
     // the kit has no Save button on its Short, and draws Morphe's own bar buttons only in the bar they belong to; the
-    // channel, the comments and the chapters under a video are drawn by their few stories (36.js plays them)
-    const fine = /^morphe_(hide_channel_bar|hide_channel_profile_button|hide_channel_profile_subscribe_button|hide_comments_section|hide_comments_preview_comment|hide_chapters_section|hide_shorts_save_button|hide_toolbar_create_button|show_toolbar_settings_button|series_tracker_show_navigation_button)$/;
+    // channel, the comments and the chapters under a video are drawn by their few stories (36.js plays them), and so are
+    // the quick actions, the comments, a post, the live chat, the miniplayer and the notification (37.js)
+    const fine = /^morphe_(hide_channel_bar|hide_channel_profile_button|hide_channel_profile_subscribe_button|hide_comments_section|hide_comments_preview_comment|hide_chapters_section|hide_quick_actions\w*|hide_comments_\w+|hide_live_chat_emoji_button|hide_post_\w+|hide_community_posts_home|native_queue_thumbnail_button|miniplayer_hide_overlay_buttons|\w+_notification_media_\w+|hide_shorts_save_button|hide_toolbar_create_button|show_toolbar_settings_button|series_tracker_show_navigation_button)$/;
     ok(!r.undrawn.filter(k => !fine.test(k)).length, `every part of the table is drawn by the kit: missing ${r.undrawn.filter(k => !fine.test(k)).join(", ")}`);
   }),
   on("a-story-taps-its-own-button-not-the-one-in-its-place", "The follow check's new rule, a button found by its position (Max, Dec 27: \"yes\"): the Settings button type story tapped the first gear on the phone, which is the top bar's once Show Settings button (toolbar) is on; the Navigation bar animations story tapped the bar's 1st, 2nd and 4th buttons, which are other buttons once one is hidden.", async p => {
@@ -72,10 +73,11 @@ module.exports = [
       const live = new Set();
       for (const tab of Object.keys(SCENES)) { let html; try { setSection(tab); html = SCENES[tab](); } catch (e) { continue; }
         const t = document.createElement("template"); t.innerHTML = html; for (const el of t.content.querySelectorAll("[data-k]")) live.add(el.dataset.k); }
+      // (the microphone, the loop button and the live chat's emoji button have stories only)
       // each part of the table (the first of its settings: the bar under a Short) is a part of some live preview
       const keys = Object.values(PARTS).flatMap(z => Object.values(z)).filter(Boolean).map(k => "morphe_" + k.split(" ")[0]).filter(k => PREF[k] && inVersion(k));
       return { n: keys.length, missing: keys.filter(k => !live.has(k)) };
     });
-    ok(r.n >= 20 && !r.missing.filter(k => k !== "morphe_hide_toolbar_microphone_button").length, `the ${r.n} parts of the table are parts of the live previews too: missing ${r.missing.join(", ") || "none"}`);
+    ok(r.n >= 20 && !r.missing.filter(k => !/^morphe_(hide_toolbar_microphone_button|loop_video_button|hide_live_chat_emoji_button)$/.test(k)).length, `the ${r.n} parts of the table are parts of the live previews too: missing ${r.missing.join(", ") || "none"}`);
   }),
 ];

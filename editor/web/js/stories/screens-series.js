@@ -11,9 +11,9 @@ import { VE } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7 } from "../demos/more.js";
-import { ico7, NAV_ORDER, NAV7, barNow, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, sb7, shortUI7,
-  shortsNav7, sv7, nav7, x7, flashX7, fingerOn, hidePage, feed7, search7, player7, next7, acts7,
-  chat7 } from "./kit-more.js";
+import { ico7, NAV_ORDER, NAV7, barNow, tab7, tabName7, navBox7, top7, row7, big7, item7, chip7, chips7, tgt7,
+  swipeShort7, sb7, shortUI7, shortsNav7, sv7, nav7, x7, flashX7, fingerOn, hidePage, feed7, search7, player7, next7,
+  acts7, chat7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { watch7 } from "./playback.js";
 
@@ -33,7 +33,7 @@ function serMove(card, sub, prog) {
 }
 // The navigation bar with its labels (YouTube's own); a tab is [icon, label, class]
 // (its buttons follow the navigation settings, kit-more.js barNow; one with a class is the story's own: it always stays)
-const navL7 = tabs => part7(PARTS.app.navBar, `<div class="nvl7" style="position:absolute;left:0;right:0;bottom:0;height:18px;background:#0f0f0f;border-top:1px solid #222;display:flex;align-items:center;padding:0 2px;font-size:4px;color:#ddd;z-index:2">${barNow(NAV_ORDER, tabs.map(([i, t, c]) => { const h = `<span class="${c || ""}" style="flex:1;min-width:0;display:grid;justify-items:center;gap:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">${ico7(i, 7)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${t}</span></span>`; return c ? h : [i, h]; })).join("")}</div>`, true, true);
+const navL7 = tabs => part7(PARTS.app.navBar, `<div class="nvl7" ${navBox7(18, { names: true, n: tabs.length, css: "padding:0 2px;font-size:4px;color:#ddd;z-index:2" })}>${barNow(NAV_ORDER, tabs.map(([i, t, c]) => { const h = `<span class="${c || ""}" style="flex:1;min-width:0;display:grid;justify-items:center;gap:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">${ico7(tab7(i), 7)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${tabName7(t)}</span></span>`; return c ? h : [i, h]; })).join("")}</div>`, true, true);
 // Show Series in navigation bar (HistoryNavigation): a Series button, YouTube's playlists icon, sits before You and
 // opens the Series page. Off, the bar is YouTube's own: a red X marks where the Series button would be, and nothing
 // opens (Off opened the You page instead).
@@ -120,7 +120,7 @@ scen("nav", "disable_toolbar_navigation_tabs", (box, on) => {
   const tabsOn = !on; // the setting disables the tabs
   const tab = (t, hi, cls = "") => `<span class="${cls}" style="flex:none;padding:0 0 1px;border-bottom:1px solid ${hi ? "#fff" : "transparent"};color:${hi ? "#fff" : "#aaa"};transition:color .2s,border-color .2s">${t}</span>`;
   const row = list => `<div class="tb7" style="display:flex;gap:5px;font-size:5.5px;overflow:hidden;white-space:nowrap">${list}</div>`;
-  const navBtn = (n, t, cls = "") => `<span class="${cls}" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;color:#ddd">${ico7(n, 8)}${t}</span>`;
+  const navBtn = (n, t, cls = "") => `<span class="${cls}" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;color:#ddd">${ico7(tab7(n), 8)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${tabName7(t)}</span></span>`;
   const home = `<div class="fd7" style="display:grid;gap:5px;transition:opacity .25s">${big7(3, "Building a tiny cabin")}${row7(4, "Night train to Bodø")}</div>`;
   const subs = `<div class="fs7" style="position:absolute;left:6px;right:6px;top:34px;display:grid;gap:5px;opacity:0;transition:opacity .25s">${row7(2, "Fjord & Timber · new")}${row7(5, "Lo-fi beats · live")}${row7(1, "Rain on a roof")}</div>`;
   const tabs = tabsOn ? tab("Home", 1, "tbh7") + tab("Subscriptions", 0, "tbs7") + tab("Music") + tab("Live") + tab("More") : tab("Home", 1, "tbh7") + tab("Music") + tab("Live") + tab("More");
@@ -660,7 +660,7 @@ scen("ambient", "shorts_ambient_mode", (box, on) => {
     <div class="sag7" style="position:absolute;left:0;right:0;top:0;height:36%;background:linear-gradient(0deg,${top}d0,${top}90);opacity:0;transition:opacity .4s"></div>
     <div class="sag7" style="position:absolute;left:0;right:0;bottom:0;height:36%;background:linear-gradient(180deg,${bot}d0,${bot}90);opacity:0;transition:opacity .4s"></div>
     <div style="position:absolute;left:0;right:0;top:36%;bottom:36%;background:${AMB_ART}"></div>${shortUI7(2)}
-    ${part7(PARTS.short.navBar, `<div style="position:absolute;left:0;right:0;bottom:0;height:16px;display:flex;justify-content:space-around;align-items:center;z-index:2">${barNow(NAV_ORDER, NAV7).join("")}</div>`, true)}</div>`);
+    ${part7(PARTS.short.navBar, `<div ${navBox7(16, { short: true, css: "z-index:2" }).replace("background:#0f0f0f;", "")}>${barNow(NAV_ORDER, NAV7).join("")}</div>`, true)}</div>`);
   const dev = box.querySelector(".dev");
   at(700, () => { if (on) dev.querySelectorAll(".sag7").forEach(g => (g.style.opacity = 1)); });
   return "";

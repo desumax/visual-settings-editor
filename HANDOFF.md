@@ -4,11 +4,12 @@ One section per thread. Update it before a thread ends or nears its context limi
 
 ## Previews of the new Morphe settings: Max's review (Dec 27)
 - **Goal:** Max approves or sends back each of the 87 new previews; the ones he sends back are corrected, the approved ones marked done.
-- **Progress:** all drawn, on `claude/new-setting-previews` in both repos (it contains `claude/parts-table`); preview v285; review page https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq. See STATUS.md.
+- **Progress:** all drawn, on `claude/new-setting-previews` in both repos (it contains `claude/parts-table`); his first six corrections are in preview v286 (STATUS.md); he has not looked at the rest yet; review page https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq. See STATUS.md.
 - **Files:** `editor/web/js/stories/new-feed.js`, `new-glass.js`, `new-keys.js`, `new-lists.js`, `new-player.js`, `new-shorts.js`; `MERGED` in `core.js`; `parts.js`; the live
   ones in `scenes/`. Engine: `engine/records/review/new29.json` (the words of the page), `engine/review.js`, `engine/livefilm.js`.
 - **Read his answers:** collection `verdicts` of the review page (one entry per setting, `new29__<setting>`).
-- **After a correction:** `node tools/esm/convert.js` (from `editor/`), then in the engine `storyplan.js --keys <setting>`, `follow.js --keys <setting>` and
+- **After a correction:** `node tools/esm/convert.js` (from `editor/`), the animation check (`tools/animcheck`, `--keys <setting>`), then in the engine `storyplan.js` (all stories when `kit*.js`,
+  `section-order.js` or `motion.js` changed, else `--keys <setting>`), `follow.js` and
   `review.js --batch records/review/new29.json --out <folder>` (it films only what changed), with `VSE_EDITOR` and `NODE_PATH` set; update the same page.
 - **Next action:** read the answers, correct what he sent back, one new preview, then the regression suite if he asks for a release.
 

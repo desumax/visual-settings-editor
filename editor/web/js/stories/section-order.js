@@ -159,7 +159,7 @@ function playScenario(k, prevValue) {
   // a tab with no preview opens the preview area for the comparison; stopping it closes the area again
   // (the comparison loops now, so there is no end of story to do it)
   // (it eases open and shut: stageEase, select.js)
-  const shutting = stick.classList.contains("stageshut"), opens = !scClose && (shutting || stick.hidden || stick.classList.contains("noscene"));
+  const shutting = stick.classList.contains("stageshut"), opens = shutting || stick.hidden || stick.classList.contains("noscene");
   if (opens) {
     stick.hidden = false; stick.classList.remove("noscene", "stageshut"); $("stage").innerHTML = `<div style="height:320px"></div>`;
     scClose = () => { if (!SCENES[section]) stageShut(); };

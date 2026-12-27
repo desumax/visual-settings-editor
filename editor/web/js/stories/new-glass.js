@@ -20,13 +20,16 @@ const liquidOr = (on, rim = 1) => small7(on ? liquidPaint(rim, { blur: 0 }) : gl
 
 // ---------- Liquid glass, part by part (extension patches/liquidglass): the frosted glass of each part on the left, liquid
 // glass in its place on the right. Its other settings (Tint, Glass opacity) are followed.
+// the marked parts (.gl7) turn into the other glass one after another: both phones start with the frosted one
+const turnGlass7 = (box, css) => box.querySelectorAll(".gl7").forEach((e, i) => at(1000 + i * 90, () => { e.style.cssText += css; e.animate([{ scale: .6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 380 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)" }); }));
 // Thumbnail badges (LiquidGlassBadges): the duration and Morphe's thumbnail buttons
 scen("nav", "liquid_glass_badges", (box, on) => {
-  const tint = Math.min(.54, .18 + liquidTint() * .42).toFixed(3), seen = on ? "saturate(1.24) brightness(.85)" : "blur(2px) saturate(1.3) brightness(.9)";
-  const glass = `background:${on ? `linear-gradient(rgba(255,255,255,.2), transparent 40%) rgba(11,14,20,${tint})` : "linear-gradient(rgba(255,255,255,.08), transparent 50%) rgba(0,0,0,.3)"};-webkit-backdrop-filter:${seen};backdrop-filter:${seen};box-shadow:${on ? "inset 0 0 0 .4px rgba(255,255,255,.45),inset 0 .5px 0 rgba(255,255,255,.55)" : "inset 0 0 0 .35px rgba(255,255,255,.22)"};`;
-  const badges = t => `<span style="position:absolute;right:2px;bottom:2px;font-size:6.5px;font-weight:500;line-height:1;padding:2px 3px;border-radius:2.5px;${glass}">${t}</span>`
-    + part7(PARTS.feed.watchLater, `<span style="position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:3.5px;display:grid;place-items:center;${glass}">${ico7("clock", 7)}</span>`);
+  const tint = Math.min(.54, .18 + liquidTint() * .42).toFixed(3), seen = on => on ? "saturate(1.24) brightness(.85)" : "blur(2px) saturate(1.3) brightness(.9)";
+  const glassOf = on => `background:${on ? `linear-gradient(rgba(255,255,255,.2), transparent 40%) rgba(11,14,20,${tint})` : "linear-gradient(rgba(255,255,255,.08), transparent 50%) rgba(0,0,0,.3)"};-webkit-backdrop-filter:${seen(on)};backdrop-filter:${seen(on)};box-shadow:${on ? "inset 0 0 0 .4px rgba(255,255,255,.45),inset 0 .5px 0 rgba(255,255,255,.55)" : "inset 0 0 0 .35px rgba(255,255,255,.22)"};`, glass = glassOf(false);
+  const badges = t => `<span class="gl7" style="position:absolute;right:2px;bottom:2px;font-size:6.5px;font-weight:500;line-height:1;padding:2px 3px;border-radius:2.5px;${glass}">${t}</span>`
+    + part7(PARTS.feed.watchLater, `<span class="gl7" style="position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:3.5px;display:grid;place-items:center;${glass}">${ico7("clock", 7)}</span>`);
   box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk", badges("12:04")) + big7(7, "Meadow in June", badges("8:31")) + big7(3, "City lights", badges("24:10")))) + nav7());
+  if (on) turnGlass7(box, glassOf(true));
   return "";
 });
 
@@ -86,33 +89,36 @@ scen("nav", "liquid_glass_hold_drag_tabs", (box, on) => {
 // The fullscreen player with its controls, large enough for their round backgrounds. css: the glass behind the buttons and
 // the time ("" for none)
 const playerLand7 = css => {
-  const round = (inner, d, bare) => `<span style="width:${d}px;height:${d}px;border-radius:50%;display:grid;place-items:center;${bare ? "" : css}">${inner}</span>`;
+  const round = (inner, d, bare) => `<span${bare ? "" : ` class="gl7"`} style="width:${d}px;height:${d}px;border-radius:50%;display:grid;place-items:center;${bare ? "" : css}">${inner}</span>`;
   const bare = !!PREF.morphe_player_top_buttons_background && !V("morphe_player_top_buttons_background"), i = (n, s = 8) => ico7(n, s);
   const top = (key, n) => part7(key, round(i(n), 13, bare)), ctl = (n, d, s) => round(i(n, s), d);
   return `<div class="plv7" style="position:absolute;inset:0;background:${ART[0]};background-size:cover"><div style="position:absolute;inset:0;background:rgba(0,0,0,.22)"></div>
     <div style="position:absolute;left:5px;top:5px">${top(PARTS.player.down, "down")}</div>
     <div style="position:absolute;right:5px;top:5px;display:flex;gap:2px">${top(PARTS.player.cc, "cc")}${top(PARTS.player.cast, "cast")}${top(PARTS.player.gear, "gear")}</div>
     <div style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:14px">${part7(PARTS.player.prevNext, ctl("prev", 18, 11))}${ctl("pause", 25, 16)}${part7(PARTS.player.prevNext, ctl("next", 18, 11))}</div>
-    <div style="position:absolute;left:6px;bottom:12px">${part7(PARTS.player.time, `<span style="display:block;font-size:7px;line-height:1;padding:3px 5px;border-radius:8px;${css}">3:12 / 18:42</span>`)}</div>
+    <div style="position:absolute;left:6px;bottom:12px">${part7(PARTS.player.time, `<span class="gl7" style="display:block;font-size:7px;line-height:1;padding:3px 5px;border-radius:8px;${css}">3:12 / 18:42</span>`)}</div>
     <div style="position:absolute;right:5px;bottom:11px">${part7(PARTS.player.full, ctl("full", 13, 8))}</div>
     ${part7(PARTS.player.seekbar, `<div style="position:absolute;left:6px;right:6px;bottom:6px;height:2px;border-radius:1px;background:rgba(255,255,255,.35)"><i style="position:absolute;left:0;top:0;bottom:0;width:17%;background:#ff0033;border-radius:1px"></i></div>`)}</div>`;
 };
 // Player and miniplayer buttons (LiquidGlassBadges.drawButtonFinish, GlassPlayerControlsPatch): the glass of Glass player controls
 // (its tint kept) and liquid glass in its place
 scen("nav", "liquid_glass_player_buttons", (box, on) => {
-  const g = playerGlass(`rgba(0,0,0,${slid("morphe_player_control_buttons_background_opacity") / 100})`, { on: true, lg: on });
-  box.innerHTML = device("land", playerLand7(g ? small7(glassCss(g)) : ""));
+  const css = lg => { const g = playerGlass(`rgba(0,0,0,${slid("morphe_player_control_buttons_background_opacity") / 100})`, { on: true, lg }); return g ? small7(glassCss(g)) : ""; };
+  box.innerHTML = device("land", playerLand7(css(false)));
+  if (on) turnGlass7(box, css(true));
   return "";
 });
 // Restore old YouTube font (RestoreOldYouTubeFontPatch turns off YouTube's flag for its Marquee font). Marquee can't be
 // had outside YouTube: it is a narrower, taller sans than the font before it, so the words YouTube sets in it are drawn
-// narrower and taller here; restored, they have their usual shape
+// narrower and taller here. Both phones start with them; On, they take their usual shape back, line after line
+SCN_HOLD.morphe_restore_old_youtube_font = 3600;
 scen("look", "restore_old_youtube_font", (box, on) => {
-  const line = (t, size, w = 500) => `<div style="height:${size * 1.22}px;white-space:nowrap;overflow:hidden"><span style="display:inline-block;font-size:${size}px;line-height:1.22;font-weight:${w};transform-origin:0 50%;${on ? "" : "transform:scale(.8,1.08)"}">${t}</span></div>`;
+  const line = (t, size, w = 500) => `<div style="height:${size * 1.22}px;white-space:nowrap;overflow:hidden"><span class="fo7" style="display:inline-block;font-size:${size}px;line-height:1.22;font-weight:${w};transform-origin:0 50%;transform:scale(.8,1.08)">${t}</span></div>`;
   const next = (i, t, by) => part7(PARTS.watch.related, `<div style="display:flex;gap:4px;align-items:center"><div style="width:32px;height:18px;border-radius:2px;background:${ART[i]};flex:none"></div><div style="min-width:0;flex:1">${line(t, 7.5)}<div style="font-size:5.5px;color:#aaa">${by}</div></div></div>`);
-  box.innerHTML = device("port", pageRows(player7(0) + line("Lake at dusk", 13, 700) + `<div style="font-size:5.5px;color:#aaa">120K views · 2 days ago</div>`
+  box.innerHTML = device("port", pageRows(player7(0) + line("Lake at dusk", 12, 700) + `<div style="font-size:5.5px;color:#aaa">120K views · 2 days ago</div>`
     + part7(PARTS.watch.channel, `<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[2]};flex:none"></span><div style="flex:1;min-width:0">${line("Nordic Cabins", 8.5)}</div></div>`) + acts7([["like", chip7("48K")], ["share", chip7("Share")], ["save", chip7("Save")]])
     + next(7, "Meadow", "Quiet Fields") + next(3, "City lights", "Night Walks") + next(5, "Roof day!", "Cabin Build")) + nav7());
+  if (on) box.querySelectorAll(".fo7").forEach((e, i) => at(1000 + i * 130, () => e.animate([{ transform: "scale(.8,1.08)" }, { transform: "none" }], { duration: 420 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" })));
   return "";
 });
 
@@ -136,5 +142,5 @@ scen("comments", "live_chat_translate_text_color", (box, v) => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-expose({ small7: () => small7, liquidOr: () => liquidOr, glassPage7: () => glassPage7, glassNav7: () => glassNav7,
-  playerLand7: () => playerLand7 });
+expose({ small7: () => small7, liquidOr: () => liquidOr, turnGlass7: () => turnGlass7, glassPage7: () => glassPage7,
+  glassNav7: () => glassNav7, playerLand7: () => playerLand7 });

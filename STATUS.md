@@ -14,11 +14,21 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   the old YouTube font is a near match of Marquee; Use theme color for player icons shows orange when the theme's text is white; the tint intensity shows blue when no
   tint is chosen; Heart photo and the Shorts seekbar position use fixed examples; two glass settings differ only slightly, as in Morphe's code.
 - **Checked:** every preview looked at at 360x632, no page errors; `convert.js`, `waits.js` and `xref.js` with `--check`; the check of new settings (`checks/08.js`) with the empty list;
-  the engine's follow check on all 412 stories, 0 open findings, 13 known. Not run: the full regression suite, the animation check, a phone.
-- **Preview:** v285, which also holds everything of `claude/parts-table` (30a30ecf). The five checks of the parts table and the new settings pass on it (35.js, corrected for
+  the engine's follow check on all 412 stories, 0 open findings, 13 known. Not run: the full regression suite, a phone.
+- **First corrections (Max, Dec 27, 13:01), all in preview v286:**
+  - *Discord animated artwork could not be unlocked:* the setting was added correctly; the New tab listed it without Discord Rich Presence, whose notice carries the
+    button. A locked setting now has its own button, and its lock opens the pop-up of what unlocks it (`listsKey`, `groupLocked`, `SET_BY`, press.js).
+  - *Clear search when opened played once:* pressing it again shut the preview for good, also for settings pressed after it (`SCENE_SEL` in misc.js, `playScenario`).
+  - *Off and On slid from the sides to the top:* the pair was laid out at every height while the preview opened; it now has its full height from the start (`stageEase`).
+  - *Hide status bar, tabletop:* the swipe down, as in Always. *Larger:* the search cursor and the display cutout (`topHalf7`).
+  - *Now animated:* the old YouTube font, liquid glass badges, liquid glass player buttons. Pressed keys light up in the keyboard stories.
+  - *Rules:* `opens-moving` is new in the animation check, `still` warns for new settings; four checks in `checks/39.js`. Animation check: all previews at 360x632, the new
+    ones also at 412x896 and in the app look, 0 failures.
+  - *Not found:* why Max saw no animation for Keyboard shortcuts; it played in every try on v285. Most likely the Clear search fault, which stopped later ones.
+- **Preview:** v286 now; v285 also held everything of `claude/parts-table` (30a30ecf). The five checks of the parts table and the new settings pass on it (35.js, corrected for
   the new buttons); engine check on all 412 previews 0 open findings, 14 known. Saving an answer was tried on a local copy of the review page and in the live page's store.
 - **Not done:** no pull request (none asked for). No release.
-- **Thread:** "Finish previews for new Morphe settings"; compacted at least seven times on Dec 27; corrections go to a fresh thread (HANDOFF.md).
+- **Thread:** "Finish previews for new Morphe settings"; compacted at least eleven times on Dec 27; corrections go to a fresh thread (HANDOFF.md).
 
 ## One shared parts table (branch `claude/parts-table` in both repos, Dec 27, on 0.1.50; thread "Previews follow your other settings")
 - **Request (Max, Dec 27):** "yes, execute the refactor"; "yes" to the two extra check rules; on Shorts' Subscribe button: "morphe hides it by default, but it the

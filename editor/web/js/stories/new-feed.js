@@ -6,8 +6,8 @@ import { ART, AV, V } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCN_HOLD, scen, part7, device, scStretch, later, at, KEEP, tapF } from "./kit.js";
 import { pageRows, sheet7 } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chips7, tgt7, pageTurn7, fingerOn, markGone, hidePage, feed7, search7, you7,
-  player7, next7 } from "./kit-more.js";
+import { ico7, topHalf7, top7, row7, big7, item7, chips7, tgt7, pageTurn7, fingerOn, markGone, hidePage, feed7, search7,
+  you7, player7, next7 } from "./kit-more.js";
 import { kwWords, kwCap, kwIn, SCRUB_PICS, scrubStory } from "./feed.js";
 import { drPhone, drPlay } from "./playback-more.js";
 
@@ -96,7 +96,7 @@ scen("misc", "clear_search_on_open", (box, on) => {
 // second, then fades out and in (600 ms each); the system's own jumps there and blinks
 SCN_HOLD.morphe_animate_search_cursor = 5600;
 scen("look", "animate_search_cursor", (box, on) => {
-  box.innerHTML = device("port", pageRows(search7(caret8(""), past8()) + searchKeys8()));
+  box.innerHTML = topHalf7(pageRows(search7(caret8(""), past8())));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), tx = dev.querySelector(".tx8"), ct = dev.querySelector(".ct8"), word = "cabin tour";
   let blink = null;
   const put = x => {
@@ -106,7 +106,7 @@ scen("look", "animate_search_cursor", (box, on) => {
       : ct.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0, offset: .5 }, { opacity: 0 }], { duration: 1000 * scStretch, iterations: Infinity });
   };
   at(0, KEEP);
-  [...word].forEach((c, i) => at(800 + i * 190, () => { pressKey8(dev, c); tx.textContent = word.slice(0, i + 1).replace(/ $/, "\u00a0"); put(tx.offsetWidth); }));
+  [...word].forEach((c, i) => at(800 + i * 190, () => { tx.textContent = word.slice(0, i + 1).replace(/ $/, "\u00a0"); put(tx.offsetWidth); }));
   // a tap near the start of the text moves it there
   at(4300, () => fingerOn(dev, f, tx, .12, .7));
   at(4600, () => { tapF(f); put(tx.offsetWidth * .1); });

@@ -8,7 +8,7 @@ Pending work, highest priority first. Remove items when done.
    (and back to 0), Morphe's settings opened again, and the phone unused for a while; it flips one Feed switch and puts it back.
 0. **Speed work left** (OPTIMIZATION_LEDGER.md "Priorities"): L-36, L-37, L-39, L-41, L-42, all small; prototypes in `docs/prototypes/dec26`.
    L-33, L-34, L-35, L-38 and L-40 are built on `claude/speed-fixes-dec26` and wait for Max's try.
-0. **Max reviews the 87 new previews one by one** (https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq; branch `claude/new-setting-previews` in both repos): correct what he sends back, then merge it. It contains
+0. **Max reviews the 87 new previews one by one** (https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq; branch `claude/new-setting-previews` in both repos; his first six corrections are done, v286): correct what he sends back, then merge it. It contains
    `claude/parts-table`.
 0. **Close pull request 50** once `claude/preview-pass-dec25` is on `main`: its catalogue lost 39 rows and is replaced.
 0. **Previews follow the settings:** merge `claude/parts-table` (both repos) once Max has tried it. Coverage plan

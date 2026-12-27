@@ -14,7 +14,7 @@ import { watch7 } from "./playback.js";
 // Status bar (HideStatusBarPatch.HideStatusBarMode): Always hides it everywhere, In tabletop mode only while a half folded
 // phone shows a video. Each choice plays the story of the switch it was.
 scen("look", "hide_status_bar_mode", (box, v, other) => SCN["morphe_hide_status_bar" + ([v, other].includes("TABLETOP") ? "_tabletop" : "")](box, v !== "NEVER"));
-SCN_HOLD.morphe_hide_status_bar_mode = 3100;
+SCN_HOLD.morphe_hide_status_bar_mode = 4400;
 
 // Subscribed channels bar (LayoutComponentsFilter): the row of channels at the top of Subscriptions, whole or without names
 scen("feed", "subscribed_channels_bar", (box, v, other) => {

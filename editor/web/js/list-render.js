@@ -147,7 +147,10 @@ const SB_SUM = "What SponsorBlock does with this kind of segment", SB_SAYS = "Wh
 const GROUP_MIN = 2;
 const parentNeed = k => { const P = PARENT_OF[k]; if (!P || PREF[P]?.type !== "boolean") return null; return (PREF[k].parents || []).find(x => x.key === P) || { key: P, mode: "" }; }; // (a Morphe availability rule names it too: DeepL API key)
 const lockedByParent = k => !!PREF[k] && !parentsOk(k) && !!parentNeed(k) && blockerOf(k) === PARENT_OF[k];
-const groupLocked = k => lockedByParent(k) && KIDS[PARENT_OF[k]].filter(lockedByParent).length >= GROUP_MIN;
+// (and their notice is only there where the setting that unlocks them is: the New tab lists Discord's new settings
+// without Discord Rich Presence, and they had neither line nor button, Dec 27)
+const listsKey = k => [...MEMBERS[section].live, ...MEMBERS[section].misc].includes(k);
+const groupLocked = k => lockedByParent(k) && listsKey(PARENT_OF[k]) && KIDS[PARENT_OF[k]].filter(lockedByParent).length >= GROUP_MIN;
 function groupNotice(par, order) {
   const ks = order.filter(x => PARENT_OF[x] === par && groupLocked(x)); if (!ks.length) return "";
   // (a lock still closing on them, holdRelocks: the notice comes in once it has shut and the cards have folded, as a
@@ -814,26 +817,26 @@ export { rowHTML, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, s
 expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
   titleTwins: () => titleTwins, titleTwinsOf: () => titleTwinsOf, twinTitled: () => twinTitled,
   OVER_AWAY: () => OVER_AWAY, SB_SUM: () => SB_SUM, SB_SAYS: () => SB_SAYS, GROUP_MIN: () => GROUP_MIN,
-  parentNeed: () => parentNeed, lockedByParent: () => lockedByParent, groupLocked: () => groupLocked,
-  groupNotice: () => groupNotice, subTwins: () => subTwins, subTwinsOf: () => subTwinsOf, subTwin: () => subTwin,
-  PLACE_WORDS: () => PLACE_WORDS, barePlace: () => barePlace, placeContext: () => placeContext, overRaw: () => overRaw,
-  overMemo: () => overMemo, overMemoOf: () => overMemoOf, overOf: () => overOf, overFor: () => overFor,
-  SHARE_WORD: () => SHARE_WORD, shareWords: () => shareWords, shareCards: () => shareCards, ttlHTML: () => ttlHTML,
-  posCache: () => posCache, stagePositions: () => stagePositions, byPosition: () => byPosition, relate: () => relate,
-  keepTogether: () => keepTogether, condMemo: () => condMemo, condOf: () => condOf, alike: () => alike,
-  placeDependents: () => placeDependents, swKey: () => swKey, lastVis: () => lastVis, pickedFiles: () => pickedFiles,
-  KID_TURN_MS: () => KID_TURN_MS, foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar,
-  lastOpen: () => lastOpen, lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar,
-  collapsed: () => collapsed, byPlaceOf: () => byPlaceOf, underNeed: () => underNeed, mainPlan: () => mainPlan,
-  markUnder: () => markUnder, planNew: () => planNew, planList: () => planList, KEY_SKIP: () => KEY_SKIP,
-  keyWordsOf: () => keyWordsOf, keyWords: () => keyWords, relatedness: () => relatedness, REL_MIN: () => REL_MIN,
-  entryKeys: () => entryKeys, noteEntry: () => noteEntry, mergeRest: () => mergeRest, notesFirst: () => notesFirst,
-  relockHold: () => relockHold, relockRedraw: () => relockRedraw, relockHeld: () => relockHeld,
-  holdRelocks: () => holdRelocks, relockFold: () => relockFold, rowHid: () => rowHid, relockQuiet: () => relockQuiet,
-  relockWoke: () => relockWoke, renderList: () => renderList, DUO: () => DUO, duoRead: () => duoRead,
-  duoGoing: () => duoGoing, duoId: () => duoId, duoPlaces: () => duoPlaces, duoGlide: () => duoGlide,
-  unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
-  drawnState: () => drawnState, syncLocked: () => syncLocked },
+  parentNeed: () => parentNeed, lockedByParent: () => lockedByParent, listsKey: () => listsKey,
+  groupLocked: () => groupLocked, groupNotice: () => groupNotice, subTwins: () => subTwins,
+  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, PLACE_WORDS: () => PLACE_WORDS, barePlace: () => barePlace,
+  placeContext: () => placeContext, overRaw: () => overRaw, overMemo: () => overMemo, overMemoOf: () => overMemoOf,
+  overOf: () => overOf, overFor: () => overFor, SHARE_WORD: () => SHARE_WORD, shareWords: () => shareWords,
+  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, stagePositions: () => stagePositions,
+  byPosition: () => byPosition, relate: () => relate, keepTogether: () => keepTogether, condMemo: () => condMemo,
+  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
+  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
+  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
+  byPlaceOf: () => byPlaceOf, underNeed: () => underNeed, mainPlan: () => mainPlan, markUnder: () => markUnder,
+  planNew: () => planNew, planList: () => planList, KEY_SKIP: () => KEY_SKIP, keyWordsOf: () => keyWordsOf,
+  keyWords: () => keyWords, relatedness: () => relatedness, REL_MIN: () => REL_MIN, entryKeys: () => entryKeys,
+  noteEntry: () => noteEntry, mergeRest: () => mergeRest, notesFirst: () => notesFirst, relockHold: () => relockHold,
+  relockRedraw: () => relockRedraw, relockHeld: () => relockHeld, holdRelocks: () => holdRelocks,
+  relockFold: () => relockFold, rowHid: () => rowHid, relockQuiet: () => relockQuiet, relockWoke: () => relockWoke,
+  renderList: () => renderList, DUO: () => DUO, duoRead: () => duoRead, duoGoing: () => duoGoing, duoId: () => duoId,
+  duoPlaces: () => duoPlaces, duoGlide: () => duoGlide, unlockMorph: () => unlockMorph, relockMorph: () => relockMorph,
+  lastGone: () => lastGone, drawnState: () => drawnState, syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), titleTwins: v => (titleTwins = v),
   titleTwinsOf: v => (titleTwinsOf = v), groupNotice: v => (groupNotice = v), subTwins: v => (subTwins = v),
   subTwinsOf: v => (subTwinsOf = v), overMemoOf: v => (overMemoOf = v), SHARE_WORD: v => (SHARE_WORD = v),

@@ -74,7 +74,8 @@ SCENE_SEL[NEW_TAB] = (k, previous) => {
   // (by what is drawn too: a value the preview now shows, on the setting already pressed, opened it in one frame)
   const stick = $("stick"), o = newOrigin(k), open = !stick.classList.contains("noscene");
   if (o === newOrigin(previous) && !!o === open) return false;
-  if (!o) { if (open && !stick.classList.contains("stageshut")) stageShut(); return true; }
+  // (a story keeps the preview it plays in: the second press on Clear search when opened shut it for good, Dec 27)
+  if (!o) { if (open && !SCN[k] && !stick.classList.contains("stageshut")) stageShut(); return !SCN[k]; }
   const box = document.querySelector(".stagebox"), h0 = box && box.offsetParent ? box.offsetHeight : 0;
   requestAnimationFrame(() => { // the frame grows (or shrinks) to its new height
     previewResize?.cancel();

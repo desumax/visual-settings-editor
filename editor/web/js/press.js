@@ -492,10 +492,11 @@ $("list").addEventListener("click", e => {
   // a group's lock notice (list-render.js groupNotice): its button switches the card right above, as its toggle would
   const tn = e.target.closest("[data-turnon]");
   if (tn) { const k = tn.dataset.turnon, want = tn.dataset.want === "1"; if (!!state[k] !== want) { select(k); toggle(k); } return; }
-  const go = e.target.closest("[data-goto]");
-  if (go) {
+  // (the lock itself too, where what opens it is not on this screen: it only said so in a toast, Dec 27)
+  const go = e.target.closest("[data-goto]") || e.target.closest(".row.dis :has(> .lk7)")?.closest(".row").querySelector("[data-goto]");
+  if (go && (go.contains(e.target) || sectionOf(blockerOf(go.dataset.goto)) !== section)) {
     const k = go.dataset.goto; const target = blockerOf(k); if (!target) return;
-    if (sectionOf(target) !== section) { borrowPopup(k, target); return; }
+    if (sectionOf(target) !== section && PREF[target].type) { borrowPopup(k, target); return; }
     setReturnTo({ key: k });
     takeMeHigh(); // lands in the upper middle (interactions.js TAKE_ME_Y); the way back centres the unlocked card
     // "any of these" (brightness colour needs the left, right or top swipe on Brightness): every one

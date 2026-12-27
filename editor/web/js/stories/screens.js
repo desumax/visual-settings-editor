@@ -8,8 +8,8 @@ import { SCN_HOLD, SCN_KNOWS, scen, part7, device, devScale, scStretch, situatio
 import { ytVersion, entriesFor } from "./version.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
 import { pageRows, bar7, toast7, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, tgt7, nav7, x7, check7, fingerOn, markGone, hidePage, feed7, player7,
-  next7 } from "./kit-more.js";
+import { ico7, topHalf7, top7, row7, big7, item7, chip7, tgt7, nav7, x7, check7, fingerOn, markGone, hidePage, feed7,
+  player7, next7 } from "./kit-more.js";
 import { youFilter, menuFocus, menuMarks, wholeHit } from "./feed.js";
 import { watch7 } from "./playback.js";
 import { sameVal } from "../list-controls.js";
@@ -99,16 +99,17 @@ SCN_HOLD.morphe_hide_status_bar = 3100;
 // camera hole sits over the picture; On, the video stays below the cutout and an empty black bar is left at the top.
 scen("look", "hide_status_bar_avoid_cutout", (box, on) => {
   const cut = 8; // the cutout's band: the status bar's height
-  box.innerHTML = device("port", sbar7()
+  box.innerHTML = topHalf7(sbar7()
     + `<div class="wv7" style="position:absolute;left:0;right:0;top:${cut}px;bottom:0;background:#0f0f0f;font-size:7px;color:#ddd"><div class="vd7" style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${next7(2, "Up next")}${next7(4, "Night train to Bodø")}</div></div>`
     + `<i class="cam7" style="position:absolute;left:50%;top:1.5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#000;box-shadow:0 0 0 .6px #2a2a2a;z-index:4"></i>`);
   const dev = box.querySelector(".dev"), q = s => dev.querySelector(s), o = ms => ({ duration: ms * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
   // the status bar goes away (Hide status bar)
-  at(450, () => q(".sb7").animate([{ opacity: 1 }, { opacity: 0 }], o(260)));
+  at(900, () => q(".sb7").animate([{ opacity: 1 }, { opacity: 0 }], o(260)));
   // Off: the video takes the room, under the camera hole; On: it stays where it was, below the cutout
-  at(800, () => { if (!on) { const v = q(".wv7"); v.style.transition = `top ${380 * scStretch}ms cubic-bezier(.2,.8,.2,1)`; v.style.top = "0px"; } });
+  at(1400, () => { if (!on) { const v = q(".wv7"); v.style.transition = `top ${380 * scStretch}ms cubic-bezier(.2,.8,.2,1)`; v.style.top = "0px"; } });
   return "";
 });
+SCN_HOLD.morphe_hide_status_bar_avoid_cutout = 3400;
 // Hide status bar in tabletop mode (HideStatusBarPatch.TabletopStatusBar; no animation): a foldable is
 // half folded while a video plays. YouTube's tabletop layout puts the video on the upper half and its controls on the
 // lower half; On, the status bar goes away while that layout shows and the video takes its room (Hide status bar,
@@ -144,6 +145,16 @@ scen("look", "hide_status_bar_tabletop", (box, on) => {
     q(".sb7").animate([{ transform: "none" }, { transform: "translateY(-100%)" }], o(320));
     q(".vd7").animate([{ top: "8px", height: hinge - 9 + "px" }, { top: "0px", height: hinge - 1 + "px" }], o(320));
   });
+  // a swipe down from the top edge shows it over the video for a moment, as everywhere (hideStatusBar is the same call:
+  // BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE)
+  if (on) {
+    const f = q(".finger"), W = dev.clientWidth, bar = (from, to, ms) => q(".sb7").animate([{ opacity: from, transform: `translateY(${from ? 0 : -6}px)` }, { opacity: to, transform: `translateY(${to ? 0 : -6}px)` }], o(ms));
+    at(2100, () => fingerTo(f, W * .5, 3));
+    at(2400, () => fingerTo(f, W * .5, hinge * .6, 190 * scStretch));
+    at(2430, () => { q(".sb7").style.background = "none"; bar(0, 1, 220); });
+    at(2800, () => f.classList.remove("show"));
+    at(3800, () => bar(1, 0, 260));
+  }
   return "";
 });
 // Enable gradient loading screen (ThemePatch.gradientLoadingScreenEnabled turns on YouTube's own flag; no

@@ -39,7 +39,7 @@ function keys8(box, keys, page) {
   const dev = box.querySelector(".dev"), q = s => dev.querySelector(s), k = { dev, q, t: 30, on: true };
   k.roll = from => { const g = q(".fg8"); if (g) { k.film = g.animate([{ transform: "none" }, { transform: "translateX(-160px)" }], { duration: FILM8_MS, iterations: Infinity }); if (from) k.film.currentTime = from; } };
   k.roll();
-  const down = (key, is) => { const c = q(`[data-k="${key}"]`); if (c) Object.assign(c.style, { transform: is ? "translateY(1.5px)" : "", background: is ? "#6a6a6a" : "#2c2c2c", boxShadow: is ? "0 0 0 #6a6a6a" : "0 1.5px 0 #6a6a6a" }); };
+  const down = (key, is) => { const c = q(`[data-k="${key}"]`); if (c) Object.assign(c.style, { transform: is ? "translateY(1.5px)" : "", background: is ? "#e8eaed" : "#2c2c2c", color: is ? "#111" : "#f1f1f1", boxShadow: is ? "0 0 0 #6a6a6a" : "0 1.5px 0 #6a6a6a" }); };
   k.hold = (a, b, key) => { at(a, () => down(key, true)); at(b, () => down(key, false)); };
   k.press = (ms, key, act) => { at(ms, () => { down(key, true); if (act) act(); }); at(ms + 220, () => down(key, false)); };
   k.controls = is => { q(".ct8").style.opacity = is ? 1 : 0; };

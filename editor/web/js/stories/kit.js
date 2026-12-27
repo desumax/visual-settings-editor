@@ -65,7 +65,7 @@ const CROP_CUT = cssNum("--crop-cut"), CROP_FADE = cssNum("--crop-fade"); // --c
 // the same for parts that reached into the fade (Nov 29 17:11, found by the faded rule once it allowed 2 px)
 // (Download post images: its messages in the black part under the post)
 // (Search within channel: less of its bottom faded)
-const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_custom_branding_icon: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
+const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_animate_search_cursor: 16, morphe_hide_status_bar_avoid_cutout: 16, morphe_custom_branding_icon: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
 const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 // The animation engine's decisions (an experimental engine, not in this repo: docs/ARCHITECTURE.md), each
 // switched on only once it is approved side by side with today. framing: an upright pair's fade comes
@@ -777,7 +777,7 @@ function fitDev(orient) {
     // it, Nov 28)
     // (a preview area that is still opening counts at the height it opens to: the stage box's running size animation)
     { if (gen._mtH === undefined) { const sb = canvas.closest(".stagebox"), an = sb && sb.getAnimations().find(a => a.playState === "running" && a.effect && a.effect.getKeyframes().some(f => f.height)), kf = an && an.effect.getKeyframes().filter(f => f.height);
-        gen._mtH = canvas.clientHeight + (kf ? (parseFloat(kf[kf.length - 1].height) || sb.offsetHeight) - sb.offsetHeight : 0); } const mt0 = parseFloat(box.style.marginTop) || 0, top0 = box.offsetTop - mt0, free = gen._mtH - parseFloat(getComputedStyle(canvas).paddingBottom) - Math.round(h * sc);
+        gen._mtH = canvas.clientHeight + (kf && !canvas.style.height ? (parseFloat(kf[kf.length - 1].height) || sb.offsetHeight) - sb.offsetHeight : 0); } const mt0 = parseFloat(box.style.marginTop) || 0, top0 = box.offsetTop - mt0, free = gen._mtH - parseFloat(getComputedStyle(canvas).paddingBottom) - Math.round(h * sc);
       // (spare first, then the evening-out below: a pair with no spare gets none, whatever the correction)
       // (not for half phones, .crop7: their cut end is masked out, so the box's height is not what is drawn; nor for
       // a story that turns a phone, scTurns: the turned phone needs the room the box leaves; nor for landscape phones,

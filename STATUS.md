@@ -18,11 +18,26 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   tagging 10 stories differ, 5 by design (Fullscreen, gear and a Short's buttons now follow their settings) and 5 only in what the record counts. Regression:
   `checks/35.js` (4 checks; the two about the fixes fail on the old stories and pass now) and the six in `checks/15.js` pass. A planted fault fires `early`,
   `position` and `off-table`. Not run: the full regression suite, the animation check, `convert.js --check` (CI runs them on push).
-- **Plan for the rest:** https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey (measured batches, starting under a video; three decisions wait for Max).
-- **Preview:** v280 (b4cf2dc5), with `app/index.html` and `parts.js` in both pages.
-- **Thread:** compacted five times; a fresh thread is recommended for the next batch (HANDOFF.md).
+- **Plan for the rest:** https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey. Max's answers (Dec 27): "1 - Yes. 2 - Yes. 3 - Sure." (measure first; look settings with
+  labels, layout and logo but no colours; the order stays).
+- **Batch 1, the measurement, is done** (thread "Continue One shared parts table", Dec 27; engine only, no story touched). `follow.js --measure` learnt 259 settings from
+  the live previews (39 already in the table); 47 settings are drawn by hand in 69 of the 354 stories, 1,449 look-alikes sorted out, none left unplaced.
+  Under a video 43 stories (Up next rows 30, action bar 12, Like / Save / Share 10 each, comments entry 7, channel bar 4), description 1, comments 1 setting each in 2,
+  posts 2, feed 11, fullscreen quick actions 1, player 3, player menu 4, navigation bar 4 (car display), miniplayer 2, notification 1. The action bar's own settings have
+  no hand-drawn story: they animate the live preview. The ranked list: `node engine/follow.js --measure --check`.
+- **Checked for it:** `main` (Morphe 2.9 catalogue) merged in; engine check 0 open findings, 2 known; `selftest.js` passes with a new check for the ranking. GitHub's
+  editor checks passed on the branch before that merge. Not run: the editor's regression suite and the animation check (no editor source changed).
+- **Batch 2, under a video, is done** (e25a7aab, thread "Make previews follow related settings", Dec 27). `PARTS` has the zones `watch` and `description`, the kit the builders
+  `next7` and `acts7`; the live watch page reads the same names. 51 previews follow Hide related videos, the action bar and its buttons, the comments, the channel and the
+  chapters. In 12 of them a part the preview acts on stays, dimmed (the page scrolled in Ambient mode, the Share button tapped, the like count, the comments carousel).
+  A button inside a part goes with it (tags inside tags), which is what batch 3, "Parents", asked for.
+- **Checked for it:** engine check 0 open findings, 7 known; at Morphe's defaults the 51 previews' texts, icons and coloured boxes stand where they stood at the start of each
+  preview, and no other story's record changed; `checks/36.js` fails on the old previews and passes now, `checks/35.js` passes. `--measure`: 35 settings in 30 stories are
+  still drawn by hand, none under a video. Not run: the full regression suite and the animation check.
+- **Preview:** v281 (e25a7aab), with the Morphe 2.9 catalogue.
+- **Thread:** batch 2's thread has been compacted; a fresh thread is recommended for batch 4 (HANDOFF.md).
 - **Not done:** no pull request (none asked for). The Morphe 2.9 lists that replace switches (`settings_button`, `toolbar_settings_button`) are not read by `BTNS`
-  yet: that waits for the catalogue branch `auto/morphe-catalogue-v2.9.0-dev.1`.
+  yet: the thread "Finish previews for new Morphe settings" does them (branch `claude/new-setting-previews`); tell it when `parts.js` or a builder changes.
 
 ## Settings catalogue of Morphe 2.9.0-dev.1 (pull request 56, branch `auto/morphe-catalogue-v2.9.0-dev.1`, Dec 27, on 0.1.50)
 - **Request (Max):** find out why pull request 56 marks 21 settings as removed and why three checks fail, and fix it ("yes, fix").

@@ -457,6 +457,7 @@ NEEDS.morphe_post_like_dislike_buttons = ["morphe_hide_post_like_dislike_buttons
 NEEDS.morphe_clear_search_on_open = ["morphe_hide_toolbar_search_button"]; // its story taps Search
 NEEDS.morphe_sb_create_new_segment_step = ["morphe_sb_create_new_segment"]; // the step acts in the editor that button opens
 NEEDS.morphe_player_buttons_layout = ["pip_button_overlay", "loop_video_button", "copy_video_link_button", "mute_video_button"].map(k => "morphe_" + k); // (drawn only while none is on, scenes/player.js)
+for (const k of ["while_scrolling", "duration"]) NEEDS["morphe_enhanced_ambient_mode_dim_" + k] = ["morphe_hide_player_related_videos"]; // their finger scrolls the videos that come next
 const lentTo = (k, x) => !!k && (NEEDS[k] || []).includes(x) && !shown(x);
 const LS = "morphe-visual-editor-v1";
 // The App view's stand-in app (build_app_view.py) shares the page's storage with the web preview: its values, baseline

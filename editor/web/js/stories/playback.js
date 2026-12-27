@@ -10,11 +10,11 @@ import { keepPillIn, flash7, devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
 import { ico7, NAV_ORDER, barNow, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fingerOn, hidePage,
-  feed7, pb7, player7, chat7 } from "./kit-more.js";
+  feed7, pb7, player7, next7, acts7, chat7 } from "./kit-more.js";
 import { ghostQuick7 } from "./screens-icons.js";
 
 // ---------- Playback
-const watch7 = (inner = "") => pageRows(player7(3, inner) + `<b style="font-size:7px">Building a tiny cabin</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
+const watch7 = (inner = "") => pageRows(player7(3, inner) + `<b style="font-size:7px">Building a tiny cabin</b>` + next7(2, "Up next · Night train") + next7(4, "Up next · Lo-fi beats"));
 scen("playback", "autoplay_control", (box, on) => {
   situation("A video ends");
   // the button is a text button in the player's bottom row, beside fullscreen (Morphe: AutoplayControlPatch adds it with
@@ -38,7 +38,7 @@ scen("playback", "disable_playlist_autoplay", (box, on) => {
 SCN_HOLD.morphe_disable_player_popup_panels = 8400;
 scen("playback", "disable_player_popup_panels", (box) => {
   situation("1 · You open a video from a playlist"); // no blue line
-  const desc = `<div class="ds7" style="display:grid;gap:3px"><b style="font-size:7px" class="tt7">Night train to Bodø</b><div style="display:flex;gap:3px">${chip7("Like")}${chip7("Share")}${chip7("Save")}</div><div style="font-size:6px;color:#aaa">Comments 312</div>${chat7([[1, "ola", "this view!"], [2, "mia", "take me there"], [3, "ken", "pure calm"]])}</div>`;
+  const desc = `<div class="ds7" style="display:grid;gap:3px"><b style="font-size:7px" class="tt7">Night train to Bodø</b>${acts7(["Like", "Share", "Save"].map(t => [t.toLowerCase(), chip7(t)]))}${part7(PARTS.watch.comments, `<div style="display:grid;gap:3px"><div style="font-size:6px;color:#aaa">Comments 312</div>${chat7([[1, "ola", "this view!"], [2, "mia", "take me there"], [3, "ken", "pure calm"]])}</div>`)}</div>`;
   const feed = `<div class="fd7" style="display:grid;gap:5px">${top7()}${row7(2, "Road trip mix", "", "Playlist · 12 videos")}${row7(4, "Lo-fi beats")}${row7(1, "Northern lights LIVE", `<span style="position:absolute;left:1px;bottom:1px;font-size:4.5px;background:#f03;padding:0 2px;border-radius:2px">LIVE</span>`, "1.2K watching")}${row7(5, "Cabin build")}</div>`;
   const sides = duoValues("morphe_disable_player_popup_panels");
   box.innerHTML = duo7(pageRows(feed), pageRows(feed), sides);
@@ -81,7 +81,7 @@ SCN_HOLD.morphe_continue_watching_prompt = 5200;
 scen("playback", "continue_watching_prompt", (box, v) => {
   situation("Autoplay runs for hours, nobody touches the phone"); // no blue line
   const vids = [[3, "Building a tiny cabin"], [2, "Night train to Bodø"], [4, "Lo-fi beats to relax"], [5, "Rain on a tin roof"]];
-  box.innerHTML = device("port", pageRows(player7(3, `<span class="tm7" style="position:absolute;left:3px;bottom:3px;font-size:5.5px;background:rgba(0,0,0,.6);padding:0 3px;border-radius:3px">0:58</span><span class="pz7" style="position:absolute;left:0;bottom:0;height:2px;background:#f03;width:0"></span>`) + `<b class="tt7" style="font-size:7px">Building a tiny cabin</b><div class="run7" style="display:flex;gap:2px;align-items:center;font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden">${ico7("clock", 7, "#aaa")}<span class="hrs7">0 h idle</span></div>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats")));
+  box.innerHTML = device("port", pageRows(player7(3, `<span class="tm7" style="position:absolute;left:3px;bottom:3px;font-size:5.5px;background:rgba(0,0,0,.6);padding:0 3px;border-radius:3px">0:58</span><span class="pz7" style="position:absolute;left:0;bottom:0;height:2px;background:#f03;width:0"></span>`) + `<b class="tt7" style="font-size:7px">Building a tiny cabin</b><div class="run7" style="display:flex;gap:2px;align-items:center;font-size:5.5px;color:#aaa;white-space:nowrap;overflow:hidden">${ico7("clock", 7, "#aaa")}<span class="hrs7">0 h idle</span></div>` + next7(2, "Up next · Night train") + next7(4, "Up next · Lo-fi beats")));
   const dev = box.querySelector(".dev"), pv = dev.querySelector(".pg7 > div"), pz = dev.querySelector(".pz7"), hrs = dev.querySelector(".hrs7"), run = dev.querySelector(".run7");
   const play = (i, ms) => { const [art, t] = vids[i]; pv.style.background = ART[art]; dev.querySelector(".tt7").textContent = t; hrs.textContent = `${i + 1} h idle`; run.insertAdjacentHTML("beforeend", `<span style="width:7px;height:4px;border-radius:1px;background:${ART[art]};animation:pop .2s"></span>`); pz.style.transition = "none"; pz.style.width = "0"; void pz.offsetWidth; pz.style.transition = `width ${ms}ms linear`; pz.style.width = "100%"; };
   const prompt = (ghost) => `<div class="pr7" style="position:absolute;left:8px;right:8px;top:62%;background:#212121;border-radius:6px;padding:5px;font-size:6.5px;display:grid;gap:4px;z-index:5;animation:pop .25s;${ghost ? "color:#999;filter:grayscale(1);outline:1.5px dashed #888;outline-offset:1px" : ""}"><b>Video paused. Continue watching?</b><div style="text-align:right;color:#3ea6ff">Yes</div></div>`;

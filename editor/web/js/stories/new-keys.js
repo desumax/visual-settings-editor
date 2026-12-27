@@ -29,7 +29,7 @@ const player8 = (show, lend) => `<div class="pl8" style="position:absolute;left:
     <span style="position:absolute;left:50%;top:48%;translate:-50% -50%;display:flex;gap:10px;align-items:center">${part7(PARTS.player.prevNext, ico7("prev", 9))}<span class="pp8" style="display:grid">${ico7("pause", 14)}</span>${part7(PARTS.player.prevNext, ico7("next", 9))}</span>
     ${part7(PARTS.player.time, `<span class="tm8" style="position:absolute;left:4px;bottom:5px;font-size:6px;line-height:1">0:30 / 2:00</span>`, true, lend)}<span style="position:absolute;right:3px;bottom:4px">${pb7("full", 8)}</span></div>
   ${part7(PARTS.player.seekbar, `<div style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.35)"><i class="sp8" style="display:block;height:2px;width:25%;background:#f03;transition:width .25s var(--ease)"></i></div>`, true, lend)}</div>`;
-const under8 = () => pageRows(`<i style="height:46px"></i><b class="ti8" style="font-size:7px">Night train to Bodø</b><div class="ch8" style="display:flex;gap:4px;align-items:center;font-size:6px;color:#aaa"><span style="width:9px;height:9px;border-radius:50%;background:${AV[3]}"></span>nightrails</div>` + row7(2, "Building a tiny cabin") + row7(4, "Lo-fi beats"));
+const under8 = lend => pageRows(`<i style="height:46px"></i><b class="ti8" style="font-size:7px">Night train to Bodø</b>${part7(PARTS.watch.channel, `<div class="ch8" style="display:flex;gap:4px;align-items:center;font-size:6px;color:#aaa"><span style="width:9px;height:9px;border-radius:50%;background:${AV[3]}"></span>nightrails</div>`, false, lend)}` + part7(PARTS.watch.related, row7(2, "Building a tiny cabin"), false, lend) + part7(PARTS.watch.related, row7(4, "Lo-fi beats"), false, lend));
 const watch8 = (show, lend) => under8() + player8(show, lend);
 const home8 = () => pageRows(feed7(`<div class="fd8" style="display:grid;gap:5px;transition:opacity .25s">${big7(3, "Building a tiny cabin")}${row7(4, "Lo-fi beats")}</div>`)) + nav7();
 // keys: the rows of keys under the screen, "shift , ."
@@ -135,7 +135,7 @@ scen("look", "keyboard_shortcut_percentage", (box, on) => {
 // Off, the app's own use of the arrows: they move the focus from one thing on the screen to the next
 SCN_HOLD.morphe_keyboard_shortcut_volume = 4200;
 scen("look", "keyboard_shortcut_volume", (box, on) => {
-  const k = keys8(box, ["up down"], watch8()), spots = [".ch8", ".ch8 + div", ".ch8 + div + div"].map(k.q);
+  const k = keys8(box, ["up down"], under8(!on) + player8()), spots = [".ch8", ".ch8 + div", ".ch8 + div + div"].map(k.q);
   const focus = i => () => spots.forEach((e, n) => { e.style.outline = n === i ? "1px solid #fff" : ""; e.style.outlineOffset = "1.5px"; e.style.borderRadius = "2px"; e.style.background = n === i ? "rgba(255,255,255,.18)" : ""; });
   k.press(1000, "down", on ? () => volume8(k, 50) : focus(0));
   k.press(1700, "down", on ? () => volume8(k, 40) : focus(1));

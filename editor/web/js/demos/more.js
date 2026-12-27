@@ -12,7 +12,7 @@ import { speedList } from "../stories/version.js";
 import { keepPillIn } from "../stories/fullscreen.js";
 import { demoStep, dT, onDemoStop, label, finger, place, hideF, tapAt, showPill } from "./engine.js";
 import { DEMOS, swipeZones, zonePulse } from "./gestures.js";
-import { sb7, x7, flashX7, fingerOn, pb7 } from "../stories/kit-more.js";
+import { sb7, x7, flashX7, fingerOn, pb7, acts7 } from "../stories/kit-more.js";
 import { popOrigin } from "../interactions.js";
 
 // ------------------------------------------------------------------ section membership
@@ -293,7 +293,7 @@ scen("watch", "copy_video_title", (box, on) => {
 scen("watch", "open_system_share_sheet", (box, on) => {
   situation("Tapping Share under a video");
   const pill = (ic, t, cls = "") => `<span class="${cls}" style="flex:none;display:inline-flex;align-items:center;gap:2px;background:#272727;border-radius:7px;padding:2px 5px;font-size:6px">${I(ic, "ico", 'style="width:7px;height:7px"')}${t}</span>`;
-  box.innerHTML = device("port", `<div class="dv-video" style="background:${ART[0]}"></div><div class="dv-below" style="padding:5px 5px;gap:4px"><div style="font-size:6.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Building a tiny cabin in the Norwegian forest</div><div style="display:flex;gap:3px;overflow:hidden">${pill("like", "48K")}${pill("share", "Share", "shr7")}${pill("save", "Save")}</div></div>`);
+  box.innerHTML = device("port", `<div class="dv-video" style="background:${ART[0]}"></div><div class="dv-below" style="padding:5px 5px;gap:4px"><div style="font-size:6.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Building a tiny cabin in the Norwegian forest</div>${acts7([["like", pill("like", "48K")], ["share", pill("share", "Share", "shr7")], ["save", pill("save", "Save")]], "share")}</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(200, () => fingerOn(dev, f, dev.querySelector(".shr7"), .5, .5, 300)); at(600, () => tapF(f));
   const round = (bg, ic, t) => `<span style="display:grid;justify-items:center;gap:1px;width:18px"><span style="width:13px;height:13px;border-radius:50%;background:${bg};display:grid;place-items:center">${ic ? I(ic, "ico", 'style="width:7px;height:7px"') : ""}</span><span style="font-size:4.3px;color:#ccc;white-space:nowrap">${t}</span></span>`;

@@ -7,7 +7,7 @@ import { PARTS } from "../parts.js";
 import { SCN_HOLD, scen, part7, device, scStretch, later, at, KEEP, tapF } from "./kit.js";
 import { pageRows, sheet7 } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chips7, tgt7, pageTurn7, fingerOn, markGone, hidePage, feed7, search7, you7,
-  player7 } from "./kit-more.js";
+  player7, next7 } from "./kit-more.js";
 import { kwWords, kwCap, kwIn, SCRUB_PICS, scrubStory } from "./feed.js";
 import { drPhone, drPlay } from "./playback-more.js";
 
@@ -123,7 +123,7 @@ hidePage("nav", "hide_toolbar_settings_button", "", () => you7(`<div style="disp
 // ------------------------------------------------------------------ the Save to playlist menu
 const plRow8 = t => `<div class="pr8" style="display:flex;gap:5px;align-items:center;font-size:6.5px;padding:1.5px 0"><span style="width:7px;height:7px;box-sizing:border-box;border:1px solid #aaa;border-radius:1.5px;flex:none"></span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span></div>`;
 const plMenu8 = (rows, field = "") => `<b style="font-size:7px">Save video to…</b>${field}<div>${rows}</div><div style="display:flex;gap:4px;align-items:center;font-size:6.5px;color:#3ea6ff">${ico7("plus", 7, "#3ea6ff")}New playlist</div>`;
-const plPage8 = () => pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + row7(4, "Night train to Bodø") + row7(2, "Lo-fi beats") + row7(5, "Why ice is slippery") + row7(6, "Stove install, part 2"));
+const plPage8 = () => pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + next7(4, "Night train to Bodø") + next7(2, "Lo-fi beats") + next7(5, "Why ice is slippery") + next7(6, "Stove install, part 2"));
 
 // Search in Save to playlist menu (SaveToPlaylistSearchPatch): a search field over the playlists; the ones whose name has
 // the typed text stay

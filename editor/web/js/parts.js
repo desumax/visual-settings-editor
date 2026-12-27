@@ -23,6 +23,15 @@ const PARTS = {
     // (the header holds the other two: ShortsFilter hides it whole, or one button in it)
     header: "hide_shorts_header", chat: "hide_shorts_chat_button", gemini: "hide_shorts_gemini_button",
   },
+  // under a video: the action bar and its buttons, the channel, the comments' entry and the videos that come next
+  watch: {
+    bar: "hide_action_bar", like: "hide_like_dislike_button", comment: "hide_comments_button", share: "hide_share_button",
+    save: "hide_save_button", clip: "hide_clip_button", subscribe: "hide_channel_profile_subscribe_button",
+    // (either setting takes the whole channel away; the live preview draws one inside the other)
+    channel: "hide_channel_bar hide_channel_profile_button",
+    comments: "hide_comments_section", preview: "hide_comments_preview_comment", related: "hide_player_related_videos",
+  },
+  description: { chapters: "hide_chapters_section" },
   // the top bar's parts the order setting cannot move (its buttons: BTNS), and the search bar's microphone
   toolbar: { cast: "hide_toolbar_cast_button", phone: "hide_toolbar_companion_button", mic: "hide_toolbar_microphone_button" },
   feed: { chips: "hide_filter_bar_in_feed" },

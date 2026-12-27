@@ -6,7 +6,7 @@ import { esc, ART, AV, defaults, V } from "../core.js";
 import { scen, device, scStretch, at, fingerTo, tapF } from "./kit.js";
 import { entriesFor } from "./version.js";
 import { pageRows, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, feed7, player7 } from "./kit-more.js";
+import { ico7, top7, big7, feed7, player7, next7 } from "./kit-more.js";
 import { hsTile, homeScreen7, MORPHE_MARK, nextMarkN } from "./screens.js";
 import { sameVal } from "../list-controls.js";
 
@@ -199,7 +199,7 @@ scen("look", "ungroup_notifications", (box, on) => {
 scen("look", "force_animations", (box, v) => {
   const anim = String(v) !== "ALWAYS_OFF";
   box.innerHTML = device("port", pageRows(feed7(big7(2, "Night train to Bodø") + big7(4, "Building a tiny cabin")))
-    + `<div class="wt7" style="position:absolute;inset:0;z-index:3;background:#0f0f0f;opacity:0;pointer-events:none">${pageRows(player7(2) + `<b style="font-size:7px;color:#f1f1f1">Night train to Bodø</b>` + row7(4, "Building a tiny cabin") + row7(5, "Stove install, part 1"))}</div>
+    + `<div class="wt7" style="position:absolute;inset:0;z-index:3;background:#0f0f0f;opacity:0;pointer-events:none">${pageRows(player7(2) + `<b style="font-size:7px;color:#f1f1f1">Night train to Bodø</b>` + next7(4, "Building a tiny cabin") + next7(5, "Stove install, part 1"))}</div>
     <div class="mp7" style="position:absolute;left:0;right:0;bottom:0;height:16px;z-index:4;background:#212121;display:flex;gap:4px;align-items:center;opacity:0"><i style="width:28px;height:16px;background:${ART[2]};flex:none"></i><span style="font-size:5.6px;color:#f1f1f1;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Night train to Bodø</span>${ico7("pause", 7)}${ico7("close", 7)}</div>`);
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), W = dev.clientWidth, H = dev.clientHeight;
   const th = dev.querySelector(".th7"), wt = dev.querySelector(".wt7"), mp = dev.querySelector(".mp7"), [tx, ty] = midOf(dev, th);

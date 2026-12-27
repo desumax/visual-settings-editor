@@ -9,11 +9,19 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Files:** `editor/web/js/parts.js` (`PARTS`), `btnorder.js` (`BTNS`, `FIXED`), `stories/kit.js` (`part7`), `stories/kit-more.js` (`barNow`, `pb7`, `sb7`,
   `item7`), `core.js` (`SEEKBAR_USERS`, `NEEDS`), `tools/regress/checks/35.js` and `15.js`; engine `engine/follow.js`, `engine/records/follow.json`,
   `engine/records/follow-known.json`.
+- **Done, batch 1 (measurement):** `follow.js --measure`, `engine/records/follow-places.json`, `follow-measure.json`. Result in STATUS.md and in the plan's section
+  "What the measurement found"; the ranked list again without a browser: `node engine/follow.js --measure --check`.
 - **Run the engine check:** `VSE_EDITOR=<path to editor/> NODE_PATH=<vse-node>/node_modules node engine/follow.js` (2 minutes, 0 open findings expected);
   `--keys a,b` for some stories, `--check` judges the record without a browser.
-- **Next action:** Max's three decisions in the plan (https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey). If he agrees: batch 1 (measure: add the parts under a
-  video to `PARTS`, run the check, count), then batch 2. Before that, regenerate `engine/records/morphe-facts.json` (it is from Dec 11) and, once the Morphe 2.9
-  catalogue branch is merged, make `BTNS` read `settings_button` / `toolbar_settings_button` where the old switches are gone.
+- **Done, batch 2 (under a video):** the zones `watch` and `description` in `PARTS`, the builders `next7` and `acts7`, 51 stories, `checks/36.js`. See STATUS.md.
+- **Batch 3 (parents) needs no work of its own:** a tag inside a tag does it (batch 2).
+- **Next action: batches 4 and 5 together** (plan: https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey; Max agreed to it and its order), 30 stories: comments and community posts (4),
+  then the feed (11, mostly `hide_view_count`), player menu (4), the car display's navigation bar (4), player (3), miniplayer (2), quick actions (1), notification (1).
+  `node engine/follow.js --measure --check` lists them. Name the parts in `PARTS`, draw them through the kit's builders, then: engine check 0 open, `follow.json` compared
+  (no story differs at Morphe's defaults), one regression check, preview published, `--measure` again. After that batch 6, the look settings (labels, layout, logo).
+- **Always set `VSE_EDITOR`** for the engine: without it `follow.js` measures another copy of the editor (353 stories instead of 354, hundreds "not placed").
+- **Watch out for:** a new or renamed box in a story makes `--measure` stop with "not placed": add the box to `follow-places.json`. The ten Morphe 2.9 lists belong to the
+  branch `claude/new-setting-previews`: tell its thread when `parts.js` or a builder changes.
 - **Left for Max:** `vse-out\v272` (7 MB, an old preview build) could not be deleted by the thread.
 
 ## Four speed fixes (Dec 26)

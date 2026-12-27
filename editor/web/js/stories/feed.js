@@ -3,11 +3,12 @@
 import "./kit-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { P, esc, svgArt, ART, AV, def, PREF, V } from "../core.js";
+import { PARTS } from "../parts.js";
 import { SCN_HOLD, scen, duo7, part7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
 import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7, check7, fingerOn,
-  MARK_T, markGone, hidePage, feed7, search7, you7, player7, chat7 } from "./kit-more.js";
+  MARK_T, markGone, hidePage, feed7, search7, you7, player7, next7, acts7, chat7 } from "./kit-more.js";
 import { lchPeek } from "../list-controls.js";
 
 // ---------- Home feed
@@ -297,7 +298,7 @@ function carouselScen(key, plan) {
     const { gone, focus } = plan(v, prev);
     const pages = CAROUSEL.map(([i, t, sub]) => `<div class="cpg7${gone(t) || (focus && pageHit([focus])(t)) ? " tgt7 w7" : ""}" data-it="${esc(t)}"${gone(t) ? ' data-out="1"' : ""} style="flex:none;width:50%"><div style="flex:1;min-width:0;margin-right:3px;padding:3px 2px;border-radius:5px;background:#272727;display:grid;gap:2px"><b style="display:block;font-size:5px;white-space:nowrap;min-width:0">${t}</b><span style="display:flex;gap:1.5px;align-items:center;font-size:4.5px;color:#aaa;white-space:nowrap;min-width:0">${ico7(i, 5)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${sub}</span></span></div></div>`).join("");
     const left = CAROUSEL.filter(c => !gone(c[1])).length;
-    box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div class="crs7" style="overflow:hidden;padding:2px 0;margin:-2px 0"><div class="crt7" style="display:flex;transition:transform .45s var(--ease)">${pages}</div></div><div class="cdt7" style="display:flex;gap:2px;justify-content:center">${CAROUSEL.map((_, i) => `<i style="width:3px;height:3px;border-radius:50%;background:${i ? "#555" : "#f1f1f1"};transition:background .2s,width .3s,opacity .3s"></i>`).join("")}</div>` + row7(2, "Night train to Bodø") + row7(4, "Lo-fi beats")));
+    box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>${part7(PARTS.watch.comments, `<div style="display:grid;gap:5px"><div class="crs7" style="overflow:hidden;padding:2px 0;margin:-2px 0"><div class="crt7" style="display:flex;transition:transform .45s var(--ease)">${pages}</div></div><div class="cdt7" style="display:flex;gap:2px;justify-content:center">${CAROUSEL.map((_, i) => `<i style="width:3px;height:3px;border-radius:50%;background:${i ? "#555" : "#f1f1f1"};transition:background .2s,width .3s,opacity .3s"></i>`).join("")}</div></div>`, false, true)}` + next7(2, "Night train to Bodø") + next7(4, "Lo-fi beats")));
     const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth;
     const fp = focus ? [...dev.querySelectorAll(".cpg7.tgt7")].find(e => pageHit([focus])(e.dataset.it)) : null;
     if (fp) {
@@ -502,9 +503,9 @@ const vids7 = row7(2, "Building a tiny cabin") + row7(4, "Night train to Bodø")
 for (const [k, where, page, chips, body] of [
   ["hide_filter_bar_in_comments", "Comments", () => top7("Comments", ["sort", "close"]), ["Top", "Newest", "Timed"], cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2") + cmt7(4, "That view at 3:12")],
   ["hide_filter_bar_in_history", "Watch history", () => top7("History", ["search", "more"]), ["All", "Videos", "Shorts", "Podcasts", "Music"], vids7],
-  ["hide_filter_bar_in_related_videos", "Up next", () => player7(3), ["All", "From Fjord & Timber", "Related", "Watched"], vids7],
+  ["hide_filter_bar_in_related_videos", "Up next", () => player7(3), ["All", "From Fjord & Timber", "Related", "Watched"], () => part7(PARTS.watch.related, `<div style="display:grid;gap:5px">${vids7}</div>`, false, true)],
   ["hide_filter_bar_in_search", "Search results", () => search7("cabin", ""), ["All", "Shorts", "Videos", "Unwatched", "Live"], vids7]])
-  hidePage("feed", k, where, () => page() + tgt7(chips7(chips)) + body); // (page: drawn when the story plays, so its bar follows the settings then)
+  hidePage("feed", k, where, () => page() + tgt7(chips7(chips)) + (typeof body === "function" ? body() : body)); // (page: drawn when the story plays, so its bar follows the settings then)
 // Keyword filter (KeywordContentFilter): each switch hides, in its own place, what matches a keyword of Keywords to
 // hide: video titles and channel names, comment text and authors, post text (the section had no
 // animations). Every story uses the first keyword typed there ("minecraft" while the list is empty), marked in the
@@ -605,7 +606,7 @@ scen("comments", "return_youtube_username_display_format", (box, v) => ryuPage7(
 hidePage("comments", "hide_comments_topics", "", () => `<style>.tch7 .pl7{font-size:5.3px!important;padding:2px 4px!important}</style>` + top7("Comments", ["sort", "close"]) + `<div class="tch7" style="display:flex;gap:2px;overflow:hidden">${chip7("Top", true)}${chip7("Newest")}${tgt7(chip7("Topics"), 1)}</div>` + cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2"));
 // Hide disabled Comments button: the action bar's Comments button when it is disabled (a video that cannot have
 // comments: BUTTON_STATE_DISABLED), drawn greyed; a working Comments button stays
-hidePage("watch", "hide_disabled_comments_button", "", () => player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="display:flex;gap:3px;overflow:hidden">${chip7(ico7("like", 6) + " 48K")}${tgt7(`<span style="opacity:.45">${chip7(ico7("comment", 6) + " Comments")}</span>`, 1)}${chip7(ico7("share", 6) + " Share")}${chip7(ico7("save", 6) + " Save")}</div>` + row7(2, "Roof day!") + row7(4, "Night train to Bodø"));
+hidePage("watch", "hide_disabled_comments_button", "", () => player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>${acts7([["like", chip7(ico7("like", 6) + " 48K")], ["comment", tgt7(`<span style="opacity:.45">${chip7(ico7("comment", 6) + " Comments")}</span>`, 1)], ["share", chip7(ico7("share", 6) + " Share")], ["save", chip7(ico7("save", 6) + " Save")]], "comment")}` + next7(2, "Roof day!") + next7(4, "Night train to Bodø"));
 // Disable collapsing of replies (CommentsElements.setRepliesCollapse / removeReplyShortening / removeRepliesPageCommands):
 // tapping a comment with its replies open folds them away (or opens them on their own page); On, the tap does nothing
 // and the replies stay below it, and a long reply is shown whole instead of cut to a few lines
@@ -677,7 +678,7 @@ scen("feed", "playback_in_feeds_seek_buttons", (box, on) => {
 // player takes two lines instead of being cut to one.
 scen("watch", "show_full_video_title", (box, on) => {
   const t = "I built a tiny cabin in the woods with only hand tools, from the first tree to the wood stove";
-  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + row7(2, "Roof day!") + row7(4, "Night train to Bodø")));
+  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + next7(2, "Roof day!") + next7(4, "Night train to Bodø")));
   return "";
 });
 // Disable Home button feed refresh (DisableAutoFeedRefreshPatch.refreshFeedWithHomeButton): stock, the first tap of
@@ -807,7 +808,7 @@ function scrubStory(box, on, opens, cancels) {
     if (opens) at(end + 150, () => {
       const at0 = sec, pct = at0 / SCRUB_LEN * 100;
       dev.querySelector(".pg7").innerHTML = player7(3, `<span style="position:absolute;left:4px;bottom:5px;font-size:5px">${scrubTime(at0)} / ${scrubTime(SCRUB_LEN)}</span><span style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><i style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#f03"></i></span>`).replace(`background:${ART[3]}`, `background:${shown}`)
-        + `<b style="font-size:7px;line-height:1.25">Lake at dusk, uncut</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + row7(4, "Night train to Bodø") + row7(2, "Lo-fi beats");
+        + `<b style="font-size:7px;line-height:1.25">Lake at dusk, uncut</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + next7(4, "Night train to Bodø") + next7(2, "Lo-fi beats");
       dev.querySelector(".pg7").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" });
     });
     return "";
@@ -826,7 +827,7 @@ scen("watch", "hide_expandable_card", (box, v) => {
   const card = (cls, ic, head, body) => `<div class="${cls}" style="border-radius:4px;background:#272727;padding:3px 4px;font-size:6px;display:grid;gap:2px"><div style="display:flex;gap:3px;align-items:center">${ico7(ic, 7)}<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${head}</span>${ico7("expand", 7)}</div><div class="xb7" style="display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ease)"><div style="overflow:hidden;color:#bbb;line-height:1.3">${body}</div></div></div>`;
   const sum = card("xs7", "spark", "Summary", "Kari builds a 12 m² cabin from reclaimed pine in two weeks."), chap = card("xc7", "list", "Chapter 2 · Raising the roof", "0:00 Clearing the site<br>4:12 Raising the roof<br>9:40 The wood stove");
   const hideSum = v === "HIDE_SUMMARY_ONLY" || v === "HIDE_ALL", hideAll = v === "HIDE_ALL";
-  box.innerHTML = device("port", pageRows(player7(0) + `<div style="font-size:7px;font-weight:600;line-height:1.25">Building a tiny cabin in the Norwegian forest</div>` + (hideSum ? tgt7(sum) : sum) + (hideAll ? tgt7(chap) : chap) + row7(2, "Night train to Bodø")));
+  box.innerHTML = device("port", pageRows(player7(0) + `<div style="font-size:7px;font-weight:600;line-height:1.25">Building a tiny cabin in the Norwegian forest</div>` + (hideSum ? tgt7(sum) : sum) + (hideAll ? tgt7(chap) : chap) + next7(2, "Night train to Bodø")));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   markGone(dev.querySelectorAll(".tgt7"), true);
   const keep = hideAll ? null : dev.querySelector(hideSum ? ".xc7" : ".xs7");
@@ -925,7 +926,7 @@ function dailyLimit7(box, limit, max) {
   box.innerHTML = device("port", pageRows(feed7(`<div class="dv8">${big7(3, "Building a tiny cabin")}</div>` + row7(4, "Night train to Bodø") + row7(1, "Why ice is slippery"))));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(400, () => fingerOn(dev, f, dev.querySelector(".dv8 .th7"))); at(750, () => tapF(f));
-  at(900, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="wp8" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${pageRows(player7(3) + `<div style="font-size:7px;font-weight:600">Building a tiny cabin</div>` + row7(4, "Night train to Bodø"))}</div>`); });
+  at(900, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="wp8" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${pageRows(player7(3) + `<div style="font-size:7px;font-weight:600">Building a tiny cabin</div>` + next7(4, "Night train to Bodø"))}</div>`); });
   at(2100, () => {
     const w = dev.querySelector(".wp8"); w.style.transition = "transform .3s var(--ease)"; w.style.transform = "translateY(100%)";
     if (limit) { dev.querySelectorAll(".pg7 > *").forEach((e, i) => { if (i > 0) { e.style.transition = "opacity .3s"; e.style.opacity = 0; } }); } // (faded, never cut: the engine's film check)

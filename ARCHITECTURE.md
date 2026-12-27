@@ -85,6 +85,7 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   Morphe's added buttons in, the Create / Notifications swap and the saved order applied. `nav7`, `top7`, `shortsNav7`
   and `navL7` use it. A name is an icon name, `[name, markup]` for a button drawn the story's way, or raw markup for
   the button the story acts on (it always stays and its bar is lent).
+- Under a video: `next7(i, title)` for a video that comes next, `acts7([[name in PARTS.watch, markup], ...], lend)` for the action bar.
 - Player buttons: `pb7(icon, size, colour, lend)`; a Short's buttons: `sb7(icon, size, colour)`.
 - A story draws when it plays: pages passed to `hidePage` are functions, never strings built when the file loads.
 - A story finds a button by its tag (`[data-part~="morphe_hide_cast_button"]`) or its own class, never by position.
@@ -93,6 +94,7 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   before its setting could be read (`early`), a finger that taps another part once parts are hidden or moved
   (`position`), an icon the table names drawn untagged, a tag the table does not have, and a live scene that draws a
   bar by hand. A finding that is something else is listed with its reason in `records/follow-known.json`.
+  `follow.js --measure` ranks the settings whose parts stories still draw by hand outside the table (the plan's batches).
 - A story that acts on a part another setting hides gets it lent: the seekbar through `SEEKBAR_USERS`, others through
   `NEEDS` (`core.js`), or by passing its own button as markup to the bar.
 

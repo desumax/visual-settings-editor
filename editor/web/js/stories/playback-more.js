@@ -3,15 +3,16 @@
 import "./playback-ghost.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { esc, ART, AV, CAT, PREF, V } from "../core.js";
+import { PARTS } from "../parts.js";
 import { liquidTint } from "../scenes/nav.js";
-import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
+import { SCN_HOLD, scen, part7, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
 import { vfxEffects } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { scLive } from "./section-order.js";
 import { pageRows, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage, pb7,
-  player7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage, pb7, player7, next7,
+  acts7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
 import { ghTap } from "./playback-ghost.js";
 
@@ -251,7 +252,7 @@ scen("playback", "video_effects_custom", (box) => {
 // All options), which starts the download in the background. Tap and hold does the other one. Drawn with Morphe's
 // download button in the player's top row (addTopControl).
 scen("behaviour", "external_downloader_quick_menu", (box, on) => {
-  box.innerHTML = device("port", pageRows(player7(3, `<span class="dlb7" style="position:absolute;right:4px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("dl", 7)}</span>`) + `<b style="font-size:7px">Building a tiny cabin</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats")));
+  box.innerHTML = device("port", pageRows(player7(3, `<span class="dlb7" style="position:absolute;right:4px;top:4px;display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("dl", 7)}</span>`) + `<b style="font-size:7px">Building a tiny cabin</b>` + next7(2, "Up next · Night train") + next7(4, "Up next · Lo-fi beats")));
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), b = dev.querySelector(".dlb7");
   at(300, () => fingerOn(dev, f, b));
   at(600, () => tapF(f));
@@ -339,14 +340,16 @@ const GLASS_DP = 86 / 412;
 // (the brightest thumbnails, the lake at dusk, the meadow with the sun, the red one, the city: behind a dark menu their
 // colours and shapes show through, blurred, where the plain ones read as a grey menu either way)
 const glassFeed7 = () => big7(0, "Lake at dusk") + big7(7, "Meadow in June") + big7(5, "Roof day!") + big7(3, "Building a tiny cabin") + big7(6, "Aurora timelapse");
+// the same videos under a playing one, and its action bar: kept when they are hidden, they are what shows through the menu
+const glassNext7 = () => part7(PARTS.watch.related, `<div style="display:grid;gap:5px">${glassFeed7()}</div>`, false, true);
 const GLASS_KINDS = {
   menu: () => ({ page: pageRows(top7() + chips7(["All", "Music", "Live", "Gaming"]) + glassFeed7()), sheet: true,
     rows: item7("queue", "Play next in queue") + item7("clock", "Save to Watch later") + item7("plist", "Save to playlist") + item7("dl", "Download video") + item7("share", "Share")
       + item7("block", "Not interested") + item7("minusc", "Don't recommend channel") + item7("flag", "Report") }),
-  player: () => ({ page: pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>` + chips7(["48K", "Share", "Save", "Clip"]) + glassFeed7()), sheet: true,
+  player: () => ({ page: pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>` + acts7([["like", chip7("48K", true)], ["share", chip7("Share")], ["save", chip7("Save")], ["clip", chip7("Clip")]]) + glassNext7()), sheet: true,
     rows: item7("tune", "Quality · Auto (1080p)") + item7("speed", "Playback speed · Normal") + item7("cc", "Captions · Off") + item7("timer", "Sleep timer · Off") + item7("loop", "Loop video · Off")
       + item7("vol", "Stable volume · On") + item7("lock", "Lock screen") + item7("gear", "Additional settings") + item7("help", "Help & feedback") }),
-  playlist: () => ({ page: pageRows(player7(2) + `<b style="font-size:7px">Night train to Bodø</b>` + chips7(["12K", "Share", "Save", "Clip"]) + glassFeed7()), sheet: true,
+  playlist: () => ({ page: pageRows(player7(2) + `<b style="font-size:7px">Night train to Bodø</b>` + acts7([["like", chip7("12K", true)], ["share", chip7("Share")], ["save", chip7("Save")], ["clip", chip7("Clip")]]) + glassNext7()), sheet: true,
     rows: `<b style="font-size:7px;padding:0 0 2px">Save video to...</b>` + ["Watch later", "Cabin builds", "Train journeys", "Lo-fi to work to", "Roof ideas", "Northern lights", "Weekend list"]
       .map((t, i) => `<div style="display:flex;gap:5px;align-items:center;padding:2px 0">${ico7(i === 1 ? "check" : "plus", 7)}<span style="flex:1">${t}</span>${ico7(i ? "list" : "clock", 6, "#aaa")}</div>`).join("") }),
   popup: () => ({ page: pageRows(top7("Cabin builds", ["cast", "search", "more"]) + `<div style="display:flex;gap:3px">${chip7("Play all", true)}${chip7("Shuffle")}${chip7("Sort")}</div>` + glassFeed7()), sheet: false,
@@ -630,10 +633,11 @@ expose({ TR_LINES: () => TR_LINES, TR_CHAPTERS: () => TR_CHAPTERS, trTime: () =>
   vfxShader: () => vfxShader, vfxDraw: () => vfxDraw, VFX_ICO: () => VFX_ICO, VFX_LIST: () => VFX_LIST,
   TRASH7: () => TRASH7, CAST_TV: () => CAST_TV, castPl7: () => castPl7, CAST_H: () => CAST_H, castBlur: () => castBlur,
   castTv7: () => castTv7, castCap: () => castCap, GLASS_DP: () => GLASS_DP, glassFeed7: () => glassFeed7,
-  GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS, plAuto7: () => plAuto7,
-  plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7, fadeOut7: () => fadeOut7, ncRow7: () => ncRow7,
-  ncTrack7: () => ncTrack7, DR_TRACK: () => DR_TRACK, DR_NAMES: () => DR_NAMES, drText: () => drText,
-  drTime: () => drTime, DR_LEN: () => DR_LEN, drPhone: () => drPhone, drPlay: () => drPlay, drStory: () => drStory },
+  glassNext7: () => glassNext7, GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS,
+  plAuto7: () => plAuto7, plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7, fadeOut7: () => fadeOut7,
+  ncRow7: () => ncRow7, ncTrack7: () => ncTrack7, DR_TRACK: () => DR_TRACK, DR_NAMES: () => DR_NAMES,
+  drText: () => drText, drTime: () => drTime, DR_LEN: () => DR_LEN, drPhone: () => drPhone, drPlay: () => drPlay,
+  drStory: () => drStory },
   { copyTr7: v => (copyTr7 = v), alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v),
   vfxDraw: v => (vfxDraw = v), castTv7: v => (castTv7 = v), glassMenu7: v => (glassMenu7 = v),
   plAuto7: v => (plAuto7 = v), audio7: v => (audio7 = v), drPhone: v => (drPhone = v), drPlay: v => (drPlay = v) });

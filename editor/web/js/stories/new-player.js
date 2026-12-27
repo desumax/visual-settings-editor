@@ -5,7 +5,7 @@ import { expose } from "../env.js";
 import { ART, V } from "../core.js";
 import { SCN_HOLD, scen, pairPill, device, scStretch, at, KEEP, fingerTo, tapF, miniSeek, miniVideo } from "./kit.js";
 import { pageRows, cmt7, sheet7 } from "../demos/more.js";
-import { ico7, top7, row7, big7, chips7, pageTurn7, nav7, feed7, player7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, chips7, pageTurn7, nav7, feed7, player7, next7 } from "./kit-more.js";
 import { ghTap, holdg7, HG_ACT, hgNow } from "./playback-ghost.js";
 import { trPanel7, CAST_TV, fadeOut7 } from "./playback-more.js";
 
@@ -16,7 +16,7 @@ const npCap = (t, st = "") => `<span class="npc7" style="position:absolute;left:
 SCN_HOLD.morphe_captions_in_miniplayer = 3200;
 scen("captions", "captions_in_miniplayer", (box, on) => {
   box.innerHTML = device("port", pageRows(top7() + chips7(["All", "Music", "Live", "Gaming"]) + big7(4, "Night train to Bodø") + row7(2, "Roof day!") + row7(1, "First try at a knot")) + nav7()
-    + `<div class="npw7" style="position:absolute;inset:0;background:#0f0f0f;transition:opacity .35s,transform .5s var(--ease)">${pageRows(`<div style="height:46px"></div><b style="font-size:7px">Building a tiny cabin</b>` + row7(2, "Up next · Roof day!") + row7(4, "Up next · Night train"))}</div>
+    + `<div class="npw7" style="position:absolute;inset:0;background:#0f0f0f;transition:opacity .35s,transform .5s var(--ease)">${pageRows(`<div style="height:46px"></div><b style="font-size:7px">Building a tiny cabin</b>` + next7(2, "Up next · Roof day!") + next7(4, "Up next · Night train"))}</div>
     <div class="npv7" style="position:absolute;left:0;top:0;width:100%;height:52px;background:${ART[3]};background-size:cover;overflow:hidden;z-index:3;transition:left .5s var(--ease),top .5s var(--ease),width .5s var(--ease),height .5s var(--ease),border-radius .5s">${npCap("Welcome to the cabin", "bottom:7px;font-size:6.5px")}</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, v = dev.querySelector(".npv7");
   at(0, KEEP);

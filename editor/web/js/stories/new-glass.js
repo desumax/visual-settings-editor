@@ -8,7 +8,8 @@ import { glassPaint, glassAlpha, liquid, liquidTint, liquidPaint, playerGlass, g
   glassRim } from "../scenes/nav.js";
 import { SCN_HOLD, scen, part7, device, devScale, scStretch, at, KEEP, fingerTo } from "./kit.js";
 import { pageRows } from "../demos/more.js";
-import { ico7, NAV_ORDER, NAV7, barNow, top7, big7, chips7, nav7, fingerOn, feed7, player7 } from "./kit-more.js";
+import { ico7, NAV_ORDER, NAV7, barNow, top7, big7, chip7, chips7, nav7, fingerOn, feed7, player7,
+  acts7 } from "./kit-more.js";
 import { ambPage } from "./screens-series.js";
 import { lcChat, lcPage } from "./playback.js";
 import { GLASS_DP, glassFeed7, glassMenu7 } from "./playback-more.js";
@@ -108,9 +109,9 @@ scen("nav", "liquid_glass_player_buttons", (box, on) => {
 // narrower and taller here; restored, they have their usual shape
 scen("look", "restore_old_youtube_font", (box, on) => {
   const line = (t, size, w = 500) => `<div style="height:${size * 1.22}px;white-space:nowrap;overflow:hidden"><span style="display:inline-block;font-size:${size}px;line-height:1.22;font-weight:${w};transform-origin:0 50%;${on ? "" : "transform:scale(.8,1.08)"}">${t}</span></div>`;
-  const next = (i, t, by) => `<div style="display:flex;gap:4px;align-items:center"><div style="width:32px;height:18px;border-radius:2px;background:${ART[i]};flex:none"></div><div style="min-width:0;flex:1">${line(t, 7.5)}<div style="font-size:5.5px;color:#aaa">${by}</div></div></div>`;
+  const next = (i, t, by) => part7(PARTS.watch.related, `<div style="display:flex;gap:4px;align-items:center"><div style="width:32px;height:18px;border-radius:2px;background:${ART[i]};flex:none"></div><div style="min-width:0;flex:1">${line(t, 7.5)}<div style="font-size:5.5px;color:#aaa">${by}</div></div></div>`);
   box.innerHTML = device("port", pageRows(player7(0) + line("Lake at dusk", 13, 700) + `<div style="font-size:5.5px;color:#aaa">120K views · 2 days ago</div>`
-    + `<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[2]};flex:none"></span><div style="flex:1;min-width:0">${line("Nordic Cabins", 8.5)}</div></div>` + chips7(["48K", "Share", "Save"])
+    + part7(PARTS.watch.channel, `<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[2]};flex:none"></span><div style="flex:1;min-width:0">${line("Nordic Cabins", 8.5)}</div></div>`) + acts7([["like", chip7("48K")], ["share", chip7("Share")], ["save", chip7("Save")]])
     + next(7, "Meadow", "Quiet Fields") + next(3, "City lights", "Night Walks") + next(5, "Roof day!", "Cabin Build")) + nav7());
   return "";
 });

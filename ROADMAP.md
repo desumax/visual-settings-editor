@@ -8,8 +8,10 @@ Pending work, highest priority first. Remove items when done.
    (and back to 0), Morphe's settings opened again, and the phone unused for a while; it flips one Feed switch and puts it back.
 0. **Speed work left** (OPTIMIZATION_LEDGER.md "Priorities"): L-36, L-37, L-39, L-41, L-42, all small; prototypes in `docs/prototypes/dec26`.
    L-33, L-34, L-35, L-38 and L-40 are built on `claude/speed-fixes-dec26` and wait for Max's try.
-0. **Draw the new settings of Morphe 2.8.0** (Max, Dec 25: "needs to be reviewed on PC, let's do that later"): the last three lines of `WAITING` in
+0. **Draw the new settings of Morphe 2.8.0** (Max, Dec 25: "needs to be reviewed on PC, let's do that later"): the three lines of `WAITING` from `disable_double_tap_seek_pill` on, in
    `editor/tools/regress/checks/08.js`, among them five Liquid glass cards.
+0. **Morphe 2.9's ten merged lists** (STATUS.md names them and the 20 switches they replace): the live preview and the stories still read the old switches, so on 2.9 they do
+   not follow the new lists. Wire them, and draw the other nine new settings (the last three lines of `WAITING`).
 0. **Close pull request 50** once `claude/preview-pass-dec25` is on `main`: its catalogue lost 39 rows and is replaced.
 0. **Previews follow the settings:** the maintainer's answer on the refactor proposal (one model of YouTube's screen
    parts for live scenes and stories); review the 68 single look-alikes in the engine's `records/follow.json` "maybe".

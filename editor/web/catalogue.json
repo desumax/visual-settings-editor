@@ -8711,12 +8711,7 @@
    "default": false,
    "rebootApp": true,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_hide_status_bar_mode",
-     "mode": "not"
-    }
-   ],
+   "parents": [],
    "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
@@ -8727,6 +8722,10 @@
    "patchDescription": "Adds options to hide the system status bar, always or only in the tabletop mode of foldable devices. Swipe down from the top edge to show it for a moment.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/statusbar/HideStatusBarPatch.kt",
    "locationConfidence": "exact",
+   "availability": "(S(\"morphe_hide_status_bar_mode\") !== \"NEVER\")",
+   "availabilityParents": [
+    "morphe_hide_status_bar_mode"
+   ],
    "morpheScreen": {
     "screen": "APPEARANCE",
     "subScreen": null,
@@ -13814,16 +13813,7 @@
    "default": false,
    "rebootApp": true,
    "dialog": "This hides the Settings button of the account page, which is used to access Settings.\n\nTo access Settings, enable the Settings button via:\n• Navigation → Navigation bar → Show Settings button\n• Navigation → Toolbar → Show Settings button",
-   "parents": [
-    {
-     "key": "morphe_toolbar_settings_button",
-     "mode": "not"
-    },
-    {
-     "key": "morphe_settings_button",
-     "mode": "not"
-    }
-   ],
+   "parents": [],
    "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
@@ -13834,6 +13824,11 @@
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
    "locationConfidence": "variable",
+   "availability": "(S(\"morphe_toolbar_settings_button\") !== \"OFF\" || S(\"morphe_settings_button\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_settings_button",
+    "morphe_toolbar_settings_button"
+   ],
    "morpheScreen": {
     "screen": "NAVIGATION",
     "subScreen": "morphe_toolbar_screen",
@@ -19162,12 +19157,7 @@
    "default": false,
    "rebootApp": false,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_disable_ambient_mode_where",
-     "mode": "not"
-    }
-   ],
+   "parents": [],
    "customAvailability": [],
    "screen": "PLAYER",
    "screenTitle": "Player",
@@ -19177,7 +19167,11 @@
    "patch": "Ambient mode",
    "patchDescription": "Adds Enhanced Ambient mode, Shorts ambient mode, ambient colors for the home page, channel pages and the watch page, and options to force Ambient mode on, bypass its power saving restrictions, and disable it entirely or in fullscreen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/ambientmode/AmbientModePatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_disable_ambient_mode_where\") !== \"ALWAYS\")",
+   "availabilityParents": [
+    "morphe_disable_ambient_mode_where"
+   ]
   },
   {
    "key": "morphe_disable_ambient_mode",
@@ -24889,10 +24883,6 @@
    "dialog": null,
    "parents": [
     {
-     "key": "morphe_disable_ambient_mode_where",
-     "mode": "not"
-    },
-    {
      "key": "morphe_hide_settings_button",
      "mode": "not"
     }
@@ -24906,7 +24896,11 @@
    "patch": "Hide player flyout menu components",
    "patchDescription": "Adds options to hide menu components that appear when pressing the gear icon in the video player.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/player/flyoutmenu/HidePlayerFlyoutMenuComponentsPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_disable_ambient_mode_where\") !== \"ALWAYS\")",
+   "availabilityParents": [
+    "morphe_disable_ambient_mode_where"
+   ]
   },
   {
    "key": "morphe_hide_player_flyout_audio_track",
@@ -30083,7 +30077,7 @@
    "patch": "Hide player overlay buttons",
    "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
-   "locationConfidence": "file-helper"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_hide_player_previous_next_buttons",
@@ -30474,7 +30468,7 @@
    "patch": "Hide player overlay buttons",
    "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
-   "locationConfidence": "file-helper",
+   "locationConfidence": "exact",
    "range": {
     "min": 0,
     "max": 100,
@@ -30503,17 +30497,12 @@
    "patch": "Custom player overlay opacity",
    "patchDescription": "Adds an option to change the opacity of the video player background when player controls are visible.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/overlay/CustomPlayerOverlayOpacityPatch.kt",
-   "locationConfidence": "unresolved",
+   "locationConfidence": "exact",
    "range": {
     "min": 0,
     "max": 100,
     "step": 1,
     "unit": "%"
-   },
-   "morpheScreen": {
-    "screen": null,
-    "subScreen": null,
-    "category": null
    }
   },
   {
@@ -30537,7 +30526,7 @@
    "patch": "Hide player overlay buttons",
    "patchDescription": "Adds options to hide the player Cast, Autoplay, Captions, Previous & Next buttons, and to hide or change the opacity of the player control buttons background.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/HidePlayerOverlayButtonsPatch.kt",
-   "locationConfidence": "file-helper"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_playlist_panel_button",
@@ -31282,10 +31271,6 @@
     {
      "key": "morphe_ryd_enabled",
      "mode": "all"
-    },
-    {
-     "key": "morphe_ryd_feed_likes",
-     "mode": "not"
     }
    ],
    "customAvailability": [],
@@ -31311,6 +31296,10 @@
      "label": "Top left",
      "value": "TOP_LEFT"
     }
+   ],
+   "availability": "(S(\"morphe_ryd_feed_likes\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_ryd_feed_likes"
    ]
   },
   {
@@ -35595,12 +35584,7 @@
    "default": "",
    "rebootApp": false,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_translate_provider",
-     "mode": "not"
-    }
-   ],
+   "parents": [],
    "customAvailability": [],
    "screen": "TRANSLATION",
    "screenTitle": "Translation",
@@ -35610,7 +35594,11 @@
    "patch": null,
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/translation/TranslationSettingsPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_translate_provider\") !== \"GOOGLE\")",
+   "availabilityParents": [
+    "morphe_translate_provider"
+   ]
   },
   {
    "key": "morphe_translate_exclude",
@@ -35646,12 +35634,7 @@
    "default": "default",
    "rebootApp": false,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_comment_translate",
-     "mode": "all"
-    }
-   ],
+   "parents": [],
    "customAvailability": [],
    "screen": "TRANSLATION",
    "screenTitle": "Translation",

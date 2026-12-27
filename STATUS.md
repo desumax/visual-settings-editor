@@ -46,8 +46,12 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Built:** `editor/tools/device/saved.js` (what it does and how to run it: the README beside it). `connect.js`: `open.js`'s way into the editor's page, now shared.
 - **Checked on MorpheVE36** (YouTube 21.44.528, Morphe patches 2.7.0-dev.6): passes on 0.1.49 (three runs), also with the editor switched off at the start.
   Fails on 0.1.48 (the row's title 11.4 dp low) and on 0.1.38 (no entry, the bug of Dec 16, with the two logged errors).
-- **Limit:** Morphe patches 2.8.0 do not apply to YouTube 21.44.528 any more ("Spoof video streams" finds no match), the only YouTube file at hand. So the test
-  has not run on the newest Morphe; that needs a newer YouTube file. Run by hand, before a release.
+- **On the newest Morphe (Dec 27):** passes with editor 0.1.50 on YouTube 21.49.128 with Morphe patches 2.8.0 and with 2.9.0-dev.2. (Patches 2.8.0 no longer apply
+  to 21.44.528.) The test failed first, by its own fault: Feed now opens with a New settings block, so the first switch is below the screen; it scrolls there now.
+- **Found by it, on branch `claude/youtube-versions-2.8`:** the editor's list of YouTube versions was still that of Morphe 2.3.0. The patcher skipped the editor on 21.49.128
+  ("incompatible"), and the list also lacked 21.35.448, the newest version Morphe 2.8.0 calls stable. Now the list of 2.8.0 (`scripts/sync_compatibility.py`): the patcher
+  applies the editor without `--force`. 21.45.82, 21.44.528, 21.43.523, 21.30.216 and 20.51.39 left the list, as in Morphe's own. Not released.
+- **Limit:** run by hand, before a release.
 
 ## Tabs with one main switch (branch `claude/main-switch-designs`, Dec 26, on 0.1.48)
 - **Request (Max):** the main toggle on top without a card, like the info notes; its settings below as normal ones, greyed until it is on. Of three designs Max

@@ -6,7 +6,7 @@
 // it saw (…_discovered, JSON of id and label) is used when it can be read, so the ids are the phone's own.
 import "./parts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { state, V } from "./core.js";
+import { state, mergedOn, V } from "./core.js";
 import { PARTS } from "./parts.js";
 
 const SWAP_KEY = "morphe_swap_create_with_notifications_button", YOU_KEY = "morphe_move_you_button_to_toolbar";
@@ -51,7 +51,7 @@ const FIXED = {
 const fixedParts = k => (FIXED[k] ? FIXED[k]() : []);
 const ORDER_KEYS = new Set(Object.keys(BTNS));
 const ADDS = /^morphe_(series_tracker_)?show_/; // a setting that adds a button (the others hide one)
-const isShown = (s, get = V) => !s || (ADDS.test(s) ? !!get(s) : !get(s));
+const isShown = (s, get = V) => { if (!s) return true; const v = !!get(s) || mergedOn(s, get); return ADDS.test(s) ? v : !v; }; // (mergedOn: Morphe 2.9 has the Settings buttons as lists)
 const savedOrder = (k, get = V) => String(get(k) || "").split(",").filter(Boolean);
 // (from here to orderList, the setting's row and dialog: your settings, also while the preview shows Original)
 // every button of the list: the preview's own, or the ones the app saved it saw (with the preview's icon when known)

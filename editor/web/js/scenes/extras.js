@@ -23,6 +23,7 @@ def("watch", "vis", "hide_crowdfunding_box hide_emergency_box hide_medical_panel
 def("flyout", "vis", "hide_player_flyout_quality_header hide_player_flyout_quality_footer hide_player_flyout_captions_header hide_player_flyout_captions_footer hide_player_flyout_audio_track_footer");
 def("comments", "vis", "hide_live_chat_top_fans_button hide_comments_gifs_and_images hide_comments_by_members_header hide_live_chat_timed_reactions"); // timed reactions: the emoji bar of the comments and live chat (emoji_control_panel)
 def("feed", "vis", "hide_post_like_dislike_buttons hide_post_dislike_button hide_post_comment_button hide_post_share_button hide_post_comments_preview hide_horizontal_shelves hide_playables hide_surveys hide_ticket_shelf");
+def("feed", "style", "post_like_dislike_buttons"); // (the list Morphe 2.9 made of the first two)
 def("seekbar", "style", "fullscreen_large_seekbar");
 
 // Patch extra components into existing scenes without rewriting them

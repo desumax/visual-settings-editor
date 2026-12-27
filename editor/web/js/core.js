@@ -435,7 +435,8 @@ const SEEKBAR_USERS = "tap_to_seek slide_to_seek seekbar_thumbnail_preview hide_
 const NEEDS = Object.fromEntries(SEEKBAR_USERS.split(" ").map(k => ["morphe_" + k, ["morphe_hide_seekbar"]]));
 NEEDS.morphe_swap_save_and_queue_actions = ["morphe_save_to_watch_later_button"];
 NEEDS.morphe_video_quality_dialog_button_resolution = ["morphe_video_quality_dialog_button"];
-NEEDS.morphe_show_settings_button_type = ["morphe_hide_navigation_bar"]; // its story taps the bar's Settings button
+NEEDS.morphe_show_settings_button_type = NEEDS.morphe_settings_button = ["morphe_hide_navigation_bar"]; // its story taps the bar's Settings button
+NEEDS.morphe_post_like_dislike_buttons = ["morphe_hide_post_like_dislike_buttons", "morphe_hide_post_dislike_button"]; // the buttons its choices hide
 NEEDS.morphe_sb_create_new_segment_step = ["morphe_sb_create_new_segment"]; // the step acts in the editor that button opens
 const lentTo = (k, x) => !!k && (NEEDS[k] || []).includes(x) && !shown(x);
 const LS = "morphe-visual-editor-v1";
@@ -483,8 +484,23 @@ function stockOf(k) {
   if (p.type === "boolean") return false;
   return defaults[k];
 }
+// Switches Morphe 2.9 made into one list (Settings.migrateSwitchesToLists): old switch -> its list and the choices that do
+// what the switch did. The preview's drawings read the switch; its value is the list's too, so both draw one part.
+const MERGED = Object.fromEntries(Object.entries({
+  disable_ambient_mode: ["disable_ambient_mode_where", "ALWAYS"], disable_fullscreen_ambient_mode: ["disable_ambient_mode_where", "FULLSCREEN", "ALWAYS"],
+  disable_hdr_video: ["hdr_video", "DISABLE"], force_hdr_video: ["hdr_video", "FORCE"],
+  hide_account_picture: ["you_tab_icon", "GENERIC"], hide_account_picture_as_library: ["you_tab_icon", "LIBRARY"],
+  hide_notification_media_prev_next: ["notification_media_prev_next", "HIDE"], seek_notification_media_prev_next: ["notification_media_prev_next", "SEEK"],
+  hide_post_like_dislike_buttons: ["post_like_dislike_buttons", "HIDE"], hide_post_dislike_button: ["post_like_dislike_buttons", "HIDE_DISLIKE"],
+  hide_status_bar: ["hide_status_bar_mode", "ALWAYS"], hide_status_bar_tabletop: ["hide_status_bar_mode", "TABLETOP"],
+  hide_subscribed_channels_bar: ["subscribed_channels_bar", "HIDE"], hide_subscribed_channels_bar_names: ["subscribed_channels_bar", "HIDE_NAMES"],
+  ryd_feed_like_count: ["ryd_feed_likes", "COUNT", "BOTH"], ryd_feed_like_ratio: ["ryd_feed_likes", "PERCENTAGE", "BOTH"],
+  show_settings_button: ["settings_button", "MORPHE_SETTINGS", "APP_SETTINGS"], show_settings_button_type: ["settings_button", "MORPHE_SETTINGS"],
+  show_toolbar_settings_button: ["toolbar_settings_button", "MORPHE_SETTINGS", "APP_SETTINGS"], show_toolbar_settings_button_type: ["toolbar_settings_button", "MORPHE_SETTINGS"],
+}).map(([k, [list, ...on]]) => ["morphe_" + k, ["morphe_" + list, new Set(on)]]));
+const mergedOn = (k, get = x => prefValues[x]) => k in MERGED && MERGED[k][1].has(get(MERGED[k][0]));
 // The preview's value: stock in Original. What is outside the preview (list, dialogs, page colour) reads state[k].
-const V = k => (mode === "orig" ? stockOf(k) : prefValues[k]); // the hot read: straight from the values, not through the guard
+const V = k => (mode === "orig" ? stockOf(k) : prefValues[k] || (k in MERGED ? mergedOn(k) : prefValues[k])); // the hot read: straight from the values, not through the guard
 function shown(k) { const v = V(k); return isHideKey(k) ? !v : !!v; }
 // What `fn` reads with your settings, also while the preview shows Original: the stage's height, so the list below it never moves
 const mine = fn => { const m = mode; mode = "mod"; try { return fn(); } finally { mode = m; } };
@@ -634,17 +650,18 @@ function entryLabel(k, v) { const e = (PREF[k]?.entries || []).find(x => String(
 // ------------------------------------------------------------------ component helper
 // C(key, inner, {blk, cls, style, tag}) wraps a component so it can be selected, ghosted or hidden.
 function C(k, inner, o = {}) {
-  const full = "morphe_" + k;
+  const old = MERGED["morphe_" + k], full = old && !PREF["morphe_" + k] ? old[0] : "morphe_" + k; // (a Morphe with only the list: the part is the list's)
   // a setting this YouTube version doesn't have: the stock element stays, but it isn't tied to a setting
   if (PREF[full] && !inVersion(full)) return `<${o.tag || "div"} class="${o.blk ? "blk" : ""}" style="position:relative;${o.style || ""}">${inner}</${o.tag || "div"}>`;
-  const a = ad(full);
+  const a = ad("morphe_" + k);
   const cls = ["c"];
   if (o.blk) cls.push("blk");
   if (o.cls) cls.push(o.cls);
-  if (a && (a.kind === "vis" || a.kind === "overlay") && !shown(full)) cls.push("off");
-  if (ghosts.has(full) || lentTo(selected, full)) cls.push("ghost");
+  if (a && (a.kind === "vis" || a.kind === "overlay") && !shown("morphe_" + k)) cls.push("off");
+  if (ghosts.has(full) || lentTo(selected, "morphe_" + k)) cls.push("ghost");
   // also: one or more other settings (space-separated) this element stands for in the preview
   const also = o.also ? o.also.split(" ").map(x => "morphe_" + x) : [];
+  if (old && old[0] !== full && PREF[old[0]]) also.push(old[0]);
   if (selected === full || also.includes(selected)) cls.push("sel");
   return `<${o.tag || "div"} class="${cls.join(" ")}" data-k="${full}" ${also.length ? `data-also="${also.join(" ")}"` : ""} data-label="${esc(title(full))}" style="${o.style || ""}">${inner}</${o.tag || "div"}>`;
 }
@@ -698,9 +715,9 @@ export { P, I, esc, svgArt, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, groupe
   hintOk, hintFailed, dropHints, def, PLAYER_BUTTONS, STOCK, KIND_NAME, mode, selected, PREF, CAT, section, setSelected,
   setModeValue, setSection, setCAT, prefValues, changedPrefs, state, slid, setPref, bulkPrefs, setPrefs, rowless,
   isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, LS_STATE, store, COMPUTED_DEFAULTS, initialValue, defaults,
-  changedOnly, isHideKey, stockOf, V, shown, mine, addCoveredParents, SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk,
-  classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE,
-  ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
+  changedOnly, isHideKey, stockOf, MERGED, mergedOn, V, shown, mine, addCoveredParents, SHOWS_NOTHING_UNLESS,
+  addEditorRules, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord,
+  cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,
@@ -718,8 +735,8 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS,
   LS_STATE: () => LS_STATE, store: () => store, COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
   initialValue: () => initialValue, defaults: () => defaults, changedOnly: () => changedOnly, ad: () => ad,
-  isHideKey: () => isHideKey, stockOf: () => stockOf, V: () => V, shown: () => shown, mine: () => mine,
-  COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
+  isHideKey: () => isHideKey, stockOf: () => stockOf, MERGED: () => MERGED, mergedOn: () => mergedOn, V: () => V,
+  shown: () => shown, mine: () => mine, COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
   SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED, ytAppRules: () => ytAppRules,
   addEditorRules: () => addEditorRules, parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk,
   TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title, unitCache: () => unitCache, unitOf: () => unitOf,

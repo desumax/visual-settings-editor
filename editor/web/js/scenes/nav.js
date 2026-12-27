@@ -16,7 +16,7 @@ const barPaint = () => { const s = V("morphe_navigation_bar_style"); return "bac
 // Hide account picture: a plain account icon in place of the picture; Show the tab as Library: a video library icon and
 // the name Library, whether the first is on or not (NavigationBarPatch.hideAccountPicture)
 const youIcon = () => V("morphe_hide_account_picture_as_library") ? I("vbooklib") : V("morphe_hide_account_picture") ? I("you") : av(6, 24);
-const YOU_ALSO = "hide_account_picture hide_account_picture_as_library move_you_button_to_toolbar";
+const YOU_ALSO = "you_tab_icon hide_account_picture hide_account_picture_as_library move_you_button_to_toolbar";
 const youMoved = () => !!V("morphe_move_you_button_to_toolbar"); // You sits in the toolbar instead (Morphe 2.8)
 function navBar(plain) {
   const swap = !!V("morphe_swap_create_with_notifications_button");

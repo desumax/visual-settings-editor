@@ -63,6 +63,8 @@ function feedLikeScen(key, plan) {
 const feedNow = () => ({ count: !!V("morphe_ryd_feed_like_count"), ratio: !!V("morphe_ryd_feed_like_ratio"), pos: String(V("morphe_ryd_feed_counts_position") || "NEXT_TO_VIEW_COUNT") });
 feedLikeScen("ryd_feed_like_count", on => ({ ...feedNow(), count: !!on }));
 feedLikeScen("ryd_feed_like_ratio", on => ({ ...feedNow(), ratio: !!on }));
+// (the list Morphe 2.9 made of the two)
+feedLikeScen("ryd_feed_likes", v => ({ ...feedNow(), count: v === "COUNT" || v === "BOTH", ratio: v === "PERCENTAGE" || v === "BOTH" }));
 // the place only shows with something in it: with neither switched on, the picture shows both
 feedLikeScen("ryd_feed_counts_position", v => { const n = feedNow(), any = n.count || n.ratio; return { count: any ? n.count : true, ratio: any ? n.ratio : true, pos: String(v) }; });
 // The connection error alerts of Return YouTube Dislike and SponsorBlock, drawn as DeArrow's is

@@ -2,7 +2,7 @@
 // More of the comparison kit (round 9): the home feed and other screens' building blocks.
 import "../demos/more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, ART, AV, GROUPS, PREF, isHideKey, stockOf, V } from "../core.js";
+import { I, ART, AV, GROUPS, PREF, isHideKey, stockOf, MERGED, V } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SWAP_KEY, BTNS, ADDS, inOrder } from "../btnorder.js";
 import { scen, storyKey, part7, device, devScale, scStretch, situation, later, at, fingerTo } from "./kit.js";
@@ -40,7 +40,8 @@ function barNow(orderKey, names, size = 8) {
   });
   const named = names.map(n => (Array.isArray(n) ? n[0] : n));
   if (nav || named.includes("bell")) {
-    const add = btns.filter(b => ADDS.test(b[3] || "") && b[3] !== own && PREF[b[3]] && inVersion(b[3]) && V(b[3]) && !named.includes(b[2]))
+    const list = b => (MERGED[b[3]] || [])[0]; // (the list Morphe 2.9 made of the switch)
+    const add = btns.filter(b => ADDS.test(b[3] || "") && b[3] !== own && (list(b) || 0) !== own && (PREF[b[3]] || PREF[list(b)]) && inVersion(b[3]) && V(b[3]) && !named.includes(b[2]))
       .map(b => [b[0], part7(short(b[3]), ico7(b[2], size))]);
     parts.splice(nav ? Math.max(parts.length - 1, 0) : parts.length, 0, ...add);
   }

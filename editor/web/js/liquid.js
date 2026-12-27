@@ -180,6 +180,13 @@ function lqUnit() {
   const e = document.createElement("i"); e.style.cssText = `position:fixed;visibility:hidden;border-top:${(D + 1) / D}px solid`; document.body.append(e);
   const u = parseFloat(getComputedStyle(e).borderTopWidth) === 1 ? D : 1; e.remove(); lqUnitAt = [D, u]; return u;
 }
+// A card with a layer of its own (will-change: transform) is drawn from the nearest whole pixel, everything in it moved
+// along: how far, down and across, in the screen's pixels (else the glass's words stood a pixel above the control's)
+function lqSnap(s, D) {
+  if (s.layer === undefined) { let e = s.box; while (e && !getComputedStyle(e).willChange.includes("transform")) e = e.parentElement; s.layer = e; }
+  if (!s.layer) return [0, 0];
+  const r = s.layer.getBoundingClientRect(), u = lqUnit(), off = v => Math.round(v * D / u) * u - v * D; return [off(r.left), off(r.top)];
+}
 // what item i shows: its lines of text and its icons' shapes, each with a live style to read its colour from
 function lqWords(s, e) {
   const D = devicePixelRatio, br = s.box.getBoundingClientRect(), z = D * lzoom(s.box), ox = br.left * D - s.box.scrollLeft * z, oy = br.top * D - s.box.scrollTop * z, out = [];
@@ -247,7 +254,7 @@ function lqBind(s) {
   const b = s.box; b.classList.add("lqhold"); if (s.kind.single) b.classList.add("lqbtn"); b.classList.toggle("lqflat", !s.gl);
   const fill = s.kind.fill(b); s.fillEl = fill; s.cleared = null; lqUnpick(s, fill);
   if (s.bub.parentElement !== b) b.appendChild(s.bub);
-  s.items = s.kind.items(b); s.rects = null; s.words = []; s.wordsN = (s.wordsN || 0) + 1; s.on = s.items.map(() => false); s.txts = new Map();
+  s.items = s.kind.items(b); s.rects = null; s.layer = undefined; s.words = []; s.wordsN = (s.wordsN || 0) + 1; s.on = s.items.map(() => false); s.txts = new Map();
   if (!s.gl) return;
   // (a row that scrolls: the canvas never reaches past its tabs, or the row would scroll further)
   if (s.kind.edgeScroll) { const l = s.items[s.items.length - 1], q = l && lrel(b, l); s.room = q ? [Math.max(b.clientWidth, q.x + q.w), b.clientHeight] : null; }
@@ -430,12 +437,13 @@ function lqDraw(s) {
     // only the words the glass is over are drawn by it; the others stay the control's own (Nov 30: the next and previous
     // tabs changed too when a whole row went through the filter)
     // (X, Y: where the control's content starts on the screen, R: its items, both in the units of their names)
-    F = { D, z, X: br.left * D - b.scrollLeft * z, Y: br.top * D - b.scrollTop * z, R: lqRects(s), ctm: new Map() };
+    const [ox, oy] = lqSnap(s, D);
+    F = { D, z, X: br.left * D + ox - b.scrollLeft * z, Y: br.top * D + oy - b.scrollTop * z, R: lqRects(s), ctm: new Map() };
     const x0 = s.cx - w * sx / 2 - 2, x1 = s.cx + w * sx / 2 + 2, y0 = s.cy - h * sy / 2 - 2, y1 = s.cy + h * sy / 2 + 2, cl = b.clientLeft, ct = b.clientTop;
     F.R = F.R.map(q => ({ x: q.x + cl, y: q.y + ct, w: q.w, h: q.h }));
     show = s.items.map((e, i) => i).filter(i => { const q = s.rects[i]; return s.kind.single || q.x < x1 && q.x + q.w > x0 && q.y < y1 && q.y + q.h > y0; });
     for (const i of show) { s.words[i] ||= lqWords(s, s.items[i]);
-      for (const p of s.words[i]) if (p.path) { const m = p.n.getScreenCTM(); F.ctm.set(p, m && [m.a * D, m.b * D, m.c * D, m.d * D, m.e * D - F.X, m.f * D - F.Y].map(v => +v.toFixed(2))); } }
+      for (const p of s.words[i]) if (p.path) { const m = p.n.getScreenCTM(); F.ctm.set(p, m && [m.a * D, m.b * D, m.c * D, m.d * D, m.e * D + ox - F.X, m.f * D + oy - F.Y].map(v => +v.toFixed(2))); } }
     // the picked words fade to the plain colour as the glass is pressed (its fill clears), and back once let go; every
     // colour is read from the control itself each frame, so after a pick the words already carry the new state's colours.
     cols = [];
@@ -619,13 +627,13 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   ltxt: () => ltxt, lqFillRect: () => lqFillRect, lqRects: () => lqRects, lqRightNow: () => lqRightNow,
   lqPicked: () => lqPicked, lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqLookMemo: () => lqLookMemo,
   lqLookSig: () => lqLookSig, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle, lqUnitAt: () => lqUnitAt,
-  lqUnit: () => lqUnit, lqWords: () => lqWords, lqPaint: () => lqPaint, lqBind: () => lqBind, lqGLGone: () => lqGLGone,
-  liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf,
-  liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome, liquidUp: () => liquidUp,
-  lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind, lqSettle: () => lqSettle,
-  lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring, lqEdgeScroll: () => lqEdgeScroll,
-  liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, liquidLand: () => liquidLand, lqFinish: () => lqFinish,
-  liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide, lqPressed: () => lqPressed,
+  lqUnit: () => lqUnit, lqSnap: () => lqSnap, lqWords: () => lqWords, lqPaint: () => lqPaint, lqBind: () => lqBind,
+  lqGLGone: () => lqGLGone, liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf,
+  lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome,
+  liquidUp: () => liquidUp, lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind,
+  lqSettle: () => lqSettle, lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring,
+  lqEdgeScroll: () => lqEdgeScroll, liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, liquidLand: () => liquidLand,
+  lqFinish: () => lqFinish, liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide, lqPressed: () => lqPressed,
   liquidClickOk: () => liquidClickOk, TAP_SLOP_MS: () => TAP_SLOP_MS, TAB_GLASS_HOLD: () => TAB_GLASS_HOLD,
   lqScrolls: () => lqScrolls, lqWait: () => lqWait, lqWaitStop: () => lqWaitStop, lqBegin: () => lqBegin,
   liquidCancel: () => liquidCancel, liquidHold: () => liquidHold, liquidWarmT: () => liquidWarmT,
@@ -633,8 +641,8 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   { lt7Find: v => (lt7Find = v), liquidKind: v => (liquidKind = v), lqFillRect: v => (lqFillRect = v),
   lqRects: v => (lqRects = v), lqPicked: v => (lqPicked = v), lqUnpick: v => (lqUnpick = v),
   lqRestore: v => (lqRestore = v), lqLookSig: v => (lqLookSig = v), lqRealLook: v => (lqRealLook = v),
-  lqStyle: v => (lqStyle = v), lqUnitAt: v => (lqUnitAt = v), lqUnit: v => (lqUnit = v), lqWords: v => (lqWords = v),
-  lqPaint: v => (lqPaint = v), lqBind: v => (lqBind = v), lqGLGone: v => (lqGLGone = v),
+  lqStyle: v => (lqStyle = v), lqUnitAt: v => (lqUnitAt = v), lqUnit: v => (lqUnit = v), lqSnap: v => (lqSnap = v),
+  lqWords: v => (lqWords = v), lqPaint: v => (lqPaint = v), lqBind: v => (lqBind = v), lqGLGone: v => (lqGLGone = v),
   liquidRaf: v => (liquidRaf = v), lqSessionOf: v => (lqSessionOf = v), liquidStart: v => (liquidStart = v),
   liquidMove: v => (liquidMove = v), lqHome: v => (lqHome = v), liquidUp: v => (liquidUp = v),
   lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v), lqRebind: v => (lqRebind = v),

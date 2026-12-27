@@ -1250,9 +1250,10 @@ module.exports = [
       await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900);
       const ic = await hold("#btnSearch", .5, mapJump);
       ok(ic.kind && !ic.flat, `the search button's held glass is not drawn by the shader: ${JSON.stringify(ic)}`);
-      // the buttons' glass bends 1.5 times as far as a toggle's (Max, Dec 5: pills like buttons and icons, not toggles or tabs)
+      const LENS_NOW = await p.evaluate(() => LENS_SHIFT);
+      // the toggles' bend doubled on Dec 28 (Max: "I need the refraction stronger"); a button's, 1.5 times a toggle's since Dec 5, grew only by a fifth: at twice as much its icon melts
       ok(Math.abs(tg.bend - 1) < .12, `a toggle's held glass no longer bends as far as before: ${JSON.stringify(tg)}`);
-      ok(Math.abs(ic.bend - 1.5) < .15, `the search button's held glass does not bend 1.5 times as far as a toggle's: ${JSON.stringify(ic)}`);
+      ok(LENS_NOW >= .44 && ic.bend * LENS_NOW > .22 * 1.5, `the search button's held glass bends less than before Dec 28, or a toggle's less than twice Morphe's: ${JSON.stringify(ic)}, ${LENS_NOW}`);
       await p.keyboard.press("Escape"); await sleep(600);
       // the tabs' pill: 15% less swell than the other parts' glass (SWELL .3 -> .255), measured on the held glass
       const swellOf = () => { const s = [...liquidSessions].at(-1); if (!s) return null; const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(); return { kind: s.kind.name, p: s.p, k: s.p > .5 ? (b.width / f.width - 1) / s.p : null }; };

@@ -88,6 +88,10 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
 - Under a video: `next7(i, title)` for a video that comes next, `acts7([[name in PARTS.watch, markup], ...], lend)` for the action bar.
 - A menu row: `item7(icon, text, class, part, lend)`; a row of the player's settings menu, by its name in `PARTS.menu`: `menu7(name, text, class, lend)`.
   A video's view count after its channel: `views7(text, lend)`.
+- A setting that changes a part's look is read by the part's builder through `val7(key)` (`kit-more.js`): the drawn value, or the
+  default when it is the story's own setting. `navBox7` (bar style, glass, narrow), `tab7` / `tabName7` (Library, labels), `top7`
+  (`headerLogo`), `big7(i, title, ..., end)` (`feedCards`; `end` stands at the end of the title line), `shortUI7` (labels) and `acts7`
+  (action bar layout) do it; a story that draws one of these parts itself does not follow.
 - Player buttons: `pb7(icon, size, colour, lend)`; a Short's buttons: `sb7(icon, size, colour)`.
 - A story draws when it plays: pages passed to `hidePage` are functions, never strings built when the file loads.
 - A story finds a button by its tag (`[data-part~="morphe_hide_cast_button"]`) or its own class, never by position.

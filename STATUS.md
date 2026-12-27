@@ -2,6 +2,24 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Previews of the new Morphe 2.7, 2.8 and 2.9 settings (branch `claude/new-setting-previews` in both repos, Dec 27, on `claude/parts-table`)
+- **Request (Max, Dec 27):** "I need you finish things, so I can review what you generated 1 by 1"; "official patches must be respected".
+- **Done:** every setting that said "Preview unsupported yet" (87) has its preview, read from Morphe's code (68e450279, 2.9.0-dev.1) first: 58 stories
+  (`stories/new-*.js`), 22 in the live preview, 7 that change nothing on screen. `WAITING` in `checks/08.js` is empty.
+- **Morphe 2.9's ten merged lists** are wired: `MERGED` in `core.js` (an old switch reads as the list says), so the live preview, the stories and both bars (`BTNS`,
+  `isShown`) follow them, `settings_button` and `toolbar_settings_button` too.
+- **For Max to review, one by one:** https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq (his answers are saved in the page's database, collection `verdicts`, one entry per setting, `new29__<setting>`).
+  A setting leaves the New tab only when Max marks it done.
+- **Guesses a reviewer should know:** the look of YouTube's own shortcut list; the speed badge in the speed stories (not in the app); the Gemini icon is the editor's spark;
+  the old YouTube font is a near match of Marquee; Use theme color for player icons shows orange when the theme's text is white; the tint intensity shows blue when no
+  tint is chosen; Heart photo and the Shorts seekbar position use fixed examples; two glass settings differ only slightly, as in Morphe's code.
+- **Checked:** every preview looked at at 360x632, no page errors; `convert.js`, `waits.js` and `xref.js` with `--check`; the check of new settings (`checks/08.js`) with the empty list;
+  the engine's follow check on all 412 stories, 0 open findings, 13 known. Not run: the full regression suite, the animation check, a phone.
+- **Preview:** v285, which also holds everything of `claude/parts-table` (30a30ecf). The five checks of the parts table and the new settings pass on it (35.js, corrected for
+  the new buttons); engine check on all 412 previews 0 open findings, 14 known. Saving an answer was tried on a local copy of the review page and in the live page's store.
+- **Not done:** no pull request (none asked for). No release.
+- **Thread:** "Finish previews for new Morphe settings"; compacted at least seven times on Dec 27; corrections go to a fresh thread (HANDOFF.md).
+
 ## One shared parts table (branch `claude/parts-table` in both repos, Dec 27, on 0.1.50; thread "Previews follow your other settings")
 - **Request (Max, Dec 27):** "yes, execute the refactor"; "yes" to the two extra check rules; on Shorts' Subscribe button: "morphe hides it by default, but it the
   user can show it, then it should appear"; and "we should then plan a coverage more carefully. intertwined settings getting updated in terms of previews between each
@@ -53,10 +71,9 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   Swipe up to expand) was put back; the others that differ also differ between two runs of the old version. Engine check 0 open findings, 11 known. `checks/38.js` fails on the
   old previews and passes now; 35 to 37 pass. GitHub's checks of d423dbf2 failed in two of 35's checks, which did not draw the parts batches 4 and 5 had added; corrected.
   Not run: the full regression suite and the animation check (GitHub runs them on the push).
-- **Preview:** v284 = this branch merged with `claude/new-setting-previews` (ee6d758c, live as v283). Max has not reviewed v281 to v284 yet.
+- **Preview:** v284 = this branch merged with `claude/new-setting-previews` (ee6d758c, live as v283). Followed by v285 (first section).
 - **Thread:** the batches 4 and 5 thread compacted twice; the batch 6 thread more than once.
-- **Not done:** no pull request (none asked for). The Morphe 2.9 lists that replace switches (`settings_button`, `toolbar_settings_button`) are not read by `BTNS`
-  yet: the thread "Finish previews for new Morphe settings" does them (branch `claude/new-setting-previews`); tell it when `parts.js` or a builder changes.
+- **Not done:** no pull request (none asked for). The Morphe 2.9 lists that replace switches are wired on `claude/new-setting-previews` (section above).
 
 ## Settings catalogue of Morphe 2.9.0-dev.1 (pull request 56, branch `auto/morphe-catalogue-v2.9.0-dev.1`, Dec 27, on 0.1.50)
 - **Request (Max):** find out why pull request 56 marks 21 settings as removed and why three checks fail, and fix it ("yes, fix").
@@ -76,7 +93,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Checked:** the new check in `checks/16.js` fails on the catalogue as the watcher made it and passes now; the whole set passes on GitHub.
   `two-list-designs-morphe-is-the-switches-one` failed there once and passed when repeated, and three times on this PC (timing).
 - **Not checked:** a phone; the look of the 19 new cards.
-- **Next action:** none here; merged on Max's word (Dec 27). On Morphe 2.9 the live preview does not follow the ten new lists until they are wired (ROADMAP.md).
+- **Next action:** none here; merged on Max's word (Dec 27). The ten new lists are wired on `claude/new-setting-previews`.
 - This thread was compacted once (Dec 27).
 
 ## Four speed fixes (branch `claude/speed-fixes-dec26`, Dec 26, on 0.1.49)

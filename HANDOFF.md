@@ -2,6 +2,16 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Previews of the new Morphe settings: Max's review (Dec 27)
+- **Goal:** Max approves or sends back each of the 87 new previews; the ones he sends back are corrected, the approved ones marked done.
+- **Progress:** all drawn, on `claude/new-setting-previews` in both repos (it contains `claude/parts-table`); preview v285; review page https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq. See STATUS.md.
+- **Files:** `editor/web/js/stories/new-feed.js`, `new-glass.js`, `new-keys.js`, `new-lists.js`, `new-player.js`, `new-shorts.js`; `MERGED` in `core.js`; `parts.js`; the live
+  ones in `scenes/`. Engine: `engine/records/review/new29.json` (the words of the page), `engine/review.js`, `engine/livefilm.js`.
+- **Read his answers:** collection `verdicts` of the review page (one entry per setting, `new29__<setting>`).
+- **After a correction:** `node tools/esm/convert.js` (from `editor/`), then in the engine `storyplan.js --keys <setting>`, `follow.js --keys <setting>` and
+  `review.js --batch records/review/new29.json --out <folder>` (it films only what changed), with `VSE_EDITOR` and `NODE_PATH` set; update the same page.
+- **Next action:** read the answers, correct what he sent back, one new preview, then the regression suite if he asks for a release.
+
 ## One shared parts table, then coverage in batches (Dec 27)
 - **Goal:** every preview draws YouTube's screen parts from one table, so a setting changed anywhere shows everywhere; the engine check flags what does not.
 - **Progress:** table, tagging, check rules and fixes are on `claude/parts-table` in both repos (editor from 0.1.50; engine from
@@ -18,13 +28,13 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Done, batches 4 and 5:** `--measure` finds no setting's part drawn by hand any more; `checks/37.js`. See STATUS.md.
 - **Done, batch 6 (look settings), the last of the plan** (https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey): `headerLogo` (`scenes/nav.js`), `feedCards` / `cardPaint` (`scenes/feed.js`), and in
   `kit-more.js` `val7`, `tab7`, `tabName7`, `navBox7`, `big7`'s `end`, `shortUI7`, `chan7`, `acts7`; `checks/38.js`. See STATUS.md and ARCHITECTURE.md.
-- **Next action:** Max tries preview v284 (each setting on, then another setting's preview). No merge to `main` or release until Max says so.
+- **Next action:** Max tries preview v285 (each setting on, then another setting's preview). No merge to `main` or release until Max says so.
 - **Merging with `claude/new-setting-previews`:** three conflicts. `scenes/feed.js`: keep both imports (`AV` and `PREF`). `scenes/nav.js`: the export lists; take one side, add `headerLogo`, run
   `convert.js`. `kit-more.js` `shortUI7`: its header line and this branch's `gap:${noWords ? 2 : 3.5}px`. Then `checks/35.js` still names parts that branch added to the table
   or `BTNS` without drawing them there (Shorts chat and Gemini buttons, the You tab's gear and others): its thread has to draw or list them.
 - **Always set `VSE_EDITOR`** for the engine: without it `follow.js` measures another copy of the editor (353 stories instead of 354, hundreds "not placed").
-- **Watch out for:** a new or renamed box in a story makes `--measure` stop with "not placed": add the box to `follow-places.json`. The ten Morphe 2.9 lists belong to the
-  branch `claude/new-setting-previews`: tell its thread when `parts.js` or a builder changes.
+- **Watch out for:** a new or renamed box in a story makes `--measure` stop with "not placed": add the box to `follow-places.json`. The ten Morphe 2.9 lists are wired on
+  `claude/new-setting-previews`, which contains this branch: work on from there.
 - **Left for Max:** `vse-out\v272` (7 MB, an old preview build) could not be deleted by the thread.
 
 ## Four speed fixes (Dec 26)
@@ -136,8 +146,7 @@ One section per thread. Update it before a thread ends or nears its context limi
   `python tools/catalogue_losses.py <old catalogue> web/catalogue.json`; `node tools/run-parallel.js --only regress`.
 - **Context:** this thread compacted three times on Dec 19. Continue in a fresh thread.
 - **Next action:** the release thread merges the branch into the next test release (it replaces PR #36; PRs #34 and #35
-  are older catalogues and can be closed). Open work for a new thread: the in-app editor on Morphe 2.7 hides the two
-  custom theme colours, because they have no row there (`LiveSettings.meta`).
+  are older catalogues and can be closed).
 
 ## "Fix locked new player setting and toast" (Dec 19)
 - **Goal:** a setting newer than the catalogue that Morphe locks says which setting it needs and leads there; the

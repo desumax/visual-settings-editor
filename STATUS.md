@@ -2,6 +2,27 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Settings catalogue of Morphe 2.9.0-dev.1 (pull request 56, branch `auto/morphe-catalogue-v2.9.0-dev.1`, Dec 27, on 0.1.50)
+- **Request (Max):** find out why pull request 56 marks 21 settings as removed and why three checks fail, and fix it ("yes, fix").
+- **The 21 are real, not a misread:** Morphe 2d85ada48 merged 20 switches into 10 lists, 3a69292c8 took out DeArrow's "Show unblurred thumbnails". They stay, marked
+  `removedIn` (DECISIONS.md, Dec 19), because the stable Morphe still has them. Old settings and the list each became part of:
+  `disable_ambient_mode`, `disable_fullscreen_ambient_mode`: `disable_ambient_mode_where`; `disable_hdr_video`, `force_hdr_video`: `hdr_video`;
+  `hide_account_picture`, `hide_account_picture_as_library`: `you_tab_icon`; `hide_` and `seek_notification_media_prev_next`: `notification_media_prev_next`;
+  `hide_post_like_dislike_buttons`, `hide_post_dislike_button`: `post_like_dislike_buttons`; `hide_status_bar`, `hide_status_bar_tabletop`: `hide_status_bar_mode`;
+  `hide_subscribed_channels_bar`, `hide_subscribed_channels_bar_names`: `subscribed_channels_bar`; `ryd_feed_like_count`, `ryd_feed_like_ratio`: `ryd_feed_likes`;
+  `show_settings_button`, `show_settings_button_type`: `settings_button`; `show_toolbar_settings_button`, `show_toolbar_settings_button_type`: `toolbar_settings_button`.
+- **What was misread:** Morphe's `parentNot(LIST, VALUE)`, "any choice but this one", came out as "the list is off". A list never is, so six settings were locked for good
+  in the web preview and named the wrong reason in the app (Avoid the display cutout, Bypass Ambient mode restrictions, the Ambient mode item of the player menu, the
+  place of the feed's like counts, the toolbar's Settings button; the DeepL key already on `main`). Also: YouTube Music's side of a rule was read for Translation
+  language, and Player overlay opacity had no place. All fixed in `extract_catalogue.py`; Morphe 2.8.0 read again gives `main`'s catalogue but for the DeepL key.
+- **The three checks:** 19 new settings have no preview (now on the waiting list, `checks/08.js`); `glass-list-tap-release` and `-light` tapped a switch the new
+  "HDR video" card had pushed below the screen (the check now scrolls to it). No fault in the editor.
+- **Checked:** the new check in `checks/16.js` fails on the catalogue as the watcher made it and passes now; the whole set passes on GitHub.
+  `two-list-designs-morphe-is-the-switches-one` failed there once and passed when repeated, and three times on this PC (timing).
+- **Not checked:** a phone; the look of the 19 new cards.
+- **Next action:** none here; merged on Max's word (Dec 27). On Morphe 2.9 the live preview does not follow the ten new lists until they are wired (ROADMAP.md).
+- This thread was compacted once (Dec 27).
+
 ## Four speed fixes (branch `claude/speed-fixes-dec26`, Dec 26, on 0.1.49)
 - **Request (Max):** "Perform those analysis then, parallelize work", then "Yes fix the flick." The other three were built on the coordinator's word, before Max asked to merge.
 - **Built:** L-34 with L-40 (a screen still being drawn: `list.js`, `list-render.js`), L-38 (many settings saved with one write: `app-post.js`, `SettingsBridge`, `PendingChanges`,
@@ -392,9 +413,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **How to extract on Windows:** `PYTHONUTF8=1`, a Morphe checkout with `core.autocrlf false`, and the out file must be
   a copy of the current catalogue (the extractor keeps reviewed places and removed rows from it):
   `python tools/catalogue_baseline.py web/catalogue.json base.json; python tools/extract_catalogue.py <morphe> web/catalogue.json base.json`.
-  One row differs from CI by file order (`morphe_sb_private_user_id_Do_Not_Share` has two declarations; Linux picks
-  SponsorBlock's, Windows DeArrow's): taken from CI's extraction (PR #36).
-- **Found, not fixed (in the app on Morphe 2.7):** the custom theme colours have no row there, so the in-app editor
+  The Morphe checkout must be a full clone: with `--filter=blob:none` the dates of the New tags take many minutes.
+- **Found, left as Morphe has it (DECISIONS.md, Dec 27; in the app on Morphe 2.7):** the custom theme colours have no row there, so the in-app editor
   hides them (`LiveSettings.meta` lists only settings with a row): Custom can be picked, its colour cannot.
 
 ## Thread "Fix redesign missing on latest YouTube" (branch `claude/entry-survives-library-change`, on `main` 184f943)

@@ -26,7 +26,7 @@ module.exports = [
       setPref(sub, false); const b = has(sub); setPref(sub, true); const c = has(sub);
       // every part: drawn while its setting shows it, gone while it hides it (a Show setting the other way round)
       const table = [...Object.values(PARTS).flatMap(z => Object.values(z)).filter(Boolean).flatMap(k => k.split(" ").map(x => "morphe_" + x)),
-        ...Object.values(BTNS).flatMap(f => f(false, false)).map(x => x[3]).filter(Boolean)].filter(k => PREF[k] && inVersion(k));
+        ...Object.entries(BTNS).filter(([k]) => k !== LAYOUT_KEY).flatMap(([, f]) => f(false, false)).map(x => x[3]).filter(Boolean)].filter(k => PREF[k] && inVersion(k));
       const showing = k => !isHideKey(k), bad = [];
       for (const k of table) setPref(k, showing(k));
       const all = __drawn(), undrawn = table.filter(k => !all.includes(k));
@@ -35,10 +35,11 @@ module.exports = [
     });
     ok(!r.a && r.b && !r.c, `the Subscribe button on a story's Short: out at Morphe's default, drawn once shown, out again once hidden (${r.a}, ${r.b}, ${r.c})`);
     ok(r.n >= 30 && !r.bad.length, `each of the ${r.n} parts the kit draws goes and comes back with its setting: ${r.bad.join("; ") || "all do"}`);
-    // the kit has no Save button on its Short, and draws Morphe's own bar buttons only in the bar they belong to; the
+    // (Morphe's own player buttons, LAYOUT_KEY, are no parts of the table: new-player.js draws them)
+    // the kit has no Save, Live chat or Gemini button on its Short, no Watch later button on a thumbnail and no gear on the You tab, and draws Morphe's own bar buttons only in the bar they belong to; the
     // channel, the comments and the chapters under a video are drawn by their few stories (36.js plays them), and so are
     // the quick actions, the comments, a post, the live chat, the miniplayer and the notification (37.js)
-    const fine = /^morphe_(hide_channel_bar|hide_channel_profile_button|hide_channel_profile_subscribe_button|hide_comments_section|hide_comments_preview_comment|hide_chapters_section|hide_quick_actions\w*|hide_comments_\w+|hide_live_chat_emoji_button|hide_post_\w+|hide_community_posts_home|native_queue_thumbnail_button|miniplayer_hide_overlay_buttons|\w+_notification_media_\w+|hide_shorts_save_button|hide_toolbar_create_button|show_toolbar_settings_button|series_tracker_show_navigation_button)$/;
+    const fine = /^morphe_(hide_channel_bar|hide_channel_profile_button|hide_channel_profile_subscribe_button|hide_comments_section|hide_comments_preview_comment|hide_chapters_section|hide_quick_actions\w*|hide_comments_\w+|hide_live_chat_emoji_button|hide_post_\w+|hide_community_posts_home|native_queue_thumbnail_button|miniplayer_hide_overlay_buttons|\w+_notification_media_\w+|hide_shorts_(save|chat|gemini)_button|feed_watch_later_button|hide_toolbar_settings_button|hide_toolbar_create_button|show_toolbar_settings_button|series_tracker_show_navigation_button)$/;
     ok(!r.undrawn.filter(k => !fine.test(k)).length, `every part of the table is drawn by the kit: missing ${r.undrawn.filter(k => !fine.test(k)).join(", ")}`);
   }),
   on("a-story-taps-its-own-button-not-the-one-in-its-place", "The follow check's new rule, a button found by its position (Max, Dec 27: \"yes\"): the Settings button type story tapped the first gear on the phone, which is the top bar's once Show Settings button (toolbar) is on; the Navigation bar animations story tapped the bar's 1st, 2nd and 4th buttons, which are other buttons once one is hidden.", async p => {
@@ -73,11 +74,11 @@ module.exports = [
       const live = new Set();
       for (const tab of Object.keys(SCENES)) { let html; try { setSection(tab); html = SCENES[tab](); } catch (e) { continue; }
         const t = document.createElement("template"); t.innerHTML = html; for (const el of t.content.querySelectorAll("[data-k]")) live.add(el.dataset.k); }
-      // (the microphone, the loop button and the live chat's emoji button have stories only)
+      // (the microphone, the loop button, the live chat's emoji button and the You tab's gear have stories only)
       // each part of the table (the first of its settings: the bar under a Short) is a part of some live preview
       const keys = Object.values(PARTS).flatMap(z => Object.values(z)).filter(Boolean).map(k => "morphe_" + k.split(" ")[0]).filter(k => PREF[k] && inVersion(k));
       return { n: keys.length, missing: keys.filter(k => !live.has(k)) };
     });
-    ok(r.n >= 20 && !r.missing.filter(k => !/^morphe_(hide_toolbar_microphone_button|loop_video_button|hide_live_chat_emoji_button)$/.test(k)).length, `the ${r.n} parts of the table are parts of the live previews too: missing ${r.missing.join(", ") || "none"}`);
+    ok(r.n >= 20 && !r.missing.filter(k => !/^morphe_(hide_toolbar_(microphone|settings)_button|loop_video_button|hide_live_chat_emoji_button)$/.test(k)).length, `the ${r.n} parts of the table are parts of the live previews too: missing ${r.missing.join(", ") || "none"}`);
   }),
 ];

@@ -59,7 +59,7 @@ scen("captions", "transcript_search", (box, on) => {
   dev.querySelector(".plv7").insertAdjacentHTML("beforeend", miniSeek(6));
   if (!on) return "";
   at(0, KEEP);
-  ghTap(dev, f, () => dev.querySelector(".nps7"), 850, () => sheet7(dev, `<b style="font-size:7.5px">Search transcript</b><div style="height:13px;border-radius:5px;background:#333;font-size:7px;line-height:13px;padding:0 5px"><span class="npq7"></span><span class="nph7" style="color:#aaa">Search spoken words</span></div><div class="npl7" style="display:grid;gap:2px;height:70px;align-content:start"></div>`));
+  ghTap(dev, f, () => dev.querySelector(".nps7"), 1020, () => sheet7(dev, `<b style="font-size:7.5px">Search transcript</b><div style="height:13px;border-radius:5px;background:#333;font-size:7px;line-height:13px;padding:0 5px"><span class="npq7"></span><span class="nph7" style="color:#aaa">Search spoken words</span></div><div class="npl7" style="display:grid;gap:2px;height:70px;align-content:start"></div>`));
   "roof".split("").forEach((ch, i) => at(1900 + i * 130, () => { dev.querySelector(".nph7")?.remove(); dev.querySelector(".npq7").textContent += ch; }));
   at(2550, () => { const l = dev.querySelector(".npl7"); l.innerHTML = `<span style="font-size:5.5px;color:#aaa">3 matches</span>` + NP_LINES.map(([s, t], i) => `<div class="${i === 1 ? "npt7" : ""}" style="padding:2px 3px;border-radius:4px"><span style="font:600 5.5px monospace;color:#ccc">${s}</span><div style="font-size:6.5px;line-height:1.25">${npHit(t)}</div></div>`).join(""); l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 * scStretch }); });
   ghTap(dev, f, () => dev.querySelector(".npt7"), 3500, () => {

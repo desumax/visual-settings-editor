@@ -25,7 +25,7 @@ scen("nav", "liquid_glass_badges", (box, on) => {
   const tint = Math.min(.54, .18 + liquidTint() * .42).toFixed(3), seen = on ? "saturate(1.24) brightness(.85)" : "blur(2px) saturate(1.3) brightness(.9)";
   const glass = `background:${on ? `linear-gradient(rgba(255,255,255,.2), transparent 40%) rgba(11,14,20,${tint})` : "linear-gradient(rgba(255,255,255,.08), transparent 50%) rgba(0,0,0,.3)"};-webkit-backdrop-filter:${seen};backdrop-filter:${seen};box-shadow:${on ? "inset 0 0 0 .4px rgba(255,255,255,.45),inset 0 .5px 0 rgba(255,255,255,.55)" : "inset 0 0 0 .35px rgba(255,255,255,.22)"};`;
   const badges = t => `<span style="position:absolute;right:2px;bottom:2px;font-size:6.5px;font-weight:500;line-height:1;padding:2px 3px;border-radius:2.5px;${glass}">${t}</span>`
-    + part7("morphe_feed_watch_later_button", `<span style="position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:3.5px;display:grid;place-items:center;${glass}">${ico7("clock", 7)}</span>`);
+    + part7(PARTS.feed.watchLater, `<span style="position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:3.5px;display:grid;place-items:center;${glass}">${ico7("clock", 7)}</span>`);
   box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk", badges("12:04")) + big7(7, "Meadow in June", badges("8:31")) + big7(3, "City lights", badges("24:10")))) + nav7());
   return "";
 });
@@ -92,7 +92,7 @@ const playerLand7 = css => {
   return `<div class="plv7" style="position:absolute;inset:0;background:${ART[0]};background-size:cover"><div style="position:absolute;inset:0;background:rgba(0,0,0,.22)"></div>
     <div style="position:absolute;left:5px;top:5px">${top(PARTS.player.down, "down")}</div>
     <div style="position:absolute;right:5px;top:5px;display:flex;gap:2px">${top(PARTS.player.cc, "cc")}${top(PARTS.player.cast, "cast")}${top(PARTS.player.gear, "gear")}</div>
-    <div style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:14px">${part7("morphe_hide_player_previous_next_buttons", ctl("prev", 18, 11))}${ctl("pause", 25, 16)}${part7("morphe_hide_player_previous_next_buttons", ctl("next", 18, 11))}</div>
+    <div style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:14px">${part7(PARTS.player.prevNext, ctl("prev", 18, 11))}${ctl("pause", 25, 16)}${part7(PARTS.player.prevNext, ctl("next", 18, 11))}</div>
     <div style="position:absolute;left:6px;bottom:12px">${part7(PARTS.player.time, `<span style="display:block;font-size:7px;line-height:1;padding:3px 5px;border-radius:8px;${css}">3:12 / 18:42</span>`)}</div>
     <div style="position:absolute;right:5px;bottom:11px">${part7(PARTS.player.full, ctl("full", 13, 8))}</div>
     ${part7(PARTS.player.seekbar, `<div style="position:absolute;left:6px;right:6px;bottom:6px;height:2px;border-radius:1px;background:rgba(255,255,255,.35)"><i style="position:absolute;left:0;top:0;bottom:0;width:17%;background:#ff0033;border-radius:1px"></i></div>`)}</div>`;

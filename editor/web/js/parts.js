@@ -34,7 +34,7 @@ const PARTS = {
   description: { chapters: "hide_chapters_section" },
   // the top bar's parts the order setting cannot move (its buttons: BTNS), and the search bar's microphone
   toolbar: { cast: "hide_toolbar_cast_button", phone: "hide_toolbar_companion_button", mic: "hide_toolbar_microphone_button" },
-  feed: { chips: "hide_filter_bar_in_feed" },
+  feed: { chips: "hide_filter_bar_in_feed", watchLater: "feed_watch_later_button" },
   app: { navBar: "hide_navigation_bar" },
   you: { gear: "hide_toolbar_settings_button" },
   notification: { prevNext: "hide_notification_media_prev_next", seekbar: "disable_notification_media_seekbar" },

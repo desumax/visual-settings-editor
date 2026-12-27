@@ -8,8 +8,10 @@ Pending work, highest priority first. Remove items when done.
    (and back to 0), Morphe's settings opened again, and the phone unused for a while; it flips one Feed switch and puts it back.
 0. **Speed work left** (OPTIMIZATION_LEDGER.md "Priorities"): L-36, L-37, L-39, L-41, L-42, all small; prototypes in `docs/prototypes/dec26`.
    L-33, L-34, L-35, L-38 and L-40 are built on `claude/speed-fixes-dec26` and wait for Max's try.
-0. **Draw the new settings of Morphe 2.8.0** (Max, Dec 25: "needs to be reviewed on PC, let's do that later"): the last three lines of `WAITING` in
+0. **Draw the new settings of Morphe 2.8.0** (Max, Dec 25: "needs to be reviewed on PC, let's do that later"): the three lines of `WAITING` from `disable_double_tap_seek_pill` on, in
    `editor/tools/regress/checks/08.js`, among them five Liquid glass cards.
+0. **Morphe 2.9's ten merged lists** (STATUS.md names them and the 20 switches they replace): the live preview and the stories still read the old switches, so on 2.9 they do
+   not follow the new lists. Wire them, and draw the other nine new settings (the last three lines of `WAITING`).
 0. **Close pull request 50** once `claude/preview-pass-dec25` is on `main`: its catalogue lost 39 rows and is replaced.
 0. **Previews follow the settings:** merge `claude/parts-table` (both repos) once Max has tried it; then his three decisions on the coverage plan
    (https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey), batch 1 first (measure the parts under a video). Before it: regenerate the engine's
@@ -23,8 +25,6 @@ Pending work, highest priority first. Remove items when done.
 3a. **Draw the 55 new settings of Morphe 2.7.0** (keyboard shortcuts, glass player controls, launcher actions,
    music playlists, restore home feed, transcript search...): the list is `WAITING` in
    `editor/tools/regress/checks/08.js` (dec10-every-new-morphe-setting...); take a setting off it when its story is drawn.
-3b. **In the app on Morphe 2.7 the custom theme colours cannot be set**: they have no row there (the theme list's own
-   dialog picks them), and `LiveSettings.meta` lists only settings with a row.
 4. **Flaky check** `glide-end-no-pop` ("the glide never ended" once in a full run; passes alone).
 5. **Engine findings backlog**: codecheck's known false positives (fallback-only toasts, opening < 800 ms on older stories).
 6. **Release**: only through the release thread, after the round's items are approved.

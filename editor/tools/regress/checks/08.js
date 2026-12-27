@@ -2733,7 +2733,7 @@ module.exports = [
       // a key, a provider): nothing to draw, by Max's setting types (Dec 9)
       const NONE = await p.evaluate(() => [...NO_PREVIEW]); // (the list lives in the code now: interactions.js NO_PREVIEW)
       // Waiting for their previews (ROADMAP.md): the new settings of Morphe 2.7.0-dev.6, which came in with its catalogue on
-      // Dec 19, of 2.7.0 (Dec 23) and of 2.8.0 (the last three lines; "New setting animation generation needs to be reviewed on PC, let's do that later", Max, Dec 25). They are tagged New and say "Preview unsupported yet". A setting leaves this list when its story is drawn;
+      // Dec 19, of 2.7.0 (Dec 23) and of 2.8.0 ("New setting animation generation needs to be reviewed on PC, let's do that later", Max, Dec 25), and of 2.9.0-dev.1 (the last three lines, Dec 27; ten are lists Morphe made of older switches). They are tagged New and say "Preview unsupported yet". A setting leaves this list when its story is drawn;
       // any other New setting without one still fails here.
       const WAITING = `
         auto_export captions_in_miniplayer dearrow_anonymize debug_render_next disable_tv_autoconnect feed_thumbnail_scrub_open_on_release glass_player_control_buttons
@@ -2747,7 +2747,10 @@ module.exports = [
         clear_search_on_open dearrow_icon hide_course_cards hide_playlist_cards hide_podcast_cards hide_shorts_header hide_toolbar_settings_button
         disable_double_tap_seek_pill discord_rpc_animated_artwork glass_player_control_buttons_edge hide_captions_on_fullscreen_drag hide_like_count keep_playlist_panel_position
         liquid_glass_badges liquid_glass_hold_drag_tabs liquid_glass_menus liquid_glass_miniplayer liquid_glass_player_buttons microg_remote_auth microg_stream_spoofing
-        restore_old_youtube_font shorts_like_photo shorts_seekbar_position show_full_feed_titles watch_page_ambient_colors`.trim().split(/\s+/).map(k => "morphe_" + k);
+        restore_old_youtube_font shorts_like_photo shorts_seekbar_position show_full_feed_titles watch_page_ambient_colors
+        animate_search_cursor comment_translate comment_translate_style disable_ambient_mode_where disable_litho_thread_limit hdr_video hide_shorts_chat_button
+        hide_shorts_gemini_button hide_status_bar_mode navigation_bar_glass_edge_match_player niconico_comments_translate_text_color notification_media_prev_next
+        post_like_dislike_buttons ryd_feed_likes settings_button subscribed_channels_bar tint_player_icons toolbar_settings_button you_tab_icon`.trim().split(/\s+/).map(k => "morphe_" + k);
       const r = await p.evaluate(NONE => CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !NONE.includes(k) && !SCN[k] && !(A[k] && A[k].kind !== "scenario")), NONE);
       const late = r.filter(k => !WAITING.includes(k)), drawn = WAITING.filter(k => !r.includes(k));
       ok(!late.length, `New settings with no story and no live part: ${late.join(", ")}`);

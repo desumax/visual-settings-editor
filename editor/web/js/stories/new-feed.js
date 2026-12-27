@@ -82,7 +82,7 @@ const past8 = () => `<div style="display:grid;gap:2px">${["cabin build", "lo-fi 
 // Clear search when opened (NavigationBarPatch.getOpenedSearchQuery): the search page opens with what was searched for last
 // still in the field, or empty
 SCN_HOLD.morphe_clear_search_on_open = 3000;
-scen("misc", "clear_search_on_open", (box, on) => {
+scen("look", "clear_search_on_open", (box, on) => {
   box.innerHTML = device("port", pageRows(feed7(homeOld8())));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(0, KEEP);
@@ -128,7 +128,7 @@ const plPage8 = () => pageRows(player7(3) + `<b style="font-size:7px">Building a
 // Search in Save to playlist menu (SaveToPlaylistSearchPatch): a search field over the playlists; the ones whose name has
 // the typed text stay
 SCN_HOLD.morphe_save_to_playlist_search = 4600;
-scen("misc", "save_to_playlist_search", (box, on) => {
+scen("look", "save_to_playlist_search", (box, on) => {
   box.innerHTML = device("port", plPage8());
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   const field = `<div class="sf8" style="height:11px;border-radius:6px;background:#3a3a3a;font-size:6.5px;line-height:11px;padding:0 5px">${caret8("", "Search playlists")}</div>`;
@@ -153,8 +153,8 @@ scen("misc", "save_to_playlist_search", (box, on) => {
 // Hide music playlists (HideMusicPlaylistsPatch, MusicPlaylistsFilter): the music playlists' rows go from that menu. Music
 // playlist words: a playlist with one of the typed words in its name is one; the rows here are named after them
 const plHide8 = rows => plPage8() + `<div style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5"></div><div class="sh7" data-part="" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:7.5px;z-index:5">${plMenu8(rows)}</div>`;
-hidePage("misc", "hide_music_playlists", "", () => plHide8(plRow8("Watch later") + tgt7(plRow8("Gym music")) + plRow8("Cabin ideas") + tgt7(plRow8("Music for driving")) + plRow8("Road trips")), { raw: true });
-scen("misc", "music_playlist_words", (box, v, other) => {
+hidePage("look", "hide_music_playlists", "", () => plHide8(plRow8("Watch later") + tgt7(plRow8("Gym music")) + plRow8("Cabin ideas") + tgt7(plRow8("Music for driving")) + plRow8("Road trips")), { raw: true });
+scen("look", "music_playlist_words", (box, v, other) => {
   const ws = kwWords(v || other), words = ws.length ? ws : ["music"], a = words[0], b = words[1] || a;
   box.innerHTML = device("port", plHide8(plRow8("Watch later") + tgt7(plRow8(`Gym ${kwIn(a)}`)) + plRow8("Cabin ideas") + tgt7(plRow8(`${kwIn(kwCap(b))} for driving`)) + plRow8("Road trips")));
   markGone(box.querySelectorAll(".tgt7"), kwWords(v).length > 0);

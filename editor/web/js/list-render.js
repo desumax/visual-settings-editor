@@ -50,9 +50,11 @@ function rowTitle(k) {
 // drop-down open (.sreset in list.css, every such card)
 const soleList = par => !underMain(par) && PREF[par] && PREF[par].type === "boolean" ? (KIDS[par] || []).find(x => isListBox(x) && DIRECT_PARENT[x] === par && !rowTitle(x)) : undefined;
 const lresetHTML = (k, dis) => { const same = String(state[k] ?? "") === String(defaults[k] ?? "") || JSON.stringify(listItems(k)) === JSON.stringify(listItems(k, defaults[k])); return `<button class="resetbtn lreset" data-lreset="${k}" ${same || dis ? "disabled" : ""} title="Restore the default list" aria-label="Restore the default list">${I("reset")}Reset</button>`; };
-function rowHTML(k, live) {
+// (pop: the settings of the pop-up the row is drawn in, borrowPopup. What locks one of them is a row of the same pop-up,
+// so none is drawn locked there, and none leads anywhere: "it has a more button in this popup that does nothing")
+function rowHTML(k, live, pop) {
   const p = PREF[k]; const a = A[k];
-  const under = underMain(k), dis = !under && !parentsOk(k); // (under a tab's main switch: drawn as usable, greyed by markUnder)
+  const under = underMain(k), dis = !under && !parentsOk(k) && !(pop && pop.has(k)); // (under a tab's main switch: drawn as usable, greyed by markUnder)
   const isBool = p.type === "boolean";
   // an info row Morphe still stores a value for (a picked file, a channel whitelist) keeps its editor
   // (Morphe draws these with its own slider, picker or list dialog; any one with a value type has an editor here)
@@ -92,7 +94,7 @@ function rowHTML(k, live) {
   if (sbColor(k) && sum === SB_SUM) sum = ""; // (said once over the categories: SB_SAYS)
   const more = under && underNeed.get(k); // (what else it needs)
   const blk = dis ? blockerOf(k) : null;
-  const bp = dis ? null : borrowedParent(k);
+  const bp = dis || pop ? null : borrowedParent(k);
   // a lock on one of YouTube's own settings leads there too ("there's no button to take the user to the
   // correct setting"): in the app it opens YouTube's settings, elsewhere it says where the setting is (press.js)
   const ytLock = dis && !blk ? editorRuleUnmet(k) : null;

@@ -11,7 +11,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **For Max to review, one by one:** https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq (his answers are saved in the page's database, collection `verdicts`, one entry per setting, `new29__<setting>`).
   A setting leaves the New tab only when Max marks it done.
 - **Guesses a reviewer should know:** the look of YouTube's own shortcut list; the speed badge in the speed stories (not in the app); the Gemini icon is the editor's spark;
-  the old YouTube font is a near match of Marquee; Use theme color for player icons shows orange when the theme's text is white; the tint intensity shows blue when no
+  Use theme color for player icons shows orange when the theme's text is white; the tint intensity shows blue when no
   tint is chosen; Heart photo and the Shorts seekbar position use fixed examples; two glass settings differ only slightly, as in Morphe's code.
 - **Checked:** every preview looked at at 360x632, no page errors; `convert.js`, `waits.js` and `xref.js` with `--check`; the check of new settings (`checks/08.js`) with the empty list;
   the engine's follow check on all 412 stories, 0 open findings, 13 known. Not run: the full regression suite, a phone.
@@ -25,6 +25,11 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   - *Rules:* `opens-moving` is new in the animation check, `still` warns for new settings; four checks in `checks/39.js`. Animation check: all previews at 360x632, the new
     ones also at 412x896 and in the app look, 0 failures.
   - *Not found:* why Max saw no animation for Keyboard shortcuts; it played in every try on v285. Most likely the Clear search fault, which stopped later ones.
+- **Second round (Max, Dec 27, 13:52), in v286:** Custom activity name's pop-up (`borrowPopup`: only what unlocks, no More), Morphe's "Placeholders: {...}" said in words
+  (`holeWords`), Restore old YouTube font with the real letters (outlines of two lines, `FONT7`; the font files are not shipped). Moved out of the preview's New tab: Clear search
+  when opened, Animate search bar cursor, Hide status bar (Keep player below display cutout was in its place already), Keyboard shortcuts (its switch; the single shortcuts stay
+  New) and the font. Three more checks in `checks/39.js`; the pop-up check opens every locked setting's pop-up. An approved setting moved before today has no day, so a release
+  doesn't list it; all of those are older than a week.
 - **Preview:** v286 now; v285 also held everything of `claude/parts-table` (30a30ecf). The five checks of the parts table and the new settings pass on it (35.js, corrected for
   the new buttons); engine check on all 412 previews 0 open findings, 14 known. Saving an answer was tried on a local copy of the review page and in the live page's store.
 - **Not done:** no pull request (none asked for). No release.

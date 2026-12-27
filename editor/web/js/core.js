@@ -263,7 +263,11 @@ function newSince() {
     const fresh = values.filter(v => newFresh(n.addedValues?.[k]?.[v]));
     if (fresh.length) vals[k] = new Set(fresh.map(String));
   }
-  return newOf = { cat: CAT, unreviewed, choices, keys: new Set([...unreviewed].filter(k => newFresh(n.added?.[k]))), vals };
+  // A release lists everything Morphe added in its last week, approved or not: only the preview drops a setting once Max
+  // says to move it (Max, Dec 27: "in the actual patch ... the "new" tab is supposed to list all new options based on the
+  // time limit that was set")
+  const dated = !newFresh("2000-01-01"), moved = dated ? (n.reviewed || []).filter(k => n.added?.[k]) : [];
+  return newOf = { cat: CAT, unreviewed, choices, keys: new Set([...unreviewed, ...moved].filter(k => newFresh(n.added?.[k]))), vals };
 }
 // (an info row Morphe added with a new screen, "About Duration filter", is no setting to review: it is drawn as a plain
 // note with the settings it explains, never listed or tagged on its own)

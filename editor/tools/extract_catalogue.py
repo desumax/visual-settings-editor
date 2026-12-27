@@ -1377,7 +1377,8 @@ if SINCE:
                                 "extensions", "patches/src/main"], capture_output=True, text=True, timeout=120)
             days = r.stdout.split(); return days[0] if days else None
         except Exception: return None
-    added = {k: had_k.get(k) or first_day('"%s"' % k) or first_day('"%s"' % k[len("morphe_"):]) or first_day('name="%s_' % k) or today for k in sorted(new_keys)}
+    # (approved ones keep their day: a release still lists them until their week is over, core.js newSince)
+    added = {k: had_k[k] for k in reviewed if k in had_k} | {k: had_k.get(k) or first_day('"%s"' % k) or first_day('"%s"' % k[len("morphe_"):]) or first_day('name="%s_' % k) or today for k in sorted(new_keys)}
     added_vals = {k: {v: (had_v.get(k) or {}).get(v) or first_day(v) or today for v in vs} for k, vs in sorted(new_vals.items())}
     out["newSince"] = {"source": base_src, "keys": sorted(new_keys), "values": dict(sorted(new_vals.items())), "reviewed": reviewed,
                        "added": added, "addedValues": added_vals}

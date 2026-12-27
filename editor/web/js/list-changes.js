@@ -4,14 +4,14 @@ import "./list-popups.js"; // runs first: the files keep their old order (tools/
 import { ext, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, esc, SECTIONS, PREF, section, CAT, changedPrefs, state, setPref, setPrefs, rowless, LS_STATE, defaults,
-  parentsOk, classicParentsOk, design, shownTitle } from "./core.js";
+  parentsOk, design, shownTitle, stateWord } from "./core.js";
 import { baseline, pickerOpen } from "./scenes/sections.js";
-import { previewIsTablet, inVersion } from "./stories/version.js";
+import { previewIsTablet, evalRule, inVersion, ruleVal, entriesFor } from "./stories/version.js";
 import { buildMembers, sectionKeys, sectionOf } from "./stories/members.js";
 import { renderBar } from "./list.js";
 import { setPicker } from "./list-menu.js";
-import { sameVal } from "./list-controls.js";
-import { unmetClauses } from "./list-needs.js";
+import { sameVal, entryLabelOf } from "./list-controls.js";
+import { unmetClauses, blockerOf } from "./list-needs.js";
 import { rowHTML, renderList } from "./list-render.js";
 import { glideNow, fillPaint, glideStop, glideRun, optSnap, optGlide, unlockFx, ulkMust } from "./list-glide.js";
 import { searching, backToResults, renderInspector, commit } from "./list-search.js";
@@ -151,14 +151,26 @@ const borrowed = {};
 // Every setting it still needs is in the popup, in the order Morphe's rule names them (Glass
 // miniplayer's popup offered only the glass navigation bar; Minimal or Minimal 2 in Miniplayer type comes first).
 function borrowPopup(k, target) {
-  const un = parentsOk(k) || !classicParentsOk(k) ? [] : unmetClauses(k);
-  const keys = [...new Set([...un.flatMap(c => [...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1])), target])].filter(x => PREF[x] && inVersion(x) && x !== k);
-  if (!keys.includes(target)) keys.push(target);
-  const rows = () => keys.map(x => rowHTML(x, false).replace('class="row', 'class="row inpop')).join("");
+  const un = parentsOk(k) ? [] : unmetClauses(k), inRule = c => [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x) && x !== k);
+  const classic = PREF[k].parents.filter(x => x.key === target || x.mode !== "any" && PREF[x.key] && (x.mode === "not") === !!state[x.key]);
+  const keys = [...new Set([...classic.map(x => x.key), ...un.flatMap(inRule), target])];
+  // (what locks one of these comes first, in the same pop-up)
+  for (let i = 0; i < keys.length && keys.length < 9; i++) { const b = parentsOk(keys[i]) ? null : blockerOf(keys[i]); if (b && b !== k && !keys.includes(b)) keys.splice(i--, 0, b); }
+  // The choices of x that unlock k. Only these are offered (Max, Dec 27, Custom activity name: "the feature only enables if
+  // "custom" is selected so why are the other options presented?"); all of them where the rule doesn't tell them apart
+  const fits = Object.fromEntries(keys.map(x => { const cs = un.filter(c => inRule(c).includes(x)), all = (entriesFor(x) || []).map(e => String(e.value));
+    const ok = all.filter(v => cs.every(c => { try { return evalRule(c, y => y === x ? coerce(x, v) : ruleVal(y)); } catch { return true; } }));
+    return [x, cs.length && ok.length && ok.length < all.length ? ok : null]; }));
+  const wants = x => { if (PREF[x].type !== "boolean") return fits[x] && fits[x].length < 4 ? `set to ${esc(fits[x].map(v => entryLabelOf(x, v)).join(" or "))}` : "";
+    const p = classic.find(q => q.key === x), c = un.find(c => inRule(c).includes(x)); let on = !p || p.mode !== "not";
+    if (!p && c) try { on = !!evalRule(c, y => y === x ? true : ruleVal(y)); } catch { /* On */ } return esc(stateWord(x, on)); };
+  const rows = () => { const d = document.createElement("div"), pop = new Set(keys); d.innerHTML = keys.map(x => rowHTML(x, false, pop).replace('class="row', 'class="row inpop')).join("");
+    d.querySelectorAll(".opt[data-set]").forEach(o => { const f = fits[o.dataset.set]; if (f && !f.includes(o.dataset.val)) o.remove(); });
+    return d.innerHTML; };
   const sec = SECTIONS.find(z => z.id === sectionOf(target)), p = PREF[target];
   const where = [p.screenTitle, p.subScreenTitle].filter(Boolean).join(" › ");
   openDialog(`<h2 id="dlgTitle">${esc(keys.length > 1 ? shownTitle(k) : shownTitle(target))}</h2>
-    <p class="dlgwhere">${keys.length > 1 ? `Needs ${keys.map(x => `<b>${esc(shownTitle(x))}</b>`).join(" and ")}.` : `Lives on the <b>${esc(sec ? sec.title : "Miscellaneous")}</b> screen${where ? ` · in Morphe: ${esc(where)}` : ""}. “${esc(shownTitle(k))}” needs it.`}</p>
+    <p class="dlgwhere">${keys.length > 1 ? `Needs ${keys.map(x => `<b>${esc(shownTitle(x))}</b> ${wants(x)}`.trim()).join(un.length === 1 && un[0].includes("||") ? " or " : " and ")}.` : `Lives on the <b>${esc(sec ? sec.title : "Miscellaneous")}</b> screen${where ? ` · in Morphe: ${esc(where)}` : ""}. “${esc(shownTitle(k))}” needs it ${wants(target)}`.trim() + "."}</p>
     <div class="dlglist">${rows()}</div>
     <div class="acts"><button class="dbtn tonal" id="dDone">Done</button></div>`);
   const box = $("dlgBox");

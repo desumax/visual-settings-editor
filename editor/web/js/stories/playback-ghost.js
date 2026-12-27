@@ -7,7 +7,7 @@ import { PARTS } from "../parts.js";
 import { SCN_HOLD, scen, part7, device, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
 import { pageRows, toast7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, chips7, sb7, search7, pb7, player7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, chips7, sb7, search7, pb7, player7, next7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { ghostIco7 } from "./playback.js";
 
@@ -15,7 +15,7 @@ import { ghostIco7 } from "./playback.js";
 // A video in Ghost mode sends no watch-time or history stats (shouldBlockStats); on screen that is the player button's
 // filled ghost, the top bar toggle drawn full strength (72 % while off), and the video missing from History later.
 const ghTop7 = (active, mark = false) => top7("YouTube", ["cast", "ghost", "bell", "search"]).replace(ico7("ghost"), `<span class="gt7${mark ? " new7" : ""}" style="display:grid;opacity:${active ? 1 : .72}">${ghostIco7(active)}</span>`);
-const ghWatch7 = (active, title = "Building a tiny cabin") => pageRows(player7(3, `<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center"><span class="gb7" style="display:grid">${ghostIco7(active, 9)}</span>${pb7("full", 8)}</span><i style="position:absolute;left:0;bottom:0;height:1.5px;width:12%;background:#f03"></i>`) + `<b style="font-size:7px">${title}</b>` + row7(2, "Up next · Night train") + row7(4, "Up next · Lo-fi beats"));
+const ghWatch7 = (active, title = "Building a tiny cabin") => pageRows(player7(3, `<span style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8)}</span><span style="position:absolute;right:3px;bottom:5px;display:flex;gap:4px;align-items:center"><span class="gb7" style="display:grid">${ghostIco7(active, 9)}</span>${pb7("full", 8)}</span><i style="position:absolute;left:0;bottom:0;height:1.5px;width:12%;background:#f03"></i>`) + `<b style="font-size:7px">${title}</b>` + next7(2, "Up next · Night train") + next7(4, "Up next · Lo-fi beats"));
 // a page slides in over the phone (a video opened, History opened)
 const ghGo = (dev, html, cls = "gp7") => { dev.insertAdjacentHTML("beforeend", `<div class="${cls}" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${html}</div>`); return dev.querySelector("." + cls); };
 const ghTap = (dev, f, el, t, then) => { at(t, () => { const [x, y] = midOf(dev, el()); fingerTo(f, x, y); }); at(t + 350, () => tapF(f)); at(t + 500, () => { f.classList.remove("show"); then(); }); };

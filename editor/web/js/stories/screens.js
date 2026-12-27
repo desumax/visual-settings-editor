@@ -8,8 +8,8 @@ import { SCN_HOLD, SCN_KNOWS, scen, part7, device, devScale, scStretch, situatio
 import { ytVersion, entriesFor } from "./version.js";
 import { youColor, themeColor, themeInk } from "./misc.js";
 import { pageRows, bar7, toast7, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, tgt7, nav7, x7, check7, fingerOn, markGone, hidePage, feed7,
-  player7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, chip7, tgt7, nav7, x7, check7, fingerOn, markGone, hidePage, feed7, player7,
+  next7 } from "./kit-more.js";
 import { youFilter, menuFocus, menuMarks, wholeHit } from "./feed.js";
 import { watch7 } from "./playback.js";
 import { sameVal } from "../list-controls.js";
@@ -18,7 +18,7 @@ import { sameVal } from "../list-controls.js";
 // Fullscreen ads: the ad that covers the whole screen as a video opens. Its red outline runs round the whole ad
 // (it went round the two lines of text in its middle, "improve the red outline"), and the ad fades away
 // over the page instead of folding up.
-hidePage("ads", "hide_fullscreen_ads", "", () => player7(3) + row7(2, "Up next") + row7(4, "Up next") + `<div class="tgt7 fade7" style="position:absolute;inset:0;background:#fff;color:#111;z-index:4;display:grid;grid-template-rows:auto 1fr auto;padding:5px 6px 8px;font-size:6px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="padding:1px 4px;border-radius:3px;background:#f2c200;color:#111;font-size:5.5px">Ad · 0:05</b>${ico7("close", 7, "#555")}</div><div style="display:grid;justify-items:center;align-content:center;gap:4px;text-align:center"><span style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#5b8def,#9b6bf2);display:grid;place-items:center">${ico7("clock", 14, "#fff")}</span><b style="font-size:7.5px">Pocket Planner</b><span style="color:#666">Plan your week in a minute</span></div><span style="justify-self:stretch;text-align:center;padding:3px 0;border-radius:8px;background:#065fd4;color:#fff;font-weight:700">Install</span></div>`);
+hidePage("ads", "hide_fullscreen_ads", "", () => player7(3) + next7(2, "Up next") + next7(4, "Up next") + `<div class="tgt7 fade7" style="position:absolute;inset:0;background:#fff;color:#111;z-index:4;display:grid;grid-template-rows:auto 1fr auto;padding:5px 6px 8px;font-size:6px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="padding:1px 4px;border-radius:3px;background:#f2c200;color:#111;font-size:5.5px">Ad · 0:05</b>${ico7("close", 7, "#555")}</div><div style="display:grid;justify-items:center;align-content:center;gap:4px;text-align:center"><span style="width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#5b8def,#9b6bf2);display:grid;place-items:center">${ico7("clock", 14, "#fff")}</span><b style="font-size:7.5px">Pocket Planner</b><span style="color:#666">Plan your week in a minute</span></div><span style="justify-self:stretch;text-align:center;padding:3px 0;border-radius:8px;background:#065fd4;color:#fff;font-weight:700">Install</span></div>`);
 hidePage("channel", "hide_channel_tab", "A channel page", () => top7("Fjord & Timber", ["search", "more"]) + `<div style="height:18px;border-radius:2px;background:${ART[3]}"></div><div style="display:flex;gap:5px;font-size:5.5px;white-space:nowrap;border-bottom:1px solid #333;padding-bottom:2px"><span style="flex:none">Home</span><span style="flex:none">Videos</span>${tgt7("<span>Shorts</span>", 1)}${tgt7("<span>Store</span>", 1)}</div>` + row7(2, "Building a tiny cabin"), { hidden: "Channel tabs you filtered are removed" });
 // Channel tab filter (LayoutComponentsFilter.hideChannelTab): a tab whose whole name is a line of the filter
 // (any case) is left out of the channel's tab row; the last tab left always stays. The row scrolls sideways
@@ -63,7 +63,7 @@ scen("look", "fix_status_bar_layout", (box, on) => {
   const gap = on ? 8 : 16; // where the player starts: right under the status bar, or under its inset given twice
   box.innerHTML = device("port", sbar7()
     + `<div class="pg7" style="position:absolute;left:0;right:0;top:8px;bottom:0;background:#0f0f0f;padding:3px 6px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:5px;font-size:7px;color:#ddd">${feed7(big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø"))}</div>`
-    + `<div class="wp7" style="position:absolute;inset:0;background:#000;z-index:2;opacity:0;font-size:7px;color:#ddd"><div style="position:absolute;left:0;right:0;top:${gap}px;bottom:0;background:#0f0f0f"><div style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${row7(2, "Up next")}</div></div></div>`);
+    + `<div class="wp7" style="position:absolute;inset:0;background:#000;z-index:2;opacity:0;font-size:7px;color:#ddd"><div style="position:absolute;left:0;right:0;top:${gap}px;bottom:0;background:#0f0f0f"><div style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${next7(2, "Up next")}</div></div></div>`);
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), pg = dev.querySelector(".pg7"), wp = dev.querySelector(".wp7");
   // the window is laid out: Off, it is drawn behind the status bar and the top bar slides up under it
   at(250, () => { if (!on) pg.animate([{ top: "8px" }, { top: "0px" }], { duration: 380 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }); });
@@ -100,7 +100,7 @@ SCN_HOLD.morphe_hide_status_bar = 3100;
 scen("look", "hide_status_bar_avoid_cutout", (box, on) => {
   const cut = 8; // the cutout's band: the status bar's height
   box.innerHTML = device("port", sbar7()
-    + `<div class="wv7" style="position:absolute;left:0;right:0;top:${cut}px;bottom:0;background:#0f0f0f;font-size:7px;color:#ddd"><div class="vd7" style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${row7(2, "Up next")}${row7(4, "Night train to Bodø")}</div></div>`
+    + `<div class="wv7" style="position:absolute;left:0;right:0;top:${cut}px;bottom:0;background:#0f0f0f;font-size:7px;color:#ddd"><div class="vd7" style="height:52px;background:${ART[3]}"></div><div style="display:grid;gap:4px;padding:5px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}${next7(2, "Up next")}${next7(4, "Night train to Bodø")}</div></div>`
     + `<i class="cam7" style="position:absolute;left:50%;top:1.5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#000;box-shadow:0 0 0 .6px #2a2a2a;z-index:4"></i>`);
   const dev = box.querySelector(".dev"), q = s => dev.querySelector(s), o = ms => ({ duration: ms * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
   // the status bar goes away (Hide status bar)
@@ -123,7 +123,7 @@ scen("look", "hide_status_bar_tabletop", (box, on) => {
       + `<div class="vd7" style="position:absolute;left:0;right:0;top:8px;height:52px;background:${ART[3]}"></div>`
       + `<div class="up7" style="position:absolute;left:5px;right:5px;top:64px;display:grid;gap:4px">${bar7(90)}${bar7(60, "#2a2a2a", 4)}</div>`)
     + half("lo7", `top:${hinge}px;bottom:-3px;border-top-width:1px;border-radius:2px 2px 14px 14px;transform-origin:50% 0`,
-      `<div class="rw7" style="position:absolute;inset:4px 5px;display:grid;gap:5px;align-content:start;font-size:7px;color:#ddd">${row7(2, "Up next")}${row7(4, "Night train to Bodø")}${row7(5, "Rain on a tin roof")}</div>
+      `<div class="rw7" style="position:absolute;inset:4px 5px;display:grid;gap:5px;align-content:start;font-size:7px;color:#ddd">${next7(2, "Up next")}${next7(4, "Night train to Bodø")}${next7(5, "Rain on a tin roof")}</div>
         <div class="ct7" style="position:absolute;inset:0;display:grid;align-content:start;gap:9px;padding:14px 9px 0;opacity:0">
           <div style="display:flex;justify-content:space-between;font-size:5px;color:#aaa"><span>3:12</span><span>12:48</span></div>
           <div style="height:2px;border-radius:1px;background:#444;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:26%;background:#f03"></i><i style="position:absolute;left:26%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#f03"></i></div>

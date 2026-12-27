@@ -30,6 +30,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   when opened, Animate search bar cursor, Hide status bar (Keep player below display cutout was in its place already), Keyboard shortcuts (its switch; the single shortcuts stay
   New) and the font. Three more checks in `checks/39.js`; the pop-up check opens every locked setting's pop-up. An approved setting moved before today has no day, so a release
   doesn't list it; all of those are older than a week.
+- **Review page** updated Dec 27, 14:20 UTC with the corrected films. **Next:** Max reviews the other New settings (108 left in the preview's list); move only those he names.
 - **Preview:** v286 now; v285 also held everything of `claude/parts-table` (30a30ecf). The five checks of the parts table and the new settings pass on it (35.js, corrected for
   the new buttons); engine check on all 412 previews 0 open findings, 14 known. Saving an answer was tried on a local copy of the review page and in the live page's store.
 - **Not done:** no pull request (none asked for). No release.

@@ -9,8 +9,8 @@ import { SCN_HOLD, scen, duo7, part7, device, playerArea, devScale, scStretch, s
 import { keepPillIn, flash7, devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
-import { ico7, NAV_ORDER, barNow, top7, row7, big7, item7, menu7, chip7, tgt7, x7, check7, fingerOn, hidePage, feed7,
-  pb7, player7, next7, acts7, chat7 } from "./kit-more.js";
+import { ico7, NAV_ORDER, barNow, tab7, tabName7, top7, row7, big7, item7, menu7, chip7, tgt7, x7, check7, fingerOn,
+  hidePage, feed7, pb7, player7, next7, acts7, chat7 } from "./kit-more.js";
 import { ghostQuick7 } from "./screens-icons.js";
 
 // ---------- Playback
@@ -460,7 +460,7 @@ hidePage("dearrow", "dearrow_connection_toast", "DeArrow can't reach its server"
 SCN_HOLD.morphe_narrow_navigation_buttons = 1800;
 scen("nav", "narrow_navigation_buttons", (box, on) => {
   const tabs = [["home", "Home"], ["shorts", "Shorts"], ["plus", ""], ["subs", "Subs"], ["you", "You"]];
-  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Night train"))) + part7(PARTS.app.navBar, `<div class="chg7" style="position:absolute;left:0;right:0;bottom:0;height:19px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:center;align-items:center">${barNow(NAV_ORDER, tabs.map(([n, t]) => [n, `<span class="nb7" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;line-height:1;flex:1 1 0;min-width:0;transition:flex .52s var(--ease)">${ico7(n, 8)}<span>${t}</span></span>`])).join("")}</div>`, true, true)); // (the bar is the story's subject: lent when hidden, its buttons as the settings leave them)
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Night train"))) + part7(PARTS.app.navBar, `<div class="chg7" style="position:absolute;left:0;right:0;bottom:0;height:19px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:center;align-items:center">${barNow(NAV_ORDER, tabs.map(([n, t]) => [n, `<span class="nb7" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;line-height:1;flex:1 1 0;min-width:0;transition:flex .52s var(--ease)">${ico7(tab7(n), 8)}<span>${tabName7(t)}</span></span>`])).join("")}</div>`, true, true)); // (the bar is the story's subject: lent when hidden, its buttons as the settings leave them)
   // Nov 24 (broken): 16 px buttons filled nearly the whole 92 px bar, so both sides looked the same.
   // The narrow side starts spread like stock and its buttons pull together to the middle, leaving
   // clear space at both ends.

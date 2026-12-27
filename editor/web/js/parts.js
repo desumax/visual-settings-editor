@@ -40,7 +40,7 @@ const PARTS = {
   // under a video: the action bar and its buttons, the channel, the comments' entry and the videos that come next
   watch: {
     bar: "hide_action_bar", like: "hide_like_dislike_button", comment: "hide_comments_button", share: "hide_share_button",
-    save: "hide_save_button", clip: "hide_clip_button", subscribe: "hide_channel_profile_subscribe_button",
+    save: "hide_save_button", clip: "hide_clip_button", moreh: "hide_more_button", subscribe: "hide_channel_profile_subscribe_button",
     // (either setting takes the whole channel away; the live preview draws one inside the other)
     channel: "hide_channel_bar hide_channel_profile_button",
     comments: "hide_comments_section", preview: "hide_comments_preview_comment", related: "hide_player_related_videos",

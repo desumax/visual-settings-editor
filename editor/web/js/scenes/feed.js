@@ -2,10 +2,10 @@
 // The home feed.
 import "./player.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, ART, VIDEOS, thumb, av, selected, V, C } from "../core.js";
+import { I, esc, ART, AV, VIDEOS, thumb, av, selected, V, C } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCENES, SCENE_SEL } from "./shared.js";
-import { liquid, liquidTint } from "./nav.js";
+import { liquid, liquidTint, headerLogo } from "./nav.js";
 
 // the Default layout's note shows while Feed card layout is selected (abNote);
 // Minimum / Maximum views draw the feed of view counts (viewsFeed)
@@ -33,7 +33,7 @@ function viewsFeed() {
       <div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(VIDEOS[i].t)}</div>
       <div class="t2" style="margin-top:2px">${esc(VIDEOS[i].c)}</div><div class="t2"><span class="vc7">${short} views</span> · ${VIDEOS[i].a}</div></div></div>`;
   }).join("");
-  const logo = `<div style="width:28px;height:20px;border-radius:6px;background:#ff0033;display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.5px">YouTube</b>`;
+  const logo = `<div style="width:28px;height:20px;border-radius:6px;background:${headerLogo()[1]};display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.5px">${headerLogo()[0]}</b>`;
   return `<div style="background:#0f0f0f;height:350px;overflow-y:auto;scrollbar-width:thin" class="inner-scroll">
     <div style="display:flex;align-items:center;padding:8px 6px 10px 12px;gap:4px">${logo}<div style="flex:1"></div>${I("bell", "ico", 'style="margin:0 8px"')}${I("search", "ico", 'style="margin:0 8px"')}</div>
     ${C("hide_videos_by_views_minimum", rows, { also: "hide_videos_by_views_maximum" })}</div>`;
@@ -49,12 +49,15 @@ function glassMotion(on) {
   const age = performance.now() - glassAt;
   return age < GLASS_MOVE_MS ? { cls: on ? " fgbm7 fgbin7" : " fgbm7 fgbout7", css: `animation-delay:${-Math.round(age)}ms` } : { cls: "", css: "" };
 }
+// Feed card layout (FeedCardLayoutPatch.FeedCardLayout): cards, their like, comment and save buttons, and a glow from the
+// colours of the channel's picture. Default leaves it to YouTube's A/B test, which on most accounts now sends the cards
+const feedCards = (v = V("morphe_feed_card_layout")) => ({ cards: /^CARDS|^DEFAULT$/.test(v), actions: /ACTION_BUTTONS/.test(v), glow: /GLOW/.test(v) });
+// a card's background, with the glow of channel picture i
+const cardPaint = (glow, i) => `background:${glow ? `linear-gradient(to top right, color-mix(in srgb, ${AV[i % AV.length]} 45%, #1c1c1c), #1c1c1c 75%)` : "#1c1c1c"}`;
 SCENES.feed = () => {
   if (VIEW_KEYS.has(selected)) return viewsFeed();
   const layout = V("morphe_feed_card_layout");
-  // Default leaves it to YouTube's A/B test, which on most accounts now sends the card layout
-  const cards = layout === "CARDS" || layout === "CARDS_WITH_ACTION_BUTTONS" || layout === "DEFAULT";
-  const actions = layout === "CARDS_WITH_ACTION_BUTTONS";
+  const { cards, actions, glow } = feedCards(layout);
   const abNote = layout === "DEFAULT" && selected === "morphe_feed_card_layout" ? `<div class="demo-label" style="position:sticky;top:6px;left:8px;z-index:30;display:inline-block;margin:6px 8px 0">Default: YouTube picks per account (A/B test), often cards</div>` : "";
   const glass = !!V(GLASS_KEY), gm = glassMotion(glass);
   const vcard = (i, opts = {}) => {
@@ -74,9 +77,9 @@ SCENES.feed = () => {
     // cards: 12 dp corners, 12 dp at the sides and 6 dp above and below each card (12 between two)
     // what the layout changes stands for the setting, so it flashes on a change instead of the whole preview
     // (round 137): the action rows when the layout adds them, otherwise each card's frame
-    return `<div${actions ? "" : ' class="c" data-also="morphe_feed_card_layout"'} style="${cards ? "margin:6px 12px;background:#1c1c1c;border-radius:12px;overflow:hidden" : "margin-bottom:6px"}">${tn}${meta}${acts}</div>`;
+    return `<div${actions ? "" : ' class="c" data-also="morphe_feed_card_layout"'} style="${cards ? `margin:6px 12px;${cardPaint(glow, i)};border-radius:12px;overflow:hidden` : "margin-bottom:6px"}">${tn}${meta}${acts}</div>`;
   };
-  const logo = `<div style="width:28px;height:20px;border-radius:6px;background:#ff0033;display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.4px">YouTube</b>`;
+  const logo = `<div style="width:28px;height:20px;border-radius:6px;background:${headerLogo()[1]};display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.4px">${headerLogo()[0]}</b>`;
   const doodle = `<div class="doodle"><span style="background:#4285f4">Y</span><span style="background:#ea4335">o</span><span style="background:#fbbc05">u</span><span style="background:#34a853">T</span><span style="background:#ff0033">ube</span></div>`;
   return `<div style="background:#0f0f0f;height:350px;overflow-y:auto;scrollbar-width:thin" class="inner-scroll">
     ${abNote}
@@ -96,10 +99,10 @@ SCENES.feed = () => {
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { GLASS_KEY, glassFlip };
+export { GLASS_KEY, glassFlip, feedCards, cardPaint };
 expose({ feedSel: () => feedSel, VIEW_KEYS: () => VIEW_KEYS, VIEW_FEED: () => VIEW_FEED, VIEW_WAS: () => VIEW_WAS,
   VIEW_MOVE_MS: () => VIEW_MOVE_MS, viewRejected: () => viewRejected, viewsFeed: () => viewsFeed,
   GLASS_KEY: () => GLASS_KEY, GLASS_MOVE_MS: () => GLASS_MOVE_MS, glassAt: () => glassAt, glassFlip: () => glassFlip,
-  glassMotion: () => glassMotion },
+  glassMotion: () => glassMotion, feedCards: () => feedCards, cardPaint: () => cardPaint },
   { viewsFeed: v => (viewsFeed = v), glassAt: v => (glassAt = v), glassFlip: v => (glassFlip = v),
   glassMotion: v => (glassMotion = v) });

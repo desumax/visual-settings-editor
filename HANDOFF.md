@@ -2,6 +2,13 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Morphe's liquid glass in the Glass design (Dec 27)
+- **Goal:** the Glass design's own glass code replaced by Morphe's, same look, same Full / Light / Flat.
+- **Progress:** built on `claude/morphe-glass`; see STATUS.md. No pull request asked for.
+- **Files:** `editor/web/js/morpheglass.js` (shader, canvas pool), `liquid.js` (`lqWords`, `lqPaint`, `lqDraw`, the `LENS_*` numbers of the look), `layout.js`
+  (`lensFilter`, `lensMap`), `web/css/glass.css` (`.lqgl`), `docs/GLASS.md`.
+- **Next action:** Max's verdict on the pictures, then frame times in the phone's WebView before a release.
+
 ## Previews of the new Morphe settings: Max's review (Dec 27)
 - **Goal:** Max approves or sends back each of the 87 new previews; the ones he sends back are corrected, the approved ones marked done.
 - **Progress:** all drawn, on `claude/new-setting-previews` in both repos (it contains `claude/parts-table`); his first six corrections are in preview v286 (STATUS.md); he has not looked at the rest yet; review page https://claude.ai/artifact/9civz23gWEXVbqzX547Aaq. See STATUS.md.

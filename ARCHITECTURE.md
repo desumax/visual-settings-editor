@@ -20,7 +20,8 @@ This file covers the web editor and the tooling around it.
 - `js/scenes/*.js`: the live preview screens (live UI icons, `def(section, kind, keys)` adapters).
 - `js/stories/*.js`: the Off / On comparison stories (`scen(section, key, fn)`), shared kit in `kit.js` / `kit-more.js`,
   round timing in `section-order.js` (`SC_TOTAL`, `SCN_HOLD`, `loopRuns`), framing in `plan-framing.js` (generated).
-- `js/motion.js`, `liquid.js`: shared motion and the Glass lens (`MOVE_PROPS` / `isMove` decide which transitions count).
+- `js/morpheglass.js`: Morphe's liquid glass shader (WebGL 2) and its bend for the SVG lenses.
+- `js/motion.js`, `liquid.js`: shared motion and the Glass press (`MOVE_PROPS` / `isMove` decide which transitions count).
 - ES modules; `tools/esm/convert.js` writes imports/exports and the `expose(...)` window access the checks use.
 
 ## App (`editor/app`)
@@ -63,7 +64,7 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   a capped number of thumbs (`LENS_CAP`). Lenses never depend on scroll position and never change in the frames a layer is
   made or dropped.
 - Lens maps are built at device pixels (`lensMap`) because Skia samples displacement maps nearest-neighbour.
-- `liquid.js` kinds: switch, tabs, pills, seg, seg3, button. What the glass writes (`.lqbub`, `.lenscopy`, `lq*`) is drawing,
+- `liquid.js` kinds: switch, tabs, pills, seg, seg3, button. What the glass writes (`.lqbub`, `.lqgl`, `lq*`) is drawing,
   not content: observers and "last child" rules skip it. `LQ_MOVES` / `motion.js MOVE_PROPS` list every moving geometry
   property.
 

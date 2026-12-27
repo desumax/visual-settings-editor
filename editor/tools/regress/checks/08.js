@@ -1219,17 +1219,20 @@ module.exports = [
     name: "glass-held-has-no-seam-and-tabs-swell-less",
     report: "Dec 5 (Max): pressing and holding Glass toggles and the top bar's icon buttons showed a vertical line down the middle of the glass (not on tabs, Original / Morphe or the menu's toggles); the tabs' pill should swell 15% less on a press; then buttons and icons bend 1.5 times as much (not toggles or tabs)",
     async run() {
-      // The seam: a part narrower than its two rim bands (RIM_BAND each side, a toggle's half, an icon button) had its
+      // The seam (of the bend maps used until Dec 27): a part narrower than its two rim bands (a rim band each side, a toggle's half, an icon button) had its
       // sideways bend start at a third of its strength right at the middle, pushing left on one side and right on the
       // other. Every width a glass can have: the bend's two columns either side of the middle stay together.
       const { p, ctx, errors } = await open("index.html", { viewport: { width: 1280, height: 800 } });
-      const seams = await p.evaluate(() => { const out = [];
+      const seams = await p.evaluate(() => { const out = [], G = glassGL(), gl = G.cv.getContext("webgl2"), P = 1;
+        // (the shader over a soft ramp from left to right: what it shows must not jump at the middle)
+        G.pic.width = 240; G.pic.height = 64; const rp = G.ink.createLinearGradient(0, 0, 240, 0); rp.addColorStop(0, "rgba(255,255,255,0)"); rp.addColorStop(1, "#fff"); G.ink.fillStyle = rp; G.ink.fillRect(0, 0, 240, 64); G.words(); G.fit(240, 64);
         for (const h of [28, 32, 36, 40, 48]) for (let w = 20; w <= 200; w += 3) {
-          const cv = lqBendMap(w, h, h / 2, 0).cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, m = Math.floor(W / 2);
-          const jump = Math.abs(d[(m - 2) * 4] - d[(m + 1) * 4]); if (jump > 8) out.push(`${w}x${h}: ${jump}`); }
-        return out; });
+          G.draw({ page: [0, 0, 1], origin: [10, 8], size: [w, h], radius: Math.min(w, h) / 2, shift: LENS_SHIFT * h * BTN_BEND, band: LENS_BAND * h, disp: LENS_DISP * h, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, lensPull: .13, spread: 1.6, split: [0, 0, 0] });
+          const d = new Uint8Array(240 * 4); gl.readPixels(0, G.cv.height - 8 - h / 2, 240, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); const m = 10 + Math.floor(w / 2);
+          const jump = Math.abs(d[(m - 2) * 4 + 3] - d[(m + 1) * 4 + 3]); if (jump > 12) out.push(`${w}x${h}: ${jump}`); }
+        G.release(); return out; });
       ok(!seams.length, `the glass's bend jumps at its middle (a seam down a held glass) at ${seams.length} sizes: ${seams.slice(0, 8).join(", ")}`);
-      // and the glass held on a toggle and on the search button really uses such a map, with no jump at its middle
+      // and how far the glass held on a toggle and on the search button bends for its height and press
       await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); goToSetting("morphe_hide_share_button"); await new Promise(r => setTimeout(r, 1500)); });
       const hold = async (sel, fx, read) => {
         const xy = await p.evaluate(([sel, fx]) => { const t = document.querySelector(sel); if (!t) return null; if ($("list").contains(t)) { const sc = $("scroller"), st = $("stick").getBoundingClientRect(), sr = sc.getBoundingClientRect(), q = t.getBoundingClientRect(), k = sr.height / sc.clientHeight; sc.scrollTop += (q.top + q.height / 2 - (st.bottom + sr.bottom) / 2) / k; } else t.scrollIntoView({ block: "center" }); const r = t.getBoundingClientRect(); return [r.x + r.width * fx, r.y + r.height / 2]; }, [sel, fx]);
@@ -1239,23 +1242,21 @@ module.exports = [
         if (!hit) return { miss: sel, xy: xy2 };
         await p.mouse.move(xy2[0], xy2[1]); await p.mouse.down(); await sleep(450);
         const r = await p.evaluate(read); await p.mouse.up(); await sleep(1200); return r; };
-      const mapJump = () => { const s = [...liquidSessions].at(-1); if (!s) return { none: true, n: liquidSessions.size }; const all = [...liquidSessions].map(x => x.kind.name).join(); const m = s.maps; if (!m || !m.cv) return { kind: s.kind.name, caps: true, all };
-        const cv = m.cv, W = cv.width, H = cv.height, d = cv.getContext("2d").getImageData(0, Math.floor(H / 2), W, 1).data, k = Math.floor(W / 2);
-        // (and how far it bends for its swell: the warp pass's scale over 2 x swell x press x WARP_PX)
-        const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(), sc = (b.width / f.width + b.height / f.height) / 2, dm = s.filter.d, ws = +dm[dm.length === 3 ? 1 : 0].getAttribute("scale");
-        return { kind: s.kind.name, all, w: s.mw, jump: Math.abs(d[(k - 2) * 4] - d[(k + 1) * 4]), bend: +(ws / (2 * sc * Math.max(0, s.p) * WARP_PX)).toFixed(2) }; };
+      const mapJump = () => { const s = [...liquidSessions].at(-1); if (!s) return { none: true }; if (!s.gl) return { kind: s.kind.name, flat: true };
+        const b = s.bub.getBoundingClientRect(), d = s.gl.draw; let u; s.gl.draw = v => { u = v; d(v); }; lqDraw(s); s.gl.draw = d;
+        return { kind: s.kind.name, bend: +(u.shift / (LENS_SHIFT * u.size[1] * Math.max(0, s.p))).toFixed(2) }; };
       const tg = await hold('#list [data-row="morphe_hide_share_button"] .lt7', .5, mapJump);
-      ok(tg.kind && tg.jump <= 8, `a toggle's held glass bends with a jump at its middle: ${JSON.stringify(tg)}`);
+      ok(tg.kind && !tg.flat, `a toggle's held glass is not drawn by the shader: ${JSON.stringify(tg)}`);
       await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900);
       const ic = await hold("#btnSearch", .5, mapJump);
-      ok(ic.kind && ic.jump <= 8, `the search button's held glass bends with a jump at its middle: ${JSON.stringify(ic)}`);
+      ok(ic.kind && !ic.flat, `the search button's held glass is not drawn by the shader: ${JSON.stringify(ic)}`);
       // the buttons' glass bends 1.5 times as far as a toggle's (Max, Dec 5: pills like buttons and icons, not toggles or tabs)
       ok(Math.abs(tg.bend - 1) < .12, `a toggle's held glass no longer bends as far as before: ${JSON.stringify(tg)}`);
       ok(Math.abs(ic.bend - 1.5) < .15, `the search button's held glass does not bend 1.5 times as far as a toggle's: ${JSON.stringify(ic)}`);
       await p.keyboard.press("Escape"); await sleep(600);
       // the tabs' pill: 15% less swell than the other parts' glass (SWELL .3 -> .255), measured on the held glass
       const swellOf = () => { const s = [...liquidSessions].at(-1); if (!s) return null; const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(); return { kind: s.kind.name, p: s.p, k: s.p > .5 ? (b.width / f.width - 1) / s.p : null }; };
-      const tab = await p.evaluate(() => { const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth && !e.classList.contains("lenscopy")); if (!row) return null; const t = row.querySelector('.tab7[aria-selected="true"]'); t.id = t.id || "rgTabHeld"; return "#" + t.id; });
+      const tab = await p.evaluate(() => { const row = [...document.querySelectorAll(".tabs7")].find(e => e.offsetWidth); if (!row) return null; const t = row.querySelector('.tab7[aria-selected="true"]'); t.id = t.id || "rgTabHeld"; return "#" + t.id; });
       ok(tab, "setup: no tab row in view");
       const ts = await hold(tab, .5, swellOf);
       ok(ts && ts.kind === "tabs" && ts.k !== null && Math.abs(ts.k - .3 * .85) < .02, `the tabs' held pill does not swell 15% less than SWELL (.3 x .85 = .255): ${JSON.stringify(ts)}`);
@@ -1286,8 +1287,8 @@ module.exports = [
         const shot = async () => (await p.screenshot({ clip: geo.clip })).toString("base64");
         const before = await shot();
         // each frame: the picture, whether the copy draws each word, how pressed the glass is, where it is
-        const look = () => p.evaluate(s => { const b = document.querySelector(s), c = document.querySelector(".lenscopy.lqcopy"), ss = [...liquidSessions][0], r = b && b.getBoundingClientRect(), q = document.querySelector(".lqbub")?.getBoundingClientRect();
-          return { st: ss ? `${ss.zoomed ? "zoomed" : "plain"} p${ss.p.toFixed(2)} copy:${ss.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${c && c.style.filter && c.style.filter !== "none" ? "+filter" : ""}${ss.zc ? ` zoomed copy:${ss.zc.twins.map(t => t.classList.contains("lensin") ? 1 : 0).join("")}${ss.zc.el.style.filter && ss.zc.el.style.filter !== "none" ? "+filter" : ""}` : ""}` : "", copy: !!c, lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
+        const look = () => p.evaluate(s => { const b = document.querySelector(s), c = document.querySelector(".lqgl"), ss = [...liquidSessions][0], r = b && b.getBoundingClientRect(), q = document.querySelector(".lqbub")?.getBoundingClientRect();
+          return { st: ss ? `p${ss.p.toFixed(2)}` : "", copy: !!c && c.style.visibility !== "hidden", lensin: b ? [...b.querySelectorAll(":scope > span")].map(e => e.classList.contains("lensin")) : [], p: ss ? ss.p : null, glass: q && r ? [q.left - r.left, q.right - r.left] : null }; }, sel);
         if (held) {
           const cdp = await ctx.newCDPSession(p);
           await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: geo.tap[0], y: geo.tap[1] }] });

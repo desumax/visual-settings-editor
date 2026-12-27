@@ -4,6 +4,7 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 27 | The Glass design's glass is Morphe's own liquid glass shader (`morpheglass.js`); the editor's bend maps, word copies and SVG filter of a press are gone. Surfaces keep an SVG filter, now with Morphe's bend, because WebGL can't read the page. The value wheel and the unlock doors keep their own soft bend (`lensMap`): it must be zero at the rim, or their live content shows a cut edge there. Full splits the colours, Light does not, Flat has no canvas. | Max: "Change the code for the glass design with Morphe's code. Maintain the look of toggles, tabs, blur logic, etc. total replacement. Try to maintain the full vs light glass logic or equivalent." |
 | Dec 27 | A switch Morphe replaced by a list has no card where the list is present; an older Morphe, which has no list, still shows the switch. | Max: "'You' tab icon offers 3 choices doesn't this setting conflict with some others mentioned here?" |
 | Dec 27 | "Preview unsupported yet" shows only on a page with a live preview, never together with a pop-up. | Max: "this should only spawn for settings in pages with a live preview box". |
 | Dec 27 | A live preview with a floating bar scrolls under it and opens with a picture behind the bar, so glass settings show at once. | Max: "changes are not clear/visible until scrolling or background changes happen". |

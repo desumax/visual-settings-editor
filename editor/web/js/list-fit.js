@@ -451,8 +451,8 @@ function fitLocks(root) {
 // everything else keep their place. (Not the one-line titles of two-column cells, which slide, see FIT_LINE.)
 const TITLE_GAP = 6;
 const FIT_TITLE = ".row > .txt > .ttl";
-// (the line's last part: not the glass's lens copy, which follows the pill while it is pressed, list.css)
-const titlePill = t => t.querySelector(":scope > .nw > .tico > .kidbtn:not(.lenscopy, .tghost):not(:has(~ :not(.lenscopy, .tghost)))");
+// (the line's last part: not the glass's canvas, which follows the pill while it is pressed, list.css)
+const titlePill = t => t.querySelector(":scope > .nw > .tico > .kidbtn:not(.tghost):not(:has(~ :not(.tghost)))");
 // a title's layout: ext px past its column, split (the pieces on a line of their own), pill (the sub-options pill up in
 // the card's top right corner, above the toggle, which its column moves down to make room)
 // (pill: the pill's height, read beforehand: writes only, so setting many titles lays the page out once, not once each)
@@ -475,7 +475,7 @@ function titlePillPlace({ t, row, k }) {
 // picked.
 // a title's boxes as a range over it gives them (its parts' boxes, its words' lines), but not the press glass's bubble and
 // lens copies (drawing over its own parts, grown with the press: they made a title being pressed look too wide)
-const LENS_NODES = ".lqbub, .lenscopy";
+const LENS_NODES = ".lqbub, .lqgl";
 function titleInk(t) {
   const out = [], walk = n => { for (const c of n.childNodes) {
     if (c.nodeType === 1) { if (c.matches(LENS_NODES)) continue; out.push(...c.getClientRects()); walk(c); }

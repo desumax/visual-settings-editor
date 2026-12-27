@@ -2,6 +2,20 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## The Glass design drawn with Morphe's liquid glass (branch `claude/morphe-glass`, Dec 27, on `claude/new-setting-previews`)
+- **Request (Max, Dec 27):** "Change the code for the glass design with Morphe's code. Maintain the look of toggles, tabs, blur logic, etc. total replacement.
+  Try to maintain the full vs light glass logic or equivalent."
+- **Done:** a pressed control's glass is Morphe's shader in WebGL 2 (`morpheglass.js`, driven by `liquid.js` `lqDraw`). The word copies, bend maps and SVG filter of a
+  press are gone. The bars, dialogs and menu keep their SVG lens, with Morphe's bend. Full splits the colours, Light does not, Flat has no canvas.
+- **Kept as it was:** the value wheel's and the unlock doors' own bend (`lensMap`; why: DECISIONS.md).
+- **Look:** at 412x896, density 3, Flat is the same as before; at Full and Light the letters stretch slightly less.
+- **Checked:** the full regress suite once, and the animation check at 360x740 and 412x896 (passes). 14 checks failed: 11 also fail on the unchanged base on this PC
+  (`dec11-1711-relock-folds`, `dec20-engine-pill-remeasure`, `dec23-a-tap-paints`, `dec23-a-title-keeps`, `dec25-toggles-in-two-columns`, `dec9-card-growth-lands`,
+  `comparisons-keep-their-place`, `estimated-likes-label`, `parts-table-the-live-previews`, `player-overlay-opacity`, `settings-of-new-morphe-sub-screens`); `comparison-layout-settles-first`
+  passes alone (119 s of its 120); `lists-and-menu-nov30-1259` and `liquid-glass-round-2` were adapted to the new glass and pass. The suite was not run again after those two edits.
+- **Frames:** on this PC (GPU and software) a held tab reaches its full press as fast as before.
+- **Not checked:** a phone, the installed app, and frame times on a phone.
+
 ## Previews of the new Morphe 2.7, 2.8 and 2.9 settings (branch `claude/new-setting-previews` in both repos, Dec 27, on `claude/parts-table`)
 - **Request (Max, Dec 27):** "I need you finish things, so I can review what you generated 1 by 1"; "official patches must be respected".
 - **Done:** every setting that said "Preview unsupported yet" (87) has its preview, read from Morphe's code (68e450279, 2.9.0-dev.1) first: 58 stories

@@ -11,7 +11,7 @@ import { expose } from "./env.js";
 const PARTS = {
   player: {
     down: "hide_collapse_button", cc: "hide_captions_button", cast: "hide_cast_button", gear: "hide_settings_button",
-    full: "hide_fullscreen_button", seekbar: "hide_seekbar", time: "hide_timestamp",
+    full: "hide_fullscreen_button", seekbar: "hide_seekbar", time: "hide_timestamp", prevNext: "hide_player_previous_next_buttons",
   },
   short: {
     like: "hide_shorts_like_button", dislike: "", comment: "hide_shorts_comments_button",
@@ -20,11 +20,14 @@ const PARTS = {
     title: "hide_shorts_video_title", soundLabel: "hide_shorts_sound_metadata_label",
     // (the bar under a Short goes with either setting; the live preview ties it to the first)
     navBar: "hide_shorts_navigation_bar hide_navigation_bar",
+    // (the header holds the other two: ShortsFilter hides it whole, or one button in it)
+    header: "hide_shorts_header", chat: "hide_shorts_chat_button", gemini: "hide_shorts_gemini_button",
   },
   // the top bar's parts the order setting cannot move (its buttons: BTNS), and the search bar's microphone
   toolbar: { cast: "hide_toolbar_cast_button", phone: "hide_toolbar_companion_button", mic: "hide_toolbar_microphone_button" },
   feed: { chips: "hide_filter_bar_in_feed" },
   app: { navBar: "hide_navigation_bar" },
+  you: { gear: "hide_toolbar_settings_button" },
   notification: { prevNext: "hide_notification_media_prev_next", seekbar: "disable_notification_media_seekbar" },
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

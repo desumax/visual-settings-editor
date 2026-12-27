@@ -2,7 +2,7 @@
 // The home feed.
 import "./player.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, ART, VIDEOS, thumb, av, selected, V, C } from "../core.js";
+import { I, esc, ART, VIDEOS, thumb, av, selected, PREF, V, C } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCENES, SCENE_SEL } from "./shared.js";
 import { liquid, liquidTint } from "./nav.js";
@@ -78,6 +78,9 @@ SCENES.feed = () => {
   };
   const logo = `<div style="width:28px;height:20px;border-radius:6px;background:#ff0033;display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.4px">YouTube</b>`;
   const doodle = `<div class="doodle"><span style="background:#4285f4">Y</span><span style="background:#ea4335">o</span><span style="background:#fbbc05">u</span><span style="background:#34a853">T</span><span style="background:#ff0033">ube</span></div>`;
+  // the cards of a playlist, a course and a podcast (LayoutComponentsFilter.hidePlaylistCards, by the icon of their badge)
+  const listCards = [["playlist", 3, "plist", "14 videos", "Cabin build, start to finish", "Fjord & Timber · Playlist"], ["course", 5, "course", "12 lessons", "Woodworking for beginners", "Pocket Science · Course"],
+    ["podcast", 6, "podcast", "38 episodes", "The slow train podcast", "Slow Rails · Podcast"]].map(([kind, i, icon, n, t, sub]) => !PREF[`morphe_hide_${kind}_cards`] ? "" : C(`hide_${kind}_cards`, `<div style="display:flex;gap:10px;padding:4px 12px 14px"><div style="width:150px;flex:none;position:relative"><i style="position:absolute;left:8px;right:8px;top:-4px;height:8px;border-radius:6px;background:#5a5a5a"></i>${thumb(i, "position:relative;box-shadow:0 0 0 1.5px #0f0f0f")}<span style="position:absolute;right:5px;bottom:5px;display:flex;gap:3px;align-items:center;padding:1px 5px 1px 3px;border-radius:4px;background:rgba(0,0,0,.8);font-size:11px;font-weight:500">${I(icon, "ico", 'style="width:13px;height:13px"')}${n}</span></div><div><div class="t1" style="font-size:13px">${t}</div><div class="t2">${sub}</div></div></div>`, { blk: 1 })).join("");
   return `<div style="background:#0f0f0f;height:350px;overflow-y:auto;scrollbar-width:thin" class="inner-scroll">
     ${abNote}
     <div style="display:flex;align-items:center;padding:8px 6px 4px 12px;gap:4px">
@@ -90,6 +93,7 @@ SCENES.feed = () => {
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[5, 6, 7].map(i => `<div style="aspect-ratio:9/16;border-radius:8px;background:${ART[i]};position:relative"><div style="position:absolute;left:6px;bottom:6px;right:6px;font-size:11px;font-weight:500">${["Snow in 3 seconds", "Cat vs cucumber", "Tiny pancakes"][i - 5]}</div></div>`).join("")}</div></div>`, { blk: 1 })}
     ${C("hide_community_posts_home", `<div style="margin:0 12px 14px;border:1px solid #333;border-radius:12px;padding:12px"><div style="display:flex;gap:8px;align-items:center">${av(3, 24)}<span class="t1" style="font-size:13px">Pocket Science</span><span class="t2">· 1 day ago</span></div><div style="font-size:13.5px;margin-top:8px;line-height:1.4">Next week: why ice is slippery. Guess the answer below!</div><div style="display:flex;gap:16px;margin-top:10px" class="t2">${I("like", "ico", 'style="width:18px;height:18px;fill:#aaa"')} 2.1K ${I("comment", "ico", 'style="width:18px;height:18px;fill:#aaa"')} 340</div></div>`, { blk: 1 })}
     ${C("hide_mix_playlists", `<div style="display:flex;gap:10px;padding:0 12px 14px"><div style="width:150px;flex:none;position:relative">${thumb(4)}<div style="position:absolute;right:0;top:0;bottom:0;width:44%;background:rgba(0,0,0,.7);display:grid;place-items:center;border-radius:0 8px 8px 0">${I("queue")}</div></div><div><div class="t1" style="font-size:13px">Mix: Lo-fi beats</div><div class="t2">Midnight Tapes, Nujabes and more</div></div></div>`, { blk: 1 })}
+    ${listCards}
     ${vcard(1)}
     ${C("hide_live_streams", `<div style="position:relative">${vcard(2)}<span style="position:absolute;left:${cards ? 18 : 8}px;top:8px;background:#cc0000;font-size:11px;font-weight:700;padding:1px 5px;border-radius:3px">LIVE</span></div>`, { blk: 1 })}
   </div>`;

@@ -532,10 +532,12 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .ordbtn .ordic { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; }
 .ordbtn .ordic svg { width: 16px; height: 16px; flex: none; }
 .ordbtn .ordic b { font-size: 12px; font-weight: 500; }
+.ordbtn .ordic .ordline { width: 1px; height: 16px; flex: none; background: var(--m-outline-var); }
 .ordbtn > svg { width: 18px; height: 18px; flex: none; }
 .ordlist { display: grid; max-height: min(60vh, 432px); overflow: auto; overscroll-behavior: contain; }
 .ordrow { display: flex; align-items: center; gap: 12px; min-height: 48px; position: relative; background: inherit; }
 .ordrow.dim .ordl { opacity: .5; }
+.ordrow.ordhead { min-height: 32px; font-size: 12px; font-weight: 600; opacity: .75; }
 .ordrow.drag { opacity: .7; z-index: 1; }
 .ordl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; font-size: 16px; }
 .ordl svg { width: 22px; height: 22px; flex: none; }

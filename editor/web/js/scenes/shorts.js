@@ -20,16 +20,19 @@ SCENES.shorts = () => {
   const lab = label => noWords && !/\d/.test(label) ? "" : `<span style="font-size:10px;font-weight:500;line-height:12px">${label}</span>`;
   // with Morphe's two buttons on top the column holds eight buttons: they get a little smaller and the stage grows
   // a little, so the column stays below the Short's top bar (a phone's Shorts player is taller than this stage)
-  const many = shown("morphe_shorts_clear_screen_button") || shown("morphe_shorts_download_action_button"), bs = many ? 32 : 36;
+  const extra = ["morphe_shorts_clear_screen_button", "morphe_shorts_download_action_button", "morphe_shorts_view_count"];
+  const many = extra.some(k => shown(k)), bs = many ? 32 : 36;
   // (the stage's height follows your settings, also while it shows Original: the list below it must not move)
-  const tall = state.morphe_shorts_clear_screen_button || state.morphe_shorts_download_action_button;
+  const tall = [0, 44, 44, 88][extra.filter(k => state[k]).length];
   const rb = (k, icon, label) => C(k, `<div style="display:grid;justify-items:center;gap:1px"><div class="pbtn" style="width:${bs}px;height:${bs}px;background:rgba(255,255,255,.12)">${icon}</div>${lab(label)}</div>`);
   // ShortsActionButtonsPatch: Clear Screen (YouTube 21.20+) then Download, added above the topmost action button (like)
   // and styled like the action buttons; Clear Screen turns on the menu's clear screen, Download starts a download
-  const added = rb("shorts_clear_screen_button", I("full"), "Clear Screen") + rb("shorts_download_action_button", I("dl"), "Download");
-  return `<div style="position:relative;height:${(tall ? 464 : 420) + Math.max(0, mine(barRoom) - 52)}px;background:${ART[5]};overflow:hidden" id="shortsStage">
+  const added = rb("shorts_clear_screen_button", I("full"), "Clear Screen") + rb("shorts_download_action_button", I("dl"), "Download")
+    // the number of views, right above Like: a play triangle over the count, no button (ShortsActionButtonsPatch)
+    + C("shorts_view_count", `<div style="display:grid;justify-items:center;gap:1px">${I("playo")}${lab("1.4M")}</div>`);
+  return `<div style="position:relative;height:${420 + tall + Math.max(0, mine(barRoom) - 52)}px;background:${ART[5]};overflow:hidden" id="shortsStage">
     <div style="position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.7))"></div>
-    <div style="position:absolute;right:10px;top:8px;display:flex;gap:6px">${I("search")}${I("more")}</div>
+    ${C(PARTS.short.header, `<div style="display:flex;align-items:center;gap:14px">${I("back")}<span style="flex:1"></span>${I("search")}${C(PARTS.short.gemini, I("spark"))}${C(PARTS.short.chat, I("chat"))}${I("more")}</div>`, { style: "position:absolute;left:10px;right:10px;top:8px" })}
     ${C("hide_shorts_action_button_labels", `
       ${added}${rb(PARTS.short.like, I("like"), "12K")}
       ${rb(PARTS.short.comment, I("comment"), "341")}${rb(PARTS.short.share, I("share"), "Share")}${rb(PARTS.short.save, I("save"), "Save")}${rb(PARTS.short.remix, I("remix"), "Remix")}

@@ -33,6 +33,8 @@ function barNow(orderKey, names, size = 8) {
   const parts = names.map(n => {
     let html; if (Array.isArray(n)) [n, html] = n;
     else if (/^</.test(n)) return [null, part7("", n)];
+    // (YouTube's Settings button of the You tab: Morphe hides it only while a Settings button of its own is shown, NavigationBarPatch)
+    if (n === "yougear") return [null, part7(V("morphe_show_toolbar_settings_button") || V("morphe_show_settings_button") && !V("morphe_hide_navigation_bar") || own === "morphe_hide_toolbar_settings_button" ? PARTS.you.gear : "", ico7("gear", size))];
     if (swap && n === was && !html) n = is;
     const b = btns.find(x => x[2] === n), s = b ? b[3] : !nav && PARTS.toolbar[n] && "morphe_" + PARTS.toolbar[n];
     // (a button Morphe adds that the story lists itself: its own, or YouTube's look-alike, so tagged as no setting's part)
@@ -139,7 +141,7 @@ function shortUI7(n = 0) {
   const [h, t, likes, cm, av] = SHORTS7[Math.abs(n) % SHORTS7.length];
   const act = (icon, label, cls = "") => { const key = PARTS.short[icon] || ""; const h = `<span class="${cls}" style="display:grid;justify-items:center;gap:1px;font-size:4.5px;color:#fff;text-shadow:0 0 2px rgba(0,0,0,.6)"><i style="display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.25)">${ico7(icon, 7)}</i>${label}</span>`; return part7(key, h); };
   return `<div class="su7" style="position:absolute;inset:0;pointer-events:none;font-size:6px;color:#fff">
-  <div style="position:absolute;right:4px;top:4px;display:flex;gap:5px">${part7("", ico7("search", 7))}${part7("", ico7("more", 7))}</div>
+  ${part7(PARTS.short.header, `<div style="position:absolute;right:4px;top:4px;display:flex;gap:5px">${part7("", ico7("search", 7))}${part7("", ico7("more", 7))}</div>`)}
   <div class="sca7" style="position:absolute;right:3px;bottom:calc(var(--sb, 18px) + 4px);display:grid;gap:3.5px;justify-items:center">${act("like", likes)}${act("dislike", "Dislike")}${act("comment", cm)}${act("share", "Share", "shr7")}${act("remix", "Remix")}${part7(PARTS.short.sound, `<i style="width:9px;height:9px;border-radius:2px;border:1px solid #fff;background:${ART[(av + 3) % ART.length]}"></i>`)}</div>
   <div style="position:absolute;left:5px;right:21px;bottom:calc(var(--sb, 18px) + 4px);display:grid;grid-template-columns:minmax(0,1fr);gap:2px;text-shadow:0 0 2px rgba(0,0,0,.6)">
     ${part7(PARTS.short.channel, `<div style="display:flex;gap:3px;align-items:center"><span style="width:8px;height:8px;border-radius:50%;background:${AV[av % AV.length]};flex:none"></span><b style="font-size:5.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@${h}</b>${part7(PARTS.short.subscribe, `<span style="flex:none;padding:.5px 2px;border-radius:5px;background:#fff;color:#0f0f0f;font-size:4px;font-weight:600">Subscribe</span>`)}</div>`)}
@@ -234,7 +236,7 @@ function hidePage(sec, key, sit, page, o = {}) {
 }
 const feed7 = (inner, title = "YouTube") => top7(title) + part7(PARTS.feed.chips, chips7(["All", "Music", "Live", "Gaming"])) + inner;
 const search7 = (q, inner) => `<div style="display:flex;gap:4px;align-items:center">${ico7("back")}<div style="flex:1;min-width:0;height:11px;border-radius:6px;background:#272727;font-size:6.5px;line-height:11px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${q}</div>${part7(PARTS.toolbar.mic, ico7("mic"))}</div>` + inner;
-const you7 = (inner) => top7("You", ["cast", "search", "gear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]};flex:none"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari · View channel</div></div></div>` + inner;
+const you7 = (inner) => top7("You", ["cast", "search", "yougear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]};flex:none"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari · View channel</div></div></div>` + inner;
 // A button of the player drawn in a story (Captions, Settings, Cast, Fullscreen, Collapse): it follows the setting that
 // hides it, as the live player's buttons do (scenes/player.js). lend: the story acts on this button (part7, kit.js).
 const pb7 = (n, s, c, lend) => part7(PARTS.player[n] || "", ico7(n, s, c), false, lend);

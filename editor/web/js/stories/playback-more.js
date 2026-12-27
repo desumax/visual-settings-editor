@@ -3,6 +3,7 @@
 import "./playback-ghost.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { esc, ART, AV, CAT, PREF, V } from "../core.js";
+import { liquidTint } from "../scenes/nav.js";
 import { SCN_HOLD, scen, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
 import { vfxEffects } from "./version.js";
@@ -24,7 +25,7 @@ const TR_LINES = [[0, "Welcome back to the cabin"], [4, "Today: the roof"], [9, 
 // every chapter but the first, stamped like the lines with Include timestamps
 const TR_CHAPTERS = [[0, "Intro"], [9, "Raising the beams"]];
 const trTime = s => `[${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}]`;
-const trPanel7 = copy => pageRows(player7(3) + `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7.5px;flex:1">Transcript</b>${copy ? `<span class="cpt7 new7" style="display:grid;place-items:center;width:10px;height:10px">${ico7("copy", 8)}</span>` : ""}${ico7("more", 8)}${ico7("close", 8)}</div>`
+const trPanel7 = (copy, tools = "") => pageRows(player7(3) + `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7.5px;flex:1">Transcript</b>${copy ? `<span class="cpt7 new7" style="display:grid;place-items:center;width:10px;height:10px">${ico7("copy", 8)}</span>` : ""}${tools}${ico7("more", 8)}${ico7("close", 8)}</div>`
   + TR_LINES.map(([s, t]) => `<div style="display:flex;gap:4px;align-items:baseline;font-size:6.5px;line-height:1.25"><span style="flex:none;padding:0 2px;border-radius:2px;background:#272727;font-size:5.5px;color:#aaa">0:${String(s).padStart(2, "0")}</span><span>${t}</span></div>`).join(""));
 // the system's clipboard card (Android 13+): a small card in the bottom corner holding the start of what was copied
 const clip7 = (stamps, chapters = !!V("morphe_copy_transcript_chapters")) => `<div class="clp7" style="position:absolute;left:5%;right:5%;bottom:4%;box-sizing:border-box;background:#303134;border-radius:6px;padding:4px 5px;display:grid;gap:1.5px;font-size:5.5px;line-height:1.25;color:#e8e8e8;z-index:6;box-shadow:0 2px 6px rgba(0,0,0,.5);animation:dlgin7 .25s var(--ease)">${TR_LINES.map(([s, t]) => { const h = chapters && TR_CHAPTERS.find(c => c[0] === s); return `${h ? `<div class="tch7"${s ? ' style="margin-top:3px"' : ""}><b>${stamps ? `<span class="tst7">${trTime(s)}</span> ` : ""}${h[1]}</b></div>` : ""}<div>${stamps ? `<span class="tst7">${trTime(s)}</span> ` : ""}${t}</div>`; }).join("")}</div>`;
@@ -352,13 +353,15 @@ const GLASS_KINDS = {
     rows: ["Manual", "Date added (newest)", "Date added (oldest)", "Most popular", "Date published (newest)", "Date published (oldest)"]
       .map((t, i) => `<div style="padding:2.5px 0;overflow-wrap:break-word${i === 0 ? ";font-weight:700" : ""}">${t}</div>`).join("") }),
 };
-function glassMenu7(box, glass, over = {}, kinds = ["menu"]) {
+// liq: as liquid glass (LiquidGlassMenus: clearer than frosted, a dark blue tint as strong as Liquid glass's own + 10 %, a bright rim)
+function glassMenu7(box, glass, over = {}, kinds = ["menu"], liq = false) {
   const val = (k, d) => Number(over[k] ?? V("morphe_" + k) ?? d);
   const o = glass ? Math.max(0, Math.min(100, val("glass_menus_opacity", 30))) : 100;
   const bl = glass ? Math.max(4, Math.min(60, val("glass_menus_blur", 24))) : 0;
   const dm = glass ? Math.max(0, Math.min(80, val("glass_menus_dim", 20))) / 100 : .5;
-  const fill = glass ? `rgba(29,29,29,${o / 100})` : "#212121";
-  const glassCss = glass ? `backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);-webkit-backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.19);` : "";
+  const fill = liq ? `linear-gradient(rgba(255,255,255,.12), transparent 30%) rgba(21,25,34,${Math.max(.16, Math.min(.72, liquidTint() + .1))})` : glass ? `rgba(29,29,29,${o / 100})` : "#212121";
+  const lens = `blur(${(3.3 * GLASS_DP).toFixed(2)}px) saturate(1.24)`;
+  const glassCss = liq ? `backdrop-filter:${lens};-webkit-backdrop-filter:${lens};box-shadow:inset 0 0 0 .5px rgba(255,255,255,.32),inset 0 .8px .4px rgba(255,255,255,.45);` : glass ? `backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);-webkit-backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.19);` : "";
   const draw = (kind, first) => {
     const k = GLASS_KINDS[kind](), anim = scLive && first ? "" : `animation:${k.sheet ? "sheetup" : "ghostin"} .25s var(--ease)`;
     const menu = k.sheet
@@ -566,7 +569,7 @@ function drPhone(o = {}) {
       <div style="padding:9px 4px 4px;display:grid;gap:3px"><b style="font-size:7.5px;color:#fff;padding-left:2px">max</b>
         <div class="dra7" style="display:${act ? "grid" : "none"};gap:2.5px;background:#2b2d31;border-radius:5px;padding:3px 4px;font-size:6px">
           <div style="font-size:5.5px;color:#b5bac1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Watching ${name}</div>
-          <div style="display:flex;gap:3px;align-items:center"><span style="width:15px;height:15px;border-radius:3px;background:${ART[3]};flex:none"></span>
+          <div style="display:flex;gap:3px;align-items:center"><span class="dri7" style="position:relative;overflow:hidden;width:15px;height:15px;border-radius:3px;background:${ART[3]};flex:none"></span>
             <div style="min-width:0;flex:1;display:grid;gap:1px;line-height:1.25"><div class="drl1" style="color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline">${l1}</div><div class="drl2" style="color:#b5bac1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l2}</div>
               </div></div>
           ${ts ? `<div class="drt7" style="display:flex;gap:3px;align-items:center;color:#b5bac1;font-size:5.5px"><span class="dre7">${drTime(32)}</span><i style="flex:1;height:2px;border-radius:1px;background:#4e5058;position:relative"><i class="drb7" style="position:absolute;left:0;top:0;bottom:0;width:13%;background:#dbdee1;border-radius:1px"></i></i><span>${drTime(DR_LEN)}</span></div>` : ""}
@@ -619,6 +622,7 @@ scen("discord", "discord_rpc_hide_when_paused", (box, on) => {
 // AI search: a list picker, no animation (Max, Dec 10 20:52: "no animation needed, remove")
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { trPanel7, CAST_TV, GLASS_DP, glassFeed7, glassMenu7, fadeOut7, drPhone, drPlay };
 expose({ TR_LINES: () => TR_LINES, TR_CHAPTERS: () => TR_CHAPTERS, trTime: () => trTime, trPanel7: () => trPanel7,
   clip7: () => clip7, copyTr7: () => copyTr7, AL_ICON: () => AL_ICON, alIco7: () => alIco7, AL_NEXT: () => AL_NEXT,
   AL_H: () => AL_H, alTop: () => alTop, alPage7: () => alPage7, VS_ICON: () => VS_ICON, vsIco7: () => vsIco7,

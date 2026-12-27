@@ -18,7 +18,9 @@ SCENES.watch = () => {
   // the dislike count always exists: off, it's hidden like any other element, so its outline and ghost show
   const dislike = V("morphe_ryd_dislike_percentage") ? "4%" : "2.1K", rydOn = !!V("morphe_ryd_enabled");
   const act = (k, icon, label) => C(k, `<div class="chip">${I(icon)}${label}</div>`);
-  const likeChip = C("hide_like_dislike_button", `<div class="chip likechip" style="padding:0;gap:0"><span style="display:flex;gap:6px;align-items:center;padding:0 10px 0 12px;border-right:1px solid #444">${I("like")}<span class="rollnum" data-n="48">48K</span></span><span style="padding:0 12px;display:flex;gap:6px;align-items:center">${I("dislike")}${C("ryd_enabled", `<span>${dislike}</span>`, { tag: "span", also: "ryd_dislike_percentage" })}</span></div>`);
+  // Hide like count: only the number goes, the Like button stays (VideoActionButtonsFilter)
+  const LIKES = C("hide_like_count", `<span class="rollnum" data-n="48">48K</span>`, { tag: "span" });
+  const likeChip = C("hide_like_dislike_button", `<div class="chip likechip" style="padding:0;gap:0"><span style="display:flex;gap:6px;align-items:center;padding:0 10px 0 12px;border-right:1px solid #444">${I("like")}${LIKES}</span><span style="padding:0 12px;display:flex;gap:6px;align-items:center">${I("dislike")}${C("ryd_enabled", `<span>${dislike}</span>`, { tag: "span", also: "ryd_dislike_percentage" })}</span></div>`);
   const subBtn = `<div class="chip subbtn" style="background:#f1f1f1;color:#0f0f0f">Subscribe</div>`;
   // The channel element (compact_channel_bar): avatar and name, then Join and Subscribe
   // (compact_channel_bar_animated_buttons). Read from Morphe's filters: Hide channel bar removes every
@@ -36,7 +38,7 @@ SCENES.watch = () => {
   // minimal: five equal tiles, an icon above its text; the last one opens the menu with the other buttons
   const tile0 = (icon, label, extra = "") => `<div class="mtile" ${extra}style="flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:3px;padding:6px 0;border-radius:12px;font-size:11px;color:#f1f1f1">${I(icon)}<span style="white-space:nowrap">${label}</span></div>`;
   const tile = (k, icon, label, extra) => C(k, tile0(icon, label, extra), { style: "flex:1 1 0;min-width:0;display:flex" });
-  const minimalBar = `<div class="mbar" style="display:flex;gap:2px;padding:0 8px 10px">${C("hide_like_dislike_button", `<div style="flex:1;display:flex;gap:2px">${tile0("like", `<span class="rollnum" data-n="48">48K</span>`, 'data-glow="1" ')}${tile0("dislike", rydOn ? dislike : "Dislike")}</div>`, { style: "flex:2 1 0;min-width:0;display:flex" })}${tile("hide_share_button", "share", "Share")}${tile("hide_save_button", "save", "Save")}${tile("hide_more_button", "moreh", "More", 'data-more="1" ')}</div>`;
+  const minimalBar = `<div class="mbar" style="display:flex;gap:2px;padding:0 8px 10px">${C("hide_like_dislike_button", `<div style="flex:1;display:flex;gap:2px">${tile0("like", LIKES, 'data-glow="1" ')}${tile0("dislike", rydOn ? dislike : "Dislike")}</div>`, { style: "flex:2 1 0;min-width:0;display:flex" })}${tile("hide_share_button", "share", "Share")}${tile("hide_save_button", "save", "Save")}${tile("hide_more_button", "moreh", "More", 'data-more="1" ')}</div>`;
   // Round 136, read again from setVideoActionBarLayout: the classic row is built as the subscribe item first
   // (the compact channel bar: avatar, name and Subscribe in one pill), then like and dislike, then share and
   // save in the server's order, then every item of the minimal layout's menu. One row has no channel row

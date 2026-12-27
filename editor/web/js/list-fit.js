@@ -104,10 +104,10 @@ const AREAS = {
     ["Behind the controls", ["hide_player_control_buttons_background"], { early: true }],
   ],
   shorts: [
-    ["Top area", ["hide_shorts_auto_dubbed_label"]],
+    ["Top area", ["hide_shorts_header", "hide_shorts_gemini_button", "hide_shorts_chat_button", "hide_shorts_auto_dubbed_label"]],
     ["Middle area", ["hide_shorts_gesture_hints", "hide_shorts_paused_overlay_buttons"]],
     // Morphe's Clear Screen and Download buttons sit above Like; the labels switch acts on the whole column, last
-    ["Right side", ["shorts_clear_screen_button", "shorts_download_action_button", "hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button", "hide_shorts_action_button_labels"]],
+    ["Right side", ["shorts_clear_screen_button", "shorts_download_action_button", "shorts_view_count", "hide_shorts_like_button", "hide_shorts_comments_button", "hide_shorts_share_button", "hide_shorts_save_button", "hide_shorts_remix_button", "hide_shorts_sound_button", "hide_shorts_action_button_labels"]],
     // the pills above the channel name, the channel bar, the title and what is under it, the navigation bar
     // 'New posts' is one of the suggested actions (ShortsFilter suggestedAction: box pencil icon), the pills above the channel
     ["Bottom area", ["hide_shorts_upcoming_button", "hide_shorts_save_sound_button", "hide_shorts_new_posts_button", "hide_shorts_use_sound_button", "hide_shorts_use_template_button", "hide_shorts_effect_button", "hide_shorts_green_screen_button",
@@ -117,7 +117,7 @@ const AREAS = {
     // no part on the Shorts player: the entries of its menu, and the places Shorts can be taken out of
     // in the order the sheet in the preview lists them (Morphe's items first, then YouTube's), read left to
     // right, top to bottom
-    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
+    ["Shorts menu", ["shorts_playback_speed_flyout_button", "shorts_autoplay_flyout_button", "shorts_copy_link_flyout_button", "shorts_download_flyout_button", "hide_shorts_flyout_captions", "hide_shorts_flyout_audio_track"]],
     ["Shorts in other places", ["hide_shorts_search", "hide_shorts_search_suggestions", "hide_shorts_subscriptions", "hide_shorts_channel", "hide_shorts_history", "hide_shorts_notifications", "hide_shorts_video_description"]],
   ],
   // the comments sheet scrolls, so its areas are its parts, top to bottom
@@ -156,7 +156,7 @@ const AREAS = {
       "hide_toolbar_create_button", "hide_toolbar_search_button", "show_toolbar_settings_button", "hide_toolbar_microphone_button", "disable_toolbar_navigation_tabs", "toolbar_buttons_order", "ghost_play_toolbar_button"]],
   ],
   // DeArrow's titles: one box with the five places (Dec 11, Max, UX review); the thumbnails follow as one block (LAYOUT.dearrow)
-  dearrow: [["Titles from DeArrow", ["dearrow_titles_home", "dearrow_titles_subscription", "dearrow_titles_search", "dearrow_titles_player", "dearrow_titles_library", "dearrow_titles_icon"]]],
+  dearrow: [["Titles from DeArrow", ["dearrow_titles_home", "dearrow_titles_subscription", "dearrow_titles_search", "dearrow_titles_player", "dearrow_titles_library", "dearrow_titles_icon", "dearrow_icon"]]],
   // the seekbar's parts on the player, then the two families with no part of their own
   seekbar: [
     ["On the player", ["hide_player_gesture_hints", "seekbar_thumbnail_preview", "hide_tap_and_hold_gradient", "hide_timestamp", "hide_chapters_button", "hide_seekbar", "seekbar_custom_color", "custom_seekbar_thumb"]],

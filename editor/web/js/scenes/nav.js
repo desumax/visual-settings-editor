@@ -2,11 +2,12 @@
 // The navigation bar and its screen.
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, VIDEOS, thumb, av, PREF, slid, V, C } from "../core.js";
+import { I, esc, VIDEOS, thumb, av, PREF, selected, slid, V, C } from "../core.js";
 import { PARTS } from "../parts.js";
 import { BTNS, ADDS, isShown, inOrder } from "../btnorder.js";
 import { SCENES } from "./shared.js";
 import { indicatorColor } from "../stories/misc.js";
+import { cssColor } from "../stories/playback.js";
 
 // The two buttons Swap Create button with Notifications button trades stand for that setting too: picking it outlines
 // both and a change lights up both (only the whole navigation bar flashed, the top bar's button didn't)
@@ -57,7 +58,11 @@ function setNavBar(v) { return (navBar = v); } // set from another file
 // (Glass miniplayer changed nothing): the app background lifted 14% toward white at `alpha` (0.5 x Glass
 // opacity / 50), a soft white sheen at the top, a rim lit from outside (top 30%, ends 20%, bottom 6%) with a dark line
 // inside it, a faint shadow, and the blurred page behind showing through
-const glassPaint = (alpha, rim = 1) => { const w = a => `rgba(255,255,255,${+(a * rim).toFixed(3)})`; return `background:linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,0) 55%) rgba(49,49,49,${alpha.toFixed(3)});backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:1.5px solid ${w(.12)};border-top-color:${w(.3)};border-bottom-color:${w(.06)};box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 1px 0 0 ${w(.2)},inset -1px 0 0 ${w(.2)},0 2px 10px rgba(0,0,0,.1)`; };
+const glassPaint = (alpha, rim = 1, even = false) => { const w = a => `rgba(255,255,255,${+(a * rim).toFixed(3)})`; return `background:linear-gradient(rgba(255,255,255,.10), rgba(255,255,255,0) 55%) rgba(49,49,49,${alpha.toFixed(3)});backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);${even ? `${evenRim(rim)}0 2px 10px rgba(0,0,0,.1)` : `border:1.5px solid ${w(.12)};border-top-color:${w(.3)};border-bottom-color:${w(.06)};box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 1px 0 0 ${w(.2)},inset -1px 0 0 ${w(.2)},0 2px 10px rgba(0,0,0,.1)`}`; };
+// Match glass player controls edge (navigation_bar_glass_edge_match_player, GlassCapsuleDrawable.setUniformRim): the thin
+// even line around the glass of the player controls (UNIFORM_RIM_WIDTH_DP, _COLOR) in place of the rim lit from above
+const evenRim = rim => `border:0;box-shadow:${rim ? "inset 0 0 0 .7px rgba(255,255,255,.2)," : ""}`;
+const glassEven = () => !!V("morphe_navigation_bar_glass_edge_match_player");
 // (rim: how bright the light edge is, YouTubeGlassNavigationBar.getRimScale: 1, or 0 with Glass navigation bar edge Off)
 // the glass opacity the glass bars share (Glass opacity of the navigation bar, 20 by default)
 const glassAlpha = () => { const k = "morphe_navigation_bar_glass_opacity"; return Math.min(1, .5 * (PREF[k] ? slid(k) : Number(V(k)) || 20) / 50); };
@@ -75,6 +80,21 @@ const liquidPaint = (rim = 1, { dark = false, blur = 0 } = {}) => {
   const a = dark ? clamp(Math.max(.28, t) * strength, .16, .65) : clamp(t * strength, .04, .78), see = `${blur ? `blur(${blur}px) ` : ""}saturate(1.24) brightness(.8)`;
   return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};border:1px solid ${w(.2)};border-top-color:${w(.55)};border-bottom-color:${w(.3)};box-shadow:inset 0 1px 3px ${w(.18)},inset 0 -1px 3px ${w(.1)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
 };
+// Glass player controls (GlassPlayerControlsPatch): the glass behind the player's buttons, time, quick actions and
+// SponsorBlock's skip button, null while it is off. bg is the background it is drawn over (Control buttons background
+// opacity still darkens it). Frosted: the video behind blurred 12 dp, the tint, a sheen over the top half, a thin even edge.
+// Liquid glass for the player buttons takes its place: clear, the tint (else Liquid glass's own), a stronger sheen and rim
+const GLASS_AMBIENT = "#d0697a"; // the vivid average of the sample video's picture (ART_LAKE), for the tint "Ambient"
+const playerGlass = (bg = "rgba(0,0,0,.3)", { on = V("morphe_glass_player_control_buttons"), lg = liquid("player_buttons"), get = V } = {}) => {
+  if (!on || get("morphe_hide_player_control_buttons_background")) return null;
+  // (the intensity colors nothing without a tint: pressed then, it is shown on the first of the list)
+  const none = String(get("morphe_glass_player_control_buttons_tint") || "none"), pick = none === "none" && selected === "morphe_glass_player_control_buttons_tint_intensity" ? "#3EA6FF" : none, own = pick === "custom" ? cssColor(get("morphe_glass_player_control_buttons_tint_custom_color") || "#3EA6FF") : pick === "ambient" ? GLASS_AMBIENT : pick;
+  const n = Number(get("morphe_glass_player_control_buttons_tint_intensity") ?? 30), veil = c => `linear-gradient(${c}, ${c})`;
+  const tint = pick === "none" ? lg ? veil(`rgba(11,14,20,${(liquidTint() * .42).toFixed(3)})`) + "," : "" : veil(`color-mix(in srgb, ${own} ${n}%, transparent)`) + ",";
+  if (lg) return { bg: `linear-gradient(rgba(255,255,255,.16), transparent 42%),${tint}transparent`, blur: "blur(.8px) saturate(1.24)", edge: "inset 0 0 0 .9px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.4),0 1px 4px rgba(0,0,0,.18)" };
+  return { bg: `linear-gradient(rgba(255,255,255,.08), transparent 50%),${tint}${bg}`, blur: "blur(12px)", edge: get("morphe_glass_player_control_buttons_edge") === false ? "none" : "inset 0 0 0 .7px rgba(255,255,255,.2)" };
+};
+const glassCss = g => `background:${g.bg};-webkit-backdrop-filter:${g.blur};backdrop-filter:${g.blur};box-shadow:${g.edge};`;
 // Detached search button: a search button in a glass circle of its own beside the bar, as tall as it, 9 dp from it
 // (LiquidGlassCapsule.placeSearch; left out over a Short)
 const SEARCH_GAP = 9;
@@ -92,7 +112,7 @@ const glassRim = () => V("morphe_navigation_bar_glass_edge") === false ? 0 : 1;
 function glassShape(anyLabel, dark = false) {
   const minH = (anyLabel ? 38 : 24) + 8, h = Math.max(minH, Math.round(Math.max(52, minH) * glassNum("height", 100) / 100));
   const r = (V("morphe_navigation_bar_glass_round") ? .5 : .3) * h, lift = Math.max(0, glassNum("bottom_margin", 0));
-  return { h, r, under: 10 + lift, css: `height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${liquid("navigation_bar") ? liquidPaint(glassRim(), { dark }) : glassPaint(glassAlpha(), glassRim())}` };
+  return { h, r, under: 10 + lift, css: `height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${liquid("navigation_bar") ? liquidPaint(glassRim(), { dark }) : glassPaint(glassAlpha(), glassRim(), glassEven())}` };
 }
 // getButtonsLayout: the most width is the screen less 12 dp each side, times Maximum width; a button is its content
 // plus Button spacing (at least 48 dp, content + 8 dp to fit). beside: the room a detached search button takes
@@ -164,15 +184,16 @@ SCENES.nav = () => {
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { barPaint, navBar, glassNavOn, setNavBar, glassPaint, glassAlpha, liquid, liquidTint, liquidPaint, SEARCH_GAP,
-  searchOrb, contentW, glassShape, glassButton };
+export { barPaint, navBar, glassNavOn, setNavBar, glassPaint, glassAlpha, liquid, liquidTint, liquidPaint, playerGlass,
+  glassCss, SEARCH_GAP, searchOrb, contentW, glassRim, glassShape, glassButton };
 expose({ SWAP: () => SWAP, barPaint: () => barPaint, youIcon: () => youIcon, YOU_ALSO: () => YOU_ALSO,
   youMoved: () => youMoved, navBar: () => navBar, glassNavOn: () => glassNavOn, setNavBar: () => setNavBar,
-  glassPaint: () => glassPaint, glassAlpha: () => glassAlpha, liquid: () => liquid, liquidTint: () => liquidTint,
-  liquidPaint: () => liquidPaint, SEARCH_GAP: () => SEARCH_GAP, searchOrb: () => searchOrb, glassNum: () => glassNum,
-  measure: () => measure, textW: () => textW, contentW: () => contentW, glassRim: () => glassRim,
-  glassShape: () => glassShape, glassButton: () => glassButton, navSwapWas: () => navSwapWas,
-  swapArrows: () => swapArrows },
+  glassPaint: () => glassPaint, evenRim: () => evenRim, glassEven: () => glassEven, glassAlpha: () => glassAlpha,
+  liquid: () => liquid, liquidTint: () => liquidTint, liquidPaint: () => liquidPaint,
+  GLASS_AMBIENT: () => GLASS_AMBIENT, playerGlass: () => playerGlass, glassCss: () => glassCss,
+  SEARCH_GAP: () => SEARCH_GAP, searchOrb: () => searchOrb, glassNum: () => glassNum, measure: () => measure,
+  textW: () => textW, contentW: () => contentW, glassRim: () => glassRim, glassShape: () => glassShape,
+  glassButton: () => glassButton, navSwapWas: () => navSwapWas, swapArrows: () => swapArrows },
   { navBar: v => (navBar = v), setNavBar: v => (setNavBar = v), measure: v => (measure = v),
   glassShape: v => (glassShape = v), glassButton: v => (glassButton = v), navSwapWas: v => (navSwapWas = v),
   swapArrows: v => (swapArrows = v) });

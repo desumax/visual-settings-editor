@@ -2,7 +2,7 @@
 // Stories: the home feed.
 import "./kit-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { P, esc, svgArt, ART, AV, def, V } from "../core.js";
+import { P, esc, svgArt, ART, AV, def, PREF, V } from "../core.js";
 import { SCN_HOLD, scen, duo7, part7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
@@ -759,7 +759,11 @@ const SCRUB_PICS = (() => {
 })();
 const scrubPic = x => SCRUB_PICS[Math.min(SCRUB_PICS.length - 1, Math.floor(x * SCRUB_PICS.length))];
 SCN_HOLD.morphe_feed_thumbnail_scrub = 5200;
-scen("feed", "feed_thumbnail_scrub", (box, on) => {
+// Scrubbing opens video (Morphe 2.9), off: the pill has no play icon, there is nothing to cancel and letting go only takes
+// the preview off the thumbnail
+const scrubOpens = () => !PREF.morphe_feed_thumbnail_scrub_open_on_release || !!V("morphe_feed_thumbnail_scrub_open_on_release");
+// cancels: the way out and back is shown too
+function scrubStory(box, on, opens, cancels) {
   const dur = `<span class="sd7" style="position:absolute;right:2px;bottom:2px;padding:0 2px;border-radius:1.5px;background:rgba(0,0,0,.8);font-size:5px;line-height:1.5">12:40</span>`;
   const ov = `<div class="so7" style="position:absolute;inset:0;opacity:0;transition:opacity .2s">
     <span class="sf7" style="position:absolute;inset:0;background:${ART[0]}"></span>
@@ -772,7 +776,7 @@ scen("feed", "feed_thumbnail_scrub", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), th = dev.querySelector(".th7");
   const so = dev.querySelector(".so7"), sp = dev.querySelector(".sp7"), st = dev.querySelector(".st7"), sf = dev.querySelector(".sf7");
   let cancel = false, sec = 0, shown = "";
-  const pill = () => { sp.innerHTML = cancel ? "Release to cancel" : `${ico7("play", 4.5)}<span>${scrubTime(sec)}</span><span style="color:rgba(255,255,255,.72);font-weight:400">/ ${scrubTime(SCRUB_LEN)}</span>`; };
+  const pill = () => { sp.innerHTML = cancel ? "Release to cancel" : `${opens ? ico7("play", 4.5) : ""}<span>${scrubTime(sec)}</span><span style="color:rgba(255,255,255,.72);font-weight:400">/ ${scrubTime(SCRUB_LEN)}</span>`; };
   // the thumb sits under the finger, the frame and time follow it
   const follow = () => {
     const fr = f.getBoundingClientRect(), tr = st.getBoundingClientRect();
@@ -789,15 +793,18 @@ scen("feed", "feed_thumbnail_scrub", (box, on) => {
   if (on) {
     at(700, () => { follow(); so.style.opacity = 1; });
     for (let t = 760; t <= 2460; t += 60) at(t, follow);
-    // up, well above the thumbnail: cancel
-    at(2650, () => fingerOn(dev, f, th, .95, -.62, 350));
-    at(2950, () => setCancel(true));
-    // back onto the thumbnail: the scrub goes on
-    at(3450, () => fingerOn(dev, f, th, .7, .55, 350));
-    at(3700, () => { setCancel(false); follow(); });
+    if (cancels) {
+      // up, well above the thumbnail: cancel
+      at(2650, () => fingerOn(dev, f, th, .95, -.62, 350));
+      at(2950, () => setCancel(true));
+      // back onto the thumbnail: the scrub goes on
+      at(3450, () => fingerOn(dev, f, th, .7, .55, 350));
+      at(3700, () => { setCancel(false); follow(); });
+    }
     // let go: the video opens at that time
-    at(4000, () => { f.classList.remove("hold", "show"); so.style.opacity = 0; });
-    at(4150, () => {
+    const end = cancels ? 4000 : 2800;
+    at(end, () => { f.classList.remove("hold", "show"); so.style.opacity = 0; });
+    if (opens) at(end + 150, () => {
       const at0 = sec, pct = at0 / SCRUB_LEN * 100;
       dev.querySelector(".pg7").innerHTML = player7(3, `<span style="position:absolute;left:4px;bottom:5px;font-size:5px">${scrubTime(at0)} / ${scrubTime(SCRUB_LEN)}</span><span style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><i style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#f03"></i></span>`).replace(`background:${ART[3]}`, `background:${shown}`)
         + `<b style="font-size:7px;line-height:1.25">Lake at dusk, uncut</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + row7(4, "Night train to Bodø") + row7(2, "Lo-fi beats");
@@ -807,7 +814,8 @@ scen("feed", "feed_thumbnail_scrub", (box, on) => {
   }
   at(2500, () => f.classList.remove("hold", "show"));
   return "";
-});
+}
+scen("feed", "feed_thumbnail_scrub", (box, on) => scrubStory(box, on, scrubOpens(), scrubOpens()));
 
 // Expandable cards under videos (LayoutComponentsFilter, expandable_metadata / inline_expander): the cards
 // that fold open under a video's title, such as the AI summary ("PAfeedback_genai") and the chapter or
@@ -897,7 +905,7 @@ SCN_HOLD.morphe_playlist_cleanup = 3800;
 // (the words stay inside the button, on a second line when they need it: "Visit Community" ran out of its half of the
 // row, Max, Dec 10)
 const hdrBtn7 = (t, k) => `<span class="${k === 1 ? "tgt7 " : ""}hb7" style="flex:1 1 0;min-width:0;display:grid;place-items:center;text-align:center;padding:2px 3px;border-radius:6px;background:#272727;font-size:5.5px;line-height:1.15;overflow-wrap:break-word">${t}</span>`;
-hidePage("feed", "hide_view_channel_button", "", () => top7("You", ["cast", "search", "gear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]};flex:none"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari</div></div></div>`
+hidePage("feed", "hide_view_channel_button", "", () => top7("You", ["cast", "search", "yougear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]};flex:none"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari</div></div></div>`
   + `<div style="display:flex;gap:4px">${hdrBtn7("Switch account", 0)}${hdrBtn7("View channel", 1)}</div>` + row7(3, "History: Building a tiny cabin") + row7(4, "History: Night train to Bodø"));
 const subsPick7 = (hide) => subsTop7().replace(`background:${AV[1]}`, `background:${AV[1]};box-shadow:0 0 0 1.5px #fff`) + `<div style="display:flex;gap:4px">${hdrBtn7("Visit channel", hide === "channel" ? 1 : 0)}${hdrBtn7("Visit Community", hide === "community" ? 1 : 0)}</div>` + row7(1, "Rainbows in a glass") + row7(4, "Why ice is slippery");
 hidePage("feed", "hide_visit_channel_button", "", () => subsPick7("channel"));
@@ -941,7 +949,7 @@ scen("feed", "daily_video_limit_enabled", (box, on) => dailyLimit7(box, !!on, Ma
 scen("feed", "daily_video_limit_max", (box, v) => dailyLimit7(box, true, Math.max(1, +v || 5)));
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { youFilter, menuFocus, menuMarks, wholeHit };
+export { youFilter, menuFocus, menuMarks, wholeHit, kwWords, kwCap, kwIn, SCRUB_PICS, scrubStory };
 expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => menuFocus, menuMarks: () => menuMarks,
   ptOf: () => ptOf, opener: () => opener, youMenuScen: () => youMenuScen, nameHit: () => nameHit,
   youNames: () => youNames, YOU_MENU_25: () => YOU_MENU_25, CAROUSEL: () => CAROUSEL, pageHit: () => pageHit,
@@ -954,10 +962,11 @@ expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => 
   viewRange: () => viewRange, viewOut: () => viewOut, viewRows: () => viewRows, RYU: () => RYU, ryuName: () => ryuName,
   ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES, UB_ROWS: () => UB_ROWS,
   ubPic: () => ubPic, SCRUB_LEN: () => SCRUB_LEN, scrubTime: () => scrubTime, SCRUB_PICS: () => SCRUB_PICS,
-  scrubPic: () => scrubPic, post7: () => post7, subsTop7: () => subsTop7, chanTop7: () => chanTop7,
-  WATCHED: () => WATCHED, prog7: () => prog7, watchedPct: () => watchedPct, watchedRows: () => watchedRows,
-  WATCHED_PAGES: () => WATCHED_PAGES, wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7,
-  dailyLimit7: () => dailyLimit7, LC_ALL: () => LC_ALL },
+  scrubPic: () => scrubPic, scrubOpens: () => scrubOpens, scrubStory: () => scrubStory, post7: () => post7,
+  subsTop7: () => subsTop7, chanTop7: () => chanTop7, WATCHED: () => WATCHED, prog7: () => prog7,
+  watchedPct: () => watchedPct, watchedRows: () => watchedRows, WATCHED_PAGES: () => WATCHED_PAGES,
+  wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7, dailyLimit7: () => dailyLimit7,
+  LC_ALL: () => LC_ALL },
   { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
   youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v),
-  ryuPage7: v => (ryuPage7 = v), dailyLimit7: v => (dailyLimit7 = v) });
+  ryuPage7: v => (ryuPage7 = v), scrubStory: v => (scrubStory = v), dailyLimit7: v => (dailyLimit7 = v) });

@@ -73,7 +73,7 @@ Object.defineProperty(SCENES, NEW_TAB, { enumerable: true, get: () => { const o 
 SCENE_SEL[NEW_TAB] = (k, previous) => {
   // (by what is drawn too: a value the preview now shows, on the setting already pressed, opened it in one frame)
   const stick = $("stick"), o = newOrigin(k), open = !stick.classList.contains("noscene");
-  if (o === newOrigin(previous) && !!o === open) return false;
+  if (o === newOrigin(previous) && !!o === open) return !!(o && SCENE_SEL[o] && SCENE_SEL[o](k, previous)); // (the page redraws for what it would redraw for on its own tab)
   // (a story keeps the preview it plays in: the second press on Clear search when opened shut it for good, Dec 27)
   if (!o) { if (open && !SCN[k] && !stick.classList.contains("stageshut")) stageShut(); return !SCN[k]; }
   const box = document.querySelector(".stagebox"), h0 = box && box.offsetParent ? box.offsetHeight : 0;

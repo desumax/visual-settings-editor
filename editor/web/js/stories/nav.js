@@ -3,8 +3,8 @@
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { $ } from "../dom.js";
 import { ART, def, C } from "../core.js";
-import { navBar, glassNavOn, setNavBar, liquid, SEARCH_GAP, searchOrb, contentW, glassShape,
-  glassButton } from "../scenes/nav.js";
+import { navBar, glassNavOn, setNavBar, liquid, SEARCH_GAP, searchOrb, contentW, glassShape, glassButton,
+  spacingNote } from "../scenes/nav.js";
 import { SCN_HOLD, scen, pairPill, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
 import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
@@ -47,8 +47,9 @@ import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js"
     const W = ($("stage") && $("stage").clientWidth) || 360;
     if (!bar.classList.contains("glassnav")) { const cell = contentW(labels) + 6; setFit(bar, { "--nw": Math.max(52, cell) + "px", "--nfit": Math.min(1, (W - 8) / n / cell).toFixed(3) }); return; }
     const orb = bar.nextElementSibling, out = orb && (!orb.classList.contains("off") || orb.classList.contains("ghost") && !orb.classList.contains("leaving")) && !folding(orb);
-    const { bw, min } = glassButton(labels, W, out ? parseFloat(orb.firstElementChild.style.height) + SEARCH_GAP : 0);
+    const { bw, min, ...ends } = glassButton(labels, W, out ? parseFloat(orb.firstElementChild.style.height) + SEARCH_GAP : 0);
     setFit(bar, { "--gbw": bw + "px", "--nfit": Math.min(1, bw / min).toFixed(3), width: n * bw + "px" });
+    const note = spacingNote(ends), old = bar.querySelector(".spnote"); if (old ? old.outerHTML !== note : note) { if (old) old.remove(); bar.insertAdjacentHTML("beforeend", note); }
   };
   setNavBar(function (plain) {
     const html = base(plain);
@@ -86,8 +87,9 @@ def("nav", "style", "you_tab_icon hide_account_picture hide_account_picture_as_l
 def("nav", "vis", "liquid_glass_detached_search");
 scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
   situation("Scrolling the home feed");
-  box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7().replace(' style="', ' class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons
-  at(300, () => { box.querySelector(".feedscroll").style.transform = "translateY(-90px)"; if (!on) box.querySelector(".nb").style.transform = "translateY(100%)"; });
+  // (the bar in its own size, height, bottom margin and with its search button: what slides away is the bar as it is set up)
+  box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7(undefined, true).replace(' style="', ' class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons
+  at(300, () => { box.querySelector(".feedscroll").style.transform = "translateY(-90px)"; if (!on) box.querySelector(".nb").style.transform = "translateY(300%)"; });
   return on ? "The navigation bar stays while scrolling" : "The navigation bar slides away while scrolling";
 });
 // NavigationBarPatch.useAnimatedNavigationButtons turns on YouTube's own flag 45680008 ("animated navigation

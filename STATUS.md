@@ -30,8 +30,12 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   when opened, Animate search bar cursor, Hide status bar (Keep player below display cutout was in its place already), Keyboard shortcuts (its switch; the single shortcuts stay
   New) and the font. Three more checks in `checks/39.js`; the pop-up check opens every locked setting's pop-up. An approved setting moved before today has no day, so a release
   doesn't list it; all of those are older than a week.
+- **Third round (Max, Dec 27, 14:20), in v287:** Button spacing measures the median button as Morphe does (`glassButton`; the widest label filled the bar at every number) and a note
+  on the bar says from which number it stands still (`spacingNote`). Disable auto-hiding navigation bar draws the bar as it is set up: size, bottom margin, detached search button
+  (`nav7(tabs, true)`), and every story's bar follows Move You button to toolbar. Morphe's question names the setting and choice; cancelled by its button, Back or a tap beside it, the
+  setting's card comes back with "Cancelled. ... is back on ..." (`showCancelled`). A cancelled choice leaves nothing to restart for, so no restart prompt is right. Three checks in 39.js.
 - **Review page** updated Dec 27, 14:20 UTC with the corrected films. **Next:** Max reviews the other New settings (108 left in the preview's list); move only those he names.
-- **Preview:** v286 now; v285 also held everything of `claude/parts-table` (30a30ecf). The five checks of the parts table and the new settings pass on it (35.js, corrected for
+- **Preview:** v287 now; v285 also held everything of `claude/parts-table` (30a30ecf). The five checks of the parts table and the new settings pass on it (35.js, corrected for
   the new buttons); engine check on all 412 previews 0 open findings, 14 known. Saving an answer was tried on a local copy of the review page and in the live page's store.
 - **Not done:** no pull request (none asked for). No release.
 - **Thread:** "Finish previews for new Morphe settings"; compacted at least eleven times on Dec 27; corrections go to a fresh thread (HANDOFF.md).

@@ -162,4 +162,65 @@ module.exports = [{
     ok(r[0].every(w => w[0][1] === 1 && !w[1][1]) && r[1].every(w => !w[0][1] && w[1][1] === 1), `Off keeps the new letters, On brings the old: ${JSON.stringify(r)}`);
     ok(!errors.length, errors.join("; ")); await ctx.close();
   },
+}, {
+  name: "button-spacing-moves-the-bar-or-says-why-not",
+  report: "Max, Dec 27: \"button spacing is broken in the live preview at higher numbers\" (the widest label was measured where Morphe takes the median, so five buttons filled the bar at every number)",
+  async run() {
+    const { p, ctx, errors } = await open("index.html", PHONE);
+    const r = await p.evaluate(async () => {
+      const K = "morphe_navigation_bar_glass_button_spacing", out = []; setPicker(false); setPref("morphe_navigation_bar_glass", true); commit(); goToSetting(K); await __rt.wait(1200);
+      for (const v of [8, 24, 32, 72, 96]) { setPref(K, v); commit(); await __rt.wait(700); const b = document.querySelector("#stage .navbar"); out.push([v, Math.round(parseFloat(b.style.width)), b.querySelector(".spnote")?.textContent || ""]); }
+      select("morphe_navigation_bar_glass_width", "list"); await __rt.wait(700); return { out, after: document.querySelectorAll("#stage .spnote").length };
+    });
+    const [a, b, c, d, e] = r.out;
+    ok(a[1] < b[1] && b[1] < c[1] && c[1] < d[1], `the bar should widen with the spacing: ${JSON.stringify(r.out)}`);
+    ok(!b[2] && !c[2] && /^Narrowest from \d+ dp$/.test(a[2]) && /^Full width from \d+ dp$/.test(d[2]) && d[2] === e[2] && d[1] === e[1], `the note belongs only where the bar stands still: ${JSON.stringify(r.out)}`);
+    ok(!r.after, "the note stays on another setting"); ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
+  name: "auto-hiding-bar-is-the-bar-as-set-up",
+  report: "Max, Dec 27: \"does auto-hiding navigation bar live preview update live from our changes based on how the navigation bar is configured?\"",
+  async run() {
+    const { p, ctx, errors } = await open("index.html", PHONE);
+    const r = await p.evaluate(async () => {
+      const K = "morphe_disable_auto_hide_navigation_bar", out = {}, G = { morphe_navigation_bar_glass: true };
+      const sets = { plain: {}, hidden: { morphe_hide_shorts_button: true }, you: { morphe_move_you_button_to_toolbar: true }, glass: G, tall: { ...G, morphe_navigation_bar_glass_height: 130, morphe_navigation_bar_glass_bottom_margin: 40 }, narrow: { ...G, morphe_navigation_bar_glass_width: 60 }, orb: { ...G, morphe_liquid_glass: true, morphe_liquid_glass_detached_search: true } };
+      setPicker(false);
+      for (const [n, set] of Object.entries(sets)) {
+        const was = Object.keys(set).map(k => [k, state[k]]); for (const k in set) setPref(k, set[k]); commit(); await __rt.show(K); await __rt.wait(150);
+        const dev = document.querySelector("#canvas .dev"), bar = dev.querySelector(".nb"), d = dev.getBoundingClientRect(), q = bar.getBoundingClientRect();
+        out[n] = { btns: [...bar.children].filter(e => !e.classList.contains("orb7") && e.tagName !== "STYLE").length, w: q.width / d.width, h: q.height / d.height, up: (d.bottom - q.bottom) / d.height, orb: !!bar.querySelector(".orb7") };
+        if (n === "plain" || n === "tall" || n === "orb") await __rt.swait(3300), out[n].gone = [...document.querySelectorAll("#canvas .dev")].map(x => x.querySelector(".nb").getBoundingClientRect().top >= x.getBoundingClientRect().bottom - 8);
+        for (const [k, v] of was) setPref(k, v);
+      }
+      return out;
+    });
+    const say = JSON.stringify(r);
+    ok(r.plain.btns === 5 && r.hidden.btns === 4 && r.you.btns === 4, `buttons: ${say}`);
+    ok(r.tall.h > r.glass.h * 1.15 && r.tall.up > r.glass.up + .02, `size and bottom margin: ${say}`);
+    ok(r.narrow.w < r.glass.w - .05 && r.orb.orb && !r.glass.orb, `width and search button: ${say}`);
+    for (const n of ["plain", "tall", "orb"]) ok(r[n].gone.filter(Boolean).length === 1, `${n}: the bar should slide off one phone only: ${say}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
+  name: "a-cancelled-question-shows-what-it-undid",
+  report: "Max, Dec 27: \"if I cancel, what happens? the user can't see the action being canceled\"; swiping back out of the question, then out of the editor, no restart prompt came",
+  async run() {
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true });
+    const r = await p.evaluate(async () => {
+      const K = "morphe_navigation_bar_style", O = "morphe_restore_old_youtube_font", w = __rt.wait, out = {}; let closed = 0; MorpheApp.close = () => { closed++; };
+      const dlg = () => ($("dlg").classList.contains("open") ? $("dlgBox").innerText : ""), said = () => ($("snack").classList.contains("show") ? $("snackMsg").textContent : "");
+      const back = async () => { morpheBackStart(0, 5); for (const f of [.1, .3, .5]) { morpheBackProgress(f, 5 + 300 * f); await w(30); } morpheBack(); await w(900); };
+      const change = async () => { setPicker(false); goToSetting(K); await w(1200); const b = state[K]; setPref(K, "TRANSPARENT"); afterChange(K, b); await w(400); };
+      const now = () => [state[K], pickerOpen, closed, said()];
+      await change(); await back(); out.ask = dlg(); await back(); out.swiped = now(); await back(); await back(); out.left = [closed, dlg()];
+      closed = 0; setPref(O, !state[O]); commit(); await change(); await back(); $("dlgBox").querySelector("[data-dlg-cancel]").click(); await w(900); out.cancelled = now();
+      await back(); await back(); out.restart = [closed, dlg()]; return out;
+    });
+    ok(/Navigation bar style: Transparent/.test(r.ask), `the question doesn't name what it is about: ${r.ask.slice(0, 80)}`);
+    for (const x of [r.swiped, r.cancelled]) ok(x[0] === "DEFAULT" && !x[1] && !x[2] && /^Cancelled\. Navigation bar style is back on Default/.test(x[3]), `cancelling doesn't show: ${JSON.stringify(x)}`);
+    ok(r.left[0] === 1 && !r.left[1], `with nothing left to apply the editor just closes: ${JSON.stringify(r.left)}`);
+    ok(!r.restart[0] && /Restart/.test(r.restart[1]), `another change still waiting must bring the restart prompt: ${JSON.stringify(r.restart)}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
 }];

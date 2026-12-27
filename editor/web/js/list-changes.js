@@ -18,7 +18,7 @@ import { searching, backToResults, renderInspector, commit } from "./list-search
 import { pendingRestart, DLG_CLOSE_MS, dlgOnClose, setDlgOnClose, openDialog, closeDialog, webLeave, restartDialog,
   DESIGN_SAMPLE, LIST_DESIGNS, SEG3_KEEP } from "./list-popups.js";
 import { snack, scrollRowIntoView } from "./interactions.js";
-import { select, ensureMod, coerce } from "./select.js";
+import { select, ensureMod, coerce, goToSetting } from "./select.js";
 import { press } from "./press.js";
 
 function designPreview() {
@@ -104,16 +104,25 @@ function dialogBody(t) {
 // with it, anything else puts the value back. confirmedKeys: changes already confirmed here, so the app saves
 // them without asking a second time (app-post.js). Returns true while it is asking.
 const confirmedKeys = new Set();
+const valueWord = k => PREF[k].type === "boolean" ? stateWord(k, !!state[k]) : entriesFor(k) ? entryLabelOf(k, String(state[k])) : "";
 function confirmChange(k, before, go) {
   const p = PREF[k];
   if (!p || !p.dialog || sameVal(state[k], defaults[k]) || sameVal(state[k], before)) return false;
-  openDialog(`<h2 id="dlgTitle">${esc(ext.confirmTitle || "Do you wish to proceed?")}</h2><div class="dbody">${dialogBody(p.dialog)}</div>
+  // (which setting and choice it is about: it comes when the card is left, so another screen may be up by then)
+  openDialog(`<h2 id="dlgTitle">${esc(ext.confirmTitle || "Do you wish to proceed?")}</h2><div class="dbody"><p><b>${esc(shownTitle(k))}</b>${valueWord(k) && `: ${esc(valueWord(k))}`}</p>${dialogBody(p.dialog)}</div>
     <div class="acts"><button class="dbtn primary" data-dlg-ok>OK</button><button class="dbtn tonal" data-dlg-cancel>Cancel</button></div>`);
   const box = $("dlgBox"); box.onclick = box.onchange = null; box.dataset.confirm = k;
-  setDlgOnClose(() => { delete box.dataset.confirm; setPref(k, before); changedPrefs.delete(k); commit(); });
+  setDlgOnClose(() => { delete box.dataset.confirm; setPref(k, before); changedPrefs.delete(k); commit(); showCancelled(k); });
   box.querySelector("[data-dlg-cancel]").onclick = closeDialog;
   box.querySelector("[data-dlg-ok]").onclick = () => { setDlgOnClose(null); delete box.dataset.confirm; closeDialog(); confirmedKeys.add(k); go(); };
   return true;
+}
+// Answered no (Cancel, Back, the scrim): the change is undone, and it shows (Max, Dec 27: "if I cancel, what happens? the
+// user can't see the action being canceled"; and leaving right after, no restart prompt came, as nothing was left to
+// restart for): the card comes back where the menu or another screen took its place, and a message names what it is on.
+function showCancelled(k) {
+  const word = valueWord(k), msg = `Cancelled. <b>${esc(shownTitle(k))}</b> ${word ? `is back on ${esc(word)}` : "is back as it was"}`;
+  setTimeout(() => { if ($("dlg").classList.contains("open")) return; if (pickerOpen || sectionOf(k) !== section) { setPicker(false); goToSetting(k); } snack(msg); }, 0);
 }
 // The question waits until the card is left (App icon: "the toggles only trigger the warning window if
 // the user a) leaves the card/changes tab or b) taps on another setting card ... this avoids the spam while the user
@@ -327,16 +336,16 @@ export { designPopup, seg3, seg3Snap, placeSeg3, storeBaseline, dialogBody, conf
 expose({ designPreview: () => designPreview, designPopup: () => designPopup, seg3: () => seg3, seg3From: () => seg3From,
   seg3Snap: () => seg3Snap, seg3Ruler: () => seg3Ruler, seg3KeepWidth: () => seg3KeepWidth, placeSeg3: () => placeSeg3,
   storeBaseline: () => storeBaseline, dialogBody: () => dialogBody, confirmedKeys: () => confirmedKeys,
-  confirmChange: () => confirmChange, warnHeld: () => warnHeld, heldKeys: () => heldKeys,
-  holdWarning: () => holdWarning, flushWarning: () => flushWarning, warnCard: () => warnCard,
-  heldWarnKey: () => heldWarnKey, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
+  valueWord: () => valueWord, confirmChange: () => confirmChange, showCancelled: () => showCancelled,
+  warnHeld: () => warnHeld, heldKeys: () => heldKeys, holdWarning: () => holdWarning, flushWarning: () => flushWarning,
+  warnCard: () => warnCard, heldWarnKey: () => heldWarnKey, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
   changedKeys: () => changedKeys, screenChanges: () => screenChanges, allChanges: () => allChanges,
   doReset: () => doReset, progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil,
   barStays: () => barStays, wasTab: () => wasTab, tabletCheck: () => tabletCheck },
   { designPreview: v => (designPreview = v), designPopup: v => (designPopup = v), seg3From: v => (seg3From = v),
   seg3Snap: v => (seg3Snap = v), seg3Ruler: v => (seg3Ruler = v), seg3KeepWidth: v => (seg3KeepWidth = v),
   placeSeg3: v => (placeSeg3 = v), storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v),
-  confirmChange: v => (confirmChange = v), warnHeld: v => (warnHeld = v), holdWarning: v => (holdWarning = v),
-  flushWarning: v => (flushWarning = v), borrowPopup: v => (borrowPopup = v), doReset: v => (doReset = v),
-  progScrollUntil: v => (progScrollUntil = v), setProgScrollUntil: v => (setProgScrollUntil = v),
-  wasTab: v => (wasTab = v), tabletCheck: v => (tabletCheck = v) });
+  confirmChange: v => (confirmChange = v), showCancelled: v => (showCancelled = v), warnHeld: v => (warnHeld = v),
+  holdWarning: v => (holdWarning = v), flushWarning: v => (flushWarning = v), borrowPopup: v => (borrowPopup = v),
+  doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
+  setProgScrollUntil: v => (setProgScrollUntil = v), wasTab: v => (wasTab = v), tabletCheck: v => (tabletCheck = v) });

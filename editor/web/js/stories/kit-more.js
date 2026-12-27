@@ -6,7 +6,8 @@ import { I, ART, AV, GROUPS, PREF, isHideKey, stockOf, MERGED, V } from "../core
 import { PARTS } from "../parts.js";
 import { SWAP_KEY, BTNS, ADDS, inOrder } from "../btnorder.js";
 import { feedCards, cardPaint } from "../scenes/feed.js";
-import { barPaint, glassNavOn, glassShape, glassButton, headerLogo } from "../scenes/nav.js";
+import { barPaint, glassNavOn, liquid, liquidPaint, glassRim, glassShape, glassButton,
+  headerLogo } from "../scenes/nav.js";
 import { scen, storyKey, part7, device, devScale, scStretch, situation, later, at, fingerTo } from "./kit.js";
 import { inVersion } from "./version.js";
 import { MEMBERS, pageRows, bar7 } from "../demos/more.js";
@@ -31,7 +32,7 @@ const topHalf7 = inner => device("land", `<div style="position:absolute;left:0;t
 // A button Morphe adds that the story lists itself is left alone: it is the story's own, or YouTube's (the You tab's gear).
 // A look setting's value for the story that plays: its own is never applied (the story draws both of its sides itself)
 const val7 = k => (k === storyKey() ? stockOf(k) : V(k));
-const NAV_ORDER = "morphe_navigation_buttons_order", TOOLBAR_ORDER = "morphe_toolbar_buttons_order";
+const MOVE_YOU = "morphe_move_you_button_to_toolbar", NAV_ORDER = "morphe_navigation_buttons_order", TOOLBAR_ORDER = "morphe_toolbar_buttons_order";
 const NAV7 = ["home", "shorts", "plus", "subs", "you"];
 function barNow(orderKey, names, size = 8) {
   const nav = orderKey === NAV_ORDER, own = storyKey();
@@ -43,6 +44,7 @@ function barNow(orderKey, names, size = 8) {
     // (YouTube's Settings button of the You tab: Morphe hides it only while a Settings button of its own is shown, NavigationBarPatch)
     if (n === "yougear") return [null, part7(V("morphe_show_toolbar_settings_button") || V("morphe_show_settings_button") && !V("morphe_hide_navigation_bar") || own === "morphe_hide_toolbar_settings_button" ? PARTS.you.gear : "", ico7("gear", size))];
     if (swap && n === was && !html) n = is;
+    if (nav && n === "you" && !html && val7(MOVE_YOU)) return [null, ""]; // (You sits in the top bar instead, below)
     const b = btns.find(x => x[2] === n), s = b ? b[3] : !nav && PARTS.toolbar[n] && "morphe_" + PARTS.toolbar[n];
     // (a button Morphe adds that the story lists itself: its own, or YouTube's look-alike, so tagged as no setting's part)
     return [b ? b[0] : null, s && isHideKey(s) ? part7(short(s), html || ico7(tab7(n), size)) : b ? part7("", html || ico7(n, size)) : html || ico7(n, size)];
@@ -52,6 +54,7 @@ function barNow(orderKey, names, size = 8) {
     const list = b => (MERGED[b[3]] || [])[0]; // (the list Morphe 2.9 made of the switch)
     const add = btns.filter(b => ADDS.test(b[3] || "") && b[3] !== own && (list(b) || 0) !== own && (PREF[b[3]] || PREF[list(b)]) && inVersion(b[3]) && V(b[3]) && !named.includes(b[2]))
       .map(b => [b[0], part7(short(b[3]), ico7(b[2], size))]);
+    if (!nav && val7(MOVE_YOU) && !named.includes("you")) add.push([null, part7("", ico7(tab7("you"), size))]);
     parts.splice(nav ? Math.max(parts.length - 1, 0) : parts.length, 0, ...add);
   }
   const live = parts.filter(p => p[1]), out = live.map(p => p[1]);
@@ -67,13 +70,14 @@ const tabName7 = t => (val7("morphe_hide_navigation_button_labels") ? "" : t ===
 // How a story's navigation bar stands, as the live one does (scenes/nav.js): its style decides what shows behind it, Narrow
 // navigation buttons draws the buttons together, and the glass bar floats as a capsule, as wide as its buttons. Its style
 // attribute, for a bar h px tall. short: over a Short, where the style changes nothing; names: the buttons have their names.
-function navBox7(h, { short, names, n = NAV7.length, css = "" } = {}) {
+function navBox7(h, { short, names, full, n = NAV7.length, css = "" } = {}) {
   const small = x => x.replace(/blur\(\d+px\)/g, "blur(3px)"), flex = "display:flex;align-items:center;justify-content:";
   if (glassNavOn()) {
     // shortcut: its size and bottom margin are left to the live preview, as the stories place things right above a bar h px
-    // tall; change both when a story reads the bar's height. (Across, the phone's 86 px are 412 dp.)
-    const g = glassShape(false, short), b = glassButton(Array(n).fill(names && tabName7("You") ? "Subscriptions" : ""), 412);
-    return `data-snug="" style="${small(g.css)};position:absolute;left:0;right:0;bottom:1px;margin:0 auto;width:max-content;max-width:calc(100% - 6px);height:${h - 2}px;border-width:.6px;border-radius:${((h - 2) * g.r / g.h).toFixed(1)}px;box-sizing:border-box;${flex}center;--nb:${Math.max(names ? 14 : 13, b.bw * 86 / 412).toFixed(1)}px;${css}"`;
+    // tall; change both when a story reads the bar's height. full: a story with nothing above the bar draws both. (Across, the phone's 86 px are 412 dp.)
+    const g = glassShape(false, short), b = glassButton(Array(n).fill(names && tabName7("You") ? "Shorts" : ""), 412), up = full ? (g.under - 10) * 86 / 412 : 0, orb = full && orb7();
+    if (full) h *= g.h / 52;
+    return `data-snug="" style="${small(g.css)};position:absolute;left:0;right:${orb ? h : 0}px;bottom:${(1 + up).toFixed(1)}px;margin:0 auto;width:max-content;max-width:calc(100% - ${orb ? h + 6 : 6}px);height:${h - 2}px;border-width:.6px;border-radius:${((h - 2) * g.r / g.h).toFixed(1)}px;box-sizing:border-box;${flex}center;--nb:${Math.max(names ? 14 : 13, b.bw * 86 / 412).toFixed(1)}px;${css}"`;
   }
   const narrow = val7("morphe_narrow_navigation_buttons");
   return `${narrow ? 'data-snug="" ' : ""}style="position:absolute;left:0;right:0;bottom:0;height:${h}px;${short ? "background:#0f0f0f" : small(barPaint())};${flex}${narrow ? "center;--nb:13px" : "space-around"};${css}"`;
@@ -190,7 +194,13 @@ const sv7 = (art, n = 0, inner = "") => `<div class="sv7" style="position:absolu
 const short7 = (art, inner = "") => `<div class="pg7" style="position:absolute;inset:0"><div style="position:absolute;inset:0;background:${ART[art]};transition:background .3s"></div>${shortUI7(art)}${shortsNav7()}${inner}</div>`;
 // tabs: an icon name, or a button's own markup. A story that draws a button of its own acts on the bar, so the bar is
 // lent to it when the settings hide it; else a hidden bar keeps its place unseen (steps look it up).
-const nav7 = (tabs = NAV7) => part7(PARTS.app.navBar, `<div ${navBox7(16, { n: tabs.length })}>${barNow(NAV_ORDER, tabs).join("")}</div>`, true, tabs.some(n => /^</.test(n)));
+// full: the glass bar in its own height, bottom margin and with Liquid glass's search button beside it (navBox7)
+const orb7 = () => glassNavOn() && liquid("navigation_bar") && !!V("morphe_liquid_glass_detached_search");
+const nav7 = (tabs = NAV7, full = false) => {
+  const btns = barNow(NAV_ORDER, tabs), d = full && orb7() ? 16 * glassShape(false).h / 52 - 2 : 0;
+  const orb = d ? `<span class="orb7" style="position:absolute;left:calc(100% + 2px);top:-.6px;width:${d}px;height:${d}px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;${liquidPaint(glassRim())}">${ico7("search", 7)}</span>` : "";
+  return part7(PARTS.app.navBar, `<div ${navBox7(16, { n: btns.length, full })}>${btns.join("")}${orb}</div>`, true, tabs.some(n => /^</.test(n)));
+};
 const sheetRows = (rows) => rows.map(r => typeof r === "string" ? `<div>${r}</div>` : item7(r[0], r[1])).join("");
 function x7(dev, el) {
   const k = devScale(dev), d = dev.getBoundingClientRect(), r0 = el.getBoundingClientRect();
@@ -297,18 +307,19 @@ export { ico7, topHalf7, NAV_ORDER, NAV7, barNow, tab7, tabName7, navBox7, top7,
   chip7, chips7, tgt7, morpheMenu7, ytSettings7, pageTurn7, swipeShort7, sb7, shortUI7, shortsNav7, sv7, short7, nav7,
   sheetRows, x7, flashX7, clock7, check7, fingerOn, MARK_T, markGone, hidePage, feed7, search7, you7, pb7, player7,
   next7, acts7, chat7 };
-expose({ ico7: () => ico7, topHalf7: () => topHalf7, val7: () => val7, NAV_ORDER: () => NAV_ORDER,
-  TOOLBAR_ORDER: () => TOOLBAR_ORDER, NAV7: () => NAV7, barNow: () => barNow, asLibrary7: () => asLibrary7,
-  tab7: () => tab7, tabName7: () => tabName7, navBox7: () => navBox7, top7: () => top7, row7: () => row7,
-  big7: () => big7, item7: () => item7, menu7: () => menu7, views7: () => views7, chip7: () => chip7,
+expose({ ico7: () => ico7, topHalf7: () => topHalf7, val7: () => val7, MOVE_YOU: () => MOVE_YOU,
+  NAV_ORDER: () => NAV_ORDER, TOOLBAR_ORDER: () => TOOLBAR_ORDER, NAV7: () => NAV7, barNow: () => barNow,
+  asLibrary7: () => asLibrary7, tab7: () => tab7, tabName7: () => tabName7, navBox7: () => navBox7, top7: () => top7,
+  row7: () => row7, big7: () => big7, item7: () => item7, menu7: () => menu7, views7: () => views7, chip7: () => chip7,
   chips7: () => chips7, tgt7: () => tgt7, morpheMenu7: () => morpheMenu7, YT_SETTINGS: () => YT_SETTINGS,
   ytSettings7: () => ytSettings7, PAGE_TURN_MS: () => PAGE_TURN_MS, pageTurn7: () => pageTurn7, shortN: () => shortN,
   swipeShort7: () => swipeShort7, sb7: () => sb7, SHORTS7: () => SHORTS7, shortUI7: () => shortUI7,
-  shortsNav7: () => shortsNav7, sv7: () => sv7, short7: () => short7, nav7: () => nav7, sheetRows: () => sheetRows,
-  x7: () => x7, flashX7: () => flashX7, clock7: () => clock7, check7: () => check7, calmFlash: () => calmFlash,
-  fingerOn: () => fingerOn, atEdges7: () => atEdges7, MARK_T: () => MARK_T, markGone: () => markGone,
-  hidePage: () => hidePage, feed7: () => feed7, search7: () => search7, you7: () => you7, pb7: () => pb7,
-  player7: () => player7, next7: () => next7, chan7: () => chan7, acts7: () => acts7, chat7: () => chat7 },
+  shortsNav7: () => shortsNav7, sv7: () => sv7, short7: () => short7, orb7: () => orb7, nav7: () => nav7,
+  sheetRows: () => sheetRows, x7: () => x7, flashX7: () => flashX7, clock7: () => clock7, check7: () => check7,
+  calmFlash: () => calmFlash, fingerOn: () => fingerOn, atEdges7: () => atEdges7, MARK_T: () => MARK_T,
+  markGone: () => markGone, hidePage: () => hidePage, feed7: () => feed7, search7: () => search7, you7: () => you7,
+  pb7: () => pb7, player7: () => player7, next7: () => next7, chan7: () => chan7, acts7: () => acts7,
+  chat7: () => chat7 },
   { barNow: v => (barNow = v), navBox7: v => (navBox7 = v), big7: v => (big7 = v), morpheMenu7: v => (morpheMenu7 = v),
   pageTurn7: v => (pageTurn7 = v), shortN: v => (shortN = v), swipeShort7: v => (swipeShort7 = v),
   shortUI7: v => (shortUI7 = v), x7: v => (x7 = v), clock7: v => (clock7 = v), check7: v => (check7 = v),

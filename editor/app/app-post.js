@@ -830,7 +830,7 @@ if (INAPP) {
     if (v !== "run") return;
     if (nav.menu) {
       if (!entered || closing) return; // before reveal there's nothing to drag; Back can still close it
-      if (pendingRestart().length) return; // Back asks first (the restart prompt)
+      if (pendingRestart().length || $("dlg").classList.contains("open")) return; // Back asks first (the restart prompt), or answers the question that is open
       // Take over a growing editor (or a previous swipe springing back) from its visible pose.
       // Measure only at the start, and leave the independent entrance fade running.
       const w = peekW(), style = getComputedStyle(phone);

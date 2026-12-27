@@ -80,7 +80,7 @@ function appNameOf(v) {
 // (cols: App name has three columns, so the names under the icons have more room and read larger)
 function homeAppScreen(box, icon, name, cols = 4) {
   const app = (ic, label, cls = "") => `<span style="display:grid;justify-items:center;gap:3px;width:100%;min-width:0"><span style="position:relative;width:${APP_TILE}px;height:${APP_TILE}px">${ic}</span><span class="${cls}" style="position:relative;font-size:var(--anm-fs, 5.4px);line-height:1.3;color:#fff;white-space:var(--anm-ws, nowrap);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:var(--anm-d, block);-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere;min-height:var(--anm-mh, 0);text-shadow:0 1px 1px rgba(0,0,0,.5)">${label}</span></span>`;
-  const other7 = (n, c, label) => app(`<i style="position:absolute;inset:0;border-radius:6px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 12)}</i>`, label);
+  const other7 = (n, c, label) => app(`<i data-part="" style="position:absolute;inset:0;border-radius:6px;background:${c};display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.35)">${ico7(n, 12)}</i>`, label);
   const mine = `<span class="aic7" style="position:absolute;inset:0">${appIconTile(icon, APP_TILE, "old7")}</span>`;
   const others = [["image", "#ea4335", "Photos"], ["music", "#f29900", "Music"], ["clock", "#5f6368", "Clock"], ["search", "#9334e6", "Search"], ["gear", "#80868b", "Settings"], ["bookmark", "#00897b", "Notes"], ["chat", "#1a73e8", "Chat"]].map(o => other7(...o));
   const cells = cols === 3 ? [others[0], app(mine, esc(name), "anm7"), ...others.slice(1, 6)] : [others[0], others[1], app(mine, esc(name), "anm7"), ...others.slice(2)];

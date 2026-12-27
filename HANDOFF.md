@@ -2,6 +2,20 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## One shared parts table, then coverage in batches (Dec 27)
+- **Goal:** every preview draws YouTube's screen parts from one table, so a setting changed anywhere shows everywhere; the engine check flags what does not.
+- **Progress:** table, tagging, check rules and fixes are on `claude/parts-table` in both repos (editor from 0.1.50; engine from
+  `claude/foreground-color-records`). Not merged, no pull request asked for. See STATUS.md.
+- **Files:** `editor/web/js/parts.js` (`PARTS`), `btnorder.js` (`BTNS`, `FIXED`), `stories/kit.js` (`part7`), `stories/kit-more.js` (`barNow`, `pb7`, `sb7`,
+  `item7`), `core.js` (`SEEKBAR_USERS`, `NEEDS`), `tools/regress/checks/35.js` and `15.js`; engine `engine/follow.js`, `engine/records/follow.json`,
+  `engine/records/follow-known.json`.
+- **Run the engine check:** `VSE_EDITOR=<path to editor/> NODE_PATH=<vse-node>/node_modules node engine/follow.js` (2 minutes, 0 open findings expected);
+  `--keys a,b` for some stories, `--check` judges the record without a browser.
+- **Next action:** Max's three decisions in the plan (https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey). If he agrees: batch 1 (measure: add the parts under a
+  video to `PARTS`, run the check, count), then batch 2. Before that, regenerate `engine/records/morphe-facts.json` (it is from Dec 11) and, once the Morphe 2.9
+  catalogue branch is merged, make `BTNS` read `settings_button` / `toolbar_settings_button` where the old switches are gone.
+- **Left for Max:** `vse-out\v272` (7 MB, an old preview build) could not be deleted by the thread.
+
 ## Four speed fixes (Dec 26)
 - **State and files:** STATUS.md, first section; L-33, L-34, L-35, L-38, L-40. Branch `claude/speed-fixes-dec26`, pushed, no pull request, no release asked. Contains the analysis branch.
 - **Checks:** `node tools/regress/regress.js --only dec26-` (`checks/31.js` to `34.js`).
@@ -138,23 +152,6 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Next action:** release 0.1.39 from the release thread once the branch is merged.
 
 ## "Hunt and fix bugs (Dec 14)" (current)
-
-## "Previews follow your other settings" (current, Dec 15)
-- **Goal:** stories and live previews follow the settings already changed, through shared code, with an engine check
-  that flags what does not; then a refactor proposal (no refactor without the maintainer's OK).
-- **Progress:** mechanism, engine check, fixes and 6 regression checks are done and committed on
-  `claude/previews-follow-settings` in both repos (editor on `main` 184f943). See STATUS.md.
-- **Files:** `editor/web/js/stories/kit.js` (`part7`, `partNow`, `storyKey`), `kit-more.js` (`barNow`, `pb7`, `sb7`,
-  `nav7`, `top7`, `shortUI7`), `scenes/miniplayer.js` (`navNow`), `css/motion.css` (`data-part-now`),
-  `tools/regress/checks/15.js`; engine `engine/follow.js`, `engine/records/follow.json`.
-- **Run the engine check:** `VSE_EDITOR=<path to editor/> NODE_PATH=<vse-node>/node_modules node engine/follow.js`
-  (2 minutes); `--keys a,b` for some stories, `--check` judges the record without a browser.
-- **Next action:** review the 68 single look-alikes in `records/follow.json` "maybe" (a watch page's action bar, the
-  Shorts search icon and gear icons in menus are among them), tag the real ones with `part7`; then act on the
-  maintainer's answer to the refactor proposal (https://claude.ai/artifact/NqDHV8tGqXF4DDKCWCf98z: option B, one
-  parts table, is recommended; nothing of it is started). No pull request has been asked for yet.
-- **Open question to the maintainer:** stories now show the Morphe defaults (no Subscribe button on Shorts); keep,
-  or show stock buttons unless a setting was changed by hand?
 
 ## "Hunt and fix bugs (Dec 14)"
 - **Goal:** find bugs without waiting for reports (workers read code and run previews headless), fix each with a

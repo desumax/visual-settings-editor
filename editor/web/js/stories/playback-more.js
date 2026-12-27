@@ -209,7 +209,7 @@ scen("flyout", "video_effect_button_flyout", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pl = dev.querySelector(".plv7");
   pl.style.transition = "filter .3s";
   const row = (ic, t, val = "", cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0;line-height:1.15">${ic}<span style="flex:1;min-width:0">${t}</span><span style="color:#aaa;font-size:6px">${val}</span></div>`;
-  const menu = `<div class="vfm7" style="position:absolute;left:0;right:0;bottom:0;z-index:5;animation:sheetup .25s var(--ease)"><div style="background:#212121;border-radius:7px 7px 0 0;padding:4px 6px 6px;font-size:7px;display:grid">
+  const menu = `<div class="vfm7" data-part="" style="position:absolute;left:0;right:0;bottom:0;z-index:5;animation:sheetup .25s var(--ease)"><div style="background:#212121;border-radius:7px 7px 0 0;padding:4px 6px 6px;font-size:7px;display:grid">
     ${on ? row(VFX_ICO, "Video effect", "", "vfi7 new7") + `<i style="height:1px;background:#3a3a3a;margin:2px 0"></i>` : ""}${row(ico7("tune"), "Quality", "Auto (1080p)")}${row(ico7("cc"), "Captions", "Off")}${row(ico7("speed"), "Playback speed", "Normal")}${row(ico7("timer"), "Sleep timer", "Off")}${row(ico7("lock"), "Lock screen")}${row(ico7("gear"), "Additional settings")}</div></div>`;
   at(0, KEEP);
   ghTap(dev, f, () => dev.querySelector('.vfg7 [data-part~="morphe_hide_settings_button"]'), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="vfd7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:4;animation:ghostin .25s var(--ease)"></div>` + menu));
@@ -277,7 +277,7 @@ scen("behaviour", "external_downloader_quick_menu", (box, on) => {
 // picture and writes "Casting to <device>" over it, and the Cast button is filled
 const CAST_TV = "Living room TV";
 const castPl7 = (art, casting, title) => player7(art, `<span class="cb7" style="position:absolute;right:4px;top:3px;display:flex;gap:4px">${pb7("cc", 7)}${pb7("cast", 7, casting ? "#3ea6ff" : "", true)}${pb7("gear", 7)}</span>`
-  + (casting ? `<div class="cst7" style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:grid;place-content:center;justify-items:center;gap:2px;font-size:6px">${ico7("cast", 10, "#3ea6ff")}<span>Casting to ${CAST_TV}</span></div>` : ""))
+  + (casting ? `<div class="cst7" data-part="" style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:grid;place-content:center;justify-items:center;gap:2px;font-size:6px">${ico7("cast", 10, "#3ea6ff")}<span>Casting to ${CAST_TV}</span></div>` : ""))
   + `<b class="plt7" style="display:block;font-size:6.5px;margin-top:3px">${title}</b>`;
 // Show Cast devices without ads in the Cast menu (CastMenuLounge, SCREEN_NAME_SUFFIX " (no ads)"): the Cast menu lists
 // each Cast device of this network a second time, as "<name> (no ads)"; choosing it plays the video through this phone
@@ -362,9 +362,9 @@ function glassMenu7(box, glass, over = {}, kinds = ["menu"]) {
   const draw = (kind, first) => {
     const k = GLASS_KINDS[kind](), anim = scLive && first ? "" : `animation:${k.sheet ? "sheetup" : "ghostin"} .25s var(--ease)`;
     const menu = k.sheet
-      ? `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">
+      ? `<div class="gsh7${glass ? " new7" : ""}" data-part="" data-kind="${kind}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">
       <i style="width:14px;height:2px;border-radius:1px;background:#777;justify-self:center;margin-bottom:3px"></i>${k.rows}</div>`
-      : `<div class="gsh7${glass ? " new7" : ""}" data-kind="${kind}" style="position:absolute;left:10px;right:4px;top:30px;z-index:5;border-radius:5px;padding:4px 7px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">${k.rows}</div>`;
+      : `<div class="gsh7${glass ? " new7" : ""}" data-part="" data-kind="${kind}" style="position:absolute;left:10px;right:4px;top:30px;z-index:5;border-radius:5px;padding:4px 7px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">${k.rows}</div>`;
     // (a popup menu dims nothing behind it, with or without the glass)
     return k.page + (k.sheet ? `<div class="gdim7" style="position:absolute;inset:0;background:rgba(0,0,0,${dm});z-index:4"></div>` : "") + menu;
   };

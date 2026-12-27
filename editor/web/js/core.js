@@ -431,10 +431,11 @@ const ghosts = new Set();
 // Settings whose preview acts on an element another setting can hide. While one of them is selected,
 // that element is drawn as a ghost (dimmed, dashed) even when your settings hide it, so the demo
 // still has something to act on: a hidden seekbar still shows for tap to seek, thumbnails, colours.
-const SEEKBAR_USERS = "tap_to_seek slide_to_seek seekbar_thumbnail_preview hide_player_gesture_hints disable_precise_seeking_gesture seekbar_custom_color seekbar_custom_color_primary seekbar_custom_color_accent custom_seekbar_thumb custom_seekbar_thumb_scale_type custom_seekbar_thumb_file";
+const SEEKBAR_USERS = "tap_to_seek slide_to_seek seekbar_thumbnail_preview hide_player_gesture_hints disable_precise_seeking_gesture seekbar_custom_color seekbar_custom_color_primary seekbar_custom_color_accent custom_seekbar_thumb custom_seekbar_thumb_scale_type custom_seekbar_thumb_file disable_haptic_feedback_chapters disable_haptic_feedback_precise_seeking disable_haptic_feedback_seek_undo";
 const NEEDS = Object.fromEntries(SEEKBAR_USERS.split(" ").map(k => ["morphe_" + k, ["morphe_hide_seekbar"]]));
 NEEDS.morphe_swap_save_and_queue_actions = ["morphe_save_to_watch_later_button"];
 NEEDS.morphe_video_quality_dialog_button_resolution = ["morphe_video_quality_dialog_button"];
+NEEDS.morphe_show_settings_button_type = ["morphe_hide_navigation_bar"]; // its story taps the bar's Settings button
 NEEDS.morphe_sb_create_new_segment_step = ["morphe_sb_create_new_segment"]; // the step acts in the editor that button opens
 const lentTo = (k, x) => !!k && (NEEDS[k] || []).includes(x) && !shown(x);
 const LS = "morphe-visual-editor-v1";

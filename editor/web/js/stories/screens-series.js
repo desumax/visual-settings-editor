@@ -3,6 +3,7 @@
 import "./screens-car.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, ART, AV, state, slid, V } from "../core.js";
+import { PARTS } from "../parts.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
 import { SCN_HOLD, SCN_KNOWS, scen, scKey, part7, device, rotate, devScale, scStretch, scSide, situation, later, at,
   KEEP, fingerTo, tapF } from "./kit.js";
@@ -11,8 +12,7 @@ import { flash7 } from "./fullscreen.js";
 import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7 } from "../demos/more.js";
 import { ico7, NAV_ORDER, NAV7, barNow, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, sb7, shortUI7,
-  shortsNav7, sv7, nav7, x7, flashX7, fingerOn, hidePage, feed7, search7, PLAYER_BTN, player7,
-  chat7 } from "./kit-more.js";
+  shortsNav7, sv7, nav7, x7, flashX7, fingerOn, hidePage, feed7, search7, player7, chat7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { watch7 } from "./playback.js";
 
@@ -32,7 +32,7 @@ function serMove(card, sub, prog) {
 }
 // The navigation bar with its labels (YouTube's own); a tab is [icon, label, class]
 // (its buttons follow the navigation settings, kit-more.js barNow; one with a class is the story's own: it always stays)
-const navL7 = tabs => part7("hide_navigation_bar", `<div class="nvl7" style="position:absolute;left:0;right:0;bottom:0;height:18px;background:#0f0f0f;border-top:1px solid #222;display:flex;align-items:center;padding:0 2px;font-size:4px;color:#ddd;z-index:2">${barNow(NAV_ORDER, tabs.map(([i, t, c]) => { const h = `<span class="${c || ""}" style="flex:1;min-width:0;display:grid;justify-items:center;gap:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">${ico7(i, 7)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${t}</span></span>`; return c ? h : [i, h]; })).join("")}</div>`, true, true);
+const navL7 = tabs => part7(PARTS.app.navBar, `<div class="nvl7" style="position:absolute;left:0;right:0;bottom:0;height:18px;background:#0f0f0f;border-top:1px solid #222;display:flex;align-items:center;padding:0 2px;font-size:4px;color:#ddd;z-index:2">${barNow(NAV_ORDER, tabs.map(([i, t, c]) => { const h = `<span class="${c || ""}" style="flex:1;min-width:0;display:grid;justify-items:center;gap:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">${ico7(i, 7)}<span style="max-width:100%;overflow:hidden;text-overflow:ellipsis">${t}</span></span>`; return c ? h : [i, h]; })).join("")}</div>`, true, true);
 // Show Series in navigation bar (HistoryNavigation): a Series button, YouTube's playlists icon, sits before You and
 // opens the Series page. Off, the bar is YouTube's own: a red X marks where the Series button would be, and nothing
 // opens (Off opened the You page instead).
@@ -57,7 +57,7 @@ scen("look", "series_tracker_show_navigation_button", (box, on) => {
 // opens the series of the video playing (PlayerSeriesAction): its sheet, with Follow series. Off, the top row has
 // only YouTube's own buttons.
 scen("look", "series_tracker_show_button", (box, on) => {
-  const btn = n => part7(PLAYER_BTN[n] || "", `<span style="display:grid;place-items:center;width:10px;height:10px">${ico7(n, 8)}</span>`);
+  const btn = n => part7(PARTS.player[n] || "", `<span style="display:grid;place-items:center;width:10px;height:10px">${ico7(n, 8)}</span>`);
   box.innerHTML = device("port", watch7(`<div class="ctl7" style="position:absolute;inset:0;background:rgba(0,0,0,.45);opacity:0"><div style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${on ? `<span class="sbn7">${btn("subs")}</span>` : ""}${btn("cast")}${btn("cc")}${btn("gear")}</div><span style="position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:rgba(0,0,0,.4)">${ico7("pause", 9)}</span></div>`));
   const dev = box.querySelector(".dev"), f = dev.querySelector(".finger"), ctl = dev.querySelector(".ctl7");
   at(300, () => fingerOn(dev, f, ctl, .3, .6));
@@ -141,7 +141,7 @@ scen("nav", "disable_toolbar_navigation_tabs", (box, on) => {
   });
   return "";
 });
-hidePage("nav", "hide_toolbar_microphone_button", "The search bar", () => search7("", "").replace(part7("hide_toolbar_microphone_button", ico7("mic")), tgt7(part7("hide_toolbar_microphone_button", ico7("mic")), 1)) + `<div style="display:grid;gap:3px">${item7("clock", "cabin build")}${item7("clock", "lo-fi beats")}</div>`);
+hidePage("nav", "hide_toolbar_microphone_button", "The search bar", () => search7("", "").replace(part7(PARTS.toolbar.mic, ico7("mic")), tgt7(part7(PARTS.toolbar.mic, ico7("mic")), 1)) + `<div style="display:grid;gap:3px">${item7("clock", "cabin build")}${item7("clock", "lo-fi beats")}</div>`);
 // A small watch page for the Ambient mode comparisons: the film's glow under the player (.amg7), or with
 // enhanced: the whole page lit (.aml7). Same film and colours as the live preview (AMB_ART, AMB_GLOW).
 const ambPage = (enh) => `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">${enh ? `<div class="aml7" style="position:absolute;inset:-12px;background:${AMB_ART};background-size:100% 60%;background-repeat:no-repeat;filter:blur(6px) saturate(1.3);opacity:.8;transition:opacity .45s"></div>` : `<div class="amg7" style="position:absolute;left:-15%;right:-15%;top:30px;height:60px;background:${AMB_GLOW};filter:blur(5px);transition:opacity .45s"></div>`}<div class="apl7" style="position:relative;height:44px;background:${enh ? "transparent" : "#000"}"><div style="position:absolute;left:0;right:0;top:7px;bottom:7px;background:${AMB_ART}"></div></div><div class="acn7" style="position:relative;padding:5px 6px;display:grid;gap:4px;font-size:7px;color:#ddd"><b style="font-size:7px">Building a tiny cabin</b><div style="display:flex;gap:3px">${chip7("Like")}${chip7("Share")}${chip7("Save")}</div>${row7(2, "Up next · Night train")}${row7(4, "Up next · Lo-fi beats")}${row7(1, "Up next · Rain on a roof")}</div></div>`;
@@ -348,7 +348,7 @@ scen("comments", "hide_comments_preview_comment_cards", (box, on) => {
 });
 scen("comments", "sanitize_comments_highlighted_search_links", (box, on) => {
   situation("A comment with a highlighted word");
-  box.innerHTML = device("port", pageRows(top7("Comments", ["sort", "close"]) + cmt7(2, `Which <span class="hl7 chg7" style="color:#3ea6ff;white-space:nowrap">${I("search", "ico", 'style="width:6px;height:6px;fill:#3ea6ff;display:inline-block;vertical-align:-1px;margin-right:1px"')}wood stove</span> is that?`) + cmt7(3, "Subscribed for part 2")));
+  box.innerHTML = device("port", pageRows(top7("Comments", ["sort", "close"]) + cmt7(2, `Which <span class="hl7 chg7" data-part="" style="color:#3ea6ff;white-space:nowrap">${I("search", "ico", 'style="width:6px;height:6px;fill:#3ea6ff;display:inline-block;vertical-align:-1px;margin-right:1px"')}wood stove</span> is that?`) + cmt7(3, "Subscribed for part 2")));
   const dev = box.querySelector(".dev");
   at(700, () => { if (!on) return; const h = dev.querySelector(".hl7"); h.innerHTML = "wood stove"; h.style.color = "inherit"; });
   return on ? "Words in comments are plain text, not search links" : "YouTube turns some words into search links (stock)";
@@ -659,7 +659,7 @@ scen("ambient", "shorts_ambient_mode", (box, on) => {
     <div class="sag7" style="position:absolute;left:0;right:0;top:0;height:36%;background:linear-gradient(0deg,${top}d0,${top}90);opacity:0;transition:opacity .4s"></div>
     <div class="sag7" style="position:absolute;left:0;right:0;bottom:0;height:36%;background:linear-gradient(180deg,${bot}d0,${bot}90);opacity:0;transition:opacity .4s"></div>
     <div style="position:absolute;left:0;right:0;top:36%;bottom:36%;background:${AMB_ART}"></div>${shortUI7(2)}
-    ${part7("hide_shorts_navigation_bar hide_navigation_bar", `<div style="position:absolute;left:0;right:0;bottom:0;height:16px;display:flex;justify-content:space-around;align-items:center;z-index:2">${barNow(NAV_ORDER, NAV7).join("")}</div>`, true)}</div>`);
+    ${part7(PARTS.short.navBar, `<div style="position:absolute;left:0;right:0;bottom:0;height:16px;display:flex;justify-content:space-around;align-items:center;z-index:2">${barNow(NAV_ORDER, NAV7).join("")}</div>`, true)}</div>`);
   const dev = box.querySelector(".dev");
   at(700, () => { if (on) dev.querySelectorAll(".sag7").forEach(g => (g.style.opacity = 1)); });
   return "";

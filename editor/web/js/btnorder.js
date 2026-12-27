@@ -4,9 +4,10 @@
 // or hides it. The setting holds the ids joined by commas; empty keeps YouTube's order. Morphe lists the buttons it
 // has seen in the bar; the preview has seen every button it draws. In the app, the list Morphe saved of the buttons
 // it saw (…_discovered, JSON of id and label) is used when it can be read, so the ids are the phone's own.
-import "./core.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./parts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { state, V } from "./core.js";
+import { PARTS } from "./parts.js";
 
 const SWAP_KEY = "morphe_swap_create_with_notifications_button", YOU_KEY = "morphe_move_you_button_to_toolbar";
 // (Move You button to toolbar, Morphe 2.8: You is a button of the toolbar instead, NavigationBarPatch.modifyToolbarButtons)
@@ -44,7 +45,7 @@ const BTNS = {
 const FIXED = {
   morphe_navigation_buttons_order: () => [],
   morphe_toolbar_buttons_order: () => [
-    ["cast", !state.morphe_hide_toolbar_cast_button], ["phone", !state.morphe_hide_toolbar_companion_button],
+    ...["cast", "phone"].map(n => [n, !state["morphe_" + PARTS.toolbar[n]]]),
     ["ghost", !!(state.morphe_ghost_play_toolbar_button && state.morphe_ghost_play_enabled)]].filter(x => x[1]).map(x => x[0]),
 };
 const fixedParts = k => (FIXED[k] ? FIXED[k]() : []);

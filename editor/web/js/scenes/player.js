@@ -3,6 +3,7 @@
 import "./shared.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { I, esc, ART, VIDEOS, thumb, av, PLAYER_BUTTONS, mode, selected, slid, V, shown, C, pb } from "../core.js";
+import { PARTS } from "../parts.js";
 import { SCENES, SCENE_SEL, SCENE_ABSENT, sharedTime, sharedSeek, videoFrame, playerAdd,
   PLAYER_SCRIM } from "./shared.js";
 import { trayOpen } from "./sections.js";
@@ -38,18 +39,18 @@ SCENES.player = () => {
     <div class="pscrim" style="position:absolute;inset:0;background:rgba(0,0,0,${(PLAYER_SCRIM * op).toFixed(3)});pointer-events:none"></div>
     ${C("hide_player_control_buttons_background", "", { also: "player_control_buttons_background_opacity player_overlay_opacity", cls: "shade", style: "position:absolute;inset:0" })}
     <div class="ctrls" style="position:absolute;inset:0;--pbg:rgba(0,0,0,${shade.toFixed(2)});pointer-events:none">
-      <div style="position:absolute;left:6px;top:6px">${pb("hide_collapse_button", I("down"))}</div>
+      <div style="position:absolute;left:6px;top:6px">${pb(PARTS.player.down, I("down"))}</div>
       <div style="position:absolute;right:6px;top:6px;display:flex;gap:2px;align-items:center">
         ${add.topButtons || ""}${on.filter(top).map(b => btn(b)).join("")}
         ${C("hide_autoplay_button", `<div class="pbtn nobg" style="width:48px"><div class="toggle-auto">${I("play")}</div></div>`)}
-        ${pb("hide_captions_button", I("cc"))}${pb("hide_cast_button", I("cast"))}${pb("hide_settings_button", I("gear"))}
+        ${pb(PARTS.player.cc, I("cc"))}${pb(PARTS.player.cast, I("cast"))}${pb(PARTS.player.gear, I("gear"))}
       </div>
       <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:28px;align-items:center">
         ${pb("hide_player_previous_next_buttons", I("prev"))}
         <div class="pbtn bigbtn">${I("pause")}</div>
         ${pb("hide_player_previous_next_buttons", I("next"))}
       </div>
-      <div style="position:absolute;right:6px;bottom:18px;display:flex;gap:2px;max-width:340px;align-items:center">${pill}${add.buttons || ""}${on.filter(b => !top(b)).map(b => btn(b)).join("")}${pb("hide_fullscreen_button", I("full"))}</div>
+      <div style="position:absolute;right:6px;bottom:18px;display:flex;gap:2px;max-width:340px;align-items:center">${pill}${add.buttons || ""}${on.filter(b => !top(b)).map(b => btn(b)).join("")}${pb(PARTS.player.full, I("full"))}</div>
       ${sharedTime(add.time || "3:12 / 18:42", "left:12px;bottom:24px")}
       ${sharedSeek(`<div class="buf" style="width:40%"></div>${add.segs || ""}<div class="played" style="width:17%"></div><div class="knob" style="left:17%"></div>`, "left:12px;right:12px;bottom:10px")}
     </div>
@@ -105,7 +106,7 @@ SCENES.seekbar = () => {
     <div class="pbtn bigbtn" style="position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:rgba(0,0,0,.3)">${I("play")}</div>
     <div id="thumbBubble" style="position:absolute;left:calc(12px + 0.42 * (100% - 24px));bottom:40px;transform:translateX(-50%)">${C("seekbar_thumbnail_preview", `<div style="width:96px">${thumb(4, "border-radius:4px;border:2px solid #fff")}<div class="time" style="text-align:center;margin-top:2px">7:51</div></div>`)}</div>
     ${sharedTime("3:12 / 18:42", "left:12px;bottom:30px")}
-    ${C("hide_seekbar", `<div class="seek" id="seek" style="position:relative;left:0;right:0;height:4px;${custom ? `background:linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,.3))` : ""}">
+    ${C(PARTS.player.seekbar, `<div class="seek" id="seek" style="position:relative;left:0;right:0;height:4px;${custom ? `background:linear-gradient(90deg,rgba(255,255,255,.3),rgba(255,255,255,.3))` : ""}">
         <div class="buf" style="width:55%"></div><div class="played" id="played" style="width:17%;${custom ? `background:linear-gradient(90deg,${c1},${c2})` : ""};transition:width .35s"></div>
         <div class="knob" id="knob" style="left:17%;transition:left .35s;${custom ? `background:${c2}` : ""}"></div>
         <div class="c knobring" id="knobRing" data-proxy="morphe_custom_seekbar_thumb" style="position:absolute;top:50%;translate:-50% -50%;left:17%;transition:left .35s;--kr:${V("morphe_custom_seekbar_thumb") && V("morphe_custom_seekbar_thumb_scale_type") === "ORIGINAL" ? 30 : 18}px"></div></div>`, { style: "position:absolute;left:12px;right:12px;bottom:10px;padding:6px 0" })}
@@ -124,7 +125,7 @@ SCENES.fullscreen = () => {
     <div class="frame" style="${vstyle};position:absolute;background:${ART[0]}"></div>
     <div class="scrim" style="opacity:.4"></div>
     ${C("hide_video_title", `<div style="font-size:13px;font-weight:500;max-width:240px;line-height:1.25">${esc(VIDEOS[2].t)}</div>`, { style: "position:absolute;left:12px;top:10px" })}
-    <div style="position:absolute;right:8px;top:4px;display:flex">${C("hide_captions_button", I("cc", "ico", 'style="margin:8px 6px"'))}${C("hide_settings_button", I("gear", "ico", 'style="margin:8px 6px"'))}</div>
+    <div style="position:absolute;right:8px;top:4px;display:flex">${C(PARTS.player.cc, I("cc", "ico", 'style="margin:8px 6px"'))}${C(PARTS.player.gear, I("gear", "ico", 'style="margin:8px 6px"'))}</div>
     <div class="pbtn bigbtn" style="position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:rgba(0,0,0,.3)">${I("pause")}</div>
     ${C("hide_player_related_videos_overlay", `<div style="display:flex;gap:6px;padding:6px 8px;background:linear-gradient(transparent,rgba(0,0,0,.8))"><div class="t2" style="color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px">More videos</div>${[1, 4, 5].map(i => `<div style="width:96px">${thumb(i, "border-radius:4px")}<div style="font-size:9.5px;line-height:1.2;margin-top:2px">${esc(VIDEOS[i].t.slice(0, 30))}…</div></div>`).join("")}</div>`, { cls: "moreoverlay", style: "position:absolute;left:0;right:0;bottom:54px" })}
     ${C("hide_live_chat_replay_button", `<div class="chip" style="height:26px;font-size:11px;padding:0 9px;background:rgba(255,255,255,.14)">${I("chat")}Chat replay</div>`, { style: "position:absolute;right:10px;bottom:40px" })}

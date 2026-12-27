@@ -2,6 +2,7 @@
 // The Shorts player.
 import "./feed.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { I, ART, av, state, V, shown, mine, C } from "../core.js";
+import { PARTS } from "../parts.js";
 import { SCENES } from "./shared.js";
 import { glassNavOn } from "./nav.js";
 import { navBarStatic, navBarGlassStatic, navRoom } from "./miniplayer.js";
@@ -30,9 +31,9 @@ SCENES.shorts = () => {
     <div style="position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.7))"></div>
     <div style="position:absolute;right:10px;top:8px;display:flex;gap:6px">${I("search")}${I("more")}</div>
     ${C("hide_shorts_action_button_labels", `
-      ${added}${rb("hide_shorts_like_button", I("like"), "12K")}
-      ${rb("hide_shorts_comments_button", I("comment"), "341")}${rb("hide_shorts_share_button", I("share"), "Share")}${rb("hide_shorts_save_button", I("save"), "Save")}${rb("hide_shorts_remix_button", I("remix"), "Remix")}
-      ${C("hide_shorts_sound_button", `<div style="width:30px;height:30px;border-radius:8px;border:2px solid #fff;background:${ART[3]}"></div>`)}
+      ${added}${rb(PARTS.short.like, I("like"), "12K")}
+      ${rb(PARTS.short.comment, I("comment"), "341")}${rb(PARTS.short.share, I("share"), "Share")}${rb(PARTS.short.save, I("save"), "Save")}${rb(PARTS.short.remix, I("remix"), "Remix")}
+      ${C(PARTS.short.sound, `<div style="width:30px;height:30px;border-radius:8px;border:2px solid #fff;background:${ART[3]}"></div>`)}
     `, { style: `position:absolute;right:6px;bottom:${room ? room + 12 : 14}px;display:grid;gap:${noWords ? 3 : many ? 3 : 6}px;justify-items:center` })}
     <div style="position:absolute;left:10px;right:70px;bottom:${room ? room + 8 : 12}px;display:grid;gap:6px">
       <div style="display:flex;flex-wrap:wrap;gap:6px">
@@ -47,13 +48,13 @@ SCENES.shorts = () => {
         ${C("hide_shorts_hashtag_button", `<span class="chip" style="height:26px;font-size:11.5px;background:rgba(0,0,0,.5)"># cooking</span>`)}
       </div>
       ${C("hide_shorts_info_panel", `<div style="background:rgba(0,0,0,.5);border-radius:8px;padding:6px 8px;font-size:11px">${I("info", "ico", 'style="width:14px;height:14px;display:inline;vertical-align:-2px"')} Context: Snowflakes form around dust particles.</div>`)}
-      ${C("hide_shorts_channel_bar", `<div style="display:flex;align-items:center;gap:8px">${av(5, 30)}<b style="font-size:13px">@tinykitchen</b>
-          ${C("hide_shorts_subscribe_button", `<span class="chip" style="height:28px;background:#f1f1f1;color:#0f0f0f">Subscribe</span>`)}
+      ${C(PARTS.short.channel, `<div style="display:flex;align-items:center;gap:8px">${av(5, 30)}<b style="font-size:13px">@tinykitchen</b>
+          ${C(PARTS.short.subscribe, `<span class="chip" style="height:28px;background:#f1f1f1;color:#0f0f0f">Subscribe</span>`)}
           ${C("hide_shorts_join_button", `<span class="chip" style="height:28px;background:transparent;border:1px solid #fff">Join</span>`)}</div>`)}
-      ${C("hide_shorts_video_title", `<div style="font-size:13.5px;line-height:1.3">Tiny pancakes for a tiny breakfast</div>`)}
+      ${C(PARTS.short.title, `<div style="font-size:13.5px;line-height:1.3">Tiny pancakes for a tiny breakfast</div>`)}
       ${C("hide_shorts_preview_comment", `<div style="font-size:11.5px;color:#ddd;display:flex;gap:6px;align-items:center">${av(1, 18)}"I need these in my life"</div>`)}
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        ${C("hide_shorts_sound_metadata_label", `<span style="font-size:11.5px">${I("music", "ico", 'style="width:14px;height:14px;display:inline;vertical-align:-3px"')} Original sound · tinykitchen</span>`, { tag: "span" })}
+        ${C(PARTS.short.soundLabel, `<span style="font-size:11.5px">${I("music", "ico", 'style="width:14px;height:14px;display:inline;vertical-align:-3px"')} Original sound · tinykitchen</span>`, { tag: "span" })}
         ${C("hide_shorts_ai_button", `<span style="font-size:11.5px">${I("info", "ico", 'style="width:14px;height:14px;display:inline;vertical-align:-3px"')} AI</span>`, { tag: "span" })}
         ${C("hide_shorts_full_video_link_label", `<span style="font-size:11.5px">${I("play", "ico", 'style="width:14px;height:14px;display:inline;vertical-align:-3px"')} Full video</span>`, { tag: "span" })}
       </div>

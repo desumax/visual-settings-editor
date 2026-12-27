@@ -7,7 +7,7 @@ import { navBar, glassNavOn, setNavBar, liquid, SEARCH_GAP, searchOrb, contentW,
   glassButton } from "../scenes/nav.js";
 import { SCN_HOLD, scen, pairPill, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
 import { pageRows, holdAt } from "../demos/more.js";
-import { top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
+import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ navigation: glass bar
 // Drawn from YouTubeGlassNavigationBar, GlassNavigationBarLayout and GlassCapsuleDrawable (dark style):
@@ -103,16 +103,19 @@ scen("nav", "navigation_bar_animations", (box, on) => {
   // show the transition improvement. how about in the bottom you include 1 single info pill saying animation was slowed
   // 0.5x and then run it correctly"); the hand taps each icon where it is on the screen (it was placed from the bar's own
   // offsets) and stays on it through the tap, then lifts off before the pop.
+  // (the three tabs it taps are the story's own, found by their class: counted along the bar, the 1st, 2nd and 4th
+  // buttons were other buttons once the bar's settings had hidden, added or reordered some)
+  const tab = n => `<span class="nt7" style="display:grid">${ico7(n, 8)}</span>`;
   const SLOW = 2, feed = n => [0, 1, 2].map(i => `<div style="height:38px;margin:5px;background:${ART[(i + n) % ART.length]};border-radius:4px"></div>`).join("");
   box.innerHTML = device("port", `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden">${feed(0)}</div>`
     + `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:${ART[5]};opacity:0"></div>`
-    + `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden;opacity:0">${feed(3)}</div>` + nav7());
+    + `<div class="pg" style="position:absolute;inset:0 0 16px 0;background:#0f0f0f;overflow:hidden;opacity:0">${feed(3)}</div>` + nav7([tab("home"), tab("shorts"), "plus", tab("subs"), "you"]));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pages = [...box.querySelectorAll(".pg")];
-  const bar = [...dev.querySelectorAll("div")].find(d => d.style.height === "16px" && d.style.bottom === "0px"), icons = bar ? [...bar.children] : [];
-  icons.forEach((e, i) => { e.style.opacity = i ? .55 : 1; });
+  const bar = dev.querySelector('[data-part~="morphe_hide_navigation_bar"]'), icons = bar ? [...bar.querySelectorAll(".nt7")] : [];
+  if (bar) [...bar.children].forEach(e => { e.style.opacity = e === icons[0] ? 1 : .55; });
   const centre = el => { const k = devScale(dev), d = dev.getBoundingClientRect(), r = el.getBoundingClientRect(); return [(r.left + r.width / 2 - d.left) / k, (r.top + r.height / 2 - d.top) / k]; };
-  // tab -> its page: Home, Shorts, Subscriptions (the bar's 1st, 2nd and 4th buttons)
-  const TABS = [[0, 0], [1, 1], [3, 2]];
+  // tab -> its page: Home, Shorts, Subscriptions
+  const TABS = [[0, 0], [1, 1], [2, 2]];
   let at0 = 0;
   const go = ([tab, page], t) => {
     const ic = icons[tab]; if (!ic) return;
@@ -143,10 +146,13 @@ SCN_HOLD.morphe_navigation_bar_animations = 5800;
   // (ytSettings7): which page each press opens can be told at a glance (Max, Dec 9)
   const page7 = id => (id === "morphe" ? morpheMenu7("sp7") : ytSettings7("sp7")).replace('z-index:4"', 'z-index:4;transform:translateX(102%);transition:transform .38s var(--ease)"');
   const story = toolbar => (box, on) => {
-    const top = toolbar ? top7("YouTube", ["bell", "search", "gear"]) : top7();
-    box.innerHTML = device("port", pageRows(top + row7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")) + nav7(toolbar ? undefined : ["home", "shorts", "plus", "subs", "gear", "you"]));
+    // (the story's own button, found by its class: the first gear on the phone was the other bar's, once another
+    // setting had added one there)
+    const own = ["gear", `<span class="sgb7" style="display:contents">${ico7("gear", 8)}</span>`];
+    const top = toolbar ? top7("YouTube", ["bell", "search", own]) : top7();
+    box.innerHTML = device("port", pageRows(top + row7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery")) + nav7(toolbar ? undefined : ["home", "shorts", "plus", "subs", own, "you"]));
     const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
-    const gear = [...dev.querySelectorAll("svg")].find(s => s.innerHTML.includes('M19.14')) || dev;
+    const gear = dev.querySelector(".sgb7 svg") || dev;
     const r = gear.getBoundingClientRect(), d = dev.getBoundingClientRect(), k = devScale(dev);
     const gx = (r.left + r.width / 2 - d.left) / k, gy = (r.top + r.height / 2 - d.top) / k;
     const tapPage = on ? "morphe" : "youtube", holdPage = on ? "youtube" : "morphe";

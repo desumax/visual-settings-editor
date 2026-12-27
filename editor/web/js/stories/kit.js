@@ -5,6 +5,7 @@ import { expose } from "../env.js";
 import { $ } from "../dom.js";
 import { cssNum } from "../motion.js";
 import { I, esc, ART, A, PREF, selected, NEEDS, V, shown, NEG_WORD, clock } from "../core.js";
+import { PARTS } from "../parts.js";
 import { PLAN_FRAMING, PLAN_PILLS, PLAN_UNDER, PLAN_FADE, PLAN_FADE_LOW } from "./plan-framing.js";
 import { inVersion } from "./version.js";
 
@@ -952,10 +953,10 @@ function fingerShow(f, x, y, ms = 0) {
 }
 function fingerTo(f, x, y, ms = 0) { fingerShow(f, x, y, ms); }
 function tapF(f) { f._lifted = true; f.classList.remove("hold", "tap"); void f.offsetWidth; f.classList.add("tap"); }
-const miniSeek = (pct = 30, marks = []) => part7("hide_seekbar", `<div class="msk" style="position:absolute;left:8%;right:8%;bottom:16%;height:3px;background:rgba(255,255,255,.3)"><div class="mp" style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#ff0033;transition:width .9s linear"></div>${marks.map(m => `<i style="position:absolute;left:${m}%;top:-1px;width:2px;height:5px;background:#000"></i>`).join("")}</div>`, true);
+const miniSeek = (pct = 30, marks = []) => part7(PARTS.player.seekbar, `<div class="msk" style="position:absolute;left:8%;right:8%;bottom:16%;height:3px;background:rgba(255,255,255,.3)"><div class="mp" style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#ff0033;transition:width .9s linear"></div>${marks.map(m => `<i style="position:absolute;left:${m}%;top:-1px;width:2px;height:5px;background:#000"></i>`).join("")}</div>`, true);
 // the time over the mini seekbar, as YouTube puts it: just above the bar's left end, never on it
 // ("Copy timestamp by default" drew it across the seekbar); one helper for every story with a time
-const miniTime = (txt, cls = "") => part7("hide_timestamp", `<div class="mtm7${cls ? " " + cls : ""}" style="position:absolute;left:8%;bottom:calc(16% + 6px);font-size:8px;line-height:1;color:#ddd;white-space:nowrap">${txt}</div>`, true);
+const miniTime = (txt, cls = "") => part7(PARTS.player.time, `<div class="mtm7${cls ? " " + cls : ""}" style="position:absolute;left:8%;bottom:calc(16% + 6px);font-size:8px;line-height:1;color:#ddd;white-space:nowrap">${txt}</div>`, true);
 const miniVideo = (i = 0, h = "100%") => `<div style="position:absolute;left:0;right:0;top:0;height:${h};background:${ART[i]}"></div>`;
 function haptic(eventLabel, script) {
   return (box, disabled) => {

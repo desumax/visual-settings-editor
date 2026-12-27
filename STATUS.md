@@ -2,6 +2,27 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## One shared parts table (branch `claude/parts-table` in both repos, Dec 27, on 0.1.50; thread "Previews follow your other settings")
+- **Request (Max, Dec 27):** "yes, execute the refactor"; "yes" to the two extra check rules; on Shorts' Subscribe button: "morphe hides it by default, but it the
+  user can show it, then it should appear"; and "we should then plan a coverage more carefully. intertwined settings getting updated in terms of previews between each
+  other would be great."
+- **Built:** `editor/web/js/parts.js` (`PARTS`: 23 settings by zone and name) read by the live scenes, the story kit and `btnorder.js` `FIXED`; with `BTNS` about 40
+  settings are named once. 53 hand-drawn single icons tagged (mostly `data-part=""`, some now through `pb7` / `sb7`). Engine `follow.js` reads the table and has the
+  rules `early`, `position`, `off-table`, and judges single icons.
+- **Found on the way:** the engine check had never seen the finger (its element is a point, the test asked for a visible box), so `acts-on` had never run. Fixed; it
+  then found 6 stories: three haptic feedback stories dragging a seekbar that Hide seekbar had made unseen (now in `SEEKBAR_USERS`), `show_settings_button_type` tapping
+  an unseen navigation bar (`NEEDS`) and tapping the first gear on the phone (now its own class), and `navigation_bar_animations` tapping the bar's 1st, 2nd and 4th
+  buttons (now its own three tabs by class). `miniplayer_restore_session` and `patches_update_notice` were false alarms (a part on a page not on screen yet).
+- **Checked:** engine check, all 354 stories under three sets of settings: 0 open findings, 4 known (`engine/records/follow-known.json`: two parts outside the table,
+  two settings newer than `morphe-facts.json`). Against the record made on 0.1.50 before the change: no story's parts differed after the refactor alone; after the
+  tagging 10 stories differ, 5 by design (Fullscreen, gear and a Short's buttons now follow their settings) and 5 only in what the record counts. Regression:
+  `checks/35.js` (4 checks; the two about the fixes fail on the old stories and pass now) and the six in `checks/15.js` pass. A planted fault fires `early`,
+  `position` and `off-table`. Not run: the full regression suite, the animation check, `convert.js --check` (CI runs them on push).
+- **Plan for the rest:** https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey (measured batches, starting under a video; three decisions wait for Max).
+- **Thread:** compacted five times; a fresh thread is recommended for the next batch (HANDOFF.md).
+- **Not done:** no pull request (none asked for). The Morphe 2.9 lists that replace switches (`settings_button`, `toolbar_settings_button`) are not read by `BTNS`
+  yet: that waits for the catalogue branch `auto/morphe-catalogue-v2.9.0-dev.1`.
+
 ## Four speed fixes (branch `claude/speed-fixes-dec26`, Dec 26, on 0.1.49)
 - **Request (Max):** "Perform those analysis then, parallelize work", then "Yes fix the flick." The other three were built on the coordinator's word, before Max asked to merge.
 - **Built:** L-34 with L-40 (a screen still being drawn: `list.js`, `list-render.js`), L-38 (many settings saved with one write: `app-post.js`, `SettingsBridge`, `PendingChanges`,
@@ -411,26 +432,6 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   the same two errors and no entry; the fix opens the editor (the saved "on" was kept), Disable and the switch save.
   Not run on the phone or on YouTube 21.49.128; an import from the editor on the new library was not run.
 - **Blocker:** none. Release 0.1.39 goes through the release thread.
-
-## Thread "Previews follow your other settings" (branch `claude/previews-follow-settings`, on `main` 184f943; same branch name in the engine repo)
-- **What it is:** every story phone and live scene follows the settings the user has already changed (a hidden
-  toolbar button is gone from every top bar a story draws), through shared code in the story kit, plus an engine
-  check that flags parts drawn without their setting. Ends with a refactor proposal (no refactor without Max's OK).
-- **Dec 15, inventory:** live scenes tag 325 parts; 0 of 353 stories tagged any part.
-- **Dec 15, done:** `part7` / `barNow` / `pb7` / `sb7` in the story kit (ARCHITECTURE.md "Parts that follow the
-  settings"); 215 of 353 stories now draw parts that follow 33 settings; the Shorts and Miniplayer live scenes'
-  navigation bar follows the navigation settings; 61 hide stories and two tables of pages are drawn when they play,
-  not when the editor loads. Engine check `engine/follow.js`: 347 findings on the first run, 0 open now, 68 single
-  look-alike icons recorded but not judged (`records/follow.json` "maybe").
-- **Checks:** `tools/regress/checks/15.js` (`previews-follow-settings-...`, 6 checks), all failing on 184f943 and
-  passing on the branch. The full regress and animcheck suites were not run locally (left to CI on push).
-- **Preview v272** published (Dec 15) from this branch, every file of the build (the published v271 was older than
-  `main` in files this thread did not touch).
-- **Visible change at Morphe's defaults:** the Subscribe button is gone from the Shorts drawn in stories, because
-  Hide Subscribe button is on by default.
-- **Context:** first compaction on Dec 15 before the first edit; second compaction on Dec 15 after the first full
-  engine run. A fresh thread is recommended for what is left (HANDOFF.md).
-- **Blocker:** none.
 
 ## Thread "Hunt and fix bugs (Dec 14)" (branch `claude/bug-hunt-dec14`, from `claude/project-thread-b8x2ef` at 018bd16)
 - **What it is:** a hunt without reports from the maintainer: workers read the code and ran every preview headless, the

@@ -3,10 +3,11 @@
 import "./playback.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, AV, def, V } from "../core.js";
-import { SCN_HOLD, scen, device, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
+import { PARTS } from "../parts.js";
+import { SCN_HOLD, scen, part7, device, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
 import { pageRows, toast7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, chips7, search7, pb7, player7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, chips7, sb7, search7, pb7, player7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { ghostIco7 } from "./playback.js";
 
@@ -69,7 +70,7 @@ scen("ghost", "ghost_play_auto_search", (box, on) => {
 SCN_HOLD.morphe_ghost_play_auto_shorts = 3200;
 scen("ghost", "ghost_play_auto_shorts", (box, on) => {
   situation("Watching a Short, then opening History");
-  box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:${ART[5]}"></div><div style="position:absolute;left:5px;right:22px;bottom:12px;font-size:6.5px;color:#fff"><b>@pocketscience</b><div>Why ice is slippery #shorts</div></div><div style="position:absolute;right:4px;bottom:14px;display:grid;gap:6px">${ico7("like", 9)}${ico7("chat", 9)}${ico7("share", 9)}</div><i class="spr7" style="position:absolute;left:0;bottom:2px;height:1.5px;width:0;background:#fff;transition:width 1.2s linear"></i>`);
+  box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:${ART[5]}"></div><div style="position:absolute;left:5px;right:22px;bottom:12px;font-size:6.5px;color:#fff"><b>@pocketscience</b><div>Why ice is slippery #shorts</div></div><div style="position:absolute;right:4px;bottom:14px;display:grid;gap:6px">${sb7("like", 9)}${part7(PARTS.short.comment, ico7("chat", 9))}${sb7("share", 9)}</div><i class="spr7" style="position:absolute;left:0;bottom:2px;height:1.5px;width:0;background:#fff;transition:width 1.2s linear"></i>`);
   const dev = box.querySelector(".dev");
   at(100, () => { dev.querySelector(".spr7").style.width = "90%"; });
   const shortRow = `<div class="sh8${on ? "" : " new7"}" style="display:flex;gap:4px;align-items:center"><div style="width:13px;height:22px;border-radius:2px;background:${ART[5]};flex:none"></div><div style="font-size:6.5px">Why ice is slippery #shorts<div style="font-size:5.5px;color:#aaa">Shorts · Pocket Science</div></div></div>`;
@@ -91,7 +92,7 @@ scen("ghost", "ghost_play_external_links", (box, v) => {
   if (mode !== "ASK") { ghTap(dev, f, () => dev.querySelector(".lk7"), 400, () => open(mode === "GHOST")); return ""; }
   const choice = (cls, ic, t, h, ghost) => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:4px;border-radius:6px;background:${ghost ? "rgba(25,198,196,.2)" : "rgba(255,255,255,.07)"};${ghost ? "box-shadow:inset 0 0 0 1px rgba(25,198,196,.52)" : ""}"><span style="width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:${ghost ? "#19c6c4" : "rgba(255,255,255,.11)"};flex:none">${ic}</span><div style="min-width:0;display:grid;gap:1px"><b style="font-size:6px;line-height:1.2">${t}</b><span style="font-size:5px;color:#aaa;line-height:1.2">${h}</span></div></div>`;
   ghTap(dev, f, () => dev.querySelector(".lk7"), 400, () => {
-    dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5;animation:ghostin .25s var(--ease)"></div><div class="sh7 new7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;gap:4px;color:#fff;z-index:5;animation:sheetup .25s var(--ease)"><div style="display:flex;gap:4px;align-items:center"><div style="width:28px;height:16px;border-radius:3px;background:${ART[3]};flex:none"></div><div style="min-width:0"><b style="font-size:6.5px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">Fjord &amp; Timber</div></div></div>${choice("cg7", ghostIco7(true, 8).replace(/#fff|currentColor/g, "#000"), "Open in Ghost mode", "Does not affect watch history or recommendations", true)}${choice("cn7", ico7("play", 7), "Open normally", "Saved to your watch history as usual", false)}<div class="rm7" style="display:flex;gap:4px;align-items:center;font-size:6.5px"><span class="cb7" style="width:7px;height:7px;border:1px solid #aaa;border-radius:1.5px;display:grid;place-items:center;font-size:6px;line-height:1"></span>Remember my choice</div></div>`);
+    dev.insertAdjacentHTML("beforeend", `<div class="shs7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:5;animation:ghostin .25s var(--ease)"></div><div class="sh7 new7" data-part="" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:8px 8px 0 0;padding:6px;display:grid;gap:4px;color:#fff;z-index:5;animation:sheetup .25s var(--ease)"><div style="display:flex;gap:4px;align-items:center"><div style="width:28px;height:16px;border-radius:3px;background:${ART[3]};flex:none"></div><div style="min-width:0"><b style="font-size:6.5px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">Fjord &amp; Timber</div></div></div>${choice("cg7", ghostIco7(true, 8).replace(/#fff|currentColor/g, "#000"), "Open in Ghost mode", "Does not affect watch history or recommendations", true)}${choice("cn7", ico7("play", 7), "Open normally", "Saved to your watch history as usual", false)}<div class="rm7" style="display:flex;gap:4px;align-items:center;font-size:6.5px"><span class="cb7" style="width:7px;height:7px;border:1px solid #aaa;border-radius:1.5px;display:grid;place-items:center;font-size:6px;line-height:1"></span>Remember my choice</div></div>`);
   });
   ghTap(dev, f, () => dev.querySelector(".cb7"), 1500, () => { const c = dev.querySelector(".cb7"); c.style.background = "#19c6c4"; c.style.borderColor = "#19c6c4"; c.textContent = "✓"; });
   ghTap(dev, f, () => dev.querySelector(".cg7"), 2300, () => { dev.querySelectorAll(".shs7,.sh7").forEach(e => e.remove()); open(true); toast7(dev, "Saved. You can change this in the Ghost mode settings", "86%"); });

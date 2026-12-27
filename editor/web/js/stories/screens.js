@@ -83,16 +83,16 @@ scen("look", "hide_status_bar", (box, on) => {
   const info = [...sb.children], o = ms => ({ duration: ms * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
   if (!on) return "";
   // the clock and icons go; the black band and the page stay
-  at(400, () => info.forEach(e => e.animate([{ opacity: 1 }, { opacity: 0 }], o(260))));
+  at(850, () => info.forEach(e => e.animate([{ opacity: 1 }, { opacity: 0 }], o(260))));
   // a swipe down from the top edge shows the status bar for a moment (a transient bar, over the app)
-  at(1100, () => fingerTo(f, W * .5, 3));
-  at(1350, () => fingerTo(f, W * .5, H * .3, 190 * scStretch));
-  at(1380, () => info.forEach(e => e.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], o(220))));
-  at(1700, () => f.classList.remove("show"));
-  at(2700, () => info.forEach(e => e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], o(260))));
+  at(1550, () => fingerTo(f, W * .5, 3));
+  at(1800, () => fingerTo(f, W * .5, H * .3, 190 * scStretch));
+  at(1830, () => info.forEach(e => e.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], o(220))));
+  at(2150, () => f.classList.remove("show"));
+  at(3150, () => info.forEach(e => e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], o(260))));
   return "";
 });
-SCN_HOLD.morphe_hide_status_bar = 3100;
+SCN_HOLD.morphe_hide_status_bar = 3550;
 // Keep player below display cutout (HideStatusBarPatch, morphe_hide_status_bar_avoid_cutout; round 16:
 // "make animation"): a video plays in portrait on a phone with a camera punch hole, and the status bar is hidden
 // (Hide status bar, which this one needs). The status bar slides away; Off, the video moves up into its room and the

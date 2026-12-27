@@ -552,7 +552,9 @@ scen("captions", "community_captions", (box, on) => {
 // YouTube on top, your Discord profile under it. No sentences: the profile says it.
 const DR_TRACK = { "video.name": "Building a tiny cabin", "channel.name": "Cabin Crafts" };
 const DR_NAMES = { YOUTUBE: "YouTube", YOUTUBE_MORPHE: "YouTube Morphe", AUTHOR: DR_TRACK["channel.name"], TITLE: DR_TRACK["video.name"] };
-const drText = (k, v) => { const t = String(v ?? V(k) ?? "").trim() ? String(v ?? V(k)) : String(PREF[k] && PREF[k].default || ""); return t.replace(/\{(video\.name|channel\.name)\}/g, (m, n) => DR_TRACK[n]); };
+const DR_HOLES = /\{(video\.name|channel\.name)\}/g;
+const drRaw = (k, v) => (String(v ?? V(k) ?? "").trim() ? String(v ?? V(k)) : String(PREF[k] && PREF[k].default || ""));
+const drText = (k, v) => drRaw(k, v).replace(DR_HOLES, (m, n) => DR_TRACK[n]);
 const drTime = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const DR_LEN = 250;
 // one phone: o = the values to draw (each falls back to the setting's current value)
@@ -571,7 +573,7 @@ function drPhone(o = {}) {
       <span style="position:absolute;left:5px;top:5px;width:15px;height:15px;border-radius:50%;background:${AV[1]};border:2px solid #232428"></span>
       <div style="padding:9px 4px 4px;display:grid;gap:3px"><b style="font-size:7.5px;color:#fff;padding-left:2px">max</b>
         <div class="dra7" style="display:${act ? "grid" : "none"};gap:2.5px;background:#2b2d31;border-radius:5px;padding:3px 4px;font-size:6px">
-          <div style="font-size:5.5px;color:#b5bac1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Watching ${name}</div>
+          <div class="drn7" style="font-size:5.5px;color:#b5bac1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Watching ${name}</div>
           <div style="display:flex;gap:3px;align-items:center"><span class="dri7" style="position:relative;overflow:hidden;width:15px;height:15px;border-radius:3px;background:${ART[3]};flex:none"></span>
             <div style="min-width:0;flex:1;display:grid;gap:1px;line-height:1.25"><div class="drl1" style="color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline">${l1}</div><div class="drl2" style="color:#b5bac1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l2}</div>
               </div></div>
@@ -603,8 +605,19 @@ for (const k of ["activity_name", "details_template", "state_template", "button_
   SCN_HOLD["morphe_discord_rpc_" + k] = 3200;
   scen("discord", "discord_rpc_" + k, drStory(k, v => ({ enabled: true, [k]: v })));
 }
-SCN_HOLD.morphe_discord_rpc_custom_activity_name = 3200;
-scen("discord", "discord_rpc_custom_activity_name", drStory("custom_activity_name", v => ({ enabled: true, activity_name: "CUSTOM", custom_activity_name: v })));
+// (the text as it is typed first, then each placeholder turns into this video's name or channel: Max, Dec 27, "pressing on
+// it should show in live preview the actual placeholders". Its line may wrap: a cut name would hide them)
+SCN_HOLD.morphe_discord_rpc_custom_activity_name = 4600;
+scen("discord", "discord_rpc_custom_activity_name", (box, v) => {
+  box.innerHTML = device("port", drPhone({ enabled: true, activity_name: "CUSTOM", custom_activity_name: v }));
+  const dev = box.querySelector(".dev"), n = dev.querySelector(".drn7");
+  n.style.whiteSpace = "normal"; n.style.lineHeight = "1.35";
+  n.innerHTML = "Watching " + esc(drRaw("morphe_discord_rpc_custom_activity_name", v)).replace(DR_HOLES, (m, x) => `<span class="drh7" data-to="${esc(DR_TRACK[x])}" style="color:#c9cdfb;background:rgba(88,101,242,.4);border-radius:2px;padding:0 1.5px;overflow-wrap:anywhere">${m}</span>`);
+  at(0, KEEP); drPlay(dev);
+  dev.querySelectorAll(".drh7").forEach((h, i) => at(1500 + i * 700, () => {
+    h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 * scStretch, fill: "forwards" }).onfinish = () => { h.textContent = h.dataset.to; h.style.color = "#fff"; h.style.background = "none"; h.style.padding = "0"; h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 * scStretch, fill: "forwards" }); }; }));
+  return "";
+});
 // Hide when paused: the finger pauses the video; On, the activity leaves the profile; Off, it stays, without its times
 SCN_HOLD.morphe_discord_rpc_hide_when_paused = 3600;
 scen("discord", "discord_rpc_hide_when_paused", (box, on) => {
@@ -636,8 +649,8 @@ expose({ TR_LINES: () => TR_LINES, TR_CHAPTERS: () => TR_CHAPTERS, trTime: () =>
   glassNext7: () => glassNext7, GLASS_KINDS: () => GLASS_KINDS, glassMenu7: () => glassMenu7, PL_VIDS: () => PL_VIDS,
   plAuto7: () => plAuto7, plList7: () => plList7, WAVE: () => WAVE, audio7: () => audio7, fadeOut7: () => fadeOut7,
   ncRow7: () => ncRow7, ncTrack7: () => ncTrack7, DR_TRACK: () => DR_TRACK, DR_NAMES: () => DR_NAMES,
-  drText: () => drText, drTime: () => drTime, DR_LEN: () => DR_LEN, drPhone: () => drPhone, drPlay: () => drPlay,
-  drStory: () => drStory },
+  DR_HOLES: () => DR_HOLES, drRaw: () => drRaw, drText: () => drText, drTime: () => drTime, DR_LEN: () => DR_LEN,
+  drPhone: () => drPhone, drPlay: () => drPlay, drStory: () => drStory },
   { copyTr7: v => (copyTr7 = v), alPage7: v => (alPage7 = v), vfxShader: v => (vfxShader = v),
   vfxDraw: v => (vfxDraw = v), castTv7: v => (castTv7 = v), glassMenu7: v => (glassMenu7 = v),
   plAuto7: v => (plAuto7 = v), audio7: v => (audio7 = v), drPhone: v => (drPhone = v), drPlay: v => (drPlay = v) });

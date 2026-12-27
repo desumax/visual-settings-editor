@@ -5,7 +5,8 @@ import { expose } from "./env.js";
 import { $, rowTexts, swapRowTexts } from "./dom.js";
 import { cssNum } from "./motion.js";
 import { I, esc, SECTIONS, A, isNewKey, NEW_TAG, PREF, selected, section, CAT, prefValues, state, defaults, isHideKey,
-  parentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, ROW_TOGGLES, toggleHTML } from "./core.js";
+  rowOf, parentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, ROW_TOGGLES,
+  toggleHTML } from "./core.js";
 import { SCREEN_TOP, LAYOUT, RELATED, MISC_GROUP, NEXT_TO, SAME_SLOT } from "./list-layout.js";
 import { OFF_LIST } from "./stories/version.js";
 import { sbColor, inkOn } from "./stories/sponsorblock.js";
@@ -270,7 +271,7 @@ function byPosition(keys, pos) {
 // related settings together, in their RELATED order (list-layout.js)
 function relate(list, rest) {
   for (const g of RELATED) {
-    const ks = g.filter(k => !PARENT_OF[k] && (list.includes(k) || rest.includes(k))); if (ks.length < 2) continue;
+    const ks = [...new Set(g.map(rowOf))].filter(k => !PARENT_OF[k] && (list.includes(k) || rest.includes(k))); if (ks.length < 2) continue;
     const at = Math.min(...ks.map(k => list.indexOf(k)).filter(i => i >= 0)), into = isFinite(at) ? list : rest;
     const where = isFinite(at) ? at : Math.min(...ks.map(k => rest.indexOf(k)));
     ks.forEach(k => [list, rest].forEach(l => { const i = l.indexOf(k); if (i >= 0) l.splice(i, 1); }));
@@ -385,7 +386,7 @@ function planList(sec, unreviewed, pos) {
     if (lay) {
       // screens with a lot of related settings get small captions so it is clear what belongs together
       // a caption can take settings without a preview too: they leave "More settings" for it
-      const used = new Set(), caps = lay.map(([cap, ks]) => [cap, ks.filter(x => ordered.includes(x) || rest.includes(x))]);
+      const used = new Set(), caps = lay.map(([cap, ks]) => [cap, [...new Set(ks.map(rowOf))].filter(x => ordered.includes(x) || rest.includes(x))]);
       caps.forEach(([, inSec]) => inSec.forEach(x => { const i = rest.indexOf(x); if (i >= 0) rest.splice(i, 1); }));
       caps.forEach(([, inSec]) => inSec.forEach(x => used.add(x)));
       // settings not in a caption join the related ones (see placeDependents); only the rest go first

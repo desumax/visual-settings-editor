@@ -526,6 +526,10 @@ const MERGED = Object.fromEntries(Object.entries({
   show_toolbar_settings_button: ["toolbar_settings_button", "MORPHE_SETTINGS", "APP_SETTINGS"], show_toolbar_settings_button_type: ["toolbar_settings_button", "MORPHE_SETTINGS"],
 }).map(([k, [list, ...on]]) => ["morphe_" + k, ["morphe_" + list, new Set(on)]]));
 const mergedOn = (k, get = x => prefValues[x]) => k in MERGED && MERGED[k][1].has(get(MERGED[k][0]));
+// A switch whose list is here too has no row: Morphe shows the one or the other, and the preview, which knows both, showed
+// Account picture, Show the tab as Library and 'You' tab icon at once (Max, Dec 27: "doesn't this setting conflict?")
+const replaced = k => k in MERGED && MERGED[k][0] in PREF;
+const rowOf = k => (replaced(k) ? MERGED[k][0] : k); // (the list takes the switch's place in the groups, the boxes and the preview)
 // The preview's value: stock in Original. What is outside the preview (list, dialogs, page colour) reads state[k].
 const V = k => (mode === "orig" ? stockOf(k) : prefValues[k] || (k in MERGED ? mergedOn(k) : prefValues[k])); // the hot read: straight from the values, not through the guard
 function shown(k) { const v = V(k); return isHideKey(k) ? !v : !!v; }
@@ -677,7 +681,7 @@ function entryLabel(k, v) { const e = (PREF[k]?.entries || []).find(x => String(
 // ------------------------------------------------------------------ component helper
 // C(key, inner, {blk, cls, style, tag}) wraps a component so it can be selected, ghosted or hidden.
 function C(k, inner, o = {}) {
-  const old = MERGED["morphe_" + k], full = old && !PREF["morphe_" + k] ? old[0] : "morphe_" + k; // (a Morphe with only the list: the part is the list's)
+  const old = MERGED["morphe_" + k], full = old && (replaced("morphe_" + k) || !PREF["morphe_" + k]) ? old[0] : "morphe_" + k; // (the list has the row: the part is the list's)
   // a setting this YouTube version doesn't have: the stock element stays, but it isn't tied to a setting
   if (PREF[full] && !inVersion(full)) return `<${o.tag || "div"} class="${o.blk ? "blk" : ""}" style="position:relative;${o.style || ""}">${inner}</${o.tag || "div"}>`;
   const a = ad("morphe_" + k);
@@ -688,7 +692,7 @@ function C(k, inner, o = {}) {
   if (ghosts.has(full) || lentTo(selected, "morphe_" + k)) cls.push("ghost");
   // also: one or more other settings (space-separated) this element stands for in the preview
   const also = o.also ? o.also.split(" ").map(x => "morphe_" + x) : [];
-  if (old && old[0] !== full && PREF[old[0]]) also.push(old[0]);
+  if (old && old[0] === full && PREF["morphe_" + k]) also.push("morphe_" + k);
   if (selected === full || also.includes(selected)) cls.push("sel");
   return `<${o.tag || "div"} class="${cls.join(" ")}" data-k="${full}" ${also.length ? `data-also="${also.join(" ")}"` : ""} data-label="${esc(title(full))}" style="${o.style || ""}">${inner}</${o.tag || "div"}>`;
 }
@@ -742,9 +746,10 @@ export { P, I, esc, svgArt, ART, AV, VIDEOS, thumb, av, SECTIONS, GROUPS, groupe
   hintOk, hintFailed, dropHints, def, PLAYER_BUTTONS, STOCK, KIND_NAME, PREF, selected, mode, CAT, section, setSelected,
   setModeValue, setSection, setCAT, prefValues, changedPrefs, state, slid, setPref, bulkPrefs, setPrefs, rowless,
   isCompanion, loadPrefs, ghosts, NEEDS, lentTo, LS, LS_STATE, store, COMPUTED_DEFAULTS, initialValue, defaults,
-  changedOnly, isHideKey, stockOf, MERGED, mergedOn, V, shown, mine, addCoveredParents, SHOWS_NOTHING_UNLESS,
-  addEditorRules, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf, shownTitle, stateWord,
-  cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb, clock, tapFeel };
+  changedOnly, isHideKey, stockOf, MERGED, mergedOn, replaced, rowOf, V, shown, mine, addCoveredParents,
+  SHOWS_NOTHING_UNLESS, addEditorRules, parentsOk, classicParentsOk, title, unitOf, design, setDesign, cleanOf,
+  shownTitle, stateWord, cleanBroken, NEG_WORD, OFF_CHOICE, ROW_TOGGLES, DRAWS_NOTHING, toggleHTML, entryLabel, C, pb,
+  clock, tapFeel };
 expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE: () => ART_LAKE,
   ART_CITY: () => ART_CITY, ART: () => ART, AV: () => AV, VIDEOS: () => VIDEOS, thumb: () => thumb, av: () => av,
   SECTIONS: () => SECTIONS, GROUPS: () => GROUPS, grouped: () => grouped, setGrouped: () => setGrouped,
@@ -762,8 +767,9 @@ expose({ P: () => P, I: () => I, esc: () => esc, svgArt: () => svgArt, ART_LAKE:
   ghosts: () => ghosts, SEEKBAR_USERS: () => SEEKBAR_USERS, NEEDS: () => NEEDS, lentTo: () => lentTo, LS: () => LS,
   LS_STATE: () => LS_STATE, store: () => store, COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
   initialValue: () => initialValue, defaults: () => defaults, changedOnly: () => changedOnly, ad: () => ad,
-  isHideKey: () => isHideKey, stockOf: () => stockOf, MERGED: () => MERGED, mergedOn: () => mergedOn, V: () => V,
-  shown: () => shown, mine: () => mine, COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
+  isHideKey: () => isHideKey, stockOf: () => stockOf, MERGED: () => MERGED, mergedOn: () => mergedOn,
+  replaced: () => replaced, rowOf: () => rowOf, V: () => V, shown: () => shown, mine: () => mine,
+  COVERED_BY: () => COVERED_BY, addCoveredParents: () => addCoveredParents,
   SHOWS_NOTHING_UNLESS: () => SHOWS_NOTHING_UNLESS, YT_NEED: () => YT_NEED, ytAppRules: () => ytAppRules,
   addEditorRules: () => addEditorRules, parentsOk: () => parentsOk, classicParentsOk: () => classicParentsOk,
   TITLE_FALLBACK: () => TITLE_FALLBACK, title: () => title, unitCache: () => unitCache, unitOf: () => unitOf,

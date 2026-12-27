@@ -127,9 +127,17 @@ function glassButton(labels, W, beside = 0) {
 // Button spacing pressed past what the bar can show (Max, Dec 27: "broken in the live preview at higher numbers"): the bar
 // stands still there in the app too, so the preview says which number is the last that counts
 const SPACING = "morphe_navigation_bar_glass_button_spacing";
-SCENE_SEL.nav = (k, prev) => glassNavOn() && (k === SPACING || prev === SPACING);
+const EDGE = "morphe_navigation_bar_glass_edge_match_player";
+SCENE_SEL.nav = (k, prev) => glassNavOn() && [k, prev].some(x => x === SPACING || x === EDGE);
+// Match glass player controls edge pressed (Max, Dec 27: "doesn't seem to change anything"): the edges are about 1 dp thin, so
+// the bar's end and a button of the player are shown side by side five times as large, each with the edge it has now
+function edgeNote() {
+  if (selected !== EDGE || liquid("navigation_bar")) return "";
+  const tile = (t, r, css) => `<div style="display:grid;gap:4px;justify-items:center"><div style="position:relative;width:104px;height:60px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#1f4037,#5fb592)"><i class="ed7" style="position:absolute;left:2.6px;top:2.4px;width:80px;height:52px;box-sizing:border-box;border-radius:${r}px;zoom:5;${css}"></i></div><span>${t}</span></div>`;
+  return `<div class="edgenote" style="position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:3;display:flex;gap:10px;padding:8px 10px 6px;border-radius:16px;background:#000;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:12px;line-height:1.3;white-space:nowrap;pointer-events:none">${tile("Navigation bar", 10, glassPaint(glassAlpha(), glassRim(), glassEven()))}${tile("Player controls", 10, glassPaint(glassAlpha(), 1, true))}</div>`;
+}
 function spacingNote({ least, most }) {
-  if (selected !== SPACING) return "";
+  if (selected !== SPACING) return edgeNote();
   const n = glassNum("button_spacing", 48), say = n > most ? most <= least ? "No room for more spacing" : `Full width from ${most} dp` : n < least ? `Narrowest from ${least} dp` : "";
   return say && `<span class="spnote" style="position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:3;padding:4px 10px;border-radius:999px;background:#000;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:12px;line-height:1.3;white-space:nowrap;pointer-events:none">${say}</span>`;
 }
@@ -169,8 +177,9 @@ SCENES.nav = () => {
   const meta = i => `<div style="display:flex;gap:10px;padding:10px 12px">${av(i, 34)}<div><div class="t1">${esc(VIDEOS[i].t)}</div><div class="t2">${VIDEOS[i].c} · ${VIDEOS[i].v}</div></div></div>`;
   // (a glass bar's part is as wide as its capsule and centred itself: hugComponents pinned the capsule's own centring in px,
   // measured before it glided to its new width, and it came to rest off centre or past the screen's edge)
-  // the feed scrolls behind a glass bar: it is drawn one video further on, so a thumbnail (not a line of
-  // text cut at the frame) shows through the capsule and the room under it
+  // The feed scrolls under the bar (Max, Dec 27: "it must be scrollable. Improve also the default position ... changes are
+  // not clear/visible until scrolling or background changes happen"). It opens with a light, detailed picture behind
+  // the bar: clear glass, blur, tint and edge all show on it, which a dark or one-coloured one hid
   const glassBar = glassNavOn();
   // the page goes on under the navigation bar unless the Opaque style ends it above the bar (also under the glass capsule)
   const under = glassBar || (V("morphe_navigation_bar_style") !== "OPAQUE" && !V("morphe_hide_navigation_bar"));
@@ -190,9 +199,9 @@ SCENES.nav = () => {
       ["SEARCH_CAIRO", tb("hide_toolbar_search_button", I("search"))], ["SETTINGS_CAIRO", tb("show_toolbar_settings_button", I("gear"))],
       ...(youMoved() ? [["FElibrary", tb("hide_you_button", youIcon(), YOU_ALSO)]] : [])]).join("")}
     </div>
+    <div class="inner-scroll" style="position:absolute;left:0;right:0;top:52px;bottom:${under || V("morphe_hide_navigation_bar") ? 0 : 52}px;overflow-y:auto;scrollbar-width:none">
     <div style="display:flex;gap:8px;padding:4px 12px 10px">${["All", "New to you", "Music"].map((t, i) => `<span class="chip" style="${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : ""}">${t}</span>`).join("")}</div>
-    ${under ? meta(1) : ""}${thumb(2, "border-radius:0")}
-    ${under ? "" : meta(2)}
+    ${under ? meta(1) : ""}${[7, 0, 3, 5, 2, 4].map(i => thumb(i, "border-radius:0") + meta(i % VIDEOS.length)).join("")}<div style="height:72px"></div></div>
     ${C(PARTS.app.navBar, navBar(false), { also: "disable_icon_only_navigation_buttons", style: "position:absolute;left:0;right:0;bottom:0" + (glassBar ? ";width:fit-content;margin:0 auto" : "") })}
   </div>`;
 };
@@ -207,8 +216,9 @@ expose({ SWAP: () => SWAP, barPaint: () => barPaint, youIcon: () => youIcon, YOU
   GLASS_AMBIENT: () => GLASS_AMBIENT, playerGlass: () => playerGlass, glassCss: () => glassCss,
   SEARCH_GAP: () => SEARCH_GAP, searchOrb: () => searchOrb, glassNum: () => glassNum, measure: () => measure,
   textW: () => textW, contentW: () => contentW, glassRim: () => glassRim, glassShape: () => glassShape,
-  glassButton: () => glassButton, SPACING: () => SPACING, spacingNote: () => spacingNote, navSwapWas: () => navSwapWas,
-  swapArrows: () => swapArrows, headerLogo: () => headerLogo },
+  glassButton: () => glassButton, SPACING: () => SPACING, EDGE: () => EDGE, edgeNote: () => edgeNote,
+  spacingNote: () => spacingNote, navSwapWas: () => navSwapWas, swapArrows: () => swapArrows,
+  headerLogo: () => headerLogo },
   { navBar: v => (navBar = v), setNavBar: v => (setNavBar = v), measure: v => (measure = v),
-  glassShape: v => (glassShape = v), glassButton: v => (glassButton = v), spacingNote: v => (spacingNote = v),
-  navSwapWas: v => (navSwapWas = v), swapArrows: v => (swapArrows = v) });
+  glassShape: v => (glassShape = v), glassButton: v => (glassButton = v), edgeNote: v => (edgeNote = v),
+  spacingNote: v => (spacingNote = v), navSwapWas: v => (navSwapWas = v), swapArrows: v => (swapArrows = v) });

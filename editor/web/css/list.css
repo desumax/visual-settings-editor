@@ -440,7 +440,7 @@ html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
 .theme-glass .wheel .wlens { background: var(--g-knob-paint-top), var(--g-knob-tint); box-shadow: var(--g-thumb-edge); }
 .theme-glass .wheel .wi { filter: blur(var(--wb, 0px)); }
 /* the edit pill above the keyboard */
-.vpill { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 80; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 28px;
+.vpill { position: absolute; left: 12px; right: 12px; z-index: 80; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 28px;
   background: var(--m-c-highest); color: var(--m-on); box-shadow: 0 6px 24px rgba(0,0,0,.45); }
 .vpill .vpt { flex: 1; min-width: 0; display: grid; }
 .vpill .vpt b { font-size: calc(13px * var(--tx, 1)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -471,6 +471,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
    so a colour can still be followed live) */
 .dlgscrim.low::before { top: var(--dlg-dim, var(--dlg-top, 0px)); left: var(--dlg-left, 0px); }
 .dlgscrim.low > .dlg { padding: 16px 18px; display: flex; flex-direction: column; }
+.dlgscrim.low.kbglide { align-content: end; } .dlgscrim.low.kbglide > .dlg { max-height: none; } /* (its height glides to what the keyboard leaves, lowGlide) */
 .dlgscrim.low > .dlg > h2 { flex: none; margin-bottom: 4px; }
 .dlgscrim.low > .dlg > .acts { flex: none; }
 /* short room under the preview: the colour square gives up height first, down to 96px; past that nothing is squashed

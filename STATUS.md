@@ -34,8 +34,19 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   on the bar says from which number it stands still (`spacingNote`). Disable auto-hiding navigation bar draws the bar as it is set up: size, bottom margin, detached search button
   (`nav7(tabs, true)`), and every story's bar follows Move You button to toolbar. Morphe's question names the setting and choice; cancelled by its button, Back or a tap beside it, the
   setting's card comes back with "Cancelled. ... is back on ..." (`showCancelled`). A cancelled choice leaves nothing to restart for, so no restart prompt is right. Three checks in 39.js.
-- **Review page** updated Dec 27, 14:20 UTC with the corrected films. **Next:** Max reviews the other New settings (108 left in the preview's list); move only those he names.
-- **Preview:** v287 now; v285 also held everything of `claude/parts-table` (30a30ecf). The five checks of the parts table and the new settings pass on it (35.js, corrected for
+- **Fourth round (Max, Dec 27, 16:15), in v288:**
+  - *Pop-ups that unlock:* the side each setting needs is worked out per setting (Player and miniplayer buttons was told "Hide"), one press frees everything in the pop-up, a list
+    is a two-way toggle from its choice to the one needed (`borrowPopup`, `.onelt`). Custom activity name's preview shows the placeholders, then what they stand for.
+  - *Keyboard:* every pop-up with a text box, and the value pill, glides with the keyboard (`lowGlide`, `kbPredict`/`kbMoved`/`kbGone`); the box typed in stays in view.
+  - *Toast "Preview unsupported yet"* only on a page with a preview and never with a pop-up open. In the app the row's words are read again after an action (Auto-export's folder)
+    and Morphe's own messages show in the editor (Select music playlists, `messagesToPage`). **Java part not compiled**; it reaches the app with the next release.
+  - *A switch Morphe 2.9 made a list of* has no card beside the list (`replaced`, core.js): 'You' tab icon instead of three cards.
+  - *Navigation page* scrolls under its bar and opens with a picture behind it. Match glass player controls edge shows both edges five times as large (`edgeNote`), and is locked while
+    Liquid glass draws the bar: the catalogue tool now reads rules written in place (`lambda_rule`), which also gave the tint's strength its lock.
+  - *Library is wider than You* by Morphe's own rule (median button, up to 2 dp a button on a wide phone, nothing at 360): left as it is.
+  - Moved to their place: 35 settings (Liquid glass, shortcuts, account picture, 'You' tab icon, the four buttons). A list stands where its switch stood, in groups, boxes and the preview (`rowOf`). Four new checks in 39.js; 76 related checks run, all pass but `dec23-a-title-keeps-its-lines` (fails on v287's code too) and `clean-design-words` (now and then, when the machine is busy).
+- **Review page** updated Dec 27, 14:20 UTC with the corrected films. **Next:** Max reviews the other New settings (82 left in the preview's list); move only those he names.
+- **Preview:** v288 now; v285 also held everything of `claude/parts-table` (30a30ecf). The five checks of the parts table and the new settings pass on it (35.js, corrected for
   the new buttons); engine check on all 412 previews 0 open findings, 14 known. Saving an answer was tried on a local copy of the review page and in the live page's store.
 - **Not done:** no pull request (none asked for). No release.
 - **Thread:** "Finish previews for new Morphe settings"; compacted at least eleven times on Dec 27; corrections go to a fresh thread (HANDOFF.md).

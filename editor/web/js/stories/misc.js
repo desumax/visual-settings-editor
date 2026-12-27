@@ -3,8 +3,8 @@
 import "./miniplayer-gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "../env.js";
 import { $ } from "../dom.js";
-import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, GROUPS, A, isNewKey, hintOk, def, PREF, selected, mode, V,
-  C } from "../core.js";
+import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, GROUPS, A, isNewKey, hintOk, def, PREF, selected, mode, replaced,
+  V, C } from "../core.js";
 import { SCENES, SCENE_SEL } from "../scenes/shared.js";
 import { headerLogo } from "../scenes/nav.js";
 import { SCN, SCN_KNOWS, scen, device, playerArea, situation, at, fingerTo, tapF } from "./kit.js";
@@ -53,7 +53,7 @@ SECTIONS.find(s => s.id === "feed").scopes.push(["FEED", "morphe_post_buttons_sc
 // something new. Its preview: none until a setting is pressed, then the page that setting lives on, with its story
 // when it has one, the frame growing open (Dec 9: "spawn dynamically ... on request/demand when pressing the target pill").
 const NEW_TAB = "new";
-const newKeys = () => Object.keys(PREF).filter(k => isNewKey(k) && PREF[k].type !== "screen" && inVersion(k));
+const newKeys = () => Object.keys(PREF).filter(k => isNewKey(k) && PREF[k].type !== "screen" && inVersion(k) && !replaced(k));
 SECTIONS.push({ id: NEW_TAB, icon: "list", title: "New settings", scopes: [], byPlace: true, keys: newKeys });
 function syncNewTab() {
   const app = GROUPS.find(g => g.id === "g_app"); if (!app) return;

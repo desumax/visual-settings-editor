@@ -49,7 +49,7 @@ const MAIN_SWITCH = Object.fromEntries(Object.entries({ danmaku: "niconico_comme
 // The top bar's Create and Notifications buttons depend on the swap, a navigation bar card, but they sit with the other
 // top bar cards, not inside the Navigation bar group ("Notifications button" in the navigation bar
 // group said "Toolbar")
-const NO_NEST = new Set(["disable_ambient_mode", "hide_toolbar_create_button", "hide_toolbar_notification_button"].map(layoutKey));
+const NO_NEST = new Set(["disable_ambient_mode", "disable_ambient_mode_where", "hide_toolbar_create_button", "hide_toolbar_notification_button"].map(layoutKey));
 
 // ---- the order of a screen's rows (list-render.js renderList) --------------------------------------------
 // SCREEN_TOP: the settings a screen starts with, before those ordered by the preview: DeArrow opens with its About

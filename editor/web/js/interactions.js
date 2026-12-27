@@ -4,7 +4,7 @@ import "./list-captions.js"; // runs first: the files keep their old order (tool
 import { expose } from "./env.js";
 import { $, stageSel } from "./dom.js";
 import { cssNum } from "./motion.js";
-import { esc, A, newSince, hintOk, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
+import { A, newSince, hintOk, PREF, selected, setSelected, state, ghosts, clock } from "./core.js";
 import { AWAY, SCN, moveEase } from "./stories/kit.js";
 import { availOk } from "./stories/version.js";
 import { stopScenario } from "./stories/section-order.js";
@@ -47,13 +47,15 @@ const NO_PREVIEW = new Set(["morphe_about", "morphe_caption_appearance_editor", 
 function unsupported(k, v = state[k]) {
   const p = PREF[k];
   if (!p || NO_PREVIEW.has(k)) return false;
-  if (p.live) return !!p.type; // Native actions open their own UI.
+  if (p.live || !p.type) return !!p.type; // Native actions open their own UI.
   if (!hintOk(k, v)) return true;
   return newSince().unreviewed.has(k) && !SCN[k] && !DEMOS[k] && !A[k] && !isNote(k);
 }
 let toastTimer = null;
 function previewToast(msg = UNSUPPORTED_TEXT) {
-  const box = document.querySelector(".stagebox"); if (!box || !box.offsetHeight) return snack(esc(msg));
+  // (only where there is a live preview to speak about, never beside a pop-up: Miscellaneous has none and said it in
+  // a message over Auto-export settings' own question)
+  const box = document.querySelector(".stagebox"); if (!box || !box.offsetHeight || document.querySelector("#dlg.open")) return;
   // (over the outline layer, in the middle of the preview's frame)
   const host = box.parentElement; let t = host.querySelector(":scope > .pvtoast");
   if (!t) { t = document.createElement("div"); t.className = "pvtoast"; t.setAttribute("role", "status"); host.append(t); }

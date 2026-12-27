@@ -112,26 +112,39 @@ module.exports = [{
     const { p, ctx, errors } = await open("index.html", PHONE);
     const r = await p.evaluate(async () => {
       setPicker(false); const bad = [], k0 = "morphe_discord_rpc_custom_activity_name", box = $("dlgBox"), first = {};
-      let n = 0;
+      let n = 0, pressed = 0;
       for (const k of Object.keys(PREF)) {
         if (!inVersion(k) || parentsOk(k) || isNote(k)) continue;
         const target = blockerOf(k); if (!target || !PREF[target].type) continue;
         n++; borrowPopup(k, target);
         if (box.querySelector("[data-goto],[data-more],[data-ytgo],.lk7")) bad.push(k + ": a button that leads nowhere, or a lock, in the pop-up");
-        if (k === k0) Object.assign(first, { say: box.querySelector(".dlgwhere").textContent, opts: [...box.querySelectorAll(".opt[data-set]")].map(b => b.textContent) });
+        if (k === k0) Object.assign(first, { say: box.querySelector(".dlgwhere").textContent, opts: [...box.querySelectorAll("[data-one] span")].map(b => b.textContent) });
         // a choice list offers the choices that unlock, never one that leaves the setting locked
         const was = { ...state };
         for (const b of box.querySelectorAll("button.opt[data-set]")) { const x = b.dataset.set, v = state[x]; setPref(x, coerce(x, b.dataset.val));
           if (unmetClauses(k).some(c => c.includes(`"${x}"`) && !c.includes("||"))) bad.push(`${k}: "${b.textContent}" in ${x} leaves it locked`); setPref(x, v); }
+        // pressed through, it unlocks, and no switch it turned stays locked itself (Player and miniplayer buttons, Dec 27: "I can't
+        // enable because it's also locked")
+        const either = / or /.test(box.querySelector(".dlgwhere").textContent), asks = PREF[k] && [...box.querySelectorAll("[data-sw]")].some(b => PREF[b.dataset.sw].dialog);
+        if (!asks && !box.querySelector("button.opt[data-set], select, input, [data-choice]")) {
+          for (const x of [...box.querySelectorAll("[data-sw],[data-one]")].map(b => b.dataset.sw || b.dataset.one)) {
+            if (parentsOk(k)) break;
+            const b = box.querySelector(`[data-sw="${x}"],[data-one="${x}"]`), v = state[x]; if (!b || v !== was[x]) continue;
+            b.click(); if (state[x] === v) bad.push(`${k}: ${x} can't be pressed`);
+          }
+          if (!parentsOk(k)) bad.push(`${k}: every press made, still locked by ${unmetClauses(k)}`);
+          else pressed++;
+          Object.keys(state).forEach(x => { if (state[x] !== was[x]) setPref(x, was[x]); }); closeDialog();
+        }
       }
       closeDialog();
       // pressed through, it unlocks
-      await __rt.wait(500); borrowPopup(k0, blockerOf(k0)); box.querySelector("[data-sw]").click(); await __rt.wait(100); const mid = parentsOk(k0); box.querySelector(".opt[data-set]").click(); await __rt.wait(1200);
+      await __rt.wait(500); borrowPopup(k0, blockerOf(k0)); box.querySelector("[data-sw]").click(); await __rt.wait(100); const mid = parentsOk(k0); box.querySelector("[data-one]").click(); await __rt.wait(1200);
       const garbled = Object.keys(PREF).filter(k => /^[^{}]*:\s*\{[\w.]+\}/.test(summaryFor(k)));
-      return { n, bad: bad.slice(0, 12), count: bad.length, first, mid, open: parentsOk(k0), closed: !document.querySelector("#dlg.open"), garbled, sum: summaryFor(k0) };
+      return { n, pressed, bad: bad.slice(0, 12), count: bad.length, first, mid, open: parentsOk(k0), closed: !document.querySelector("#dlg.open"), garbled, sum: summaryFor(k0) };
     });
-    ok(r.n > 40 && !r.count, `${r.count} faults in ${r.n} pop-ups: ${r.bad.join("; ")}`);
-    ok(r.first.opts.join() === "Custom" && /Discord Rich Presence On and Activity name set to Custom\./.test(r.first.say), `Custom activity name's pop-up: ${JSON.stringify(r.first)}`);
+    ok(r.n > 40 && r.pressed > 25 && !r.count, `${r.count} faults in ${r.n} pop-ups (${r.pressed} pressed through): ${r.bad.join("; ")}`);
+    ok(r.first.opts.length === 2 && r.first.opts[1] === "Custom" && /Discord Rich Presence On and Activity name set to Custom\./.test(r.first.say), `Custom activity name's pop-up: ${JSON.stringify(r.first)}`);
     ok(!r.mid && r.open && r.closed, `both presses don't unlock it: ${JSON.stringify([r.mid, r.open, r.closed])}`);
     ok(!r.garbled.length, `raw placeholder lists shown: ${r.garbled}`);
     ok(!errors.length, errors.join("; ")); await ctx.close();
@@ -221,6 +234,104 @@ module.exports = [{
     for (const x of [r.swiped, r.cancelled]) ok(x[0] === "DEFAULT" && !x[1] && !x[2] && /^Cancelled\. Navigation bar style is back on Default/.test(x[3]), `cancelling doesn't show: ${JSON.stringify(x)}`);
     ok(r.left[0] === 1 && !r.left[1], `with nothing left to apply the editor just closes: ${JSON.stringify(r.left)}`);
     ok(!r.restart[0] && /Restart/.test(r.restart[1]), `another change still waiting must bring the restart prompt: ${JSON.stringify(r.restart)}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
+  name: "text-boxes-in-pop-ups-glide-with-the-keyboard",
+  report: "Max, Dec 27: \"if I press to type the code manually instead of nicely animating with the keyboard, it just snaps on top of it. fix all such instances\"",
+  async run() {
+    const { p, ctx, errors } = await open("app/index.html", PHONE);
+    const r = await p.evaluate(async () => {
+      const KB = 260, w = __rt.wait, box = $("dlgBox"), out = {}; setPicker(false);
+      // the keyboard as the app tells it: what is typed in rides up over it with no frame that jumps, and back down
+      const film = async (f, el) => {
+        f.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); f.focus({ preventScroll: true }); await w(60);
+        const run = async px => { const ys = [[performance.now(), el().getBoundingClientRect().bottom]]; let on = true; (function s() { if (!on) return; const e = el(); if (e) ys.push([performance.now(), e.getBoundingClientRect().bottom]); requestAnimationFrame(s); })();
+          await w(30); morpheKeyboard(px); await w(900); on = false;
+          const far = Math.abs(ys.at(-1)[1] - ys[0][1]), step = Math.max(...ys.slice(1).map((y, i) => Math.abs(y[1] - ys[i][1]) / Math.max(1, (y[0] - ys[i][0]) / 17))); return { far: Math.round(far), step: Math.round(step), end: Math.round(ys.at(-1)[1]) }; };
+        const up = await run(KB), field = Math.round(f.getBoundingClientRect().bottom), top = Math.round(f.getBoundingClientRect().top); return { up, field, top, down: await run(0) };
+      };
+      const pop = async (name, open, sel) => { closeDialog(); await w(350); await open(); await w(700); out[name] = await film(box.querySelector(sel), () => box); };
+      const cols = Object.keys(PREF).filter(k => inVersion(k) && /^#[0-9A-F]{6,8}$/i.test(String(PREF[k].default)) && SCENES[sectionOf(k)]);
+      await pop("colour", async () => { switchSection(sectionOf(cols[0])); await w(600); colorPop(cols[0]); }, "#cpHex");
+      await pop("choices", () => choicesDialog({ title: "T", searchHint: "Find", choices: Array.from({ length: 40 }, (_, i) => ({ value: "v" + i, label: "Choice " + i })), picked: [] }, () => {}), "#chQ");
+      await pop("native", () => morpheNativeDialog({ id: 1, title: "T", texts: ["x"], inputs: [{ value: "a" }], buttons: [{ label: "OK", primary: true }] }), ".ndin");
+      closeDialog(); await w(400); goToSetting("morphe_splash_screen_duration"); await w(1200);
+      valueEdit(document.querySelector('#list .wsrc[data-set="morphe_splash_screen_duration"]').previousElementSibling); await w(500);
+      const pill = document.querySelector(".vpill"); out.value = await film(pill.querySelector(".vpin"), () => (vEdit ? pill : null)); delete out.value.down;
+      return { out, edge: innerHeight - KB };
+    });
+    for (const [n, x] of Object.entries(r.out)) {
+      ok(x.top >= 0 && x.field <= r.edge, `${n}: its box is not in view over the keyboard (${r.edge}): ${JSON.stringify(x)}`);
+      for (const d of ["up", "down"]) if (x[d] && x[d].far > 40) ok(x[d].step < x[d].far * .4, `${n}: it jumps ${d} with the keyboard: ${JSON.stringify(x)}`);
+    }
+    ok(r.out.colour.up.far > 150 && r.out.value.up.far > 150, `the colour box and the value pill should ride up: ${JSON.stringify(r.out)}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
+  name: "the-navigation-preview-scrolls-under-its-bar",
+  report: "Max, Dec 27: \"for the live preview that contains the navigation bar, it must be scrollable. Improve also the default position\"; Match glass player controls edge \"doesn't seem to change anything\"; Show the tab as Library \"is it actually larger than what it's replacing?\"",
+  async run() {
+    const { p, ctx, errors } = await open("index.html", PHONE);
+    const r = await p.evaluate(async () => {
+      const w = __rt.wait, out = {}, E = "morphe_navigation_bar_glass_edge_match_player", S = "morphe_navigation_bar_style"; setPicker(false); switchSection("nav"); await w(700);
+      const sc = () => document.querySelector("#stage .inner-scroll"), bar = () => document.querySelector("#stage .navbar").getBoundingClientRect();
+      const look = () => { const r = sc().getBoundingClientRect(), b = bar(); return { more: sc().scrollHeight - sc().clientHeight, under: Math.round(r.bottom - b.top), pic: [...sc().querySelectorAll(".thumb")].some(t => { const q = t.getBoundingClientRect(); return q.top < b.top - 20 && q.bottom > b.bottom - 14; }) }; };
+      out.plain = look(); setPref(S, "OPAQUE"); commit(); await w(500); out.opaque = look(); setPref(S, "DEFAULT"); setPref("morphe_navigation_bar_glass", true); commit(); await w(500); out.glass = look();
+      const at = bar().top; sc().scrollTop = 400; await w(100); out.scrolled = [sc().scrollTop, Math.round(bar().top - at)]; setPref("morphe_navigation_bar_glass_round", true); commit(); await w(500); out.kept = sc().scrollTop;
+      // Match glass player controls edge: both edges large side by side while it is picked, the same once it is on
+      select(E); await w(500); const eds = () => [...document.querySelectorAll("#stage .edgenote .ed7")].map(e => { const c = getComputedStyle(e); return [c.borderTopWidth, c.boxShadow].join(" "); });
+      out.off = eds(); setPref(E, true); commit(); await w(500); out.on = eds(); select("morphe_navigation_bar_glass"); await w(400); out.gone = eds().length;
+      // Morphe locks it while Liquid glass draws the bar, and the tint's strength while there is no tint (rules written in place)
+      out.open = parentsOk(E); setPref("morphe_liquid_glass", true); setPref("morphe_liquid_glass_navigation_bar", true); out.locked = !parentsOk(E); setPref("morphe_liquid_glass_navigation_bar", false); out.freed = parentsOk(E); setPref("morphe_liquid_glass", false);
+      setPref("morphe_glass_player_control_buttons", true); const T = "morphe_glass_player_control_buttons_tint"; setPref(T, "none"); out.tint = [parentsOk(T + "_intensity")]; setPref(T, "ambient"); out.tint.push(parentsOk(T + "_intensity"));
+      // the glass bar's width as Morphe works it out: the buttons' middle width, so Library in place of You adds a little, never the whole word
+      const wide = names => glassButton(names, 412).bw * names.length; out.lib = wide(["Home", "Shorts", "", "Subscriptions", "Library"]) - wide(["Home", "Shorts", "", "Subscriptions", "You"]);
+      return out;
+    });
+    const say = JSON.stringify(r);
+    for (const n of ["plain", "glass", "opaque"]) ok(r[n].more > 300, `${n}: the page doesn't scroll: ${say}`);
+    ok(r.glass.pic && r.plain.pic && r.glass.under > 40 && r.opaque.under <= 1, `a picture should run on under the bar, and the page end over an opaque one: ${say}`);
+    ok(r.scrolled[0] === 400 && Math.abs(r.scrolled[1]) <= 1 && r.kept === 400, `the bar should stay and the place be kept: ${say}`);
+    ok(r.off.length === 2 && r.off[0] !== r.off[1] && r.on.length === 2 && r.on[0] === r.on[1] && !r.gone, `the two edges: ${say}`);
+    ok(r.open && r.locked && r.freed && !r.tint[0] && r.tint[1], `locks: ${say}`);
+    ok(r.lib >= 0 && r.lib <= 12, `Library: ${say}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
+  name: "a-switch-morphe-made-a-list-of-has-no-card-beside-the-list",
+  report: "Max, Dec 27: \"'You' tab icon offers 3 choices doesn't this setting conflict with some others mentioned here?\"; \"AI search this option has no description\"; Custom activity name \"pressing on it should show in live preview the actual placeholders\"",
+  async run() {
+    const { p, ctx, errors } = await open("index.html", PHONE);
+    const r = await p.evaluate(async () => {
+      setPicker(false); const out = {}, listed = () => new Set(SECTIONS.flatMap(s => sectionKeys(s.id) || []));
+      const both = []; for (const s of SECTIONS) { switchSection(s.id); const ks = sectionKeys(); ks.forEach(k => { if (k in MERGED && MERGED[k][0] in PREF) both.push(k); }); } out.both = both; out.merged = Object.keys(MERGED).length;
+      out.list = !!sectionOf("morphe_you_tab_icon"); out.ai = summaryFor("morphe_settings_ai_search_type");
+      const K = "morphe_discord_rpc_custom_activity_name"; setPref("morphe_discord_rpc_enabled", true); setPref("morphe_discord_rpc_activity_name", PREF.morphe_discord_rpc_activity_name.entries.at(-1).value); commit();
+      const seen = new Set(), t0 = performance.now(); __rt.show(K); while (performance.now() - t0 < 5200 * scStretch) { await __rt.wait(80); const t = [...$("canvas").querySelectorAll(".drn7")].map(e => e.textContent).join(); if (t.includes("{video.name}")) seen.add("raw"); else if (seen.has("raw") && !/\{[a-z]+\.name\}/.test(t)) seen.add("filled"); }
+      out.seen = [...seen]; return out;
+    });
+    ok(r.merged > 3 && !r.both.length && r.list, `switches shown beside the list that replaced them: ${JSON.stringify(r)}`);
+    ok(/Morphe's settings/.test(r.ai) || /settings/i.test(r.ai), `AI search has no description: ${r.ai}`);
+    ok(r.seen.join() === "raw,filled", `Custom activity name should show its placeholders, then what they stand for: ${r.seen}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
+  name: "morphes-own-answers-show-in-the-editor",
+  report: "Max, Dec 27, Auto-export settings: \"I choose a folder on my phone but then description says off ... also spawns at the same time a toast 'preview unsupported yet'\"; Select music playlists \"should first check if applicable before appearing\"",
+  async run() {
+    const { p, ctx, errors } = await open("app/index.html", PHONE);
+    const r = await p.evaluate(async () => {
+      const w = __rt.wait, K = "morphe_auto_export", out = {}, shown = () => [...document.querySelectorAll(".snack.show, .snack.on, #snack.show, .pvtoast")].map(e => e.textContent).join(" ");
+      setPicker(false); goToSetting(K); await w(1200); out.section = section; out.stage = !!SCENES[section];
+      select(K, "list"); previewToast(K); await w(300); out.toast = shown();
+      const ext = JSON.parse(MorpheApp.state()); ext.summaries = { [K]: "Folder: Download" }; const old = MorpheApp.state; MorpheApp.state = () => JSON.stringify(ext);
+      morpheReloadValues(); await w(300); MorpheApp.state = old; out.sum = summaryFor(K); out.row = document.querySelector(`#list [data-row="${K}"]`)?.textContent.includes("Folder: Download");
+      morpheMessage("Sign in to choose playlists"); await w(300); out.said = document.body.innerText.includes("Sign in to choose playlists"); return out;
+    });
+    ok(!r.stage && !/unsupported/i.test(r.toast), `a preview toast on a page without a preview: ${JSON.stringify(r)}`);
+    ok(r.sum === "Folder: Download" && r.row, `Morphe's new description should show once the folder is picked: ${JSON.stringify(r)}`);
+    ok(r.said, "Morphe's message should show in the editor");
     ok(!errors.length, errors.join("; ")); await ctx.close();
   },
 }];

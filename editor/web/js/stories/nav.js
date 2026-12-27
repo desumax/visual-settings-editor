@@ -49,7 +49,7 @@ import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js"
     const orb = bar.nextElementSibling, out = orb && (!orb.classList.contains("off") || orb.classList.contains("ghost") && !orb.classList.contains("leaving")) && !folding(orb);
     const { bw, min, ...ends } = glassButton(labels, W, out ? parseFloat(orb.firstElementChild.style.height) + SEARCH_GAP : 0);
     setFit(bar, { "--gbw": bw + "px", "--nfit": Math.min(1, bw / min).toFixed(3), width: n * bw + "px" });
-    const note = spacingNote(ends), old = bar.querySelector(".spnote"); if (old ? old.outerHTML !== note : note) { if (old) old.remove(); bar.insertAdjacentHTML("beforeend", note); }
+    const note = spacingNote(ends), old = bar.querySelector(".spnote, .edgenote"); if (old ? old.outerHTML !== note : note) { if (old) old.remove(); bar.insertAdjacentHTML("beforeend", note); }
   };
   setNavBar(function (plain) {
     const html = base(plain);

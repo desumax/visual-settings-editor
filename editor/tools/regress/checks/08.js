@@ -2878,7 +2878,7 @@ module.exports = [
         // the Toolbar box holds the Settings button and its action; the Cast button has the 40 px box of the others
         setPicker(false); quickSection("nav"); await w(1200);
         const box = document.querySelector('#list .shared[data-area="Toolbar"]');
-        out.inBox = !!box && !!box.querySelector('[data-row="morphe_show_toolbar_settings_button"]') && !!box.querySelector('[data-kids-of="morphe_show_toolbar_settings_button"] [data-row="morphe_show_toolbar_settings_button_type"]');
+        out.inBox = !!box && !!box.querySelector('[data-row="morphe_toolbar_settings_button"]') && !document.querySelector('#list [data-row^="morphe_show_toolbar_settings_button"]'); // (one list since Morphe 2.9)
         const sz = k => { const e = document.querySelector(`#stage [data-k="${k}"]`); if (!e) return null; const q = e.getBoundingClientRect(); return [Math.round(q.width), Math.round(q.height)]; };
         out.cast = sz("morphe_hide_toolbar_cast_button"); out.bell = sz("morphe_hide_toolbar_notification_button");
         // every shown button on the navigation bar, plain and glass, inside the bar; one pressed into view as well
@@ -2954,6 +2954,7 @@ module.exports = [
         const zoom = () => { const t = [...document.querySelectorAll("#stage .navbar .ntab")].find(e => getComputedStyle(e).display !== "none"); return t ? +(+getComputedStyle(t.firstElementChild).zoom).toFixed(3) : 0; };
         // the buttons' size moves through values between the old and the new one, for a button pressed into view,
         // leaving again, and turned on (the bar is drawn again then), on the plain and the glass bar
+        delete MERGED.morphe_show_settings_button; buildMembers(); // (a Morphe before 2.9: the switch, not the list it became)
         const glide = async () => { const a = zoom(), s = []; const t0 = performance.now(); while (performance.now() - t0 < 500) { s.push(zoom()); await new Promise(res => requestAnimationFrame(res)); } const b = zoom(); return { a, b, mid: s.filter(v => Math.abs(v - a) > .004 && Math.abs(v - b) > .004).length }; };
         for (const glass of [false, true]) {
           setPref("morphe_navigation_bar_glass", glass); setPref("morphe_show_search_button", true); setPref("morphe_show_watch_later_button", true); setPref("morphe_show_settings_button", false); commit(); await w(500);

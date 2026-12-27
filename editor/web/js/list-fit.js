@@ -4,7 +4,7 @@ import "./list-dialogs.js"; // runs first: the files keep their old order (tools
 import { expose } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { $ } from "./dom.js";
-import { I, esc, PLAYER_BUTTONS, PREF, section, design, shownTitle, cleanBroken } from "./core.js";
+import { I, esc, PLAYER_BUTTONS, PREF, section, rowOf, design, shownTitle, cleanBroken } from "./core.js";
 import { OFF_LIST } from "./stories/version.js";
 import { DIRECT_PARENT, PARENT_OF, KIDS, kidVisible, sectionKeys } from "./stories/members.js";
 import { fitLinesSoon, listQuiet } from "./list.js";
@@ -194,10 +194,10 @@ function gatherAreas(list, rest) {
   // Shop, Emoji and Thanks buttons, new in Morphe, had a second "Live chat" box of their own under the first,
   // each title still ending in "button"; the Toolbar's Chat and Cast sat loose beside a "Toolbar" box): a button
   // Morphe adds to its Toolbar screen lands in the Toolbar box
-  const listed = new Set(spec.flatMap(([, ks]) => ks.map(x => "morphe_" + x)));
+  const listed = new Set(spec.flatMap(([, ks]) => ks.map(x => rowOf("morphe_" + x))));
   const joins = name => [...pool].filter(k => !listed.has(k) && boxable(k) && !PARENT_OF[k] && String(PREF[k].subScreenTitle || "").toLowerCase() === name.toLowerCase());
   for (const [name, ks0, opt] of spec) {
-    const ks = [...ks0.map(x => "morphe_" + x), ...joins(name)].filter(k => pool.has(k) && !taken.has(k) && !PARENT_OF[k]);
+    const ks = [...new Set(ks0.map(x => rowOf("morphe_" + x))), ...joins(name)].filter(k => pool.has(k) && !taken.has(k) && !PARENT_OF[k]);
     ks.forEach(k => taken.add(k));
     // Every card a box lists is in the box (Dec 11, Max, UX review: "Area boxes keep their cards with sub-settings
     // inside"): its plain switches two to a line, then its other cards (a switch with sub-settings, a picker) one to a

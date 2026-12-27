@@ -661,9 +661,14 @@ if (INAPP) {
     let p = {}, had = pendingRestart().length;
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
     for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) baseline[k] = p[mk]; }
-    if (any) commit(); else if (pendingRestart().length !== had) renderBar();
+    // a row of Morphe's own says something else now (Auto-export settings kept "Off" after its folder was picked)
+    let said = false; const sums = (live && live.summaries) || {};
+    for (const mk in sums) { const p = PREF[ext.editorKey(mk)], t = ext.cleanText(String(sums[mk])); if (p && !p.type && p.summary !== t) { p.summary = t; said = true; } }
+    if (any || said) commit(); else if (pendingRestart().length !== had) renderBar();
   };
-  const backFromAction = () => { if (!actionRan || document.hidden) return; actionRan = false; setTimeout(window.morpheReloadValues, 60); };
+  const backFromAction = () => { if (!actionRan || document.hidden) return; actionRan = false; setTimeout(window.morpheReloadValues, 60); setTimeout(window.morpheReloadValues, 900); }; // (again: Morphe saves a picked folder a moment after the picker closes)
+  // what a row of Morphe's answered with instead of opening something (Select music playlists without any playlist)
+  window.morpheMessage = m => snack(esc(m));
   window.addEventListener("focus", backFromAction);
   document.addEventListener("visibilitychange", backFromAction);
   document.addEventListener("click", e => {

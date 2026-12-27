@@ -213,6 +213,18 @@ def load_settings():
     for s in settings.values():
         a = s.get("availability")
         if not a: continue
+        # one source for both apps (`IS_YOUTUBE_MUSIC ? parent(COMMENT_TRANSLATE) : null`): YouTube's side is the rule
+        a = re.sub(r'\bIS_YOUTUBE_MUSIC\s*\?.*?\s:\s', '', a, flags=re.S)
+        # parentNot(LIST, Enum.A): any choice but A. Read as "LIST is off", which a list never is, it locked the row for good
+        # (Morphe 2.9 made lists of switches: Avoid the display cutout under Hide status bar, Dec 27)
+        not_value = r'parentNot\(\s*([A-Z][A-Z0-9_]+)\s*,\s*(?:\w+\.)*(\w+)\s*\)'
+        rules = []
+        def take(m):
+            found = [(field_to_key[f], v) for f, v in re.findall(not_value, m.group(0)) if f in field_to_key]
+            if found: rules.append({"js": " || ".join('S("%s") !== "%s"' % x for x in found), "parents": [k for k, _ in found]})
+            return "()"
+        a = re.sub(r'parentsAny\(\s*%s(?:\s*,\s*%s)*\s*\)' % (not_value, not_value), take, a)
+        a = re.sub(not_value, take, a)
         deps = []
         for kind, inner in re.findall(r'(parentsAll|parentsAny|parentNot|parent)\(([^()]*(?:\([^()]*\))?[^()]*)\)', a):
             for tok in re.findall(r'\b[A-Z][A-Z0-9_]+\b', inner):
@@ -221,7 +233,7 @@ def load_settings():
         s["parents"] = deps
         # SETTING.availability(Enum.A, Enum.B): available while that list setting holds one of those values
         # (Custom font file needs Font set to "Custom font file"; the download menus need a download mode)
-        s["valueRules"] = [{"key": field_to_key[f], "values": [v.split(".")[-1] for v in re.findall(r'[\w.]+', vals)]}
+        s["valueRules"] = rules + [{"js": " || ".join('S("%s") === "%s"' % (field_to_key[f], v.split(".")[-1]) for v in re.findall(r'[\w.]+', vals)), "parents": [field_to_key[f]]}
                            for f, vals in re.findall(r'\b([A-Z][A-Z0-9_]+)\.availability\(([^()]*)\)', a) if f in field_to_key]
         s["customAvailability"] = re.findall(r'new (?:\w+\.)*(\w+Availability)', a)
         s["availabilityArgs"] = {m.group(1): m.group(2).split(".")[-1] for m in re.finditer(r'new (?:\w+\.)*(\w+Availability)\(\s*([\w.]+)\s*\)', a)}
@@ -462,6 +474,7 @@ PREF_TYPES = {"SwitchPreference", "ListPreference", "TextPreference", "NonIntera
               "IntentPreference", "PreferenceScreenPreference", "PreferenceCategory"}
 SCREEN_HELPERS = {
     "addPlayerOverlayPreferences": ("PLAYER", "morphe_overlay_buttons_screen"),
+    "addPlayerOverlayAppearancePreferences": ("PLAYER", "morphe_overlay_buttons_screen"),
     "addPlayerFlyoutMenuPreferences": ("PLAYER", "morphe_hide_player_flyout"),
     "addShortsPlayerPreferences": ("SHORTS", "morphe_shorts_player_screen"),
 }
@@ -659,7 +672,8 @@ def expand_helpers(text, shared={}):
 def load_prefs():
     prefs = {}
     kt_root = ROOT / "patches/src/main/kotlin/app/morphe/patches"
-    files = list((kt_root / "youtube").rglob("*.kt")) + list((kt_root / "shared").rglob("*.kt"))
+    # (in a fixed order, the same catalogue on every system; DeArrow last: the user ID it shares with SponsorBlock is SponsorBlock's row)
+    files = [f for d in ("youtube", "shared") for f in sorted((kt_root / d).rglob("*.kt"), key=lambda f: (f.parent.name == "dearrow", f))]
     raw = {f: expand_ranges(f.read_text(encoding="utf-8")) for f in files}
     helpers = {k: v for x in raw.values() for k, v in helper_defs(x).items() if re.search(r'\binternal fun %s\(' % k, x)}
     texts = {f: expand_helpers(x, helpers) for f, x in raw.items()}
@@ -1148,7 +1162,7 @@ for key, p in PREFS.items():
             item["when"] = item.get("when") or " || ".join("(" + v["when"] + ")" for v in sv)
     rules = [(a, AVAILABILITY[a]) for a in s.get("customAvailability", []) if a in AVAILABILITY]
     for vr in s.get("valueRules", []):
-        rules.append((None, {"js": " || ".join('S("%s") === "%s"' % (vr["key"], v) for v in vr["values"]), "parents": [vr["key"]], "unknown": [], "param": None}))
+        rules.append((None, {**vr, "unknown": [], "param": None}))
     def bind(a, r):
         js, arg = r["js"], s.get("availabilityArgs", {}).get(a)
         # (a number handed over stays a number: LauncherSlotAvailability(3) compares the action count with 3)

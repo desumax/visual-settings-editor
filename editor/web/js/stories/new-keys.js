@@ -136,7 +136,8 @@ scen("look", "keyboard_shortcut_percentage", (box, on) => {
 SCN_HOLD.morphe_keyboard_shortcut_volume = 4200;
 scen("look", "keyboard_shortcut_volume", (box, on) => {
   const k = keys8(box, ["up down"], under8(!on) + player8()), spots = [".ch8", ".ch8 + div", ".ch8 + div + div"].map(k.q);
-  const focus = i => () => spots.forEach((e, n) => { e.style.outline = n === i ? "1px solid #fff" : ""; e.style.outlineOffset = "1.5px"; e.style.borderRadius = "2px"; e.style.background = n === i ? "rgba(255,255,255,.18)" : ""; });
+  const focus = i => () => spots.forEach((e, n) => { e.style.outlineColor = n === i ? "#fff" : "transparent"; e.style.background = n === i ? "rgba(255,255,255,.18)" : "transparent"; });
+  if (!on) spots.forEach(e => Object.assign(e.style, { outline: "1px solid transparent", outlineOffset: "1.5px", borderRadius: "2px", background: "transparent", transition: `outline-color ${250 * scStretch}ms,background ${250 * scStretch}ms` }));
   k.press(1000, "down", on ? () => volume8(k, 50) : focus(0));
   k.press(1700, "down", on ? () => volume8(k, 40) : focus(1));
   k.press(2500, "up", on ? () => volume8(k, 50) : focus(0));

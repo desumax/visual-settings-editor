@@ -50,7 +50,7 @@ scen("playback", "hdr_video", (box, v, other) => {
   at(800, () => fingerOn(dev, f, dev.querySelector(".hdg7").lastElementChild));
   at(1100, () => tapF(f));
   at(1250, () => { f.classList.remove("show"); sheet7(dev, `<b>Quality</b>` + ["2160p60", "1440p60", "1080p60", "720p60"].map(q => `<div>${q}${hdr ? ` <b class="new7" style="color:#ffd54a">HDR</b>` : ""}</div>`).join("")); });
-  return force ? pairPill("A phone YouTube offers no HDR on") : "";
+  return pairPill(force ? "A phone YouTube offers no HDR on" : "A phone YouTube offers HDR on"); // (both choices have one: the phones keep one size)
 });
 
 // Previous and Next buttons of the media notification (NotificationMediaPatch.PrevNextButtons): they change the video, move

@@ -22,7 +22,7 @@ scen("feed", "feed_thumbnail_scrub_open_on_release", (box, on) => scrubStory(box
 const homeOld8 = () => big7(3, "Building a tiny cabin") + row7(4, "Night train to Bodø") + row7(5, "Why ice is slippery") + row7(2, "Lo-fi beats");
 const homeNew8 = () => big7(0, "Lake at dusk, uncut") + row7(6, "Stove install, part 2") + row7(1, "Live: northern lights") + row7(7, "Top 10 axes");
 const undo8 = shown => `<span class="ub8" style="display:block;flex:none;height:9px;width:${shown ? 9 : 0}px;opacity:${shown ? 1 : 0};transition:width ${250 * scStretch}ms var(--ease),opacity ${250 * scStretch}ms,scale ${250 * scStretch}ms var(--ease)"><svg viewBox="0 0 24 24" style="display:block;width:9px;height:9px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M8.5,4.5L4,9l4.5,4.5M4,9h10.5a5,5 0 0 1 0,10H8"/></svg></span>`; // (morphe_restore_home_feed_button.xml)
-const toolFeed8 = (feed, shown) => pageRows(top7("YouTube", [undo8(shown), "bell", "search"]) + part7(PARTS.feed.chips, chips7(["All", "Music", "Live", "Gaming"])) + `<div class="fd8" style="display:grid;gap:5px">${feed}</div>`);
+const toolFeed8 = (feed, shown) => pageRows(top7("YouTube", [undo8(shown), "bell", "search"]) + part7(PARTS.feed.chips, chips7(["All", "Music", "Live", "Gaming"])) + `<div class="fd8" style="display:grid;gap:5px;background:#0f0f0f">${feed}</div>`);
 const feedTo8 = (dev, feed) => { const fd = dev.querySelector(".fd8"); pageTurn7(fd, () => { fd.innerHTML = feed; }, "fade"); };
 const undoShow8 = (dev, how) => { const b = dev.querySelector(".ub8"); b.style.width = how ? "9px" : 0; b.style.opacity = how ? 1 : 0; b.style.scale = how === "redo" ? "-1 1" : "1 1"; };
 // a tap on the button at ms: the older feed comes back and the button turns into redo, or goes
@@ -41,7 +41,7 @@ scen("feed", "restore_home_feed", (box, on) => {
   at(1050, () => fingerOn(dev, f, fd, .5, .6, 350 * scStretch));
   at(1300, () => dev.insertAdjacentHTML("beforeend", `<div class="spin7"><i></i></div>`));
   at(1500, () => f.classList.remove("hold", "show"));
-  at(1950, () => { dev.querySelector(".spin7")?.remove(); feedTo8(dev, homeNew8()); if (on) undoShow8(dev, "undo"); });
+  at(1950, () => { const s = dev.querySelector(".spin7"); if (s) s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 * scStretch, fill: "forwards" }).onfinish = () => s.remove(); feedTo8(dev, homeNew8()); if (on) undoShow8(dev, "undo"); });
   if (on) undoTap8(dev, f, 2700, homeOld8(), V("morphe_restore_home_feed_redo") ? "redo" : "");
   return "";
 });

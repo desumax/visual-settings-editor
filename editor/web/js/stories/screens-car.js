@@ -3,8 +3,9 @@
 import "./screens.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, V } from "../core.js";
-import { scen, device, scStretch, later, at, fingerTo } from "./kit.js";
-import { ico7, top7 } from "./kit-more.js";
+import { PARTS } from "../parts.js";
+import { scen, part7, device, scStretch, later, at, fingerTo } from "./kit.js";
+import { ico7, NAV_ORDER, barNow, top7 } from "./kit-more.js";
 
 // ---------- Car displays (ChangeFormFactorPatch, patches/car: CarDisplay, CarNavigationBar; needed
 // animations). YouTube parked on a car display (Android Auto, DriveDeck) is drawn on a wide screen in a dashboard
@@ -13,7 +14,7 @@ import { ico7, top7 } from "./kit-more.js";
 const CAR_BEZEL = "border-radius:8px;border:4px solid #262626;box-shadow:0 2px 0 3px #0b0b0b;background:#000";
 const MON_BEZEL = "border-radius:3px;border:3px solid #3a3a3a;border-bottom-width:6px;background:#000";
 const CAR_TITLES = ["Building a tiny cabin", "Night train to Bodø", "Rain on a tin roof", "Lo-fi beats", "Why ice is slippery", "Fjord timelapse"];
-const carNav = () => `<div class="cn7" style="position:absolute;left:0;right:0;bottom:0;height:14px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:space-around;align-items:center;overflow:hidden">${["home", "shorts", "subs", "you"].map(n => ico7(n, 7)).join("")}<i class="cnt7" style="position:absolute;left:0;top:0;height:1px;width:0;background:#3ea6ff"></i></div>`;
+const carNav = () => part7(PARTS.app.navBar, `<div class="cn7" style="position:absolute;left:0;right:0;bottom:0;height:14px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:space-around;align-items:center;overflow:hidden">${barNow(NAV_ORDER, ["home", "shorts", "subs", "you"], 7).join("")}<i class="cnt7" style="position:absolute;left:0;top:0;height:1px;width:0;background:#3ea6ff"></i></div>`, true);
 // fit: the first video a little shorter so the title under it is whole (Automotive layout on car displays).
 // The auto-hide stories keep it cut by the bar on purpose: hiding the bar is what brings it into view.
 const carPhoneUI = (fit) => `<div class="cpg7" style="position:absolute;left:0;right:0;top:0;bottom:14px;background:#0f0f0f;padding:4px 10px;font-size:6px;color:#ddd;display:grid;grid-auto-rows:max-content;gap:3px;overflow:hidden">${top7()}<div style="height:${fit ? 52 : 60}px;border-radius:3px;background:${ART[3]}"></div><div>${CAR_TITLES[0]}</div><div style="height:60px;border-radius:3px;background:${ART[4]}"></div></div>`;

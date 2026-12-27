@@ -7,8 +7,8 @@ import { PARTS } from "../parts.js";
 import { SCN_HOLD, scen, duo7, part7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7, check7, fingerOn,
-  MARK_T, markGone, hidePage, feed7, search7, you7, player7, next7, acts7, chat7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, views7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7, check7,
+  fingerOn, MARK_T, markGone, hidePage, feed7, search7, you7, player7, next7, acts7, chat7 } from "./kit-more.js";
 import { lchPeek } from "../list-controls.js";
 
 // ---------- Home feed
@@ -95,7 +95,7 @@ SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3600;
 // plays it next; the setting swaps them (playLast = longPress == swap). The queue is drawn under the feed, so where
 // each video lands shows (the engine's weak check, only the pills told the sides apart).
 scen("feed", "native_queue_thumbnail_swap_actions", (box, on) => {
-  const qb = `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`;
+  const qb = part7(PARTS.feed.queue, `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`, false, true);
   const qrow = (art, t, now) => `<div class="qr7" style="display:flex;gap:3px;align-items:center;overflow:hidden;font-size:5px;color:${now ? "#fff" : "#ccc"}"><i style="width:14px;height:8px;border-radius:1.5px;background:${ART[art]};flex:none"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${now ? "▶ " : ""}${t}</span></div>`;
   box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin", qb, "height:30px") + big7(4, "Night train to Bodø", qb, "height:30px")))
     + `<div class="qp7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:3px 5px 4px;display:grid;gap:2px;z-index:3"><b style="font-size:5.5px">Queue</b><div class="ql7" style="display:grid;gap:2px">${qrow(2, "Lo-fi beats", true)}${qrow(5, "Aurora timelapse")}</div></div>`);
@@ -195,7 +195,7 @@ scen("feed", "queue_type", (box, v) => {
 // of the thumbnail (it does not add or remove it). Both phones start as stock; the On phone's count moves.
 scen("feed", "feed_view_count", (box, on) => {
   situation("Video rows in the feed");
-  const card = (art, av, title, ch, views, age) => `<div><div style="height:38px;border-radius:3px;background:${ART[art]};position:relative"><span class="vc7" style="position:absolute;left:2px;bottom:2px;padding:0 3px;border-radius:2px;background:rgba(0,0,0,.78);font-size:5.5px;line-height:1.5;opacity:0;transition:opacity .3s">${views} views</span></div><div style="display:flex;gap:3px;margin-top:3px"><span style="width:9px;height:9px;border-radius:50%;background:${AV[av]};flex:none"></span><div style="min-width:0;flex:1"><div style="font-size:6.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</div><div style="display:flex;gap:2px;padding:2px 0;font-size:5.5px;color:#aaa;white-space:nowrap">${ch} ${tgt7(`· ${views} views`, 1)} · ${age}</div></div></div></div>`;
+  const card = (art, av, title, ch, views, age) => `<div><div style="height:38px;border-radius:3px;background:${ART[art]};position:relative"><span class="vc7" style="position:absolute;left:2px;bottom:2px;padding:0 3px;border-radius:2px;background:rgba(0,0,0,.78);font-size:5.5px;line-height:1.5;opacity:0;transition:opacity .3s">${views} views</span></div><div style="display:flex;gap:3px;margin-top:3px"><span style="width:9px;height:9px;border-radius:50%;background:${AV[av]};flex:none"></span><div style="min-width:0;flex:1"><div style="font-size:6.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</div><div style="display:flex;gap:2px;padding:2px 0;font-size:5.5px;color:#aaa;white-space:nowrap">${ch} ${part7(PARTS.feed.views, tgt7(`· ${views} views`, 1), false, true)} · ${age}</div></div></div></div>`;
   box.innerHTML = device("port", pageRows(feed7(card(4, 1, "Night train to Bodø", "Fjord", "1.2M", "3d") + card(2, 2, "Cabin build, part 2", "Fjord", "84K", "1w") + card(5, 3, "Why ice is slippery", "Pocket", "410K", "2d"))));
   const dev = box.querySelector(".dev");
   if (!on) return "";
@@ -454,7 +454,7 @@ scen("feed", "post_image_download", (box, on) => {
   // (five buttons fit the post's width: with the download button the row ran past the phone's edge and Share was cut
   // off, the preview items were not centred)
   const act = (n, cls = "") => `<span class="${cls}" style="display:grid;place-items:center;width:11px;height:11px;border-radius:5px;background:#272727;flex:none">${ico7(n, 7)}</span>`;
-  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]};flex:none"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div style="height:38px;border-radius:4px;background:${ART[0]}"></div><div style="display:flex;gap:3px;align-items:center">${act("like")}${act("dislike")}${act("comment")}<span style="flex:1"></span>${on ? act("dl", "pd7 new7") : ""}${act("share")}</div>`));
+  box.innerHTML = device("port", pageRows(`<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]};flex:none"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div style="height:38px;border-radius:4px;background:${ART[0]}"></div><div style="display:flex;gap:3px;align-items:center">${part7(PARTS.post.like, `<span style="display:flex;gap:3px">${act("like")}${part7(PARTS.post.dislike, act("dislike"))}</span>`)}${part7(PARTS.post.comment, act("comment"))}<span style="flex:1"></span>${on ? act("dl", "pd7 new7") : ""}${part7(PARTS.post.share, act("share"))}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   if (!on) { toast7(dev, "No way to save the image"); return "Images in posts can't be saved (stock)"; }
   at(700, () => fingerOn(dev, f, dev.querySelector(".pd7"))); at(1050, () => tapF(f));
@@ -575,7 +575,7 @@ def("feed", "list", "hide_videos_by_duration_minimum hide_videos_by_duration_max
 const VIEW_VIDS = [[3, "Building a tiny cabin", 48000, "48K views"], [1, "First try at a knot", 312, "312 views"], [4, "Night train to Bodø", 4700000, "4.7M views"], [2, "Rain on a tin roof", 860, "860 views"], [6, "Fjord timelapse", 0, "1.2K watching"]];
 const viewRange = () => { const min = +V("morphe_hide_videos_by_views_minimum") || 0, max = +V("morphe_hide_videos_by_views_maximum") || 0; return min <= 0 && max <= 0 ? [1000, 0] : [min, max]; };
 const viewOut = (n, min, max) => n > 0 && ((min > 0 && n < min) || (max > 0 && n > max));
-const viewRows = (min, max, place) => VIEW_VIDS.filter(v => !(!v[2] && liveGone(place))).map(([i, t, n, sub]) => { const r = row7(i, t, n ? "" : durBadge("LIVE"), "Fjord & Timber · " + sub); return viewOut(n, min, max) ? tgt7(r) : r; }).join("");
+const viewRows = (min, max, place) => VIEW_VIDS.filter(v => !(!v[2] && liveGone(place))).map(([i, t, n, sub]) => { const r = row7(i, t, n ? "" : durBadge("LIVE"), "Fjord & Timber" + (n ? views7(sub, true) : " · " + sub)); return viewOut(n, min, max) ? tgt7(r) : r; }).join("");
 for (const [k, page] of Object.entries({
   home: rows => feed7(rows),
   search: rows => search7("cabin", rows),
@@ -592,7 +592,7 @@ const RYU = [["@fjordtimber", "Fjord & Timber"], ["@maya.builds", "Maya Builds"]
 const ryuName = (h, n, on, fmt) => !on ? h : fmt === "CHANNEL_NAME_AND_HANDLE" ? `${n} (${h})` : fmt === "HANDLE_AND_CHANNEL_NAME" ? `${h} (${n})` : n;
 function ryuPage7(box, on, fmt) {
   const nm = i => `<span class="${on ? "new7" : ""}">${esc(ryuName(...RYU[i], on, fmt))}</span>`;
-  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">${nm(0)} · 48K views</div>`
+  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b><div style="font-size:5.5px;color:#aaa">${nm(0)}${views7("48K views")}</div>`
     + top7("Comments", ["sort", "close"]) + cmt7(2, `<span style="font-size:5.5px;color:#aaa">${nm(1)} · 2h</span><br>Lovely build!`) + cmt7(4, `<span style="font-size:5.5px;color:#aaa">${nm(2)} · 5h</span><br>That view at 3:12`)));
   return "";
 }
@@ -603,7 +603,7 @@ scen("comments", "return_youtube_username_display_format", (box, v) => ryuPage7(
 // (the three chips a little smaller, so Topics fits the phone)
 // Hide 'Topics': the Topics option of the comments' filter bar (CommentsElements.removeTopicsFilter) and the Topic
 // comment previews in the carousel below the video (filterCarousel) go
-hidePage("comments", "hide_comments_topics", "", () => `<style>.tch7 .pl7{font-size:5.3px!important;padding:2px 4px!important}</style>` + top7("Comments", ["sort", "close"]) + `<div class="tch7" style="display:flex;gap:2px;overflow:hidden">${chip7("Top", true)}${chip7("Newest")}${tgt7(chip7("Topics"), 1)}</div>` + cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2"));
+hidePage("comments", "hide_comments_topics", "", () => `<style>.tch7 .pl7{font-size:5.3px!important;padding:2px 4px!important}</style>` + top7("Comments", ["sort", "close"]) + `` + part7(PARTS.comments.filter, `<div class="tch7" style="display:flex;gap:2px;overflow:hidden">${chip7("Top", true)}${chip7("Newest")}${tgt7(chip7("Topics"), 1)}</div>`, false, true) + cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2"));
 // Hide disabled Comments button: the action bar's Comments button when it is disabled (a video that cannot have
 // comments: BUTTON_STATE_DISABLED), drawn greyed; a working Comments button stays
 hidePage("watch", "hide_disabled_comments_button", "", () => player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>${acts7([["like", chip7(ico7("like", 6) + " 48K")], ["comment", tgt7(`<span style="opacity:.45">${chip7(ico7("comment", 6) + " Comments")}</span>`, 1)], ["share", chip7(ico7("share", 6) + " Share")], ["save", chip7(ico7("save", 6) + " Save")]], "comment")}` + next7(2, "Roof day!") + next7(4, "Night train to Bodø"));
@@ -650,7 +650,7 @@ SCN_HOLD.morphe_mark_as_watched_flyout_button = 3000;
 // opens the posts feed, where the image must be tapped again to open it in fullscreen. On, the first tap opens it.
 const POSTIMG7 = `<div style="display:flex;gap:4px;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:${AV[3]};flex:none"></span><b style="font-size:7px;flex:1">Pocket Science</b>${ico7("more", 8)}</div><div style="font-size:6.5px">Frost patterns this morning ❄️</div><div class="pi7" style="height:44px;border-radius:4px;background:${ART[0]}"></div>`;
 scen("feed", "open_post_images_fullscreen", (box, on) => {
-  box.innerHTML = device("port", pageRows(feed7(`${row7(4, "Night train to Bodø")}${POSTIMG7}`)));
+  box.innerHTML = device("port", pageRows(feed7(`${row7(4, "Night train to Bodø")}${part7(PARTS.feed.post, `<div style="display:grid;gap:5px">${POSTIMG7}</div>`, false, true)}`)));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   const full = () => dev.insertAdjacentHTML("beforeend", `<div style="position:absolute;inset:0;background:#000;display:grid;align-items:center;z-index:6;animation:ghostin .25s var(--ease)"><div style="height:64px;background:${ART[0]}"></div><span style="position:absolute;left:6px;top:6px;display:grid">${ico7("close", 8)}</span></div>`);
   at(350, () => fingerOn(dev, f, dev.querySelector(".pi7"))); at(700, () => tapF(f));
@@ -678,7 +678,7 @@ scen("feed", "playback_in_feeds_seek_buttons", (box, on) => {
 // player takes two lines instead of being cut to one.
 scen("watch", "show_full_video_title", (box, on) => {
   const t = "I built a tiny cabin in the woods with only hand tools, from the first tree to the wood stove";
-  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + next7(2, "Roof day!") + next7(4, "Night train to Bodø")));
+  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber${views7("1.2M views")}</div>` + next7(2, "Roof day!") + next7(4, "Night train to Bodø")));
   return "";
 });
 // Disable Home button feed refresh (DisableAutoFeedRefreshPatch.refreshFeedWithHomeButton): stock, the first tap of
@@ -801,7 +801,7 @@ scen("feed", "feed_thumbnail_scrub", (box, on) => {
     at(4150, () => {
       const at0 = sec, pct = at0 / SCRUB_LEN * 100;
       dev.querySelector(".pg7").innerHTML = player7(3, `<span style="position:absolute;left:4px;bottom:5px;font-size:5px">${scrubTime(at0)} / ${scrubTime(SCRUB_LEN)}</span><span style="position:absolute;left:0;right:0;bottom:0;height:1.5px;background:rgba(255,255,255,.3)"><i style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:#f03"></i></span>`).replace(`background:${ART[3]}`, `background:${shown}`)
-        + `<b style="font-size:7px;line-height:1.25">Lake at dusk, uncut</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber · 1.2M views</div>` + next7(4, "Night train to Bodø") + next7(2, "Lo-fi beats");
+        + `<b style="font-size:7px;line-height:1.25">Lake at dusk, uncut</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber${views7("1.2M views")}</div>` + next7(4, "Night train to Bodø") + next7(2, "Lo-fi beats");
       dev.querySelector(".pg7").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" });
     });
     return "";
@@ -906,7 +906,7 @@ hidePage("feed", "hide_visit_community_button", "", () => subsPick7("community")
 // Disable post history (DisablePostHistoryPatch): YouTube adds the community posts you see or open to your history from
 // the app's log events; on, those events go without your account, so History's Posts tab stays without them.
 scen("feed", "disable_post_history", (box, on) => {
-  box.innerHTML = device("port", pageRows(feed7(row7(3, "Building a tiny cabin") + kwPost(3, "Pocket Science", "Next week: why ice is slippery. Guess below!") + row7(2, "Night train to Bergen"))));
+  box.innerHTML = device("port", pageRows(feed7(row7(3, "Building a tiny cabin") + part7(PARTS.feed.post, kwPost(3, "Pocket Science", "Next week: why ice is slippery. Guess below!"), false, true) + row7(2, "Night train to Bergen"))));
   const dev = box.querySelector(".dev");
   at(1200, () => pageTurn7(dev, () => { dev.querySelector(".pg7").outerHTML = pageRows(top7("History", ["search", "more"]) + chips7(["All", "Videos", "Shorts", "Posts"]).replace(">Posts<", ' style="background:#f1f1f1;color:#0f0f0f">Posts<') + (on ? `<div style="text-align:center;color:#aaa;font-size:6px;padding:10px 0">${ico7("clock", 12)}</div>` : `<div class="new7">${kwPost(3, "Pocket Science", "Next week: why ice is slippery. Guess below!")}</div>`)); }, "fade"));
   return "";

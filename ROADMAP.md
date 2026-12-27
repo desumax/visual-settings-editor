@@ -14,8 +14,8 @@ Pending work, highest priority first. Remove items when done.
    not follow the new lists. Wire them, and draw the other nine new settings (the last three lines of `WAITING`).
 0. **Close pull request 50** once `claude/preview-pass-dec25` is on `main`: its catalogue lost 39 rows and is replaced.
 0. **Previews follow the settings:** merge `claude/parts-table` (both repos) once Max has tried it. Coverage plan
-   (https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey), agreed Dec 27: batch 1 (measure) is done; next batch 2 under a video (44 stories), 3 parents, 4 comments and posts
-   (4 stories), 5 fullscreen, feed and the rest, 6 look settings without colours. HANDOFF.md has the start of batch 2.
+   (https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey), agreed Dec 27: batches 1 to 5 are done; next batch 6, look settings (labels, layout, logo) without colours.
+   HANDOFF.md has its start.
 0. **Animation engine:** review the 106 decisions that differ from the editor's table, in small batches (`ENGINE_ON` switches a story on).
 1. **Review the refilmed Comment font color film** (maintainer): its value pills now carry their colour.
 2. **Check the Discord First line / Second line pickers** in the preview (Video title, Channel name, Title · Channel,

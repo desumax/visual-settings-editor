@@ -438,6 +438,7 @@ NEEDS.morphe_video_quality_dialog_button_resolution = ["morphe_video_quality_dia
 NEEDS.morphe_show_settings_button_type = ["morphe_hide_navigation_bar"]; // its story taps the bar's Settings button
 NEEDS.morphe_sb_create_new_segment_step = ["morphe_sb_create_new_segment"]; // the step acts in the editor that button opens
 for (const k of ["while_scrolling", "duration"]) NEEDS["morphe_enhanced_ambient_mode_dim_" + k] = ["morphe_hide_player_related_videos"]; // their finger scrolls the videos that come next
+for (const k of ["", "_delay"]) NEEDS["morphe_change_form_factor_car_display_hide_navigation_bar" + k] = ["morphe_hide_navigation_bar"]; // the bar that hides itself
 const lentTo = (k, x) => !!k && (NEEDS[k] || []).includes(x) && !shown(x);
 const LS = "morphe-visual-editor-v1";
 // The App view's stand-in app (build_app_view.py) shares the page's storage with the web preview: its values, baseline

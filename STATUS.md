@@ -34,8 +34,17 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Checked for it:** engine check 0 open findings, 7 known; at Morphe's defaults the 51 previews' texts, icons and coloured boxes stand where they stood at the start of each
   preview, and no other story's record changed; `checks/36.js` fails on the old previews and passes now, `checks/35.js` passes. `--measure`: 35 settings in 30 stories are
   still drawn by hand, none under a video. Not run: the full regression suite and the animation check.
-- **Preview:** v281 (e25a7aab), with the Morphe 2.9 catalogue.
-- **Thread:** batch 2's thread has been compacted; a fresh thread is recommended for batch 4 (HANDOFF.md).
+- **Batches 4 and 5 are done** (same thread, Dec 27): comments, live chat, community posts, the feed, the player and its menu, quick actions, the car display's bar, the
+  miniplayer and the media notification. `PARTS` has the zones `menu`, `quick`, `comments`, `liveChat`, `post`, `miniplayer`, `notification` and more names in `player`
+  and `feed`; the kit has `menu7` and `views7`, and `item7` takes a part. 80 settings are followed (48 before).
+- **Seen at Morphe's defaults:** the queue button in Swap queue actions and the loop button in Do not remember Loop video are dimmed, because Morphe leaves both buttons
+  off; the two previews act on them. Every other story's parts stand as before.
+- **Not modelled:** Morphe also takes the menu's Loop video row away when its own loop button is on. The view count badge on a thumbnail stays with Hide view count
+  (Morphe reads the count before hiding it), so it is marked as a look-alike.
+- **Checked for it:** engine check on all 354 stories 0 open findings, 11 known; `--measure`: 0 settings still drawn by hand; `checks/37.js` fails on the old previews and
+  passes now, `checks/36.js` passes; 24 changed previews compared by eye, old, new and with the settings on. Not run: the full regression suite and the animation check.
+- **Preview:** v282, with the Morphe 2.9 catalogue. Max has not reviewed v281 or v282 yet.
+- **Thread:** compacted twice during batches 4 and 5; batch 6 goes to a fresh thread (HANDOFF.md).
 - **Not done:** no pull request (none asked for). The Morphe 2.9 lists that replace switches (`settings_button`, `toolbar_settings_button`) are not read by `BTNS`
   yet: the thread "Finish previews for new Morphe settings" does them (branch `claude/new-setting-previews`); tell it when `parts.js` or a builder changes.
 

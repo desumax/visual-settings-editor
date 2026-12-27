@@ -77,7 +77,7 @@ SCENES.endscreen = () => {
   const ytAuto = !availOk("morphe_hide_end_screen_suggested_video");
   const card = (i) => `<div style="display:flex;gap:6px;align-items:center;background:rgba(0,0,0,.55);border-radius:6px;padding:4px;width:150px">${thumb(i, "width:64px;flex:none;border-radius:4px")}<div class="t2" style="color:#fff;font-size:10.5px;line-height:1.25">${esc(VIDEOS[i].t.slice(0, 38))}…</div></div>`;
   const upnext = (selected === "morphe_hide_autoplay_preview" || (ytAuto && selected !== "morphe_hide_end_screen_suggested_video"))
-    ? C("hide_autoplay_preview", `<div style="width:124px;background:rgba(0,0,0,.6);border-radius:8px;padding:6px">
+    ? C(PARTS.player.upnext, `<div style="width:124px;background:rgba(0,0,0,.6);border-radius:8px;padding:6px">
         <div style="font-size:10px;color:#ddd;margin-bottom:4px">Up next in <b style="color:#fff" class="cd">5</b></div>${thumb(3, "border-radius:6px")}
         <div style="font-size:10.5px;margin-top:4px;line-height:1.25">${esc(VIDEOS[3].t)}</div>
         <div style="display:flex;gap:6px;margin-top:6px"><span class="chip" style="height:22px;font-size:10.5px;padding:0 8px">Cancel</span><span class="chip" style="height:22px;font-size:10.5px;padding:0 8px;background:#fff;color:#000">Play now</span></div></div>`, { cls: "upnext" })
@@ -120,7 +120,7 @@ SCENES.fullscreen = () => {
   // the video keeps its 16:9 frame (fit, black bars at the sides); stretch widens it to the screen and
   // squashes the picture, zoom scales it evenly so the top and bottom are cropped
   const vstyle = "left:9%;right:9%;top:0;bottom:0;transition:transform .35s var(--ease);transform:" + (scale === "STRETCH" ? "scaleX(1.22)" : scale === "ZOOM" ? "scale(1.22)" : "none");
-  const q = (k, ic, label) => C(k, `<div class="chip" style="height:26px;font-size:11px;padding:0 9px;background:rgba(255,255,255,.14)">${I(ic)}${label}</div>`);
+  const q = (ic, label) => C(PARTS.quick[ic], `<div class="chip" style="height:26px;font-size:11px;padding:0 9px;background:rgba(255,255,255,.14)">${I(ic)}${label}</div>`);
   return `<div class="video" style="background:#000">
     <div class="frame" style="${vstyle};position:absolute;background:${ART[0]}"></div>
     <div class="scrim" style="opacity:.4"></div>
@@ -131,10 +131,10 @@ SCENES.fullscreen = () => {
     ${C("hide_live_chat_replay_button", `<div class="chip" style="height:26px;font-size:11px;padding:0 9px;background:rgba(255,255,255,.14)">${I("chat")}Chat replay</div>`, { style: "position:absolute;right:10px;bottom:40px" })}
     ${sharedTime("21:40 / 41:05", "left:12px;bottom:36px")}
     ${sharedSeek(`<div class="played" style="width:52%"></div><div class="knob" style="left:52%"></div>`, "left:12px;right:12px;bottom:30px")}
-    ${C("hide_quick_actions", `<div class="hs7" style="display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;height:26px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)">
-      ${q("hide_quick_actions_like_button", "like", "120K")}${q("hide_quick_actions_dislike_button", "dislike", "")}${q("hide_quick_actions_comments_button", "comment", "1.4K")}${q("hide_quick_actions_live_chat_button", "chat", "")}
-      ${q("hide_quick_actions_save_button", "save", "")}${q("hide_quick_actions_share_button", "share", "")}${q("hide_quick_actions_playlist_button", "plist", "")}
-      ${q("hide_quick_actions_mix_button", "queue", "")}${q("hide_quick_actions_more_videos_button", "tv", "")}${q("hide_quick_actions_ask_button", "spark", "")}${q("hide_quick_actions_more_button", "moreh", "")}</div>`, { style: "position:absolute;left:10px;right:10px;bottom:6px;height:26px" })}
+    ${C(PARTS.quick.bar, `<div class="hs7" style="display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;height:26px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)">
+      ${q("like", "120K")}${q("dislike", "")}${q("comment", "1.4K")}${q("chat", "")}
+      ${q("save", "")}${q("share", "")}${q("plist", "")}
+      ${q("queue", "")}${q("tv", "")}${q("spark", "")}${q("moreh", "")}</div>`, { style: "position:absolute;left:10px;right:10px;bottom:6px;height:26px" })}
     <div id="hud" style="position:absolute;display:none;z-index:31"></div>
     <div class="finger" id="finger"></div>
   </div>`;

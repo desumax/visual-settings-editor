@@ -15,10 +15,12 @@ One section per thread. Update it before a thread ends or nears its context limi
   `--keys a,b` for some stories, `--check` judges the record without a browser.
 - **Done, batch 2 (under a video):** the zones `watch` and `description` in `PARTS`, the builders `next7` and `acts7`, 51 stories, `checks/36.js`. See STATUS.md.
 - **Batch 3 (parents) needs no work of its own:** a tag inside a tag does it (batch 2).
-- **Next action: batches 4 and 5 together** (plan: https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey; Max agreed to it and its order), 30 stories: comments and community posts (4),
-  then the feed (11, mostly `hide_view_count`), player menu (4), the car display's navigation bar (4), player (3), miniplayer (2), quick actions (1), notification (1).
-  `node engine/follow.js --measure --check` lists them. Name the parts in `PARTS`, draw them through the kit's builders, then: engine check 0 open, `follow.json` compared
-  (no story differs at Morphe's defaults), one regression check, preview published, `--measure` again. After that batch 6, the look settings (labels, layout, logo).
+- **Done, batches 4 and 5:** `--measure` finds no setting's part drawn by hand any more; `checks/37.js`. See STATUS.md.
+- **Next action: batch 6, the look settings** (plan: https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey; Max agreed to it): settings that change how a part looks instead of
+  hiding it (labels, layout, logo; no colours). Candidates the live scenes read (a text search, not measured): `hide_navigation_button_labels`,
+  `disable_icon_only_navigation_buttons`, `narrow_navigation_buttons` (the kit reads it already), `navigation_bar_style`, `navigation_bar_glass`, `_round`, `_edge`,
+  `hide_shorts_action_button_labels`, `header_logo`, `feed_card_layout`, `video_action_bar_layout`, `hide_account_picture`, `hide_account_picture_as_library`. First list them and the stories that draw the part they change, as batch 1 did (`--measure` only learns settings that hide),
+  and give Max that list; then draw them through the kit's builders (`nav7`, `top7`, `sb7`), with one regression check, the engine check at 0 open and a new preview.
 - **Always set `VSE_EDITOR`** for the engine: without it `follow.js` measures another copy of the editor (353 stories instead of 354, hundreds "not placed").
 - **Watch out for:** a new or renamed box in a story makes `--measure` stop with "not placed": add the box to `follow-places.json`. The ten Morphe 2.9 lists belong to the
   branch `claude/new-setting-previews`: tell its thread when `parts.js` or a builder changes.

@@ -332,10 +332,10 @@ for (const [k, sit, html] of [
   // a live chat ends in its input bar: the donators bar sits over the messages, the tooltip and the
   // scroll-to-bottom button over the input bar (Morphe: "tooltip popups shown near the chat input bar");
   // the empty state is the whole list, with no comment beside it
-  const input = (t) => `<div style="display:flex;gap:3px;align-items:center"><div style="flex:1;min-width:0;height:10px;border-radius:5px;background:#272727;font-size:5.5px;line-height:10px;padding:0 4px;color:#aaa">${t}</div>${ico7("emoji", 7)}</div>`;
+  const input = (t, zone) => `<div style="display:flex;gap:3px;align-items:center"><div style="flex:1;min-width:0;height:10px;border-radius:5px;background:#272727;font-size:5.5px;line-height:10px;padding:0 4px;color:#aaa">${t}</div>${part7(zone.emoji, ico7("emoji", 7))}</div>`;
   const msgs = chat7([[1, "ola", "so pretty"], [2, "mia", "green!!"], [3, "ken", "😍"]]);
-  hidePage("comments", k, sit, () => player7(5) + (isChat ? (/donators/.test(k) ? tgt7(html) + msgs : msgs + tgt7(html)) + input("Chat…")
-    : top7("Comments", ["sort", "close"]) + tgt7(html) + (/none_yet/.test(k) ? input("Add a comment…") : cmt7(2, "Lovely build!"))));
+  hidePage("comments", k, sit, () => player7(5) + (isChat ? (/donators/.test(k) ? tgt7(html) + msgs : msgs + tgt7(html)) + input("Chat…", PARTS.liveChat)
+    : top7("Comments", ["sort", "close"]) + tgt7(html) + (/none_yet/.test(k) ? input("Add a comment…", PARTS.comments) : cmt7(2, "Lovely build!"))));
 }
 // Comments section in Home feed (refine from Morphe's code). CommentsFilter.isFiltered: the comments
 // group (video_metadata_carousel, _comments, teaser_carousel_with_controller) inside a path that starts with
@@ -464,11 +464,11 @@ scen("shorts", "hide_shorts_live_streams", (box, on) => {
 // Hide posts (ShortsFilter.filterSequenceResponse, CONTENT_TYPE_POST): a channel's post is a page of the Shorts
 // sequence; Morphe takes it out of the server's answer, so the swipe brings the next Short instead. Off shows the
 // post page: the channel line, the post's words and picture, its like and comment counts
-const POST7 = `<div style="position:absolute;inset:0;background:#0f0f0f;display:grid;align-content:center;padding:0 7px;gap:4px;font-size:6px">
+const postPage7 = () => `<div style="position:absolute;inset:0;background:#0f0f0f;display:grid;align-content:center;padding:0 7px;gap:4px;font-size:6px">
   <div style="display:flex;gap:4px;align-items:center"><span style="width:11px;height:11px;border-radius:50%;background:${AV[2]};flex:none"></span><b>Fjord &amp; Timber</b><span style="color:#aaa">· 2 days ago</span></div>
   <div style="line-height:1.3">Roof is on! Which colour for the door?</div>
   <div style="height:58px;border-radius:4px;background:${ART[2]}"></div>
-  <div style="display:flex;gap:7px;align-items:center;color:#ccc">${ico7("like", 7)}<span>1.2K</span>${ico7("dislike", 7)}${ico7("comment", 7)}<span>86</span></div></div>`;
+  <div style="display:flex;gap:7px;align-items:center;color:#ccc">${[["like", ico7("like", 7) + "<span>1.2K</span>" + part7(PARTS.post.dislike, ico7("dislike", 7))], ["comment", ico7("comment", 7) + "<span>86</span>"]].map(([n, h]) => part7(PARTS.post[n], `<span style="display:flex;gap:7px;align-items:center">${h}</span>`)).join("")}</div></div>`;
 // The feed holds Short, post, Short, post, Short. Both phones swipe twice (New tab review: "in the Hide side that should
 // happen also on the second screen scroll"): Show brings the post, then the next Short; Hide skips each post, so both
 // swipes bring the next Short
@@ -478,7 +478,7 @@ scen("shorts", "hide_shorts_posts", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   at(0, KEEP); // the first Short stays a moment before the swipe
   const swipe = (t, page) => { at(t, () => fingerTo(f, W * .5, H * .7)); at(t + 200, () => { fingerTo(f, W * .5, H * .25, 400); page(); }); at(t + 700, () => f.classList.remove("show")); };
-  swipe(800, () => on ? swipeShort7(dev, ART[6], 400, "", 1) : swipeShort7(dev, "#0f0f0f", 400, POST7, false));
+  swipe(800, () => on ? swipeShort7(dev, ART[6], 400, "", 1) : swipeShort7(dev, "#0f0f0f", 400, postPage7(), false));
   swipe(2000, () => swipeShort7(dev, on ? ART[2] : ART[6], 400, "", on ? 2 : 1));
   return "";
 });
@@ -541,11 +541,11 @@ const devInnerH = dev => DEV_INNER[dev.style.height + "/" + dev.className] ??= d
 scen("watch", "quick_actions_top_margin", (box, v) => {
   // no blue or white lines: the drawing and the dp labels say it
   const m = Number(v) || 0, live = scLive;
-  const qa = ["like", "dislike", "comment", "save", "share", "plist"].map(n => `<span style="flex:none;display:grid;place-items:center;width:15px;height:10px;border-radius:5px;background:rgba(255,255,255,.16)">${ico7(n, 6, "#fff")}</span>`).join("");
+  const qa = ["like", "dislike", "comment", "save", "share", "plist"].map(n => part7(PARTS.quick[n], `<span style="flex:none;display:grid;place-items:center;width:15px;height:10px;border-radius:5px;background:rgba(255,255,255,.16)">${ico7(n, 6, "#fff")}</span>`)).join("");
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div style="position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.55))"></div>
     <div class="up7" style="position:absolute;left:8px;right:8px;bottom:19px"><b style="display:block;font-size:5.5px;margin-bottom:2px">21:40 / 41:05</b><div style="height:2px;border-radius:1px;background:rgba(255,255,255,.35)"><div style="width:52%;height:100%;background:#f00;border-radius:1px"></div></div></div>
     <div class="gap7" style="position:absolute;right:4px;bottom:19px;width:2px;height:0;border:solid #ffd21f;border-width:1px 0;background:linear-gradient(#ffd21f,#ffd21f) center/1px 100% no-repeat;box-sizing:border-box;opacity:0"></div>
-    <div style="position:absolute;left:8px;right:8px;bottom:4px;display:flex;gap:3px">${qa}</div>`);
+    ${part7(PARTS.quick.bar, `<div style="position:absolute;left:8px;right:8px;bottom:4px;height:10px;display:flex;gap:3px">${qa}</div>`, false, true)}`);
   const dev = box.querySelector(".dev"), up = dev.querySelector(".up7"), gap = dev.querySelector(".gap7");
   const k = devInnerH(dev) / 412, px = dp => dp * k;
   // the space at a size in dp, with the yellow measure beside it (only while there is a space)
@@ -688,6 +688,6 @@ scen("ambient", "interface_ambient_colors", (box, on) => {
 expose({ serCard: () => serCard, seriesRows7: () => seriesRows7, seriesRowsUnrecorded7: () => seriesRowsUnrecorded7,
   serMove: () => serMove, navL7: () => navL7, ambPage: () => ambPage, AMB_FILM: () => AMB_FILM, AMB_CUT: () => AMB_CUT,
   AMB_STEP: () => AMB_STEP, AMB_T0: () => AMB_T0, ambLit: () => ambLit, ambGrad: () => ambGrad, ambFilm: () => ambFilm,
-  ambDim: () => ambDim, POST7: () => POST7, INCOG7: () => INCOG7, DEV_INNER: () => DEV_INNER,
+  ambDim: () => ambDim, postPage7: () => postPage7, INCOG7: () => INCOG7, DEV_INNER: () => DEV_INNER,
   devInnerH: () => devInnerH, AMB_FS: () => AMB_FS, AMB_SAVE: () => AMB_SAVE, IAC_COL: () => IAC_COL },
   { serMove: v => (serMove = v), ambFilm: v => (ambFilm = v) });

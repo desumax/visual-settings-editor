@@ -19,6 +19,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   `checks/35.js` (4 checks; the two about the fixes fail on the old stories and pass now) and the six in `checks/15.js` pass. A planted fault fires `early`,
   `position` and `off-table`. Not run: the full regression suite, the animation check, `convert.js --check` (CI runs them on push).
 - **Plan for the rest:** https://claude.ai/artifact/H7ZvEKN2eSK7JPeF7nCzey (measured batches, starting under a video; three decisions wait for Max).
+- **Preview:** v280 (b4cf2dc5), with `app/index.html` and `parts.js` in both pages.
 - **Thread:** compacted five times; a fresh thread is recommended for the next batch (HANDOFF.md).
 - **Not done:** no pull request (none asked for). The Morphe 2.9 lists that replace switches (`settings_button`, `toolbar_settings_button`) are not read by `BTNS`
   yet: that waits for the catalogue branch `auto/morphe-catalogue-v2.9.0-dev.1`.

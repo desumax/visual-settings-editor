@@ -27,8 +27,15 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   no hand-drawn story: they animate the live preview. The ranked list: `node engine/follow.js --measure --check`.
 - **Checked for it:** `main` (Morphe 2.9 catalogue) merged in; engine check 0 open findings, 2 known; `selftest.js` passes with a new check for the ranking. GitHub's
   editor checks passed on the branch before that merge. Not run: the editor's regression suite and the animation check (no editor source changed).
-- **Preview:** v280 (b4cf2dc5), with `app/index.html` and `parts.js` in both pages.
-- **Thread:** the measurement's thread was compacted twice; a fresh thread is recommended for batch 2 (HANDOFF.md).
+- **Batch 2, under a video, is done** (e25a7aab, thread "Make previews follow related settings", Dec 27). `PARTS` has the zones `watch` and `description`, the kit the builders
+  `next7` and `acts7`; the live watch page reads the same names. 51 previews follow Hide related videos, the action bar and its buttons, the comments, the channel and the
+  chapters. In 12 of them a part the preview acts on stays, dimmed (the page scrolled in Ambient mode, the Share button tapped, the like count, the comments carousel).
+  A button inside a part goes with it (tags inside tags), which is what batch 3, "Parents", asked for.
+- **Checked for it:** engine check 0 open findings, 7 known; at Morphe's defaults the 51 previews' texts, icons and coloured boxes stand where they stood at the start of each
+  preview, and no other story's record changed; `checks/36.js` fails on the old previews and passes now, `checks/35.js` passes. `--measure`: 35 settings in 30 stories are
+  still drawn by hand, none under a video. Not run: the full regression suite and the animation check.
+- **Preview:** v281 (e25a7aab), with the Morphe 2.9 catalogue.
+- **Thread:** batch 2's thread has been compacted; a fresh thread is recommended for batch 4 (HANDOFF.md).
 - **Not done:** no pull request (none asked for). The Morphe 2.9 lists that replace switches (`settings_button`, `toolbar_settings_button`) are not read by `BTNS`
   yet: the thread "Finish previews for new Morphe settings" does them (branch `claude/new-setting-previews`); tell it when `parts.js` or a builder changes.
 

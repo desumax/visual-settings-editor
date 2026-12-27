@@ -85,6 +85,7 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   Morphe's added buttons in, the Create / Notifications swap and the saved order applied. `nav7`, `top7`, `shortsNav7`
   and `navL7` use it. A name is an icon name, `[name, markup]` for a button drawn the story's way, or raw markup for
   the button the story acts on (it always stays and its bar is lent).
+- Under a video: `next7(i, title)` for a video that comes next, `acts7([[name in PARTS.watch, markup], ...], lend)` for the action bar.
 - Player buttons: `pb7(icon, size, colour, lend)`; a Short's buttons: `sb7(icon, size, colour)`.
 - A story draws when it plays: pages passed to `hidePage` are functions, never strings built when the file loads.
 - A story finds a button by its tag (`[data-part~="morphe_hide_cast_button"]`) or its own class, never by position.

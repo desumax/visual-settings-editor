@@ -14,7 +14,7 @@ import { ico7, row7, big7, item7, pageTurn7, nav7, feed7, search7, pb7 } from ".
 // moments; the shortcut acts at the moment its key goes down.
 const KEYS8_H = 36, FILM8_MS = 5200;
 const KEY8 = { ctrl: "Ctrl", shift: "Shift", space: "Space", home: "Home", end: "End", up: "↑", down: "↓" };
-const cap8 = k => `<span class="kc8" data-k="${k}" style="box-sizing:border-box;min-width:${k === "space" ? 50 : /\d/.test(k) ? 12 : 14}px;height:${/\d/.test(k) ? 12 : 13}px;padding:0 ${/\d/.test(k) ? 1 : 3}px;border-radius:3px;border:1px solid #7a7a7a;background:#2c2c2c;box-shadow:0 1.5px 0 #6a6a6a;color:#f1f1f1;font-size:${/^(up|down)$/.test(k) ? 8.5 : 6.5}px;font-weight:600;line-height:${/\d/.test(k) ? 10 : 11}px;text-align:center;transition:transform .08s,background .08s,box-shadow .08s">${KEY8[k] || k.toUpperCase()}</span>`;
+const cap8 = k => `<span class="kc8" data-k="${k}" style="box-sizing:border-box;min-width:${k === "space" ? 50 : /\d/.test(k) ? 12 : 14}px;height:${/\d/.test(k) ? 12 : 13}px;padding:0 ${/\d/.test(k) ? 1 : 3}px;border-radius:3px;border:1px solid #7a7a7a;background:#2c2c2c;box-shadow:0 1.5px 0 #6a6a6a;color:#f1f1f1;font-size:${/^(up|down)$/.test(k) ? 8.5 : 6.5}px;font-weight:600;line-height:${/\d/.test(k) ? 10 : 11}px;text-align:center;transition:transform .08s,box-shadow .08s,background .2s linear,color .2s linear">${KEY8[k] || k.toUpperCase()}</span>`;
 // The video: a train at night, the land passing behind it, so playing, pausing, 2× and a single frame can be seen
 const film8 = () => {
   const spruce = [[8, 20], [34, 14], [66, 25], [92, 17], [120, 23], [146, 13]].flatMap(([x, h]) => [x, x + 160].map(X => `M${X - h * .35} 72L${X} ${72 - h * 1.5}L${X + h * .35} 72z`)).join("");

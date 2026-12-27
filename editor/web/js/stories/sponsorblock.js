@@ -3,9 +3,10 @@
 import "./miniplayer.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { P, I, ART, SECTIONS, def, mode, V, C } from "../core.js";
+import { PARTS } from "../parts.js";
 import { SCENES, SCENE_SEL, playerWith } from "../scenes/shared.js";
 import { playerGlass, glassCss } from "../scenes/nav.js";
-import { SCN_HOLD, scen, device, scStretch, at, KEEP, miniVideo } from "./kit.js";
+import { SCN_HOLD, scen, part7, device, scStretch, at, KEEP, miniVideo } from "./kit.js";
 import { pageRows } from "../demos/more.js";
 import { pageTurn7 } from "./kit-more.js";
 
@@ -98,10 +99,10 @@ SCN_HOLD.morphe_sb_chapters = 5200;
 scen("sponsorblock", "sb_chapters", (box, v) => {
   const mode = String(v || "PREFER_ORIGINAL");
   box.innerHTML = device("port", pageRows(`<div class="plv7" style="height:52px;border-radius:2px;background:${ART[2]};position:relative;margin:-6px -6px 0;transition:background .3s">
-      <div class="sbt7" style="position:absolute;left:4px;bottom:7px;font-size:5.5px;color:#fff;text-shadow:0 0 2px #000;white-space:nowrap"></div>
+      <div class="sbt7" style="position:absolute;left:4px;bottom:7px;font-size:5.5px;color:#fff;text-shadow:0 0 2px #000;white-space:nowrap">${part7(PARTS.player.time, "<span></span>", true)}${part7(PARTS.player.chapter, "<span></span>", true)}</div>
       <div class="sbk7" style="position:absolute;left:4px;right:4px;bottom:3px;height:2px"></div></div>
     <b class="sbn7" style="font-size:7px">Building a tiny cabin</b><div class="sbl7" style="display:grid;gap:2px;border-radius:4px;background:#1b1b1b;padding:3px"></div>`));
-  const dev = box.querySelector(".dev"), bar = dev.querySelector(".sbk7"), lab = dev.querySelector(".sbt7"), list = dev.querySelector(".sbl7");
+  const dev = box.querySelector(".dev"), bar = dev.querySelector(".sbk7"), [tm, ch] = dev.querySelector(".sbt7").children, list = dev.querySelector(".sbl7");
   const mark = `<span style="display:grid;place-items:center;width:7px;height:7px;border-radius:2px;background:#00d400;flex:none">${I("skip", "ico", 'style="width:5px;height:5px;fill:#000"')}</span>`;
   let chs = [];
   const fromSb = (vid, c) => vid.sb.some(x => x[0] === c[0] && x[1] === c[1] && x[2] === c[2]);
@@ -117,7 +118,7 @@ scen("sponsorblock", "sb_chapters", (box, v) => {
   };
   const play = (from, to, ms, len) => {
     const p = bar.querySelector(".sbp7"), t0 = performance.now();
-    const step = () => { if (!p.isConnected) return; const k = Math.min(1, (performance.now() - t0) / (ms * scStretch)), x = from + (to - from) * k; p.style.width = x + "%"; const c = chs.find(c => c[0] <= x && x < c[1]); const s = Math.round(x / 100 * len); lab.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` + (c && c[2].trim() ? ` · ${c[2]}` : "");
+    const step = () => { if (!p.isConnected) return; const k = Math.min(1, (performance.now() - t0) / (ms * scStretch)), x = from + (to - from) * k; p.style.width = x + "%"; const c = chs.find(c => c[0] <= x && x < c[1]); const s = Math.round(x / 100 * len); tm.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; ch.textContent = c && c[2].trim() ? ` · ${c[2]}` : "";
       list.querySelectorAll(".sbc7").forEach(r => { r.style.background = c && +r.dataset.a === c[0] && c[2].trim() ? "#333" : ""; }); if (k < 1) requestAnimationFrame(step); };
     step();
   };

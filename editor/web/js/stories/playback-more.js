@@ -11,8 +11,8 @@ import { vfxEffects } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { scLive } from "./section-order.js";
 import { pageRows, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage, pb7, player7, next7,
-  acts7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, item7, menu7, chip7, chips7, tgt7, pageTurn7, short7, fingerOn, hidePage, pb7, player7,
+  next7, acts7 } from "./kit-more.js";
 import { watch7 } from "./playback.js";
 import { ghTap } from "./playback-ghost.js";
 
@@ -210,9 +210,9 @@ scen("flyout", "video_effect_button_flyout", (box, on) => {
   box.innerHTML = device("port", watch7(`<span class="vfg7" style="position:absolute;right:3px;top:3px;display:flex;gap:3px">${pb7("cc", 8)}${pb7("gear", 8, "", true)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pl = dev.querySelector(".plv7");
   pl.style.transition = "filter .3s";
-  const row = (ic, t, val = "", cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0;line-height:1.15">${ic}<span style="flex:1;min-width:0">${t}</span><span style="color:#aaa;font-size:6px">${val}</span></div>`;
+  const row = (n, t, val = "", cls = "", ic = ico7(n)) => part7(PARTS.menu[n] || "", `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0;line-height:1.15">${ic}<span style="flex:1;min-width:0">${t}</span><span style="color:#aaa;font-size:6px">${val}</span></div>`);
   const menu = `<div class="vfm7" data-part="" style="position:absolute;left:0;right:0;bottom:0;z-index:5;animation:sheetup .25s var(--ease)"><div style="background:#212121;border-radius:7px 7px 0 0;padding:4px 6px 6px;font-size:7px;display:grid">
-    ${on ? row(VFX_ICO, "Video effect", "", "vfi7 new7") + `<i style="height:1px;background:#3a3a3a;margin:2px 0"></i>` : ""}${row(ico7("tune"), "Quality", "Auto (1080p)")}${row(ico7("cc"), "Captions", "Off")}${row(ico7("speed"), "Playback speed", "Normal")}${row(ico7("timer"), "Sleep timer", "Off")}${row(ico7("lock"), "Lock screen")}${row(ico7("gear"), "Additional settings")}</div></div>`;
+    ${on ? row("", "Video effect", "", "vfi7 new7", VFX_ICO) + `<i style="height:1px;background:#3a3a3a;margin:2px 0"></i>` : ""}${row("tune", "Quality", "Auto (1080p)")}${row("cc", "Captions", "Off")}${row("speed", "Playback speed", "Normal")}${row("timer", "Sleep timer", "Off")}${row("lock", "Lock screen")}${row("gear", "Additional settings")}</div></div>`;
   at(0, KEEP);
   ghTap(dev, f, () => dev.querySelector('.vfg7 [data-part~="morphe_hide_settings_button"]'), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="vfd7" style="position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:4;animation:ghostin .25s var(--ease)"></div>` + menu));
   if (!on) return "";
@@ -347,8 +347,8 @@ const GLASS_KINDS = {
     rows: item7("queue", "Play next in queue") + item7("clock", "Save to Watch later") + item7("plist", "Save to playlist") + item7("dl", "Download video") + item7("share", "Share")
       + item7("block", "Not interested") + item7("minusc", "Don't recommend channel") + item7("flag", "Report") }),
   player: () => ({ page: pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>` + acts7([["like", chip7("48K", true)], ["share", chip7("Share")], ["save", chip7("Save")], ["clip", chip7("Clip")]]) + glassNext7()), sheet: true,
-    rows: item7("tune", "Quality · Auto (1080p)") + item7("speed", "Playback speed · Normal") + item7("cc", "Captions · Off") + item7("timer", "Sleep timer · Off") + item7("loop", "Loop video · Off")
-      + item7("vol", "Stable volume · On") + item7("lock", "Lock screen") + item7("gear", "Additional settings") + item7("help", "Help & feedback") }),
+    rows: menu7("tune", "Quality · Auto (1080p)") + menu7("speed", "Playback speed · Normal") + menu7("cc", "Captions · Off") + menu7("timer", "Sleep timer · Off") + menu7("loop", "Loop video · Off")
+      + menu7("vol", "Stable volume · On") + menu7("lock", "Lock screen") + menu7("gear", "Additional settings") + menu7("help", "Help & feedback") }),
   playlist: () => ({ page: pageRows(player7(2) + `<b style="font-size:7px">Night train to Bodø</b>` + acts7([["like", chip7("12K", true)], ["share", chip7("Share")], ["save", chip7("Save")], ["clip", chip7("Clip")]]) + glassNext7()), sheet: true,
     rows: `<b style="font-size:7px;padding:0 0 2px">Save video to...</b>` + ["Watch later", "Cabin builds", "Train journeys", "Lo-fi to work to", "Roof ideas", "Northern lights", "Weekend list"]
       .map((t, i) => `<div style="display:flex;gap:5px;align-items:center;padding:2px 0">${ico7(i === 1 ? "check" : "plus", 7)}<span style="flex:1">${t}</span>${ico7(i ? "list" : "clock", 6, "#aaa")}</div>`).join("") }),
@@ -535,7 +535,7 @@ scen("captions", "community_captions", (box, on) => {
   box.innerHTML = device("port", watch7(`<span class="ncc7" style="position:absolute;right:5px;top:4px">${pb7("cc", 9, "", true)}</span><span class="ncl7" style="position:absolute;left:50%;bottom:7px;translate:-50% 0;font-size:6.5px;line-height:1.3;color:#fff;background:rgba(8,8,8,.8);padding:0 4px;border-radius:2px;white-space:nowrap;opacity:0;transition:opacity .25s">Welcome back to the cabin</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
   at(0, KEEP);
-  ghTap(dev, f, () => dev.querySelector(".ncc7"), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="ncm7" style="position:absolute;left:4%;right:4%;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:5px 5px 7px;display:grid;gap:2px;font-size:6.5px;z-index:5;animation:sheetup .25s var(--ease)"><b style="font-size:7px;padding:0 3px 2px">Captions</b>${ncRow7("Off")}${ncRow7("English (auto-generated)")}${ncRow7("German")}${on ? ncRow7(`${ico7("cc", 7)}NekoCap`, "ncn7 new7") : ""}</div>`));
+  ghTap(dev, f, () => dev.querySelector(".ncc7"), 500, () => dev.insertAdjacentHTML("beforeend", `<div class="ncm7" data-part="" style="position:absolute;left:4%;right:4%;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:5px 5px 7px;display:grid;gap:2px;font-size:6.5px;z-index:5;animation:sheetup .25s var(--ease)"><b style="font-size:7px;padding:0 3px 2px">Captions</b>${ncRow7("Off")}${ncRow7("English (auto-generated)")}${ncRow7("German")}${on ? ncRow7(`${ico7("cc", 7)}NekoCap`, "ncn7 new7") : ""}</div>`));
   if (!on) return "";
   ghTap(dev, f, () => dev.querySelector(".ncn7"), 1500, () => { fadeOut7(dev.querySelector(".ncm7")); dev.insertAdjacentHTML("beforeend", `<div class="ncd7" style="position:absolute;left:8%;right:8%;top:30%;background:#212121;border-radius:7px;padding:6px;display:grid;gap:3px;font-size:6px;z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.6);animation:dlgin7 .25s var(--ease)"><b style="font-size:7.5px;text-align:center;padding-bottom:2px">NekoCap</b>${ncTrack7("English", "mika", true, 128, "nct7")}${ncTrack7("Japanese", "yuki", false, 12)}</div>`); });
   ghTap(dev, f, () => dev.querySelector(".nct7"), 2600, () => { fadeOut7(dev.querySelector(".ncd7")); toast7(dev, "Community subtitles set for this video", "80%"); const l = dev.querySelector(".ncl7"); l.style.opacity = 1; });

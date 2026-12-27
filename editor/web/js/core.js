@@ -458,6 +458,7 @@ NEEDS.morphe_clear_search_on_open = ["morphe_hide_toolbar_search_button"]; // it
 NEEDS.morphe_sb_create_new_segment_step = ["morphe_sb_create_new_segment"]; // the step acts in the editor that button opens
 NEEDS.morphe_player_buttons_layout = ["pip_button_overlay", "loop_video_button", "copy_video_link_button", "mute_video_button"].map(k => "morphe_" + k); // (drawn only while none is on, scenes/player.js)
 for (const k of ["while_scrolling", "duration"]) NEEDS["morphe_enhanced_ambient_mode_dim_" + k] = ["morphe_hide_player_related_videos"]; // their finger scrolls the videos that come next
+for (const k of ["", "_delay"]) NEEDS["morphe_change_form_factor_car_display_hide_navigation_bar" + k] = ["morphe_hide_navigation_bar"]; // the bar that hides itself
 const lentTo = (k, x) => !!k && (NEEDS[k] || []).includes(x) && !shown(x);
 const LS = "morphe-visual-editor-v1";
 // The App view's stand-in app (build_app_view.py) shares the page's storage with the web preview: its values, baseline

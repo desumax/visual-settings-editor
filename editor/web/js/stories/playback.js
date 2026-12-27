@@ -9,8 +9,8 @@ import { SCN_HOLD, scen, duo7, part7, device, playerArea, devScale, scStretch, s
 import { keepPillIn, flash7, devContent, turnTo } from "./fullscreen.js";
 import { duoValues } from "./section-order.js";
 import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
-import { ico7, NAV_ORDER, barNow, top7, row7, big7, item7, chip7, tgt7, sheetRows, x7, check7, fingerOn, hidePage,
-  feed7, pb7, player7, next7, acts7, chat7 } from "./kit-more.js";
+import { ico7, NAV_ORDER, barNow, top7, row7, big7, item7, menu7, chip7, tgt7, x7, check7, fingerOn, hidePage, feed7,
+  pb7, player7, next7, acts7, chat7 } from "./kit-more.js";
 import { ghostQuick7 } from "./screens-icons.js";
 
 // ---------- Playback
@@ -114,7 +114,7 @@ scen("playback", "continue_watching_prompt", (box, v) => {
 });
 SCN_HOLD.morphe_do_not_remember_loop_video = 3800;
 scen("playback", "do_not_remember_loop_video", (box, on) => {
-  box.innerHTML = device("port", watch7(`<span class="lp7" style="position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:rgba(62,166,255,.9);display:grid;place-items:center">${ico7("loop", 8, "#000")}</span><i class="lb7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="le7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;opacity:0"></span>`));
+  box.innerHTML = device("port", watch7(`${part7(PARTS.player.loop, `<span class="lp7" style="position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:rgba(62,166,255,.9);display:grid;place-items:center">${ico7("loop", 8, "#000")}</span>`, false, true)}<i class="lb7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="le7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;opacity:0"></span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"); const W = dev.clientWidth, H = dev.clientHeight;
   const bar = dev.querySelector(".lb7"), mid = dev.querySelector(".le7"), run = (to, ms) => { bar.style.transition = `width ${ms * scStretch}ms linear`; bar.style.width = to; };
   at(300, () => fingerTo(f, W * .5, H * .45)); at(600, () => tapF(f));
@@ -212,10 +212,10 @@ SCN_HOLD.morphe_on_the_go = 3200;
 scen("playback", "on_the_go", (box, on) => {
   box.innerHTML = device("port", watch7(`<span style="position:absolute;right:3px;top:3px">${pb7("gear", 9)}</span>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
-  const menu = `<div class="fm7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:6px 7px;display:grid;gap:6px;font-size:7.5px;z-index:4;animation:sheetup .25s var(--ease)">${item7("tune", "Quality")}${item7("speed", "Playback speed")}${item7("gesture", "On-the-go", "og7")}${item7("cc", "Captions")}</div>`;
+  const menu = `<div class="fm7" style="position:absolute;left:0;right:0;bottom:0;background:#212121;border-radius:6px 6px 0 0;padding:6px 7px;display:grid;gap:6px;font-size:7.5px;z-index:4;animation:sheetup .25s var(--ease)">${menu7("tune", "Quality")}${menu7("speed", "Playback speed")}${menu7("gesture", "On-the-go", "og7", true)}${menu7("cc", "Captions")}</div>`;
   at(300, () => fingerTo(f, W - 7, 7)); at(600, () => tapF(f));
   at(800, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", menu); });
-  at(1150, () => fingerTo(f, 30, H - 33)); at(1450, () => { tapF(f); const o = dev.querySelector(".og7"); if (o) o.style.background = "rgba(255,255,255,.12)"; });
+  at(1150, () => fingerOn(dev, f, dev.querySelector(".og7"), .27)); at(1450, () => { tapF(f); const o = dev.querySelector(".og7"); if (o) o.style.background = "rgba(255,255,255,.12)"; });
   if (!on) {
     at(1700, () => {
       f.classList.remove("show"); dev.querySelector(".fm7")?.remove();
@@ -246,7 +246,7 @@ hidePage("feed", "feed_download_flyout_button", "", () => feed7(big7(3, "Buildin
 scen("miniplayer", "seek_notification_media_prev_next", (box, on) => {
   box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:#1b1b1b"></div><div style="position:absolute;left:4px;right:4px;top:10px;padding:4px;border-radius:6px;background:#2a2a2a;font-size:6px;display:grid;gap:3px"><b>Building a tiny cabin</b><div style="display:flex;justify-content:space-around" class="nb7"></div></div>`);
   const dev = box.querySelector(".dev");
-  at(300, () => { dev.querySelector(".nb7").innerHTML = (on ? ["prev", "pause", "next"] : ["prev", "pause", "next"]).map((n, i) => `<span style="display:grid;justify-items:center;font-size:5px">${ico7(n, 9)}${on && i !== 1 ? (i ? "+10 s" : "−10 s") : ""}</span>`).join(""); });
+  at(300, () => { dev.querySelector(".nb7").innerHTML = (on ? ["prev", "pause", "next"] : ["prev", "pause", "next"]).map((n, i) => `<span style="display:grid;justify-items:center;font-size:5px">${ico7(n, 9)}${on && i !== 1 ? (i ? "+10 s" : "−10 s") : ""}</span>`).map((h, i) => (i === 1 ? h : part7(PARTS.notification.prevNext, h, false, true))).join(""); });
   return on ? "Previous and next seek back and forward instead" : "Previous and next change the video (stock)";
 });
 // Morphe: YouTube leaves 1440p and 4K out of the download qualities when it decides this device can't
@@ -372,7 +372,7 @@ scen("playback", "loop_count", (box, on) => {
   box.innerHTML = device("port", watch7(`<i class="pb7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i>`));
   const dev = box.querySelector(".dev"), th = dev.querySelector(".pb7").parentElement, pb = dev.querySelector(".pb7");
   const step = `<span style="margin-left:auto;display:inline-flex;gap:4px;align-items:center;padding:0 4px;border-radius:6px;background:#333">−<b>3</b>+</span>`;
-  at(200, () => { sheet7(dev, `<div style="display:flex;gap:5px;align-items:center">${ico7("loop")}Loop video<span style="margin-left:auto;color:#3ea6ff">On</span></div>` + (on ? `<div class="new7" style="display:flex;gap:5px;align-items:center">${ico7("loop")}Loop count${step}</div>` : "") + sheetRows([["speed", "Playback speed"]])); });
+  at(200, () => { sheet7(dev, part7(PARTS.menu.loop, `<div style="display:flex;gap:5px;align-items:center">${ico7("loop")}Loop video<span style="margin-left:auto;color:#3ea6ff">On</span></div>`) + (on ? `<div class="new7" style="display:flex;gap:5px;align-items:center">${ico7("loop")}Loop count${step}</div>` : "") + menu7("speed", "Playback speed")); });
   at(1300, () => dev.querySelectorAll(".sh7, .shs7").forEach(e => e.remove()));
   const play = (t, i) => { at(t, () => { pb.style.transition = "none"; pb.style.width = "0"; }); at(t + 40, () => { pb.style.transition = "width .7s linear"; pb.style.width = "100%"; }); };
   [0, 1, 2].forEach(i => play(1400 + i * 800, i));

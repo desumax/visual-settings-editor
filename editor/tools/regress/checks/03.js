@@ -249,21 +249,25 @@ module.exports = [
       const { p, ctx } = await open();
       await p.evaluate(() => { setPicker(false); quickSection("watch"); }); await new Promise(r => setTimeout(r, 400));
       const keys = await p.evaluate(() => Object.keys(SCN).filter(k => PREF[k]));
-      const bad = [];
+      const bad = [], other = [];
       for (const k of keys) {
         const r = await p.evaluate(async k => {
           stopScenario(); pairMemo = null; playScenario(k); await new Promise(r => setTimeout(r, 120));
           const top = () => { const d = document.querySelector("#canvas .scbox"); return d ? d.getBoundingClientRect().top : null; };
           if (scTurns) return null; // a story that turns a phone stays in the middle (its turn sweeps past both ends) and is laid out again mid-story anyway
-          const c = $("canvas"), a = top();
+          const lay = () => (document.querySelector("#canvas .duo7") || { dataset: {} }).dataset.lay, c = $("canvas"), a = top(), l0 = lay();
           // the preview area still opening (or closing) while a round is on screen: the canvas grows
           c.style.bottom = "-60px"; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const b = top(); c.style.bottom = ""; return a === null ? null : b - a;
+          const b = top(), l1 = lay(); c.style.bottom = "";
+          if (l0 !== l1) return "lay"; // 60 px more took the labels from beside the phones to on top of them: another layout, not a pair that slid
+          return a === null ? null : b - a;
         }, k);
+        if (r === "lay") { other.push(k); continue; }
         if (r !== null && Math.abs(r) > 1) bad.push(`${k}: moved ${r.toFixed(0)}px`);
       }
       await p.evaluate(() => stopScenario());
       ok(keys.length > 100, `setup: only ${keys.length} comparisons found`);
+      ok(other.length <= 6, `setup: ${other.length} comparisons change their layout: ${other.join()}`);
       ok(!bad.length, `${bad.length} comparison(s) move when the preview's height changes:\n       ` + bad.slice(0, 12).join("\n       "));
       await ctx.close();
     },
@@ -362,7 +366,7 @@ module.exports = [
         const alpha = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ""); if (!m) return 0; const a = m[1].split(",").map(Number); return a.length > 3 ? a[3] : 1; };
         const at = v => { setPrefs(v); renderStage(); const st = document.getElementById("stage"), ctrls = st.querySelector(".ctrls"), btn = st.querySelector('.ctrls [data-k="morphe_hide_cast_button"] .pbtn'), scrim = st.querySelector(".pscrim");
           return { ctrls: ctrls ? Number(getComputedStyle(ctrls).opacity) : null, btn: btn ? alpha(getComputedStyle(btn).backgroundColor) : null, scrim: scrim ? alpha(getComputedStyle(scrim).backgroundColor) : null }; };
-        return { clear: at({ morphe_player_overlay_opacity: 0, morphe_player_control_buttons_background_opacity: 90, morphe_hide_player_control_buttons_background: false }),
+        return { clear: at({ morphe_player_overlay_opacity: 0, morphe_player_control_buttons_background_opacity: 90, morphe_hide_player_control_buttons_background: false, morphe_player_top_buttons_background: true }),
           full: at({ morphe_player_overlay_opacity: 100, morphe_player_control_buttons_background_opacity: 90 }),
           hidden: at({ morphe_hide_player_control_buttons_background: true }) };
       });

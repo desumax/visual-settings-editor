@@ -2213,7 +2213,7 @@ module.exports = [
       await p.evaluate(() => { uiPick("glass"); lastTab.g_player = "player"; }); await sleep(900);
       if (!(await p.evaluate(() => pickerOpen))) { await p.evaluate(() => setPicker(true)); await sleep(1300); }
       await p.evaluate(() => { const ed = document.querySelector(".editor"), w = window.__gl = { held: -1, atEnd: -1, frames: 0 }; let seen = false;
-        const f = () => { const a = ed._grow; if (a) { seen = true; w.held = Math.max(w.held, document.querySelectorAll("#list .growwait").length); } else if (seen) { w.atEnd = document.querySelectorAll("#list .growwait").length; return; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+        const f = () => { const a = ed._grow; if (a) { seen = true; w.held = Math.max(w.held, document.querySelectorAll("#list .growwait.row, #list .growwait .row").length); } else if (seen) { w.atEnd = document.querySelectorAll("#list .growwait").length; return; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
       await p.locator('#pickGrid [data-group="g_player"]').tap(); await sleep(2200);
       const r = await p.evaluate(() => {
         const sig = () => { const L = $("list"); return [L.querySelectorAll(".ctl.optgrid.tight").length, L.querySelectorAll(".sum.long").length, L.querySelectorAll(".ovf").length, L.querySelectorAll(".one.fit1").length, L.offsetHeight].join(","); };

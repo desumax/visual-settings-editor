@@ -76,7 +76,7 @@ module.exports = [
         const t = document.createElement("template"); t.innerHTML = html; for (const el of t.content.querySelectorAll("[data-k]")) live.add(el.dataset.k); }
       // (the microphone, the loop button, the live chat's emoji button and the You tab's gear have stories only)
       // each part of the table (the first of its settings: the bar under a Short) is a part of some live preview
-      const keys = Object.values(PARTS).flatMap(z => Object.values(z)).filter(Boolean).map(k => "morphe_" + k.split(" ")[0]).filter(k => PREF[k] && inVersion(k));
+      const keys = Object.values(PARTS).flatMap(z => Object.values(z)).filter(Boolean).map(k => rowOf("morphe_" + k.split(" ")[0])).filter(k => PREF[k] && inVersion(k)); // (rowOf: a switch Morphe made a list of is the list's part)
       return { n: keys.length, missing: keys.filter(k => !live.has(k)) };
     });
     ok(r.n >= 20 && !r.missing.filter(k => !/^morphe_(hide_toolbar_(microphone|settings)_button|loop_video_button|hide_live_chat_emoji_button)$/.test(k)).length, `the ${r.n} parts of the table are parts of the live previews too: missing ${r.missing.join(", ") || "none"}`);

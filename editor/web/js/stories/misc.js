@@ -237,7 +237,7 @@ function themeLook() {
         <div style="display:flex;gap:14px;margin-top:14px">${["like", "share", "save"].map(x => I(x, "ico", 'style="width:20px;height:20px;fill:currentColor"')).join("")}</div></div>
       </div>${play ? `<style>${[["background-color", 0], ["color", 1], ["background-color", 2]].map(([p, r]) => keys(`thm${i}${r}`, p, i, r, own[r])).join("")}</style>` : ""}</div>`;
   };
-  return `<div style="display:flex;height:330px">${panel(0)}${panel(1)}</div>`;
+  return `<div data-live="${THEME_ROW}" style="display:flex;height:330px">${panel(0)}${panel(1)}</div>`; // (data-live: its icons take the colour too, never greyed)
 }
 SCENES.look = () => {
   if (selected === THEME_ROW) return themeLook();

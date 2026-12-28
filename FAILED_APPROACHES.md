@@ -6,6 +6,12 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-28 · Glass: Morphe's refraction for the words, made stronger
+- **Tried:** Morphe's bend at twice its strength over a wider rim, to warp words and edges more.
+- **What happened:** held it looked right, but on a quick tap the last letters melted into spots of colour while the glass flew over both words of a toggle: the text flashed.
+- **Why:** near the rim the refraction looks up places far inside the glass and turns back on itself, so letters there are read backwards or not at all.
+- **Instead:** the bend of the glass before Morphe's (it only stretches, `WARP_MOST`), a good third stronger. Judge a glass on a quick tap, frame by frame, not only held.
+
 ## 2026-12-27 · Glass: words painted for Morphe's shader
 - **Tried:** painting the control's words at the place `getClientRects` gives, and bending them as strongly as Morphe does.
 - **What happened:** words sat about 0.9 screen pixels too high at density 2, and beside a rim they folded into a mirrored white blob (dropdown pills).

@@ -30,8 +30,12 @@ import { theme, GLASS_LOOK_PROPS, glassStyled, liquidSoon, glassSample, ytDark }
 // (the tabs' pill swells 15 % less than the other parts' glass)
 const SWELL = .3, BTN_SWELL = .22, TAB_PILL_SWELL = SWELL * .85, TAB_SWELL = .21, PRESS_MS = 150, RELEASE_MS = 480,
   CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 7.5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200, BTN_DRAG = .22;
-// Morphe's sliding lens at full strength (LiquidGlassTabLens), in parts of the glass's height
-const LENS_SHIFT = .44, LENS_BAND = .72, LENS_DISP = .054, LENS_GLOSS = .92, LENS_SAT = 1.24, WORD_SPREAD = 1.6, BTN_SPREAD = 2.2, BTN_BEND = .9; // (twice the bend, over a wider band, and words 21% larger in the middle, not 15%: Max, Dec 28, "text needs to be warped more and edges more warped"; the buttons: a little more, twice melts an icon; the dropdown pills' words start close to the rim and would melt: a little less; spread: how far apart red and blue are at the glass's ends, CSS px)
+// The rim's light: Morphe's sliding lens at full strength (LiquidGlassTabLens; the band in parts of the glass's height)
+const LENS_BAND = .72, LENS_GLOSS = .92, LENS_SAT = 1.24;
+// The words' bend, CSS px: sideways it grows over WARP_BAND toward the rim, counted from where the words end (lqInset),
+// up and down over the whole height, WARP_Y as far; WARP_MOST: at most this share of the way it grows over (past .5 words
+// read backwards). WARP_SPLIT: how much further blue goes than green, and red less.
+const WARP_PX = 12, WARP_Y = .6, WARP_BAND = 30, WARP_MOST = .42, WARP_SPLIT = .2, WORD_GAP = 6, BTN_BEND = 1.5; // (the buttons' glass bends 1.5 times as far)
 const LIQUID_CTL = ".lt7, .tabs7, .ctl.optgrid, .appbar .seg, .seg3, .appbar .iconbtn, #secPill, .selbtn, .kidbtn:not(.kidin)";
 const LOOK_PROPS = GLASS_LOOK_PROPS;
 // the device level the glass runs at: 2 Full, 1 Light, 0 Flat; -1 no liquid glass (another design, reduced motion)
@@ -56,8 +60,8 @@ function lt7Find(box) {
 }
 function liquidKind(box) {
   if (box.matches(".lt7")) { return { name: "switch", find: lt7Find(box), items: b => [...b.querySelectorAll(":scope > span")], fill: b => b.querySelector(":scope > i"), look: "thumb", keepSize: true, flip: true }; }
-  if (box.matches(".tabs7")) { const id = box.id; return { name: "tabs", find: () => id ? $(id) : box, items: b => [...b.querySelectorAll(":scope > .tab7")], fill: b => b.querySelector(':scope > .tab7[aria-selected="true"]'), look: "unpick", clear: TAB_CLEAR, rim: TAB_RIM, swell: TAB_PILL_SWELL, edgeScroll: true }; }
-  if (box.matches(".ctl.optgrid")) { const k = box.querySelector(".opt")?.dataset.set, pop = !!box.closest("#dlgBox"); return { name: "pills", find: () => [...document.querySelectorAll(`.opt[data-set="${CSS.escape(k || "")}"]`)].map(o => o.closest(".ctl.optgrid")).find(g => g && g.offsetParent && !!g.closest("#dlgBox") === pop), items: b => [...b.querySelectorAll(":scope > .opt")], fill: b => b.querySelector(':scope > .opt[aria-pressed="true"]'), look: "unpick" }; }
+  if (box.matches(".tabs7")) { const id = box.id; return { name: "tabs", find: () => id ? $(id) : box, items: b => [...b.querySelectorAll(":scope > .tab7")], fill: b => b.querySelector(':scope > .tab7[aria-selected="true"]'), look: "unpick", inset: true, clear: TAB_CLEAR, rim: TAB_RIM, swell: TAB_PILL_SWELL, edgeScroll: true }; }
+  if (box.matches(".ctl.optgrid")) { const k = box.querySelector(".opt")?.dataset.set, pop = !!box.closest("#dlgBox"); return { name: "pills", find: () => [...document.querySelectorAll(`.opt[data-set="${CSS.escape(k || "")}"]`)].map(o => o.closest(".ctl.optgrid")).find(g => g && g.offsetParent && !!g.closest("#dlgBox") === pop), items: b => [...b.querySelectorAll(":scope > .opt")], fill: b => b.querySelector(':scope > .opt[aria-pressed="true"]'), look: "unpick", inset: true }; }
   if (box.matches(".appbar .seg")) return { name: "seg", find: () => document.querySelector(".appbar .seg"), items: b => [...b.querySelectorAll(":scope > button")], fill: b => b.querySelector(':scope > button[aria-pressed="true"]'), pseudo: "::before", look: "pseudo" };
   if (box.matches(".seg3")) { const k = box.dataset.seg; return { name: "seg3", find: () => [...document.querySelectorAll(`.seg3[data-seg="${CSS.escape(k || "")}"]`)].find(e => e.offsetParent), items: b => [...b.querySelectorAll(":scope > button")], fill: b => b.querySelector(":scope > i.seg3-th"), picked: b => b.querySelector(':scope > button[aria-checked="true"]'), look: "thumb", keepSize: true }; }
   if (box.matches(".selbtn")) { const a = box.dataset.selbtn != null ? "selbtn" : box.dataset.ordbtn != null ? "ordbtn" : "txtbtn", k = box.dataset[a], scope = box.closest("#dlgBox") ? "#dlgBox" : "#list";
@@ -77,6 +81,8 @@ const lzoom = b => { const c = lzCache.get(b), now = performance.now(); if (c &&
   const k = b.getBoundingClientRect().width / (w || b.offsetWidth || 1) || 1; lzCache.set(b, [now, k]); return k; };
 // el's box in b's own coordinates (its padding box, scrolled), where the glass is placed
 const lrel = (b, el) => { const k = lzoom(b), br = b.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: (r.left - br.left) / k - b.clientLeft + b.scrollLeft, y: (r.top - br.top) / k - b.clientTop + b.scrollTop, w: r.width / k, h: r.height / k }; };
+// how far the words of a tab or an option pill end from its rim, the closest one's (one glass serves the whole row)
+const lqWordInset = its => { let g = Infinity; for (const e of its) { const rg = document.createRange(); rg.selectNodeContents(e); const a = e.getBoundingClientRect(), t = rg.getBoundingClientRect(), k = a.width / (e.offsetWidth || 1) || 1; if (t.width) g = Math.min(g, (t.left - a.left) / k, (a.right - t.right) / k); } return g === Infinity ? 0 : Math.max(0, g - WORD_GAP); };
 const lmid = q => q.x + q.w / 2;
 const ltxt = el => [el, ...el.querySelectorAll("*")].find(x => [...x.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) || el;
 // where the fill rests: the part itself, or Original / Morphe's sliding ::before (its resting slot, not where its own
@@ -275,7 +281,7 @@ function liquidStart(box, kind, from) {
   Object.assign(s, { cx: lmid(r0), cy: r0.y + r0.h / 2, w: r0.w, h: r0.h, tx: lmid(r0), ty: r0.y + r0.h / 2, tw: r0.w, th: r0.h });
   lqStyle(s, fill); s.radius = Math.min(s.radius, rest.w / 2, rest.h / 2); s.mw = rest.w; s.mh = rest.h;
   lqBind(s);
-  const its = s.items;
+  const its = s.items; s.inset = kind.inset ? lqWordInset(its) : 0;
   const mids = its.map(e => lmid(lrel(box, e))); s.minX = Math.min(...mids); s.maxX = Math.max(...mids);
   if (kind.name === "switch") { const inset = Math.min(rest.x, box.clientWidth - rest.x - rest.w); s.minX = inset + rest.w / 2; s.maxX = box.clientWidth - inset - rest.w / 2; }
   if (kind.single) { s.minX = s.maxX = s.restX = lmid(rest); s.restY = rest.y + rest.h / 2; }
@@ -481,10 +487,17 @@ function lqDraw(s) {
   G.fit(cw, ch);
   if (right > x1) x0 = Math.min(x0, Math.ceil(right) - G.cv.width);
   if (room) { x0 = Math.max(0, Math.min(x0, room[0] - G.cv.width)); y0 = Math.max(0, Math.min(y0, room[1] - G.cv.height)); }
-  const q = gh / D, k = s.kind.rim ?? 1, split = 1.6 * ABERR * P * z;
+  const k = s.kind.rim ?? 1, split = 1.6 * ABERR * P * z;
+  // the words' bend, and how much the word the glass goes to grows about its own middle as the glass reaches it
+  const ins = w / 2 - s.inset > 2 ? s.inset * sx * z : 0, band = Math.min(WARP_BAND * sc * z, gw / 2 - ins), far = WARP_PX * (s.kind.single ? BTN_BEND : 1) * sc * z;
+  const warp = [Math.min(far, WARP_MOST * band) * P, Math.min(far * WARP_Y, WARP_MOST * gh / 2) * P, ins, band];
+  let grow = [gx + gw / 2 + fx - x0, gy + gh / 2 + fy - y0, 1e4, P];
+  if (!s.kind.single) { const off = q => Math.hypot(lmid(q) - cl - s.tx, q.y + q.h / 2 - ct - s.ty), q = R.reduce((a, q) => off(q) < off(a) ? q : a), near = (d, v) => Math.max(0, 1 - Math.abs(lmid(q) - cl - d) / v);
+    grow = [lmid(q) * z + fx - x0, (q.y + q.h / 2) * z + fy - y0, q.w / 2 * z, P * near(s.cx, w * sx) * near(s.tx, Math.max(1, q.w))]; }
+  grow[3] = 1 - 1 / (1 + TAB_SWELL * grow[3]);
   G.draw({ fade: rows && fade === 1 ? [0, rows, rows] : [rows && fade, rows, 0], page: [x0 - px, y0 - py, ss], origin: [gx + fx - x0, gy + fy - y0], size: [gw, gh], radius: Math.min(r * sc * z, gw / 2, gh / 2),
-    shift: (b.matches(".selbtn") ? .8 : s.kind.single ? BTN_BEND : 1) * LENS_SHIFT * gh * P, band: LENS_BAND * gh, disp: s.tier > 1 ? LENS_DISP * gh * P : 0, gloss: LENS_GLOSS * k * P, rimScale: 1.5, saturation: LENS_SAT,
-    isDark: F.dark ? 1 : 0, density: z, lensPull: 1 - 1 / (1 + TAB_SWELL * P), spread: s.tier > 1 ? (s.kind.single ? BTN_SPREAD : WORD_SPREAD) * P * z : 0, split: [split, .75 * ABERR * P, .8 * ABERR * P] });
+    warp, grow, spread: s.tier > 1 ? WARP_SPLIT : 0, band: LENS_BAND * gh, gloss: LENS_GLOSS * k * P, rimScale: 1.5, saturation: LENS_SAT,
+    isDark: F.dark ? 1 : 0, density: z, split: [split, .75 * ABERR * P, .8 * ABERR * P] });
   // (written only when it changed: most frames move the glass inside its canvas, not the canvas)
   const at = `width:${G.cv.width / z}px;height:${G.cv.height / z}px;transform:translate(${(x0 - fx) / z - cl}px,${(y0 - fy) / z - ct}px)`;
   if (at !== s.at) { s.at = at; G.cv.style.cssText = at; }
@@ -628,19 +641,20 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   TAB_SWELL: () => TAB_SWELL, PRESS_MS: () => PRESS_MS, RELEASE_MS: () => RELEASE_MS, CLEAR: () => CLEAR,
   TAB_CLEAR: () => TAB_CLEAR, TAB_RIM: () => TAB_RIM, SLIDE_W: () => SLIDE_W, ARRIVE_HOLD: () => ARRIVE_HOLD,
   STEP_MAX: () => STEP_MAX, GROW_PX: () => GROW_PX, ABERR: () => ABERR, EDGE_ZONE: () => EDGE_ZONE,
-  EDGE_SPEED: () => EDGE_SPEED, EDGE_HOLD: () => EDGE_HOLD, BTN_DRAG: () => BTN_DRAG, LENS_SHIFT: () => LENS_SHIFT,
-  LENS_BAND: () => LENS_BAND, LENS_DISP: () => LENS_DISP, LENS_GLOSS: () => LENS_GLOSS, LENS_SAT: () => LENS_SAT,
-  WORD_SPREAD: () => WORD_SPREAD, BTN_SPREAD: () => BTN_SPREAD, BTN_BEND: () => BTN_BEND, LIQUID_CTL: () => LIQUID_CTL,
-  LOOK_PROPS: () => LOOK_PROPS, liquidTier: () => liquidTier, lt7Find: () => lt7Find, liquidKind: () => liquidKind,
-  lzCache: () => lzCache, lzoom: () => lzoom, lrel: () => lrel, lmid: () => lmid, ltxt: () => ltxt,
-  lqFillRect: () => lqFillRect, lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked,
-  lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqLookMemo: () => lqLookMemo, lqLookSig: () => lqLookSig,
-  lqRealLook: () => lqRealLook, lqStyle: () => lqStyle, lqUnitAt: () => lqUnitAt, lqUnit: () => lqUnit,
-  lqSnap: () => lqSnap, lqWords: () => lqWords, lqPaint: () => lqPaint, lqBind: () => lqBind, lqGLGone: () => lqGLGone,
-  liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf,
-  liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome, liquidUp: () => liquidUp,
-  lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind, lqSettle: () => lqSettle,
-  lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring, lqEdgeScroll: () => lqEdgeScroll,
+  EDGE_SPEED: () => EDGE_SPEED, EDGE_HOLD: () => EDGE_HOLD, BTN_DRAG: () => BTN_DRAG, LENS_BAND: () => LENS_BAND,
+  LENS_GLOSS: () => LENS_GLOSS, LENS_SAT: () => LENS_SAT, WARP_PX: () => WARP_PX, WARP_Y: () => WARP_Y,
+  WARP_BAND: () => WARP_BAND, WARP_MOST: () => WARP_MOST, WARP_SPLIT: () => WARP_SPLIT, WORD_GAP: () => WORD_GAP,
+  BTN_BEND: () => BTN_BEND, LIQUID_CTL: () => LIQUID_CTL, LOOK_PROPS: () => LOOK_PROPS, liquidTier: () => liquidTier,
+  lt7Find: () => lt7Find, liquidKind: () => liquidKind, lzCache: () => lzCache, lzoom: () => lzoom, lrel: () => lrel,
+  lqWordInset: () => lqWordInset, lmid: () => lmid, ltxt: () => ltxt, lqFillRect: () => lqFillRect,
+  lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked, lqUnpick: () => lqUnpick,
+  lqRestore: () => lqRestore, lqLookMemo: () => lqLookMemo, lqLookSig: () => lqLookSig, lqRealLook: () => lqRealLook,
+  lqStyle: () => lqStyle, lqUnitAt: () => lqUnitAt, lqUnit: () => lqUnit, lqSnap: () => lqSnap, lqWords: () => lqWords,
+  lqPaint: () => lqPaint, lqBind: () => lqBind, lqGLGone: () => lqGLGone, liquidSessions: () => liquidSessions,
+  liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart,
+  liquidMove: () => liquidMove, lqHome: () => lqHome, liquidUp: () => liquidUp, lqPick: () => lqPick,
+  lqRelease: () => lqRelease, lqRebind: () => lqRebind, lqSettle: () => lqSettle, lqGone: () => lqGone,
+  liquidPress: () => liquidPress, lqSpring: () => lqSpring, lqEdgeScroll: () => lqEdgeScroll,
   liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, liquidLand: () => liquidLand, lqFinish: () => lqFinish,
   liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide, lqPressed: () => lqPressed,
   liquidClickOk: () => liquidClickOk, TAP_SLOP_MS: () => TAP_SLOP_MS, TAB_GLASS_HOLD: () => TAB_GLASS_HOLD,

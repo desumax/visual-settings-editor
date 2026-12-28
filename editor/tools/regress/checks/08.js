@@ -1227,7 +1227,7 @@ module.exports = [
         // (the shader over a soft ramp from left to right: what it shows must not jump at the middle)
         G.pic.width = 240; G.pic.height = 64; const rp = G.ink.createLinearGradient(0, 0, 240, 0); rp.addColorStop(0, "rgba(255,255,255,0)"); rp.addColorStop(1, "#fff"); G.ink.fillStyle = rp; G.ink.fillRect(0, 0, 240, 64); G.words(); G.fit(240, 64);
         for (const h of [28, 32, 36, 40, 48]) for (let w = 20; w <= 200; w += 3) {
-          G.draw({ page: [0, 0, 1], origin: [10, 8], size: [w, h], radius: Math.min(w, h) / 2, shift: LENS_SHIFT * h * BTN_BEND, band: LENS_BAND * h, disp: LENS_DISP * h, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, lensPull: .13, spread: 1.6, split: [0, 0, 0] });
+          G.draw({ page: [0, 0, 1], origin: [10, 8], size: [w, h], radius: Math.min(w, h) / 2, warp: [WARP_MOST * Math.min(WARP_BAND, w / 2), WARP_MOST * h / 2, 0, Math.min(WARP_BAND, w / 2)], grow: [10 + w / 2, 8 + h / 2, 1e4, .17], band: LENS_BAND * h, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, spread: WARP_SPLIT, split: [0, 0, 0] });
           const d = new Uint8Array(240 * 4); gl.readPixels(0, G.cv.height - 8 - h / 2, 240, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); const m = 10 + Math.floor(w / 2);
           const jump = Math.abs(d[(m - 2) * 4 + 3] - d[(m + 1) * 4 + 3]); if (jump > 12) out.push(`${w}x${h}: ${jump}`); }
         G.release(); return out; });
@@ -1244,16 +1244,15 @@ module.exports = [
         const r = await p.evaluate(read); await p.mouse.up(); await sleep(1200); return r; };
       const mapJump = () => { const s = [...liquidSessions].at(-1); if (!s) return { none: true }; if (!s.gl) return { kind: s.kind.name, flat: true };
         const b = s.bub.getBoundingClientRect(), d = s.gl.draw; let u; s.gl.draw = v => { u = v; d(v); }; lqDraw(s); s.gl.draw = d;
-        return { kind: s.kind.name, bend: +(u.shift / (LENS_SHIFT * u.size[1] * Math.max(0, s.p))).toFixed(2) }; };
+        return { kind: s.kind.name, bend: +(u.warp[0] / devicePixelRatio / Math.max(.01, s.p)).toFixed(1), wide: +(u.size[0] / devicePixelRatio).toFixed(0) }; };
       const tg = await hold('#list [data-row="morphe_hide_share_button"] .lt7', .5, mapJump);
       ok(tg.kind && !tg.flat, `a toggle's held glass is not drawn by the shader: ${JSON.stringify(tg)}`);
       await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900);
       const ic = await hold("#btnSearch", .5, mapJump);
       ok(ic.kind && !ic.flat, `the search button's held glass is not drawn by the shader: ${JSON.stringify(ic)}`);
-      const LENS_NOW = await p.evaluate(() => LENS_SHIFT);
-      // the toggles' bend doubled on Dec 28 (Max: "I need the refraction stronger"); a button's, 1.5 times a toggle's since Dec 5, grew only by a fifth: at twice as much its icon melts
-      ok(Math.abs(tg.bend - 1) < .12, `a toggle's held glass no longer bends as far as before: ${JSON.stringify(tg)}`);
-      ok(LENS_NOW >= .44 && ic.bend * LENS_NOW > .22 * 1.5, `the search button's held glass bends less than before Dec 28, or a toggle's less than twice Morphe's: ${JSON.stringify(ic)}, ${LENS_NOW}`);
+      // (CSS px at the rim. Until Dec 27 a toggle's bent 7.8 and a button's 1.5 times that; Dec 28: "I need the refraction stronger". A small button's icon can't bend further than its width allows, WARP_MOST)
+      ok(tg.bend > 7.8 * 1.35, `a toggle's held glass bends its words less than a third further than before Dec 27: ${JSON.stringify(tg)}`);
+      ok(ic.bend > 7.8 || ic.bend > .4 * ic.wide / 2, `the search button's held glass bends less than a toggle's did before Dec 27: ${JSON.stringify(ic)}`);
       await p.keyboard.press("Escape"); await sleep(600);
       // the tabs' pill: 15% less swell than the other parts' glass (SWELL .3 -> .255), measured on the held glass
       const swellOf = () => { const s = [...liquidSessions].at(-1); if (!s) return null; const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(); return { kind: s.kind.name, p: s.p, k: s.p > .5 ? (b.width / f.width - 1) / s.p : null }; };
@@ -1275,7 +1274,7 @@ module.exports = [
       const bad = await p.evaluate(() => { const out = [], G = glassGL(), gl = G.cv.getContext("webgl2"), W = 480, H = 160;
         G.pic.width = W; G.pic.height = H; const rp = G.ink.createLinearGradient(0, 0, 0, H); rp.addColorStop(0, "rgba(255,255,255,0)"); rp.addColorStop(1, "#fff"); G.ink.fillStyle = rp; G.ink.fillRect(0, 0, W, H); G.words(); G.fit(W, H);
         for (const [w, h] of [[180, 120], [240, 120], [420, 120], [420, 80]]) for (const P of [.5, 1]) for (const tier of [2, 1]) {
-          G.draw({ page: [0, 0, 1], origin: [20, 20], size: [w, h], radius: h / 2, shift: LENS_SHIFT * h * P, band: LENS_BAND * h, disp: tier > 1 ? LENS_DISP * h * P : 0, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, lensPull: 1 - 1 / (1 + TAB_SWELL * P), spread: 0, split: [0, 0, 0] });
+          G.draw({ page: [0, 0, 1], origin: [20, 20], size: [w, h], radius: h / 2, warp: [0, WARP_MOST * h / 2 * P, 0, 30], grow: [20 + w / 2, 20 + h / 2, 1e4, 1 - 1 / (1 + TAB_SWELL * P)], band: LENS_BAND * h, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, spread: tier > 1 ? WARP_SPLIT : 0, split: [0, 0, 0] });
           const d = new Uint8Array(h * 4); gl.readPixels(20 + w / 2, G.cv.height - 20 - h, 1, h, gl.RGBA, gl.UNSIGNED_BYTE, d); // (from the bottom up)
           let back = 0; for (let y = 3; y < h - 3; y++) back = Math.max(back, d[y * 4 + 3] - d[(y - 1) * 4 + 3]); // (upwards it may only weaken)
           const all = d[3 * 4 + 3] - d[(h - 4) * 4 + 3]; if (back > 1 || all < 40) out.push(`${w}x${h} press ${P} tier ${tier}: back ${back}, over all ${all}`); }
@@ -1291,6 +1290,32 @@ module.exports = [
         return out; });
       ok(!maps.length, `numbers or words read backwards by a bend map: ${maps.join(" | ")}`);
       ok(!bad.length, `words read backwards at the glass's top or bottom edge: ${bad.join(" | ")}`);
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec28-a-tapped-toggles-words-stay-whole-under-the-passing-glass",
+    report: "Dec 28 (Max): \"The text doesn't get warped the same way as old implementation when a press is executed and a bug, in the toggles, the text flashes on a press event, for both sides of the toggle. it doesn't happen if I press and hold for a slide\"",
+    async run() {
+      // The bend looked up a word's last letters so far inside the glass that they were read backwards and melted into
+      // spots of colour for the 0.1 s it passed over them. A real toggle's press, step by step from one side to the other
+      // and at half and full press: a picture that only grows stronger to the right, in the words' place, does so
+      // through the glass too, all along its middle: every letter is there once and in its order.
+      const { p, ctx, errors } = await open("app/index.html", {});
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); design = "clean"; setPicker(false); renderAll(); goToSetting("morphe_sleep_timer_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const r = await p.evaluate(() => { const b = document.querySelector('#list .lt7[data-sw="morphe_sleep_timer_button"]'), s = liquidStart(b, liquidKind(b)); if (!s?.gl) return null;
+        cancelAnimationFrame(liquidRaf); const G = s.gl, real = G.draw, gl = G.cv.getContext("webgl2"), out = []; let back;
+        G.draw = u => { const c = G.ink, w = G.pic.width, h = G.pic.height, rp = c.createLinearGradient(0, 0, w, 0); rp.addColorStop(0, "rgba(255,255,255,.1)"); rp.addColorStop(1, "#fff");
+          c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, w, h); c.fillStyle = rp; c.fillRect(0, 0, w, h); G.words(); s.sig = "";
+          real({ ...u, fade: [0, 0, 0], gloss: 0, rimScale: 0, split: [0, 0, 0] });
+          const x0 = Math.ceil(u.origin[0]) + 2, n = Math.floor(u.size[0]) - 4, d = new Uint8Array(n * 4); gl.readPixels(x0, G.cv.height - Math.round(u.origin[1] + u.size[1] / 2), n, 1, gl.RGBA, gl.UNSIGNED_BYTE, d);
+          let top = 0; back = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { top = Math.max(top, d[i]); back = Math.max(back, top - d[i]); } };
+        for (const P of [.5, 1]) for (const [from, to] of [[s.minX, s.maxX], [s.maxX, s.minX]]) for (let t = 0; t <= 1.01; t += .1) { s.p = P; s.cx = from + (to - from) * t; s.tx = to; lqDraw(s); out.push([P, to > from ? "right" : "left", +t.toFixed(1), back]); }
+        G.draw = real; liquidEnd(s); return out; });
+      ok(r && r.length === 44, `setup: the toggle's glass is not drawn by the shader (${r && r.length})`);
+      const low = r.filter(x => x[3] > 3).sort((a, b) => b[3] - a[3]);
+      ok(!low.length, `the words are read backwards under the passing glass in ${low.length} of ${r.length} steps, worst [press, way, how far, levels back]: ${JSON.stringify(low.slice(0, 4))}`);
+      ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
   },

@@ -94,7 +94,7 @@ final class LiveSettings {
                         putText(m, "summaryOn", t.getSummaryOn());
                         putText(m, "summaryOff", t.getSummaryOff());
                     }
-                    if (!(p instanceof ListPreference)) putText(m, "summary", p.getSummary());
+                    if (!(p instanceof ListPreference)) putText(m, "summary", p.getSummary() == null ? null : FolderNames.readable(p.getSummary().toString()));
                     if (p instanceof ListPreference l) putEntries(m, l.getEntries(), l.getEntryValues());
                     putText(m, "screenTitle", r.screen);
                     putText(m, "subScreenTitle", r.sub);
@@ -207,7 +207,7 @@ final class LiveSettings {
                 m.put("type", "action");
                 m.put("available", p.isEnabled());
                 putText(m, "title", p.getTitle());
-                putText(m, "summary", p.getSummary());
+                putText(m, "summary", p.getSummary() == null ? null : FolderNames.readable(p.getSummary().toString()));
                 putText(m, "screenTitle", r.screen);
                 putText(m, "subScreenTitle", r.sub);
                 out.put(key, m);
@@ -227,7 +227,7 @@ final class LiveSettings {
         for (Map.Entry<String, WeakReference<Preference>> e : ACTIONS.entrySet()) {
             try {
                 Preference p = e.getValue().get();
-                if (p != null && p.getSummary() != null) out.put(e.getKey(), p.getSummary().toString());
+                if (p != null && p.getSummary() != null) out.put(e.getKey(), FolderNames.readable(p.getSummary().toString()));
             } catch (Exception ex) {
                 Logger.printException(() -> "Visual editor: could not read the summary of " + e.getKey(), ex);
             }

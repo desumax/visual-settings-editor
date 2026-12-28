@@ -82,17 +82,22 @@ void main() {
     edgeB = opticalThick * snellBend(sinI, cosI, iorBase + iorSpread);
     edgeR = opticalThick * snellBend(sinI, cosI, max(1.04, iorBase - iorSpread));
   }
+  // (the editor's own: along the straight sides of a wide glass the bend stops short of where it would read the words
+  // backwards, as they stood mirrored along its top and bottom edge; there it only stretches them, more and more toward
+  // the edge. The round ends and round buttons keep the whole bend)
+  float most = abs(p.y) * (1. - lensPull) * .45 * abs(p.y) / halfSize.y, tall = abs(n.y) * edgeRefract;
+  vec2 way = n; if (size.x > size.y * 1.15 && tall > most) way.y *= mix(most / tall, 1., smoothstep(.1, .8, abs(n.x)));
   // (the editor's own: words grown toward the glass's ends split too, blue further out than red, none in the middle)
   float ux = p.x / halfSize.x; vec2 far = vec2(ux * abs(ux) * spread, 0.);
   if ((edgeB - edgeR) * .5 + abs(far.x) > .04) {
-    vec4 cB = words(baseUv - n * edgeB - far), cC = words(baseUv - n * (edgeRefract + edgeB) * .5 - far * .5), cG = words(baseUv - n * edgeRefract);
-    vec4 cO = words(baseUv - n * (edgeRefract + edgeR) * .5 + far * .5), cR = words(baseUv - n * edgeR + far);
+    vec4 cB = words(baseUv - way * edgeB - far), cC = words(baseUv - way * (edgeRefract + edgeB) * .5 - far * .5), cG = words(baseUv - way * edgeRefract);
+    vec4 cO = words(baseUv - way * (edgeRefract + edgeR) * .5 + far * .5), cR = words(baseUv - way * edgeR + far);
     o.r = cR.r * .60 + cO.r * .40;
     o.g = cG.g * .56 + cO.g * .22 + cC.g * .22;
     o.b = cB.b * .60 + cC.b * .40;
     o.a = (cR.a * .60 + cO.a * .40 + cG.a * .56 + cO.a * .22 + cC.a * .22 + cB.a * .60 + cC.a * .40) / 3.;
     o.rgb = clamp(mix(vec3(dot(o.rgb, vec3(.2126, .7152, .0722))), o.rgb, min(saturation, 1.32)), 0., 1.);
-  } else o = words(baseUv - n * edgeRefract);
+  } else o = words(baseUv - way * edgeRefract);
 
   float relY = clamp((coord.y - origin.y) / max(size.y, 1.), 0., 1.);
   float softTopDome = 1. - smoothstep(0., .36, relY);

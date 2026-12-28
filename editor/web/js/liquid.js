@@ -28,10 +28,10 @@ import { glassGL, glassWarm } from "./morpheglass.js";
 import { theme, GLASS_LOOK_PROPS, glassStyled, liquidSoon, glassSample, ytDark } from "./layout.js";
 
 // (the tabs' pill swells 15 % less than the other parts' glass)
-const SWELL = .3, BTN_SWELL = .22, TAB_PILL_SWELL = SWELL * .85, TAB_SWELL = .15, PRESS_MS = 150, RELEASE_MS = 480,
+const SWELL = .3, BTN_SWELL = .22, TAB_PILL_SWELL = SWELL * .85, TAB_SWELL = .21, PRESS_MS = 150, RELEASE_MS = 480,
   CLEAR = .4, TAB_CLEAR = .78, TAB_RIM = .6, SLIDE_W = 34, ARRIVE_HOLD = 40, STEP_MAX = 25, GROW_PX = 7.5, ABERR = .9, EDGE_ZONE = 44, EDGE_SPEED = 520, EDGE_HOLD = 200, BTN_DRAG = .22;
 // Morphe's sliding lens at full strength (LiquidGlassTabLens), in parts of the glass's height
-const LENS_SHIFT = .22, LENS_BAND = .6, LENS_DISP = .054, LENS_GLOSS = .92, LENS_SAT = 1.24, WORD_SPREAD = 1.6, BTN_SPREAD = 2.2, BTN_BEND = 1.5; // (BTN_BEND: Max, Dec 5; the dropdown pills' words start close to the rim and would fold over: half; spread: how far apart red and blue are at the glass's ends, CSS px)
+const LENS_SHIFT = .44, LENS_BAND = .72, LENS_DISP = .054, LENS_GLOSS = .92, LENS_SAT = 1.24, WORD_SPREAD = 1.6, BTN_SPREAD = 2.2, BTN_BEND = .9; // (twice the bend, over a wider band, and words 21% larger in the middle, not 15%: Max, Dec 28, "text needs to be warped more and edges more warped"; the buttons: a little more, twice melts an icon; the dropdown pills' words start close to the rim and would melt: a little less; spread: how far apart red and blue are at the glass's ends, CSS px)
 const LIQUID_CTL = ".lt7, .tabs7, .ctl.optgrid, .appbar .seg, .seg3, .appbar .iconbtn, #secPill, .selbtn, .kidbtn:not(.kidin)";
 const LOOK_PROPS = GLASS_LOOK_PROPS;
 // the device level the glass runs at: 2 Full, 1 Light, 0 Flat; -1 no liquid glass (another design, reduced motion)
@@ -475,7 +475,7 @@ function lqDraw(s) {
   if (room) { x0 = Math.max(0, Math.min(x0, room[0] - G.cv.width)); y0 = Math.max(0, Math.min(y0, room[1] - G.cv.height)); }
   const q = gh / D, k = s.kind.rim ?? 1, split = 1.6 * ABERR * P * z;
   G.draw({ page: [x0 - px, y0 - py, ss], origin: [gx + fx - x0, gy + fy - y0], size: [gw, gh], radius: Math.min(r * sc * z, gw / 2, gh / 2),
-    shift: (b.matches(".selbtn") ? .5 : s.kind.single ? BTN_BEND : 1) * LENS_SHIFT * gh * P, band: LENS_BAND * gh, disp: s.tier > 1 ? LENS_DISP * gh * P : 0, gloss: LENS_GLOSS * k * P, rimScale: 1.5, saturation: LENS_SAT,
+    shift: (b.matches(".selbtn") ? .8 : s.kind.single ? BTN_BEND : 1) * LENS_SHIFT * gh * P, band: LENS_BAND * gh, disp: s.tier > 1 ? LENS_DISP * gh * P : 0, gloss: LENS_GLOSS * k * P, rimScale: 1.5, saturation: LENS_SAT,
     isDark: ytDark() ? 1 : 0, density: z, lensPull: 1 - 1 / (1 + TAB_SWELL * P), spread: s.tier > 1 ? (s.kind.single ? BTN_SPREAD : WORD_SPREAD) * P * z : 0, split: [split, .75 * ABERR * P, .8 * ABERR * P] });
   const st = G.cv.style; st.width = G.cv.width / z + "px"; st.height = G.cv.height / z + "px";
   st.transform = `translate(${(x0 - fx) / z - b.clientLeft}px,${(y0 - fy) / z - b.clientTop}px)`; st.visibility = "";

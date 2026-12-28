@@ -322,6 +322,12 @@ final class WebEditorDialog extends Dialog {
                     if (CAPTION_EDITOR_KEY.matcher(setting.key).matches()) editable.add(setting.key);
                 }
             }
+            // Theme colors: Morphe's own dialog picks them, they have no rows. The preview and the editor's own colours follow them.
+            if (m.has("morphe_theme_colors")) {
+                for (Setting<?> setting : Setting.allLoadedSettings()) {
+                    if (setting.key.startsWith("morphe_theme_color_")) editable.add(setting.key);
+                }
+            }
             // Navigation and Toolbar buttons order: the editor draws its own dialog (list.js orderDialog) from the
             // buttons Morphe saw in the bar, with the ids and labels the phone has.
             for (String order : new String[]{"morphe_navigation_buttons_order", "morphe_toolbar_buttons_order"}) {

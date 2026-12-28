@@ -124,7 +124,7 @@ const RELATED = [
   ["do_not_remember_loop_video", "loop_count", "loop_count_clear"],
   ["download_force_4k", "download_mode"],
   // Look
-  ["theme_color_dark", "theme_color_dark_custom", "theme_color_light", "theme_color_light_custom", "theme_color_change_foreground"],
+  ["theme_colors", "theme_color_dark", "theme_color_dark_custom", "theme_color_light", "theme_color_light_custom", "theme_color_change_foreground"],
   ["custom_font_type", "custom_font_file"],
   ["gradient_loading_screen", "splash_screen_style", "splash_screen_duration"],
   ["series_tracker", "series_tracker_completion", "series_tracker_backup"],

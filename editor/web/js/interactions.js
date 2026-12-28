@@ -44,7 +44,7 @@ const NO_PREVIEW = new Set(["morphe_about", "morphe_caption_appearance_editor", 
   "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
   "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type",
   "morphe_music_playlists_select", "morphe_dearrow_anonymize", "morphe_microg_remote_auth", "morphe_microg_stream_spoofing", "morphe_auto_export", "morphe_debug_render_next", "morphe_disable_litho_thread_limit",
-  "morphe_force_rendernext", "morphe_theme_colors"]); // (another renderer for the same picture; a row that opens the colour choices)
+  "morphe_force_rendernext"]); // (another renderer for the same picture)
 function unsupported(k, v = state[k]) {
   const p = PREF[k];
   if (!p || NO_PREVIEW.has(k)) return false;
@@ -166,7 +166,6 @@ function setQuietFlashUntil(v) { return (quietFlashUntil = v); } // set from ano
 function setParentFlashFor(v) { return (parentFlashFor = v); } // set from another file
 function flashStage(e, times = 1) {
   if (times === 1 && Date.now() < quietFlashUntil) return;
-  if (e.classList.contains("fgbm7")) return; // (its own motion shows the change; the glow would cover it)
   // a part that is folded away (hidden by its setting, drawn at no size) has nothing to light up: its glow showed
   // around the part next to it (on the Explore menu the previous item flashed, not the one changed)
   const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || e.classList.contains("leaving")) return;
@@ -430,8 +429,7 @@ function syncRings() {
   // a flashing part (a switch just changed it, or it is the parent of one) is placed here too: its glow
   // was cut off by the box around it just like a ring (Navigation bar buttons began their
   // hide and show with a glow clipped at the top and bottom), so the layer draws it, ring or not
-  // (a glass badge on the move, fgbm7, has no ring until it is back at its size)
-  const sel = [...new Set([...st.querySelectorAll(".c.sel:not(.fgbm7), .c.flash")])], live = sel.length && st.offsetParent && !$("canvas").classList.contains("show") ? sel : [];
+  const sel = [...new Set([...st.querySelectorAll(".c.sel, .c.flash")])], live = sel.length && st.offsetParent && !$("canvas").classList.contains("show") ? sel : [];
   if (!live.length) { if (layer.firstChild) layer.replaceChildren(); ringQuick = ""; const k = ""; const ch = k !== ringKey; ringKey = k; return ch; }
   const L = layer.getBoundingClientRect(), F = st.getBoundingClientRect();
   // nothing moved since the last frame (the same parts, at the same places, the frame and the layer
@@ -490,7 +488,6 @@ function syncRings() {
   const st = $("stage"); if (st && e.target instanceof Element && (st.contains(e.target) || e.target.contains(st)) && !e.target.closest("#canvas")) wakeRings();
 }, { capture: true, passive: true }));
 window.addEventListener("resize", wakeRings);
-document.addEventListener("animationend", e => { if (/^fgb(in|out)7$/.test(e.animationName)) { e.target.classList.remove("fgbm7", "fgbin7", "fgbout7"); wakeRings(); } });
 // the pop grows away from a clipping edge the part sits against, so it is never cut off there
 function popOrigin(e) {
   const st = $("stage"); if (!st || !st.contains(e)) return;

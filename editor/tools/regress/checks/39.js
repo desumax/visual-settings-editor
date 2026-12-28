@@ -28,15 +28,16 @@ module.exports = [{
         }
       }
       if (seen.length < 40) bad.push("only " + seen.length + " locked cards were looked at");
-      // the lock of Animated preview in the New tab brings up Discord Rich Presence, which unlocks it
-      const K = "morphe_discord_rpc_animated_artwork", B = "morphe_discord_rpc_enabled";
+      // the lock of a setting that stands in the New tab without what unlocks it brings that up (Animated preview, reported,
+      // has left New since; any that is locked there now does)
       switchSection("new"); await wait(() => section === "new"); await __rt.wait(500);
-      const row = () => document.querySelector(`#list [data-row="${K}"]`);
-      if (!row()) { bad.push("Animated preview is not in the New tab (reviewed since? then name another here)"); return bad; }
+      const K = [...document.querySelectorAll("#list .row.dis:not(.hide)")].map(e => e.dataset.row).find(k => PREF[k].type === "boolean" && blockerOf(k) && !newKeys().includes(blockerOf(k)));
+      if (!K) { bad.push("no locked switch is in the New tab: look at another tab here"); return bad; }
+      const B = blockerOf(K), row = () => document.querySelector(`#list [data-row="${K}"]`), here = () => dlg()?.querySelector(`[data-sw="${B}"], [data-set="${B}"][aria-pressed="false"], [data-set="${B}"]:not(.on)`);
       row().querySelector("[data-sw], .lt7, .seg3 button").click();
-      if (!await wait(() => dlg()?.querySelector(`[data-sw="${B}"]`))) { bad.push("the lock of Animated preview does not bring up Discord Rich Presence"); return bad; }
-      dlg().querySelector(`[data-sw="${B}"]`).click();
-      if (!await wait(() => !dlg() && row() && !row().classList.contains("dis"))) bad.push("Discord Rich Presence on does not unlock Animated preview");
+      if (!await wait(here)) { bad.push(`the lock of ${K} does not bring up ${B}`); return bad; }
+      here().click();
+      if (!await wait(() => !dlg() && row() && !row().classList.contains("dis"))) bad.push(`${B} changed does not unlock ${K}`);
       return bad;
     });
     ok(!r.length, r.join("; "));

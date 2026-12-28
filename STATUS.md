@@ -15,6 +15,12 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Live preview, Liquid glass:** scrolling (ledger L-48). The bar is drawn as LiquidGlassEngine's shader draws it (stage-glass.js `bendLight`, `bubbleOf`): tint, shine, edge and
   the selected tab's bubble in one picture, the bubble's lens in the bar's own map. Compared by running Morphe's shader in WebGL over the same page. Not drawn there: the glow
   under a finger and the lens lifted by holding a tab (its story shows that), since a press in the preview picks a setting.
+- **Eleven points on preview v295 (Dec 28, checks/41.js and 13.js):** 21 reviewed settings left New (catalogue `newSince.reviewed`). A rule with several ways out names only
+  the ones with the fewest changes (`easiest`, list-needs.js), and says what they share once. Buttons that change bars in the navigation preview glide there (`barMove`, list-menu.js).
+  `at(0, KEEP)` in a story switches off the engine's cut of the wait before its first change: only for a story whose opening must be read. Glass thumbnail badges and
+  Theme colors have previews of their own; what Morphe's Theme colors dialog saves has no rows, so it reaches the page as companions (`rowless`, core.js) and the editor's own
+  colours follow it (`themeRole`, stories/misc.js). Folders picked for Morphe's settings are said by name (FolderNames.java, not tried on a phone).
+- **GitHub checks:** 12 machines with three browsers each (`run-parallel.js --part`), balanced by `tools/regress/times.json`; the animation check in four jobs.
 
 ## The Glass design drawn with Morphe's liquid glass (branch `claude/morphe-glass`, Dec 27, on `claude/new-setting-previews`)
 - **Request (Max, Dec 27):** "Change the code for the glass design with Morphe's code. Maintain the look of toggles, tabs, blur logic, etc. total replacement.

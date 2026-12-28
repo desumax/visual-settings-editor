@@ -230,6 +230,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlgscrim.open { visibility: visible; pointer-events: auto; transition: none; }
 .dlgscrim.open::before { opacity: 1; }
 .dlgscrim.closing { visibility: visible; }
+.dlgscrim.closing::before { transition: opacity 200ms cubic-bezier(.35, 0, .65, 1); }
 .dlgscrim > .dlg { position: relative; will-change: transform, opacity; }
 .dlg { width: 100%; max-width: 380px; background: var(--m-c-high); border-radius: var(--r-xl); padding: 24px; opacity: 0; transform: scale(.95); transition: transform calc(var(--spring-dur) / 1.5) var(--spring), opacity calc(var(--dur) / 1.5) var(--ease); } /* 1.5x as fast */
 .dlgscrim.open .dlg { opacity: 1; transform: none; }

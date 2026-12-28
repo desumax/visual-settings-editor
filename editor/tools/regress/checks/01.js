@@ -80,6 +80,9 @@ module.exports = [
       await sleep(500); await p.evaluate(() => closeDialog());
       const c = await p.evaluate(() => $("dlgBox").getAnimations().map(x => x.effect.getTiming().duration)[0]);
       ok(c && c <= 210, `closing takes ${c} ms (asked: 200)`);
+      // Dec 28: "pressing ok/cancel/back doesn't have a smooth exit animation": no picture (60 a second) may take more than its share
+      const o = await p.evaluate(() => { closeDialog(); setCardTap({ el: document.querySelector("[data-act]"), t: performance.now() }); openDialog("<h2>T</h2>"); closeDialog(); const x = $("dlgBox").getAnimations()[0]; x.pause(); return Array.from({ length: 13 }, (_, i) => { x.currentTime = Math.min(199.9, i * 1000 / 60); return +getComputedStyle($("dlgBox")).opacity; }); });
+      ok(o[0] === 1 && o.at(-1) < .02 && o.every((v, i) => !i || o[i - 1] - v < .16), `the pop-up is gone in a few pictures instead of evenly: ${o.map(v => v.toFixed(2))}`);
       await ctx.close();
     },
   },

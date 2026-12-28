@@ -7,6 +7,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Locks:** a setting that needs several switches names only the one that is off (LiveSettings.unmet, list-needs.js).
 - **Pop-ups:** while one is typed in, the app leaves the page its height under the keyboard (`MorpheApp.overKeyboard`, WebEditorDialog), so nothing is drawn again as
   the keyboard lands or goes; a part changes its lens only to one that is read (`lensRead`, layout.js).
+  Emulator (Dec 28, `flash.js popup 3`): 3 of 9 films flash with the page resized as before, 0 of 9 now. The exit keeps its 200 ms but runs at an even pace
+  (`DLG_CLOSE_EASE`): the old curve did nearly all of it in four frames in the middle.
 - **Live preview, Liquid glass:** scrolling (ledger L-48). The bar is drawn as LiquidGlassEngine's shader draws it (stage-glass.js `bendLight`, `bubbleOf`): tint, shine, edge and
   the selected tab's bubble in one picture, the bubble's lens in the bar's own map. Compared by running Morphe's shader in WebGL over the same page. Not drawn there: the glow
   under a finger and the lens lifted by holding a tab (its story shows that), since a press in the preview picks a setting.

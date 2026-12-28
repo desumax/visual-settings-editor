@@ -90,12 +90,12 @@ const editorRuleUnmet = k => { const r = SHOWS_NOTHING_UNLESS[k]; return r && !e
 // (Glass miniplayer needs a bar miniplayer AND the glass navigation bar; it said "one of these", led
 // to the first only, and setting it left the card locked with nothing more to do). Each part names its
 // settings and the values that unlock it, and the lock leads to the first part still unmet.
-function splitAnd(rule) {
+function splitAnd(rule, op = "&") {
   let r = String(rule).trim();
   const wraps = t => { if (t[0] !== "(") return false; let d = 0, q = null; for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === q && t[i - 1] !== "\\") q = null; continue; } if (c === '"' || c === "'") q = c; else if (c === "(") d++; else if (c === ")" && --d === 0 && i < t.length - 1) return false; } return true; };
   while (wraps(r)) r = r.slice(1, -1).trim();
   const out = []; let d = 0, q = null, from = 0;
-  for (let i = 0; i < r.length; i++) { const c = r[i]; if (q) { if (c === q && r[i - 1] !== "\\") q = null; continue; } if (c === '"' || c === "'") q = c; else if (c === "(") d++; else if (c === ")") d--; else if (!d && c === "&" && r[i + 1] === "&") { out.push(r.slice(from, i).trim()); from = i + 2; i++; } }
+  for (let i = 0; i < r.length; i++) { const c = r[i]; if (q) { if (c === q && r[i - 1] !== "\\") q = null; continue; } if (c === '"' || c === "'") q = c; else if (c === "(") d++; else if (c === ")") d--; else if (!d && c === op && r[i + 1] === op) { out.push(r.slice(from, i).trim()); from = i + 2; i++; } }
   out.push(r.slice(from).trim());
   return out.filter(Boolean);
 }
@@ -115,8 +115,17 @@ function toldOtherwise(k) {
 const parentsSay = k => !classicParentsOk(k) && !toldOtherwise(k); // the catalogue's parents name the lock
 function catClauses(k) {
   const av = ruleText(k); if (!av) return [];
-  const get = ruleVal;
-  return splitAnd(av).filter(c => { try { return !evalRule(c, get); } catch { return true; } });
+  return splitAnd(av).filter(isUnmet).flatMap(c => splitAnd(easiest(c)));
+}
+const isUnmet = c => { try { return !evalRule(c, ruleVal); } catch { return true; } };
+// Of an "or", the ways that take the fewest changes, without what they already have: Icon to show original title & thumbnail
+// opens with one title place On, or with a thumbnail place changed and Restore original titles On; all eleven were named as
+// needed, and the first one touched opened it (Max, Dec 28: "while all the other settings listed were not touched")
+function easiest(c) {
+  const ways = splitAnd(c, "|"); if (ways.length < 2) return c;
+  const todo = ways.map(w => splitAnd(w).filter(isUnmet).map(easiest)), cost = todo.map(t => t.every(x => /S\("/.test(x)) ? t.length : Infinity), least = Math.min(...cost);
+  const kept = [...new Set(todo.filter((t, i) => cost[i] === least).map(t => t.join(" && ")))];
+  return least === Infinity ? c : kept.length > 1 && least > 1 ? kept.map(t => `(${t})`).join(" || ") : kept.join(" || ");
 }
 // the values a rule says a setting must NOT have (S("x") != "OFF")
 const notVals = (c, x) => [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*!==?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
@@ -131,11 +140,11 @@ function clauseText(c) {
     if (PREF[x].type === "boolean") return `“${esc(shownTitle(x))}” ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}${whereOf(x)}`;
     return `a different “${esc(shownTitle(x))}”${whereOf(x)}`;
   };
-  // several settings, any of them not one value (a swipe gesture other than Off on the left, right or top): named once
-  const nv = keys.map(x => notVals(c, x).map(v => label(x, v) || v).join(" or ")), wh = keys.map(whereOf);
-  if (keys.length > 1 && c.includes("||") && nv[0] && nv.every(v => v === nv[0]) && wh.every(w => w === wh[0]))
-    return `one of ${keys.map(x => `“${esc(shownTitle(x))}”`).join(", ").replace(/, ([^,]*)$/, " or $1")} set to anything but ${nv[0]}${wh[0]}`;
-  return keys.length === 1 ? one(keys[0]) : (c.includes("||") ? "one of " : "") + keys.map(one).join(c.includes("||") ? " or " : " and ");
+  // several settings, one of which is enough: what they share is said once, and of many only the first are named (Max, Dec 28)
+  if (keys.length === 1 || !c.includes("||")) return keys.map(one).join(" and ");
+  const name = x => `“${esc(shownTitle(x))}”`, rest = keys.map(x => one(x).replace(name(x), "").trimEnd()), same = rest.every(r => r === rest[0]), few = keys.length < 4;
+  if (!same) return "one of " + (few ? keys.map(one).join(" or ") : `${one(keys[0])} or ${keys.length - 1} others`);
+  return `one of ${few ? keys.map(name).join(", ").replace(/, ([^,]*)$/, " or $1") : `${keys.slice(0, 2).map(name).join(", ")} or ${keys.length - 2} others`}${rest[0]}`;
 }
 // The setting to visit so that k becomes available.
 function blockerOf(k) {
@@ -170,9 +179,9 @@ expose({ shortNeed: () => shortNeed, partLine: () => partLine, needText: () => n
   isSwitch: () => isSwitch, met: () => met, liveNeeds: () => liveNeeds, editorRuleUnmet: () => editorRuleUnmet,
   splitAnd: () => splitAnd, ruleText: () => ruleText, unmetClauses: () => unmetClauses, badParents: () => badParents,
   toldOtherwise: () => toldOtherwise, parentsSay: () => parentsSay, catClauses: () => catClauses,
-  notVals: () => notVals, clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID,
-  plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn,
-  borrowedParent: () => borrowedParent },
+  isUnmet: () => isUnmet, easiest: () => easiest, notVals: () => notVals, clauseText: () => clauseText,
+  blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn,
+  availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent },
   { shortNeed: v => (shortNeed = v), needText: v => (needText = v), liveNeeds: v => (liveNeeds = v),
   splitAnd: v => (splitAnd = v), toldOtherwise: v => (toldOtherwise = v), catClauses: v => (catClauses = v),
-  clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v) });
+  easiest: v => (easiest = v), clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v) });

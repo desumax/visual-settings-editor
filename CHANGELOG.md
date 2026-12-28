@@ -1,3 +1,30 @@
+## [0.1.53](https://github.com/desumax/visual-settings-editor/compare/v0.1.52...v0.1.53) (2026-12-28)
+
+### ✨ New Features
+
+* **preview:** Glass thumbnail badges shows all four badges in an animation of its own ([376f338](https://github.com/desumax/visual-settings-editor/commit/376f338b936c71285c952839e494d561dce0e46d))
+* **preview:** the live preview's Liquid glass bar is drawn as Morphe's shader draws it ([8e41457](https://github.com/desumax/visual-settings-editor/commit/8e414574b74723d845079c9a9effeaa9d5ccb688))
+* **preview:** Theme colors has a live preview in App look, and the editor follows the colours picked there ([bf37459](https://github.com/desumax/visual-settings-editor/commit/bf37459b01609542b467e9695a708b61f407e008))
+
+### 🔧 Improvements
+
+* **preview:** Liquid glass in the live preview no longer slows its tab's scrolling ([fb849d0](https://github.com/desumax/visual-settings-editor/commit/fb849d0f543880f821f411468c2c8a065c04d0be))
+
+### 🐛 Bug Fixes
+
+* a locked setting names the switch that is off, never one that is on already ([300fa2a](https://github.com/desumax/visual-settings-editor/commit/300fa2a41bd387356300bffe68ae8b961382c435))
+* **app:** folders picked for Morphe's settings are said by their name ([80510a9](https://github.com/desumax/visual-settings-editor/commit/80510a9fad4763bf5523b0c7bbb37350f92b6a28))
+* **dialogs:** a pop-up leaves at an even pace instead of vanishing in a few frames ([995dc41](https://github.com/desumax/visual-settings-editor/commit/995dc4159ea0f05ba732a78ffc5aacb9c43ffd16))
+* **dialogs:** a pop-up no longer flashes as the keyboard lands and closes in one smooth motion ([aa1be9e](https://github.com/desumax/visual-settings-editor/commit/aa1be9ea5f0b31d186d98303cd7ac983e88d57cb))
+* **glass:** only the word under the glass grows, and without a jump between two tabs ([459c6eb](https://github.com/desumax/visual-settings-editor/commit/459c6eb5047014bf8318585c589bcc120fab38bd))
+* **locks:** a lock with several ways out names only what is needed, in a few words ([fb30c13](https://github.com/desumax/visual-settings-editor/commit/fb30c13a9eee0bd0beb812a924987475a9112486))
+* **locks:** settings of later Morphe versions say what really holds them locked, and Take me leads there ([d7fc1f6](https://github.com/desumax/visual-settings-editor/commit/d7fc1f68f3fba68e735e28c635bf6df6ce56d2ac))
+* **preview:** Full video titles in feeds starts at once ([527861f](https://github.com/desumax/visual-settings-editor/commit/527861f2c8418b7dd9d9ed3336ab1be46a33aab7))
+* **preview:** Liquid glass's bar no longer has the whole screen styled again on every small change ([8f3e5ed](https://github.com/desumax/visual-settings-editor/commit/8f3e5edfa1ae304d901e3fc8a38d1f19645f73f1))
+* **preview:** Move You button to toolbar glides between the bars ([dcd360e](https://github.com/desumax/visual-settings-editor/commit/dcd360e334b39b4684a9365169937bd860b76499))
+* **preview:** the view count badge grows clear of the duration ([002951d](https://github.com/desumax/visual-settings-editor/commit/002951d572ce82183dce2dffdc24935682c5bded))
+* **tutorial:** the page about the New tab finds New settings wherever the menu has it ([c0df392](https://github.com/desumax/visual-settings-editor/commit/c0df3928f709174ea742b6a91ea3a3cb7443af93))
+
 ## [0.1.52](https://github.com/desumax/visual-settings-editor/compare/v0.1.51...v0.1.52) (2026-12-28)
 
 ### ✨ New Features

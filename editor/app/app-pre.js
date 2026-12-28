@@ -237,6 +237,8 @@ if (INAPP) {
   // is tapped like an action row and opens Morphe's own editor for it. Numbers stay numbers.
   // (a value of code or JSON is never "words" here, whatever its key says: Morphe's own editor opens it)
   const codeLike = v => /^\s*[[{]/.test(v) || String(v).split("\n").some(t => t.length > 80 || /[{}<>;=\\`]|":/.test(t)) || String(v).split("\n").length > 60;
+  // (a short pick list is toggles in its own card, list-controls.js pickRows: Launcher actions)
+  const togglesHere = p => !!p.pick && !p.pick.single && p.type === "string" && p.pick.choices.length <= 8;
   const dresses = p => !!p.via || p.patch === "Liquid glass";
   // (a choice drawn by a row of its own that sends no choices, like the voice of Voice over translation, opens in Morphe too)
   // (Navigation and Toolbar buttons order have the editor's own dialog of drag handles: list-dialogs.js orderDialog;
@@ -339,7 +341,7 @@ if (INAPP) {
         p.availability = p.availability ? `!(false && (${p.availability})) && ${live}` : live;
       }
       // (valueType: what Import / Export still reads and writes it as, list-dialogs.js ieKeys)
-      if (opensInMorphe(p.key, m, p.default)) { p.valueType = m.type; p.type = null; p.widget = "Preference"; delete p.entries; ext.liveActions.add(p.key); }
+      if (!togglesHere(p) && opensInMorphe(p.key, m, p.default)) { p.valueType = m.type; p.type = null; p.widget = "Preference"; delete p.entries; ext.liveActions.add(p.key); }
     }
     // Settings this build has that the catalogue doesn't know: rows of their own, so nothing is hidden. They count as
     // new (the New tab lists them, and their page shows them under "New settings", Max, Dec 10), on the page of the

@@ -5,8 +5,8 @@
 //   extensions/youtube/.../patches/liquidglass/LiquidGlassEngine.java (LIQUID_GLASS_AGSL, its sliding lens: lensMode)
 // Changed for the editor, Dec 27, 2026: AGSL to GLSL ES 3; the glass has no picture of the page behind it (a web page
 // can't be read back), so it bends a picture of the control's words alone and is see-through everywhere else, over the
-// control's own fill; no tint, shadow or touch glow (the page draws those); the pull toward the middle is even and set by
-// the caller; the rim's red and blue split is the editor's own.
+// control's own fill; no tint, shadow or touch glow (the page draws those); how the words
+// bend and grow (Dec 28) and the rim's red and blue split are the editor's own.
 // Two users: the glass of a pressed control (liquid.js) runs the shader (glassGL); the surfaces, the wheel and the
 // unlock doors bend live page parts, which only an SVG filter can, through maps drawn with the same optics (glassBend).
 import "./press.js"; // runs first: the files keep their old order (tools/esm/convert.js)
@@ -28,7 +28,9 @@ uniform sampler2D content; // the words, premultiplied
 uniform vec2 nodeSize;     // the canvas, in pixels
 uniform vec3 page;         // where the canvas starts in the words' picture, and the picture's pixels per screen pixel
 uniform vec2 origin, size; // the glass in the canvas
-uniform float radius, shift, band, disp, gloss, isDark, rimScale, saturation, density, lensPull, spread;
+uniform float radius, band, gloss, isDark, rimScale, saturation, density, spread;
+uniform vec4 warp;         // the words' bend: how far at the rim, sideways and up and down; where it starts sideways, counted from the rim, and over how much it grows
+uniform vec4 grow;         // the word the glass goes to: its middle in the canvas, how far it reaches to each side, and the share it shrinks by where it is looked up
 uniform vec3 fade;         // words on their way to another colour: how far; how many rows down the picture has them in it (0: nowhere); where to look first
 uniform vec3 split;        // the rim's red and blue: how far apart, how strong each
 out vec4 o;
@@ -43,13 +45,8 @@ vec2 pillNormal(vec2 p, vec2 halfSize, float r) {
   float len = length(g);
   return len > 1e-4 ? g / len : vec2(0., -1.);
 }
-// Snell's law: the sideways deviation of a ray through thick glass
-float snellBend(float sinI, float cosI, float ior) {
-  float sinT = sinI / max(ior, 1.01);
-  float cosT = sqrt(max(.01, 1. - sinT * sinT));
-  return clamp((sinI * cosT - cosI * sinT) / max(cosI * cosT + sinI * sinT, .28), 0., 2.35);
-}
 vec4 words(vec2 c) {
+  if (abs(c.x - grow.x) < grow.z) c -= (c - grow.xy) * grow.w;
   vec2 px = (c + page.xy) * page.z, all = vec2(textureSize(content, 0));
   if (any(lessThan(px, vec2(0.))) || any(greaterThan(px, vec2(all.x, fade.y > 0. ? fade.y : all.y)))) return vec4(0.);
   px.y += fade.z; vec4 ink = texture(content, px / all);
@@ -77,33 +74,21 @@ void main() {
   float cosI = sqrt(max(.001, 1. - sinI * sinI));
   float omc = 1. - cosI, omc2 = omc * omc;
   float fresnel = .04 + .96 * omc2 * omc2 * omc;
-  float bevelW = edgeFactor * edgeFactor * (.35 + .65 * edgeFactor);
-  vec2 baseUv = coord - p * lensPull;
-  float opticalThick = shift * 1.48 * bevelW;
-  float iorBase = 1.52, iorSpread = clamp(disp / max(shift, 1.) * .48, 0., .14);
-  float edgeRefract = opticalThick * snellBend(sinI, cosI, iorBase);
-  // Full glass: five looks through the glass, blue bent more than red. Light glass (disp 0) and the flat middle: one
-  float edgeB = edgeRefract, edgeR = edgeRefract;
-  if (iorSpread > 0.) {
-    edgeB = opticalThick * snellBend(sinI, cosI, iorBase + iorSpread);
-    edgeR = opticalThick * snellBend(sinI, cosI, max(1.04, iorBase - iorSpread));
-  }
-  // (the editor's own: along the straight sides of a wide glass the bend stops short of where it would read the words
-  // backwards, as they stood mirrored along its top and bottom edge; there it only stretches them, more and more toward
-  // the edge. The round ends and round buttons keep the whole bend)
-  float most = abs(p.y) * (1. - lensPull) * .45 * abs(p.y) / halfSize.y, tall = abs(n.y) * edgeRefract;
-  vec2 way = n; if (size.x > size.y * 1.15 && tall > most) way.y *= mix(most / tall, 1., smoothstep(.1, .8, abs(n.x)));
-  // (the editor's own: words grown toward the glass's ends split too, blue further out than red, none in the middle)
-  float ux = p.x / halfSize.x; vec2 far = vec2(ux * abs(ux) * spread, 0.);
-  if ((edgeB - edgeR) * .5 + abs(far.x) > .04) {
-    vec4 cB = words(baseUv - way * edgeB - far), cC = words(baseUv - way * (edgeRefract + edgeB) * .5 - far * .5), cG = words(baseUv - way * edgeRefract);
-    vec4 cO = words(baseUv - way * (edgeRefract + edgeR) * .5 + far * .5), cR = words(baseUv - way * edgeR + far);
+  // (the editor's own: the words bend as they did in the glass before Morphe's: pulled out toward the rim, more and more
+  // from where they end, and never read backwards, so every letter stays whole while the glass passes over it. Morphe's
+  // bend looked up the last letters so far inside that they melted into spots of colour, a flash on a quick tap)
+  float far = max(0., 1. - max(0., halfSize.x - abs(p.x) - warp.z) / max(warp.w, 1.)), up = min(1., abs(p.y) / halfSize.y);
+  vec2 way = sign(p) * vec2(far * far * warp.x, up * up * warp.y);
+  // Full glass: five looks through the glass, blue bent more than red. Light glass and where nothing bends: one
+  if (spread * length(way) > .04) {
+    vec4 cB = words(coord - way * (1. + spread)), cC = words(coord - way * (1. + spread * .5)), cG = words(coord - way);
+    vec4 cO = words(coord - way * (1. - spread * .5)), cR = words(coord - way * (1. - spread));
     o.r = cR.r * .60 + cO.r * .40;
     o.g = cG.g * .56 + cO.g * .22 + cC.g * .22;
     o.b = cB.b * .60 + cC.b * .40;
     o.a = (cR.a * .60 + cO.a * .40 + cG.a * .56 + cO.a * .22 + cC.a * .22 + cB.a * .60 + cC.a * .40) / 3.;
     o.rgb = clamp(mix(vec3(dot(o.rgb, vec3(.2126, .7152, .0722))), o.rgb, min(saturation, 1.32)), 0., 1.);
-  } else o = words(baseUv - way * edgeRefract);
+  } else o = words(coord - way);
 
   float relY = clamp((coord.y - origin.y) / max(size.y, 1.), 0., 1.);
   float softTopDome = 1. - smoothstep(0., .36, relY);
@@ -154,7 +139,7 @@ function glassMake() {
     words() { G.last = ""; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); },
     // (a glass held still is not drawn again: the browser keeps showing the last picture)
     draw(u) {
-      u = { fade: [0, 0, 0], ...u, nodeSize: [cv.width, cv.height] }; const now = Object.values(u).join(); if (now === G.last) return; G.last = now;
+      u = { fade: [0, 0, 0], grow: [0, 0, 0, 0], ...u, nodeSize: [cv.width, cv.height] }; const now = Object.values(u).join(); if (now === G.last) return; G.last = now;
       for (const n in u) { const v = [].concat(u[n]); gl["uniform" + v.length + "f"](n in at ? at[n] : at[n] = gl.getUniformLocation(P, n), ...v); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

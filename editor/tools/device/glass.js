@@ -35,14 +35,17 @@ const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
       for (let i = 0; !await ev(`document.readyState === "complete" && typeof quickSection === "function" && !!document.querySelector("#pickGrid > *")`).catch(() => false); i++) { if (i > 60) throw new Error("the page never came: " + name); await sleep(250); }
       await sleep(1200);
       await ev(`if (theme !== "glass") setTheme("glass"); setGlassForce(2); applyTheme(); setPicker(false); quickSection("player"); 1`); await sleep(1800);
-      await ev(`rehearseStop(); rehearseNext = () => false; { const st = document.createElement("style"); st.textContent = "#stage, #canvas, .pvtoast { display: none !important; }"; document.head.append(st); glassWarm();
+      await ev(`rehearseStop(); rehearseNext = () => false; { const st = document.createElement("style"); st.textContent = "#stage, #canvas, .pvtoast { display: none !important; }"; document.head.append(st); window.glassWarm?.();
         const real = liquidFrame; window.__m = { t: 0, f: [] }; window.liquidFrame = function () { const t = performance.now(); __m.f.push(t); real(); __m.t += performance.now() - t; }; } 1`); await sleep(800);
       for (const part in PARTS) {
         const events = []; on["Tracing.dataCollected"] = d => events.push(...d.value); if (pkg) adb("shell", "dumpsys", "gfxinfo", pkg, "reset");
         await send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline", "blink", "cc", "viz", "gpu", "android_webview"] } });
-        const m = await ev(`(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), b = ${PARTS[part]}; if (!b) return null; __m.t = 0; __m.f = [];
-          for (let i = 0; i < ${PRESSES}; i++) { const k = liquidKind(b), s = liquidStart(b, Object.assign(k, { find: () => b })); s.goneN = -1e9; s.picked = true; if (!k.single) s.tx = Math.abs(s.cx - s.minX) > 1 ? s.minX : Math.min(s.maxX, s.cx + ${part === "tabs" ? 150 : "s.maxX - s.minX"}); __m.f.push(0);
-            await w(200); s.letGo = true; for (let j = 0; j < 100 && liquidSessions.has(s); j++) await w(10); } return __m; })()`);
+        // (started here and asked for later: the page's answer to one call may take 6 s at most, connect.js)
+        const there = await ev(`(() => { const w = ms => new Promise(r => setTimeout(r, ms)), b = ${PARTS[part]}; window.__done = false; if (!b) return false; __m.t = 0; __m.f = [];
+          (async () => { for (let i = 0; i < ${PRESSES}; i++) { const k = liquidKind(b), s = liquidStart(b, Object.assign(k, { find: () => b })); s.goneN = -1e9; s.picked = true; if (!k.single) s.tx = Math.abs(s.cx - s.minX) > 1 ? s.minX : Math.min(s.maxX, s.cx + ${part === "tabs" ? 150 : "s.maxX - s.minX"}); __m.f.push(0);
+            await w(200); s.letGo = true; for (let j = 0; j < 100 && liquidSessions.has(s); j++) await w(10); } })().finally(() => { __done = true; }); return true; })()`);
+        for (let i = 0; there && i < 100 && !await ev("__done"); i++) await sleep(250);
+        const m = there && await ev("__m");
         const done = new Promise(y => { on["Tracing.tracingComplete"] = y; }); await send("Tracing.end"); await Promise.race([done, sleep(20000)]);
         if (!m) { console.log(`  ${name} ${part}: nothing to press`); continue; }
         const gaps = m.f.slice(1).map((t, i) => t && m.f[i] ? t - m.f[i] : 0).filter(Boolean), frame = median(gaps), S = spent(events), main = Object.keys(S.own).find(t => /CrRendererMain/.test(t)) || Object.keys(S.own).find(t => S.own[t]["PaintArtifactCompositor::Update"]);

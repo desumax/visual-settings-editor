@@ -482,9 +482,10 @@ function lqDraw(s) {
   x0 = Math.floor(x0 + fx); y0 = Math.floor(y0 + fy); let cw = Math.ceil((x1 + fx - x0) / 32) * 32, ch = Math.ceil((y1 + fy - y0) / 32) * 32;
   // (as large from its first frame as the press will need it: the whole control and the full swell)
   const full = v => (g || sw * v) * z / 2 + 3, right = (cl + bw) * z + full(w);
-  if (G.cv.width === 1) { cw = Math.max(cw, Math.ceil((bw * z + 2 * full(w)) / 32) * 32); ch = Math.max(ch, Math.ceil((h * z + 2 * full(h)) / 32) * 32); }
+  const first = !s.sized; s.sized = true;
+  if (first) { cw = Math.max(cw, Math.ceil((bw * z + 2 * full(w)) / 32) * 32); ch = Math.max(ch, Math.ceil((h * z + 2 * full(h)) / 32) * 32); }
   if (room) { cw = Math.min(cw, room[0]); ch = Math.min(ch, room[1]); }
-  G.fit(cw, ch);
+  G.fit(cw, ch, first);
   if (right > x1) x0 = Math.min(x0, Math.ceil(right) - G.cv.width);
   if (room) { x0 = Math.max(0, Math.min(x0, room[0] - G.cv.width)); y0 = Math.max(0, Math.min(y0, room[1] - G.cv.height)); }
   const k = s.kind.rim ?? 1, split = 1.6 * ABERR * P * z;

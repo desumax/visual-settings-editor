@@ -133,8 +133,10 @@ function glassMake() {
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   const at = {}, pic = document.createElement("canvas"), G = { cv, pic, ink: pic.getContext("2d"), lost: false, last: "",
     ok() { if (G.checked) return true; if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error("glass: " + gl.getProgramInfoLog(P)); return false; } return G.checked = true; },
-    // sizes only grow while a glass is on (each change makes the browser a new buffer), in steps of 32
-    fit(w, h) { if (w > cv.width || h > cv.height) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); gl.viewport(0, 0, cv.width, cv.height); G.last = ""; } },
+    // sizes only grow while a glass is on, in steps of 32: each change makes the browser a new buffer, milliseconds of the
+    // frame, so a glass put away keeps its own, and the next press on a control of the same size needs none (first: its
+    // first frame, which takes exactly the size it needs)
+    fit(w, h, first) { if (first ? w !== cv.width || h !== cv.height : w > cv.width || h > cv.height) { cv.width = first ? w : Math.max(cv.width, w); cv.height = first ? h : Math.max(cv.height, h); gl.viewport(0, 0, cv.width, cv.height); G.last = ""; } },
     // the words' picture has changed
     words() { G.last = ""; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); },
     // (a glass held still is not drawn again: the browser keeps showing the last picture)
@@ -144,7 +146,7 @@ function glassMake() {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     // back on the shelf for the next press
-    release() { cv.remove(); G.last = ""; cv.width = cv.height = pic.width = pic.height = 1; if (!G.lost && glassFree.length < 2) glassFree.push(G); else gl.getExtension("WEBGL_lose_context")?.loseContext(); } };
+    release() { cv.remove(); G.last = ""; pic.width = pic.height = 1; if (!G.lost && glassFree.length < 2) glassFree.push(G); else gl.getExtension("WEBGL_lose_context")?.loseContext(); } };
   gl.drawArrays(gl.TRIANGLES, 0, 3); // (the graphics side builds the program now, on its own; asking how it went would hold the page up, so that waits for the first press: ok)
   cv.addEventListener("webglcontextlost", () => { G.lost = true; const i = glassFree.indexOf(G); if (i >= 0) glassFree.splice(i, 1); });
   return G;

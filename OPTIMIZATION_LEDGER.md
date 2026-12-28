@@ -567,6 +567,8 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
   two runs of e3e6d19 as well (a transition starts on the browser's own clock), at most 12 of 255 levels in a few dots. The number wheel and the doors are untouched.
   A first try mixed colour and opacity together: a see-through grey was up to 16 levels lighter for a tenth of a second in light mode.
 - **Decision:** retained. `dec12-a-pressed-glass-draws-only-what-changes`.
+- **On the phone** (Dec 28, as L-46): script per press, 0.1.50 / before / now: toggle 84 / 176 / 110 ms, tabs 59 / 129 / 83, button 47 / 111 / 73, pills 71 / 167 / 104. Main thread: toggle 394 / 407 / 382,
+  tabs 358 / 375 / 371, button 323 / 337 / 323, pills 449 / 438 / 423. All threads: about level with 0.1.50. Graphics 3 to 4 ms a frame in all of them.
 
 ### L-45 · Morphe's shader itself · Dec 28 · REJECTED
 - **Interaction:** as L-44.
@@ -578,7 +580,7 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Visual equivalence:** not needed, nothing kept.
 - **Decision:** rejected, the shader stays as Morphe wrote it.
 
-### L-46 · Moving the glass makes the browser rebuild its layers · Dec 28 · OPEN
+### L-46 · Moving the glass makes the browser rebuild its layers · Dec 28 · REJECTED
 - **Interaction:** every frame of every press, in the old glass as well.
 - **Baseline:** headless, density 3: `PaintArtifactCompositor::Update` 0.85 ms a frame, 42 ms a press, the largest single part of the main thread's work (0.1.50 and now).
 - **Suspected cause:** any `transform` written from script, even on a layer of its own; the cost grows with the page's number of layers (an empty page: 0.04 ms).
@@ -588,6 +590,19 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Result:** not recorded.
 - **Visual equivalence:** not recorded.
 - **Decision:** open. Time it on the phone first.
+- **On the phone** (Dec 28, RMX5210 at 90 Hz, page swapped in over DevTools, four rounds of four presses, traced): with paused animations a press rebuilds the layers 30 instead of 72 times
+  (toggle), 9 instead of 68 (tabs), 30 instead of 57 (button), 76 as before (pills). Main thread: toggle 340 against 382 ms, tabs 311 against 371, button 313 against 323, pills 464 against 423;
+  in the last round the others ran faster and the animations lost everywhere. Late frames: the same, about one a press.
+- **Decision:** rejected for now: not faster everywhere, and nothing a person sees. The code is on `claude/glass-layer-trick`.
+
+### L-47 · Every press gave the glass a new drawing area · Dec 28 · RETAINED, TO BE TIMED ON THE PHONE
+- **Interaction:** the first and the last frame of every press with a canvas (Full and Light).
+- **Baseline:** phone: about one frame a press late by one (worst 19 to 23 ms at 11 ms a frame), in 0.1.50 mostly none (13 to 15). Headless, density 3: the glass's script takes 4.4 ms in a
+  press's first frame and 3.5 in its last, 0.4 to 1 in the others.
+- **Suspected cause:** the canvas shrunk to 1 x 1 when a glass was put away and grown again for the next: two new buffers a press.
+- **Solution:** a glass put away keeps its canvas's size (two glasses at most); the next press resizes it only if it needs another size.
+- **Result:** headless 1.5 and 1 ms; the first press after opening still takes about 10. Whether the late frame goes is not known yet.
+- **Regression check:** `dec12-a-pressed-glass-draws-only-what-changes`.
 
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of

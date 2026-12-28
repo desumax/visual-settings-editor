@@ -123,6 +123,11 @@ module.exports = [
     const held = await p.evaluate(() => ({ draws: __n.draws, on: liquidSessions.size })); await t("End"); await sleep(1200);
     ok(held.on === 1 && press.draws > 3, `setup: a held glass ${JSON.stringify([press, held])}`); ok(held.draws === press.draws, `${held.draws - press.draws} drawings of a glass held still`);
     ok(press.words <= 2, `the words painted ${press.words} times while the glass swelled`); ok(press.sizes.length === 1, `the canvas changed its size during the press: ${press.sizes}`);
+    // (and keeps its drawing area for the next press: made anew for each, it cost milliseconds of the first and last frame)
+    const kept = await p.evaluate(() => glassFree.map(G => G.cv.width + "x" + G.cv.height)); ok(kept.includes(press.sizes[0]), `the drawing area of a press (${press.sizes[0]}) was thrown away: ${kept}`);
+    await p.evaluate(() => { __n.sizes.clear(); }); const tab = await p.evaluate(() => { const r = document.querySelector('.tab7[aria-selected="true"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await t("Start", tab); await sleep(500); await t("End"); await sleep(1200); await t("Start", at); await sleep(500); await t("End"); await sleep(1000);
+    const sizes = await p.evaluate(() => [...__n.sizes]); ok(sizes.length === 2 && sizes[1] === press.sizes[0], `a tab's press, then the toggle's again, each in the size it needs: ${sizes}, not ${press.sizes[0]}`);
   }),
   on("a-late-arrival-does-not-play-over-another-tab", 35, "tapping Seekbar just after a setting's screen drew played that setting over it.", "index.html", WEB, async p => {
     const r = await p.evaluate(async () => { const w = __rt.wait; setPicker(false); quickSection("player"); await w(700); goToSetting("morphe_feed_thumbnail_scrub");

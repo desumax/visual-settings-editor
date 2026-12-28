@@ -1320,6 +1320,36 @@ module.exports = [
     },
   },
   {
+    name: "dec28-a-quick-taps-words-never-fade-out-and-back",
+    report: "Dec 28 (Max): \"in the toggles, the text flashes on a press event, for both sides of the toggle. it doesn't happen if I press and hold for a slide.\"",
+    async run() {
+      // The words' own colour change (.3 s) ran against the glass's fade, so on a quick tap both words went into the
+      // ground's shade and came back. A real quick tap and one back: every frame, each word's shade as the glass draws
+      // it, or as the toggle does beside the glass. The word left goes only to its new shade, the word picked likewise.
+      const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); design = "clean"; setPicker(false); renderAll(); goToSetting("morphe_sleep_timer_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const sel = '#list .lt7[data-sw="morphe_sleep_timer_button"]';
+      for (const way of ["there", "back"]) {
+        await sleep(300);
+        const at = await p.evaluate(sel => { const b = document.querySelector(sel), r = b.getBoundingClientRect(), log = window.wordLog = [[], []];
+          const shade = c => { const v = c.match(/[\d.]+/g).map(Number); return (v[0] + v[1] + v[2]) / 3; };
+          const own = i => shade(getComputedStyle(ltxt(document.querySelectorAll(sel + " > span")[i])).color); log[0].push(own(0)); log[1].push(own(1));
+          const tick = () => { const s = [...liquidSessions].find(s => s.box.matches(sel)); if (!s) { if (log[0].length < 3) requestAnimationFrame(tick); else window.wordEnd = 1; return; }
+            if (s.gl && !window.wordGL) { const G = s.gl, real = G.draw; window.wordGL = () => { G.draw = real; window.wordGL = null; }; G.draw = u => { const g = JSON.parse(s.sig), f = u.fade[2] ? 1 : u.fade[0] || 0;
+              for (const i of [0, 1]) { const j = g[0].indexOf(i), a = j < 0 ? own(i) : shade(g[10][j][0]), z = j >= 0 && g[11][j] ? shade(g[11][j]) : a; log[i].push(a + (z - a) * f); } real(u); }; }
+            requestAnimationFrame(tick); };
+          window.wordEnd = 0; requestAnimationFrame(tick); return [r.left + r.width * (b.dataset.at === "r" ? .25 : .75), r.top + r.height / 2]; }, sel);
+        await p.touchscreen.tap(...at); await p.waitForFunction(() => window.wordEnd, null, { timeout: 15000 });
+        const log = await p.evaluate(() => { window.wordGL?.(); return window.wordLog; });
+        ok(log[0].length > 6, `${way}: setup: only ${log[0].length} frames of the glass were seen`);
+        log.forEach((l, i) => { const dir = Math.sign(l[l.length - 1] - l[0]); let far = l[0], turn = 0; for (const v of l) { turn = Math.max(turn, (far - v) * dir); if ((v - far) * dir > 0) far = v; }
+          ok(dir && turn < 12, `${way}: the ${i ? "right" : "left"} word's shade turns back by ${Math.round(turn)} levels on a quick tap: ${l.map(Math.round).join(" ")}`); });
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "glass-lens-words-keep-their-colour-and-place",
     report: "Dec 5 (Max, Original/Morphe GIF): in Glass a toggle's words turned black, flashed grey then black, and the whole line shifted down, then up after the glass had gone; then (Dec 5, 17:13) the words the tap leaves shifted with the target",
     async run() {

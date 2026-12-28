@@ -6,6 +6,11 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-28 · two colour fades on one word (the toggles' flash on a quick tap)
+- **What happened:** the glass mixed a word from its picked to its plain colour while CSS eased the same two colours the other way after the pick. On a quick tap both ran at once, so in light mode both words of a toggle passed through the ground's shade and came back. Held first, the glass's fade was over before the pick: no flash.
+- **Missed because:** quick taps were filmed in dark mode only, where both colours are light.
+- **Rule:** one owner per colour: while a glass is on a control, it finishes the CSS change and fades the words itself (`lqInk`, `s.lit`). Film glass in light mode too. Check: `dec28-a-quick-taps-words-never-fade-out-and-back`.
+
 ## 2026-12-28 · Glass: Morphe's refraction for the words, made stronger
 - **Tried:** Morphe's bend at twice its strength over a wider rim, to warp words and edges more.
 - **What happened:** held it looked right, but on a quick tap the last letters melted into spots of colour while the glass flew over both words of a toggle: the text flashed.

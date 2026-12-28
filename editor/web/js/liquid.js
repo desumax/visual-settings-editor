@@ -256,13 +256,24 @@ function lqPaint(s, show, cols, F) {
   }
   return [x0, y0, ss, rows];
 }
+// The colour of item i's words, the one they rest in: a pick makes them ease to their new colour (CSS, .3 s) while the
+// glass flies over them, and mixed with the glass's own fade both words of a toggle passed through the ground's shade,
+// so in light mode the text went out and came back on every quick tap.
+function lqInk(s, i) {
+  let t = s.txts.get(s.items[i]); if (!t) s.txts.set(s.items[i], t = ltxt(s.items[i]));
+  let c = getComputedStyle(t).color;
+  if (c !== s.seen[i]) { for (const a of s.items[i].getAnimations({ subtree: true })) if (a.transitionProperty === "color") a.finish(); c = s.seen[i] = getComputedStyle(t).color; }
+  return c;
+}
 // the glass in the control and the part drawn unpicked under it; from Light glass up, Morphe's glass over both
 function lqBind(s) {
   const b = s.box; b.classList.add("lqhold"); if (s.kind.single) b.classList.add("lqbtn"); b.classList.toggle("lqflat", !s.gl);
   const fill = s.kind.fill(b); s.fillEl = fill; s.cleared = null; lqUnpick(s, fill);
   if (s.bub.parentElement !== b) b.appendChild(s.bub);
-  s.items = s.kind.items(b); s.rects = null; s.layer = undefined; s.words = []; s.wordsN = (s.wordsN || 0) + 1; s.on = s.items.map(() => false); s.txts = new Map();
+  s.items = s.kind.items(b); s.rects = null; s.layer = undefined; s.words = []; s.wordsN = (s.wordsN || 0) + 1; s.on = s.items.map(() => false); s.txts = new Map(); s.seen = [];
   if (!s.gl) return;
+  // (the picked words' colour is noted before the pick changes it)
+  if (!s.kind.single) { const i = s.kind.name === "switch" ? +(b.dataset.at === "r") : s.items.indexOf(lqPicked(s)); if (i >= 0) { s.inks[i] = lqInk(s, i); s.lit ??= i; } }
   // (a row that scrolls: the canvas never reaches past its tabs, or the row would scroll further)
   if (s.kind.edgeScroll) { const l = s.items[s.items.length - 1], q = l && lrel(b, l); s.room = q ? [Math.max(b.clientWidth, q.x + q.w), b.clientHeight] : null; }
   s.at = ""; s.gl.cv.style.visibility = "hidden"; b.appendChild(s.gl.cv); b.classList.add("lensing");
@@ -275,7 +286,7 @@ let liquidRaf = 0;
 function lqSessionOf(box, kind) { for (const s of liquidSessions) if (s.box === box || (s.kind.name === kind.name && s.kind.find() === box)) return s; return null; }
 function liquidStart(box, kind, from) {
   const tier = liquidTier(), fill = kind.fill(box); if (!fill) return null;
-  const s = { box, kind, tier, gl: tier > 0 ? glassGL() : null, alphas: new Map(), held: true, change: performance.now(), from: 0, p: 0, last: performance.now(), done: [], items: [], lookN: 0, goneN: 2 };
+  const s = { box, kind, tier, gl: tier > 0 ? glassGL() : null, alphas: new Map(), inks: [], held: true, change: performance.now(), from: 0, p: 0, last: performance.now(), done: [], items: [], lookN: 0, goneN: 2 };
   const rest = lqFillRect(s, fill), r0 = from || rest;
   const bub = s.bub = document.createElement("div"); bub.className = "lqbub"; bub.setAttribute("aria-hidden", "true"); bub.innerHTML = "<b></b><b class=lqrim></b>";
   Object.assign(s, { cx: lmid(r0), cy: r0.y + r0.h / 2, w: r0.w, h: r0.h, tx: lmid(r0), ty: r0.y + r0.h / 2, tw: r0.w, th: r0.h });
@@ -452,12 +463,18 @@ function lqDraw(s) {
     show = s.items.map((e, i) => i).filter(i => { const q = s.rects[i]; return s.kind.single || q.x < x1 && q.x + q.w > x0 && q.y < y1 && q.y + q.h > y0; });
     for (const i of show) { s.words[i] ||= lqWords(s, s.items[i]);
       for (const p of s.words[i]) if (p.path) { const m = p.n.getScreenCTM(); F.ctm.set(p, m && [m.a * D, m.b * D, m.c * D, m.d * D, m.e * D + ox - F.X, m.f * D + oy - F.Y].map(v => +v.toFixed(2))); } }
-    // the picked words fade to the plain colour as the glass is pressed (its fill clears), and back once let go; every
-    // colour is read from the control itself each frame, so after a pick the words already carry the new state's colours.
+    // the words under the resting glass wear the picked colour, and fade to the plain one as the glass is pressed (its
+    // fill clears) or leaves them; the words it comes to stay plain until it settles on them. Every colour is read from
+    // the control itself each frame, so after a pick the words already carry the new state's colours.
     // (the picture is painted here, before the writes: it reads the words' colours)
     cols = [];
-    if (!s.kind.single) { fade = Math.min(1, P); const pk = lqPicked(s), plainEl = s.items.find(e => e !== pk), txt = e => { let t = s.txts.get(e); if (!t) s.txts.set(e, t = ltxt(e)); return t; };
-      for (const i of show) if (s.items[i] === pk && plainEl) { const a = getComputedStyle(txt(pk)).color, b = getComputedStyle(txt(plainEl)).color; if (a !== b) cols[i] = [a, b]; } }
+    if (!s.kind.single) { for (const i of show) lqInk(s, i);
+      const pk = s.kind.name === "switch" ? +(b.dataset.at === "r") : s.items.indexOf(lqPicked(s)), pl = s.items.findIndex((e, i) => i !== pk), near = i => Math.min(1, 1.1 - Math.abs(lmid(s.rects[i]) - s.cx) / (w * sx) - Math.abs(s.rects[i].y + s.rects[i].h / 2 - s.cy) / (h * sy));
+      if (pk >= 0 && pl >= 0) { s.inks[pk] = lqInk(s, pk); const plain = lqInk(s, pl);
+        const at = show.reduce((a, i) => near(i) > near(a) ? i : a, show[0]);
+        // (s.lit: the word that wears the picked colour, the next one only once the press lets go over it)
+        if (P < s.wasP) s.lit = at; s.wasP = P; fade = 1 - (1 - P) * Math.max(0, near(at));
+        for (const i of show) { const to = i === pk ? plain : lqInk(s, i), from = i === at && i === s.lit && s.inks[i] || to; if (from !== to || i === pk) cols[i] = [from, to]; } } }
     pic = lqPaint(s, show, cols, F);
   }
   // the part's look, read again now and then while the glass settles and at every frame of its last wobble (the part's
@@ -651,11 +668,11 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked, lqUnpick: () => lqUnpick,
   lqRestore: () => lqRestore, lqLookMemo: () => lqLookMemo, lqLookSig: () => lqLookSig, lqRealLook: () => lqRealLook,
   lqStyle: () => lqStyle, lqUnitAt: () => lqUnitAt, lqUnit: () => lqUnit, lqSnap: () => lqSnap, lqWords: () => lqWords,
-  lqPaint: () => lqPaint, lqBind: () => lqBind, lqGLGone: () => lqGLGone, liquidSessions: () => liquidSessions,
-  liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart,
-  liquidMove: () => liquidMove, lqHome: () => lqHome, liquidUp: () => liquidUp, lqPick: () => lqPick,
-  lqRelease: () => lqRelease, lqRebind: () => lqRebind, lqSettle: () => lqSettle, lqGone: () => lqGone,
-  liquidPress: () => liquidPress, lqSpring: () => lqSpring, lqEdgeScroll: () => lqEdgeScroll,
+  lqPaint: () => lqPaint, lqInk: () => lqInk, lqBind: () => lqBind, lqGLGone: () => lqGLGone,
+  liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf,
+  liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome, liquidUp: () => liquidUp,
+  lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind, lqSettle: () => lqSettle,
+  lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring, lqEdgeScroll: () => lqEdgeScroll,
   liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, liquidLand: () => liquidLand, lqFinish: () => lqFinish,
   liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide, lqPressed: () => lqPressed,
   liquidClickOk: () => liquidClickOk, TAP_SLOP_MS: () => TAP_SLOP_MS, TAB_GLASS_HOLD: () => TAB_GLASS_HOLD,
@@ -666,14 +683,14 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   lqRects: v => (lqRects = v), lqPicked: v => (lqPicked = v), lqUnpick: v => (lqUnpick = v),
   lqRestore: v => (lqRestore = v), lqLookSig: v => (lqLookSig = v), lqRealLook: v => (lqRealLook = v),
   lqStyle: v => (lqStyle = v), lqUnitAt: v => (lqUnitAt = v), lqUnit: v => (lqUnit = v), lqSnap: v => (lqSnap = v),
-  lqWords: v => (lqWords = v), lqPaint: v => (lqPaint = v), lqBind: v => (lqBind = v), lqGLGone: v => (lqGLGone = v),
-  liquidRaf: v => (liquidRaf = v), lqSessionOf: v => (lqSessionOf = v), liquidStart: v => (liquidStart = v),
-  liquidMove: v => (liquidMove = v), lqHome: v => (lqHome = v), liquidUp: v => (liquidUp = v),
-  lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v), lqRebind: v => (lqRebind = v),
-  lqSettle: v => (lqSettle = v), lqGone: v => (lqGone = v), liquidPress: v => (liquidPress = v),
-  lqSpring: v => (lqSpring = v), lqEdgeScroll: v => (lqEdgeScroll = v), liquidFrame: v => (liquidFrame = v),
-  lqDraw: v => (lqDraw = v), liquidLand: v => (liquidLand = v), lqFinish: v => (lqFinish = v),
-  liquidEnd: v => (liquidEnd = v), liquidGlide: v => (liquidGlide = v), lqPressed: v => (lqPressed = v),
-  liquidClickOk: v => (liquidClickOk = v), lqWait: v => (lqWait = v), lqWaitStop: v => (lqWaitStop = v),
-  lqBegin: v => (lqBegin = v), liquidCancel: v => (liquidCancel = v), liquidHold: v => (liquidHold = v),
-  liquidWarmT: v => (liquidWarmT = v), liquidWarm: v => (liquidWarm = v) });
+  lqWords: v => (lqWords = v), lqPaint: v => (lqPaint = v), lqInk: v => (lqInk = v), lqBind: v => (lqBind = v),
+  lqGLGone: v => (lqGLGone = v), liquidRaf: v => (liquidRaf = v), lqSessionOf: v => (lqSessionOf = v),
+  liquidStart: v => (liquidStart = v), liquidMove: v => (liquidMove = v), lqHome: v => (lqHome = v),
+  liquidUp: v => (liquidUp = v), lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v),
+  lqRebind: v => (lqRebind = v), lqSettle: v => (lqSettle = v), lqGone: v => (lqGone = v),
+  liquidPress: v => (liquidPress = v), lqSpring: v => (lqSpring = v), lqEdgeScroll: v => (lqEdgeScroll = v),
+  liquidFrame: v => (liquidFrame = v), lqDraw: v => (lqDraw = v), liquidLand: v => (liquidLand = v),
+  lqFinish: v => (lqFinish = v), liquidEnd: v => (liquidEnd = v), liquidGlide: v => (liquidGlide = v),
+  lqPressed: v => (lqPressed = v), liquidClickOk: v => (liquidClickOk = v), lqWait: v => (lqWait = v),
+  lqWaitStop: v => (lqWaitStop = v), lqBegin: v => (lqBegin = v), liquidCancel: v => (liquidCancel = v),
+  liquidHold: v => (liquidHold = v), liquidWarmT: v => (liquidWarmT = v), liquidWarm: v => (liquidWarm = v) });

@@ -40,7 +40,7 @@
   "removed": 55,
   "settingsDeclared": 1118,
   "internalOnly": 164,
-  "unresolvedScreen": 19
+  "unresolvedScreen": 12
  },
  "screens": {
   "ADS": "Ads",
@@ -12366,9 +12366,9 @@
    "patch": "Liquid glass",
    "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved",
+   "locationConfidence": "variable",
    "morpheScreen": {
-    "screen": null,
+    "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": null
    }
@@ -12403,9 +12403,9 @@
    "patch": "Liquid glass",
    "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved",
+   "locationConfidence": "variable",
    "morpheScreen": {
-    "screen": null,
+    "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
    }
@@ -12444,11 +12444,52 @@
    "patch": "Liquid glass",
    "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved",
+   "locationConfidence": "variable",
    "morpheScreen": {
-    "screen": null,
+    "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_navigation_bar_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_heatmap",
+   "title": "Seekbar heatmap",
+   "summary": "Applies liquid glass to the heatmap shown while seeking",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_heatmap",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
    }
   },
   {
@@ -12485,9 +12526,9 @@
    "patch": "Liquid glass",
    "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved",
+   "locationConfidence": "variable",
    "morpheScreen": {
-    "screen": null,
+    "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_navigation_bar_category"
    }
@@ -12522,9 +12563,9 @@
    "patch": "Liquid glass",
    "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved",
+   "locationConfidence": "variable",
    "morpheScreen": {
-    "screen": null,
+    "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
    }
@@ -12563,9 +12604,50 @@
    "patch": "Liquid glass",
    "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved",
+   "locationConfidence": "variable",
    "morpheScreen": {
-    "screen": null,
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_miniplayer_buttons",
+   "title": "Miniplayer buttons",
+   "summary": "Applies liquid glass to the miniplayer buttons",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_miniplayer_buttons",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
    }
@@ -12600,9 +12682,9 @@
    "patch": "Liquid glass",
    "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved",
+   "locationConfidence": "variable",
    "morpheScreen": {
-    "screen": null,
+    "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
    }
@@ -12641,9 +12723,78 @@
    "patch": "Liquid glass",
    "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved",
+   "locationConfidence": "variable",
    "morpheScreen": {
-    "screen": null,
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_preview",
+   "title": null,
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_quick_actions",
+   "title": "Fullscreen quick actions",
+   "summary": "Applies liquid glass to the fullscreen quick actions",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_quick_actions",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
    }
@@ -12706,6 +12857,125 @@
    "removedIn": "cf863b3c1 2026-12-28"
   },
   {
+   "key": "morphe_liquid_glass_skip_buttons",
+   "title": "SponsorBlock skip buttons",
+   "summary": "Applies liquid glass to the SponsorBlock skip buttons",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_skip_buttons",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_snackbar",
+   "title": "Snackbar",
+   "summary": "Applies liquid glass to the glass snackbar",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_snackbar_glass",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_swipe_overlay",
+   "title": "Swipe controls overlay",
+   "summary": "Applies liquid glass to the swipe controls overlay",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_swipe_overlay",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
+   }
+  },
+  {
    "key": "morphe_liquid_glass_tint_opacity",
    "title": "Tint",
    "summary": "Adds a soft layer so icons and text stay easy to read over bright content",
@@ -12731,7 +13001,7 @@
    "patch": "Liquid glass",
    "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved",
+   "locationConfidence": "variable",
    "range": {
     "min": 0,
     "max": 60,
@@ -12739,7 +13009,7 @@
     "unit": "%"
    },
    "morpheScreen": {
-    "screen": null,
+    "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": null
    }
@@ -27850,14 +28120,14 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\"))",
    "availabilityParents": [
     "morphe_miniplayer_type"
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -27884,14 +28154,14 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\"))",
    "availabilityParents": [
     "morphe_miniplayer_type"
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -27918,7 +28188,7 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\") && !S(\"morphe_miniplayer_disable_drag_and_drop\"))",
    "availabilityParents": [
     "morphe_miniplayer_disable_drag_and_drop",
@@ -27926,7 +28196,7 @@
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -27953,7 +28223,7 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(S(\"morphe_miniplayer_type\") === \"DEFAULT\" || (([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\") && !S(\"morphe_miniplayer_disable_drag_and_drop\") && !S(\"morphe_miniplayer_disable_horizontal_drag\")))",
    "availabilityParents": [
     "morphe_miniplayer_disable_drag_and_drop",
@@ -27962,7 +28232,7 @@
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -27989,7 +28259,7 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\") && !S(\"morphe_miniplayer_disable_drag_and_drop\") && !S(\"morphe_miniplayer_disable_horizontal_drag\"))",
    "availabilityParents": [
     "morphe_miniplayer_disable_drag_and_drop",
@@ -27998,7 +28268,7 @@
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -28288,7 +28558,7 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\") && !S(\"morphe_miniplayer_disable_drag_and_drop\"))",
    "availabilityParents": [
     "morphe_miniplayer_disable_drag_and_drop",
@@ -28296,7 +28566,7 @@
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -39376,247 +39646,6 @@
    "patch": "Theme",
    "patchDescription": "Adds options for theming, and settings to change the app foreground and background colors.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/theme/BaseThemePatch.kt",
-   "locationConfidence": "unresolved"
-  },
-  {
-   "key": "morphe_liquid_glass_heatmap",
-   "title": "Seekbar heatmap",
-   "summary": "Applies liquid glass to the heatmap shown while seeking",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_liquid_glass",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_glass_player_control_buttons",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_glass_player_controls_heatmap",
-     "mode": "all"
-    }
-   ],
-   "customAvailability": [],
-   "screen": null,
-   "screenTitle": null,
-   "subScreen": "morphe_liquid_glass_screen",
-   "subScreenTitle": "Liquid glass",
-   "category": "morphe_liquid_glass_where_category",
-   "categoryTitle": "Where to use it",
-   "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved"
-  },
-  {
-   "key": "morphe_liquid_glass_miniplayer_buttons",
-   "title": "Miniplayer buttons",
-   "summary": "Applies liquid glass to the miniplayer buttons",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_liquid_glass",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_glass_player_control_buttons",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_glass_player_controls_miniplayer_buttons",
-     "mode": "all"
-    }
-   ],
-   "customAvailability": [],
-   "screen": null,
-   "screenTitle": null,
-   "subScreen": "morphe_liquid_glass_screen",
-   "subScreenTitle": "Liquid glass",
-   "category": "morphe_liquid_glass_where_category",
-   "categoryTitle": "Where to use it",
-   "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved"
-  },
-  {
-   "key": "morphe_liquid_glass_preview",
-   "title": null,
-   "summary": null,
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "NonInteractivePreference",
-   "type": null,
-   "default": null,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [],
-   "customAvailability": [],
-   "screen": null,
-   "screenTitle": null,
-   "subScreen": "morphe_liquid_glass_screen",
-   "subScreenTitle": "Liquid glass",
-   "category": null,
-   "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved"
-  },
-  {
-   "key": "morphe_liquid_glass_quick_actions",
-   "title": "Fullscreen quick actions",
-   "summary": "Applies liquid glass to the fullscreen quick actions",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_liquid_glass",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_glass_player_control_buttons",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_glass_player_controls_quick_actions",
-     "mode": "all"
-    }
-   ],
-   "customAvailability": [],
-   "screen": null,
-   "screenTitle": null,
-   "subScreen": "morphe_liquid_glass_screen",
-   "subScreenTitle": "Liquid glass",
-   "category": "morphe_liquid_glass_where_category",
-   "categoryTitle": "Where to use it",
-   "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved"
-  },
-  {
-   "key": "morphe_liquid_glass_skip_buttons",
-   "title": "SponsorBlock skip buttons",
-   "summary": "Applies liquid glass to the SponsorBlock skip buttons",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_liquid_glass",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_glass_player_control_buttons",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_glass_player_controls_skip_buttons",
-     "mode": "all"
-    }
-   ],
-   "customAvailability": [],
-   "screen": null,
-   "screenTitle": null,
-   "subScreen": "morphe_liquid_glass_screen",
-   "subScreenTitle": "Liquid glass",
-   "category": "morphe_liquid_glass_where_category",
-   "categoryTitle": "Where to use it",
-   "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved"
-  },
-  {
-   "key": "morphe_liquid_glass_snackbar",
-   "title": "Snackbar",
-   "summary": "Applies liquid glass to the glass snackbar",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_liquid_glass",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_snackbar_glass",
-     "mode": "all"
-    }
-   ],
-   "customAvailability": [],
-   "screen": null,
-   "screenTitle": null,
-   "subScreen": "morphe_liquid_glass_screen",
-   "subScreenTitle": "Liquid glass",
-   "category": "morphe_liquid_glass_where_category",
-   "categoryTitle": "Where to use it",
-   "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "unresolved"
-  },
-  {
-   "key": "morphe_liquid_glass_swipe_overlay",
-   "title": "Swipe controls overlay",
-   "summary": "Applies liquid glass to the swipe controls overlay",
-   "summaryOn": null,
-   "summaryOff": null,
-   "widget": "SwitchPreference",
-   "type": "boolean",
-   "default": true,
-   "rebootApp": false,
-   "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_liquid_glass",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_glass_player_control_buttons",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_glass_player_controls_swipe_overlay",
-     "mode": "all"
-    }
-   ],
-   "customAvailability": [],
-   "screen": null,
-   "screenTitle": null,
-   "subScreen": "morphe_liquid_glass_screen",
-   "subScreenTitle": "Liquid glass",
-   "category": "morphe_liquid_glass_where_category",
-   "categoryTitle": "Where to use it",
-   "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
    "locationConfidence": "unresolved"
   },
   {

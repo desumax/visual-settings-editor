@@ -754,6 +754,11 @@ def load_prefs():
                     # (a set added to a group: `navigationBarGlassPreferences += setOf(...)`, the glass navigation bar in Morphe 2.8)
                     gm = re.search(r'(\w+)\s*\+=\s*[\w.]+(?:<\w+>)?\s*$', text[max(0, outer[1] - 200):outer[1]])
                     if gm: var = gm.group(1)
+                # (a whole screen added to a group: `navigationBarGlassPreferences += PreferenceScreenPreference(...)`, Liquid glass in Morphe 2.9)
+                if not var and enclosing:
+                    out = min(enclosing, key=lambda e: e[1])
+                    gm = re.search(r'(\w+)\s*\+=\s*[\w.]+\s*$', text[max(0, out[1] - 200):out[1]])
+                    if gm: var = gm.group(1)
                 if not var:
                     gm = re.search(r'(\w+)\s*(?:\+=|\.add)\s*\(?\s*$', text[max(0, o - 200):o].rsplit(base, 1)[0])
                     if gm: var = gm.group(1)

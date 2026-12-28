@@ -13169,10 +13169,10 @@
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
    "locationConfidence": "variable",
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (true)",
-   "availabilityParents": [],
-   "availabilityUnknown": [
-    "isActive()"
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (!((S(\"morphe_liquid_glass\") && S(\"morphe_liquid_glass_navigation_bar\"))))",
+   "availabilityParents": [
+    "morphe_liquid_glass",
+    "morphe_liquid_glass_navigation_bar"
    ],
    "morpheScreen": {
     "screen": "NAVIGATION",

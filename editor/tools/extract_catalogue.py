@@ -408,7 +408,13 @@ def lambda_rule(expr):
         text = next((f.read_text(encoding="utf-8") for f in (ROOT / "extensions").rglob(m.group(1) + ".java")), "")
         r = re.search(r'static boolean %s\(\)\s*\{\s*return ([^;]+);\s*\}' % m.group(2), text)
         if not r: return m.group(0)
-        body = re.sub(r'\bisPatchIncluded\(\)', "true", r.group(1))
+        body = r.group(1)
+        # (a helper of the same class handed the setting: `isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR)`, Morphe 2.9)
+        def handed(c):
+            h = re.search(r'static boolean %s\(\w+ (\w+)\)\s*\{\s*return ([^;]+);\s*\}' % c.group(1), text)
+            return "(" + re.sub(r'\b%s\b' % h.group(1), lambda _: c.group(2), h.group(2)) + ")" if h else c.group(0)
+        body = re.sub(r'\b(\w+)\((Settings\.[A-Z0-9_]+)\)', handed, body)
+        body = re.sub(r'\bisPatchIncluded\(\)', "true", body)
         loaded = dict(re.findall(r'\b(\w+) = (Settings\.[A-Z0-9_]+\.get\(\));', text))
         return "(" + re.sub(r'\b[a-z]\w*\b(?!\()', lambda w: loaded.get(w.group(0), w.group(0)), body) + ")"
     e = re.sub(r'\b([A-Z]\w+)\.(is\w+)\(\)', method, expr)

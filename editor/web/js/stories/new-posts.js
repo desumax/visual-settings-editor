@@ -101,23 +101,32 @@ scen("look", "live_stream_calendar", (box, on) => {
   return "";
 });
 
-// Media notification only in background (MediaNotificationOnlyInBackgroundPatch): while YouTube is open its notification stays
-// away, so the music app keeps its own; it comes once the app is left. Off: it is there all along
-SCN_HOLD.morphe_media_notification_only_in_background = 4400;
+// Media notification only in background (FixMediaSessionStopPatch.isBackgroundPlaybackPrepareAllowed): the phone shows the
+// controls of the app that started playing last. Music is playing and a video is started in YouTube. Off: YouTube's controls take
+// the place of the music app's at once. On: the music app keeps them while YouTube is open, and YouTube's come once it is left
+SCN_HOLD.morphe_media_notification_only_in_background = 6200;
 scen("behaviour", "media_notification_only_in_background", (box, on) => {
-  const card = (cls, icon, color, title, sub, art) => `<div class="${cls}" style="padding:4px;border-radius:6px;background:#2b2b2b;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;font-size:6px"><div style="display:flex;gap:4px;align-items:center"><span style="width:15px;height:15px;border-radius:3px;background:${art};flex:none"></span><div style="min-width:0;flex:1"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</b><span style="display:flex;gap:2px;align-items:center;color:#aaa;font-size:5px">${ico7(icon, 6, color)}${sub}</span></div>${ico7("pause", 8)}</div></div>`;
-  box.innerHTML = device("port", `<div class="app8" style="position:absolute;inset:0;background:#0f0f0f">${pageRows(player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>` + next7(2, "Roof day!") + next7(4, "Night train to Bodø"))}</div><div class="hom8" style="position:absolute;inset:0;opacity:0">${homeScreen7()}</div>`
-    + `<div class="shd8" data-part="" style="position:absolute;left:0;right:0;top:0;z-index:4;padding:9px 4px 6px;background:rgba(18,18,18,.94);border-radius:0 0 8px 8px;display:grid;grid-template-columns:minmax(0,1fr);transform:translateY(-100%)"><div class="ytn8" style="display:grid;overflow:hidden;height:${on ? 0 : 27}px;opacity:${on ? 0 : 1}">${card("", "play", "#ff0033", "Building a tiny cabin", "YouTube", ART[3])}</div>${card("", "music", "#4caf50", "Neon Fjord", "Music player", ART[6])}</div>`);
-  const dev = box.querySelector(".dev"), q = s => dev.querySelector(s), shade = q(".shd8"), ms = n => n * scStretch, ease = "cubic-bezier(.3,.8,.3,1)";
+  const media = (cls, icon, color, title, sub, art, shown) => `<div class="${cls}" data-stay style="position:absolute;inset:0;border-radius:7px;background:${art};background-size:cover;overflow:hidden;opacity:${shown ? 1 : 0}"><div style="position:absolute;inset:0;background:rgba(0,0,0,.5);padding:5px 6px;display:flex;flex-direction:column;justify-content:space-between">
+    <span style="display:flex;gap:3px;align-items:center;font-size:7px;line-height:1;font-weight:600">${ico7(icon, 9, color)}${sub}</span><b style="font-size:7px;line-height:1.1;white-space:nowrap">${title}</b>
+    <span style="display:flex;justify-content:center;align-items:center;gap:9px">${ico7("prev", 8)}${ico7("pause", 10)}${ico7("next", 8)}</span></div></div>`;
+  box.innerHTML = device("port", `<div class="hom8" style="position:absolute;inset:0;opacity:0">${homeScreen7()}</div><div class="app8" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">${pageRows(player7(3, `<span class="ply8" style="position:absolute;left:50%;top:50%;translate:-50% -50%;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center">${ico7("play", 12)}</span><i style="position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.3)"><i class="pro8" style="display:block;height:2px;width:0;background:#ff0033"></i></i>`) + `<b style="font-size:7px">Building a tiny cabin</b>` + next7(2, "Roof day!") + next7(4, "Night train to Bodø"))}</div>`
+    + `<div class="shd8" data-part="" style="position:absolute;left:0;right:0;top:0;z-index:4;padding:9px 4px 5px;background:rgba(18,18,18,.96);border-radius:0 0 8px 8px;transform:translateY(-100%)"><div style="position:relative;height:42px">${media("mus8", "music", "#4caf50", "Neon Fjord", "Music player", ART[6], true)}${media("ytn8", "play", "#ff0033", "Building a tiny cabin", "YouTube", ART[3], false)}</div></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), q = s => dev.querySelector(s), shade = q(".shd8"), ms = n => n * scStretch, ease = "cubic-bezier(.3,.8,.3,1)";
   const drop = open => { shade.animate([{ transform: `translateY(${open ? -100 : 0}%)` }, { transform: `translateY(${open ? 0 : -100}%)` }], { duration: ms(320), easing: ease, fill: "forwards" }); };
+  const youtube = () => { q(".ytn8").style.opacity = 1; q(".mus8").style.opacity = 0; };
   at(0, KEEP);
-  at(500, () => drop(true));
-  at(1900, () => drop(false));
-  at(2300, () => { // the app is left: it shrinks away over the home screen
-    q(".hom8").style.opacity = 1; q(".app8").style.zIndex = 2;
+  at(400, () => drop(true)); // (what plays before: the music)
+  at(1500, () => drop(false));
+  at(1700, () => fingerOn(dev, f, q(".ply8")));
+  at(2050, () => tapF(f));
+  at(2200, () => { f.classList.remove("show"); q(".ply8").style.opacity = 0; q(".pro8").animate([{ width: "0" }, { width: "60%" }], { duration: ms(5000), fill: "forwards" }); if (!on) youtube(); });
+  at(2500, () => drop(true));
+  at(3900, () => drop(false));
+  at(4200, () => { // the app is left: it shrinks away over the home screen
+    q(".hom8").style.opacity = 1;
     q(".app8").animate([{ transform: "none", borderRadius: "0", opacity: 1 }, { transform: "translateY(20%) scale(.3)", borderRadius: "20px", opacity: 0 }], { duration: ms(380), easing: "ease-in", fill: "forwards" });
   });
-  at(2900, () => { if (on) Object.assign(q(".ytn8").style, { height: "27px", opacity: 1 }); drop(true); });
+  at(4700, () => { youtube(); drop(true); });
   return "";
 });
 

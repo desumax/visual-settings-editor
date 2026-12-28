@@ -118,6 +118,8 @@ const RUNTIME_ENTRIES = {
   // setting is a free text that holds one of those names, so the catalogue has no list for it
   morphe_video_effect: () => [{ label: "Off", value: "" }, ...vfxEffects().map(e => ({ label: e.name, value: e.name }))],
   morphe_playback_audio_pitch_default: () => [{ label: "Auto", value: "-2.0" }, ...[0.5, 0.75, 0.9, 1.1, 1.25, 1.5].map(n => ({ label: n + "x", value: String(n) }))],
+  // Morphe's own list of voices opens for it in the app (opensInMorphe, app-pre.js); the choices here are the setting's (YandexVoice)
+  morphe_vot_yandex_voice: () => [{ label: "Off", value: "OFF" }, { label: "Yandex", value: "REGULAR" }, { label: "Yandex, live voice", value: "LIVE" }],
   morphe_discord_rpc_details_template: () => templatePicks("morphe_discord_rpc_details_template"),
   morphe_discord_rpc_state_template: () => templatePicks("morphe_discord_rpc_state_template"),
 };

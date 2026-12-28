@@ -210,8 +210,8 @@ if (INAPP) {
     const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values) || (k.endsWith("_$section") && Object.keys(meta).some(m => m.startsWith(k.slice(0, -8))));
     markPartPatches(cat, exists);
     const catalogueRows = cat.preferences;
-    // (a setting out of a row's pop-up, "via", that dresses a part this build lacks the patch for has nothing to act on)
-    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(p.via && (p.availabilityParents || []).some(k => !exists(k))));
+    // (a setting out of a row's pop-up, "via", or a part of Liquid glass, that dresses a part this build lacks the patch for has nothing to act on)
+    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(dresses(p) && [...p.parents.map(x => x.key), ...(p.availabilityParents || [])].some(k => !exists(k))));
     // the SponsorBlock scene draws only the categories this build has
     for (let i = SB_CATS.length - 1; i >= 0; i--) if (!exists("morphe_sb_" + SB_CATS[i][0])) SB_CATS.splice(i, 1);
     applyLive(cat, catalogueRows);
@@ -235,9 +235,11 @@ if (INAPP) {
   // is tapped like an action row and opens Morphe's own editor for it. Numbers stay numbers.
   // (a value of code or JSON is never "words" here, whatever its key says: Morphe's own editor opens it)
   const codeLike = v => /^\s*[[{]/.test(v) || String(v).split("\n").some(t => t.length > 80 || /[{}<>;=\\`]|":/.test(t)) || String(v).split("\n").length > 60;
+  const dresses = p => !!p.via || p.patch === "Liquid glass";
+  // (a choice drawn by a row of its own that sends no choices, like the voice of Voice over translation, opens in Morphe too)
   // (Navigation and Toolbar buttons order have the editor's own dialog of drag handles: list-dialogs.js orderDialog;
   // Morphe's white one opened on the phone)
-  const opensInMorphe = (k, m, def) => !!m.custom && m.type === "string" && !(Array.isArray(m.entries) && m.entries.length) && !/_buttons_order$/.test(k)
+  const opensInMorphe = (k, m, def) => !!m.custom && m.type === "enum" && !(m.entries || []).length || !!m.custom && m.type === "string" && !(Array.isArray(m.entries) && m.entries.length) && !/_buttons_order$/.test(k)
     && (codeLike(String(m.default ?? def ?? "")) && !/_channel_whitelist$/.test(k) || !(String(m.default ?? def ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter|color/.test(k)));
   // The App view's stand-in plays Morphe's part in availability as the phone does (Left swipe gesture
   // flashed and restarted its animation on the phone only, "adjust how well it simulates so you can detect issues"):
@@ -284,7 +286,7 @@ if (INAPP) {
     const since = cat.newSince ||= {};
     since.keys ||= [];
     since.values ||= {};
-    const known = new Set([...cat.preferences, ...catalogueRows.filter(p => p.via)].map(p => p.key));
+    const known = new Set([...cat.preferences, ...catalogueRows.filter(dresses)].map(p => p.key));
     const TYPE_WIDGET = { action: "Preference", boolean: "SwitchPreference", enum: "ListPreference", string: "TextPreference", integer: "TextPreference", long: "TextPreference", float: "TextPreference" };
     const liveType = m => m.type === "action" ? null : m.type;
     const FAMILY = { boolean: "switch", enum: "text", string: "text", integer: "number", long: "number", float: "number" };

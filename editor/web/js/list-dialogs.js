@@ -10,14 +10,14 @@ import { SCN } from "./stories/kit.js";
 import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
 import { renderBar } from "./list.js";
 import { sameVal } from "./list-controls.js";
-import { renderList } from "./list-render.js";
+import { pickedFiles, renderList } from "./list-render.js";
 import { toggleGlide, optSnap, optGlide } from "./list-glide.js";
 import { commit } from "./list-search.js";
 import { setDlgOnClose, openDialog, closeDialog } from "./list-popups.js";
 import { captionDialog } from "./list-captions.js";
 import { themeDialog } from "./list-theme.js";
 import { snack } from "./interactions.js";
-import { afterChange, ensureMod, coerce } from "./select.js";
+import { select, afterChange, ensureMod, coerce } from "./select.js";
 import { typeNow, liveDrop, colorLive } from "./press.js";
 
 // Rows that are a button in Morphe (it runs something instead of storing a value) get a button here too.
@@ -36,6 +36,24 @@ const ACTION_ROWS = {
   morphe_caption_appearance_editor: { btn: "Open", icon: "tune", own: true, run: () => captionDialog() },
   // Theme colors (ThemeColorPreference): the editor's own redraw of Morphe's dialog with a live preview, in the app too (list-theme.js)
   morphe_theme_colors: { btn: "Open", icon: "palette", own: true, run: () => themeDialog() },
+  // Pick photo or PNG (ShortsLikePhotoPreference): the file picker, and once a photo is there Morphe's list, Change or Remove
+  morphe_shorts_like_photo_file: { btn: "Choose", icon: "image", run: () => {
+    const k = "morphe_shorts_like_photo_file", put = url => { if (pickedFiles[k]) URL.revokeObjectURL(pickedFiles[k]); if (url) pickedFiles[k] = url; else delete pickedFiles[k]; select(k, "list"); };
+    const pick = () => { const i = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" }); i.onchange = () => { if (!i.files[0]) return; ensureMod(); setPref("morphe_shorts_like_photo_enabled", true); commit(); put(URL.createObjectURL(i.files[0])); snack("Shorts liked heart updated"); }; i.click(); };
+    if (!pickedFiles[k]) return pick();
+    openDialog(`<div class="di">${I("image")}</div><h2 id="dlgTitle">Shorts liked heart</h2>
+      <div class="acts"><button class="dbtn tonal" id="dChg">Change photo</button><button class="dbtn tonal" id="dRem">Remove</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+    $("dChg").onclick = () => { closeDialog(); pick(); };
+    $("dRem").onclick = () => { closeDialog(); put(null); };
+    $("dBack").onclick = closeDialog;
+  } },
+  // Yandex account (YandexSignIn.show): Morphe's dialog. Yandex's own page behind "Sign in" opens on the phone only
+  morphe_vot_yandex_account: { btn: "Sign in", icon: "you", run: () => {
+    openDialog(`<div class="di">${I("you")}</div><h2 id="dlgTitle">Yandex account</h2><p>Not signed in. Only the live voice of Yandex requires an account</p>
+      <div class="acts"><button class="dbtn primary" id="dSign">Sign in</button><button class="dbtn tonal" id="dTok">Enter token</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+    $("dSign").onclick = $("dTok").onclick = () => { closeDialog(); snack("Yandex's sign-in opens in the YouTube app only"); };
+    $("dBack").onclick = closeDialog;
+  } },
   // Reset manual caption choices (CaptionVisibilityResetPreference): a row that does something, not a setting, so a pill
   // of its own on the right (Dec 11, Max: "should be a separate special element, rather than a default settings card").
   // Morphe's list of actions: forget the saved choice for videos or for Shorts, then its toast. In the app Morphe's row runs.

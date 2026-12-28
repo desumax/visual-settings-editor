@@ -211,7 +211,9 @@ if (INAPP) {
     markPartPatches(cat, exists);
     const catalogueRows = cat.preferences;
     // (a setting out of a row's pop-up, "via", or a part of Liquid glass, that dresses a part this build lacks the patch for has nothing to act on)
-    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(dresses(p) && [...p.parents.map(x => x.key), ...(p.availabilityParents || [])].some(k => !exists(k))));
+    // (a switch only a newer Morphe has, under one this build has, "Player buttons" of Glass player controls, does not count)
+    const lacks = k => !exists(k) && !catalogueRows.some(p => p.key === k && p.parents.some(x => x.mode === "all" && exists(x.key)));
+    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(dresses(p) && [...p.parents.filter(x => x.mode === "all").map(x => x.key), ...(p.availabilityParents || [])].some(lacks)));
     // the SponsorBlock scene draws only the categories this build has
     for (let i = SB_CATS.length - 1; i >= 0; i--) if (!exists("morphe_sb_" + SB_CATS[i][0])) SB_CATS.splice(i, 1);
     applyLive(cat, catalogueRows);

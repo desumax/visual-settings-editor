@@ -1,3 +1,23 @@
+## [0.1.52](https://github.com/desumax/visual-settings-editor/compare/v0.1.51...v0.1.52) (2026-12-28)
+
+### ✨ New Features
+
+* Morphe's Liquid glass bends what is behind it in the live preview, as it does in the app ([b2b71a1](https://github.com/desumax/visual-settings-editor/commit/b2b71a1886bfc331b4c4bae8b7d911793f113647))
+* the pressed glass bends words and edges twice as strongly ([dfe4a0c](https://github.com/desumax/visual-settings-editor/commit/dfe4a0c0dc3d43e6ed0cb0b0074ee073d39c2426))
+* the setting that unlocks the others stays in view, pinned under the preview, until it is on ([2f479b0](https://github.com/desumax/visual-settings-editor/commit/2f479b08684a9dfa1ab2484714423b7d88c3e4de))
+
+### 🔧 Improvements
+
+* a glass press takes about half the script time, and a glass held still draws nothing ([146b7a3](https://github.com/desumax/visual-settings-editor/commit/146b7a32bdfe9f8525d3a99fb108558a27ac458a))
+* Glass: a pressed glass keeps its drawing area for the next press ([f68a1bf](https://github.com/desumax/visual-settings-editor/commit/f68a1bf45297522704209df6ba69caa82cf17a02))
+
+### 🐛 Bug Fixes
+
+* Glass: words bend on a press as they did before Morphe's glass, and no longer flash on a quick tap of a toggle ([859cbe4](https://github.com/desumax/visual-settings-editor/commit/859cbe45d6640ae8a949b2c2c1939d5b8ad92d19))
+* **glass:** a toggle's words no longer fade out and back on a quick tap ([81e66b1](https://github.com/desumax/visual-settings-editor/commit/81e66b1b252651d113d76dec126186f09484161e))
+* pop-ups glide with the keyboard in one movement, without a flicker at the end ([8e5353d](https://github.com/desumax/visual-settings-editor/commit/8e5353d1b4ab77c0a509c23ee9b9292374cd433a))
+* words and numbers under the glass are never mirrored at its top and bottom edges ([e3e6d19](https://github.com/desumax/visual-settings-editor/commit/e3e6d19ee9a9bc25fb0766a3a93486d0b8e86626))
+
 ## [0.1.51](https://github.com/desumax/visual-settings-editor/compare/v0.1.50...v0.1.51) (2026-12-27)
 
 ### ✨ New Features

@@ -30,8 +30,10 @@ module.exports = [{
       if (seen.length < 40) bad.push("only " + seen.length + " locked cards were looked at");
       // the lock of a setting that stands in the New tab without what unlocks it brings that up (Animated preview, reported,
       // has left New since; any that is locked there now does)
+      // (settings leave New once reviewed: one that stays locked is put there)
+      CAT.newSince = { ...CAT.newSince, keys: [...CAT.newSince.keys, "morphe_live_chat_translate_bold"] }; newOf = null; buildMembers(); renderAll();
       switchSection("new"); await wait(() => section === "new"); await __rt.wait(500);
-      const K = [...document.querySelectorAll("#list .row.dis:not(.hide)")].map(e => e.dataset.row).find(k => PREF[k].type === "boolean" && blockerOf(k) && !newKeys().includes(blockerOf(k)));
+      const K = [...document.querySelectorAll("#list .row.dis:not(.kids .hide)")].map(e => e.dataset.row).find(k => PREF[k].type === "boolean" && blockerOf(k) && !newKeys().includes(blockerOf(k)));
       if (!K) { bad.push("no locked switch is in the New tab: look at another tab here"); return bad; }
       const B = blockerOf(K), row = () => document.querySelector(`#list [data-row="${K}"]`), here = () => dlg()?.querySelector(`[data-sw="${B}"], [data-set="${B}"][aria-pressed="false"], [data-set="${B}"]:not(.on)`);
       row().querySelector("[data-sw], .lt7, .seg3 button").click();

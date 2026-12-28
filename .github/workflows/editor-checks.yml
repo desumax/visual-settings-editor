@@ -21,8 +21,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # about 600 checks, each in a real browser: some 95 minutes one after another. They run in twelve parts side by side
-  # (regress.js --shard N/12 takes every twelfth check), so a run ends in about 10 minutes (four parts took 25, Dec 28)
+  # about 600 checks, each in a real browser: some 95 minutes one after another. They run in twelve parts side by side,
+  # each part in three browsers at once on its machine's four cores. The parts are made about equally long from the times in
+  # tools/regress/times.json; a check that fails beside others runs again alone, and counts only if it fails there too
   regress:
     name: Regression checks (part ${{ matrix.shard }} of 12)
     runs-on: ubuntu-latest
@@ -55,7 +56,7 @@ jobs:
 
       - name: Regression checks
         working-directory: editor
-        run: node tools/regress/regress.js --shard ${{ matrix.shard }}/12
+        run: node tools/run-parallel.js --only regress --part ${{ matrix.shard }}/12 --shards 3
 
   checks:
     name: Static checks
@@ -104,7 +105,7 @@ jobs:
           node tools/esm/navstate.js
           node tools/esm/waits.js
 
-  # every animated setting and option, in both sizes side by side
+  # every animated setting and option, in both sizes, in the web page and in the App view side by side
   animation:
     name: Animation check (${{ matrix.name }})
     runs-on: ubuntu-latest
@@ -113,8 +114,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "phone size, web and App view", size: "", out: animcheck }
-          - { name: small phone, size: "--size 360x740", out: animcheck-small }
+          - { name: "phone size, web", size: "--target web", out: animcheck-web }
+          - { name: "phone size, App view", size: "--target app", out: animcheck-app }
+          - { name: "small phone, web", size: "--size 360x740 --target web", out: animcheck-small-web }
+          - { name: "small phone, App view", size: "--size 360x740 --target app", out: animcheck-small-app }
     steps:
       - name: Checkout
         uses: actions/checkout@v4

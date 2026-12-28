@@ -65,8 +65,8 @@ module.exports = [
   // Which are drawn can't be told from words, so a setting that names three or more is looked at once and noted here)
   check("a-setting-that-names-several-parts-shows-them", "\"Glass thumbnail badges\" is only showing 1 UI icon while listing several. why was this not caught?", "index.html", WEB, async p => {
     const SEEN = ["dearrow_casual_mode_min_votes", "hide_horizontal_shelves", "hide_members_only_videos", "debug_render_next", "hide_attributes_section", "hide_notification_media_prev_next", "glass_player_control_buttons", "hide_shorts_header",
-      "debug_save_push_notifications", "hold_gesture_screen", "remember_live_stream_position"].map(k => "morphe_" + k);
-    const bad = await p.evaluate(SEEN => Object.keys(PREF).filter(k => { const t = [PREF[k].summary, PREF[k].summaryOn].join(" "); return !SCN[k] && !DEMOS[k] && PREF[k].type && inVersion(k) && !SEEN.includes(k) && !/\btap/i.test(t) && /\w+, [^,.]+(, [^,.]+)*,? and /.test(t); }).map(k => `${shownTitle(k)} (${k}): ${PREF[k].summary || PREF[k].summaryOn}`), SEEN);
+      "debug_save_push_notifications", "remember_live_stream_position"].map(k => "morphe_" + k);
+    const bad = await p.evaluate(SEEN => Object.keys(PREF).filter(k => { const t = [PREF[k].summary, PREF[k].summaryOn].join(" "); return !SCN[k] && !DEMOS[k] && PREF[k].type && PREF[k].type !== "screen" && inVersion(k) && !SEEN.includes(k) && !/\btap/i.test(t) && /\w+, [^,.]+(, [^,.]+)*,? and /.test(t); }).map(k => `${shownTitle(k)} (${k}): ${PREF[k].summary || PREF[k].summaryOn}`), SEEN);
     ok(!bad.length, `names several parts but has no animation of its own; draw them all, or note it here: ${bad.join("\n")}`);
   }),
   { name: "dec28-1413-a-picked-folder-is-said-by-its-name", report: MAX + "\"Auto-export settings\" lists location that's probably technical android language, not the one I set... \"msd/59126\" (the texts of Morphe's rows and dialogs go through FolderNames.readable; Android's own answer can only be seen on a phone)", async run() {

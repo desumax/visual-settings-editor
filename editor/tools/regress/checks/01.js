@@ -182,12 +182,15 @@ module.exports = [
     name: "comparison-layout-settles-first",
     report: "Nov 24 (second report): Play next in queue type opened with its labels beside the phones while it waited for a choice, and on top once one was picked; the waiting outline was a whole phone beside a half phone",
     async run() {
+      const bad = []; let n = 0;
+      // (two pages, half of them each: one took 113 s of its 120 with every Morphe's settings added)
+      await Promise.all([0, 1].map(async half => {
       const { p, ctx } = await open();
       // the Home tab: a tall preview, where the wrong shape shows (a short one can make labels beside right)
       await p.evaluate(() => { setPicker(false); quickSection("feed"); }); await sleep(400);
       const keys = await p.evaluate(() => Object.keys(SCN).filter(k => PREF[k]));
-      const bad = [];
-      for (const k of keys) {
+      n = keys.length;
+      for (const k of keys.filter((_, i) => i % 2 === half)) {
         await p.evaluate(k => { stopScenario(); pairMemo = null; playScenario(k); }, k); await sleep(260);
         const r = await p.evaluate(() => {
           const g = document.querySelector("#canvas .scbox .duo7.gen"); if (!g || !g.dataset.lay) return null;
@@ -203,10 +206,10 @@ module.exports = [
         if (r.lay !== r.best && r.gain > 1.07) bad.push(`${k}: drawn ${r.lay}, ${r.best} is ${((r.gain - 1) * 100).toFixed(0)}% larger`);
         if (r.ask && Math.abs(r.ask[0] - r.ask[1]) > 1) bad.push(`${k}: waiting outline ${r.ask[0]}px tall beside a ${r.ask[1]}px phone`);
       }
-      await p.evaluate(() => stopScenario());
-      ok(keys.length > 100, `setup: only ${keys.length} comparisons found`);
-      ok(!bad.length, `${bad.length} comparison(s) start in the wrong shape:\n       ` + bad.slice(0, 12).join("\n       "));
       await ctx.close();
+      }));
+      ok(n > 100, `setup: only ${n} comparisons found`);
+      ok(!bad.length, `${bad.length} comparison(s) start in the wrong shape:\n       ` + bad.slice(0, 12).join("\n       "));
     },
   },
   {

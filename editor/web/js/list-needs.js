@@ -68,7 +68,10 @@ function needText(k) {
 // here" and no way to Hide player controls background, which locked it). The catalogue's own rule is named first.
 // (what a row of its own sets: logging in to Discord stores the token Morphe's rules ask for)
 const SET_BY = { morphe_discord_rpc_refresh_token: "morphe_discord_rpc_account" };
-const liveNeeds = k => Object.entries((ext.liveWhy || {})[k] || {}).map(([x, want]) => [SET_BY[x] || ext.editorKey(x), want]).filter(([x]) => PREF[x] && x !== k);
+const liveNeeds = k => Object.entries((ext.liveWhy || {})[k] || {}).map(([x, want]) => [SET_BY[x] || ext.editorKey(x), want]).filter(([x]) => PREF[x] && x !== k)
+  // (named without a value, a switch that is on is not what is missing while another is off: Player and miniplayer
+  // buttons, held by Glass player controls background, was said to need Liquid glass, which was on; Dec 28)
+  .filter(([x, want], i, all) => want != null || !(PREF[x].type === "boolean" && state[x]) || !all.some(([y, w]) => w == null && PREF[y].type === "boolean" && !state[y]));
 // an editor rule (core.js SHOWS_NOTHING_UNLESS) that keeps k locked now: its own words and the setting to change
 const editorRuleUnmet = k => { const r = SHOWS_NOTHING_UNLESS[k]; return r && !evalRule(r.rule, ruleVal) ? r : null; };
 // A Morphe availability rule split at its top-level "and"s, keeping the parts that are not met now

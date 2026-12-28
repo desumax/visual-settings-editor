@@ -340,9 +340,16 @@ final class LiveSettings {
         List<Setting<?>> parents = rule.getParentSettings();
         if (parents != null && !parents.isEmpty()) {
             // one of Setting's own rules over a single switch: unmet, so it needs the other value
-            boolean sure = parents.size() == 1 && parents.get(0) instanceof BooleanSetting
-                    && rule.getClass().getName().startsWith(Setting.class.getName() + "$");
+            boolean own = rule.getClass().getName().startsWith(Setting.class.getName() + "$"), oneIsOn = false;
             for (Setting<?> parent : parents) {
+                own &= parent instanceof BooleanSetting;
+                oneIsOn |= parent instanceof BooleanSetting b && b.get();
+            }
+            // several, one of them on and still unmet: parentsAll(), so the ones that are off are what it needs
+            // (Player and miniplayer buttons, Dec 28, was said to need Liquid glass, which was on)
+            boolean all = own && oneIsOn && parents.size() > 1, sure = own && (all || parents.size() == 1);
+            for (Setting<?> parent : parents) {
+                if (all && ((BooleanSetting) parent).get()) continue;
                 out.put(parent.key, sure ? (Object) !((BooleanSetting) parent).get() : JSONObject.NULL);
             }
             return;

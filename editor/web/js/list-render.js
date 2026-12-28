@@ -150,7 +150,8 @@ const SB_SUM = "What SponsorBlock does with this kind of segment", SB_SAYS = "Wh
 // else (another setting, another tab) keep their own line.
 const GROUP_MIN = 2;
 const parentNeed = k => { const P = PARENT_OF[k]; if (!P || PREF[P]?.type !== "boolean") return null; return (PREF[k].parents || []).find(x => x.key === P) || { key: P, mode: "" }; }; // (a Morphe availability rule names it too: DeepL API key)
-const lockedByParent = k => !!PREF[k] && !parentsOk(k) && !!parentNeed(k) && blockerOf(k) === PARENT_OF[k];
+// (and only while that setting is not yet as they need it: a notice never asks to turn on what is on, whatever else locks them, Dec 28)
+const lockedByParent = k => { if (!PREF[k] || parentsOk(k)) return false; const n = parentNeed(k); return !!n && !!state[n.key] === (n.mode === "not") && blockerOf(k) === n.key; };
 // (and their notice is only there where the setting that unlocks them is: the New tab lists Discord's new settings
 // without Discord Rich Presence, and they had neither line nor button, Dec 27)
 const listsKey = k => [...MEMBERS[section].live, ...MEMBERS[section].misc].includes(k);

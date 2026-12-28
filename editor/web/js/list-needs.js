@@ -9,7 +9,7 @@ import { whereOf, entryLabelOf, fewNames } from "./list-controls.js";
 import { borrowed } from "./list-changes.js";
 
 function shortNeed(k) {
-  if (!classicParentsOk(k)) {
+  if (parentsSay(k)) {
     // Morphe's "any of these" parents are all named (Use on any external display named only Automotive
     // layout, though Auto-hide navigation bar on car displays unlocks it too), when none of them is on
     const anyPs = PREF[k].parents.filter(x => x.mode === "any" && PREF[x.key]), offAll = PREF[k].parents.filter(x => x.mode !== "any").every(x => x.mode === "not" ? !state[x.key] : !!state[x.key]);
@@ -49,7 +49,7 @@ function shortNeed(k) {
 // so the switch doesn't promise more than it does. Only in the app, where Morphe says which rows exist.
 const partLine = k => { const m = PREF[k] && PREF[k].partMissing; return m && m.length ? `<div class="sum need part">${I("info")}<span>Works only in part: needs the ${m.map(n => `“${esc(n)}”`).join(" and ")} patch${m.length > 1 ? "es" : ""}, which this build doesn't have</span></div>` : ""; };
 function needText(k) {
-  if (!classicParentsOk(k)) { const any = PREF[k].parents.filter(x => x.mode === "any"), all = PREF[k].parents.filter(x => x.mode !== "any"), say = x => `“${esc(shownTitle(x.key))}” set to ${stateWord(x.key, x.mode !== "not")}${whereOf(x.key)}`;
+  if (parentsSay(k)) { const any = PREF[k].parents.filter(x => x.mode === "any"), all = PREF[k].parents.filter(x => x.mode !== "any"), say = x => `“${esc(shownTitle(x.key))}” set to ${stateWord(x.key, x.mode !== "not")}${whereOf(x.key)}`;
     return "Needs " + [...all.map(say), ...(any.length ? [any.map(say).join(" or ")] : [])].join(", "); } // Morphe's "any of these": one of them is enough
   if (needsTablet(k)) return deviceWhy(k); // one wording for every device lock
   const er = editorRuleUnmet(k); if (er) return er.need;
@@ -68,10 +68,22 @@ function needText(k) {
 // here" and no way to Hide player controls background, which locked it). The catalogue's own rule is named first.
 // (what a row of its own sets: logging in to Discord stores the token Morphe's rules ask for)
 const SET_BY = { morphe_discord_rpc_refresh_token: "morphe_discord_rpc_account" };
-const liveNeeds = k => Object.entries((ext.liveWhy || {})[k] || {}).map(([x, want]) => [SET_BY[x] || ext.editorKey(x), want]).filter(([x]) => PREF[x] && x !== k)
-  // (named without a value, a switch that is on is not what is missing while another is off: Player and miniplayer
-  // buttons, held by Glass player controls background, was said to need Liquid glass, which was on; Dec 28)
-  .filter(([x, want], i, all) => want != null || !(PREF[x].type === "boolean" && state[x]) || !all.some(([y, w]) => w == null && PREF[y].type === "boolean" && !state[y]));
+// What is said holds for any rule a later Morphe brings, whatever its settings are called (Dec 28: "refine the logic for future
+// settings so they don't have these issues when users patch with new morphe patches versions"): nothing that already is as it
+// must be is asked for, and what only may be the cause comes after what must be.
+const isSwitch = x => PREF[x].type === "boolean", met = ([x, want]) => typeof want === "boolean" && isSwitch(x) && !!state[x] === want;
+function liveNeeds(k) {
+  const all = Object.entries((ext.liveWhy || {})[k] || {}).map(([x, want]) => [SET_BY[x] || ext.editorKey(x), want]).filter(([x]) => PREF[x] && x !== k);
+  let out = all.filter(n => !met(n)); if (!out.length) out = all; // (Morphe's answer to a change made just now is still on its way)
+  // named without a value: a switch that is on is not what is missing while another is off (Player and miniplayer buttons,
+  // held by Glass player controls background, was said to need Liquid glass, which was on); else a list goes before it
+  const open = ([x, want]) => want == null, on = n => open(n) && isSwitch(n[0]) && !!state[n[0]];
+  if (out.some(n => open(n) && isSwitch(n[0]) && !state[n[0]])) out = out.filter(n => !on(n));
+  out.sort((a, b) => on(a) - on(b));
+  // (the only one named, a switch: what it needs is its other side)
+  if (out.length === 1 && open(out[0]) && isSwitch(out[0][0])) out = [[out[0][0], !state[out[0][0]]]];
+  return out;
+}
 // an editor rule (core.js SHOWS_NOTHING_UNLESS) that keeps k locked now: its own words and the setting to change
 const editorRuleUnmet = k => { const r = SHOWS_NOTHING_UNLESS[k]; return r && !evalRule(r.rule, ruleVal) ? r : null; };
 // A Morphe availability rule split at its top-level "and"s, keeping the parts that are not met now
@@ -91,7 +103,17 @@ function splitAnd(rule) {
 // simulateAvailability); the words come from the catalogue's own rule, kept in ext.catRules (on the phone
 // a lock that needs two settings said only "Parent setting must be enabled": the wrapper hid the rule's "and"s)
 const ruleText = k => { const c = ext.catRules; return c && k in c ? c[k] : PREF[k] && PREF[k].availability; };
-function unmetClauses(k) {
+const unmetClauses = k => toldOtherwise(k) ? [] : catClauses(k);
+// The catalogue's rule or parents are of another Morphe than the app's: what they miss is none of what Morphe names. Then
+// Morphe's answer is what is said and led to (a later release may give a setting it has long had another condition).
+const badParents = k => (PREF[k].parents || []).filter(x => PREF[x.key] && (x.mode === "not") === !!state[x.key]).map(x => x.key);
+function toldOtherwise(k) {
+  const live = liveNeeds(k); if (!live.length) return false;
+  const cat = [...(classicParentsOk(k) ? [] : badParents(k)), ...catClauses(k).flatMap(c => [...c.matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]))];
+  return cat.length > 0 && !cat.some(x => live.some(n => n[0] === x));
+}
+const parentsSay = k => !classicParentsOk(k) && !toldOtherwise(k); // the catalogue's parents name the lock
+function catClauses(k) {
   const av = ruleText(k); if (!av) return [];
   const get = ruleVal;
   return splitAnd(av).filter(c => { try { return !evalRule(c, get); } catch { return true; } });
@@ -118,12 +140,13 @@ function clauseText(c) {
 // The setting to visit so that k becomes available.
 function blockerOf(k) {
   const p = PREF[k];
-  if (!classicParentsOk(k)) return (p.parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || p.parents[0]).key;
+  if (parentsSay(k)) return (p.parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || p.parents[0]).key;
   const er = editorRuleUnmet(k); if (er && PREF[er.lead]) return er.lead;
   const un = unmetClauses(k), first = un.length ? [...un[0].matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]) : [];
   // (where the catalogue's rule has nothing unmet, Morphe's own answer leads: a switch that is off first, which is
   // the one to change whether its rule wants all or any of several)
-  const live = first.length ? [] : liveNeeds(k).map(n => n[0]).sort((a, b) => !!state[a] - !!state[b]);
+  // (liveNeeds has them in that order; a switch that is on is led to only where nothing else is named)
+  const named = first.length ? [] : liveNeeds(k), ons = named.filter(([x, want]) => want == null && isSwitch(x) && !!state[x]), live = (ons.length < named.length ? named.filter(n => !ons.includes(n)) : named).map(n => n[0]);
   const cands = [...new Set(live.length ? live : [...first, ...availKeys(k)])].filter(x => PREF[x] && inVersion(x));
   // the setting Morphe's own description names first ("Requires the glass navigation bar": Glass
   // miniplayer took him to Miniplayer type), then one on this screen (e.g. a DeArrow title place) over one on
@@ -141,12 +164,15 @@ const dependsOn = (k, parent) => PREF[k].parents.some(x => x.key === parent) || 
 const borrowedParent = k => [...PREF[k].parents.map(x => x.key), ...availKeys(k)].find(x => borrowed[section] && borrowed[section].has(x) && sectionOf(x) !== section);
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { shortNeed, partLine, needText, editorRuleUnmet, unmetClauses, blockerOf, availKeys, dependsOn,
-  borrowedParent };
+export { shortNeed, partLine, needText, liveNeeds, editorRuleUnmet, unmetClauses, toldOtherwise, blockerOf, availKeys,
+  dependsOn, borrowedParent };
 expose({ shortNeed: () => shortNeed, partLine: () => partLine, needText: () => needText, SET_BY: () => SET_BY,
-  liveNeeds: () => liveNeeds, editorRuleUnmet: () => editorRuleUnmet, splitAnd: () => splitAnd,
-  ruleText: () => ruleText, unmetClauses: () => unmetClauses, notVals: () => notVals, clauseText: () => clauseText,
-  blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID, plainT: () => plainT, namedIn: () => namedIn,
-  availKeys: () => availKeys, dependsOn: () => dependsOn, borrowedParent: () => borrowedParent },
-  { shortNeed: v => (shortNeed = v), needText: v => (needText = v), splitAnd: v => (splitAnd = v),
-  unmetClauses: v => (unmetClauses = v), clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v) });
+  isSwitch: () => isSwitch, met: () => met, liveNeeds: () => liveNeeds, editorRuleUnmet: () => editorRuleUnmet,
+  splitAnd: () => splitAnd, ruleText: () => ruleText, unmetClauses: () => unmetClauses, badParents: () => badParents,
+  toldOtherwise: () => toldOtherwise, parentsSay: () => parentsSay, catClauses: () => catClauses,
+  notVals: () => notVals, clauseText: () => clauseText, blockerOf: () => blockerOf, NEEDS_SAID: () => NEEDS_SAID,
+  plainT: () => plainT, namedIn: () => namedIn, availKeys: () => availKeys, dependsOn: () => dependsOn,
+  borrowedParent: () => borrowedParent },
+  { shortNeed: v => (shortNeed = v), needText: v => (needText = v), liveNeeds: v => (liveNeeds = v),
+  splitAnd: v => (splitAnd = v), toldOtherwise: v => (toldOtherwise = v), catClauses: v => (catClauses = v),
+  clauseText: v => (clauseText = v), blockerOf: v => (blockerOf = v) });

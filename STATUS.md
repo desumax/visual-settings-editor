@@ -5,6 +5,9 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 ## Seven bugs on 0.1.52 (branch `claude/project-thread-msf402`, Dec 28)
 - **Tabs, option pills:** only the word under the glass grows, starting from nothing halfway between two (liquid.js, morpheglass.js `growY`).
 - **Locks:** a setting that needs several switches names only the one that is off (LiveSettings.unmet, list-needs.js).
+  For any later Morphe: `liveNeeds` never asks for what already is so, a switch that is on comes last, `toldOtherwise` lets Morphe's answer win over a catalogue rule that names
+  something else, and Take me's pop-up lists all that Morphe names with the side of each. Check 40.js plays 256 cases of made-up rules (the old logic got 48 wrong).
+- **Morphe's glass code:** the daily watcher's pull request says when it changed, since the live preview draws it by hand.
 - **Pop-ups:** while one is typed in, the app leaves the page its height under the keyboard (`MorpheApp.overKeyboard`, WebEditorDialog), so nothing is drawn again as
   the keyboard lands or goes; a part changes its lens only to one that is read (`lensRead`, layout.js).
   Emulator (Dec 28, `flash.js popup 3`): 3 of 9 films flash with the page resized as before, 0 of 9 now. The exit keeps its 200 ms but runs at an even pace

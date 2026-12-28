@@ -14,11 +14,11 @@ module.exports = [
       const sides = () => [...document.querySelectorAll("#canvas .dl7 > .side .dev")].map(d => [...d.querySelectorAll(".tgb7")].slice(0, 4)), at = e => +getComputedStyle(e).scale || 1, names = [], most = {}, white = {}; let plain = 1;
       for (const t0 = performance.now(); performance.now() - t0 < 5200 * scStretch;) { await __rt.wait(40); const [off, on] = sides(); if (!on || on.length < 4) continue;
         names[0] = [...new Set(on.map(e => e.dataset.b))].sort().join(); plain = Math.max(plain, ...off.map(at));
-        for (const e of on) { const b = e.dataset.b, c = getComputedStyle(e), s = at(e); if (s > (most[b] || 0)) most[b] = s; if (s > 1.6 && /^rgba\(2\d\d, 2/.test(c.backgroundColor)) white[b] = 1; }
+        for (const e of on) { const b = e.dataset.b, c = getComputedStyle(e), s = at(e); if (s > (most[b] || 0)) most[b] = s; if (s > 1.4 && /^rgba\(2\d\d, 2/.test(c.backgroundColor)) white[b] = 1; }
         if (Object.keys(white).length === 4 && on.every(e => at(e) === 1)) { const c = on.map(e => getComputedStyle(e)); return { names: names[0], plain, most, back: c.every(x => /blur\((2|0\.\d+)px\)|saturate/.test(x.backdropFilter)), off: off.every(e => getComputedStyle(e).backdropFilter === "none") }; } }
       return { names: names[0], most, white, plain }; });
     ok(r.names === "later,likes,time,views", `both phones have the four badges Morphe's text names: ${JSON.stringify(r)}`);
-    ok(r.back && r.off && r.plain === 1 && Object.values(r.most).every(x => x > 1.6), `On, each badge grows, turns white frost while big and comes back as glass; Off, none moves: ${JSON.stringify(r)}`);
+    ok(r.back && r.off && r.plain === 1 && Object.values(r.most).every(x => x > 1.4), `On, each badge grows, turns white frost while big and comes back as glass; Off, none moves: ${JSON.stringify(r)}`);
   }),
   on("a-preview-that-opens-never-covers-the-switched-card", "Dec 12 (found on Glass thumbnail badges): switched in the New tab, the preview opened over the card and its switch was out of reach.", "app/index.html", APP, async p => {
     const r = await p.evaluate(async () => { const k = "morphe_feed_glass_badges"; setPicker(false); quickSection(NEW_TAB); await __rt.wait(900);

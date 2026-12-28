@@ -50,7 +50,7 @@ scen("feed", "feed_glass_badges", (box, on) => {
   const glass = badgeGlass7(liquid("badges")), frost = "blur(1.5px) saturate(1.5) brightness(1.25)";
   box.querySelectorAll(".tgb7").forEach((e, i) => at([1, 2].includes(i % 4) ? 1600 : 700, () => { // (two at a time, the ones that never meet while big)
     e.style.zIndex = 3; e.style.cssText += glass + ";border-radius:3px";
-    const flat = "blur(0) saturate(1) brightness(1)", big = { scale: 1.75, borderRadius: "9px", backgroundColor: "#000", backdropFilter: flat, backgroundImage: "none" }, ice = { ...big, borderRadius: "3px", backgroundColor: "rgba(255,255,255,.36)", backdropFilter: frost };
+    const flat = "blur(0) saturate(1) brightness(1)", big = { scale: e.dataset.b === "views" ? 1.45 : 1.75, borderRadius: "9px", backgroundColor: "#000", backdropFilter: flat, backgroundImage: "none" }, ice = { ...big, borderRadius: "3px", backgroundColor: "rgba(255,255,255,.36)", backdropFilter: frost };
     e.animate([{ ...big, scale: 1, backgroundColor: "rgba(0,0,0,.72)" }, { ...big, offset: .2 }, { ...big, offset: .4 }, { ...ice, offset: .55 }, { ...ice, offset: .78 }, {}], { duration: 1500 * scStretch, easing: "ease-in-out" });
   }));
   return "";

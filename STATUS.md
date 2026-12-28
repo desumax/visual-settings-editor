@@ -2,6 +2,17 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Ten points on 0.1.53 (branch `claude/project-thread-msf402`, Dec 28, checks/42.js)
+- **Folds** (`keepFold`, list-render.js): sections and sub-settings the user folds are kept in the page's storage (`-folded`). What a search or Take me opens is open for that
+  visit only (`foldsBack` when a screen opens).
+- **New:** a double tap or a hold goes to the setting's own place, on a heading to its tab (`goToPlace`, press.js); Back returns to New. 23 reviewed settings left it, and settings
+  the newest Morphe removed (`removedIn`) are never listed there. The preview is drawn at its final size with the press (`SCENE_SEL.new` answers "now").
+- **Theme colors** (list-theme.js): Morphe's dialog redrawn with a live preview. Its presets and system colours are copied by hand from ThemeColorPreference.java: compare them when
+  Morphe changes that file. Not tried on a phone.
+- **Replaced settings:** Morphe 2.9.0-dev.4 replaced Unblurred thumbnails, Shorts seekbar, Shorts liked heart and Liquid glass. A row on a sub-screen the catalogue does not know
+  carries that screen's name ("Shorts seekbar: Height"), and a one-word title is no longer taken for a renamed row (`bridgeRenames`). The new catalogue (pull request 64, 42 new
+  settings without previews) is not merged.
+
 ## Seven bugs on 0.1.52 (branch `claude/project-thread-msf402`, Dec 28)
 - **Tabs, option pills:** only the word under the glass grows, starting from nothing halfway between two (liquid.js, morpheglass.js `growY`).
 - **Locks:** a setting that needs several switches names only the one that is off (LiveSettings.unmet, list-needs.js).

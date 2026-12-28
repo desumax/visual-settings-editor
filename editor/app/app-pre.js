@@ -162,12 +162,13 @@ if (INAPP) {
     // 2. A rename after this catalogue was made: one catalogue row without a row in Morphe, and one row
     //    of Morphe the catalogue doesn't know, with the same title and the same kind of control. The
     //    screen decides between rows that share a title ("Hide Subscribe button" exists four times);
-    //    anything not one-to-one is left alone and shows as a plain new row.
+    //    anything not one-to-one is left alone and shows as a plain new row. A title of one word ("Height", new
+    //    with the Shorts seekbar's screen) says too little on its own: only on the same screen.
     const norm = s => cleanText(String(s || "")).toLowerCase();
-    for (const sig of [x => [norm(x.title), norm(x.screenTitle), norm(x.subScreenTitle), KIND[x.type]].join("\n"), x => [norm(x.title), KIND[x.type]].join("\n")]) {
+    for (const sig of [x => [norm(x.title), norm(x.screenTitle), norm(x.subScreenTitle), KIND[x.type]].join("\n"), x => /\s/.test(norm(x.title)) && [norm(x.title), KIND[x.type]].join("\n")]) {
       const a = {}, b = {};
-      for (const p of lost()) if (p.title) (a[sig(p)] = a[sig(p)] || []).push(p.key);
-      for (const k of fresh()) if (meta[k].title) (b[sig(meta[k])] = b[sig(meta[k])] || []).push(k);
+      for (const p of lost()) if (p.title && sig(p)) (a[sig(p)] = a[sig(p)] || []).push(p.key);
+      for (const k of fresh()) if (meta[k].title && sig(meta[k])) (b[sig(meta[k])] = b[sig(meta[k])] || []).push(k);
       for (const s in b) if (b[s].length === 1 && a[s] && a[s].length === 1) bridge(a[s][0], b[s][0]);
     }
   }
@@ -289,7 +290,7 @@ if (INAPP) {
     const FAMILY = { boolean: "switch", enum: "text", string: "text", integer: "number", long: "number", float: "number" };
     for (const p of cat.preferences) {
       const m = meta[p.key]; if (!m) continue;
-      delete p.when; // Morphe shows this row in this build, whatever YouTube version the catalogue rule names
+      delete p.removedIn; delete p.when; // Morphe shows this row in this build, whatever YouTube version the catalogue rule names
       // Morphe changed the setting's type (a switch became a list, say): its type and widget win,
       // so the control and the value format match what Morphe saves.
       // Within one family (integer / long / float, string / enum) only the value format follows, so
@@ -344,9 +345,12 @@ if (INAPP) {
       if (known.has(k) || !m || !TYPE_WIDGET[m.type] || /^morphe_visual_editor_/.test(k)) continue;
       locate ||= liveLocations(catalogueRows, meta);
       const entries = Array.isArray(m.entries) && m.entries.length ? m.entries.map(([label, value]) => ({ label, value })) : undefined;
-      cat.preferences.push({ key: k, title: m.title || "", summary: m.summary ?? null, summaryOn: m.summaryOn ?? null, summaryOff: m.summaryOff ?? null, dialog: m.confirm || null,
+      // On a sub-screen the catalogue doesn't know either, its name would be lost ("Height" and "Side space", which took
+      // the place of Shorts seekbar: Dec 28, Max did not find them): it leads the title.
+      const at = locate(m), sub = !at.subScreen && cleanText(m.subScreenTitle || ""), t = m.title || "";
+      cat.preferences.push({ key: k, title: sub && t && !t.toLowerCase().includes(sub.toLowerCase()) ? `${sub}: ${t}` : t, summary: m.summary ?? null, summaryOn: m.summaryOn ?? null, summaryOff: m.summaryOff ?? null, dialog: m.confirm || null,
         widget: entries ? "ListPreference" : TYPE_WIDGET[opensInMorphe(k, m) ? "action" : m.type], type: m.type === "action" || opensInMorphe(k, m) ? null : m.type, valueType: m.type === "action" ? undefined : m.type, default: m.default, rebootApp: !!m.rebootApp, parents: [], customAvailability: [],
-        ...locate(m), screenTitle: m.screenTitle || null, subScreenTitle: m.subScreenTitle || null, entries, live: true, fresh: true });
+        ...at, screenTitle: m.screenTitle || null, subScreenTitle: m.subScreenTitle || null, entries, live: true, fresh: true });
       if (!since.keys.includes(k)) since.keys.push(k);
       if (opensInMorphe(k, m)) ext.liveActions.add(k);
       // availability as Morphe has it, read through the same rule the known rows use

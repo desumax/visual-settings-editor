@@ -271,7 +271,8 @@ function newSince() {
 }
 // (an info row Morphe added with a new screen, "About Duration filter", is no setting to review: it is drawn as a plain
 // note with the settings it explains, never listed or tagged on its own)
-const isNewKey = k => newSince().keys.has(k) && !isNote(k);
+// (nor is one a newer Morphe took out again: Unblurred thumbnails became Uncensor thumbnails before its week was over)
+const isNewKey = k => newSince().keys.has(k) && !isNote(k) && !PREF[k]?.removedIn;
 const isNewVal = (k, v) => !!newSince().vals[k]?.has(String(v));
 const NEW_TAG = '<span class="tag new">New</span>';
 const BROKEN = new Set(); // keys whose story threw

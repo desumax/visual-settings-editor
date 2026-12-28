@@ -1350,6 +1350,33 @@ module.exports = [
     },
   },
   {
+    name: "dec28-only-the-word-under-the-glass-grows-and-without-a-step",
+    report: "Dec 28 (Max): \"holding and slowly moving the pill from 'controls' to 'seekbar&gestures' makes the 'seekbar&gestures' text have a brief hitch, where it appears to snap into a larger size\"; \"on settings pills where there's multiple options like 'automatic captions' changing option changes the text of the whole column of buttons, not just the target button\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true, dpr: 2, viewport: { width: 360, height: 744 } });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); design = "clean"; setPicker(false); quickSection("player"); renderAll(); goToSetting("morphe_auto_captions_style"); await new Promise(r => setTimeout(r, 1500)); });
+      // the tabs: the glass moved a quarter of a pixel at a time over three of them, how much a word grows at each place
+      const step = await p.evaluate(() => { const b = document.querySelector(".tabs7"), s = liquidStart(b, liquidKind(b)); if (!s?.gl) return null; cancelAnimationFrame(liquidRaf);
+        const G = s.gl, real = G.draw, mid = i => lmid(lqRects(s)[i]); let was = null, worst = [0], most = 0; G.draw = u => { const v = u.grow[3]; most = Math.max(most, v); if (was !== null && Math.abs(v - was) > worst[0]) worst = [Math.abs(v - was), s.cx]; was = v; };
+        s.p = 1; for (let x = mid(0); x <= mid(2); x += .25) { s.cx = s.tx = x; lqDraw(s); } G.draw = real; liquidEnd(s); return [worst, most]; });
+      ok(step && step[1] > .1, `setup: no tab's word grew under the glass (${JSON.stringify(step)})`);
+      ok(step[0][0] < .01, `a tab's word changes size by ${(step[0][0] * 100).toFixed(1)} % at once while the glass moves a quarter of a pixel (at ${step[0][1]} px)`);
+      // the pills: the glass at full press on "Show when unmuted", with and without the growth: the others look the same
+      const box = await p.evaluate(async () => { const o = [...document.querySelectorAll('#list .opt[data-set="morphe_auto_captions_style"]')], b = o[0].closest(".ctl"); b.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400));
+        const s = window.pillS = liquidStart(b, liquidKind(b)); if (!s?.gl) return null; cancelAnimationFrame(liquidRaf); const q = lqRects(s)[3]; s.p = 1; s.cx = s.tx = lmid(q); s.cy = s.ty = q.y + q.h / 2; lqDraw(s);
+        return o.map(e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height - 12 }; }); });
+      ok(box, "setup: the option pills have no drawn glass");
+      const look = async () => { const out = []; for (const clip of box) out.push((await p.screenshot({ clip })).toString("base64")); return out; };
+      await sleep(700); // (the picked option's own fill is still clearing)
+      const grown = await look(); await p.evaluate(() => { const s = pillS, real = s.gl.draw; s.gl.draw = u => real({ ...u, grow: [0, 0, 0, 0] }); lqDraw(s); }); const plain = await look();
+      ok(grown[3] !== plain[3], "setup: the word under the glass does not grow");
+      const moved = [0, 1, 2, 4].filter(i => grown[i] !== plain[i]);
+      ok(!moved.length, `options the glass is not on change with the one it is on: number ${moved.map(i => i + 1).join(", ")}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
     name: "glass-lens-words-keep-their-colour-and-place",
     report: "Dec 5 (Max, Original/Morphe GIF): in Glass a toggle's words turned black, flashed grey then black, and the whole line shifted down, then up after the glass had gone; then (Dec 5, 17:13) the words the tap leaves shifted with the target",
     async run() {

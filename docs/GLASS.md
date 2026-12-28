@@ -48,6 +48,10 @@ door that is not bending has no filter at all.
 The value wheel's numbers bend while they turn. On Full glass they split red and blue too, with the wheel's band
 splitting at its edge, and both fade with the bend, so a resting number is crisp.
 
+What a press costs is kept low by three rules in `lqDraw`: everything is read from the page before the first write; the
+words' picture is painted only when the words change (fading words are in it in both colours, and the shader mixes them);
+a glass that holds still is not drawn at all.
+
 The wheel and the doors bend live page content, which WebGL can't read, so they keep the editor's own SVG map (`lensMap`
 in `layout.js`). Its bend falls to zero at the rim, unlike Morphe's, so bent and unbent content meet without a seam.
 

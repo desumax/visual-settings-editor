@@ -69,8 +69,6 @@ function liquidKind(box) {
   if (box.matches(".appbar .iconbtn, #secPill")) { const id = box.id; return { name: "button", find: () => id ? $(id) : box, items: b => [...b.children].filter(e => !e.matches(".lqbub, .lqgl")), fill: b => b, look: "clear", single: true }; }
   return null;
 }
-const lrgb = c => (String(c).match(/[\d.]+/g) || [0, 0, 0, 1]).map(Number);
-const lmix = (a, b, k) => { const x = lrgb(a), y = lrgb(b); return `rgba(${[0, 1, 2].map(i => Math.round(x[i] + (y[i] - x[i]) * k)).join(",")},${((x[3] ?? 1) + ((y[3] ?? 1) - (x[3] ?? 1)) * k).toFixed(3)})`; };
 // the phone's scale at this control (the web preview scales the phone to the window): from the used width, not
 // offsetWidth, whose whole pixels put the glass a fraction off across a long row; read at most every 400 ms per control
 const lzCache = new WeakMap();
@@ -215,8 +213,9 @@ function lqWords(s, e) {
   }
   return out;
 }
-// draws the words of the items in show (their colours in cols) into the glass's picture, if they changed; returns where
-// the picture starts and its scale. F: this frame's numbers (lqDraw)
+// draws the words of the items in show into the glass's picture, if they changed; returns where the picture starts, its
+// scale and, for words on their way to another colour (cols: from, to), where the picture holds them in
+// that one, a second time: the shader mixes the two, so a fade needs no new picture. F: this frame's numbers (lqDraw)
 function lqPaint(s, show, cols, F) {
   const { D, z, X, Y } = F, G = s.gl, c = G.ink;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -224,30 +223,32 @@ function lqPaint(s, show, cols, F) {
   x0 = Math.floor(x0 * z) - 6; y0 = Math.floor(y0 * z) - 6; const w = Math.ceil(x1 * z) + 6 - x0, h = Math.ceil(y1 * z) + 6 - y0;
   // (bent words on a computer's coarse pixels: drawn twice as fine)
   const ss = D < 2 && s.p > .3 ? 2 : 1, fx = X - Math.floor(X), fy = Y - Math.floor(Y), u = lqUnit();
-  const inks = show.map(i => s.words[i].map(p => p.path ? [cols[i] || p.cs.color, p.cs.fill, p.cs.stroke, F.ctm.get(p)] : cols[i] || p.cs.color));
-  const sig = JSON.stringify([show, x0, y0, w, h, ss, Math.round(fx * 50), Math.round(fy * 50), Math.floor(Y) % u, s.wordsN, inks]);
+  const inks = show.map(i => s.words[i].map(p => p.path ? [p.cs.color, p.cs.fill, p.cs.stroke, F.ctm.get(p)] : cols[i]?.[0] || p.cs.color));
+  const to = show.map(i => cols[i]?.[1]), rows = to.some(Boolean) ? Math.ceil(h * ss / 32) * 32 : 0;
+  const sig = JSON.stringify([show, x0, y0, w, h, ss, Math.round(fx * 50), Math.round(fy * 50), Math.floor(Y) % u, s.wordsN, inks, to]);
   if (sig !== s.sig) {
     s.sig = sig;
-    if (G.pic.width < w * ss || G.pic.height < h * ss) { G.pic.width = Math.max(G.pic.width, Math.ceil(w * ss / 32) * 32); G.pic.height = Math.max(G.pic.height, Math.ceil(h * ss / 32) * 32); }
+    const pw = Math.ceil(w * ss / 32) * 32, ph = rows * 2 || Math.ceil(h * ss / 32) * 32;
+    if (G.pic.width < pw || G.pic.height < ph) { G.pic.width = Math.max(G.pic.width, pw); G.pic.height = Math.max(G.pic.height, ph); }
     else { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, G.pic.width, G.pic.height); }
-    show.forEach((i, j) => s.words[i].forEach((p, m) => {
+    for (const down of rows ? [0, rows] : [0]) show.forEach((i, j) => s.words[i].forEach((p, m) => {
       c.globalAlpha = p.a;
       if (p.path) {
         const [, fill, stroke, t] = inks[j][m], paint = v => v.startsWith("url") ? p.cs.color : v; if (!t) return;
-        c.setTransform(t[0] * ss, t[1] * ss, t[2] * ss, t[3] * ss, (t[4] + fx - x0) * ss, (t[5] + fy - y0) * ss);
+        c.setTransform(t[0] * ss, t[1] * ss, t[2] * ss, t[3] * ss, (t[4] + fx - x0) * ss, (t[5] + fy - y0) * ss + down);
         if (fill !== "none") { c.fillStyle = paint(fill); c.fill(p.path, p.cs.fillRule); }
         if (stroke !== "none") { c.strokeStyle = paint(stroke); c.lineWidth = parseFloat(p.cs.strokeWidth); c.lineCap = p.cs.strokeLinecap; c.lineJoin = p.cs.strokeLinejoin; c.stroke(p.path); }
         return;
       }
-      const k = z / D; c.setTransform(k * ss, 0, 0, k * ss, (p.x + fx - x0) * ss, (Math.round((p.y + Y) / u) * u - Math.floor(Y) - y0) * ss);
-      c.font = `${p.font[0]} ${p.fs / u}px ${p.font[1]}`; const up = Math.round(c.measureText("x").fontBoundingBoxAscent) * u;
-      c.font = `${p.font[0]} ${p.fs}px ${p.font[1]}`; c.letterSpacing = p.ls; c.fillStyle = inks[j][m];
+      const k = z / D; c.setTransform(k * ss, 0, 0, k * ss, (p.x + fx - x0) * ss, (Math.round((p.y + Y) / u) * u - Math.floor(Y) - y0) * ss + down);
+      if (p.up === undefined) { c.font = `${p.font[0]} ${p.fs / u}px ${p.font[1]}`; p.up = Math.round(c.measureText("x").fontBoundingBoxAscent) * u; }
+      c.font = `${p.font[0]} ${p.fs}px ${p.font[1]}`; c.letterSpacing = p.ls; c.fillStyle = down && to[j] || inks[j][m];
       if (p.max && c.measureText(p.str).width * k > p.max) { let t = p.str; while (t && c.measureText(t + "…").width * k > p.max) t = t.slice(0, -1); p.str = t + "…"; p.max = 0; }
-      c.fillText(p.str, 0, up);
+      c.fillText(p.str, 0, p.up);
     }));
     G.words();
   }
-  return [x0, y0, ss];
+  return [x0, y0, ss, rows];
 }
 // the glass in the control and the part drawn unpicked under it; from Light glass up, Morphe's glass over both
 function lqBind(s) {
@@ -258,7 +259,7 @@ function lqBind(s) {
   if (!s.gl) return;
   // (a row that scrolls: the canvas never reaches past its tabs, or the row would scroll further)
   if (s.kind.edgeScroll) { const l = s.items[s.items.length - 1], q = l && lrel(b, l); s.room = q ? [Math.max(b.clientWidth, q.x + q.w), b.clientHeight] : null; }
-  s.gl.cv.style.visibility = "hidden"; b.appendChild(s.gl.cv); b.classList.add("lensing");
+  s.at = ""; s.gl.cv.style.visibility = "hidden"; b.appendChild(s.gl.cv); b.classList.add("lensing");
 }
 // the graphics side took the canvas away in the middle of a press: the glass goes on as Flat
 function lqGLGone(s) { s.gl.release(); s.gl = null; s.box.classList.remove("lensing"); s.items.forEach(e => e.classList.remove("lensin")); s.box.classList.add("lqflat"); }
@@ -376,6 +377,7 @@ function liquidPress(el, held, from) {
 function lqSpring(s, k, to, dt) {
   let x = s[k], v = s["v" + k] || 0;
   for (let r = dt; r > 0; r -= 4) { const h = Math.min(4, r) / 1000; v += (SLIDE_W * SLIDE_W * (to - x) - 2 * SLIDE_W * v) * h; x += v * h; }
+  if (Math.abs(to - x) < .001 && Math.abs(v) < .05) { x = to; v = 0; } // (at rest exactly: a glass held still then needs no drawing)
   s[k] = x; s["v" + k] = v;
 }
 // Held near either end of a row that scrolls (the tabs), the row scrolls that way, faster the closer the finger is to
@@ -431,24 +433,26 @@ function lqDraw(s) {
   // its styles, once more in the middle of the frame: the row's scroll read after the glass was resized, the words'
   // colours read after the copy changed, the press's main-thread cost on the phone.)
   if (s.gl?.lost) lqGLGone(s);
-  const G = s.gl; let F = null, show = null, cols = null;
+  const G = s.gl; let F = null, show = null, cols = null, pic = null, fade = 0;
   if (G) {
     const D = devicePixelRatio, z = D * lzoom(b), br = b.getBoundingClientRect();
     // only the words the glass is over are drawn by it; the others stay the control's own (Nov 30: the next and previous
     // tabs changed too when a whole row went through the filter)
     // (X, Y: where the control's content starts on the screen, R: its items, both in the units of their names)
     const [ox, oy] = lqSnap(s, D);
-    F = { D, z, X: br.left * D + ox - b.scrollLeft * z, Y: br.top * D + oy - b.scrollTop * z, R: lqRects(s), ctm: new Map() };
-    const x0 = s.cx - w * sx / 2 - 2, x1 = s.cx + w * sx / 2 + 2, y0 = s.cy - h * sy / 2 - 2, y1 = s.cy + h * sy / 2 + 2, cl = b.clientLeft, ct = b.clientTop;
+    F = { D, z, X: br.left * D + ox - b.scrollLeft * z, Y: br.top * D + oy - b.scrollTop * z, R: lqRects(s), ctm: new Map(), cl: b.clientLeft, ct: b.clientTop, bw: b.clientWidth, dark: ytDark() };
+    const x0 = s.cx - w * sx / 2 - 2, x1 = s.cx + w * sx / 2 + 2, y0 = s.cy - h * sy / 2 - 2, y1 = s.cy + h * sy / 2 + 2, { cl, ct } = F;
     F.R = F.R.map(q => ({ x: q.x + cl, y: q.y + ct, w: q.w, h: q.h }));
     show = s.items.map((e, i) => i).filter(i => { const q = s.rects[i]; return s.kind.single || q.x < x1 && q.x + q.w > x0 && q.y < y1 && q.y + q.h > y0; });
     for (const i of show) { s.words[i] ||= lqWords(s, s.items[i]);
       for (const p of s.words[i]) if (p.path) { const m = p.n.getScreenCTM(); F.ctm.set(p, m && [m.a * D, m.b * D, m.c * D, m.d * D, m.e * D + ox - F.X, m.f * D + oy - F.Y].map(v => +v.toFixed(2))); } }
     // the picked words fade to the plain colour as the glass is pressed (its fill clears), and back once let go; every
     // colour is read from the control itself each frame, so after a pick the words already carry the new state's colours.
+    // (the picture is painted here, before the writes: it reads the words' colours)
     cols = [];
-    if (!s.kind.single) { const k = Math.max(0, Math.min(1, s.p)), pk = lqPicked(s), plainEl = s.items.find(e => e !== pk), txt = e => { let t = s.txts.get(e); if (!t) s.txts.set(e, t = ltxt(e)); return t; };
-      for (const i of show) if (s.items[i] === pk && plainEl) cols[i] = lmix(getComputedStyle(txt(pk)).color, getComputedStyle(txt(plainEl)).color, k); }
+    if (!s.kind.single) { fade = Math.min(1, P); const pk = lqPicked(s), plainEl = s.items.find(e => e !== pk), txt = e => { let t = s.txts.get(e); if (!t) s.txts.set(e, t = ltxt(e)); return t; };
+      for (const i of show) if (s.items[i] === pk && plainEl) { const a = getComputedStyle(txt(pk)).color, b = getComputedStyle(txt(plainEl)).color; if (a !== b) cols[i] = [a, b]; } }
+    pic = lqPaint(s, show, cols, F);
   }
   // the part's look, read again now and then while the glass settles and at every frame of its last wobble (the part's
   // own state may still change after the pick: its tone, a colour it eases to), so the glass hands over to exactly it
@@ -465,20 +469,25 @@ function lqDraw(s) {
   if (!G) { bub.lastChild.style.opacity = Math.min(1, P * 1.4 * (s.kind.rim ?? 1)).toFixed(3); return; }
   s.items.forEach((e, i) => { const on = show.includes(i); if (on !== s.on[i]) { s.on[i] = on; e.classList.toggle("lensin", on); } });
   // the canvas: the glass and the words it shows, on whole screen pixels
-  const { D, z, X, Y, R } = F, [px, py, ss] = lqPaint(s, show, cols, F), gx = (s.cx + b.clientLeft - w * sx / 2) * z, gy = (s.cy + b.clientTop - h * sy / 2) * z, gw = w * sx * z, gh = h * sy * z;
+  const { D, z, X, Y, R, cl, ct, bw } = F, [px, py, ss, rows] = pic, gx = (s.cx + cl - w * sx / 2) * z, gy = (s.cy + ct - h * sy / 2) * z, gw = w * sx * z, gh = h * sy * z;
   let x0 = gx - 3, y0 = gy - 3, x1 = gx + gw + 3, y1 = gy + gh + 3;
   for (const i of show) { const q = R[i]; x0 = Math.min(x0, q.x * z); y0 = Math.min(y0, q.y * z); x1 = Math.max(x1, (q.x + q.w) * z); y1 = Math.max(y1, (q.y + q.h) * z); }
   const fx = X - Math.floor(X), fy = Y - Math.floor(Y), room = s.room && [Math.floor(s.room[0] * z), Math.floor(s.room[1] * z)]; // (whole pixels of the screen are whole numbers plus -fx, -fy here)
   x0 = Math.floor(x0 + fx); y0 = Math.floor(y0 + fy); let cw = Math.ceil((x1 + fx - x0) / 32) * 32, ch = Math.ceil((y1 + fy - y0) / 32) * 32;
+  // (as large from its first frame as the press will need it: the whole control and the full swell)
+  const full = v => (g || sw * v) * z / 2 + 3, right = (cl + bw) * z + full(w);
+  if (G.cv.width === 1) { cw = Math.max(cw, Math.ceil((bw * z + 2 * full(w)) / 32) * 32); ch = Math.max(ch, Math.ceil((h * z + 2 * full(h)) / 32) * 32); }
   if (room) { cw = Math.min(cw, room[0]); ch = Math.min(ch, room[1]); }
   G.fit(cw, ch);
+  if (right > x1) x0 = Math.min(x0, Math.ceil(right) - G.cv.width);
   if (room) { x0 = Math.max(0, Math.min(x0, room[0] - G.cv.width)); y0 = Math.max(0, Math.min(y0, room[1] - G.cv.height)); }
   const q = gh / D, k = s.kind.rim ?? 1, split = 1.6 * ABERR * P * z;
-  G.draw({ page: [x0 - px, y0 - py, ss], origin: [gx + fx - x0, gy + fy - y0], size: [gw, gh], radius: Math.min(r * sc * z, gw / 2, gh / 2),
+  G.draw({ fade: rows && fade === 1 ? [0, rows, rows] : [rows && fade, rows, 0], page: [x0 - px, y0 - py, ss], origin: [gx + fx - x0, gy + fy - y0], size: [gw, gh], radius: Math.min(r * sc * z, gw / 2, gh / 2),
     shift: (b.matches(".selbtn") ? .8 : s.kind.single ? BTN_BEND : 1) * LENS_SHIFT * gh * P, band: LENS_BAND * gh, disp: s.tier > 1 ? LENS_DISP * gh * P : 0, gloss: LENS_GLOSS * k * P, rimScale: 1.5, saturation: LENS_SAT,
-    isDark: ytDark() ? 1 : 0, density: z, lensPull: 1 - 1 / (1 + TAB_SWELL * P), spread: s.tier > 1 ? (s.kind.single ? BTN_SPREAD : WORD_SPREAD) * P * z : 0, split: [split, .75 * ABERR * P, .8 * ABERR * P] });
-  const st = G.cv.style; st.width = G.cv.width / z + "px"; st.height = G.cv.height / z + "px";
-  st.transform = `translate(${(x0 - fx) / z - b.clientLeft}px,${(y0 - fy) / z - b.clientTop}px)`; st.visibility = "";
+    isDark: F.dark ? 1 : 0, density: z, lensPull: 1 - 1 / (1 + TAB_SWELL * P), spread: s.tier > 1 ? (s.kind.single ? BTN_SPREAD : WORD_SPREAD) * P * z : 0, split: [split, .75 * ABERR * P, .8 * ABERR * P] });
+  // (written only when it changed: most frames move the glass inside its canvas, not the canvas)
+  const at = `width:${G.cv.width / z}px;height:${G.cv.height / z}px;transform:translate(${(x0 - fx) / z - cl}px,${(y0 - fy) / z - ct}px)`;
+  if (at !== s.at) { s.at = at; G.cv.style.cssText = at; }
 }
 // The landing: the part's own look goes back under the glass in this very frame (no transition), and the glass and
 // the copy go in one frame (at rest the glass is drawn exactly as the part; a fade stacked two see-through fills and
@@ -623,17 +632,17 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   LENS_BAND: () => LENS_BAND, LENS_DISP: () => LENS_DISP, LENS_GLOSS: () => LENS_GLOSS, LENS_SAT: () => LENS_SAT,
   WORD_SPREAD: () => WORD_SPREAD, BTN_SPREAD: () => BTN_SPREAD, BTN_BEND: () => BTN_BEND, LIQUID_CTL: () => LIQUID_CTL,
   LOOK_PROPS: () => LOOK_PROPS, liquidTier: () => liquidTier, lt7Find: () => lt7Find, liquidKind: () => liquidKind,
-  lrgb: () => lrgb, lmix: () => lmix, lzCache: () => lzCache, lzoom: () => lzoom, lrel: () => lrel, lmid: () => lmid,
-  ltxt: () => ltxt, lqFillRect: () => lqFillRect, lqRects: () => lqRects, lqRightNow: () => lqRightNow,
-  lqPicked: () => lqPicked, lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqLookMemo: () => lqLookMemo,
-  lqLookSig: () => lqLookSig, lqRealLook: () => lqRealLook, lqStyle: () => lqStyle, lqUnitAt: () => lqUnitAt,
-  lqUnit: () => lqUnit, lqSnap: () => lqSnap, lqWords: () => lqWords, lqPaint: () => lqPaint, lqBind: () => lqBind,
-  lqGLGone: () => lqGLGone, liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf,
-  lqSessionOf: () => lqSessionOf, liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome,
-  liquidUp: () => liquidUp, lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind,
-  lqSettle: () => lqSettle, lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring,
-  lqEdgeScroll: () => lqEdgeScroll, liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, liquidLand: () => liquidLand,
-  lqFinish: () => lqFinish, liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide, lqPressed: () => lqPressed,
+  lzCache: () => lzCache, lzoom: () => lzoom, lrel: () => lrel, lmid: () => lmid, ltxt: () => ltxt,
+  lqFillRect: () => lqFillRect, lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked,
+  lqUnpick: () => lqUnpick, lqRestore: () => lqRestore, lqLookMemo: () => lqLookMemo, lqLookSig: () => lqLookSig,
+  lqRealLook: () => lqRealLook, lqStyle: () => lqStyle, lqUnitAt: () => lqUnitAt, lqUnit: () => lqUnit,
+  lqSnap: () => lqSnap, lqWords: () => lqWords, lqPaint: () => lqPaint, lqBind: () => lqBind, lqGLGone: () => lqGLGone,
+  liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf,
+  liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome, liquidUp: () => liquidUp,
+  lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind, lqSettle: () => lqSettle,
+  lqGone: () => lqGone, liquidPress: () => liquidPress, lqSpring: () => lqSpring, lqEdgeScroll: () => lqEdgeScroll,
+  liquidFrame: () => liquidFrame, lqDraw: () => lqDraw, liquidLand: () => liquidLand, lqFinish: () => lqFinish,
+  liquidEnd: () => liquidEnd, liquidGlide: () => liquidGlide, lqPressed: () => lqPressed,
   liquidClickOk: () => liquidClickOk, TAP_SLOP_MS: () => TAP_SLOP_MS, TAB_GLASS_HOLD: () => TAB_GLASS_HOLD,
   lqScrolls: () => lqScrolls, lqWait: () => lqWait, lqWaitStop: () => lqWaitStop, lqBegin: () => lqBegin,
   liquidCancel: () => liquidCancel, liquidHold: () => liquidHold, liquidWarmT: () => liquidWarmT,

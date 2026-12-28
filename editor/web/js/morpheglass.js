@@ -29,6 +29,7 @@ uniform vec2 nodeSize;     // the canvas, in pixels
 uniform vec3 page;         // where the canvas starts in the words' picture, and the picture's pixels per screen pixel
 uniform vec2 origin, size; // the glass in the canvas
 uniform float radius, shift, band, disp, gloss, isDark, rimScale, saturation, density, lensPull, spread;
+uniform vec3 fade;         // words on their way to another colour: how far; how many rows down the picture has them in it (0: nowhere); where to look first
 uniform vec3 split;        // the rim's red and blue: how far apart, how strong each
 out vec4 o;
 
@@ -50,8 +51,13 @@ float snellBend(float sinI, float cosI, float ior) {
 }
 vec4 words(vec2 c) {
   vec2 px = (c + page.xy) * page.z, all = vec2(textureSize(content, 0));
-  if (any(lessThan(px, vec2(0.))) || any(greaterThan(px, all))) return vec4(0.);
-  return texture(content, px / all);
+  if (any(lessThan(px, vec2(0.))) || any(greaterThan(px, vec2(all.x, fade.y > 0. ? fade.y : all.y)))) return vec4(0.);
+  px.y += fade.z; vec4 ink = texture(content, px / all);
+  if (fade.x > 0.) { // (colour and opacity each on their own, or a see-through grey came out lighter on its way)
+    vec4 to = texture(content, (px + vec2(0., fade.y)) / all);
+    ink = vec4(mix(ink.rgb / max(ink.a, .001), to.rgb / max(to.a, .001), fade.x), 1.) * mix(ink.a, to.a, fade.x);
+  }
+  return ink;
 }
 void light(vec3 c, float a) { o = o * (1. - a) + vec4(c, 1.) * a; }
 
@@ -140,15 +146,20 @@ function glassMake() {
   for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
   for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-  const at = {}, pic = document.createElement("canvas"), G = { cv, pic, ink: pic.getContext("2d"), lost: false,
+  const at = {}, pic = document.createElement("canvas"), G = { cv, pic, ink: pic.getContext("2d"), lost: false, last: "",
     ok() { if (G.checked) return true; if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error("glass: " + gl.getProgramInfoLog(P)); return false; } return G.checked = true; },
     // sizes only grow while a glass is on (each change makes the browser a new buffer), in steps of 32
-    fit(w, h) { if (w > cv.width || h > cv.height) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); gl.viewport(0, 0, cv.width, cv.height); } },
+    fit(w, h) { if (w > cv.width || h > cv.height) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); gl.viewport(0, 0, cv.width, cv.height); G.last = ""; } },
     // the words' picture has changed
-    words() { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); },
-    draw(u) { u.nodeSize = [cv.width, cv.height]; for (const n in u) { const v = [].concat(u[n]); gl["uniform" + v.length + "f"](n in at ? at[n] : at[n] = gl.getUniformLocation(P, n), ...v); } gl.drawArrays(gl.TRIANGLES, 0, 3); },
+    words() { G.last = ""; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); },
+    // (a glass held still is not drawn again: the browser keeps showing the last picture)
+    draw(u) {
+      u = { fade: [0, 0, 0], ...u, nodeSize: [cv.width, cv.height] }; const now = Object.values(u).join(); if (now === G.last) return; G.last = now;
+      for (const n in u) { const v = [].concat(u[n]); gl["uniform" + v.length + "f"](n in at ? at[n] : at[n] = gl.getUniformLocation(P, n), ...v); }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    },
     // back on the shelf for the next press
-    release() { cv.remove(); cv.width = cv.height = pic.width = pic.height = 1; if (!G.lost && glassFree.length < 2) glassFree.push(G); else gl.getExtension("WEBGL_lose_context")?.loseContext(); } };
+    release() { cv.remove(); G.last = ""; cv.width = cv.height = pic.width = pic.height = 1; if (!G.lost && glassFree.length < 2) glassFree.push(G); else gl.getExtension("WEBGL_lose_context")?.loseContext(); } };
   gl.drawArrays(gl.TRIANGLES, 0, 3); // (the graphics side builds the program now, on its own; asking how it went would hold the page up, so that waits for the first press: ok)
   cv.addEventListener("webglcontextlost", () => { G.lost = true; const i = glassFree.indexOf(G); if (i >= 0) glassFree.splice(i, 1); });
   return G;

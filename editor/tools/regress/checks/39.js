@@ -310,6 +310,28 @@ module.exports = [{
     ok(!errors.length, errors.join("; ")); await ctx.close();
   },
 }, {
+  name: "dec28-a-pop-up-keeps-its-glass-while-it-rides-and-the-page-its-height",
+  report: "Max, Dec 28: \"the hitch is fixed but at the end of animation the whole pop up flashes...also pressing ok/cancel/back doesn't have a smooth exit animation\"",
+  async run() {
+    // A new lens is worn only once its map is read, never one for a size the pop-up only passes; and the app is asked to
+    // leave the page its height under the keyboard, so nothing is drawn again as the pop-up lands or closes.
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+    const r = await p.evaluate(async () => {
+      const w = __rt.wait, box = $("dlgBox"), asked = [], worn = []; window.MorpheApp ||= {}; MorpheApp.overKeyboard = v => asked.push(v);
+      uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); await w(900);
+      choicesDialog({ title: "T", searchHint: "Find", choices: Array.from({ length: 40 }, (_, i) => ({ value: "v" + i, label: "Choice " + i })), picked: [] }, () => {}); await w(900);
+      let on = true; (function s() { if (!on) return; const id = /lens\d+/.exec(box.style.backdropFilter)?.[0]; if (id !== worn.at(-1)?.id) worn.push({ id, h: +document.getElementById(id)?.getAttribute("height"), read: lensRead.has(id) }); requestAnimationFrame(s); })();
+      const f = $("chQ"); f.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); f.focus({ preventScroll: true }); await w(60);
+      const h0 = box.offsetHeight; morpheKeyboard(290); await w(900); const h1 = box.offsetHeight; morpheKeyboard(0); await w(900); on = false; const h2 = box.offsetHeight;
+      closeDialog(); await w(400); const q = document.createElement("input"); document.body.append(q); q.focus(); q.remove();
+      return { worn, hs: [h0, h1, h2], asked };
+    });
+    ok(r.hs[1] < r.hs[0] - 40 && r.hs[2] === r.hs[0], `the pop-up should give up height for the keyboard: ${r.hs}`);
+    ok(r.worn.length === 3 && r.worn.every((x, i) => x.read && Math.abs(x.h - r.hs[i]) <= 1), `its glass must change only between its two sizes, and only to a lens already read: ${JSON.stringify(r)}`);
+    ok(r.asked.join() === "true,false", `the page keeps its height under a pop-up's keyboard, not under another's: ${r.asked}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
   name: "the-navigation-preview-scrolls-under-its-bar",
   report: "Max, Dec 27: \"for the live preview that contains the navigation bar, it must be scrollable. Improve also the default position\"; Match glass player controls edge \"doesn't seem to change anything\"; Show the tab as Library \"is it actually larger than what it's replacing?\"",
   async run() {

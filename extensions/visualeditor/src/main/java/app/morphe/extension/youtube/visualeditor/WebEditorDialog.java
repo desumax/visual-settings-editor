@@ -117,6 +117,7 @@ final class WebEditorDialog extends Dialog {
     private final FrameLayout root;
     /** The keyboard is sliding in or out; and it is on its way up with the page still at its full height. */
     private boolean keyboardMoving, keyboardRising;
+    private boolean overKeyboard; // what is typed in keeps itself above the keyboard (Bridge.overKeyboard)
     /** Morphe's own simple dialogs (a row's "reset?", a text to enter), shown by the page in its design. */
     private final NativeDialogMirror mirror;
     /**
@@ -158,13 +159,15 @@ final class WebEditorDialog extends Dialog {
             // Android reports the keyboard's full height as it starts to rise. The page keeps its height until the
             // keyboard stands: ended at once, it left an empty block of background where the keyboard was still to come.
             // The page is told, so what is being typed in moves up at once. A keyboard going away gives its room back at once.
-            int now = v.getPaddingBottom(), rising = keyboardMoving ? Math.max(0, bottom - now) : 0;
+            int now = v.getPaddingBottom(), rising = keyboardMoving || overKeyboard ? Math.max(0, bottom - now) : 0;
             if (rising > 0 || (keyboardRising && bottom == now)) {
                 js("window.morpheKeyboard && morpheKeyboard(" + Math.round(rising / v.getResources().getDisplayMetrics().density) + ")");
             }
             keyboardRising = rising > 0;
             v.setPadding(left, top, right, keyboardRising ? now : bottom);
-            return insets;
+            // (the WebView would pan the page away from a keyboard that lies over it)
+            return overKeyboard && keyboardRising && Build.VERSION.SDK_INT >= 30
+                    ? new WindowInsets.Builder(insets).setInsets(WindowInsets.Type.ime(), android.graphics.Insets.NONE).build() : insets;
         });
         if (Build.VERSION.SDK_INT >= 30) {
             root.setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
@@ -570,6 +573,16 @@ final class WebEditorDialog extends Dialog {
                 }
                 bridge.save(activity, key, value, () -> saved(s, value));
             });
+        }
+
+        /**
+         * A text box in a pop-up took the keyboard: the page keeps its height under it until the next text box in the
+         * list. Ending the page at the keyboard and giving the room back drew everything again just as the pop-up
+         * landed, and again while it was closing.
+         */
+        @JavascriptInterface
+        public void overKeyboard(boolean on) {
+            Utils.runOnMainThread(() -> { overKeyboard = on; root.requestApplyInsets(); });
         }
 
         /** One of many values the page changes together: a reset, an undo or an import ({@link SettingsBridge#saveBulk}). */

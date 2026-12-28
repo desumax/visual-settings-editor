@@ -162,6 +162,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .ctl.lch2.one { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .lchc { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 34px; }
 .lchn { flex: 1; min-width: 0; font-size: calc(14px * var(--tx, 1)); color: var(--m-on); }
+.lchc .selbtn { width: auto; flex: none; gap: 14px; }
 /* a list's name toggles keep the size of every other toggle */
 .ctl.lst, .fallback .ctl.lst { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; align-items: center; }
 /* every chip is as wide as the widest one (fitPills sets the columns); text centred, remove button at the end */
@@ -647,3 +648,29 @@ html :is(.capsw, .captile):active:not(.touchwait) { transform: scale(.96); }
 /* Bound layout and style work to the card while its controls animate.
    Unlike paint containment this leaves shadows and focus outlines visible. */
 #list .unit, #list .group > .row { contain: layout style; }
+/* Theme colors (list-theme.js): Morphe's theme dialog with a live preview; --b the page, --t words and icons, --a the accent */
+.thview { flex: none; margin: 0 0 8px; border-radius: 14px; overflow: hidden; background: var(--b); color: var(--t); box-shadow: 0 0 0 1px var(--m-outline-var, #444); transition: background-color .2s var(--ease), color .2s var(--ease); }
+.thred { display: block; background: var(--a); transition: background-color .2s var(--ease); }
+.thtop { display: flex; align-items: center; gap: 6px; padding: 8px 12px 7px; }
+.thtop > b { flex: 1; font-size: 14px; letter-spacing: -.4px; }
+.thlogo { width: 21px; height: 15px; border-radius: 4.5px; }
+.thi { position: relative; display: grid; } .thi svg { width: 19px; height: 19px; fill: currentColor; }
+.thbell { position: absolute; right: -1px; top: -1px; width: 8px; height: 8px; border-radius: 50%; }
+.thvid { display: grid; grid-template-columns: 45% minmax(0, 1fr); gap: 10px; padding: 0 12px; }
+.ththumb { position: relative; align-self: start; border-radius: 8px; overflow: hidden; } .thbar { position: absolute; left: 0; bottom: 0; width: 58%; height: 3px; }
+.thtxt { display: grid; align-content: space-between; min-width: 0; } .thtxt > b { font-size: 12.5px; font-weight: 500; line-height: 1.25; max-height: 2.5em; overflow: hidden; }
+.thtxt > span { font-size: 11px; opacity: .68; } .thtxt > div { display: flex; gap: 14px; } .thtxt .thi svg { width: 17px; height: 17px; }
+.thnav { display: flex; justify-content: space-around; padding: 8px 6px 7px; }
+.thdots { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 4px; touch-action: pan-x; }
+.thdots::-webkit-scrollbar { display: none; }
+.thdot { flex: none; width: 44px; height: 44px; padding: 4px; border: 0; border-radius: 50%; background: none; cursor: pointer; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .25s var(--ease), transform var(--spring-dur) var(--spring); }
+.thdot > i { display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--t); background: radial-gradient(circle, var(--a) 27%, transparent 30%) var(--b); }
+.thdot[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--on-green); }
+.throles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.throle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 4px 2px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(12px * var(--tx, 1)); line-height: 1.15; cursor: pointer; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .25s var(--ease), transform var(--spring-dur) var(--spring); }
+.throle > i { flex: none; width: 15px; height: 15px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(128,128,128,.6); }
+.throle[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--on-green); }
+html :is(.thdot, .throle):active:not(.touchwait) { transform: scale(.96); }
+.thview ~ .capscroll { max-height: none; margin: 0 -18px; padding: 0 18px; } /* (room for the picker's knobs at its edges) */
+#thPart .cpk { gap: 10px; margin: 0 0 4px; padding-top: 11px; } #thPart .cpsv { height: clamp(84px, 16 * var(--vh, 1vh), 150px); margin-top: -11px; } #thPart [hidden] { display: none; }
+#thPart .cpsw.now { margin-left: 0; box-shadow: inset 0 0 0 1px rgba(128,128,128,.6); }

@@ -614,6 +614,12 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Regression check:** `dec28-the-live-previews-glass-bar-is-morphes-and-costs-a-scrolled-frame-little`. Not timed on the phone.
 - **Rule:** count the pixels of every feImage times its readers for any glass that stays on screen.
 
+### L-49 · A finger on a card restyles the thumb of every switch in its group · Dec 28 · OPEN
+- **Interaction:** any press on a card or section name (found by `dec23-a-change-of-one-part-styles-that-part-and-not-the-screen` once Feed had no plain heading left).
+- **Baseline:** about 240 parts styled by one press in Feed, headless, the same in 0.1.53. Not timed; each part is a bare `<i>`.
+- **Cause:** `.lt7:active ... > i`: the group is `:active` too, so the browser looks at every `i` in it, twice (`touchwait` put on and taken off).
+- **Idea, not tried:** set a custom property on the pressed switch and let its thumb read it, so no rule names the thumb behind `:active`.
+
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of
   them in all three re-draws. Those 58 differ between two runs of 0.1.46 as well (an empty `style=""` on a menu title, set or not by chance).

@@ -16,7 +16,8 @@ import { glassSample } from "./layout.js";
 
 // ------------------------------------------------------------------ restart handling
 // (with the values that have no row of their own but need a restart too: the Settings menu filter's list)
-const RESTART_EXTRA = ["morphe_settings_menu_filter_strings"];
+// (what Theme colors picks: none of it has a row on the phone, PREF names only the older ones)
+const RESTART_EXTRA = ["morphe_settings_menu_filter_strings", ...["dark", "light"].flatMap(t => ["", "_custom", "_foreground", "_accent"].map(p => "morphe_theme_color_" + t + p))];
 const pendingRestart = () => [...Object.keys(PREF).filter(k => PREF[k].rebootApp), ...RESTART_EXTRA.filter(k => !PREF[k] && k in state)].filter(k => JSON.stringify(state[k]) !== JSON.stringify(baseline[k]));
 // iOS-like cards (every design): a popup grows out of the row, button or preview part that
 // was just tapped and shrinks back into it when it closes. It starts clipped to that part's size and

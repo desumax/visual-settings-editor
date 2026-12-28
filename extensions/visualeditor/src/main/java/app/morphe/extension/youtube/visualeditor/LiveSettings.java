@@ -287,6 +287,15 @@ final class LiveSettings {
                 // a setting whose availability can't be read stays as the page has it
             }
         }
+        // (and of Morphe's action rows: Yandex account opens once Voice over translation is on)
+        for (Map.Entry<String, WeakReference<Preference>> e : new ArrayList<>(ACTIONS.entrySet())) {
+            try {
+                Preference p = e.getValue().get();
+                if (p != null) out.put(e.getKey(), p.isEnabled());
+            } catch (Exception ignored) {
+                // as above
+            }
+        }
         return out;
     }
 

@@ -156,7 +156,7 @@ module.exports = [
         // (every New setting was reviewed on Dec 9: the last fifteen reviewed are made New again for this check)
         if (!CAT.newSince.keys.length) { CAT.newSince.keys = CAT.newSince.reviewed.slice(0, 15); newOf = null; buildMembers(); renderAll(); }
         const notes = (CAT.newSince?.keys || []).filter(k => PREF[k] && isNote(k));
-        return { notes, tagged: notes.filter(isNewKey), settings: (CAT.newSince?.keys || []).filter(k => PREF[k] && !isNote(k) && !isNewKey(k)) };
+        return { notes, tagged: notes.filter(isNewKey), settings: (CAT.newSince?.keys || []).filter(k => PREF[k] && !PREF[k].removedIn && !isNote(k) && !isNewKey(k)) };
       });
       ok(r.notes.length >= 2, `setup: only ${r.notes.length} new info rows in the catalogue: ${r.notes}`);
       ok(!r.tagged.length, `info rows still count as new settings: ${r.tagged}`);
@@ -1918,7 +1918,7 @@ module.exports = [
       ok(!r.stillNew.length && !r.notReviewed.length, `approved settings lose the New tag and are listed as reviewed: ${JSON.stringify([r.stillNew, r.notReviewed])}`);
       ok(JSON.stringify(r.feed) === JSON.stringify(["Video menu (⋮)", "Community posts", "Videos in the feed", "Top of the feed"]), `Home: each approved setting under its caption: ${JSON.stringify(r.feed)}`);
       ok(r.shortsBox.every(a => a === "Right side") && r.shortsMenu === "Shorts menu", `Shorts: Clear Screen, Download and the labels in the Right side box, Autoplay in the Shorts menu box: ${JSON.stringify([r.shortsBox, r.shortsMenu])}`);
-      ok(r.rightOrder[0] === "shorts_clear_screen_button" && r.rightOrder[1] === "shorts_download_action_button" && r.rightOrder[2] === "hide_shorts_like_button" && r.rightOrder.at(-1) === "hide_shorts_action_button_labels", `Shorts Right side box top to bottom, Clear Screen and Download above Like: ${JSON.stringify(r.rightOrder)}`);
+      ok(r.rightOrder[0] === "shorts_clear_screen_button" && r.rightOrder[1] === "shorts_download_action_button" && r.rightOrder[2] === "shorts_view_count" && r.rightOrder[3] === "hide_shorts_like_button" && r.rightOrder.at(-1) === "hide_shorts_action_button_labels", `Shorts Right side box top to bottom, Clear Screen, Download and View count above Like: ${JSON.stringify(r.rightOrder)}`);
       ok(r.topics === "Top of the sheet", `Comments: Topics in the Top of the sheet box: ${r.topics}`);
       ok(JSON.stringify(r.reverse) === JSON.stringify(["morphe_reverse_playlist_autoplay", "morphe_play_all_button_reverse"]), `Behaviour: the two reverse settings right after Autoplay control: ${JSON.stringify(r.reverse)}`);
       ok(r.disabledComments === "morphe_hide_disabled_comments_button", `Actions: Disabled Comments button right after the Comments button: ${r.disabledComments}`);
@@ -2386,7 +2386,7 @@ module.exports = [
     async run() {
       { const { p, ctx, errors } = await open();
         const r = await p.evaluate(async () => { const tabs = GROUPS.find(g => g.id === "g_app").tabs.map(t => t[0]);
-          const want = CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !/_about(_\$section)?$/.test(k)).length; // (About notes are drawn as notes, not rows; About Captions' sections are one note, Dec 11)
+          const want = CAT.newSince.keys.filter(k => PREF[k] && !PREF[k].removedIn && PREF[k].type !== "screen" && !/_about(_\$section)?$/.test(k)).length; // (About notes are drawn as notes, not rows; About Captions' sections are one note, Dec 11)
           setPicker(false); quickSection("new"); await __rt.wait(1200);
           return { tabs, want, sec: section, rows: document.querySelectorAll("#list .row[data-row]").length }; });
         ok(r.want > 0, `setup: the catalogue has no New settings: ${JSON.stringify(r)}`);
@@ -2532,7 +2532,7 @@ module.exports = [
         o.hand = sides.map(d => { const f = d.querySelector("#scFinger"), bar = [...d.querySelectorAll("div")].find(x => x.style.height === "16px"); if (!f || !bar) return null;
           const fr = f.getBoundingClientRect(), ic = bar.children[1].getBoundingClientRect(); return Math.round(Math.abs(fr.left - (ic.left + ic.width / 2))); });
         // the preview keeps a setting New until it is reviewed, however old
-        const k = "morphe_niconico_comments_translate_provider", was = CAT.newSince.added[k]; // (a setting still New: You button and Show toolbar toggle were reviewed Dec 11)
+        const k = CAT.newSince.keys.find(isNewKey), was = CAT.newSince.added[k]; // (any setting still New)
         CAT.newSince.added[k] = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10); newOf = null; o.webOld = isNewKey(k);
         CAT.newSince.added[k] = was; newOf = null;
         return o; });

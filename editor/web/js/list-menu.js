@@ -10,6 +10,7 @@ import { I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, section, PREF, mode
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, fading, setPickerOpen } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
+import { NEW_TAB, newOrigin } from "./stories/misc.js";
 import { MEMBERS } from "./demos/more.js";
 import { sectionKeys } from "./stories/members.js";
 import { pickDirty, paintPicker, screenMark } from "./list.js";
@@ -452,11 +453,13 @@ function flyTransition(st, from, to) {
 const FIXED_SEL = ".pbtn, .bigbtn, .time, .seek, .chip, svg.ico, .tb, .badge-txt";
 const fillFingers = st => st.querySelectorAll(".finger").forEach(f => { if (!f.firstChild) f.innerHTML = I("gesture"); });
 function markFixed(st) {
-  const mine = new Set(sectionKeys()), ours = e => mine.has(e.dataset.k) || (e.dataset.also || "").split(" ").some(x => mine.has(x));
+  // (New shows the preview of the selected setting's own tab: its parts count as they do there)
+  const mine = new Set(sectionKeys(section === NEW_TAB ? newOrigin(selected) : section)), ours = e => mine.has(e.dataset.k) || (e.dataset.also || "").split(" ").some(x => mine.has(x));
+  const lives = e => { const l = e.closest("[data-live]"); return !!l && mine.has(l.dataset.live); }; // (no setting of its own, changed by one of this tab: the player's pause button)
   const cs = [...st.querySelectorAll(".c[data-k]")];
-  cs.forEach(c => { if (!ours(c) && !c.classList.contains("ghost") && !c.querySelector("[data-k], [data-also]") && !c.closest(".finger")) c.classList.add("fixed7"); });
+  cs.forEach(c => { if (!ours(c) && !(selected && lives(c) && c.closest("[data-live]").dataset.live === selected) && !c.classList.contains("ghost") && !c.querySelector("[data-k], [data-also]") && !c.closest(".finger")) c.classList.add("fixed7"); });
   st.querySelectorAll(FIXED_SEL).forEach(e => {
-    const live = e.closest("[data-live]"); if (live && mine.has(live.dataset.live)) return; // (no setting of its own, changed by one of this tab: the player's pause button)
+    if (lives(e)) return;
     const host = e.closest(".c[data-k]");
     if (host) return; // inside a component: it follows that component (greyed above if it isn't ours)
     if ([...e.querySelectorAll("[data-k], [data-also]")].some(ours)) return;

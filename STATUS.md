@@ -2,6 +2,40 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Settings leave New, and previews that showed too little (branch `claude/project-thread-msf402`, Dec 28, checks/44.js)
+- 59 reviewed settings left New (`newSince.reviewed`). Sub-settings of one parent follow RELATED too (`buildKids`): the Yandex settings stand together, the voice first.
+- **New greyed the wrong parts:** what a New setting changes counts as its own tab's (`markFixed`, list-menu.js), so glass, tint and theme icons show at full strength. The glass
+  settings get a detailed picture behind the buttons (`ART_TOWN`, scenes/player.js): blur and edge can't be seen on a plain sky.
+- **Icons off centre:** in a scaled phone the icon's box and its circle round to different pixels, and a glass drawn on the button itself moved the icon again. The icon's box is now as
+  large as its button (`middleIcons`, section-order.js) and the glass has a layer of its own (`turnGlass7`, new-glass.js).
+- **Wheels at their default:** the story's second phone shows an example value there; pressing the wheel now shows the setting's own value first (press.js, `glideFresh`), for every wheel.
+- **Launcher actions:** a pick list of up to 8 choices is a toggle for each in the card (`pickToggles`, list-controls.js), "Order" opens the list to drag. Morphe's value format is kept.
+- **Yandex account, Pick photo or PNG:** cards with a button (`ACTION_ROWS`, list-dialogs.js). In the app Morphe's own row runs; LiveSettings.java also sends whether such a row is locked.
+  In the app the picked photo can't be read back, so the preview shows a sample there.
+- extract_catalogue.py reads pick lists of enums and the lock and description of rows without a setting.
+- New stories: All bookmarks, Media notification only in background, Rewind and Fast forward length, live chat's Translated text color, Pick photo or PNG.
+
+## Four answers and Morphe 2.9.0-dev.4 (branch `claude/project-thread-msf402`, Dec 28, checks/43.js)
+- **Theme colors:** its preview is a live part (`data-live`), so its icons are no longer greyed as somebody else's.
+- **Back from New:** the page's own edge swipe takes the way back to New or to the search too (`resultsBack`, app-post.js). A double tap in New is two taps in one spot: the
+  first may open the preview over the card (press.js `downOn`).
+- **Catalogue 2.9.0-dev.4**, all new settings with previews (stories/new-shorts.js, new-glass.js, new-posts.js). Pull requests 59 and 64 are replaced by it.
+- **Settings Morphe removed** (`removedIn`) keep their code and stories but are not listed where the installed Morphe lacks them, in the web preview neither. They come back with a
+  Morphe that has them. The checks and the animation check list every row (`window.MORPHE_EVERY_ROW`; `open(page, { latest: true })` is what users see).
+- Small Morphe screens ("Shorts seekbar") head their New settings, so a card called "Height" says of what (`capNew`, list-render.js). A word dropped across a group
+  never leaves two cards with one title (`kidTitle`).
+- Liquid glass: Morphe's shader and its strengths (90 / 90 / 92 / 124 %) are the same in dev.4 as in dev.1, so the live preview's hand-drawn bar still matches.
+
+## Ten points on 0.1.53 (branch `claude/project-thread-msf402`, Dec 28, checks/42.js)
+- **Folds** (`keepFold`, list-render.js): sections and sub-settings the user folds are kept in the page's storage (`-folded`). What a search or Take me opens is open for that
+  visit only (`foldsBack` when a screen opens).
+- **New:** a double tap or a hold goes to the setting's own place, on a heading to its tab (`goToPlace`, press.js); Back returns to New. 23 reviewed settings left it, and settings
+  the newest Morphe removed (`removedIn`) are never listed there. The preview is drawn at its final size with the press (`SCENE_SEL.new` answers "now").
+- **Theme colors** (list-theme.js): Morphe's dialog redrawn with a live preview. Its presets and system colours are copied by hand from ThemeColorPreference.java: compare them when
+  Morphe changes that file. Not tried on a phone.
+- **Replaced settings:** Morphe 2.9.0-dev.4 replaced Unblurred thumbnails, Shorts seekbar, Shorts liked heart and Liquid glass. A row on a sub-screen the catalogue does not know
+  carries that screen's name ("Shorts seekbar: Height"), and a one-word title is no longer taken for a renamed row (`bridgeRenames`). The new catalogue is in (above).
+
 ## Seven bugs on 0.1.52 (branch `claude/project-thread-msf402`, Dec 28)
 - **Tabs, option pills:** only the word under the glass grows, starting from nothing halfway between two (liquid.js, morpheglass.js `growY`).
 - **Locks:** a setting that needs several switches names only the one that is off (LiveSettings.unmet, list-needs.js).

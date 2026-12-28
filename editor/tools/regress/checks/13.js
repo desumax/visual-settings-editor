@@ -21,7 +21,8 @@ module.exports = [
     ok(r.back && r.off && r.plain === 1 && Object.values(r.most).every(x => x > 1.4), `On, each badge grows, turns white frost while big and comes back as glass; Off, none moves: ${JSON.stringify(r)}`);
   }),
   on("a-preview-that-opens-never-covers-the-switched-card", "Dec 12 (found on Glass thumbnail badges): switched in the New tab, the preview opened over the card and its switch was out of reach.", "app/index.html", APP, async p => {
-    const r = await p.evaluate(async () => { const k = "morphe_feed_glass_badges"; setPicker(false); quickSection(NEW_TAB); await __rt.wait(900);
+    const r = await p.evaluate(async () => { const k = "morphe_feed_glass_badges"; CAT.newSince.keys.push(k); (CAT.newSince.added ||= {})[k] = new Date().toISOString().slice(0, 10); newOf = null; buildMembers(); // (reviewed Dec 28: New again for this check)
+      setPicker(false); quickSection(NEW_TAB); await __rt.wait(900);
       const sw = () => document.querySelector(`[data-sw="${k}"]`).getBoundingClientRect(), bar = () => $("stick").getBoundingClientRect().bottom;
       for (let i = 0; i < 3; i++) { $("scroller").scrollTop += sw().y - innerHeight * .45; await __rt.wait(250); }
       const was = bar(); toggle(k); await __rt.wait(1500); return [was, bar(), sw().y].map(Math.round); });

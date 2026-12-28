@@ -26,6 +26,7 @@ const LISTED = [
   ["web/js/stories/kit.js", "g._pillRest = setTimeout(again, 400)", "pause", "a pair's pills are matched once more after the pair has settled in its layout (fitDev); matching is idempotent, so early or late only re-measures"],
   ["web/js/list.js", "if (growHeld === els) growRelease(true); }, ms)", "motion", "a long tab's first page slides in (--dur-axis), then the parts below it are drawn"],
   ["web/js/list.js", "r._selOut = setTimeout(() => r.classList.remove(\"selout\"), SEL_FADE_MS + 40)", "motion", "a card that lost the selection drops its fading look once the fade is over"],
+  ["web/js/press.js", "setTimeout(() => goToPlace(el))", "task", "a double tapped heading in New leaves once its own click has folded it back"],
   ["web/js/press.js", "setTimeout(show, lead)", "pause", "the press look waits a moment, so a scroll is not a press"],
   ["web/js/press.js", "if (!kbUp) setTimeout(() => { if (typing === t && !kbUp) { t.waited = true; typingPlace(false); } }, KB_WAIT)", "pause", "a box being typed in waits for the keyboard to take its space before it goes under the top bar"],
   ["web/js/press.js", "setTimeout(() => { const dlg = $(\"dlg\"); if (!kbUp && dlg._kbp) { dlg._kbp = 0; if (dlg.classList.contains(\"low\")) dlgGlide(); } }, KB_WAIT)", "pause", "a low dialog keeps the keyboard's room under it while the keyboard is on its way, and gives it back if none came"],

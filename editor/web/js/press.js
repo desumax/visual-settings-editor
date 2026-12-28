@@ -5,12 +5,12 @@ import { expose } from "./env.js";
 import { $, textSwap } from "./dom.js";
 import { motion } from "./motion.js";
 import { I, esc, GROUPS, grouped, setGrouped, groupOf, tabOrder, openingTab, A, section, mode, selected, PREF,
-  setSelected, setModeValue, state, setPref, store, defaults, shown, SHOWS_NOTHING_UNLESS, parentsOk, design, setDesign,
-  shownTitle, DRAWS_NOTHING, entryLabel, tapFeel } from "./core.js";
+  setSelected, setModeValue, state, setPref, store, defaults, V, shown, SHOWS_NOTHING_UNLESS, parentsOk, design,
+  setDesign, shownTitle, DRAWS_NOTHING, entryLabel, tapFeel } from "./core.js";
 import { trayOpen, returnTo, pickerOpen, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion, YT_APP } from "./stories/version.js";
-import { liveScenario, playScenario, stopScenario } from "./stories/section-order.js";
+import { glideFresh, liveScenario, playScenario, stopScenario } from "./stories/section-order.js";
 import { stopDemo } from "./demos/engine.js";
 import { DEMOS, LIVE_HUD, startDemo } from "./demos/gestures.js";
 import { sectionOf } from "./stories/members.js";
@@ -871,7 +871,10 @@ const wheelRest = el => { const p = Number(el.dataset.pos); if (p % 1) wheelGlid
     // the first press on a wheel selects its setting and flashes its part; later presses on it don't
     // (a later press is not a tap on the card either: the comparison playing for it carries on, as it does while the
     // wheel turns, instead of starting over each time the wheel is taken again: Max comment length)
-    if (selected === el.dataset.wheel) selectQuiet(el.dataset.wheel); else select(el.dataset.wheel, "list");
+    const k = el.dataset.wheel; if (selected === k) selectQuiet(k); else { select(k, "list"); glideFresh(k); }
+    // (on its default the right phone shows an example, 50 % beside a wheel at 0: it goes to the wheel's own value as the
+    // finger lands, or the picture ran back from the example while the wheel already turned away from 0, Max, Dec 28)
+    if (SCN[k] && sameVal(V(k), defaults[k])) liveScenario(k);
   });
   list.addEventListener("pointermove", e => {
     if (!g || e.pointerId !== g.id) return;

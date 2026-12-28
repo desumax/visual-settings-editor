@@ -2,6 +2,15 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Seven bugs on 0.1.52 (branch `claude/project-thread-msf402`, Dec 28)
+- **Tabs, option pills:** only the word under the glass grows, starting from nothing halfway between two (liquid.js, morpheglass.js `growY`).
+- **Locks:** a setting that needs several switches names only the one that is off (LiveSettings.unmet, list-needs.js).
+- **Pop-ups:** while one is typed in, the app leaves the page its height under the keyboard (`MorpheApp.overKeyboard`, WebEditorDialog), so nothing is drawn again as
+  the keyboard lands or goes; a part changes its lens only to one that is read (`lensRead`, layout.js).
+- **Live preview, Liquid glass:** scrolling (ledger L-48). The bar is drawn as LiquidGlassEngine's shader draws it (stage-glass.js `bendLight`, `bubbleOf`): tint, shine, edge and
+  the selected tab's bubble in one picture, the bubble's lens in the bar's own map. Compared by running Morphe's shader in WebGL over the same page. Not drawn there: the glow
+  under a finger and the lens lifted by holding a tab (its story shows that), since a press in the preview picks a setting.
+
 ## The Glass design drawn with Morphe's liquid glass (branch `claude/morphe-glass`, Dec 27, on `claude/new-setting-previews`)
 - **Request (Max, Dec 27):** "Change the code for the glass design with Morphe's code. Maintain the look of toggles, tabs, blur logic, etc. total replacement.
   Try to maintain the full vs light glass logic or equivalent."

@@ -163,7 +163,7 @@ function bendOne(e, now) {
   // at the edge, half of it 3 dp out)
   const slot = "light" + same, l = bendLight(w, h, r, k, +tint, +rim, ind, slot, !known && !!was && !now), light = l.ready ? l : bendWas.get(slot); if (!light) return;
   bendWas.set(slot, light); if (e._light === light && e.style.background.includes("data:")) return;
-  e._light = light; e.style.background = `url("${light.url}") 0 0 / 100% 100% no-repeat`; e.style.boxShadow = `0 ${3 * k}px ${4 * k}px ${2.8 * k}px rgba(0,0,0,${+blur ? .16 : .22})`;
+  e._light = light; e.style.setProperty("--bub", "none"); e.style.background = `url("${light.url}") 0 0 / 100% 100% no-repeat`; e.style.boxShadow = `0 ${3 * k}px ${4 * k}px ${2.8 * k}px rgba(0,0,0,${+blur ? .16 : .22})`;
 }
 const bendSize = new ResizeObserver(l => l.forEach(({ target: e }) => e.isConnected ? bendOne(e.closest(BEND_PARTS)) : bendSize.unobserve(e)));
 function bendAll(now) { bendBox.querySelectorAll(BEND_PARTS).forEach(e => { bendSize.observe(e); const tab = e.querySelector(".gsel"); if (tab) bendSize.observe(tab); bendOne(e, now === true); }); }

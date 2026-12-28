@@ -60,7 +60,7 @@ import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js"
     if (!glassNavOn()) { fitBar(bar); return bar.outerHTML; }
     const tabs = tabsOf(bar); if (tabs[0]) tabs[0].classList.add("gsel"); // the selected button (Home) has the indicator
     const g = glassShape(tabs.map(labelOf).some(Boolean));
-    bar.classList.add("glassnav");
+    bar.classList.add("glassnav"); bar.classList.toggle("liq7", liquid("navigation_bar"));
     bar.setAttribute("style", `--gr:${g.r}px;${g.css}`);
     if (!liquid("navigation_bar")) { fitBar(bar); return bar.outerHTML; }
     const row = document.createElement("div"); row.className = "lgrow"; row.append(bar);

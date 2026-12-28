@@ -11,7 +11,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   Morphe that has them. The checks and the animation check list every row (`window.MORPHE_EVERY_ROW`; `open(page, { latest: true })` is what users see).
 - Small Morphe screens ("Shorts seekbar") head their New settings, so a card called "Height" says of what (`capNew`, list-render.js). A word dropped across a group
   never leaves two cards with one title (`kidTitle`).
-- Not compared: Morphe's own changes to its Liquid glass bar in dev.4 against the hand-drawn bar of the live preview.
+- Liquid glass: Morphe's shader and its strengths (90 / 90 / 92 / 124 %) are the same in dev.4 as in dev.1, so the live preview's hand-drawn bar still matches.
 
 ## Ten points on 0.1.53 (branch `claude/project-thread-msf402`, Dec 28, checks/42.js)
 - **Folds** (`keepFold`, list-render.js): sections and sub-settings the user folds are kept in the page's storage (`-folded`). What a search or Take me opens is open for that

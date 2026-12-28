@@ -126,7 +126,7 @@ function up() {
 // In New, a hold or a double tap goes to where the setting lives, on a heading to that tab (Dec 28, Max: "double click or
 // click and hold the drop downs listing the new settings, it should take me to the target tab/setting"). Back returns to
 // New where its list stood. Its cards' own hold (switch the setting) is left to their toggles there.
-let lastTap = { at: 0 }, wentPlace = false;
+let lastTap = { at: 0 }, downOn = null, wentPlace = false;
 function goToPlace(el) {
   const head = el.closest(".band"), rowIn = e => e.matches("[data-row]") ? e : e.querySelector("[data-row]");
   const k = (head ? bandBody(head).map(rowIn).find(Boolean) : el.closest("[data-row]"))?.dataset.row; if (!k) return;
@@ -134,14 +134,18 @@ function goToPlace(el) {
   wentPlace = true; if (head) switchSection(sectionOf(k)); else goToSetting(k);
   setFromResults(back);
 }
-$("list").addEventListener("pointerdown", () => { wentPlace = false; }, true);
-$("list").addEventListener("click", e => {
-  if (wentPlace) { e.stopImmediatePropagation(); return; } // (the finger lifting after the hold: not a tap on what is there)
-  if (!byPlaceOf(section) || (e.target.closest(OWN_PRESS) && !e.target.closest(".band"))) return;
-  const el = e.target.closest(".band, [data-row]"); if (!el) return;
-  const id = el.dataset.row || el.textContent, twice = lastTap.id === id && e.timeStamp - lastTap.at < 350;
-  lastTap = twice ? { at: 0 } : { id, at: e.timeStamp };
-  if (twice) queueMicrotask(() => goToPlace(el)); // (after the heading's own second tap, which folds it back)
+window.addEventListener("pointerdown", e => {
+  wentPlace = false; downOn = null; if (!byPlaceOf(section) || !e.target.closest("#list") || (e.target.closest(OWN_PRESS) && !e.target.closest(".band"))) return;
+  downOn = e.target.closest(".band, [data-row]");
+}, true);
+$("list").addEventListener("click", e => { if (wentPlace) e.stopImmediatePropagation(); }, true); // (the finger lifting after the hold: not a tap on what is there)
+// Two taps in the same spot mean the card the first one went down on: that one can open the preview over it, or move the list.
+window.addEventListener("click", e => {
+  if (wentPlace || !byPlaceOf(section)) return;
+  const { el, at, x, y } = lastTap, twice = el && e.timeStamp - at < 350 && Math.hypot(e.clientX - x, e.clientY - y) < 24;
+  lastTap = twice ? { at: 0 } : { at: e.timeStamp, el: downOn, x: e.clientX, y: e.clientY }; if (!twice) return;
+  if (!el.contains(e.target)) e.stopImmediatePropagation();
+  setTimeout(() => goToPlace(el)); // (after the heading's own second tap, which folds it back)
 }, true);
 // a section band folds and unfolds what it heads (list-glide.js toggleBand)
 $("list").addEventListener("click", e => { const h = e.target.closest(".band"); if (h && !e.target.closest("button")) { e.stopPropagation(); toggleBand(h); } });
@@ -975,45 +979,45 @@ export { press, LONG, pressWait, cancelPress, typingTop, kbEdge, kbComing, kbUp,
 expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, drag: () => drag,
   scrollTargets: () => scrollTargets, OWN_PRESS: () => OWN_PRESS, down: () => down, pressWaits: () => pressWaits,
   pressWait: () => pressWait, cancelPress: () => cancelPress, move: () => move, up: () => up, lastTap: () => lastTap,
-  wentPlace: () => wentPlace, goToPlace: () => goToPlace, setTray: () => setTray, listMsg: () => listMsg,
-  TYPE_FIELDS: () => TYPE_FIELDS, typing: () => typing, typedDown: () => typedDown, typedHeld: () => typedHeld,
-  typingAfter: () => typingAfter, typingCard: () => typingCard, typingTop: () => typingTop, TYPE_GAP: () => TYPE_GAP,
-  KB_MIN: () => KB_MIN, KB_WAIT: () => KB_WAIT, kbSoon: () => kbSoon, kbTold: () => kbTold, kbPage: () => kbPage,
-  kbEdge: () => kbEdge, kbComing: () => kbComing, kbBase: () => kbBase, kbUp: () => kbUp, TEXT_FIELD: () => TEXT_FIELD,
-  kbCheck: () => kbCheck, KB_KEY: () => KB_KEY, kbKnown: () => kbKnown, kbGuess: () => kbGuess,
-  kbPredict: () => kbPredict, kbMoved: () => kbMoved, kbGone: () => kbGone, kbResized: () => kbResized,
-  kbOver: () => kbOver, typeGoal: () => typeGoal, typingPlace: () => typingPlace, TYPE_FILL: () => TYPE_FILL,
-  cssLayers: () => cssLayers, typingFill: () => typingFill, typingMark: () => typingMark, typingLift: () => typingLift,
-  typingDrop: () => typingDrop, afterTyping: () => afterTyping, typingRebind: () => typingRebind,
-  typingAddNow: () => typingAddNow, DLG_FIELDS: () => DLG_FIELDS, dlgTyping: () => dlgTyping,
-  dlgTypeLift: () => dlgTypeLift, dlgTypeDrop: () => dlgTypeDrop, typeNow: () => typeNow, colRaf: () => colRaf,
-  colNext: () => colNext, liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag,
-  askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H,
-  WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
-  COUNT_WHEEL: () => COUNT_WHEEL, COUNT_STEPS: () => COUNT_STEPS, countAt: () => countAt, countIdx: () => countIdx,
-  wheelVal: () => wheelVal, wheelIdx: () => wheelIdx, COUNT_TXT: () => COUNT_TXT, wheelTxt: () => wheelTxt,
-  offScale: () => offScale, wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem,
-  wheelItems: () => wheelItems, wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB,
-  WHEEL_SETTLE: () => WHEEL_SETTLE, wheelRim: () => wheelRim, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint,
-  wheelSet: () => wheelSet, wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor,
-  wheelGlide: () => wheelGlide, wheelRest: () => wheelRest, vEdit: () => vEdit, valueEdit: () => valueEdit,
-  vEditClose: () => vEditClose },
+  downOn: () => downOn, wentPlace: () => wentPlace, goToPlace: () => goToPlace, setTray: () => setTray,
+  listMsg: () => listMsg, TYPE_FIELDS: () => TYPE_FIELDS, typing: () => typing, typedDown: () => typedDown,
+  typedHeld: () => typedHeld, typingAfter: () => typingAfter, typingCard: () => typingCard, typingTop: () => typingTop,
+  TYPE_GAP: () => TYPE_GAP, KB_MIN: () => KB_MIN, KB_WAIT: () => KB_WAIT, kbSoon: () => kbSoon, kbTold: () => kbTold,
+  kbPage: () => kbPage, kbEdge: () => kbEdge, kbComing: () => kbComing, kbBase: () => kbBase, kbUp: () => kbUp,
+  TEXT_FIELD: () => TEXT_FIELD, kbCheck: () => kbCheck, KB_KEY: () => KB_KEY, kbKnown: () => kbKnown,
+  kbGuess: () => kbGuess, kbPredict: () => kbPredict, kbMoved: () => kbMoved, kbGone: () => kbGone,
+  kbResized: () => kbResized, kbOver: () => kbOver, typeGoal: () => typeGoal, typingPlace: () => typingPlace,
+  TYPE_FILL: () => TYPE_FILL, cssLayers: () => cssLayers, typingFill: () => typingFill, typingMark: () => typingMark,
+  typingLift: () => typingLift, typingDrop: () => typingDrop, afterTyping: () => afterTyping,
+  typingRebind: () => typingRebind, typingAddNow: () => typingAddNow, DLG_FIELDS: () => DLG_FIELDS,
+  dlgTyping: () => dlgTyping, dlgTypeLift: () => dlgTypeLift, dlgTypeDrop: () => dlgTypeDrop, typeNow: () => typeNow,
+  colRaf: () => colRaf, colNext: () => colNext, liveDrop: () => liveDrop, colorLive: () => colorLive,
+  tabDrag: () => tabDrag, askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode,
+  WHEEL_H: () => WHEEL_H, WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R,
+  wheelFmt: () => wheelFmt, COUNT_WHEEL: () => COUNT_WHEEL, COUNT_STEPS: () => COUNT_STEPS, countAt: () => countAt,
+  countIdx: () => countIdx, wheelVal: () => wheelVal, wheelIdx: () => wheelIdx, COUNT_TXT: () => COUNT_TXT,
+  wheelTxt: () => wheelTxt, offScale: () => offScale, wheelPx: () => wheelPx, wheelHTML: () => wheelHTML,
+  wheelItem: () => wheelItem, wheelItems: () => wheelItems, wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT,
+  WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE, wheelRim: () => wheelRim, wheelLens: () => wheelLens,
+  wheelPaint: () => wheelPaint, wheelSet: () => wheelSet, wheelClamp: () => wheelClamp, backPeak: () => backPeak,
+  backFor: () => backFor, wheelGlide: () => wheelGlide, wheelRest: () => wheelRest, vEdit: () => vEdit,
+  valueEdit: () => valueEdit, vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   pressWaits: v => (pressWaits = v), pressWait: v => (pressWait = v), cancelPress: v => (cancelPress = v),
-  move: v => (move = v), up: v => (up = v), lastTap: v => (lastTap = v), wentPlace: v => (wentPlace = v),
-  goToPlace: v => (goToPlace = v), setTray: v => (setTray = v), typing: v => (typing = v),
-  typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v), typingAfter: v => (typingAfter = v),
-  kbSoon: v => (kbSoon = v), kbTold: v => (kbTold = v), kbPage: v => (kbPage = v), kbBase: v => (kbBase = v),
-  kbUp: v => (kbUp = v), kbCheck: v => (kbCheck = v), kbKnown: v => (kbKnown = v), kbPredict: v => (kbPredict = v),
-  kbMoved: v => (kbMoved = v), kbGone: v => (kbGone = v), kbOver: v => (kbOver = v), typeGoal: v => (typeGoal = v),
-  typingPlace: v => (typingPlace = v), typingFill: v => (typingFill = v), typingLift: v => (typingLift = v),
-  typingDrop: v => (typingDrop = v), afterTyping: v => (afterTyping = v), typingRebind: v => (typingRebind = v),
-  typingAddNow: v => (typingAddNow = v), dlgTyping: v => (dlgTyping = v), dlgTypeLift: v => (dlgTypeLift = v),
-  dlgTypeDrop: v => (dlgTypeDrop = v), typeNow: v => (typeNow = v), colRaf: v => (colRaf = v),
-  colNext: v => (colNext = v), liveDrop: v => (liveDrop = v), colorLive: v => (colorLive = v),
-  askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v), setMode: v => (setMode = v),
-  countIdx: v => (countIdx = v), wheelHTML: v => (wheelHTML = v), wheelItem: v => (wheelItem = v),
-  wheelItems: v => (wheelItems = v), wheelRim: v => (wheelRim = v), wheelLens: v => (wheelLens = v),
-  wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v), backFor: v => (backFor = v),
-  wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v),
-  vEditClose: v => (vEditClose = v) });
+  move: v => (move = v), up: v => (up = v), lastTap: v => (lastTap = v), downOn: v => (downOn = v),
+  wentPlace: v => (wentPlace = v), goToPlace: v => (goToPlace = v), setTray: v => (setTray = v),
+  typing: v => (typing = v), typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v),
+  typingAfter: v => (typingAfter = v), kbSoon: v => (kbSoon = v), kbTold: v => (kbTold = v), kbPage: v => (kbPage = v),
+  kbBase: v => (kbBase = v), kbUp: v => (kbUp = v), kbCheck: v => (kbCheck = v), kbKnown: v => (kbKnown = v),
+  kbPredict: v => (kbPredict = v), kbMoved: v => (kbMoved = v), kbGone: v => (kbGone = v), kbOver: v => (kbOver = v),
+  typeGoal: v => (typeGoal = v), typingPlace: v => (typingPlace = v), typingFill: v => (typingFill = v),
+  typingLift: v => (typingLift = v), typingDrop: v => (typingDrop = v), afterTyping: v => (afterTyping = v),
+  typingRebind: v => (typingRebind = v), typingAddNow: v => (typingAddNow = v), dlgTyping: v => (dlgTyping = v),
+  dlgTypeLift: v => (dlgTypeLift = v), dlgTypeDrop: v => (dlgTypeDrop = v), typeNow: v => (typeNow = v),
+  colRaf: v => (colRaf = v), colNext: v => (colNext = v), liveDrop: v => (liveDrop = v),
+  colorLive: v => (colorLive = v), askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v),
+  setMode: v => (setMode = v), countIdx: v => (countIdx = v), wheelHTML: v => (wheelHTML = v),
+  wheelItem: v => (wheelItem = v), wheelItems: v => (wheelItems = v), wheelRim: v => (wheelRim = v),
+  wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v),
+  backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v),
+  valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });

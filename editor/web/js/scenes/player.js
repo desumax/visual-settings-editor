@@ -136,7 +136,7 @@ SCENES.fullscreen = () => {
   // the video keeps its 16:9 frame (fit, black bars at the sides); stretch widens it to the screen and
   // squashes the picture, zoom scales it evenly so the top and bottom are cropped
   const vstyle = "left:9%;right:9%;top:0;bottom:0;transition:transform .35s var(--ease);transform:" + (scale === "STRETCH" ? "scaleX(1.22)" : scale === "ZOOM" ? "scale(1.22)" : "none");
-  const glass = playerGlass("rgba(255,255,255,.1)"); // (the quick actions are glass too, QuickActionsBackground)
+  const glass = playerGlass("rgba(255,255,255,.1)", { part: "quick_actions" }); // (the quick actions are glass too, QuickActionsBackground)
   const q = (ic, label) => C(PARTS.quick[ic], `<div class="chip" style="height:26px;font-size:11px;padding:0 9px;${glass ? glassCss(glass) : "background:rgba(255,255,255,.14)"}">${I(ic)}${label}</div>`);
   return `<div class="video" style="background:#000">
     <div class="frame" style="${vstyle};position:absolute;background:${ART[0]}"></div>

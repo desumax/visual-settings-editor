@@ -1,11 +1,12 @@
 "use strict";
 // Which settings each tab holds (buildMembers), sub-options (buildKids) and each setting's tab (sectionOf).
-import "./new-glass.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "../env.js";
+import "./new-posts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import { ext, expose } from "../env.js";
 import { SECTIONS, grouped, groupOf, A, PREF, CAT, section, state, isHideKey, replaced,
   classicParentsOk } from "../core.js";
 import { MISC_HOME, MANUAL_PARENT, MAIN_SWITCH, NO_NEST } from "../list-layout.js";
 import { inVersion, availOk } from "./version.js";
+import { NEW_TAB } from "./misc.js";
 import { MEMBERS, setMEMBERS } from "../demos/more.js";
 import { unmetClauses, availKeys } from "../list-needs.js";
 
@@ -36,8 +37,10 @@ function buildMembers() {
   }
   // a screen that lists settings of other screens again (a SECTIONS entry with keys(): they keep their own screen)
   for (const s of SECTIONS) if (s.keys) MEMBERS[s.id].misc = s.keys().filter(k => PREF[k] && inVersion(k));
+  // A row the newest Morphe no longer has is not listed either: a Morphe that still has it, or has it again, brings it back by
+  // itself (app-pre.js applyLive takes removedIn off), with its story, which stays (DECISIONS.md, Dec 19)
   goneTo = new Map(); // (no row, but their stories and the search for their screen still know where they were)
-  for (const s of SECTIONS) for (const part of ["live", "misc"]) MEMBERS[s.id][part] = MEMBERS[s.id][part].filter(k => { if (!replaced(k)) return true; if (!s.keys) goneTo.set(k, s.id); return false; });
+  for (const s of SECTIONS) for (const part of ["live", "misc"]) MEMBERS[s.id][part] = MEMBERS[s.id][part].filter(k => { if (!replaced(k) && (!PREF[k].removedIn || ext.everyRow)) return true; if (!s.keys) goneTo.set(k, s.id); return false; });
   buildKids();
   secIndexOf = null; // membership changed: sectionOf0 indexes it again
 }
@@ -53,6 +56,9 @@ function buildKids() {
   PARENT_OF = {}; KIDS = {};
   const peersOf = {};
   for (const s of SECTIONS) {
+    // (New lists settings of every tab together: what unlocks what is read in their own tabs. The player's switches under
+    // Liquid glass, General, hung under Hide control buttons background, Player, once both were new)
+    if (s.id === NEW_TAB) continue;
     const keys = [...MEMBERS[s.id].live, ...MEMBERS[s.id].misc], set = new Set(keys);
     const avOf = k => { const av = String(PREF[k].availability || ""); return [av, [...new Set([...(PREF[k].availabilityParents || []), ...[...av.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1])])].filter(x => x !== k && set.has(x))]; };
     // Peers: settings that together unlock something ("any swipe zone is on"). When only ONE of the peers

@@ -6,7 +6,7 @@ import { ART, AV, PREF, slid, V } from "../core.js";
 import { PARTS } from "../parts.js";
 import { glassPaint, glassAlpha, liquid, badgeTint, bendAs, liquidPaint, playerGlass, glassCss,
   glassRim } from "../scenes/nav.js";
-import { SCN_HOLD, scen, part7, device, devScale, scStretch, at, KEEP, fingerTo } from "./kit.js";
+import { SCN_HOLD, scen, part7, device, devScale, scStretch, scSide, at, KEEP, fingerTo } from "./kit.js";
 import { pageRows } from "../demos/more.js";
 import { ico7, topHalf7, NAV_ORDER, NAV7, barNow, top7, big7, chips7, nav7, fingerOn, feed7 } from "./kit-more.js";
 import { sbar7 } from "./screens.js";
@@ -123,12 +123,63 @@ const playerLand7 = css => {
     <div style="position:absolute;right:5px;bottom:11px">${part7(PARTS.player.full, ctl("full", 13, 8))}</div>
     ${part7(PARTS.player.seekbar, `<div style="position:absolute;left:6px;right:6px;bottom:6px;height:2px;border-radius:1px;background:rgba(255,255,255,.35)"><i style="position:absolute;left:0;top:0;bottom:0;width:17%;background:#ff0033;border-radius:1px"></i></div>`)}</div>`;
 };
-// Player and miniplayer buttons (LiquidGlassBadges.drawButtonFinish, GlassPlayerControlsPatch): the glass of Glass player controls
-// (its tint kept) and liquid glass in its place
-scen("nav", "liquid_glass_player_buttons", (box, on) => {
-  const css = lg => { const g = playerGlass(`rgba(0,0,0,${slid("morphe_player_control_buttons_background_opacity") / 100})`, { on: true, lg }); return g ? small7(glassCss(g)) : ""; };
-  box.innerHTML = device("land", playerLand7(css(false)));
-  if (on) turnGlass7(box, css(true));
+// ---------- The parts of the player drawn as glass, each with a switch of its own under Glass player controls (On: frosted glass
+// in place of the app's own dark background) and under Liquid glass (On: liquid glass in place of the frosted one).
+// Each is a phone with that part on it, its glass (css) on the parts marked .gl7
+const over7 = (i, inner) => `<div class="plv7" style="position:absolute;inset:0;background:${ART[i]};background-size:cover"><div style="position:absolute;inset:0;background:rgba(0,0,0,.18)"></div>${inner}</div>`;
+const seekLine7 = (at, inner = "", bottom = 7) => part7(PARTS.player.seekbar, `<div style="position:absolute;left:8px;right:8px;bottom:${bottom}px;height:2px;border-radius:1px;background:rgba(255,255,255,.35)"><i style="position:absolute;left:0;top:0;bottom:0;width:${at}%;background:#ff0033;border-radius:1px"></i>${inner}</div>`, false, !!inner);
+// the "most replayed" curve over the seekbar, in thousandths of its width and height
+const HEAT7 = "M0 1V.72C.05 .7 .07 .45 .12 .47S.2 .78 .26 .76 .33 .5 .38 .3 .45 .02 .5 .04 .57 .5 .62 .62 .7 .8 .76 .66 .82 .4 .87 .46 .95 .74 1 .78V1Z";
+const HEATLINE7 = HEAT7.replace("M0 1V", "M0 ").replace(/V1Z$/, ""); // (its top edge alone)
+const GLASS_PARTS7 = {
+  player_buttons: css => device("land", playerLand7(css)),
+  miniplayer_buttons: css => {
+    const b = (n, d, s) => `<span class="gl7" style="width:${d}px;height:${d}px;border-radius:50%;display:grid;place-items:center;${css}">${ico7(n, s)}</span>`;
+    return device("port", pageRows(feed7(big7(0, "Lake at dusk") + big7(7, "Meadow in June") + big7(3, "City lights"))) + nav7()
+      + `<div style="position:absolute;right:4px;bottom:20px;width:66px;height:38px;border-radius:5px;overflow:hidden;background:${ART[4]};background-size:cover;box-shadow:0 2px 8px rgba(0,0,0,.5)">${part7(PARTS.miniplayer.buttons, `<div style="position:absolute;left:3px;right:3px;top:3px;display:flex;justify-content:space-between">${b("full", 9, 6)}${b("close", 9, 6)}</div><div style="position:absolute;left:0;right:0;top:50%;translate:0 -50%;display:flex;justify-content:center;gap:5px;align-items:center">${b("prev", 11, 7)}${b("pause", 15, 10)}${b("next", 11, 7)}</div>`, false, true)}<i style="position:absolute;left:0;bottom:0;width:30%;height:1.2px;background:#ff0033"></i></div>`);
+  },
+  quick_actions: css => device("land", over7(0, seekLine7(52, "", 21)
+    + part7(PARTS.quick.bar, `<div style="position:absolute;left:8px;right:8px;bottom:5px;display:flex;gap:3px">${["like", "dislike", "comment", "save", "share", "plist"].map(n => part7(PARTS.quick[n], `<span class="gl7" style="flex:none;display:grid;place-items:center;width:18px;height:11px;border-radius:5.5px;${css}">${ico7(n, 7, "#fff")}</span>`)).join("")}</div>`, false, true))),
+  skip_buttons: css => device("land", over7(7, seekLine7(30, `<i style="position:absolute;left:29%;width:22%;top:0;bottom:0;background:#00d400"></i>`)
+    + `<span class="gl7" style="position:absolute;right:8px;bottom:16px;display:flex;gap:3px;align-items:center;font-size:8px;font-weight:500;line-height:1;padding:4px 7px;border-radius:9px;${css}">${ico7("skip", 8)}Skip sponsor</span>`)),
+  swipe_overlay: css => device("land", over7(3, `<span class="gl7" style="position:absolute;left:50%;top:8px;translate:-50% 0;display:flex;gap:4px;align-items:center;font-size:8px;font-weight:600;line-height:1;padding:4px 7px;border-radius:9px;${css}">${ico7("vol", 9)}<i style="width:46px;height:2.4px;border-radius:1.2px;background:linear-gradient(90deg,#fff 60%,rgba(255,255,255,.3) 0)"></i>60</span>`)),
+};
+// The heatmap: glass cut along the curve, so what is behind it is the picture drawn once more (the browser's own glass is a box).
+// g: "" the app's white, else the glass (playerGlass); liquid bends the picture where frosted blurs it
+function heatGlass7(g, lg) {
+  if (!g) return `<div style="position:absolute;inset:0;background:rgba(255,255,255,.45)"></div>`;
+  return `<div style="position:absolute;inset:0"><div class="hpc7" style="position:absolute;left:-8px;right:-8px;bottom:-9px;background:${ART[7]};background-size:cover;filter:brightness(.82) ${lg ? "saturate(1.24)" : "blur(3px)"};${lg ? "transform:scale(1.09);transform-origin:50% 88%" : ""}"></div><div style="position:absolute;inset:0;background:${g.bg}"></div>${lg ? `<svg viewBox="0 0 1 1" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%"><path d="${HEATLINE7}" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="2.4" vector-effect="non-scaling-stroke"/></svg>` : ""}</div>`;
+}
+function heatStory7(box, from, to) {
+  const id = "heat7" + (scSide ? scSide.i : 0);
+  box.innerHTML = device("land", `<svg width="0" height="0" style="position:absolute"><clipPath id="${id}" clipPathUnits="objectBoundingBox"><path d="${HEAT7}"/></clipPath></svg>` + over7(7, seekLine7(50,
+    `<div class="hea7" style="position:absolute;left:0;right:0;bottom:2px;height:22px;overflow:hidden;clip-path:url(#${id})">${from}${to || ""}</div><svg viewBox="0 0 1 1" preserveAspectRatio="none" style="position:absolute;left:0;bottom:2px;width:100%;height:22px;overflow:visible"><path d="${HEATLINE7}" fill="none" stroke="rgba(255,255,255,.5)" stroke-width=".8" vector-effect="non-scaling-stroke"/></svg><i style="position:absolute;left:50%;top:50%;width:7px;height:7px;translate:-50% -50%;border-radius:50%;background:#ff0033"></i>`)));
+  const dev = box.querySelector(".dev"), [was, now] = box.querySelector(".hea7").children, ms = 420 * scStretch;
+  box.querySelectorAll(".hpc7").forEach(e => { e.style.height = dev.clientHeight + "px"; });
+  if (!now) return;
+  now.style.opacity = 0;
+  at(1000, () => { now.style.opacity = 1; was.style.opacity = 0; now.animate([{ opacity: 0 }, { opacity: 1 }], ms); was.animate([{ opacity: 1 }, { opacity: 0 }], ms); });
+}
+function partGlass7(box, part, css, to) { box.innerHTML = GLASS_PARTS7[part](css); if (to) turnGlass7(box, to); }
+const partGlassOf7 = (part, lg) => playerGlass(`rgba(0,0,0,${slid("morphe_player_control_buttons_background_opacity") / 100})`, { part, on: true, lg });
+for (const part of Object.keys(GLASS_PARTS7)) {
+  // (the glass keeps its tint; with the round backgrounds off there is none: "" then)
+  const css = lg => { const g = partGlassOf7(part, lg); return g ? small7(glassCss(g)) : ""; };
+  // what the app draws itself: a flat, see-through dark (the quick actions' light)
+  const plain = () => part === "quick_actions" ? "background:rgba(255,255,255,.16)" : `background:rgba(0,0,0,${part === "player_buttons" ? slid("morphe_player_control_buttons_background_opacity") / 100 : .6})`;
+  scen("player", "glass_player_controls_" + part, (box, on) => { partGlass7(box, part, plain(), on && css(false)); return ""; });
+  scen("nav", "liquid_glass_" + part, (box, on) => { partGlass7(box, part, css(false), on && css(true)); return ""; });
+}
+const heat7 = lg => heatGlass7(partGlassOf7("heatmap", lg), lg);
+scen("player", "glass_player_controls_heatmap", (box, on) => { heatStory7(box, heatGlass7(), on && heat7(false)); return ""; });
+scen("nav", "liquid_glass_heatmap", (box, on) => { heatStory7(box, heat7(false), on && heat7(true)); return ""; });
+
+// Snackbar as liquid glass (LiquidGlassNavBar.drawSnackbar), over the frosted one of Glass snackbar
+scen("nav", "liquid_glass_snackbar", (box, on) => {
+  const r = V("morphe_custom_snackbar_theme") ? Number(V("morphe_custom_snackbar_corner_radius")) || 0 : 8;
+  box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk") + big7(7, "Meadow in June") + big7(3, "City lights"))) + nav7()
+    + part7("morphe_hide_snackbar", `<div class="gl7" style="position:absolute;left:4px;right:4px;bottom:19px;z-index:3;box-sizing:border-box;padding:5px 6px;border-radius:${r * GLASS_DP}px;white-space:nowrap;font-size:6px;line-height:1.2;display:flex;${liquidOr(false)}"><span style="flex:1">Added to queue</span><b style="color:#3ea6ff;font-weight:500">View</b></div>`, false, true));
+  if (on) turnGlass7(box, small7(liquidPaint(1, { blur: 5 }))); // (blurred as the miniplayer's: small text over the page's)
   return "";
 });
 // Restore old YouTube font (RestoreOldYouTubeFontPatch turns off YouTube's flags for its Marquee font: the headline and
@@ -169,4 +220,8 @@ scen("comments", "live_chat_translate_text_color", (box, v) => {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({ small7: () => small7, liquidOr: () => liquidOr, turnGlass7: () => turnGlass7, badgeGlass7: () => badgeGlass7,
-  glassPage7: () => glassPage7, glassNav7: () => glassNav7, playerLand7: () => playerLand7, FONT7: () => FONT7 });
+  glassPage7: () => glassPage7, glassNav7: () => glassNav7, playerLand7: () => playerLand7, over7: () => over7,
+  seekLine7: () => seekLine7, HEAT7: () => HEAT7, HEATLINE7: () => HEATLINE7, GLASS_PARTS7: () => GLASS_PARTS7,
+  heatGlass7: () => heatGlass7, heatStory7: () => heatStory7, partGlass7: () => partGlass7,
+  partGlassOf7: () => partGlassOf7, heat7: () => heat7, FONT7: () => FONT7 },
+  { heatGlass7: v => (heatGlass7 = v), heatStory7: v => (heatStory7 = v), partGlass7: v => (partGlass7 = v) });

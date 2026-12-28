@@ -87,7 +87,9 @@ const liquidPaint = (rim = 1, { dark = false, blur = 0 } = {}) => {
 // opacity still darkens it). Frosted: the video behind blurred 12 dp, the tint, a sheen over the top half, a thin even edge.
 // Liquid glass for the player buttons takes its place: clear, the tint (else Liquid glass's own), a stronger sheen and rim
 const GLASS_AMBIENT = "#d0697a"; // the vivid average of the sample video's picture (ART_LAKE), for the tint "Ambient"
-const playerGlass = (bg = "rgba(0,0,0,.3)", { on = V("morphe_glass_player_control_buttons"), lg = liquid("player_buttons"), get = V } = {}) => {
+// part: which of its parts is drawn, each with a switch of its own under Glass player controls and under Liquid glass
+// (GlassPlayerControlsPatch.Surface: player_buttons, miniplayer_buttons, quick_actions, skip_buttons, swipe_overlay, heatmap)
+const playerGlass = (bg = "rgba(0,0,0,.3)", { part = "player_buttons", on = V("morphe_glass_player_control_buttons") && V("morphe_glass_player_controls_" + part) !== false, lg = liquid(part), get = V } = {}) => {
   if (!on || get("morphe_hide_player_control_buttons_background")) return null;
   // (the intensity colors nothing without a tint: pressed then, it is shown on the first of the list)
   const none = String(get("morphe_glass_player_control_buttons_tint") || "none"), pick = none === "none" && selected === "morphe_glass_player_control_buttons_tint_intensity" ? "#3EA6FF" : none, own = pick === "custom" ? cssColor(get("morphe_glass_player_control_buttons_tint_custom_color") || "#3EA6FF") : pick === "ambient" ? GLASS_AMBIENT : pick;

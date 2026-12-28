@@ -23,6 +23,7 @@ async function open(page = "index.html", opts = {}) {
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => { errors.push(e.message); h.pageErrors?.push(e.message); });
   await routeFonts(p);
   await p.addInitScript(() => { try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ } });
+  if (!opts.latest) await p.addInitScript(() => { window.MORPHE_EVERY_ROW = true; }); // (latest: only the newest Morphe's rows, as the page has them)
   await p.addInitScript(RT);
   if (opts.init) await p.addInitScript(opts.init, opts.initArg);
   await p.goto(h.BASE + page); await sleep(page === "appview.html" ? 2500 : 1500);

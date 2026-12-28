@@ -378,6 +378,13 @@ function planNew(sec) {
   const m = MEMBERS[sec];
   return byPlaceOf(sec) || mainSwitch(sec) ? [] : [...m.live, ...m.misc].filter(k => isNewKey(k) && !PARENT_OF[k]);
 }
+// New settings that Morphe keeps on a small screen of its own stand under that screen's name while they are New, as they do
+// at their place once they left it (LAYOUT): "Height" and "Photo size" say little alone (Shorts seekbar, Shorts liked heart)
+function capNew(ks) {
+  const caps = k => (LAYOUT[sectionOf(k)] || []).some(([cap]) => cap === PREF[k].subScreenTitle) ? PREF[k].subScreenTitle : "";
+  const groups = Map.groupBy(ks, caps);
+  return [...groups].sort(([a], [b]) => !!a - !!b).flatMap(([cap, g]) => cap ? [{ cap, still: true }, ...g] : g);
+}
 // The order of a screen's list below its New settings (unreviewed, planNew), without drawing anything or
 // touching the page: the parts renderList draws, in order. A part is a heading ({ head: "all" } Settings,
 // { head: "more" } More settings, { place, n } a place's title and count) or a run of cards ({ cards }: a
@@ -391,7 +398,7 @@ function planList(sec, unreviewed, pos) {
   if (byPlaceOf(sec)) {
     // a screen listing settings from all over (byPlace): each group is headed by where its settings live
     const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k] || !m.misc.includes(PARENT_OF[k])), k => placeLabel(sectionOf(k)));
-    for (const g of Object.keys(groups).sort()) plan.push({ place: g, n: groups[g].length }, { cards: groups[g] });
+    for (const g of Object.keys(groups).sort()) plan.push({ place: g, n: groups[g].length }, { cards: capNew(groups[g]) });
   } else if (sec !== "misc") {
     const top = m.live.filter(k => !PARENT_OF[k] && notNew(k));
     // in the clean design a setting whose title can't be converted keeps Morphe's look, at the end
@@ -564,11 +571,12 @@ function renderList() {
   const unreviewed = planNew(section);
   // (the note says "no preview yet" only while none of them has one: a new setting given its animation stays here
   // until it has been reviewed)
-  if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, (shareWords(unreviewed), shareCards(unreviewed.map(withKids))));
+  const capped = c => typeof c === "string" ? withKids(c) : c.still ? `<div class="subhead" data-h="${esc(c.cap)}">${esc(c.cap)}</div>` : `<div class="subhead${bandAttrs(c.cap)}" data-h="${esc(c.cap)}">${esc(c.cap)}${BAND_PILL}</div>`;
+  if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, (shareWords(unreviewed), shareCards(capNew(unreviewed).map(capped))));
   // the preview's places, measured here for the screens ordered by them (stagePositions reads the page)
   const pos = !byPlaceOf(section) && section !== "misc" ? stagePositions() : null;
   for (const pt of planList(section, unreviewed, pos)) {
-    if (pt.cards) shareWords(pt.cards), parts.push((mainSwitch() ? x => x : shareCards)(pt.cards.map(c => typeof c === "string" ? withKids(c) : `<div class="subhead${bandAttrs(c.cap)}" data-h="${esc(c.cap)}">${esc(c.cap)}${BAND_PILL}</div>`)));
+    if (pt.cards) shareWords(pt.cards), parts.push((mainSwitch() ? x => x : shareCards)(pt.cards.map(capped)));
     else if (pt.head === "all") parts.push(`<div class="sechead" data-h="all">Settings</div>`);
     else if (pt.head === "more") parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`);
     else parts.push(`<div class="gtitle${bandAttrs(pt.place)}" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span>${BAND_PILL}</div>`);
@@ -855,14 +863,14 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, FOLDS_KEY: () => FOLDS_KEY,
   keptFolds: () => keptFolds, collapsed: () => collapsed, folded: () => folded, keepFold: () => keepFold,
   foldsBack: () => foldsBack, byPlaceOf: () => byPlaceOf, underNeed: () => underNeed, mainPlan: () => mainPlan,
-  markUnder: () => markUnder, planNew: () => planNew, planList: () => planList, KEY_SKIP: () => KEY_SKIP,
-  keyWordsOf: () => keyWordsOf, keyWords: () => keyWords, relatedness: () => relatedness, REL_MIN: () => REL_MIN,
-  entryKeys: () => entryKeys, noteEntry: () => noteEntry, mergeRest: () => mergeRest, notesFirst: () => notesFirst,
-  relockHold: () => relockHold, relockRedraw: () => relockRedraw, relockHeld: () => relockHeld,
-  holdRelocks: () => holdRelocks, relockFold: () => relockFold, rowHid: () => rowHid, relockQuiet: () => relockQuiet,
-  relockWoke: () => relockWoke, renderList: () => renderList, DUO: () => DUO, duoRead: () => duoRead,
-  duoGoing: () => duoGoing, duoId: () => duoId, duoPlaces: () => duoPlaces, duoGlide: () => duoGlide,
-  unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
+  markUnder: () => markUnder, planNew: () => planNew, capNew: () => capNew, planList: () => planList,
+  KEY_SKIP: () => KEY_SKIP, keyWordsOf: () => keyWordsOf, keyWords: () => keyWords, relatedness: () => relatedness,
+  REL_MIN: () => REL_MIN, entryKeys: () => entryKeys, noteEntry: () => noteEntry, mergeRest: () => mergeRest,
+  notesFirst: () => notesFirst, relockHold: () => relockHold, relockRedraw: () => relockRedraw,
+  relockHeld: () => relockHeld, holdRelocks: () => holdRelocks, relockFold: () => relockFold, rowHid: () => rowHid,
+  relockQuiet: () => relockQuiet, relockWoke: () => relockWoke, renderList: () => renderList, DUO: () => DUO,
+  duoRead: () => duoRead, duoGoing: () => duoGoing, duoId: () => duoId, duoPlaces: () => duoPlaces,
+  duoGlide: () => duoGlide, unlockMorph: () => unlockMorph, relockMorph: () => relockMorph, lastGone: () => lastGone,
   drawnState: () => drawnState, syncLocked: () => syncLocked },
   { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), titleTwins: v => (titleTwins = v),
   titleTwinsOf: v => (titleTwinsOf = v), groupNotice: v => (groupNotice = v), subTwins: v => (subTwins = v),
@@ -873,9 +881,9 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
   lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
   keepFold: v => (keepFold = v), foldsBack: v => (foldsBack = v), mainPlan: v => (mainPlan = v),
-  markUnder: v => (markUnder = v), planNew: v => (planNew = v), planList: v => (planList = v),
-  relatedness: v => (relatedness = v), mergeRest: v => (mergeRest = v), notesFirst: v => (notesFirst = v),
-  relockRedraw: v => (relockRedraw = v), holdRelocks: v => (holdRelocks = v), relockFold: v => (relockFold = v),
-  renderList: v => (renderList = v), duoGlide: v => (duoGlide = v), unlockMorph: v => (unlockMorph = v),
-  relockMorph: v => (relockMorph = v), lastGone: v => (lastGone = v), drawnState: v => (drawnState = v),
-  syncLocked: v => (syncLocked = v) });
+  markUnder: v => (markUnder = v), planNew: v => (planNew = v), capNew: v => (capNew = v),
+  planList: v => (planList = v), relatedness: v => (relatedness = v), mergeRest: v => (mergeRest = v),
+  notesFirst: v => (notesFirst = v), relockRedraw: v => (relockRedraw = v), holdRelocks: v => (holdRelocks = v),
+  relockFold: v => (relockFold = v), renderList: v => (renderList = v), duoGlide: v => (duoGlide = v),
+  unlockMorph: v => (unlockMorph = v), relockMorph: v => (relockMorph = v), lastGone: v => (lastGone = v),
+  drawnState: v => (drawnState = v), syncLocked: v => (syncLocked = v) });

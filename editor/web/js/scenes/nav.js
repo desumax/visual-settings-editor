@@ -70,15 +70,17 @@ const glassAlpha = () => { const k = "morphe_navigation_bar_glass_opacity"; retu
 // Liquid glass (Morphe 2.8, patches/liquidglass), over the parts that are glass already: part is its setting's ending
 const liquid = part => !!V("morphe_liquid_glass") && !!V("morphe_liquid_glass_" + part);
 const liquidTint = () => slid("morphe_liquid_glass_tint_opacity") / 100;
+const badgeTint = () => Math.min(.54, .18 + liquidTint() * .42); // (LiquidGlassBadges.drawBadge)
 // LiquidGlassCapsule.setParams, dark style: a clear glass (the miniplayer's is frosted 5 dp, the navigation bar's not at
 // all) with a tint as strong as Tint and Glass opacity make it, a brighter rim, a sheen over its top and a soft shadow.
-// Over a Short (dark) the tint is darker. shortcut: the page is not bent at the glass's edges, and what Morphe's shader
-// does to keep icons readable over bright pictures (contrastTint) is one brightness for the whole glass
+// Over a Short (dark) the tint is darker and nothing is bent. The lens that bends the page at the edges, and darkens only what is
+// too bright behind the icons (contrastTint), is put over it by stage-glass.js, as bendAs says
+const bendAs = (kind, tint = 0, contrast = 0, blur = 0) => `--bend:${kind} ${Math.max(0, (contrast * Math.min(1, liquidTint() / .2) - tint) / (1 - tint)).toFixed(3)} ${blur};`;
 const liquidPaint = (rim = 1, { dark = false, blur = 0 } = {}) => {
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), w = a => `rgba(255,255,255,${+(a * rim).toFixed(3)})`;
   const strength = clamp(.65 + glassAlpha() * 2 * .45, .35, 1.85), t = liquidTint();
   const a = dark ? clamp(Math.max(.28, t) * strength, .16, .65) : clamp(t * strength, .04, .78), see = `${blur ? `blur(${blur}px) ` : ""}saturate(1.24) brightness(.8)`;
-  return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};border:1px solid ${w(.2)};border-top-color:${w(.55)};border-bottom-color:${w(.3)};box-shadow:inset 0 1px 3px ${w(.18)},inset 0 -1px 3px ${w(.1)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
+  return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};${dark ? "" : bendAs("bar", a, .55, blur)}box-shadow:inset 0 0 0 1px ${w(.16)},inset 0 1.2px .8px ${w(.42)},inset 0 -1px .8px ${w(.22)},inset 0 1px 4px ${w(.16)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
 };
 // Glass player controls (GlassPlayerControlsPatch): the glass behind the player's buttons, time, quick actions and
 // SponsorBlock's skip button, null while it is off. bg is the background it is drawn over (Control buttons background
@@ -91,10 +93,10 @@ const playerGlass = (bg = "rgba(0,0,0,.3)", { on = V("morphe_glass_player_contro
   const none = String(get("morphe_glass_player_control_buttons_tint") || "none"), pick = none === "none" && selected === "morphe_glass_player_control_buttons_tint_intensity" ? "#3EA6FF" : none, own = pick === "custom" ? cssColor(get("morphe_glass_player_control_buttons_tint_custom_color") || "#3EA6FF") : pick === "ambient" ? GLASS_AMBIENT : pick;
   const n = Number(get("morphe_glass_player_control_buttons_tint_intensity") ?? 30), veil = c => `linear-gradient(${c}, ${c})`;
   const tint = pick === "none" ? lg ? veil(`rgba(11,14,20,${(liquidTint() * .42).toFixed(3)})`) + "," : "" : veil(`color-mix(in srgb, ${own} ${n}%, transparent)`) + ",";
-  if (lg) return { bg: `linear-gradient(rgba(255,255,255,.16), transparent 42%),${tint}transparent`, blur: "blur(.8px) saturate(1.24)", edge: "inset 0 0 0 .9px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.4),0 1px 4px rgba(0,0,0,.18)" };
+  if (lg) return { bg: `linear-gradient(rgba(255,255,255,.16), transparent 42%),${tint}transparent`, blur: "blur(.8px) saturate(1.24)", bend: bendAs("button", 0, 0, .8), edge: "inset 0 0 0 .9px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.4),0 1px 4px rgba(0,0,0,.18)" };
   return { bg: `linear-gradient(rgba(255,255,255,.08), transparent 50%),${tint}${bg}`, blur: "blur(12px)", edge: get("morphe_glass_player_control_buttons_edge") === false ? "none" : "inset 0 0 0 .7px rgba(255,255,255,.2)" };
 };
-const glassCss = g => `background:${g.bg};-webkit-backdrop-filter:${g.blur};backdrop-filter:${g.blur};box-shadow:${g.edge};`;
+const glassCss = g => `background:${g.bg};-webkit-backdrop-filter:${g.blur};backdrop-filter:${g.blur};box-shadow:${g.edge};${g.bend || ""}`;
 // Detached search button: a search button in a glass circle of its own beside the bar, as tall as it, 9 dp from it
 // (LiquidGlassCapsule.placeSearch; left out over a Short)
 const SEARCH_GAP = 9;
@@ -207,17 +209,18 @@ SCENES.nav = () => {
 };
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { barPaint, youMoved, navBar, glassNavOn, setNavBar, glassPaint, glassAlpha, liquid, liquidTint, liquidPaint,
-  playerGlass, glassCss, SEARCH_GAP, searchOrb, contentW, glassRim, glassShape, glassButton, spacingNote, headerLogo };
+export { barPaint, youMoved, navBar, glassNavOn, setNavBar, glassPaint, glassAlpha, liquid, liquidTint, badgeTint,
+  bendAs, liquidPaint, playerGlass, glassCss, SEARCH_GAP, searchOrb, contentW, glassRim, glassShape, glassButton,
+  spacingNote, headerLogo };
 expose({ SWAP: () => SWAP, barPaint: () => barPaint, youIcon: () => youIcon, YOU_ALSO: () => YOU_ALSO,
   youMoved: () => youMoved, navBar: () => navBar, glassNavOn: () => glassNavOn, setNavBar: () => setNavBar,
   glassPaint: () => glassPaint, evenRim: () => evenRim, glassEven: () => glassEven, glassAlpha: () => glassAlpha,
-  liquid: () => liquid, liquidTint: () => liquidTint, liquidPaint: () => liquidPaint,
-  GLASS_AMBIENT: () => GLASS_AMBIENT, playerGlass: () => playerGlass, glassCss: () => glassCss,
-  SEARCH_GAP: () => SEARCH_GAP, searchOrb: () => searchOrb, glassNum: () => glassNum, measure: () => measure,
-  textW: () => textW, contentW: () => contentW, glassRim: () => glassRim, glassShape: () => glassShape,
-  glassButton: () => glassButton, SPACING: () => SPACING, EDGE: () => EDGE, edgeNote: () => edgeNote,
-  spacingNote: () => spacingNote, navSwapWas: () => navSwapWas, swapArrows: () => swapArrows,
+  liquid: () => liquid, liquidTint: () => liquidTint, badgeTint: () => badgeTint, bendAs: () => bendAs,
+  liquidPaint: () => liquidPaint, GLASS_AMBIENT: () => GLASS_AMBIENT, playerGlass: () => playerGlass,
+  glassCss: () => glassCss, SEARCH_GAP: () => SEARCH_GAP, searchOrb: () => searchOrb, glassNum: () => glassNum,
+  measure: () => measure, textW: () => textW, contentW: () => contentW, glassRim: () => glassRim,
+  glassShape: () => glassShape, glassButton: () => glassButton, SPACING: () => SPACING, EDGE: () => EDGE,
+  edgeNote: () => edgeNote, spacingNote: () => spacingNote, navSwapWas: () => navSwapWas, swapArrows: () => swapArrows,
   headerLogo: () => headerLogo },
   { navBar: v => (navBar = v), setNavBar: v => (setNavBar = v), measure: v => (measure = v),
   glassShape: v => (glassShape = v), glassButton: v => (glassButton = v), edgeNote: v => (edgeNote = v),

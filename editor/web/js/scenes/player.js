@@ -53,7 +53,7 @@ SCENES.player = () => {
     ${videoFrame(0)}
     <div class="pscrim" style="position:absolute;inset:0;background:rgba(0,0,0,${(PLAYER_SCRIM * op).toFixed(3)});pointer-events:none"></div>
     ${C("hide_player_control_buttons_background", "", { also: "player_control_buttons_background_opacity player_overlay_opacity player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity glass_player_control_buttons_edge player_buttons_layout", cls: "shade", style: "position:absolute;inset:0" })}
-    <div class="ctrls${bare ? " bare" : ""}" style="position:absolute;inset:0;--pbg:${glass ? glass.bg : `rgba(0,0,0,${shade.toFixed(2)})`};${glass ? `--pbf:${glass.blur};--pbs:${glass.edge};` : ""}${ink ? `--pic:${ink};` : ""}pointer-events:none">
+    <div class="ctrls${bare ? " bare" : ""}" style="position:absolute;inset:0;--pbg:${glass ? glass.bg : `rgba(0,0,0,${shade.toFixed(2)})`};${glass ? `--pbf:${glass.blur};--pbs:${glass.edge};${glass.bend || ""}` : ""}${ink ? `--pic:${ink};` : ""}pointer-events:none">
       <div class="tops" style="position:absolute;left:6px;top:6px">${pb(PARTS.player.down, I("down"))}</div>
       <div class="tops" style="position:absolute;right:6px;top:6px;display:flex;gap:2px;align-items:center">
         ${add.topButtons || ""}${on.filter(top).map(b => btn(b)).join("")}

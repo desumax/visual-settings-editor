@@ -4,7 +4,7 @@ import "./new-shorts.js"; // runs first: the files keep their old order (tools/e
 import { expose } from "../env.js";
 import { ART, AV, PREF, slid, V } from "../core.js";
 import { PARTS } from "../parts.js";
-import { glassPaint, glassAlpha, liquid, liquidTint, liquidPaint, playerGlass, glassCss,
+import { glassPaint, glassAlpha, liquid, badgeTint, bendAs, liquidPaint, playerGlass, glassCss,
   glassRim } from "../scenes/nav.js";
 import { SCN_HOLD, scen, part7, device, devScale, scStretch, at, KEEP, fingerTo } from "./kit.js";
 import { pageRows } from "../demos/more.js";
@@ -24,8 +24,8 @@ const liquidOr = (on, rim = 1) => small7(on ? liquidPaint(rim, { blur: 0 }) : gl
 const turnGlass7 = (box, css) => box.querySelectorAll(".gl7").forEach((e, i) => at(1000 + i * 90, () => { e.style.cssText += css; e.animate([{ scale: .6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 380 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)" }); }));
 // Thumbnail badges (LiquidGlassBadges): the duration and Morphe's thumbnail buttons
 scen("nav", "liquid_glass_badges", (box, on) => {
-  const tint = Math.min(.54, .18 + liquidTint() * .42).toFixed(3), seen = on => on ? "saturate(1.24) brightness(.85)" : "blur(2px) saturate(1.3) brightness(.9)";
-  const glassOf = on => `background:${on ? `linear-gradient(rgba(255,255,255,.2), transparent 40%) rgba(11,14,20,${tint})` : "linear-gradient(rgba(255,255,255,.08), transparent 50%) rgba(0,0,0,.3)"};-webkit-backdrop-filter:${seen(on)};backdrop-filter:${seen(on)};box-shadow:${on ? "inset 0 0 0 .4px rgba(255,255,255,.45),inset 0 .5px 0 rgba(255,255,255,.55)" : "inset 0 0 0 .35px rgba(255,255,255,.22)"};`, glass = glassOf(false);
+  const tint = badgeTint().toFixed(3), seen = on => on ? "saturate(1.24) brightness(.85)" : "blur(2px) saturate(1.3) brightness(.9)";
+  const glassOf = on => `background:${on ? `linear-gradient(rgba(255,255,255,.2), transparent 40%) rgba(11,14,20,${tint})` : "linear-gradient(rgba(255,255,255,.08), transparent 50%) rgba(0,0,0,.3)"};-webkit-backdrop-filter:${seen(on)};backdrop-filter:${seen(on)};box-shadow:${on ? "inset 0 0 0 .4px rgba(255,255,255,.45),inset 0 .5px 0 rgba(255,255,255,.55)" : "inset 0 0 0 .35px rgba(255,255,255,.22)"};${on ? bendAs("badge", badgeTint(), .52) : ""}`, glass = glassOf(false);
   const badges = t => `<span class="gl7" style="position:absolute;right:2px;bottom:2px;font-size:6.5px;font-weight:500;line-height:1;padding:2px 3px;border-radius:2.5px;${glass}">${t}</span>`
     + part7(PARTS.feed.watchLater, `<span class="gl7" style="position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:3.5px;display:grid;place-items:center;${glass}">${ico7("clock", 7)}</span>`);
   box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk", badges("12:04")) + big7(7, "Meadow in June", badges("8:31")) + big7(3, "City lights", badges("24:10")))) + nav7());

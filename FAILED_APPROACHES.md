@@ -17,6 +17,13 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Why:** near the rim the refraction looks up places far inside the glass and turns back on itself, so letters there are read backwards or not at all.
 - **Instead:** the bend of the glass before Morphe's (it only stretches, `WARP_MOST`), a good third stronger. Judge a glass on a quick tap, frame by frame, not only held.
 
+## 2026-12-28 · Checking a keyboard glide only up to the keyboard's arrival
+- **Tried (Dec 27):** pop-ups glided when the app told the keyboard's height; the check called `morpheKeyboard(px)` and looked for jumps.
+- **What happened:** smooth in the check, a flicker at the end on the phone (0.1.51).
+- **Why:** the phone does two more things about 285 ms later: the page shrinks to the keyboard's edge, and `visualViewport` is wrong for a frame or two. Sizes in `vh` or per cent of the page
+  jump then, and a new transition started at that moment restarts the movement.
+- **Instead:** size everything from the keyboard's edge as soon as it is told, and let the check shrink the page after `morpheKeyboard`.
+
 ## 2026-12-27 · Glass: words painted for Morphe's shader
 - **Tried:** painting the control's words at the place `getClientRects` gives, and bending them as strongly as Morphe does.
 - **What happened:** words sat about 0.9 screen pixels too high at density 2, and beside a rim they folded into a mirrored white blob (dropdown pills).

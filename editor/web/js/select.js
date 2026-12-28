@@ -118,7 +118,7 @@ function select(k, from, arrive = false) {
 function pointToParents(k) {
   // wait for the element's own flash (it may first scroll into view), then flash everything together
   const onStage = document.querySelector(stageSel(k));
-  if (!onStage || selected !== k || (lastFlash.k === k && Date.now() - lastFlash.t < 200)) return flashParents(k);
+  if (!onStage || underMain(k) || selected !== k || (lastFlash.k === k && Date.now() - lastFlash.t < 200)) return flashParents(k);
   setParentFlashFor(k);
   fT(() => { if (parentFlashFor === k) flashParents(k); }, 1500);
 }

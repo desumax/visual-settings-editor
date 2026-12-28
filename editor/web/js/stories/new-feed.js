@@ -63,7 +63,6 @@ scen("feed", "show_full_feed_titles", (box, on) => {
   box.innerHTML = device("port", pageRows(feed7(`<div><div style="height:34px;border-radius:3px;background:${ART[3]}"></div><div style="display:flex;gap:3px;margin-top:3px;align-items:flex-start"><span style="width:9px;height:9px;border-radius:50%;background:${AV[3]};flex:none"></span>${long("I spent 100 days building a tiny cabin in the Norwegian forest with only hand tools", "flex:1;min-width:0")}</div></div>`
     + row(4, "Night train from Oslo to Bodø: 18 hours north") + row(2, "Lo-fi beats for late night coding and rainy days"))));
   const dev = box.querySelector(".dev");
-  at(0, KEEP);
   if (on) at(900, () => dev.querySelectorAll(".ft8").forEach(t => {
     const h = t.offsetHeight; t.style.webkitLineClamp = "none"; t.style.display = "block"; const full = t.offsetHeight;
     t.animate([{ height: h + "px" }, { height: full + "px" }], { duration: 400 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)" });

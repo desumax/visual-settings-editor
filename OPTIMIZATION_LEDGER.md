@@ -604,6 +604,16 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Result:** headless 1.5 and 1 ms; the first press after opening still takes about 10. Whether the late frame goes is not known yet.
 - **Regression check:** `dec12-a-pressed-glass-draws-only-what-changes`.
 
+### L-48 · The live preview's Liquid glass handed its maps over with every frame · Dec 28 · RETAINED
+- **Interaction:** scrolling the list or the live preview on the Navigation tab with Liquid glass on (Max: "it only affects this tab").
+- **Baseline:** headless with a software GPU, density 3, whole frames redrawn as the phone does: 35 ms a frame (page 18.5 ms, graphics side 28.8), 17 without the glass (4.7 and 11.2).
+- **Cause:** a filter's picture (feImage) is sent to the graphics side anew with every frame, once for each step that reads it, and a filter that branches is sent twice: six
+  copies of a map at the screen's own pixels for one bar, also while only the list moved.
+- **Solution:** maps at 1.5 px (stage-glass.js BEND_PX); the contrast step is a filter of its own, so nothing branches.
+- **Result:** 17 ms a frame, page 6.5, graphics side 16.3. No pixel of the bar off by more than 17 of 255.
+- **Regression check:** `dec28-the-live-previews-glass-bar-is-morphes-and-costs-a-scrolled-frame-little`. Not timed on the phone.
+- **Rule:** count the pixels of every feImage times its readers for any glass that stays on screen.
+
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of
   them in all three re-draws. Those 58 differ between two runs of 0.1.46 as well (an empty `style=""` on a menu title, set or not by chance).

@@ -28,7 +28,7 @@ uniform sampler2D content; // the words, premultiplied
 uniform vec2 nodeSize;     // the canvas, in pixels
 uniform vec3 page;         // where the canvas starts in the words' picture, and the picture's pixels per screen pixel
 uniform vec2 origin, size; // the glass in the canvas
-uniform float radius, band, gloss, isDark, rimScale, saturation, density, spread;
+uniform float radius, band, gloss, isDark, rimScale, saturation, density, spread, growY; // (growY: how far that word reaches up and down)
 uniform vec4 warp;         // the words' bend: how far at the rim, sideways and up and down; where it starts sideways, counted from the rim, and over how much it grows
 uniform vec4 grow;         // the word the glass goes to: its middle in the canvas, how far it reaches to each side, and the share it shrinks by where it is looked up
 uniform vec3 fade;         // words on their way to another colour: how far; how many rows down the picture has them in it (0: nowhere); where to look first
@@ -46,7 +46,7 @@ vec2 pillNormal(vec2 p, vec2 halfSize, float r) {
   return len > 1e-4 ? g / len : vec2(0., -1.);
 }
 vec4 words(vec2 c) {
-  if (abs(c.x - grow.x) < grow.z) c -= (c - grow.xy) * grow.w;
+  if (abs(c.x - grow.x) < grow.z && abs(c.y - grow.y) < growY) c -= (c - grow.xy) * grow.w;
   vec2 px = (c + page.xy) * page.z, all = vec2(textureSize(content, 0));
   if (any(lessThan(px, vec2(0.))) || any(greaterThan(px, vec2(all.x, fade.y > 0. ? fade.y : all.y)))) return vec4(0.);
   px.y += fade.z; vec4 ink = texture(content, px / all);
@@ -141,7 +141,7 @@ function glassMake() {
     words() { G.last = ""; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); },
     // (a glass held still is not drawn again: the browser keeps showing the last picture)
     draw(u) {
-      u = { fade: [0, 0, 0], grow: [0, 0, 0, 0], ...u, nodeSize: [cv.width, cv.height] }; const now = Object.values(u).join(); if (now === G.last) return; G.last = now;
+      u = { fade: [0, 0, 0], grow: [0, 0, 0, 0], growY: 1e4, ...u, nodeSize: [cv.width, cv.height] }; const now = Object.values(u).join(); if (now === G.last) return; G.last = now;
       for (const n in u) { const v = [].concat(u[n]); gl["uniform" + v.length + "f"](n in at ? at[n] : at[n] = gl.getUniformLocation(P, n), ...v); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

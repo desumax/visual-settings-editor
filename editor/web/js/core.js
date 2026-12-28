@@ -442,6 +442,8 @@ let rowlessOf = null;
 const rowless = () => rowlessOf && rowlessOf.cat === CAT ? rowlessOf.keys : (rowlessOf = { cat: CAT, keys: new Map([
   ...Object.values(CAT?.captionEditor?.settings || {}).map(x => [x.key, { def: x.default, owner: "morphe_caption_appearance_editor" }]),
   ...(CAT?.preferences || []).flatMap(x => x.pick ? [[x.pick.save, { def: x.pick.saveDefault ?? "", owner: x.key }], ...(x.pick.extras || []).map(e => [e.key, { def: e.default, owner: x.key }])] : []),
+  ...Object.entries({ dark: "PURE_BLACK", light: "WHITE", dark_custom: "#0F0F0F", light_custom: "#FFFFFF", dark_foreground: "#FFFFFF", light_foreground: "#000000", dark_accent: "#FF0000", light_accent: "#FF0000" })
+    .map(([k, def]) => ["morphe_theme_color_" + k, { def, owner: "morphe_theme_colors" }]), // (what Morphe's Theme colors dialog picks)
   ["morphe_settings_menu_filter_strings", { def: "", owner: "morphe_settings_menu_filter" }],
   ["morphe_series_tracker_completion_percent", { def: 92, owner: "morphe_series_tracker_completion" }],
   ["morphe_series_tracker_completion_seconds", { def: 30, owner: "morphe_series_tracker_completion" }],

@@ -23,13 +23,36 @@ const liquidOr = (on, rim = 1) => small7(on ? liquidPaint(rim, { blur: 0 }) : gl
 // the marked parts (.gl7) turn into the other glass one after another: both phones start with the frosted one
 const turnGlass7 = (box, css) => box.querySelectorAll(".gl7").forEach((e, i) => at(1000 + i * 90, () => { e.style.cssText += css; e.animate([{ scale: .6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 380 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)" }); }));
 // Thumbnail badges (LiquidGlassBadges): the duration and Morphe's thumbnail buttons
-scen("nav", "liquid_glass_badges", (box, on) => {
+const badgeGlass7 = on => {
   const tint = badgeTint().toFixed(3), seen = on => on ? "saturate(1.24) brightness(.85)" : "blur(2px) saturate(1.3) brightness(.9)";
-  const glassOf = on => `background:${on ? `linear-gradient(rgba(255,255,255,.2), transparent 40%) rgba(11,14,20,${tint})` : "linear-gradient(rgba(255,255,255,.08), transparent 50%) rgba(0,0,0,.3)"};-webkit-backdrop-filter:${seen(on)};backdrop-filter:${seen(on)};box-shadow:${on ? "inset 0 0 0 .4px rgba(255,255,255,.45),inset 0 .5px 0 rgba(255,255,255,.55)" : "inset 0 0 0 .35px rgba(255,255,255,.22)"};${on ? bendAs("badge", badgeTint(), .52) : ""}`, glass = glassOf(false);
+  return `background:${on ? `linear-gradient(rgba(255,255,255,.2), transparent 40%) rgba(11,14,20,${tint})` : "linear-gradient(rgba(255,255,255,.08), transparent 50%) rgba(0,0,0,.3)"};-webkit-backdrop-filter:${seen(on)};backdrop-filter:${seen(on)};box-shadow:${on ? "inset 0 0 0 .4px rgba(255,255,255,.45),inset 0 .5px 0 rgba(255,255,255,.55)" : "inset 0 0 0 .35px rgba(255,255,255,.22)"};${on ? bendAs("badge", badgeTint(), .52) : ""}`;
+};
+scen("nav", "liquid_glass_badges", (box, on) => {
+  const glass = badgeGlass7(false);
   const badges = t => `<span class="gl7" style="position:absolute;right:2px;bottom:2px;font-size:6.5px;font-weight:500;line-height:1;padding:2px 3px;border-radius:2.5px;${glass}">${t}</span>`
     + part7(PARTS.feed.watchLater, `<span class="gl7" style="position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:3.5px;display:grid;place-items:center;${glass}">${ico7("clock", 7)}</span>`);
   box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk", badges("12:04")) + big7(7, "Meadow in June", badges("8:31")) + big7(3, "City lights", badges("24:10")))) + nav7());
-  if (on) turnGlass7(box, glassOf(true));
+  if (on) turnGlass7(box, badgeGlass7(true));
+  return "";
+});
+// Glass thumbnail badges (GlassThumbnailBadgesPatch): the four badges its text names, on one thumbnail: the duration of the
+// app, and the view count, like count and Watch later button of the patches, drawn whether or not those are on. Each grows,
+// turns to glass while it is big and goes back (Dec 12: at its own size the change could hardly be seen); while it is big the
+// plain one is black and the glass white frost, as at its real tint the glass is nearly as dark.
+SCN_HOLD.morphe_feed_glass_badges = 3600;
+scen("feed", "feed_glass_badges", (box, on) => {
+  const spot = { likes: "left:3px;top:3px;transform-origin:0 0", later: "right:3px;top:3px;transform-origin:100% 0", views: "left:3px;bottom:3px;transform-origin:0 100%", time: "right:3px;bottom:3px;transform-origin:100% 100%" };
+  const badge = (at, html, css) => part7("", `<span class="tgb7" data-b="${at}" style="position:absolute;${spot[at]};background:rgba(0,0,0,.72);border-radius:9px;font-size:6px;font-weight:500;line-height:1;color:#fff;display:flex;align-items:center;gap:1.5px;${css}">${html}</span>`);
+  const four = (views, likes, time) => badge("likes", ico7("like", 6) + likes, "padding:2px 3.5px") + badge("later", ico7("clock", 7), "width:11px;height:11px;justify-content:center") + badge("views", views + " views", "padding:2.5px 3.5px") + badge("time", time, "padding:2.5px 3.5px");
+  const wide = "aspect-ratio:16/9;margin:0 -6px;border-radius:0";
+  box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk", four("1.2M", "48K", "12:04"), wide) + big7(7, "Meadow in June", four("84K", "3.1K", "8:31"), wide))) + nav7());
+  if (!on) return "";
+  const glass = badgeGlass7(liquid("badges")), frost = "blur(1.5px) saturate(1.5) brightness(1.25)";
+  box.querySelectorAll(".tgb7").forEach((e, i) => at([1, 2].includes(i % 4) ? 1600 : 700, () => { // (two at a time, the ones that never meet while big)
+    e.style.zIndex = 3; e.style.cssText += glass + ";border-radius:3px";
+    const flat = "blur(0) saturate(1) brightness(1)", big = { scale: e.dataset.b === "views" ? 1.45 : 1.75, borderRadius: "9px", backgroundColor: "#000", backdropFilter: flat, backgroundImage: "none" }, ice = { ...big, borderRadius: "3px", backgroundColor: "rgba(255,255,255,.36)", backdropFilter: frost };
+    e.animate([{ ...big, scale: 1, backgroundColor: "rgba(0,0,0,.72)" }, { ...big, offset: .2 }, { ...big, offset: .4 }, { ...ice, offset: .55 }, { ...ice, offset: .78 }, {}], { duration: 1500 * scStretch, easing: "ease-in-out" });
+  }));
   return "";
 });
 
@@ -145,5 +168,5 @@ scen("comments", "live_chat_translate_text_color", (box, v) => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-expose({ small7: () => small7, liquidOr: () => liquidOr, turnGlass7: () => turnGlass7, glassPage7: () => glassPage7,
-  glassNav7: () => glassNav7, playerLand7: () => playerLand7, FONT7: () => FONT7 });
+expose({ small7: () => small7, liquidOr: () => liquidOr, turnGlass7: () => turnGlass7, badgeGlass7: () => badgeGlass7,
+  glassPage7: () => glassPage7, glassNav7: () => glassNav7, playerLand7: () => playerLand7, FONT7: () => FONT7 });

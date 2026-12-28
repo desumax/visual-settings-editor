@@ -2,6 +2,26 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Seven bugs on 0.1.52 (branch `claude/project-thread-msf402`, Dec 28)
+- **Tabs, option pills:** only the word under the glass grows, starting from nothing halfway between two (liquid.js, morpheglass.js `growY`).
+- **Locks:** a setting that needs several switches names only the one that is off (LiveSettings.unmet, list-needs.js).
+  For any later Morphe: `liveNeeds` never asks for what already is so, a switch that is on comes last, `toldOtherwise` lets Morphe's answer win over a catalogue rule that names
+  something else, and Take me's pop-up lists all that Morphe names with the side of each. Check 40.js plays 256 cases of made-up rules (the old logic got 48 wrong).
+- **Morphe's glass code:** the daily watcher's pull request says when it changed, since the live preview draws it by hand.
+- **Pop-ups:** while one is typed in, the app leaves the page its height under the keyboard (`MorpheApp.overKeyboard`, WebEditorDialog), so nothing is drawn again as
+  the keyboard lands or goes; a part changes its lens only to one that is read (`lensRead`, layout.js).
+  Emulator (Dec 28, `flash.js popup 3`): 3 of 9 films flash with the page resized as before, 0 of 9 now. The exit keeps its 200 ms but runs at an even pace
+  (`DLG_CLOSE_EASE`): the old curve did nearly all of it in four frames in the middle.
+- **Live preview, Liquid glass:** scrolling (ledger L-48). The bar is drawn as LiquidGlassEngine's shader draws it (stage-glass.js `bendLight`, `bubbleOf`): tint, shine, edge and
+  the selected tab's bubble in one picture, the bubble's lens in the bar's own map. Compared by running Morphe's shader in WebGL over the same page. Not drawn there: the glow
+  under a finger and the lens lifted by holding a tab (its story shows that), since a press in the preview picks a setting.
+- **Eleven points on preview v295 (Dec 28, checks/41.js and 13.js):** 21 reviewed settings left New (catalogue `newSince.reviewed`). A rule with several ways out names only
+  the ones with the fewest changes (`easiest`, list-needs.js), and says what they share once. Buttons that change bars in the navigation preview glide there (`barMove`, list-menu.js).
+  `at(0, KEEP)` in a story switches off the engine's cut of the wait before its first change: only for a story whose opening must be read. Glass thumbnail badges and
+  Theme colors have previews of their own; what Morphe's Theme colors dialog saves has no rows, so it reaches the page as companions (`rowless`, core.js) and the editor's own
+  colours follow it (`themeRole`, stories/misc.js). Folders picked for Morphe's settings are said by name (FolderNames.java, not tried on a phone).
+- **GitHub checks:** 12 machines with three browsers each (`run-parallel.js --part`), balanced by `tools/regress/times.json`; the animation check in four jobs.
+
 ## The Glass design drawn with Morphe's liquid glass (branch `claude/morphe-glass`, Dec 27, on `claude/new-setting-previews`)
 - **Request (Max, Dec 27):** "Change the code for the glass design with Morphe's code. Maintain the look of toggles, tabs, blur logic, etc. total replacement.
   Try to maintain the full vs light glass logic or equivalent."

@@ -293,6 +293,13 @@ function kbGone(f, inText) {
 }
 const kbResized = () => { if (innerHeight !== kbPage) { kbPage = innerHeight; kbSoon = 0; } kbCheck(); };
 window.addEventListener("resize", kbResized);
+// a pop-up being typed in keeps itself above the keyboard: the app leaves the page its height under it
+let kbOver = false;
+document.addEventListener("focusin", e => {
+  const over = !!e.target.closest("#dlg, .vpill");
+  if (!e.target.matches("input, textarea") || over === kbOver) return;
+  kbOver = over; try { MorpheApp.overKeyboard(over); } catch { /* the web, or an older app */ }
+}, true);
 window.visualViewport?.addEventListener("resize", kbResized);
 // where a box being typed in is seen: on the keyboard's top edge once the keyboard has taken its space, under the
 // top bar when no keyboard came, where it rests while the keyboard is on its way
@@ -951,8 +958,8 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   kbEdge: () => kbEdge, kbComing: () => kbComing, kbBase: () => kbBase, kbUp: () => kbUp, TEXT_FIELD: () => TEXT_FIELD,
   kbCheck: () => kbCheck, KB_KEY: () => KB_KEY, kbKnown: () => kbKnown, kbGuess: () => kbGuess,
   kbPredict: () => kbPredict, kbMoved: () => kbMoved, kbGone: () => kbGone, kbResized: () => kbResized,
-  typeGoal: () => typeGoal, typingPlace: () => typingPlace, TYPE_FILL: () => TYPE_FILL, cssLayers: () => cssLayers,
-  typingFill: () => typingFill, typingMark: () => typingMark, typingLift: () => typingLift,
+  kbOver: () => kbOver, typeGoal: () => typeGoal, typingPlace: () => typingPlace, TYPE_FILL: () => TYPE_FILL,
+  cssLayers: () => cssLayers, typingFill: () => typingFill, typingMark: () => typingMark, typingLift: () => typingLift,
   typingDrop: () => typingDrop, afterTyping: () => afterTyping, typingRebind: () => typingRebind,
   typingAddNow: () => typingAddNow, DLG_FIELDS: () => DLG_FIELDS, dlgTyping: () => dlgTyping,
   dlgTypeLift: () => dlgTypeLift, dlgTypeDrop: () => dlgTypeDrop, typeNow: () => typeNow, colRaf: () => colRaf,
@@ -973,7 +980,7 @@ expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, dra
   typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v), typingAfter: v => (typingAfter = v),
   kbSoon: v => (kbSoon = v), kbTold: v => (kbTold = v), kbPage: v => (kbPage = v), kbBase: v => (kbBase = v),
   kbUp: v => (kbUp = v), kbCheck: v => (kbCheck = v), kbKnown: v => (kbKnown = v), kbPredict: v => (kbPredict = v),
-  kbMoved: v => (kbMoved = v), kbGone: v => (kbGone = v), typeGoal: v => (typeGoal = v),
+  kbMoved: v => (kbMoved = v), kbGone: v => (kbGone = v), kbOver: v => (kbOver = v), typeGoal: v => (typeGoal = v),
   typingPlace: v => (typingPlace = v), typingFill: v => (typingFill = v), typingLift: v => (typingLift = v),
   typingDrop: v => (typingDrop = v), afterTyping: v => (afterTyping = v), typingRebind: v => (typingRebind = v),
   typingAddNow: v => (typingAddNow = v), dlgTyping: v => (dlgTyping = v), dlgTypeLift: v => (dlgTypeLift = v),

@@ -28,15 +28,16 @@ module.exports = [{
         }
       }
       if (seen.length < 40) bad.push("only " + seen.length + " locked cards were looked at");
-      // the lock of Animated preview in the New tab brings up Discord Rich Presence, which unlocks it
-      const K = "morphe_discord_rpc_animated_artwork", B = "morphe_discord_rpc_enabled";
+      // the lock of a setting that stands in the New tab without what unlocks it brings that up (Animated preview, reported,
+      // has left New since; any that is locked there now does)
       switchSection("new"); await wait(() => section === "new"); await __rt.wait(500);
-      const row = () => document.querySelector(`#list [data-row="${K}"]`);
-      if (!row()) { bad.push("Animated preview is not in the New tab (reviewed since? then name another here)"); return bad; }
+      const K = [...document.querySelectorAll("#list .row.dis:not(.hide)")].map(e => e.dataset.row).find(k => PREF[k].type === "boolean" && blockerOf(k) && !newKeys().includes(blockerOf(k)));
+      if (!K) { bad.push("no locked switch is in the New tab: look at another tab here"); return bad; }
+      const B = blockerOf(K), row = () => document.querySelector(`#list [data-row="${K}"]`), here = () => dlg()?.querySelector(`[data-sw="${B}"], [data-set="${B}"][aria-pressed="false"], [data-set="${B}"]:not(.on)`);
       row().querySelector("[data-sw], .lt7, .seg3 button").click();
-      if (!await wait(() => dlg()?.querySelector(`[data-sw="${B}"]`))) { bad.push("the lock of Animated preview does not bring up Discord Rich Presence"); return bad; }
-      dlg().querySelector(`[data-sw="${B}"]`).click();
-      if (!await wait(() => !dlg() && row() && !row().classList.contains("dis"))) bad.push("Discord Rich Presence on does not unlock Animated preview");
+      if (!await wait(here)) { bad.push(`the lock of ${K} does not bring up ${B}`); return bad; }
+      here().click();
+      if (!await wait(() => !dlg() && row() && !row().classList.contains("dis"))) bad.push(`${B} changed does not unlock ${K}`);
       return bad;
     });
     ok(!r.length, r.join("; "));
@@ -310,6 +311,28 @@ module.exports = [{
     ok(!errors.length, errors.join("; ")); await ctx.close();
   },
 }, {
+  name: "dec28-a-pop-up-keeps-its-glass-while-it-rides-and-the-page-its-height",
+  report: "Max, Dec 28: \"the hitch is fixed but at the end of animation the whole pop up flashes...also pressing ok/cancel/back doesn't have a smooth exit animation\"",
+  async run() {
+    // A new lens is worn only once its map is read, never one for a size the pop-up only passes; and the app is asked to
+    // leave the page its height under the keyboard, so nothing is drawn again as the pop-up lands or closes.
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+    const r = await p.evaluate(async () => {
+      const w = __rt.wait, box = $("dlgBox"), asked = [], worn = []; window.MorpheApp ||= {}; MorpheApp.overKeyboard = v => asked.push(v);
+      uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); await w(900);
+      choicesDialog({ title: "T", searchHint: "Find", choices: Array.from({ length: 40 }, (_, i) => ({ value: "v" + i, label: "Choice " + i })), picked: [] }, () => {}); await w(900);
+      let on = true; (function s() { if (!on) return; const id = /lens\d+/.exec(box.style.backdropFilter)?.[0]; if (id !== worn.at(-1)?.id) worn.push({ id, h: +document.getElementById(id)?.getAttribute("height"), read: lensRead.has(id) }); requestAnimationFrame(s); })();
+      const f = $("chQ"); f.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); f.focus({ preventScroll: true }); await w(60);
+      const h0 = box.offsetHeight; morpheKeyboard(290); await w(900); const h1 = box.offsetHeight; morpheKeyboard(0); await w(900); on = false; const h2 = box.offsetHeight;
+      closeDialog(); await w(400); const q = document.createElement("input"); document.body.append(q); q.focus(); q.remove();
+      return { worn, hs: [h0, h1, h2], asked };
+    });
+    ok(r.hs[1] < r.hs[0] - 40 && r.hs[2] === r.hs[0], `the pop-up should give up height for the keyboard: ${r.hs}`);
+    ok(r.worn.length === 3 && r.worn.every((x, i) => x.read && Math.abs(x.h - r.hs[i]) <= 1), `its glass must change only between its two sizes, and only to a lens already read: ${JSON.stringify(r)}`);
+    ok(r.asked.join() === "true,false", `the page keeps its height under a pop-up's keyboard, not under another's: ${r.asked}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
   name: "the-navigation-preview-scrolls-under-its-bar",
   report: "Max, Dec 27: \"for the live preview that contains the navigation bar, it must be scrollable. Improve also the default position\"; Match glass player controls edge \"doesn't seem to change anything\"; Show the tab as Library \"is it actually larger than what it's replacing?\"",
   async run() {
@@ -470,5 +493,33 @@ module.exports = [{
       r.bad.forEach(say); if (top < 50 || mid > top * .6) say(`the page behind the bar is changed by ${top} at its edge and ${mid} in its middle`); errors.forEach(say); await ctx.close();
     }));
     ok(!bad.length, bad.slice(0, 12).join(" | "));
+  },
+}, {
+  name: "dec28-the-live-previews-glass-bar-is-morphes-and-costs-a-scrolled-frame-little",
+  report: "Max, Dec 28: \"the scrolling of the settings list and scrolling inside the live preview has issues with performance ... it only affects this tab\"; \"continue checking what's missing regarding the navigation bar so everything that appears in live preview looks exactly as in the live app when applied\"",
+  async run() {
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true, dpr: 3 });
+    const r = await p.evaluate(async () => {
+      const w = __rt.wait, st = $("stage"), out = {}; uiPick("glass"); setPicker(false); switchSection("nav"); await w(500);
+      setPref("morphe_navigation_bar_glass", true); for (const x of ["", "_navigation_bar", "_detached_search"]) setPref("morphe_liquid_glass" + x, true); commit(); await w(1200);
+      const bar = () => st.querySelector(".navbar"), box = e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }, load = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
+      // every map goes to the graphics side with each frame, once for each step that reads it: small, and in no filter that branches
+      out.maps = await Promise.all([bar(), st.querySelector(".lgorb")].map(async e => { let px = 0, steps = 0; for (const [, id] of e.style.backdropFilter.matchAll(/#(bend\d+)/g)) for (const f of document.getElementById(id).querySelectorAll("feImage")) { const i = await load(f.getAttribute("href")), reads = f.parentElement.querySelectorAll(`[in2="${f.getAttribute("result")}"]`).length, twice = [...f.parentElement.querySelectorAll("[result]")].some(n => !["m", "b"].includes(n.getAttribute("result")) && f.parentElement.querySelectorAll(`[in="${n.getAttribute("result")}"], [in2="${n.getAttribute("result")}"]`).length > 1); px += i.width * i.height * reads * (twice ? 2 : 1); steps++; } return px / e.offsetWidth / e.offsetHeight; }));
+      // the bar's light: brighter at its top left than in its middle, and the selected tab's bubble 4 dp inside the bar
+      const light = async () => { const e = bar(), i = await load(/url\("(data:[^"]+)/.exec(e.style.background)[1]), c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); const k = i.width / e.offsetWidth; return (x, y) => [...c.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data]; };
+      let at = await light(); const tab = () => { const B = box(bar()), T = box(st.querySelector(".gsel")); return T[0] - B[0] + T[2] / 2; };
+      out.light = [at(134, 1), at(134, 26), at(tab(), 26)]; out.plain = getComputedStyle(st.querySelector(".gsel > div"), "::before").content;
+      // beside the search button the buttons are squeezed, no lower than 88 %, and all 12 dp from the screen's edges
+      const [bx, , bw] = box(bar()), [ox, , ow, oh] = box(st.querySelector(".lgorb")), sc = box(st.firstElementChild); out.room = [bx - sc[0], ox - bx - bw, sc[0] + sc[2] - ox - ow].map(v => Math.round(v * 2) / 2);
+      const m = new DOMMatrixReadOnly(getComputedStyle(st.querySelector(".ntab > div")).transform); out.squeeze = [m.a, m.d]; const s = box(st.querySelector(".lgorb circle")); out.icon = s[2] / oh;
+      // buttons added: the bubble goes along with its button, to where the tab comes to rest
+      setPref("morphe_show_search_button", true); setPref("morphe_show_settings_button", true); commit(); await w(1200); at = await light(); out.moved = [at(tab(), 26), at(tab() + 45, 26)];
+      return out;
+    });
+    r.maps.forEach((v, i) => ok(v < 12, `${["the bar", "the search button"][i]} hands ${v.toFixed(1)} map pixels for each of its own to every frame`));
+    const [rim, mid, tab] = r.light; ok(rim[3] > mid[3] + 40 && tab[3] < mid[3] && tab[0] > mid[0] + 30, `its light isn't the shader's: ${JSON.stringify(r.light)}`); ok(r.plain === "none", "the old selected mark is still under the bubble");
+    ok(r.room.every((v, i) => Math.abs(v - [12, 9, 12][i]) <= 1), `the bar and the search button stand ${r.room} dp apart`); ok(r.squeeze[0] < .9 && Math.abs(r.squeeze[1] - .88) < .01, `the buttons beside the search button are drawn at ${r.squeeze}`);
+    ok(Math.abs(r.icon - .33) < .05, `the search icon's circle is ${r.icon.toFixed(2)} of the button`); ok(r.moved[0][0] > r.moved[1][0] + 30, `the bubble did not follow its button: ${JSON.stringify(r.moved)}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
   },
 }];

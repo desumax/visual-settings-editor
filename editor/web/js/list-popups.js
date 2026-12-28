@@ -26,7 +26,7 @@ const pendingRestart = () => [...Object.keys(PREF).filter(k => PREF[k].rebootApp
 let cardTap = null, cardOrigin = null, cardAnim = null;
 function setCardTap(v) { return (cardTap = v); } // set from another file
 // Nov 24 round 3 ("too slow, increase animation by 50%"): 520 and 300 ms played 1.5x as fast
-const DLG_OPEN_MS = 350, DLG_CLOSE_MS = 200;
+const DLG_OPEN_MS = 350, DLG_CLOSE_MS = 200, DLG_CLOSE_EASE = "cubic-bezier(.35, 0, .65, 1)"; // (list.css .closing: the dark layer goes with it)
 document.addEventListener("pointerdown", e => {
   const el = e.target.closest && e.target.closest("#app .row, #app button, #app .c, #app .pick");
   // the button or pill itself when one was tapped (it grew from the whole row, not the button),
@@ -219,7 +219,9 @@ function closeDialog() {
   dlg.classList.remove("open"); dlgFocusBack();
   if (!f) return;
   dlg.classList.add("closing"); // stays visible while it shrinks back (taps already go through)
-  cardPlay([{ ...f[1], opacity: 1 }, { offset: .55, opacity: .85 }, { ...f[0], opacity: 0 }], { duration: DLG_CLOSE_MS, easing: "cubic-bezier(.4, 0, .2, 1)" }, () => dlg.classList.remove("closing"));
+  // an even pace over all of its 200 ms: the steep curve before did nearly all of it in four frames in the middle and spent
+  // the last third unseen, so the pop-up looked cut off (Max, Dec 28: "doesn't have a smooth exit animation")
+  cardPlay([{ ...f[1], opacity: 1 }, { ...f[0], opacity: 0 }], { duration: DLG_CLOSE_MS, easing: DLG_CLOSE_EASE }, () => dlg.classList.remove("closing"));
 }
 // The same grow-from-the-button motion for every other popup (the Reset dialog's popup is
 // perfect, give it to every popup menu): the screen menu from the button that opened it, the preview's
@@ -306,9 +308,10 @@ export { pendingRestart, cardTap, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar,
   LIST_DESIGNS, SEG3_KEEP };
 expose({ RESTART_EXTRA: () => RESTART_EXTRA, pendingRestart: () => pendingRestart, cardTap: () => cardTap,
   cardOrigin: () => cardOrigin, cardAnim: () => cardAnim, setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS,
-  DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar, cardRect: () => cardRect, cardFrames: () => cardFrames,
-  cardStop: () => cardStop, cardPlay: () => cardPlay, dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose,
-  dlgLeft: () => dlgLeft, openDialog: () => openDialog, dlgOpener: () => dlgOpener, dlgFocusT: () => dlgFocusT,
+  DLG_CLOSE_MS: () => DLG_CLOSE_MS, DLG_CLOSE_EASE: () => DLG_CLOSE_EASE, cssVar: () => cssVar,
+  cardRect: () => cardRect, cardFrames: () => cardFrames, cardStop: () => cardStop, cardPlay: () => cardPlay,
+  dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose, dlgLeft: () => dlgLeft,
+  openDialog: () => openDialog, dlgOpener: () => dlgOpener, dlgFocusT: () => dlgFocusT,
   dlgFocusBack: () => dlgFocusBack, dlgPart: () => dlgPart, partTall: () => partTall, dlgFit: () => dlgFit,
   dlgGlide: () => dlgGlide, dlgFieldSeen: () => dlgFieldSeen, glideSeen: () => glideSeen,
   dlgGlideStop: () => dlgGlideStop, dlgHold: () => dlgHold, KB_GLIDE: () => KB_GLIDE, PART_MIN: () => PART_MIN,

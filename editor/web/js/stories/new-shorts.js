@@ -40,7 +40,6 @@ scen("shorts", "shorts_seekbar_position", (box, v) => {
   const dev = box.querySelector(".dev"), bar = dev.querySelector(".su7 > i");
   bar.outerHTML = `<div class="nsk7" style="position:absolute;left:0;right:0;bottom:calc(var(--sb, 18px) - 2px);height:2px;background:rgba(255,255,255,.3);transition:bottom .6s var(--ease),left .6s var(--ease),right .6s var(--ease),border-radius .6s"><i style="position:absolute;left:0;top:0;bottom:0;width:34%;background:#ff0033"></i></div>`;
   if (v !== "MOVED") return "";
-  at(0, KEEP);
   at(900, () => Object.assign(dev.querySelector(".nsk7").style, { bottom: "56%", left: "8px", right: "8px", borderRadius: "1px" }));
   return "";
 });

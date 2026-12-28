@@ -8,7 +8,6 @@ import { esc, SECTIONS, grouped, lastTab, groupOf, A, PLAYER_BUTTONS, selected, 
   title, shownTitle, ROW_TOGGLES, clock, tapFeel } from "./core.js";
 import { SCENES, SCENE_SEL, SCENE_ABSENT } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
-import { GLASS_KEY, glassFlip } from "./scenes/feed.js";
 import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion, OFF_LIST, offListPick, entriesFor } from "./stories/version.js";
@@ -365,7 +364,6 @@ function afterChange(k, before, sure) {
   // (not while a hidden part is shown for the last selection, the button tray is open or a fold holds the preview: those
   // steps of select() start from the picture before)
   const next = own || k, once = !sought && !stageHold && !trayOpen && !(selected && selected !== next && ghosts.has(selected)) && !!SCENE_SEL[section] && SCENE_SEL[section](next, selected);
-  if (k === GLASS_KEY) glassFlip();
   commit(once ? next : undefined);
   // (the switch's own row is not held in place: the centring glide follows the sought card while the unlocked cards open)
   if (sought) { tapFeel("toggle"); select(sought, "list", true); return; }

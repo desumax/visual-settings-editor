@@ -256,6 +256,8 @@ function lqPaint(s, show, cols, F) {
   }
   return [x0, y0, ss, rows];
 }
+// how tall item i's words are together, in screen pixels
+function lqTall(s, i) { const l = (s.words[i] || []).filter(p => p.str); return l.length ? Math.max(...l.map(p => p.y + p.fs)) - Math.min(...l.map(p => p.y)) : 0; }
 // The colour of item i's words, the one they rest in: a pick makes them ease to their new colour (CSS, .3 s) while the
 // glass flies over them, and mixed with the glass's own fade both words of a toggle passed through the ground's shade,
 // so in light mode the text went out and came back on every quick tap.
@@ -509,12 +511,16 @@ function lqDraw(s) {
   // the words' bend, and how much the word the glass goes to grows about its own middle as the glass reaches it
   const ins = w / 2 - s.inset > 2 ? s.inset * sx * z : 0, band = Math.min(WARP_BAND * sc * z, gw / 2 - ins), far = WARP_PX * (s.kind.single ? BTN_BEND : 1) * sc * z;
   const warp = [Math.min(far, WARP_MOST * band) * P, Math.min(far * WARP_Y, WARP_MOST * gh / 2) * P, ins, band];
-  let grow = [gx + gw / 2 + fx - x0, gy + gh / 2 + fy - y0, 1e4, P];
-  if (!s.kind.single) { const off = q => Math.hypot(lmid(q) - cl - s.tx, q.y + q.h / 2 - ct - s.ty), q = R.reduce((a, q) => off(q) < off(a) ? q : a), near = (d, v) => Math.max(0, 1 - Math.abs(lmid(q) - cl - d) / v);
-    grow = [lmid(q) * z + fx - x0, (q.y + q.h / 2) * z + fy - y0, q.w / 2 * z, P * near(s.cx, w * sx) * near(s.tx, Math.max(1, q.w))]; }
+  let grow = [gx + gw / 2 + fx - x0, gy + gh / 2 + fy - y0, 1e4, P], growY = 1e4;
+  if (!s.kind.single) { const off = q => Math.hypot(lmid(q) - cl - s.cx, q.y + q.h / 2 - ct - s.cy), [i, k] = R.map((q, i) => i).sort((a, b) => off(R[a]) - off(R[b])), q = R[i], d = off(q), e = k === undefined ? Infinity : off(R[k]);
+    // (the word nearest the glass; halfway to the next one neither grows, so a slow drag passes from one to the other
+    // without a step: Dec 28, "it appears to snap into a larger size")
+    grow = [lmid(q) * z + fx - x0, (q.y + q.h / 2) * z + fy - y0, q.w / 2 * z, P * (e === Infinity ? 1 : (e - d) / (e + d || 1))]; growY = q.h / 2 * z;
+    // two lines of words fill their pill: they grow and bend only as far as the glass has room for them
+    const tall = lqTall(s, i) * z / D; if (tall > gh * .5) { warp[1] = Math.min(warp[1], Math.max(0, gh - tall) / 4 * P); grow[3] = Math.min(grow[3], Math.max(0, (gh - 2 * warp[1] - 4 * z) / tall - 1) / TAB_SWELL); } }
   grow[3] = 1 - 1 / (1 + TAB_SWELL * grow[3]);
   G.draw({ fade: rows && fade === 1 ? [0, rows, rows] : [rows && fade, rows, 0], page: [x0 - px, y0 - py, ss], origin: [gx + fx - x0, gy + fy - y0], size: [gw, gh], radius: Math.min(r * sc * z, gw / 2, gh / 2),
-    warp, grow, spread: s.tier > 1 ? WARP_SPLIT : 0, band: LENS_BAND * gh, gloss: LENS_GLOSS * k * P, rimScale: 1.5, saturation: LENS_SAT,
+    warp, grow, growY, spread: s.tier > 1 ? WARP_SPLIT : 0, band: LENS_BAND * gh, gloss: LENS_GLOSS * k * P, rimScale: 1.5, saturation: LENS_SAT,
     isDark: F.dark ? 1 : 0, density: z, split: [split, .75 * ABERR * P, .8 * ABERR * P] });
   // (written only when it changed: most frames move the glass inside its canvas, not the canvas)
   const at = `width:${G.cv.width / z}px;height:${G.cv.height / z}px;transform:translate(${(x0 - fx) / z - cl}px,${(y0 - fy) / z - ct}px)`;
@@ -668,7 +674,7 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   lqRects: () => lqRects, lqRightNow: () => lqRightNow, lqPicked: () => lqPicked, lqUnpick: () => lqUnpick,
   lqRestore: () => lqRestore, lqLookMemo: () => lqLookMemo, lqLookSig: () => lqLookSig, lqRealLook: () => lqRealLook,
   lqStyle: () => lqStyle, lqUnitAt: () => lqUnitAt, lqUnit: () => lqUnit, lqSnap: () => lqSnap, lqWords: () => lqWords,
-  lqPaint: () => lqPaint, lqInk: () => lqInk, lqBind: () => lqBind, lqGLGone: () => lqGLGone,
+  lqPaint: () => lqPaint, lqTall: () => lqTall, lqInk: () => lqInk, lqBind: () => lqBind, lqGLGone: () => lqGLGone,
   liquidSessions: () => liquidSessions, liquidRaf: () => liquidRaf, lqSessionOf: () => lqSessionOf,
   liquidStart: () => liquidStart, liquidMove: () => liquidMove, lqHome: () => lqHome, liquidUp: () => liquidUp,
   lqPick: () => lqPick, lqRelease: () => lqRelease, lqRebind: () => lqRebind, lqSettle: () => lqSettle,
@@ -683,10 +689,10 @@ expose({ SWELL: () => SWELL, BTN_SWELL: () => BTN_SWELL, TAB_PILL_SWELL: () => T
   lqRects: v => (lqRects = v), lqPicked: v => (lqPicked = v), lqUnpick: v => (lqUnpick = v),
   lqRestore: v => (lqRestore = v), lqLookSig: v => (lqLookSig = v), lqRealLook: v => (lqRealLook = v),
   lqStyle: v => (lqStyle = v), lqUnitAt: v => (lqUnitAt = v), lqUnit: v => (lqUnit = v), lqSnap: v => (lqSnap = v),
-  lqWords: v => (lqWords = v), lqPaint: v => (lqPaint = v), lqInk: v => (lqInk = v), lqBind: v => (lqBind = v),
-  lqGLGone: v => (lqGLGone = v), liquidRaf: v => (liquidRaf = v), lqSessionOf: v => (lqSessionOf = v),
-  liquidStart: v => (liquidStart = v), liquidMove: v => (liquidMove = v), lqHome: v => (lqHome = v),
-  liquidUp: v => (liquidUp = v), lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v),
+  lqWords: v => (lqWords = v), lqPaint: v => (lqPaint = v), lqTall: v => (lqTall = v), lqInk: v => (lqInk = v),
+  lqBind: v => (lqBind = v), lqGLGone: v => (lqGLGone = v), liquidRaf: v => (liquidRaf = v),
+  lqSessionOf: v => (lqSessionOf = v), liquidStart: v => (liquidStart = v), liquidMove: v => (liquidMove = v),
+  lqHome: v => (lqHome = v), liquidUp: v => (liquidUp = v), lqPick: v => (lqPick = v), lqRelease: v => (lqRelease = v),
   lqRebind: v => (lqRebind = v), lqSettle: v => (lqSettle = v), lqGone: v => (lqGone = v),
   liquidPress: v => (liquidPress = v), lqSpring: v => (lqSpring = v), lqEdgeScroll: v => (lqEdgeScroll = v),
   liquidFrame: v => (liquidFrame = v), lqDraw: v => (lqDraw = v), liquidLand: v => (liquidLand = v),

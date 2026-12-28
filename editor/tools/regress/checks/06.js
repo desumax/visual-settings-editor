@@ -138,7 +138,7 @@ module.exports = [
       const before = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
       const aim = await p.evaluate(([K, xy]) => { const h = document.elementFromPoint(xy[0], xy[1]); return h ? h.tagName + " " + h.className + " " + h.id + " " + (h.closest(".lt7") ? h.closest("[data-row]")?.dataset.row : "-") + " " + h.outerHTML.slice(0, 80) : null; }, [K, xy]);
       ok(aim && aim.includes(` ${K} `), `setup: the press would miss the toggle: ${aim}`);
-      await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await p.evaluate(() => { __lq.t0 = performance.now(); }); await sleep(80); await p.mouse.up();
+      await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await p.evaluate(() => addEventListener("pointerup", () => { __lq.t0 = performance.now(); }, { once: true, capture: true })); await sleep(80); await p.mouse.up(); // (timed from the lift: how long the press itself lasts is up to this machine, and took 80 to 170 of the 900 ms)
       const atLift = await p.evaluate(K => ({ val: document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, glass: liquidSessions.size }), K);
       await sleep(1200);
       const r = await p.evaluate(() => __lq.land), end = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);

@@ -194,7 +194,7 @@ function lensFilter(w, h, r, L) {
   const key = [w, h, Math.round(r), L.band, L.amount, L.chroma || 0, L.blur || 0, L.sat].join();
   if (lensMaps.has(key)) { const id = lensMaps.get(key); lensMaps.delete(key); lensMaps.set(key, id); lensDealt.add(id); return id; } // now the newest
   const cv = lensCv; cv.width = w; cv.height = h; const cx = cv.getContext("2d", { willReadFrequently: true }), im = cx.createImageData(w, h), D = im.data;
-  const hw = w / 2, hh = h / 2, gr = Math.min(r * 1.5, hw, hh), B = L.band, A = L.amount, S = 2 * (A + 1);
+  const hw = w / 2, hh = h / 2, gr = Math.min(r * 1.5, hw, hh), B = Math.min(L.band, hw, hh), A = L.amount, S = 2 * (A + 1);
   for (let i = 0; i < w * h; i++) { D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = 128; D[i * 4 + 3] = 255; }
   // only the band at the edge moves: rows and columns deeper than B are skipped
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -241,13 +241,15 @@ function lensMap(w, h, r, L) {
   const key = [w, h, Math.round(r), L.band, L.amount, D].join(); if (lensMapCache.has(key)) return lensMapCache.get(key);
   const W = Math.round(w * D), H = Math.round(h * D), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d", { willReadFrequently: true }), im = cx.createImageData(W, H), P = im.data; // (in memory)
-  const hw = w / 2, hh = h / 2, gr = Math.min(r * 1.5, hw, hh), B = L.band, A = L.amount, S = 2 * (A + 1);
+  const hw = w / 2, hh = h / 2, gr = Math.min(r * 1.5, hw, hh), B = Math.min(L.band, hw, hh), A = L.amount, S = 2 * (A + 1);
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
     const i = (Y * W + X) * 4; P[i] = P[i + 1] = P[i + 2] = 128; P[i + 3] = 255;
     const px = (X + .5) / D - hw, py = (Y + .5) / D - hh, dep = -lensSd(px, py, hw, hh, r); if (dep >= B || dep <= -1) continue;
-    // a soft swell, not a step: 0 deep inside, strongest a little in from the rim, back to 0 at the rim itself, so
-    // the bent words meet the unbent ones without a seam (a map that was strongest at the rim cut a hard, ragged edge)
-    const u = 1 - Math.max(0, dep) / B, bell = Math.sin(Math.PI * Math.min(1, u * 1.08)) ** 2, d = bell * A, e = .5;
+    // 0 deep inside, stronger and stronger toward the rim, back to 0 over the last 2 px, so the bent words meet the
+    // unbent ones without a seam (a map that was strongest at the rim cut a hard, ragged edge). It never falls by more
+    // than it moves inward, blue's larger bend included: a steeper fall read the words backwards, and the wheel's numbers
+    // stood mirrored over one another (Max, Dec 28)
+    const x = B - Math.max(0, dep), q = Math.min(1, Math.max(0, dep) / 2), d = Math.min(A, .5 * x * Math.sqrt(x / B)) * q * q * (3 - 2 * q), e = .5;
     const gx = lensSd(px + e, py, hw, hh, gr) - lensSd(px - e, py, hw, hh, gr), gy = lensSd(px, py + e, hw, hh, gr) - lensSd(px, py - e, hw, hh, gr), l = Math.hypot(gx, gy) || 1;
     P[i] = Math.round((.5 - gx / l * d / S) * 255); P[i + 1] = Math.round((.5 - gy / l * d / S) * 255);
   }
@@ -295,7 +297,7 @@ function lensInstance(el, map, w = el.offsetWidth, h = el.offsetHeight, o = {}) 
 }
 // lenses that bend only in motion run from Light glass up (a phone that quietly dropped a level keeps them)
 const LENS_MOTION = { band: 9, amount: 4.5 }; // the motion lens: a band of 9 px at the glass edge, words moved by at most 4.5 px (1.5 times the first, "more intense"; twice melted the words)
-const LENS_WHEEL = { band: 9, amount: 8.5 }; // the wheel: the numbers pulled well into the pill's top and bottom edges ("increase text warping": 3, then 4.5, 7, 10% more, 7.7, and 10% more, 8.5); it bends only while turning, so a resting number stays readable
+const LENS_WHEEL = { band: 14, amount: 8.5 }; // the wheel (its band reaches the pill's middle; the amount is the most it may be): the numbers pulled well into the pill's top and bottom edges ("increase text warping": 3, then 4.5, 7, 10% more, 7.7, and 10% more, 8.5); it bends only while turning, so a resting number stays readable
 // ---- what the glass writes to the page is drawing, not content (liquid.js) ----
 // The glass writes to the page every frame of a press: its bubble inside the part, the lens copies right after it,
 // its classes, the look it takes off the part (lqUnpick) and the probes that read a plain look (also the glass wheel's and the unlock doors' lens copies). None of it changes

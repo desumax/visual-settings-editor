@@ -1266,6 +1266,35 @@ module.exports = [
     },
   },
   {
+    name: "dec28-the-glass-never-mirrors-words-at-its-top-and-bottom",
+    report: "Dec 28 (Max, the bend doubled): \"Notice the bottom and top part of the travelling pill, it's mirroring text on the top and bottom edges\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", {});
+      // a picture that only grows stronger downwards: through the glass it must too, from its top edge to its bottom one,
+      // in the middle of every wide glass (tabs, dropdown pills, toggles) and at half and full press
+      const bad = await p.evaluate(() => { const out = [], G = glassGL(), gl = G.cv.getContext("webgl2"), W = 480, H = 160;
+        G.pic.width = W; G.pic.height = H; const rp = G.ink.createLinearGradient(0, 0, 0, H); rp.addColorStop(0, "rgba(255,255,255,0)"); rp.addColorStop(1, "#fff"); G.ink.fillStyle = rp; G.ink.fillRect(0, 0, W, H); G.words(); G.fit(W, H);
+        for (const [w, h] of [[180, 120], [240, 120], [420, 120], [420, 80]]) for (const P of [.5, 1]) for (const tier of [2, 1]) {
+          G.draw({ page: [0, 0, 1], origin: [20, 20], size: [w, h], radius: h / 2, shift: LENS_SHIFT * h * P, band: LENS_BAND * h, disp: tier > 1 ? LENS_DISP * h * P : 0, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, lensPull: 1 - 1 / (1 + TAB_SWELL * P), spread: 0, split: [0, 0, 0] });
+          const d = new Uint8Array(h * 4); gl.readPixels(20 + w / 2, G.cv.height - 20 - h, 1, h, gl.RGBA, gl.UNSIGNED_BYTE, d); // (from the bottom up)
+          let back = 0; for (let y = 3; y < h - 3; y++) back = Math.max(back, d[y * 4 + 3] - d[(y - 1) * 4 + 3]); // (upwards it may only weaken)
+          const all = d[3 * 4 + 3] - d[(h - 4) * 4 + 3]; if (back > 1 || all < 40) out.push(`${w}x${h} press ${P} tier ${tier}: back ${back}, over all ${all}`); }
+        G.release(); return out; });
+      ok(!errors.length, errors.join("; "));
+      // and the bend of the number wheel and of the unlock doors (a map: blue bends furthest on the wheel, WHEEL_SPLIT)
+      const maps = await p.evaluate(async () => { const out = [];
+        for (const [name, w, h, r, L, most] of [["wheel", 50, 22, 9, LENS_WHEEL, 1 + WHEEL_SPLIT], ["doors", 100, 32, 16, LENS_MOTION, 1]]) {
+          const m = lensMap(w, h, r, L), im = new Image(); im.src = m.href; await im.decode(); const cv = document.createElement("canvas"); cv.width = im.width; cv.height = im.height; const cx = cv.getContext("2d"); cx.drawImage(im, 0, 0);
+          const k = im.height / h, d = cx.getImageData(Math.floor(im.width / 2), 0, 1, im.height).data, at = y => y / k + (d[y * 4 + 1] / 255 - .5) * m.S * most; let back = 0, far = 0;
+          for (let y = 1; y < im.height; y++) { back = Math.max(back, at(y - 1) - at(y)); far = Math.max(far, Math.abs(at(y) - y / k)); }
+          if (back > .12 || far < 2) out.push(`${name}: back ${back.toFixed(2)} px, bends ${far.toFixed(1)} px`); }
+        return out; });
+      ok(!maps.length, `numbers or words read backwards by a bend map: ${maps.join(" | ")}`);
+      ok(!bad.length, `words read backwards at the glass's top or bottom edge: ${bad.join(" | ")}`);
+      await ctx.close();
+    },
+  },
+  {
     name: "glass-lens-words-keep-their-colour-and-place",
     report: "Dec 5 (Max, Original/Morphe GIF): in Glass a toggle's words turned black, flashed grey then black, and the whole line shifted down, then up after the glass had gone; then (Dec 5, 17:13) the words the tap leaves shifted with the target",
     async run() {

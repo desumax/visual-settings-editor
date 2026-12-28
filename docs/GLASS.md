@@ -72,6 +72,9 @@ buttons.
     control's own fill (`.lqbub`) shows. Morphe's tint, shadow and touch glow are left out: the page draws those.
   - Stronger than Morphe's since Dec 28: twice the bend (`LENS_SHIFT` .44, Morphe .22) over a wider rim (`LENS_BAND`
     .72, Morphe .6). Single buttons bend 20% more than before, as an icon melts sooner than a word.
+  - Along the straight sides of a wide glass the bend never moves a word further than the glass goes inward, so nothing
+    is read backwards (at twice the bend the words stood mirrored along the top and bottom edge). The wheel's and the
+    doors' maps (`lensMap`) follow the same rule. The bend's strength costs nothing: only its numbers change.
   - The editor's own additions: the words grow evenly toward the glass's middle, those near its two ends split red
     and blue a little more, and the rim splits too.
   - The control's own words are hidden only where the glass draws them.

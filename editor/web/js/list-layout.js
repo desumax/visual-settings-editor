@@ -101,7 +101,7 @@ const LAYOUT = Object.fromEntries(Object.entries({
 // in this order, where its first member would be. A member without a preview leaves "More settings" for
 // its group; a group with no previewed member stays together under "More settings". Members in another
 // tab, or that are sub-options, are left where they are. One table for every tab (a screen with LAYOUT
-// captions orders its captioned settings by LAYOUT afterwards).
+// captions orders its captioned settings by LAYOUT afterwards). Sub-settings of one parent keep a group's order too (buildKids).
 const RELATED = [
   // Shorts
   ["shorts_playback_speed_default", "shorts_remember_playback_speed", "shorts_playback_speed_flyout_button"],
@@ -125,6 +125,8 @@ const RELATED = [
   ["autoplay_control", "reverse_playlist_autoplay", "play_all_button_reverse", "restore_old_playlist_button"], // (the playlist's button with the playlist settings)
   ["do_not_remember_loop_video", "loop_count", "loop_count_clear"],
   ["download_force_4k", "download_mode"],
+  // (Yandex: the voice first, then what stands in for it, how it is reached, and the account only the live voice needs)
+  ["vot_yandex_voice", "vot_yandex_fallback", "vot_yandex_account", "vot_yandex_server", "vot_yandex_custom_server"],
   // Look
   ["theme_colors", "theme_color_dark", "theme_color_dark_custom", "theme_color_light", "theme_color_light_custom", "theme_color_change_foreground"],
   ["custom_font_type", "custom_font_file"],

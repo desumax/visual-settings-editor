@@ -4,7 +4,7 @@ import "./new-posts.js"; // runs first: the files keep their old order (tools/es
 import { ext, expose } from "../env.js";
 import { SECTIONS, grouped, groupOf, A, PREF, CAT, section, state, isHideKey, replaced,
   classicParentsOk } from "../core.js";
-import { MISC_HOME, MANUAL_PARENT, MAIN_SWITCH, NO_NEST } from "../list-layout.js";
+import { MISC_HOME, MANUAL_PARENT, MAIN_SWITCH, NO_NEST, RELATED } from "../list-layout.js";
 import { inVersion, availOk } from "./version.js";
 import { NEW_TAB } from "./misc.js";
 import { MEMBERS, setMEMBERS } from "../demos/more.js";
@@ -135,6 +135,11 @@ function buildKids() {
   DIRECT_PARENT = { ...PARENT_OF };
   for (const k in PARENT_OF) { let r = PARENT_OF[k], g = 0; while (PARENT_OF[r] && g++ < 6) r = PARENT_OF[r]; PARENT_OF[k] = r; }
   for (const k in PARENT_OF) (KIDS[PARENT_OF[k]] = KIDS[PARENT_OF[k]] || []).push(k);
+  // (one parent's related sub-settings in their RELATED order, where the first of them stands)
+  for (const g of RELATED) {
+    const ks = KIDS[PARENT_OF[g[0]]], own = ks ? g.filter(k => ks.includes(k)) : [];
+    if (own.length > 1) ks.splice(0, ks.length, ...ks.flatMap(k => !own.includes(k) ? [k] : k === ks.find(x => own.includes(x)) ? own : []));
+  }
 }
 function availBlockedByParent(k) {
   const up = new Set(); let d = DIRECT_PARENT[k], g = 0; while (d && g++ < 8) { up.add(d); d = DIRECT_PARENT[d]; } if (PARENT_OF[k]) up.add(PARENT_OF[k]);
@@ -160,7 +165,7 @@ function kidVisible(k, depth = 0, from = null) {
 const underMain = k => !!PARENT_OF[k] && PARENT_OF[k] === MAIN_SWITCH[section];
 // and that switch itself (none where this version of Morphe hasn't got it)
 const mainSwitch = (sec = section) => KIDS[MAIN_SWITCH[sec]] ? MAIN_SWITCH[sec] : undefined;
-const sectionKeys = () => MEMBERS[section] ? [...MEMBERS[section].live, ...MEMBERS[section].misc] : [];
+const sectionKeys = (id = section) => MEMBERS[id] ? [...MEMBERS[id].live, ...MEMBERS[id].misc] : [];
 // a key's screen: the first screen (in SECTIONS order, leaving out the ones that list other screens' settings
 // again) whose members hold it. Indexed once per membership (buildMembers) instead of a scan per call
 // (search, the list's grouping and locks look it up for every row).

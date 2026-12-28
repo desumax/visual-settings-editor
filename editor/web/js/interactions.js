@@ -39,7 +39,7 @@ const UNSUPPORTED_TEXT = "Preview unsupported yet";
 // with no visible effect (About notes, buttons that open one of Morphe's screens, a key, a provider). Pressing one shows
 // no "preview not supported yet" message: there is nothing for the preview to show (Dec 11, Max: All bookmarks
 // "spawns a 'preview unsupported yet' on the live preview when it's not applicable here")
-const NO_PREVIEW = new Set(["morphe_about", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
+const NO_PREVIEW = new Set(["morphe_about", "morphe_shorts_like_photo_file", "morphe_vot_yandex_account", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
   "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
   "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
   "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type",

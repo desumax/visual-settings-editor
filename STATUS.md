@@ -48,10 +48,17 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   on the bar says from which number it stands still (`spacingNote`). Disable auto-hiding navigation bar draws the bar as it is set up: size, bottom margin, detached search button
   (`nav7(tabs, true)`), and every story's bar follows Move You button to toolbar. Morphe's question names the setting and choice; cancelled by its button, Back or a tap beside it, the
   setting's card comes back with "Cancelled. ... is back on ..." (`showCancelled`). A cancelled choice leaves nothing to restart for, so no restart prompt is right. Three checks in 39.js.
+- **Fifth round (Max, Dec 28):** a pop-up whose keyboard came on the second tap flickered at the end of its movement (seen in 0.1.51).
+  - *Cause (emulator, real keyboard):* when the keyboard stands the app ends the page at its edge; Android's browser part then takes the keyboard off a second time for a frame or two
+    (`visualViewport` 213 px of a page of 526), so the pop-up darted up and back; and sizes in `vh` and `max-height: 100%` changed at that same moment.
+  - *Fix:* one placement for all pop-ups (`dlgFit`, `dlgGlide`, list-popups.js) measured from the keyboard's edge (`--vh`, `--dlg-kb`), so the page ending there changes nothing;
+    in the app `visualViewport` is not read (`kbTold`, press.js). Place, height and the longest part move together in 300 ms, without the spring's bounce. A pop-up closed with the
+    keyboard up shrinks from where it is seen (`dlgHold`). No Java changed.
+  - *Checked:* `nothing-in-a-pop-up-moves-when-the-keyboard-has-risen` (39.js, six kinds of pop-up, page shrinking as on the phone); filmed on the emulator with Gboard. Not on a phone.
 - **Fourth round (Max, Dec 27, 16:15), in v288:**
   - *Pop-ups that unlock:* the side each setting needs is worked out per setting (Player and miniplayer buttons was told "Hide"), one press frees everything in the pop-up, a list
     is a two-way toggle from its choice to the one needed (`borrowPopup`, `.onelt`). Custom activity name's preview shows the placeholders, then what they stand for.
-  - *Keyboard:* every pop-up with a text box, and the value pill, glides with the keyboard (`lowGlide`, `kbPredict`/`kbMoved`/`kbGone`); the box typed in stays in view.
+  - *Keyboard:* every pop-up with a text box, and the value pill, glides with the keyboard (now `dlgFit`/`dlgGlide`, fifth round); the box typed in stays in view.
   - *Toast "Preview unsupported yet"* only on a page with a preview and never with a pop-up open. In the app the row's words are read again after an action (Auto-export's folder)
     and Morphe's own messages show in the editor (Select music playlists, `messagesToPage`). **Java part not compiled**; it reaches the app with the next release.
   - *A switch Morphe 2.9 made a list of* has no card beside the list (`replaced`, core.js): 'You' tab icon instead of three cards.

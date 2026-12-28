@@ -1,7 +1,7 @@
 // Regression checks, part 39 (one per reported bug, in the order they were written). Run them with tools/regress/regress.js.
 // Max, Dec 27, his first look at the previews of the 2.8 and 2.9 settings.
 "use strict";
-const { open, ok } = require("../harness.js");
+const { open, sleep, ok } = require("../harness.js");
 const PHONE = { viewport: { width: 360, height: 632 }, touch: true };
 
 module.exports = [{
@@ -266,6 +266,47 @@ module.exports = [{
       for (const d of ["up", "down"]) if (x[d] && x[d].far > 40) ok(x[d].step < x[d].far * .4, `${n}: it jumps ${d} with the keyboard: ${JSON.stringify(x)}`);
     }
     ok(r.out.colour.up.far > 150 && r.out.value.up.far > 150, `the colour box and the value pill should ride up: ${JSON.stringify(r.out)}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
+  name: "nothing-in-a-pop-up-moves-when-the-keyboard-has-risen",
+  report: "Max, Dec 28: \"popups that spawn the keyboard after a second click instead of on open ... in most instances I tested it bugs out/flickers at the end of the animation\"",
+  async run() {
+    // As the phone does it: the app tells the keyboard's height as it starts to rise, and ends the page at its edge once it
+    // stands. The pop-up and its parts have glided to their place by then, and the page ending there changes nothing.
+    const KB = 290, W = 360, H = 740, { p, ctx, errors } = await open("app/index.html", { viewport: { width: W, height: H }, touch: true });
+    const pops = {
+      colour: [`(async () => { const c = Object.keys(PREF).find(k => inVersion(k) && /^#[0-9A-F]{6,8}$/i.test(String(PREF[k].default)) && SCENES[sectionOf(k)]); switchSection(sectionOf(c)); await __rt.wait(600); colorPop(c); })()`, "#cpHex"],
+      choices: [`choicesDialog({ title: "T", searchHint: "Find", choices: Array.from({ length: 40 }, (_, i) => ({ value: "v" + i, label: "Choice " + i })), picked: [] }, () => {})`, "#chQ"],
+      long: [`morpheNativeDialog({ id: 1, title: "T", texts: ["Some words about this setting. ".repeat(20)], inputs: [{ value: "a" }], buttons: [{ label: "OK", primary: true }, { label: "Cancel" }] })`, ".ndin"],
+      short: [`morpheNativeDialog({ id: 1, title: "T", texts: ["x"], inputs: [{ value: "a" }], buttons: [{ label: "OK", primary: true }] })`, ".ndin"],
+      text: [`textDialog("morphe_custom_music_package_name")`, "#dText"],
+      file: [`importExportDialog()`, "#iexText"],
+    };
+    await p.evaluate(() => { setPicker(false); });
+    for (const [n, [code, sel]] of Object.entries(pops)) {
+      await p.evaluate(code); await p.evaluate(sel => $("dlgBox").querySelector(sel).scrollIntoView({ block: "nearest" }), sel); await sleep(250); await p.evaluate(() => document.activeElement?.blur()); await sleep(1000);
+      const look = () => p.evaluate(async sel => { await new Promise(y => requestAnimationFrame(() => requestAnimationFrame(y))); const all = [$("dlgBox"), $("dlgBox").querySelector(sel), ...$("dlgBox").querySelectorAll(".acts .dbtn, .cpk > *, .chlist, .dbody, textarea")]; return all.map(e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom].map(Math.round); }); }, sel);
+      const rest = await look(), at = await p.evaluate(sel => { const r = $("dlgBox").querySelector(sel).getBoundingClientRect(); return [r.x + 30, r.y + Math.min(r.height / 2, 20)]; }, sel);
+      await p.touchscreen.tap(...at); await sleep(60);
+      // every frame of the way up: no step back, none that jumps
+      const way = await p.evaluate(async kb => { const b = $("dlgBox"), f = [[performance.now(), b.getBoundingClientRect().bottom]]; let on = true; (function s() { if (!on) return; f.push([performance.now(), b.getBoundingClientRect().bottom]); requestAnimationFrame(s); })(); morpheKeyboard(kb); await __rt.wait(700); on = false; return f; }, KB);
+      const far = way[0][1] - way.at(-1)[1], step = Math.max(...way.slice(1).map((y, i) => Math.abs(y[1] - way[i][1]) / Math.max(1, (y[0] - way[i][0]) / 17))), back = Math.max(...way.slice(1).map((y, i) => (y[1] - way[i][1]) * Math.sign(far)));
+      ok(back < 1, `${n}: it goes ${back.toFixed(1)} px back on its way up`); ok(Math.abs(far) < 40 || step < Math.abs(far) * .4, `${n}: it jumps ${step.toFixed(0)} of ${far.toFixed(0)} px in a frame`);
+      const risen = await look(); await p.setViewportSize({ width: W, height: H - KB }); const first = await look(); await sleep(500); const after = await look();
+      for (const [when, x] of [["at once", first], ["later", after]]) ok(x.every((r, i) => r.every((y, j) => Math.abs(y - risen[i][j]) <= 1)), `${n}: the page ending at the keyboard moved it ${when}: ${JSON.stringify([risen, x])}`);
+      // the browser part taking the keyboard off a second time (its visualViewport for a frame or two) is not believed
+      const dart = await p.evaluate(kb => { const vv = visualViewport, b = $("dlgBox"), t = b.getBoundingClientRect().top; Object.defineProperty(vv, "height", { configurable: true, get: () => innerHeight - kb }); vv.dispatchEvent(new Event("resize")); const kbU = kbEdge(); delete vv.height; vv.dispatchEvent(new Event("resize")); return [kbU - innerHeight, b._glide ? 1 : 0, b.getBoundingClientRect().top - t]; }, KB);
+      ok(dart.every(x => !x), `${n}: it darts when the browser part reports the keyboard twice: ${dart}`);
+      ok(after[0][0] >= 0 && after[0][1] <= H - KB && after[1][1] <= H - KB && after.slice(2).every(r => r[1] <= after[0][1]), `${n}: not all of it is over the keyboard: ${JSON.stringify(after)}`);
+      // the keyboard goes: back to its place; closed with the keyboard up: it shrinks from where it is seen
+      await p.setViewportSize({ width: W, height: H }); await sleep(900); const down = await look();
+      ok(down.every((r, i) => r.every((y, j) => Math.abs(y - rest[i][j]) <= 1)), `${n}: it does not go back to its place: ${JSON.stringify([rest, down])}`);
+      await p.touchscreen.tap(...at); await sleep(60); await p.evaluate(kb => morpheKeyboard(kb), KB); await sleep(500); await p.setViewportSize({ width: W, height: H - KB }); await sleep(200);
+      const mid = b => (b[0][0] + b[0][1]) / 2, open = mid(await look()); await p.evaluate(() => { closeDialog(); }); await p.setViewportSize({ width: W, height: H });
+      const seen = await p.evaluate(async () => { await new Promise(y => requestAnimationFrame(() => requestAnimationFrame(y))); const r = $("dlgBox").getBoundingClientRect(); return (r.top + r.bottom) / 2; }); ok(Math.abs(seen - open) < 30, `${n}: closing, it drops ${(seen - open).toFixed(0)} px with the keyboard`);
+      await sleep(700);
+    }
     ok(!errors.length, errors.join("; ")); await ctx.close();
   },
 }, {

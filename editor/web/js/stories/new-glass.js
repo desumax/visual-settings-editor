@@ -21,7 +21,15 @@ const liquidOr = (on, rim = 1) => small7(on ? liquidPaint(rim, { blur: 0 }) : gl
 // ---------- Liquid glass, part by part (extension patches/liquidglass): the frosted glass of each part on the left, liquid
 // glass in its place on the right. Its other settings (Tint, Glass opacity) are followed.
 // the marked parts (.gl7) turn into the other glass one after another: both phones start with the frosted one
-const turnGlass7 = (box, css) => box.querySelectorAll(".gl7").forEach((e, i) => at(1000 + i * 90, () => { e.style.cssText += css; e.animate([{ scale: .6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 380 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)" }); }));
+// (each glass is a layer of its own behind its icon from the start, so the icon stays on its pixel: turned as one piece, it
+// was drawn from another one while it turned and jumped, Max, Dec 28: "icons shifting on colour")
+const GLASS_CSS7 = ["background", "backdrop-filter", "-webkit-backdrop-filter", "box-shadow", "--bend"];
+const back7 = (e, css) => { const b = document.createElement("i"); b.className = "gb7"; b.style.cssText = "position:absolute;inset:0;z-index:-1;border-radius:inherit;" + css; e.prepend(b); return b; };
+const turnGlass7 = (box, css) => box.querySelectorAll(".gl7").forEach((e, i) => {
+  const s = e.style, was = back7(e, GLASS_CSS7.map(p => s.getPropertyValue(p) && `${p}:${s.getPropertyValue(p)};`).join("")); GLASS_CSS7.forEach(p => s.removeProperty(p));
+  s.isolation = "isolate"; if (!s.position) s.position = "relative";
+  if (css) at(1000 + i * 90, () => { const o = { duration: 380 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)" }; back7(e, css).animate([{ scale: .6, opacity: 0 }, { scale: 1, opacity: 1 }], o); was.animate([{ opacity: 1 }, { opacity: 0 }], { ...o, fill: "forwards" }).onfinish = () => was.remove(); });
+});
 // Thumbnail badges (LiquidGlassBadges): the duration and Morphe's thumbnail buttons
 const badgeGlass7 = on => {
   const tint = badgeTint().toFixed(3), seen = on => on ? "saturate(1.24) brightness(.85)" : "blur(2px) saturate(1.3) brightness(.9)";
@@ -32,7 +40,7 @@ scen("nav", "liquid_glass_badges", (box, on) => {
   const badges = t => `<span class="gl7" style="position:absolute;right:2px;bottom:2px;font-size:6.5px;font-weight:500;line-height:1;padding:2px 3px;border-radius:2.5px;${glass}">${t}</span>`
     + part7(PARTS.feed.watchLater, `<span class="gl7" style="position:absolute;right:2px;top:2px;width:11px;height:11px;border-radius:3.5px;display:grid;place-items:center;${glass}">${ico7("clock", 7)}</span>`);
   box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk", badges("12:04")) + big7(7, "Meadow in June", badges("8:31")) + big7(3, "City lights", badges("24:10")))) + nav7());
-  if (on) turnGlass7(box, badgeGlass7(true));
+  turnGlass7(box, on && badgeGlass7(true));
   return "";
 });
 // Glass thumbnail badges (GlassThumbnailBadgesPatch): the four badges its text names, on one thumbnail: the duration of the
@@ -160,7 +168,7 @@ function heatStory7(box, from, to) {
   now.style.opacity = 0;
   at(1000, () => { now.style.opacity = 1; was.style.opacity = 0; now.animate([{ opacity: 0 }, { opacity: 1 }], ms); was.animate([{ opacity: 1 }, { opacity: 0 }], ms); });
 }
-function partGlass7(box, part, css, to) { box.innerHTML = GLASS_PARTS7[part](css); if (to) turnGlass7(box, to); }
+function partGlass7(box, part, css, to) { box.innerHTML = GLASS_PARTS7[part](css); turnGlass7(box, to); }
 const partGlassOf7 = (part, lg) => playerGlass(`rgba(0,0,0,${slid("morphe_player_control_buttons_background_opacity") / 100})`, { part, on: true, lg });
 for (const part of Object.keys(GLASS_PARTS7)) {
   // (the glass keeps its tint; with the round backgrounds off there is none: "" then)
@@ -179,7 +187,7 @@ scen("nav", "liquid_glass_snackbar", (box, on) => {
   const r = V("morphe_custom_snackbar_theme") ? Number(V("morphe_custom_snackbar_corner_radius")) || 0 : 8;
   box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk") + big7(7, "Meadow in June") + big7(3, "City lights"))) + nav7()
     + part7("morphe_hide_snackbar", `<div class="gl7" style="position:absolute;left:4px;right:4px;bottom:19px;z-index:3;box-sizing:border-box;padding:5px 6px;border-radius:${r * GLASS_DP}px;white-space:nowrap;font-size:6px;line-height:1.2;display:flex;${liquidOr(false)}"><span style="flex:1">Added to queue</span><b style="color:#3ea6ff;font-weight:500">View</b></div>`, false, true));
-  if (on) turnGlass7(box, small7(liquidPaint(1, { blur: 5 }))); // (blurred as the miniplayer's: small text over the page's)
+  turnGlass7(box, on && small7(liquidPaint(1, { blur: 5 }))); // (blurred as the miniplayer's: small text over the page's)
   return "";
 });
 // Restore old YouTube font (RestoreOldYouTubeFontPatch turns off YouTube's flags for its Marquee font: the headline and
@@ -212,16 +220,25 @@ scen("ambient", "watch_page_ambient_colors", (box, on) => {
   return "";
 });
 
-// Translated text color of the live chat (ChatTranslator.getTextColor), the chat as its other settings have it
+// Translated text color of the live chat (ChatTranslator.getTextColor), the chat as its other settings have it: each message
+// comes in, its translation follows in the message's own color and then takes the chosen one
+SCN_HOLD.morphe_live_chat_translate_text_color = 3600;
 scen("comments", "live_chat_translate_text_color", (box, v) => {
   box.innerHTML = lcPage(lcChat({ tr: true, pick: String(v) }));
+  const rows = [...box.querySelector(".lc7").children], ms = n => n * scStretch;
+  rows.forEach((row, i) => {
+    const tr = row.querySelector(".lt8"), t0 = 200 + i * 350, own = getComputedStyle(tr.parentElement).color;
+    row.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: ms(260), delay: ms(t0), easing: "ease-out", fill: "backwards" });
+    tr.animate([{ opacity: 0, color: own }, { opacity: 1, color: own, offset: .3 }, { opacity: 1, color: own, offset: .6 }, { opacity: 1, color: getComputedStyle(tr).color }], { duration: ms(1100), delay: ms(t0 + 300), easing: "ease-in-out", fill: "backwards" });
+  });
   return "";
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-expose({ small7: () => small7, liquidOr: () => liquidOr, turnGlass7: () => turnGlass7, badgeGlass7: () => badgeGlass7,
-  glassPage7: () => glassPage7, glassNav7: () => glassNav7, playerLand7: () => playerLand7, over7: () => over7,
-  seekLine7: () => seekLine7, HEAT7: () => HEAT7, HEATLINE7: () => HEATLINE7, GLASS_PARTS7: () => GLASS_PARTS7,
-  heatGlass7: () => heatGlass7, heatStory7: () => heatStory7, partGlass7: () => partGlass7,
-  partGlassOf7: () => partGlassOf7, heat7: () => heat7, FONT7: () => FONT7 },
+expose({ small7: () => small7, liquidOr: () => liquidOr, GLASS_CSS7: () => GLASS_CSS7, back7: () => back7,
+  turnGlass7: () => turnGlass7, badgeGlass7: () => badgeGlass7, glassPage7: () => glassPage7,
+  glassNav7: () => glassNav7, playerLand7: () => playerLand7, over7: () => over7, seekLine7: () => seekLine7,
+  HEAT7: () => HEAT7, HEATLINE7: () => HEATLINE7, GLASS_PARTS7: () => GLASS_PARTS7, heatGlass7: () => heatGlass7,
+  heatStory7: () => heatStory7, partGlass7: () => partGlass7, partGlassOf7: () => partGlassOf7, heat7: () => heat7,
+  FONT7: () => FONT7 },
   { heatGlass7: v => (heatGlass7 = v), heatStory7: v => (heatStory7 = v), partGlass7: v => (partGlass7 = v) });

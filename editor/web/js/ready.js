@@ -5,7 +5,7 @@
 // rests instead (readyDraw, app-post.js getReady), out of sight and by the same renderStage and renderList, and the tap
 // only puts the finished parts in place (readyTake). A screen is used once, and only if nothing it was drawn from has
 // changed since (readySig, readyClear); else it is drawn in the tap as before.
-import "./list-lock.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./list-pin.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ext, expose } from "./env.js";
 import { $ } from "./dom.js";
 import { grouped, tabOrder, mode, section, selected, setSelected, setSection, prefValues, ghosts,
@@ -18,6 +18,7 @@ import { customOrder, morpheOrder, groupOrder, stageHold, stageTake, renderStage
 import { areasState } from "./list-fit.js";
 import { peekKid, peekPar, setPeekKid, setPeekPar, collapsed, renderList, drawnState } from "./list-render.js";
 import { folded } from "./list-glide.js";
+import { pinDrawn } from "./list-pin.js";
 import { searching } from "./list-search.js";
 import { borrowed } from "./list-changes.js";
 import { theme, ytDark, device_, uiScale } from "./layout.js";
@@ -62,7 +63,7 @@ function readyTake() {
   ready.delete(section);
   if (searching || stageHold || selected || $("list").dataset.view === section || r.sig !== readySig()) return false;
   if (SCENES[section] && SCENES[section]() !== r.stage._scene) return false;
-  stageTake(r.stage); listTake(r.list); listState(r.state); growTake();
+  stageTake(r.stage); listTake(r.list); listState(r.state); growTake(); pinDrawn();
   return true;
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

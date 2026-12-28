@@ -375,4 +375,63 @@ module.exports = [{
     ok(r.said, "Morphe's message should show in the editor");
     ok(!errors.length, errors.join("; ")); await ctx.close();
   },
+}, {
+  name: "the-setting-that-unlocks-the-rest-stays-in-view-until-it-is-on",
+  report: "Max, Dec 28: \"the setting that unlocks all the below must be pinned on scroll until enabled ... search for 'max refresh rate' and then press, setting should open (greyed out) and the main pinned setting gets a flash ... Pressing on a greyed out setting should again flash the parent one. Make sure all animations involved are smooth.\"",
+  async run() {
+    const bad = [];
+    await Promise.all(["yt", "m3", "glass"].flatMap(d => [[d, 0], [d, 1]]).map(async ([design, part]) => {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true });
+      const r = await p.evaluate(async ([design, part]) => {
+        const w = __rt.wait, bad = [], sc = $("scroller"), frame = () => new Promise(f => requestAnimationFrame(f)), num = (e, n) => parseFloat(getComputedStyle(e).getPropertyValue(n)) || 0;
+        const edge = () => $("stick").getBoundingClientRect().bottom, rowOf = k => document.querySelector(`#list [data-row="${k}"]`);
+        // where the card starts and ends under the preview, and what it gave up
+        const at = k => { const b = rowOf(k).getBoundingClientRect(), h = rowOf(k).closest(".pinned"), pd = h ? num(h, "--pd") : 0; return { top: b.top - edge(), end: b.bottom - pd - edge(), pd }; };
+        const film = async (k, ms) => { const out = [], t0 = performance.now(); while (performance.now() - t0 < ms * scStretch) { if (rowOf(k).closest(".pinned")) out.push(at(k).end); await frame(); } return out; };
+        const calm = (f, what, up) => { const way = Math.max(...f) - Math.min(...f), back = f.slice(1).filter((y, i) => up ? y < f[i] - 1 : y > f[i] + 1).length, step = Math.max(0, ...f.slice(1).map((y, i) => Math.abs(y - f[i])));
+          if (way < 30 || back || step > way * .6) bad.push(`${what}: ${Math.round(way)} px in ${f.length} frames, ${back} back, one of ${Math.round(step)} px`); };
+        setTheme(design); applyTheme(); setPicker(false);
+        const lit = m => rowOf(m).matches(".attn");
+        for (const [sec, m] of Object.entries(MAIN_SWITCH).filter((x, i) => i % 2 === part)) {
+          quickSection(sec); await w(700); if (!!state[m] !== isHideKey(m)) { setPref(m, isHideKey(m)); commit(); await w(900); }
+          $("list").style.paddingBottom = "700px"; const full = rowOf(m).offsetHeight; let last = null;
+          for (let y = 0; y <= 320; y += 16) {
+            sc.scrollTop = y; await frame(); await frame(); const a = at(m), next = $("list").querySelector(".row.under").getBoundingClientRect().top - edge();
+            if (a.top < -1 || a.end < 30) bad.push(`${sec} at ${y}: out of view (${JSON.stringify(a)})`);
+            if (a.pd && a.end > 60 && a.end - next > 1) bad.push(`${sec} at ${y}: covers the next card by ${Math.round(a.end - next)} px`);
+            if (last && Math.abs(a.end - last) > 18) bad.push(`${sec} at ${y}: jumped from ${Math.round(last)} to ${Math.round(a.end)}`);
+            last = a.end;
+          }
+          const c = document.elementFromPoint(180, edge() + 20); if (!c || !rowOf(m).contains(c)) bad.push(`${sec}: something else is over the held setting`);
+          if (full > 80 && last > 60) bad.push(`${sec}: held at its whole height (${Math.round(last)})`);
+          const bg = getComputedStyle(rowOf(m)).backgroundColor; if (/^rgba.* 0\)$/.test(bg)) bad.push(`${sec}: the list shows through it (${bg})`);
+          // a greyed setting pressed, and pressed again
+          const u = [...document.querySelectorAll("#list .row.under.asleep")].find(x => x.getBoundingClientRect().top > edge() + 60);
+          for (const n of [1, 2]) { select(u.dataset.row, "list"); await w(200); if (!lit(m)) bad.push(`${sec}: press ${n} on ${u.dataset.row} does not flash it`); else if (!(+getComputedStyle(rowOf(m), "::after").opacity > .1)) bad.push(`${sec}: press ${n}: the flash cannot be seen`); await w(300); }
+          await w(1100); const y0 = sc.scrollTop = 320; await w(200);
+          // on: it slides away, and nothing else moves; off again: it comes back
+          const cards = () => rowOf(u.dataset.row).getBoundingClientRect().top; const c0 = cards();
+          rowOf(m).querySelector("[data-sw]").click(); calm(await film(m, 1300), `${sec}, on`, false);
+          if (document.querySelector("#list .pinned")) bad.push(`${sec}: still held once on`);
+          if (Math.abs(cards() - c0) > 2 && sc.scrollTop === y0) bad.push(`${sec}: turning it on moved the list by ${Math.round(cards() - c0)} px`);
+          setPref(m, isHideKey(m)); commit(); calm(await film(m, 900), `${sec}, off again`, true);
+          if (at(m).top < -1) bad.push(`${sec}: not held again once off`);
+          $("list").style.paddingBottom = "";
+        }
+        if (!part) return bad;
+        // from the search
+        const K = "morphe_niconico_comments_max_refresh_rate", M = "morphe_niconico_comments"; quickSection("feed"); await w(500); setSearch(true); await w(400); $("q").value = "max refresh rate"; $("q").dispatchEvent(new Event("input", { bubbles: true })); await w(600);
+        document.querySelector(`[data-res="${K}"]`).click(); let seen = 0; for (let t = performance.now(); performance.now() - t < 1500 * scStretch;) { if (section === "danmaku" && rowOf(M)?.matches(".attn") && at(M).top > -1) seen = Math.max(seen, +getComputedStyle(rowOf(M), "::after").opacity); await frame(); }
+        const b = rowOf(K).getBoundingClientRect(); if (seen < .8) bad.push(`search: the main setting does not flash in view (${seen})`);
+        if (!rowOf(K).matches(".asleep.sel") || b.top < edge() + at(M).end - 1 || b.top > innerHeight - 40) bad.push(`search: the setting is not in view, greyed and selected (${Math.round(b.top)})`);
+        // an ordinary card whose locked sub-settings are open is held until they end
+        const G = Object.keys(KIDS).find(k => sectionOf(k) && !Object.values(MAIN_SWITCH).includes(k) && KIDS[k].filter(lockedByParent).length > 6); quickSection(sectionOf(G)); await w(700); $("list").style.paddingBottom = "900px";
+        document.querySelector(`[data-kidpeek="${G}"]`).click(); await w(900); sc.scrollTop += rowOf(G).getBoundingClientRect().top - edge() + 200; await w(150); if (Math.abs(at(G).top) > 1.5) bad.push(`${G}: not held over its sub-settings (${Math.round(at(G).top)})`);
+        const box = () => rowOf(G).closest(".unit").getBoundingClientRect().bottom - edge(); sc.scrollTop += box() - 20; await w(150); if (at(G).end > 21) bad.push(`${G}: held past its last sub-setting (${Math.round(at(G).end)})`);
+        return bad;
+      }, [design, part]);
+      bad.push(...r.map(x => `${design}, ${x}`), ...errors); await ctx.close();
+    }));
+    ok(!bad.length, bad.slice(0, 14).join(" | "));
+  },
 }];

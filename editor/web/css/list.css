@@ -5,7 +5,7 @@
 .sechead { padding: 18px 20px 8px; font-size: calc(13px * var(--tx, 1)); font-weight: 600; color: var(--m-primary); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; letter-spacing: .01em; }
 .sechead span { color: var(--m-on-var); font-weight: 400; font-size: calc(12px * var(--tx, 1)); }
 .secnote { padding: 0 20px 8px; font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); line-height: 1.45; }
-.group { margin: 0 6px 4px; background: var(--m-c); border-radius: var(--r-l); overflow: hidden; }
+.group { margin: 0 6px 4px; background: var(--m-c); border-radius: var(--r-l); overflow: hidden; overflow: clip; } /* (clip: a card inside can be held under the preview, .pinned) */
 .gtitle { display: flex; align-items: center; gap: 6px; padding: 10px 16px 4px; font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; color: var(--m-on-var); text-transform: uppercase; letter-spacing: .06em; }
 .gtitle svg { width: 14px; height: 14px; fill: currentColor; }
 .row { display: flex; gap: 14px; align-items: center; padding: 12px 16px; cursor: pointer; position: relative; user-select: none; -webkit-user-select: none; min-height: 52px; transition: background var(--dur) var(--ease), opacity 600ms var(--ease), --sel 120ms ease-out; }
@@ -400,7 +400,7 @@ html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
 .phone.theme-m3:not(.theme-glass) { --m-c: #252A30; --m-card-edge: #5B5E65; }
 .phone.theme-m3:not(.theme-glass) .group > :is(.row, .unit, .zgrid, .shared) { box-shadow: inset 0 0 0 1px var(--m-card-edge); }
 .theme-m3 .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards */
-.theme-m3 .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--m-c); border-radius: 22px; margin-bottom: 2px; overflow: hidden; }
+.theme-m3 .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--m-c); border-radius: 22px; margin-bottom: 2px; overflow: hidden; overflow: clip; }
 .theme-m3 .group > .row, .theme-m3 .group > .shared, .theme-m3 .group > .unit > .row:first-child, .theme-m3 .group > .zgrid, .theme-m3 .group > * + .zgrid, .theme-m3 .zgrid + * { border-top: 0; }
 .theme-m3 .group > .row:is(.sel, .selout)::before, .theme-m3 .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
 
@@ -524,6 +524,30 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 #list .row.mainsw::before, #list .row.mainsw::after { display: none; }
 #list .row.mainsw .ttl { font-size: calc(17px * var(--tx, 1)); font-weight: 500; }
 #list .row.mainsw .sum { max-height: none; -webkit-mask-image: none; mask-image: none; }
+/* the setting that unlocks the ones below it, held under the preview while it is off (list-pin.js). --pd: how much of it
+   the list has gone over, --pp: that from 0 to 1, --py: its way in and out. It paints what is behind it itself, as the
+   cards go by under it */
+#list .pinned { position: sticky; top: var(--pin-top, 0px); z-index: 4; overflow: visible; transform: translateY(var(--py, 0px)); pointer-events: none; }
+#list :is(.pinned.row, .pinned > .row) { pointer-events: auto; clip-path: inset(0 0 var(--pd, 0px) 0); }
+#list :is(.held.row, .held > .row) { border-radius: 0; --pin-c: var(--page, var(--m-bg)); --pin-tint: linear-gradient(transparent, transparent); transition: background-position 260ms var(--ease), --sel 120ms ease-out;
+  background: var(--pin-tint), var(--pin-c) !important; box-shadow: inset 0 calc(-1 * var(--pd, 0px) - 1px * var(--pp, 0)) var(--m-outline, #444) !important; }
+#list .held.row { --pin-tint: linear-gradient(rgba(164,201,255,calc(.12 * var(--sel))) 0 0); }
+.theme-m3 #list .held.row { --pin-c: var(--m-c); }
+.theme-yt #list .held.row { --pin-tint: linear-gradient(rgba(255,255,255,calc(.08 * var(--sel))) 0 0); }
+.theme-yt.lite #list .held.row { --pin-tint: linear-gradient(rgba(0,0,0,calc(.05 * var(--sel))) 0 0); }
+.theme-glass #list :is(.held.row, .held > .row) { background-color: var(--page, var(--g-bg)) !important; background-image: var(--pin-tint), var(--g-bg-img) !important; background-size: var(--g-art-w, 100%) var(--g-art-h, 100%) !important; background-repeat: no-repeat !important;
+  background-position: calc(-1 * var(--pin-x, 0px)) calc(-1 * (var(--g-art-top, 0px) + var(--abh, 56px) + var(--pin-top, 0px))) !important; }
+.theme-glass .app.barhidden #list :is(.held.row, .held > .row) { background-position: calc(-1 * var(--pin-x, 0px)) calc(-1 * (var(--g-art-top, 0px) + var(--pin-top, 0px))) !important; }
+.theme-glass #list .held.row { --pin-tint: linear-gradient(rgba(150,195,255,calc(.13 * var(--sel))) 0 0), linear-gradient(var(--g-card) 0 0); }
+.theme-glass.lite #list .held.row { --pin-tint: linear-gradient(rgba(60,120,230,calc(.09 * var(--sel))) 0 0), linear-gradient(var(--g-card) 0 0); }
+#list .pinned .row > .txt > :not(.ttl), #list .pinned.row > .txt > :not(.ttl) { opacity: calc(1 - 1.6 * var(--pp, 0)); }
+#list .pinned .row > .txt > .ttl, #list .pinned.row > .txt > .ttl { transform: translateY(calc(var(--pin-dt, 0px) * var(--pp, 0))); }
+#list .pinned .row > .side, #list .pinned.row > .side { transform: translateY(calc(var(--pd, 0px) * -.5)); }
+/* its flash: a ring and a tint of its own that only fade (the card's background is what hides the list) */
+#list .row:is(.mainsw, .pinned).attn { animation: none; }
+#list .row:is(.mainsw, .pinned).attn::after { content: ""; display: block; position: absolute; left: 4px; right: 4px; top: 3px; bottom: calc(var(--pd, 0px) + 4px); width: auto; height: auto; border-radius: 14px; background: rgba(62,166,255,.2);
+  box-shadow: inset 0 0 0 2px rgba(62,166,255,.95); opacity: 0; pointer-events: none; animation: pinflash calc(2 * var(--flash-ms)) linear; }
+@keyframes pinflash { 0% { opacity: var(--fl0, 0); } 10%, 18% { opacity: 1; } 50% { opacity: .12; } 60%, 68% { opacity: 1; } 100% { opacity: 0; } }
 .row.asleep > .txt > :not(.need3), .row.asleep > .side > :not(.goto, .need3) { opacity: var(--disabled, .38); }
 /* Navigation buttons order, Toolbar buttons order: the card's button shows the buttons in their order; the dialog
    lists them with Morphe's drag handles (list-dialogs.js orderDialog) */

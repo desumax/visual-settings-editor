@@ -48,6 +48,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   on the bar says from which number it stands still (`spacingNote`). Disable auto-hiding navigation bar draws the bar as it is set up: size, bottom margin, detached search button
   (`nav7(tabs, true)`), and every story's bar follows Move You button to toolbar. Morphe's question names the setting and choice; cancelled by its button, Back or a tap beside it, the
   setting's card comes back with "Cancelled. ... is back on ..." (`showCancelled`). A cancelled choice leaves nothing to restart for, so no restart prompt is right. Three checks in 39.js.
+- **Sixth round (Max, Dec 28):** the setting that unlocks the ones below it stays under the preview while it is off (`list-pin.js`): the main switch of the five tabs of `MAIN_SWITCH`, and an ordinary card whose locked sub-settings are open. It gives up its description as the list goes under it, and slides away once it is on.
+  Its flash is a ring of its own now (the `mainsw` styling hid it), and it comes at every press on a greyed setting and on arrival from the search. Check `the-setting-that-unlocks-the-rest-stays-in-view-until-it-is-on`. Not tried on Max's phone.
 - **Fifth round (Max, Dec 28):** a pop-up whose keyboard came on the second tap flickered at the end of its movement (seen in 0.1.51).
   - *Cause (emulator, real keyboard):* when the keyboard stands the app ends the page at its edge; Android's browser part then takes the keyboard off a second time for a frame or two
     (`visualViewport` 213 px of a page of 526), so the pop-up darted up and back; and sizes in `vh` and `max-height: 100%` changed at that same moment.

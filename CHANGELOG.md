@@ -1,3 +1,35 @@
+## [0.1.54](https://github.com/desumax/visual-settings-editor/compare/v0.1.53...v0.1.54) (2026-12-28)
+
+### ✨ New Features
+
+* 50 reviewed settings moved from New to their own tabs ([2005fec](https://github.com/desumax/visual-settings-editor/commit/2005fecfe5918981414e2ff1ece6a2d26c4b62c1))
+* folded sections and sub-settings stay folded, also after a restart or an update ([f9c9c7b](https://github.com/desumax/visual-settings-editor/commit/f9c9c7b0d6eaf5374f79253505b96662f02e01a4))
+* in New, a double tap or a hold goes to the setting's own place ([f3f6619](https://github.com/desumax/visual-settings-editor/commit/f3f661975f1e6b74d6fc77833d43d270c8cb804c))
+* Launcher actions are toggles in the card ([4e29cc3](https://github.com/desumax/visual-settings-editor/commit/4e29cc36341219d50dc62062ca9ba0a581e3b352))
+* previews for All bookmarks, Media notification only in background, and the notification's rewind and fast forward lengths ([111e23c](https://github.com/desumax/visual-settings-editor/commit/111e23cf3196581bba19d4cbfe601f6fb89a529d))
+* previews for the new settings of Morphe 2.9.0-dev.4 ([ebd876f](https://github.com/desumax/visual-settings-editor/commit/ebd876f4c7e99281942f9b03d7f230ae82e28091))
+* the settings of Morphe 2.9.0-dev.4 ([3914808](https://github.com/desumax/visual-settings-editor/commit/391480844362e9aec094cb007f927f26e56537d9))
+* Theme colors opens with a live preview, presets and a color picker ([6052cc5](https://github.com/desumax/visual-settings-editor/commit/6052cc5457c14658ae61b57e3def69fae3e0e201))
+* Yandex account and Pick photo or PNG have their button in the card ([52bbc43](https://github.com/desumax/visual-settings-editor/commit/52bbc43d2f16259494c335af7ee9d7580e701fa8))
+
+### 🐛 Bug Fixes
+
+* a Back swipe from a setting opened from New or from the search returns there ([855beeb](https://github.com/desumax/visual-settings-editor/commit/855beeb0c9e57b2b409439f39a0622bf6843bf41))
+* a double tap in New counts when the preview opens over the tapped card ([dc41c56](https://github.com/desumax/visual-settings-editor/commit/dc41c5618d8fed859fc5887e066979ad9cd31c08))
+* a preview in New opens at its final size (HDR video) ([bd703c9](https://github.com/desumax/visual-settings-editor/commit/bd703c980551bda3c7f885af552ff1bb40443126))
+* a preview no longer jumps when a number wheel leaves its default ([c2b83df](https://github.com/desumax/visual-settings-editor/commit/c2b83df33276bf663bd4deee3c907d3955a0c7e0))
+* a search result says which small Morphe screen its setting is on ([57089c9](https://github.com/desumax/visual-settings-editor/commit/57089c90f9f1e7d25fa3e526d7a240e11d55d926))
+* a sub-setting keeps its last word when a neighbour would read the same ([3ef6796](https://github.com/desumax/visual-settings-editor/commit/3ef6796f15685c806c7f82e21d14802f761243ee))
+* Feed › Home lists its newest settings under the captions they belong to ([dd5160c](https://github.com/desumax/visual-settings-editor/commit/dd5160cf3cf90025b9582c50eac815007bd30065))
+* glass, tints and theme icons show at full strength when tried from the New tab ([bdaa98e](https://github.com/desumax/visual-settings-editor/commit/bdaa98e3f71b4ffd0920f43ba01ad9e45c430651))
+* Keep playlist panel position scrolls right after the tap, and three more animations start sooner ([d6daa52](https://github.com/desumax/visual-settings-editor/commit/d6daa52a0de88b019bdc9e6de23d03f06a07fb09))
+* play and other icons stay centred in their buttons in every preview ([1784f45](https://github.com/desumax/visual-settings-editor/commit/1784f4574e79685aa890cd63150284bd250b0ebd))
+* settings Morphe replaced are found in the search by their old names ([20ca605](https://github.com/desumax/visual-settings-editor/commit/20ca60511b21c5f5e9f191576b03a8c9b82d934f))
+* the icon to show the original title has Morphe's size and strength ([789c25f](https://github.com/desumax/visual-settings-editor/commit/789c25f51b7cf2c06a8b7157b4db84e07981eba8))
+* the Shorts preview keeps its height when View count is switched ([fbf621a](https://github.com/desumax/visual-settings-editor/commit/fbf621afcc4052207660b2b8e9c16f7be7e8a0ce))
+* Theme colors' preview colours its icons as well as its text ([56e75eb](https://github.com/desumax/visual-settings-editor/commit/56e75ebd706feb26ced2d22d760b5babd52dfaa4))
+* Voice of Voice over translation opens Morphe's list of voices ([ede34f9](https://github.com/desumax/visual-settings-editor/commit/ede34f9040f3c481e426a12c94bc915018feca64))
+
 ## [0.1.53](https://github.com/desumax/visual-settings-editor/compare/v0.1.52...v0.1.53) (2026-12-28)
 
 ### ✨ New Features

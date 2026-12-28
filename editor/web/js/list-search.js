@@ -19,7 +19,7 @@ import { drawTab, discardPendingCards, renderBar, chooseCard, NO_PREVIEW_OK } fr
 import { setPicker, renderStage } from "./list-menu.js";
 import { sumHtml, summaryFor, typedLinesOut, cleanSum } from "./list-words.js";
 import { fmtSum } from "./list-controls.js";
-import { renderList } from "./list-render.js";
+import { smallScreen, renderList } from "./list-render.js";
 import { readyTake } from "./ready.js";
 import { snack, PROXY_K } from "./interactions.js";
 import { cancelSwitch, switchSection, goToSetting } from "./select.js";
@@ -188,7 +188,7 @@ function renderSearch() {
   paint($("list"), hits.length
     ? `<div class="sechead">${hits.length} result${hits.length > 1 ? "s" : ""}</div><div class="group">${hits.slice(0, searchAll ? hits.length : 120).map(({ p }) => {
         const par = PARENT_OF[p.key];
-        const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${placeLabel(resSection(p.key))}${par ? ` › ${shownTitle(par)}` : ""}`;
+        const where = p.type === "screen" ? `Screen · ${placeLabel(resSection(p.key))}` : `${[placeLabel(resSection(p.key)), smallScreen(p.key), par && shownTitle(par)].filter(Boolean).join(" › ")}`;
         const off = offDevice(p.key);
         return `<div class="sres${off ? " soff" : ""}" data-res="${p.key}" tabindex="0"><div class="ttl">${mark(shownTitle(p.key))}${off ? I("lock", "lk") : ""}</div><div class="where">${esc(where)}</div>${off ? `<div class="sum need">${esc(deviceWhy(p.key))}</div>` : summaryFor(p.key) ? `<div class="sum">${sumHtml(summaryFor(p.key))}</div>` : ""}</div>`;
       }).join("")}</div>${!searchAll && hits.length > 120 ? `<div class="btnrow"><button class="btn" data-resall>Show all ${hits.length} results</button></div>` : ""}`

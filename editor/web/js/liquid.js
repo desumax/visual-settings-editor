@@ -470,7 +470,7 @@ function lqDraw(s) {
     cols = [];
     if (!s.kind.single) { for (const i of show) lqInk(s, i);
       const pk = s.kind.name === "switch" ? +(b.dataset.at === "r") : s.items.indexOf(lqPicked(s)), pl = s.items.findIndex((e, i) => i !== pk), near = i => Math.min(1, 1.1 - Math.abs(lmid(s.rects[i]) - s.cx) / (w * sx) - Math.abs(s.rects[i].y + s.rects[i].h / 2 - s.cy) / (h * sy));
-      if (pk >= 0 && pl >= 0) { s.inks[pk] = lqInk(s, pk); const plain = lqInk(s, pl);
+      if (show.length && pk >= 0 && pl >= 0) { s.inks[pk] = lqInk(s, pk); const plain = lqInk(s, pl);
         const at = show.reduce((a, i) => near(i) > near(a) ? i : a, show[0]);
         // (s.lit: the word that wears the picked colour, the next one only once the press lets go over it)
         if (P < s.wasP) s.lit = at; s.wasP = P; fade = 1 - (1 - P) * Math.max(0, near(at));

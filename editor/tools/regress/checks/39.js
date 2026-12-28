@@ -434,4 +434,41 @@ module.exports = [{
     }));
     ok(!bad.length, bad.slice(0, 14).join(" | "));
   },
+}, {
+  name: "liquid-glass-in-the-live-preview-bends-the-page-at-its-edges",
+  report: "Dec 28 (Max): \"liquid glass in the live preview is NOT displayed/processing/rendering correctly.\" (it was a clear tint: the page behind ran straight through, where Morphe's bends it at the edges)",
+  async run() {
+    const bad = [];
+    await Promise.all(["yt", "m3", "glass"].map(async design => {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true, dpr: 2 });
+      const say = x => bad.push(`${design}: ${x}`);
+      const r = await p.evaluate(async design => {
+        setTheme(design); applyTheme(); setPicker(false); const st = $("stage"), w = ms => __rt.wait(ms), bad = [];
+        const put = async (sec, o = {}) => { for (const k in o) setPref("morphe_" + k, o[k]); commit(); quickSection(sec); await w(900); };
+        const bent = (sel, want = true) => { const l = [...st.querySelectorAll(sel)].filter(e => e.offsetWidth); if (!l.length) bad.push(`${sel}: not in the preview`);
+          for (const e of l) { const id = /#(bend\d+)/.exec(e.style.backdropFilter)?.[1], f = id && document.getElementById(id); if (!!f !== want) bad.push(`${sel}: ${want ? "nothing bends the page" : "still bent"} (${e.style.backdropFilter})`);
+            else if (f && Math.abs(f.querySelector("feImage").getAttribute("width") - e.offsetWidth) > 1) bad.push(`${sel}: the lens is not its size`); } };
+        const G = Object.fromEntries(["navigation_bar_glass", "miniplayer_glass", "feed_glass_badges", "glass_player_control_buttons", "liquid_glass", ...["badges", "detached_search", "miniplayer", "navigation_bar", "player_buttons"].map(x => "liquid_glass_" + x)].map(k => [k, true]));
+        await put("feed", G); await w(1500); bent(".fgb7");
+        await put("player"); bent(".ctrls:not(.bare) .pbtn:not(.nobg), .ctrls .bigbtn"); bent(".ctrls .time");
+        await put("miniplayer", { miniplayer_type: "MINIMAL_BAR" }); bent(".mini, .lgorb");
+        await put("nav"); bent(".navbar, .lgorb");
+        for (let n = 100; n <= 130; n += 2) { setPref("morphe_navigation_bar_glass_height", n); commit(); await w(30); if (!st.querySelector(".navbar").style.backdropFilter.includes("#bend")) bad.push(`at size ${n} the bar loses its bend`); } // (the slider dragged)
+        await w(500); bent(".navbar, .lgorb"); const n = document.querySelectorAll('#lensDefs filter[id^="bend"]').length; if (n > 30) bad.push(`${n} lenses kept`);
+        await put("nav", { liquid_glass_navigation_bar: false }); bent(".navbar", false); await put("nav", { liquid_glass_navigation_bar: true, navigation_bar_glass_height: 100 });
+        // lines behind the bar: straight in its middle, bent near its ends
+        const bar = st.querySelector(".navbar"), row = [...st.firstElementChild.children].find(e => e.contains(bar)) || bar;
+        row.insertAdjacentHTML("beforebegin", `<div style="position:absolute;inset:0;background:repeating-linear-gradient(#fff 0 3px,#000 3px 6px)"></div>`);
+        bar.innerHTML = ""; Object.assign(bar.style, { background: "none", boxShadow: "none" }); bar.style.setProperty("--bend", "bar 0 0"); bar.style.backdropFilter = "none"; await w(60); const b = bar.getBoundingClientRect(); return { bad, clip: { x: b.x, y: b.y, width: b.width, height: b.height } };
+      }, design);
+      const plain = await p.screenshot({ clip: r.clip }); await p.evaluate(async () => { const e = document.querySelector("#stage .navbar"); e.style.backdropFilter = "saturate(1)"; await __rt.wait(300); }); const glass = await p.screenshot({ clip: r.clip });
+      const [mid, top] = await p.evaluate(async shots => {
+        const [a, b] = await Promise.all(shots.map(async s => { const i = new Image(); i.src = "data:image/png;base64," + s; await i.decode(); const c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); return c.getImageData(0, 0, i.width, i.height); }));
+        const diff = (y0, y1) => { let n = 0, t = 0; for (let y = Math.round(a.height * y0); y < a.height * y1; y++) for (let x = a.width >> 2; x < a.width * .75; x++, t++) n += Math.abs(a.data[(y * a.width + x) * 4 + 1] - b.data[(y * a.width + x) * 4 + 1]); return Math.round(n / t); };
+        return [diff(.46, .54), diff(.04, .3)];
+      }, [plain, glass].map(x => x.toString("base64")));
+      r.bad.forEach(say); if (top < 50 || mid > top * .6) say(`the page behind the bar is changed by ${top} at its edge and ${mid} in its middle`); errors.forEach(say); await ctx.close();
+    }));
+    ok(!bad.length, bad.slice(0, 12).join(" | "));
+  },
 }];

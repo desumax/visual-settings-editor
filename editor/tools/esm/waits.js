@@ -81,6 +81,7 @@ const LISTED = [
   ["web/js/list-menu.js", "setTimeout(fitMenu, 700); setTimeout(fitMenu, 1600)", "pause", "the menu fits again once late styles and fonts are in"],
   ["web/js/list-menu.js", "forEach(ms => setTimeout(ring, ms))", "net", "the rings follow the motion; a.onfinish is the signal"],
   ["web/js/list-dialogs.js", "setTimeout(() => { closeDialog(); ensureMod();", "pause", "the choice shows as picked before the dialog closes"],
+  ["web/js/stage-glass.js", "bendRest = setTimeout(bendAll, 90, true)", "pause", "a glass being resized gets its own lens once its size stands still"],
   ["web/js/list-pin.js", "p.t = setTimeout(go, wait)", "pause", "the switch just turned on is seen before its card slides away"],
   ["web/js/list-dialogs.js", "setTimeout(() => ta.focus(), 60)", "pause", "focus once the dialog shows"],
   ["web/js/list-dialogs.js", "pickT = setTimeout(save, 140)", "pause", "a single choice shows as picked before Morphe's pick list closes"],

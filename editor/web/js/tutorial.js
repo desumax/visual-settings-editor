@@ -1,6 +1,6 @@
 "use strict";
 // The first-run tutorial.
-import "./liquid.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./stage-glass.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
 import { $, paint } from "./dom.js";
 import { I, esc, ART, AV, SECTIONS, GROUPS, grouped, NEW_TAG, PREF, CAT, LS, store, design, setDesign,

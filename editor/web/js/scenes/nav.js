@@ -75,12 +75,12 @@ const badgeTint = () => Math.min(.54, .18 + liquidTint() * .42); // (LiquidGlass
 // all) with a tint as strong as Tint and Glass opacity make it, a brighter rim, a sheen over its top and a soft shadow.
 // Over a Short (dark) the tint is darker and nothing is bent. The lens that bends the page at the edges, and darkens only what is
 // too bright behind the icons (contrastTint), is put over it by stage-glass.js, as bendAs says
-const bendAs = (kind, tint = 0, contrast = 0, blur = 0) => `--bend:${kind} ${Math.max(0, (contrast * Math.min(1, liquidTint() / .2) - tint) / (1 - tint)).toFixed(3)} ${blur};`;
+const bendAs = (kind, tint = 0, contrast = 0, blur = 0, more = "") => `--bend:${kind} ${Math.max(0, (contrast * Math.min(1, liquidTint() / .2) - tint) / (1 - tint)).toFixed(3)} ${blur}${more};`;
 const liquidPaint = (rim = 1, { dark = false, blur = 0 } = {}) => {
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), w = a => `rgba(255,255,255,${+(a * rim).toFixed(3)})`;
   const strength = clamp(.65 + glassAlpha() * 2 * .45, .35, 1.85), t = liquidTint();
   const a = dark ? clamp(Math.max(.28, t) * strength, .16, .65) : clamp(t * strength, .04, .78), see = `${blur ? `blur(${blur}px) ` : ""}saturate(1.24) brightness(.8)`;
-  return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};${dark ? "" : bendAs("bar", a, .55, blur)}box-shadow:inset 0 0 0 1px ${w(.16)},inset 0 1.2px .8px ${w(.42)},inset 0 -1px .8px ${w(.22)},inset 0 1px 4px ${w(.16)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
+  return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};${dark ? "" : bendAs("bar", a, .55, blur, ` ${a.toFixed(3)} ${rim}`)}box-shadow:inset 0 0 0 1px ${w(.16)},inset 0 1.2px .8px ${w(.42)},inset 0 -1px .8px ${w(.22)},inset 0 1px 4px ${w(.16)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
 };
 // Glass player controls (GlassPlayerControlsPatch): the glass behind the player's buttons, time, quick actions and
 // SponsorBlock's skip button, null while it is off. bg is the background it is drawn over (Control buttons background
@@ -100,7 +100,7 @@ const glassCss = g => `background:${g.bg};-webkit-backdrop-filter:${g.blur};back
 // Detached search button: a search button in a glass circle of its own beside the bar, as tall as it, 9 dp from it
 // (LiquidGlassCapsule.placeSearch; left out over a Short)
 const SEARCH_GAP = 9;
-const searchOrb = h => `<div class="lgorb" style="width:${h}px;height:${h}px;margin-left:${SEARCH_GAP}px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;${liquidPaint(glassRim())}">${I("search", "ico", `style="width:${Math.round(h * .46)}px;height:${Math.round(h * .46)}px"`)}</div>`;
+const searchOrb = h => `<div class="lgorb" style="width:${h}px;height:${h}px;margin-left:${SEARCH_GAP}px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;${liquidPaint(glassRim())}"><svg viewBox="-3 -3 6 6" style="width:${h * .495}px;height:${h * .495}px" fill="none" stroke="#fff" stroke-width="${(2.25 / (h * .0825)).toFixed(3)}" stroke-linecap="round"><circle cx="-.44" cy="-.44" r="2"/><path d="M1 1L2.56 2.56"/></svg></div>`;
 
 // The glass bar's measures (YouTubeGlassNavigationBar, GlassNavigationBarLayout), for the Navigation tab's bar
 // (stories/nav.js) and the still ones of the Miniplayer and Shorts tabs (scenes/miniplayer.js)
@@ -117,12 +117,12 @@ function glassShape(anyLabel, dark = false) {
   return { h, r, under: 10 + lift, css: `height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${liquid("navigation_bar") ? liquidPaint(glassRim(), { dark }) : glassPaint(glassAlpha(), glassRim(), glassEven())}` };
 }
 // getButtonsLayout: the most width is the screen less 12 dp each side, times Maximum width; a button is its content
-// plus Button spacing (at least 48 dp, content + 8 dp to fit). beside: the room a detached search button takes
+// plus Button spacing (at least 48 dp, content + 8 dp to fit).
 // (the usual content is the median, as in GlassNavigationBarLayout.measureButtons: with the widest label, Subscriptions, five
 // buttons filled the bar at every Button spacing and the slider moved nothing). least, most: the spacings between which
 // the bar still changes with these buttons on this screen
-function glassButton(labels, W, beside = 0) {
-  const usual = labels.map(t => contentW([t])).sort((a, b) => a - b)[labels.length >> 1] || 24, maxW = Math.max(0, Math.min((W - 24) * glassNum("width", 100) / 100, W - 24 - beside));
+function glassButton(labels, W) {
+  const usual = labels.map(t => contentW([t])).sort((a, b) => a - b)[labels.length >> 1] || 24, maxW = Math.max(0, (W - 24) * glassNum("width", 100) / 100);
   const share = Math.floor(maxW / Math.max(1, labels.length));
   return { bw: Math.floor(Math.min(Math.max(48, usual + glassNum("button_spacing", 48)), share)), min: Math.max(48, contentW(labels) + 8), least: 48 - usual, most: share - usual };
 }

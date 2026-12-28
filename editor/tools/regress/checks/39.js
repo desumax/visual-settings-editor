@@ -493,4 +493,32 @@ module.exports = [{
     }));
     ok(!bad.length, bad.slice(0, 12).join(" | "));
   },
+}, {
+  name: "dec28-the-live-previews-glass-bar-is-morphes-and-costs-a-scrolled-frame-little",
+  report: "Max, Dec 28: \"the scrolling of the settings list and scrolling inside the live preview has issues with performance ... it only affects this tab\"; \"continue checking what's missing regarding the navigation bar so everything that appears in live preview looks exactly as in the live app when applied\"",
+  async run() {
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true, dpr: 3 });
+    const r = await p.evaluate(async () => {
+      const w = __rt.wait, st = $("stage"), out = {}; uiPick("glass"); setPicker(false); switchSection("nav"); await w(500);
+      setPref("morphe_navigation_bar_glass", true); for (const x of ["", "_navigation_bar", "_detached_search"]) setPref("morphe_liquid_glass" + x, true); commit(); await w(1200);
+      const bar = () => st.querySelector(".navbar"), box = e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }, load = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
+      // every map goes to the graphics side with each frame, once for each step that reads it: small, and in no filter that branches
+      out.maps = await Promise.all([bar(), st.querySelector(".lgorb")].map(async e => { let px = 0, steps = 0; for (const [, id] of e.style.backdropFilter.matchAll(/#(bend\d+)/g)) for (const f of document.getElementById(id).querySelectorAll("feImage")) { const i = await load(f.getAttribute("href")), reads = f.parentElement.querySelectorAll(`[in2="${f.getAttribute("result")}"]`).length, twice = [...f.parentElement.querySelectorAll("[result]")].some(n => !["m", "b"].includes(n.getAttribute("result")) && f.parentElement.querySelectorAll(`[in="${n.getAttribute("result")}"], [in2="${n.getAttribute("result")}"]`).length > 1); px += i.width * i.height * reads * (twice ? 2 : 1); steps++; } return px / e.offsetWidth / e.offsetHeight; }));
+      // the bar's light: brighter at its top left than in its middle, and the selected tab's bubble 4 dp inside the bar
+      const light = async () => { const e = bar(), i = await load(/url\("(data:[^"]+)/.exec(e.style.background)[1]), c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); const k = i.width / e.offsetWidth; return (x, y) => [...c.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data]; };
+      let at = await light(); const tab = () => { const B = box(bar()), T = box(st.querySelector(".gsel")); return T[0] - B[0] + T[2] / 2; };
+      out.light = [at(134, 1), at(134, 26), at(tab(), 26)]; out.plain = getComputedStyle(st.querySelector(".gsel > div"), "::before").content;
+      // beside the search button the buttons are squeezed, no lower than 88 %, and all 12 dp from the screen's edges
+      const [bx, , bw] = box(bar()), [ox, , ow, oh] = box(st.querySelector(".lgorb")), sc = box(st.firstElementChild); out.room = [bx - sc[0], ox - bx - bw, sc[0] + sc[2] - ox - ow].map(v => Math.round(v * 2) / 2);
+      const m = new DOMMatrixReadOnly(getComputedStyle(st.querySelector(".ntab > div")).transform); out.squeeze = [m.a, m.d]; const s = box(st.querySelector(".lgorb circle")); out.icon = s[2] / oh;
+      // buttons added: the bubble goes along with its button, to where the tab comes to rest
+      setPref("morphe_show_search_button", true); setPref("morphe_show_settings_button", true); commit(); await w(1200); at = await light(); out.moved = [at(tab(), 26), at(tab() + 45, 26)];
+      return out;
+    });
+    r.maps.forEach((v, i) => ok(v < 12, `${["the bar", "the search button"][i]} hands ${v.toFixed(1)} map pixels for each of its own to every frame`));
+    const [rim, mid, tab] = r.light; ok(rim[3] > mid[3] + 40 && tab[3] < mid[3] && tab[0] > mid[0] + 30, `its light isn't the shader's: ${JSON.stringify(r.light)}`); ok(r.plain === "none", "the old selected mark is still under the bubble");
+    ok(r.room.every((v, i) => Math.abs(v - [12, 9, 12][i]) <= 1), `the bar and the search button stand ${r.room} dp apart`); ok(r.squeeze[0] < .9 && Math.abs(r.squeeze[1] - .88) < .01, `the buttons beside the search button are drawn at ${r.squeeze}`);
+    ok(Math.abs(r.icon - .33) < .05, `the search icon's circle is ${r.icon.toFixed(2)} of the button`); ok(r.moved[0][0] > r.moved[1][0] + 30, `the bubble did not follow its button: ${JSON.stringify(r.moved)}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
 }];

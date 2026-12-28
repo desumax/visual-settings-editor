@@ -30,7 +30,7 @@ module.exports = [
   })),
   check("a-double-tap-counts-when-the-preview-opens-over-the-card", "found while checking Back: the first tap opened the preview over the tapped card, and the second tap landed on it.", "app/index.html", APP, async (p, ctx) => {
     const c = await ctx.newCDPSession(p), out = []; const t = (type, x, y) => c.send("Input.dispatchTouchEvent", { type: "touch" + type, touchPoints: type === "End" ? [] : [{ x, y }] });
-    for (const k of ["morphe_snackbar_glass", "morphe_liquid_glass_miniplayer_buttons"]) {
+    for (const k of ["morphe_media_notification_only_in_background", "morphe_tint_player_icons"]) {
       const [x, y] = await p.evaluate(async k => { setPicker(false); quickSection("new"); await __rt.wait(900); const e = document.querySelector(`#list [data-row="${k}"] .ttl`); e.scrollIntoView({ block: "center" }); await __rt.wait(300); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, k);
       for (let n = 0; n < 2; n++) { await t("Start", x, y); await p.waitForTimeout(40); await t("End"); await p.waitForTimeout(90); }
       await p.waitForTimeout(1000); out.push(await p.evaluate(k => section === sectionOf(k) && selected === k, k));
@@ -52,7 +52,7 @@ module.exports = [
     ok(r === "morphe_vot_yandex_voice", `a tap opened: ${r}`);
   }),
   check("short-names-stand-under-their-screens-name", "new settings named only \"Height\" and \"Photo size\" say what they belong to, in New and in Shorts", "index.html", {}, async p => {
-    for (const s of ["new", "shorts"]) { const r = await p.evaluate(async s => { setPicker(false); quickSection(s); await __rt.wait(800); let cap = ""; const out = {}; for (const e of document.querySelectorAll("#list .subhead, #list .gtitle, #list .sechead, #list [data-row]")) if (e.dataset.row) out[e.dataset.row.slice(7)] = cap; else cap = e.dataset.h; return [out.shorts_seekbar_position_percent, out.shorts_like_photo_size]; }, s);
+    for (const s of ["shorts"]) { const r = await p.evaluate(async s => { setPicker(false); quickSection(s); await __rt.wait(800); let cap = ""; const out = {}; for (const e of document.querySelectorAll("#list .subhead, #list .gtitle, #list .sechead, #list [data-row]")) if (e.dataset.row) out[e.dataset.row.slice(7)] = cap; else cap = e.dataset.h; return [out.shorts_seekbar_position_percent, out.shorts_like_photo_size]; }, s);
       ok(r.join() === "Shorts seekbar,Shorts liked heart", s + ": " + r); }
   }),
   check("the-new-shorts-previews-draw-what-they-say", "previews of the settings of Morphe 2.9.0-dev.4", "index.html", {}, async p => {

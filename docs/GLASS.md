@@ -60,7 +60,7 @@ buttons.
     `from · e^(-4t) · cos(2.5πt)`.
   - `GlassEdgeLight.java`: the 2 dp lit rim.
   
-  The editor keeps its swell (1.3×), the items growing (1.15×), the fill clearing 40% and the spring, with a 150 ms
+  The editor keeps its swell (1.3×), the items growing (1.21× since Dec 28, 1.15× before), the fill clearing 40% and the spring, with a 150 ms
   press, a slide of about 240 ms across a tab row and a 480 ms release. The colour split is 10% weaker than in the
   first version. A dropdown pill spans the row, so it swells evenly by 7.5 px in width and height.
 - How the glass is drawn: Morphe's liquid glass shader, from [Morphe Patches pull request 6768](https://github.com/MorpheApp/morphe-patches/pull/6768)
@@ -70,6 +70,11 @@ buttons.
     red and blue bent apart (five looks through the glass), the soft light from above, the lit rim.
   - A web page can't read back what is behind it, so where there are no words the glass is see-through and the
     control's own fill (`.lqbub`) shows. Morphe's tint, shadow and touch glow are left out: the page draws those.
+  - Stronger than Morphe's since Dec 28: twice the bend (`LENS_SHIFT` .44, Morphe .22) over a wider rim (`LENS_BAND`
+    .72, Morphe .6). Single buttons bend 20% more than before, as an icon melts sooner than a word.
+  - Along the straight sides of a wide glass the bend never moves a word further than the glass goes inward, so nothing
+    is read backwards (at twice the bend the words stood mirrored along the top and bottom edge). The wheel's and the
+    doors' maps (`lensMap`) follow the same rule. The bend's strength costs nothing: only its numbers change.
   - The editor's own additions: the words grow evenly toward the glass's middle, those near its two ends split red
     and blue a little more, and the rim splits too.
   - The control's own words are hidden only where the glass draws them.

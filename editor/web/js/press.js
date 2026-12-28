@@ -25,7 +25,7 @@ import { FILE_PICK, slideLine } from "./list-fit.js";
 import { pickedFiles, peekPar, lastOpen, setPeekPar, collapsed, renderList } from "./list-render.js";
 import { GLIDE_REDUCED, toggleGlide, modeButtons, optSnap, optGlide, toggleBand } from "./list-glide.js";
 import { searching, setQuery, setSearch, openResult, commit } from "./list-search.js";
-import { setCardTap, DLG_CLOSE_MS, openDialog, lowGlide, closeDialog, popFrom } from "./list-popups.js";
+import { setCardTap, DLG_CLOSE_MS, openDialog, dlgFit, dlgGlide, closeDialog, popFrom } from "./list-popups.js";
 import { designPopup, seg3Snap, borrowPopup } from "./list-changes.js";
 import { snack, touchSel, highlight, flashRow, takeMeHigh, scrollRowIntoView } from "./interactions.js";
 import { openFor, selectQuiet, select, ghostTimers, ghost, canToggle, toggle, changeRefused, afterChange, fromColor,
@@ -249,15 +249,18 @@ const KB_MIN = 120, KB_WAIT = 600; // px a keyboard takes at least; ms to wait f
 // kbSoon: what a keyboard still rising will take, told by the app (WebEditorDialog's insets): the app keeps the page
 // under it at its full height until the keyboard stands, or the page's end would show empty before the keyboard covers it
 // (Dec 23, Max: "the background area where the keyboard will cover as it spawns briefly shows a white block of nothing")
-let kbSoon = 0;
-const kbEdge = () => { const vv = window.visualViewport; return (vv ? vv.offsetTop + vv.height : innerHeight) - kbSoon; };
-const kbComing = px => { kbSoon = px; kbCheck(); };
+// In the app only the page's own height and what the app tells count: Android's browser part also hears of the keyboard, and
+// for a frame or two after the page was ended at its edge it takes the keyboard off a second time (visualViewport 213 px of
+// a page of 526, filmed Dec 28): what was being typed in darted up and came back.
+let kbSoon = 0, kbTold = !!(window.MorpheApp && !MorpheApp.preview), kbPage = innerHeight;
+const kbEdge = () => { const vv = window.visualViewport; return (vv && !kbTold ? vv.offsetTop + vv.height : innerHeight) - kbSoon; };
+const kbComing = px => { kbTold = true; kbSoon = px; kbCheck(); };
 let kbBase = kbEdge(), kbUp = false;
 const TEXT_FIELD = "input[type=text], input:not([type]), textarea";
 function kbCheck() {
   const e = kbEdge(), f = document.activeElement, inText = !!f && !!f.matches && f.matches(TEXT_FIELD);
   // (a box riding up counts as typing even before its field holds the focus, so the resize carries its glide on)
-  if (!kbUp && !inText && !typing && !dlgTyping) { kbBase = e; return; } // the page's own height without a keyboard (a turn, a new window size)
+  if (!kbUp && !inText && !typing && !dlgTyping) { kbBase = e; if ($("dlg").classList.contains("open")) $("dlgBox")._glide ? dlgGlide() : dlgFit(); return; } // the page's own height without a keyboard (a turn, a new window size)
   if (e < kbBase - KB_MIN) { kbUp = true; kbMoved(); }
   else if (kbUp) { kbUp = false; kbGone(f, inText); }
 }
@@ -274,33 +277,31 @@ const kbGuess = () => kbKnown || (matchMedia("(pointer: coarse)").matches ? Math
 function kbPredict() {
   if (kbUp) return 0;
   const h = kbGuess(); if (!h) return 0;
-  setTimeout(() => { const dlg = $("dlg"); if (!kbUp && dlg._kbp) { dlg._kbp = 0; if (dlg.classList.contains("low")) lowGlide(); } }, KB_WAIT);
+  setTimeout(() => { const dlg = $("dlg"); if (!kbUp && dlg._kbp) { dlg._kbp = 0; if (dlg.classList.contains("low")) dlgGlide(); } }, KB_WAIT);
   return h;
 }
 function kbMoved() {
   $("dlg")._kbp = 0; // the keyboard has taken its room: the page or the visual viewport tells it from now on
   const h = Math.round(kbBase - kbEdge());
   if (h >= KB_MIN && Math.abs(h - kbKnown) > 2) { kbKnown = h; try { localStorage.setItem(KB_KEY, String(h)); } catch { /* storage off */ } }
-  if (vEdit) vEdit.place(); if (typing) typingPlace(false); if (dlgTyping) dlgTypePlace(true); if ($("dlg").classList.contains("low")) lowGlide(); }
+  if (vEdit) vEdit.place(); if (typing) typingPlace(false); dlgGlide(); }
 function kbGone(f, inText) {
   if (vEdit) vEditClose(true);
   if (inText && (typing?.f === f || dlgTyping === f || f.matches(".cphex"))) f.blur();
-  else { if (typing) typingPlace(false); if (dlgTyping) dlgTypePlace(true); }
-  if ($("dlg").classList.contains("low")) lowGlide();
+  else if (typing) typingPlace(false);
+  dlgGlide();
 }
-const kbResized = () => { kbSoon = 0; kbCheck(); };
+const kbResized = () => { if (innerHeight !== kbPage) { kbPage = innerHeight; kbSoon = 0; } kbCheck(); };
 window.addEventListener("resize", kbResized);
 window.visualViewport?.addEventListener("resize", kbResized);
 // where a box being typed in is seen: on the keyboard's top edge once the keyboard has taken its space, under the
 // top bar when no keyboard came, where it rests while the keyboard is on its way
-// (predict: a dialog that took the keyboard as it opened rests, while the keyboard is on its way, where it will be)
 // A card taller than the room between the top bar and the keyboard (Playback speed button speeds: the speed list and
 // the two cards above it ride up together) keeps the box being typed in on the keyboard's edge and lets its top go
 // under the top bar: the top is cut, never the box (fb: from the card's top to the bottom of that box's line).
-function typeGoal(h, rest, waited, predict, fb = h) {
+function typeGoal(h, rest, waited, fb = h) {
   const top = typingTop(), fit = edge => Math.max(edge - TYPE_GAP - h, Math.min(top, edge - TYPE_GAP - fb));
   if (kbUp) return fit(kbEdge());
-  if (predict && !waited && kbGuess()) return Math.min(rest, fit(kbBase - kbGuess()));
   return waited ? top : rest;
 }
 function typingPlace(still) {
@@ -309,7 +310,7 @@ function typingPlace(still) {
   const tr = getComputedStyle(t.card).transform, seen = tr && tr !== "none" ? new DOMMatrixReadOnly(tr).m42 : 0, r = t.card.getBoundingClientRect(), at = r.top - seen;
   if (still) t.card.classList.add("typestill");
   const line = t.f.closest(".lrow, .ladd, label, .row") || t.f, fb = Math.min(r.height, line.getBoundingClientRect().bottom - r.top);
-  t.card.style.setProperty("--type-y", (typeGoal(r.height, t.y0 ?? at, t.waited, false, fb) - at).toFixed(1) + "px");
+  t.card.style.setProperty("--type-y", (typeGoal(r.height, t.y0 ?? at, t.waited, fb) - at).toFixed(1) + "px");
   if (still) requestAnimationFrame(() => t.card.classList.remove("typestill"));
 }
 // The card keeps its own look while it rides up (Speed whitelist: it turned another colour). A card is
@@ -404,38 +405,19 @@ $("list").addEventListener("focusout", e => {
 // A text field in one of the editor's dialogs (a text setting's dialog, Import / Export) gets the same snap to the
 // top: while it has the keyboard the dialog glides up to just under the top bar and glides back when
 // the keyboard goes. The dialog's own grow and shrink move `transform`; this moves `translate`, so the two add up.
-// The colour picker's dialog sits under the preview on purpose: it ends on the keyboard's edge instead (lowFit).
+// The colour picker's dialog sits under the preview on purpose: it ends on the keyboard's edge instead (dlgFit).
 const DLG_FIELDS = "#dlg:not(.low) #dlgBox :is(input[type=text], input:not([type]), textarea)";
 let dlgTyping = null;
-function dlgTypePlace(resized) {
-  const dlg = $("dlg"), box = $("dlgBox"), D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
-  const rest = D.top + box.offsetTop * k; // where it rests, whatever motion is running
-  // the keyboard coming up (or going) resizes the page and the dialog's resting place moves with it at once: the
-  // glide carries on from where the dialog is seen, not from a jump (boxes like API endpoint and
-  // Submitter name are to move with the keyboard as it opens)
-  if (resized && box._typeRest != null && Math.abs(rest - box._typeRest) > .5) {
-    const seen = parseFloat(String(getComputedStyle(box).translate).split(/\s+/)[1]) || 0;
-    box.style.transition = "none"; box.style.setProperty("--dlg-type-y", (seen - (rest - box._typeRest) / k).toFixed(1) + "px"); void box.offsetWidth; box.style.transition = "";
-  }
-  box._typeRest = rest;
-  // (a dialog taller than the room above the keyboard stays under the top bar with its field in view, its end behind the
-  // keyboard until the page ends there: a long list's search box went off the top)
-  const fb = dlgTyping ? Math.min(box.offsetHeight * k, dlgTyping.getBoundingClientRect().bottom - box.getBoundingClientRect().top + TYPE_GAP) : undefined;
-  box.style.setProperty("--dlg-type-y", ((typeGoal(box.offsetHeight * k, rest, box._typeWaited, box._typePredict, fb) - rest) / k).toFixed(1) + "px");
-}
 function dlgTypeLift(f) {
   if (dlgTyping) { dlgTyping = f; return; }
-  dlgTyping = f; const box = $("dlgBox"); box._typeRest = null; box._typeWaited = false;
-  box._typePredict = performance.now() - (box._openT || 0) < 400; // taken as it opens (typeNow): one motion with the pop
-  box.classList.remove("dtypeback"); box.classList.add("dtyping"); dlgTypePlace();
-  if (!kbUp) setTimeout(() => { if (dlgTyping === f && !kbUp) { box._typeWaited = true; dlgTypePlace(); } }, KB_WAIT);
+  dlgTyping = f; const box = $("dlgBox"); box._typeWaited = false;
+  const opening = performance.now() - (box._openT || 0) < 400; // taken as it opens (typeNow): one motion with the pop
+  $("dlg")._kbp = opening ? kbPredict() : 0; box.classList.add("dtyping"); dlgGlide(opening);
+  if (!kbUp) setTimeout(() => { if (dlgTyping === f && !kbUp) { box._typeWaited = true; $("dlg")._kbp = 0; dlgGlide(); } }, KB_WAIT);
 }
 function dlgTypeDrop(now) {
   if (!dlgTyping) return;
-  dlgTyping = null; const box = $("dlgBox");
-  if (now) { box.classList.remove("dtyping", "dtypeback"); box.style.removeProperty("--dlg-type-y"); return; }
-  box.classList.add("dtypeback"); box.style.setProperty("--dlg-type-y", "0px");
-  motion.transition(box, "translate", 460).then(() => { if (!dlgTyping) box.classList.remove("dtyping", "dtypeback"); });
+  dlgTyping = null; $("dlg")._kbp = 0; $("dlgBox").classList.remove("dtyping"); if (!now) dlgGlide();
 }
 // A text setting's dialog takes the keyboard as it opens (Music app package name: the box popped up, then
 // a second press on the field was needed for the keyboard; "we can save a click"): the press that opened it counts as
@@ -958,46 +940,48 @@ function vEditClose(keep) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { press, LONG, pressWait, cancelPress, kbSoon, kbComing, kbPredict, typingRebind, typeNow, liveDrop, colorLive,
-  askEditorOff, askOrderReset, setMode, wheelHTML };
+export { press, LONG, pressWait, cancelPress, typingTop, kbEdge, kbComing, kbUp, kbPredict, typingRebind, dlgTyping,
+  typeNow, liveDrop, colorLive, askEditorOff, askOrderReset, setMode, wheelHTML };
 expose({ press: () => press, LONG: () => LONG, PRESS_LEAD: () => PRESS_LEAD, drag: () => drag,
   scrollTargets: () => scrollTargets, down: () => down, pressWaits: () => pressWaits, pressWait: () => pressWait,
   cancelPress: () => cancelPress, move: () => move, up: () => up, setTray: () => setTray, listMsg: () => listMsg,
   TYPE_FIELDS: () => TYPE_FIELDS, typing: () => typing, typedDown: () => typedDown, typedHeld: () => typedHeld,
   typingAfter: () => typingAfter, typingCard: () => typingCard, typingTop: () => typingTop, TYPE_GAP: () => TYPE_GAP,
-  KB_MIN: () => KB_MIN, KB_WAIT: () => KB_WAIT, kbSoon: () => kbSoon, kbEdge: () => kbEdge, kbComing: () => kbComing,
-  kbBase: () => kbBase, kbUp: () => kbUp, TEXT_FIELD: () => TEXT_FIELD, kbCheck: () => kbCheck, KB_KEY: () => KB_KEY,
-  kbKnown: () => kbKnown, kbGuess: () => kbGuess, kbPredict: () => kbPredict, kbMoved: () => kbMoved,
-  kbGone: () => kbGone, kbResized: () => kbResized, typeGoal: () => typeGoal, typingPlace: () => typingPlace,
-  TYPE_FILL: () => TYPE_FILL, cssLayers: () => cssLayers, typingFill: () => typingFill, typingMark: () => typingMark,
-  typingLift: () => typingLift, typingDrop: () => typingDrop, afterTyping: () => afterTyping,
-  typingRebind: () => typingRebind, typingAddNow: () => typingAddNow, DLG_FIELDS: () => DLG_FIELDS,
-  dlgTyping: () => dlgTyping, dlgTypePlace: () => dlgTypePlace, dlgTypeLift: () => dlgTypeLift,
-  dlgTypeDrop: () => dlgTypeDrop, typeNow: () => typeNow, colRaf: () => colRaf, colNext: () => colNext,
-  liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag, askEditorOff: () => askEditorOff,
-  askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H, WHEEL_DEG: () => WHEEL_DEG,
-  WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt, COUNT_WHEEL: () => COUNT_WHEEL,
-  COUNT_STEPS: () => COUNT_STEPS, countAt: () => countAt, countIdx: () => countIdx, wheelVal: () => wheelVal,
-  wheelIdx: () => wheelIdx, COUNT_TXT: () => COUNT_TXT, wheelTxt: () => wheelTxt, offScale: () => offScale,
-  wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem, wheelItems: () => wheelItems,
-  wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB, WHEEL_SETTLE: () => WHEEL_SETTLE,
-  wheelRim: () => wheelRim, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint, wheelSet: () => wheelSet,
-  wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor, wheelGlide: () => wheelGlide,
-  wheelRest: () => wheelRest, vEdit: () => vEdit, valueEdit: () => valueEdit, vEditClose: () => vEditClose },
+  KB_MIN: () => KB_MIN, KB_WAIT: () => KB_WAIT, kbSoon: () => kbSoon, kbTold: () => kbTold, kbPage: () => kbPage,
+  kbEdge: () => kbEdge, kbComing: () => kbComing, kbBase: () => kbBase, kbUp: () => kbUp, TEXT_FIELD: () => TEXT_FIELD,
+  kbCheck: () => kbCheck, KB_KEY: () => KB_KEY, kbKnown: () => kbKnown, kbGuess: () => kbGuess,
+  kbPredict: () => kbPredict, kbMoved: () => kbMoved, kbGone: () => kbGone, kbResized: () => kbResized,
+  typeGoal: () => typeGoal, typingPlace: () => typingPlace, TYPE_FILL: () => TYPE_FILL, cssLayers: () => cssLayers,
+  typingFill: () => typingFill, typingMark: () => typingMark, typingLift: () => typingLift,
+  typingDrop: () => typingDrop, afterTyping: () => afterTyping, typingRebind: () => typingRebind,
+  typingAddNow: () => typingAddNow, DLG_FIELDS: () => DLG_FIELDS, dlgTyping: () => dlgTyping,
+  dlgTypeLift: () => dlgTypeLift, dlgTypeDrop: () => dlgTypeDrop, typeNow: () => typeNow, colRaf: () => colRaf,
+  colNext: () => colNext, liveDrop: () => liveDrop, colorLive: () => colorLive, tabDrag: () => tabDrag,
+  askEditorOff: () => askEditorOff, askOrderReset: () => askOrderReset, setMode: () => setMode, WHEEL_H: () => WHEEL_H,
+  WHEEL_DEG: () => WHEEL_DEG, WHEEL_SIDE: () => WHEEL_SIDE, WHEEL_R: () => WHEEL_R, wheelFmt: () => wheelFmt,
+  COUNT_WHEEL: () => COUNT_WHEEL, COUNT_STEPS: () => COUNT_STEPS, countAt: () => countAt, countIdx: () => countIdx,
+  wheelVal: () => wheelVal, wheelIdx: () => wheelIdx, COUNT_TXT: () => COUNT_TXT, wheelTxt: () => wheelTxt,
+  offScale: () => offScale, wheelPx: () => wheelPx, wheelHTML: () => wheelHTML, wheelItem: () => wheelItem,
+  wheelItems: () => wheelItems, wheelOf: () => wheelOf, WHEEL_SPLIT: () => WHEEL_SPLIT, WHEEL_AB: () => WHEEL_AB,
+  WHEEL_SETTLE: () => WHEEL_SETTLE, wheelRim: () => wheelRim, wheelLens: () => wheelLens, wheelPaint: () => wheelPaint,
+  wheelSet: () => wheelSet, wheelClamp: () => wheelClamp, backPeak: () => backPeak, backFor: () => backFor,
+  wheelGlide: () => wheelGlide, wheelRest: () => wheelRest, vEdit: () => vEdit, valueEdit: () => valueEdit,
+  vEditClose: () => vEditClose },
   { press: v => (press = v), drag: v => (drag = v), scrollTargets: v => (scrollTargets = v), down: v => (down = v),
   pressWaits: v => (pressWaits = v), pressWait: v => (pressWait = v), cancelPress: v => (cancelPress = v),
   move: v => (move = v), up: v => (up = v), setTray: v => (setTray = v), typing: v => (typing = v),
   typedDown: v => (typedDown = v), typedHeld: v => (typedHeld = v), typingAfter: v => (typingAfter = v),
-  kbSoon: v => (kbSoon = v), kbBase: v => (kbBase = v), kbUp: v => (kbUp = v), kbCheck: v => (kbCheck = v),
-  kbKnown: v => (kbKnown = v), kbPredict: v => (kbPredict = v), kbMoved: v => (kbMoved = v), kbGone: v => (kbGone = v),
-  typeGoal: v => (typeGoal = v), typingPlace: v => (typingPlace = v), typingFill: v => (typingFill = v),
-  typingLift: v => (typingLift = v), typingDrop: v => (typingDrop = v), afterTyping: v => (afterTyping = v),
-  typingRebind: v => (typingRebind = v), typingAddNow: v => (typingAddNow = v), dlgTyping: v => (dlgTyping = v),
-  dlgTypePlace: v => (dlgTypePlace = v), dlgTypeLift: v => (dlgTypeLift = v), dlgTypeDrop: v => (dlgTypeDrop = v),
-  typeNow: v => (typeNow = v), colRaf: v => (colRaf = v), colNext: v => (colNext = v), liveDrop: v => (liveDrop = v),
-  colorLive: v => (colorLive = v), askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v),
-  setMode: v => (setMode = v), countIdx: v => (countIdx = v), wheelHTML: v => (wheelHTML = v),
-  wheelItem: v => (wheelItem = v), wheelItems: v => (wheelItems = v), wheelRim: v => (wheelRim = v),
-  wheelLens: v => (wheelLens = v), wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v),
-  backFor: v => (backFor = v), wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v),
-  valueEdit: v => (valueEdit = v), vEditClose: v => (vEditClose = v) });
+  kbSoon: v => (kbSoon = v), kbTold: v => (kbTold = v), kbPage: v => (kbPage = v), kbBase: v => (kbBase = v),
+  kbUp: v => (kbUp = v), kbCheck: v => (kbCheck = v), kbKnown: v => (kbKnown = v), kbPredict: v => (kbPredict = v),
+  kbMoved: v => (kbMoved = v), kbGone: v => (kbGone = v), typeGoal: v => (typeGoal = v),
+  typingPlace: v => (typingPlace = v), typingFill: v => (typingFill = v), typingLift: v => (typingLift = v),
+  typingDrop: v => (typingDrop = v), afterTyping: v => (afterTyping = v), typingRebind: v => (typingRebind = v),
+  typingAddNow: v => (typingAddNow = v), dlgTyping: v => (dlgTyping = v), dlgTypeLift: v => (dlgTypeLift = v),
+  dlgTypeDrop: v => (dlgTypeDrop = v), typeNow: v => (typeNow = v), colRaf: v => (colRaf = v),
+  colNext: v => (colNext = v), liveDrop: v => (liveDrop = v), colorLive: v => (colorLive = v),
+  askEditorOff: v => (askEditorOff = v), askOrderReset: v => (askOrderReset = v), setMode: v => (setMode = v),
+  countIdx: v => (countIdx = v), wheelHTML: v => (wheelHTML = v), wheelItem: v => (wheelItem = v),
+  wheelItems: v => (wheelItems = v), wheelRim: v => (wheelRim = v), wheelLens: v => (wheelLens = v),
+  wheelPaint: v => (wheelPaint = v), wheelSet: v => (wheelSet = v), backFor: v => (backFor = v),
+  wheelGlide: v => (wheelGlide = v), vEdit: v => (vEdit = v), valueEdit: v => (valueEdit = v),
+  vEditClose: v => (vEditClose = v) });

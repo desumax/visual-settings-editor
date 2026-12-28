@@ -5,7 +5,7 @@ import { expose } from "../env.js";
 import { I, esc, ART, AV, VIDEOS, thumb, av, selected, PREF, V, C } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCENES, SCENE_SEL } from "./shared.js";
-import { liquid, liquidTint, headerLogo } from "./nav.js";
+import { liquid, badgeTint, bendAs, headerLogo } from "./nav.js";
 
 // the Default layout's note shows while Feed card layout is selected (abNote);
 // Minimum / Maximum views draw the feed of view counts (viewsFeed)
@@ -66,7 +66,7 @@ SCENES.feed = () => {
     // glass (the thumbnail behind blurred 8 dp, a light dark tint, a thin white rim), corners at 0.3 of the height
     // instead of a pill
     const lg = glass && liquid("badges"), gb = (glass ? " fgb7" : "") + (lg ? " lgb7" : "") + gm.cls;
-    const gs = gm.css + (lg ? `;--lgt:${Math.min(.54, .18 + liquidTint() * .42).toFixed(3)}` : ""); // (LiquidGlassBadges)
+    const gs = gm.css + (lg ? `;--lgt:${badgeTint().toFixed(3)};${bendAs("badge", badgeTint(), .52)}` : ""); // (LiquidGlassBadges)
     const tn = C("hide_video_thumbnail", `<div style="position:relative">${thumb(i, cards ? "border-radius:12px 12px 0 0" : "border-radius:0", `${C("feed_glass_badges", VIDEOS[i].d, { tag: "span", cls: "dur" + gb, style: gs })}${opts.prog ? progress : ""}${C("feed_watch_later_button", `<span class="tbb7${gb}" style="${gs}">${I("clock", "ico", 'style="width:16px;height:16px"')}</span>`, { style: "position:absolute;right:8px;top:8px" })}${C(PARTS.feed.queue, `<span class="tbb7${gb}" style="--go:62px 0;${gs}">${I("queue", "ico", 'style="width:16px;height:16px"')}</span>`, { style: "position:absolute;right:42px;top:8px" })}${i === 1 ? C("hide_video_labels", `<span style="display:flex;gap:4px"><span style="padding:1px 5px;border-radius:3px;background:#f1f1f1;color:#0f0f0f;font-size:10px;font-weight:600">NEW</span><span style="padding:1px 5px;border-radius:3px;background:rgba(0,0,0,.7);font-size:10px;font-weight:600">4K</span></span>`, { style: "position:absolute;left:8px;top:8px" }) : ""}`)}</div>`, { blk: 1 });
     const meta = `<div style="display:flex;gap:10px;padding:10px 12px ${actions ? 4 : 12}px">${av(i, 34)}<div style="flex:1;min-width:0"><div class="t1"${cards ? ' style="font-weight:400"' : ""}>${esc(VIDEOS[i].t)}</div>
       <div class="t2" style="display:flex;flex-wrap:wrap;gap:0 4px;margin-top:2px"><span>${VIDEOS[i].c}</span>${C(PARTS.feed.views, `<span>· ${VIDEOS[i].v}</span>`, { tag: "span" })}${C("hide_upload_time", `<span>· ${VIDEOS[i].a}</span>`, { tag: "span" })}</div></div>${I("more", "ico", 'style="width:18px;height:18px;flex:none"')}</div>`;

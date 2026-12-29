@@ -63,6 +63,7 @@ import {
   listNumeric,
   listRemove,
   listSet,
+  rangeLabel,
   sameVal,
   setLchPeek,
 } from "./list-controls.js";
@@ -810,13 +811,13 @@ function countIdx(v) { if (!(v > 0)) return 0; let i = 0; while (countAt(i + 1) 
 const wheelVal = (w, i) => w.scale ? countAt(i) : w.min + i * w.step;
 const wheelIdx = (w, v) => w.scale ? countIdx(Number(v)) : (Number(v) - w.min) / w.step;
 const COUNT_TXT = new Intl.NumberFormat("en-US"); // (toLocaleString makes one per number)
-const wheelTxt = (w, v) => w.scale ? COUNT_TXT.format(Number(v)) : wheelFmt(v, w.step);
+const wheelTxt = (w, v) => rangeLabel(w.k, v) || (w.scale ? COUNT_TXT.format(Number(v)) : wheelFmt(v, w.step));
 // a typed count between two of the round ones: the wheel rests on the nearer one and shows the typed number there
 const offScale = (w, pos) => w.scale && Math.abs(pos - Math.round(pos)) > 1e-6;
 const wheelPx = w => Math.max(1.5, Math.min(40, 9 * 100 / (isFinite(w.n) && w.n > 0 ? w.n : 100)));
 function wheelHTML(k, min, max, step, v, dis) {
   const w = { k, min, max, step, scale: COUNT_WHEEL.test(k), n: isFinite(max) ? Math.round((max - min) / step) : Infinity }, p0 = wheelIdx(w, v), pos = offScale(w, p0) ? Math.round(p0) : p0, exact = pos !== p0 ? Number(v) : null, items = wheelItems(w, pos, exact);
-  return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}"${w.scale ? ' data-scale="count"' : ""} data-pos="${pos}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}"${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${items}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${items}</div></b></div>`;
+  return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}"${w.scale ? ' data-scale="count"' : ""} data-pos="${pos}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}" aria-valuetext="${esc(wheelTxt(w, v))}"${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${items}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${items}</div></b></div>`;
 }
 // the values around pos (a fractional index): each placed on the drum (y = R sin a), squeezed and faded
 // toward the top and bottom; the glass design blurs them too
@@ -829,7 +830,7 @@ function wheelItems(w, pos, exact) {
   const n = w.n, out = [];
   for (let i = Math.round(pos) - WHEEL_SIDE; i <= Math.round(pos) + WHEEL_SIDE; i++) {
     if (i < 0 || i > n) { out.push(`<span class="wi gone"></span>`); continue; }
-    const it = wheelItem(i, pos, w, exact); out.push(`<span class="wi" style="${it.css}">${it.txt}</span>`);
+    const it = wheelItem(i, pos, w, exact); out.push(`<span class="wi" style="${it.css}">${esc(it.txt)}</span>`);
   }
   return out.join("");
 }
@@ -901,7 +902,7 @@ function wheelPaint(el, pos) {
 function wheelSet(el, idx, final) {
   const w = wheelOf(el), src = el.parentElement.querySelector(".wsrc"); if (!src) return;
   const v = wheelFmt(wheelVal(w, idx), w.step);
-  if (src.value !== v) { src.value = v; el.setAttribute("aria-valuenow", v); tapFeel("tick"); src.dispatchEvent(new Event("input", { bubbles: true })); }
+  if (src.value !== v) { src.value = v; el.setAttribute("aria-valuenow", v); el.setAttribute("aria-valuetext", wheelTxt(w, v)); tapFeel("tick"); src.dispatchEvent(new Event("input", { bubbles: true })); }
   if (final && "before" in src.dataset) src.dispatchEvent(new Event("change", { bubbles: true }));
 }
 // a value set from elsewhere (a check, Reset, the edit pill) turns the wheel to it

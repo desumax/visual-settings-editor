@@ -15771,7 +15771,8 @@
     "min": 0,
     "max": 14,
     "step": 1,
-    "unit": ""
+    "unit": "",
+    "minLabel": "Off"
    },
    "morpheScreen": {
     "screen": null,
@@ -27834,7 +27835,8 @@
     "min": 20,
     "max": 500,
     "step": 20,
-    "unit": ""
+    "unit": "",
+    "maxLabel": "No limit"
    },
    "morpheScreen": {
     "screen": "COMMENTS",
@@ -29149,7 +29151,8 @@
     "min": 10,
     "max": 100,
     "step": 10,
-    "unit": ""
+    "unit": "",
+    "maxLabel": "No limit"
    }
   },
   {
@@ -29184,7 +29187,8 @@
     "min": 30,
     "max": 150,
     "step": 30,
-    "unit": "Hz"
+    "unit": "Hz",
+    "maxLabel": "No limit"
    }
   },
   {

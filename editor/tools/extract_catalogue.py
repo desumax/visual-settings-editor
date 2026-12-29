@@ -245,17 +245,20 @@ SETTINGS, FIELD_TO_KEY, RENAMES = load_settings()
 
 # Sliders: Morphe registers each one's range with SeekBarPreference.register(new SeekBarConfig(SETTING,
 # min, max, step, unit[, divisor[, labels]])), and clampToRange keeps every read inside it. The editor's
-# wheel and every preview that reads the value use this range, so they move the way Morphe does.
+# wheel and every preview that reads the value use this range, so they move the way Morphe does. A label takes
+# the number's place at that end ("No limit", list-controls.js rangeLabel).
 def load_seekbars():
     out = {}
     for f in (ROOT / "extensions").rglob("*.java"):
         if f.relative_to(ROOT / "extensions").parts[0] not in ("shared", "shared-youtube", "youtube"): continue
         text = f.read_text(encoding="utf-8", errors="ignore")
         if "SeekBarConfig(" not in text: continue
-        for m in re.finditer(r'new\s+SeekBarConfig\(\s*(?:\w+\.)?(\w+)\s*,\s*([^,]+?)\s*,\s*([^,]+?)\s*,\s*([^,]+?)\s*,\s*"([^"]*)"\s*(?:,\s*([^,)]+?)\s*)?[,)]', strip_comments(text)):
-            field, *nums, unit, div = m.groups()
+        for m in re.finditer(r'new\s+SeekBarConfig\(((?:[^()]|\([^()]*\))*)\)', strip_comments(text)):
+            args = split_top(m.group(1))
+            if len(args) < 5: continue
+            field, unit, labels = args[0].split(".")[-1], args[4].strip('"'), args[6:]
             vals = []
-            for n in nums + [div or "1"]:
+            for n in args[1:4] + (args[5:6] or ["1"]):
                 n = CONSTS.get(n.split(".")[-1], n)
                 try: vals.append(int(str(n).rstrip("lL").replace("_", "")))
                 except ValueError: vals.append(None)
@@ -263,6 +266,9 @@ def load_seekbars():
             if not key or None in vals[:3]: continue
             r = {"min": vals[0], "max": vals[1], "step": vals[2] or 1, "unit": unit}
             if vals[3] and vals[3] != 1: r["divisor"] = vals[3]
+            for end, label in zip(("maxLabel", "minLabel"), reversed(labels)): # (..., maxLabel) or (..., minLabel, maxLabel)
+                sf = re.search(r'\bsf\(\s*"(\w+)"', label)
+                if sf and STRINGS.get(sf.group(1)): r[end] = STRINGS[sf.group(1)]
             out[key] = r
     return out
 

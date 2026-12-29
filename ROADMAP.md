@@ -2,6 +2,8 @@
 
 Pending work, highest priority first. Remove items when done.
 
+0. **Bug hunt of 0.1.54** (Dec 29, https://claude.ai/artifact/YY1kLeZAoBK3qG3k4kWJi2): 12 bugs to fix first, 43 smaller, refactors ranked. Waits for Max's word to fix.
+   The Import / Export key names and its Open button go in one change: Open alone would let a Morphe backup reset every setting.
 0. **Time the smoother taps on Max's phone: wait until Max says so** (Dec 24: "You can record this test for later, not yet").
    Released 0.1.44 (`ebcfbe1`) against `claude/smoother-animations`, Glass at Full: `python app/build_app_web.py <folder>` in a
    checkout of each, then `node tools/device/open.js <adb serial> 5 old=<folder> new=<folder>`. It needs `setprop debug.morphe.ve 1`

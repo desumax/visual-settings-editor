@@ -3,7 +3,7 @@
 // it with hook(name, set) right after its declaration, and the app replaces it with override(name, fn):
 // every caller keeps calling the same name and gets the replacement, as with a reassigned global today.
 // The list is closed: a hook or an override of any other name throws at load instead of silently doing
-// nothing. (tools/esm/seams.js writes the hook() lines; keep HOOK_NAMES in step with its HOOKED.)
+// nothing.
 import "./text-plan.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 const HOOK_NAMES = ["setPicker", "openResult", "classicParentsOk", "screenMark", "newFresh"];

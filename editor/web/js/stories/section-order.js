@@ -69,9 +69,7 @@ import { stageEase, stageShut } from "../select.js";
 const SC_TOTAL = 11000;
 // The white line under the phones is a scenario's return value. It is hidden when the story
 // is told by a message inside the phones (toldInside) and for every key in FOOT_OFF: the one list of
-// lines taken out as redundant. tools/captions.js writes every line each comparison renders (blue line,
-// white lines per side, messages in the phones) with the ones that look like repeats flagged, so a
-// redundant line is found from that list and its key added here, instead of a blanket rule.
+// lines taken out as redundant.
 const FOOT_OFF = new Set([
   "morphe_fullscreen_video_scale_button_fullscreen_only", // the button is there or not, in each turn of the phone: drawn (no white sentences)
   "morphe_auto_translate_additional_languages", // "More languages in the auto-translate list": the list is drawn

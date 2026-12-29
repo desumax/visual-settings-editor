@@ -1,15 +1,15 @@
 "use strict";
 // ---------- The slider's glass (Glass design) ----------
 // A slider's pill answers a finger as the toggles and tabs do (liquid.js, whose press, spring and wobble it uses): it
-// pops up, turns clear and bends the bar under it through Morphe's glass (morpheglass.js), glides after the finger,
-// stretches with its speed, and the filled part of the bar glows. Let go, it settles on the value and hands back to the
+// pops up, bends the bar under it through Morphe's glass (morpheglass.js), glides after the finger, stretches with its
+// speed, and the bar glows beside the finger. Let go, it settles on the value and hands back to the
 // browser's own thumb. The browser still does the sliding: while the glass is there its thumb and bar are only hidden, as
 // nothing can be drawn into them. Flat glass keeps the painted pill (no canvas), with the same moves and glow.
 import "./liquid.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { glassGL } from "./morpheglass.js";
-import { glassSample, ytDark } from "./layout.js";
+import { glassSample, theme, ytDark } from "./layout.js";
 import { liquidPress, liquidTier, lqSpring, lzoom } from "./liquid.js";
 
 // the pill at rest and the bar (glass.css); how much the pill grows, how much larger the bar is seen through it, how far
@@ -25,7 +25,7 @@ const knobShare = i => +i.max > +i.min ? (i.value - i.min) / (i.max - i.min) : 0
 function knobStart(input, share) {
   const tier = liquidTier(), box = input.parentElement; if (tier < 0 || !$("phone").contains(input)) return null;
   const css = getComputedStyle(input), root = document.createElement("div"); root.className = "sg"; root.setAttribute("aria-hidden", "true");
-  root.innerHTML = "<div class=sgbar><i></i><i></i></div><div class=sgbar><i></i></div><div class=sgknob><b></b><b></b></div>";
+  root.innerHTML = "<div class=sgbar><i></i><i></i><u><i></i></u></div><div class=sgbar><i></i></div><div class=sgknob><b></b><b></b></div>";
   const now = performance.now(), s = { input, box, root, bar: root.firstChild, edge: root.children[1], knob: root.lastChild, gl: tier > 0 ? glassGL() : null, tier,
     fill: css.getPropertyValue("--g-fill"), rest: css.getPropertyValue("--g-ctl"), dark: ytDark(), held: true, up: false, x: null, p: 0, from: 0, change: now, downAt: now, last: now };
   box.classList.add("sgon"); if (s.gl) root.append(s.gl.cv); box.append(root);
@@ -56,32 +56,55 @@ function knobDraw(s) {
   const P = Math.max(0, s.p), D = devicePixelRatio, z = D * lzoom(s.box), at = s.root.getBoundingClientRect();
   const long = Math.min(KNOB_STRETCH, Math.abs(s.vcx || 0) / 5000) * P, sx = (1 + KNOB_SWELL * s.p) * (1 + long), sy = (1 + KNOB_SWELL * s.p) * (1 - long * .6), w = KNOB_W * sx, h = KNOB_H * sy;
   if (s.gl?.lost) { s.gl.release(); s.gl = null; }
-  // the bar beside the pill: the pill draws the part under it (at rest from 3 px inside its ends, as the browser's thumb)
-  const l = s.cx - w / 2 + 3 - 2 * P, r = s.cx + w / 2 - 3 + 2 * P;
-  const hole = (l, r) => `polygon(evenodd,-30px -30px,${s.w + 30}px -30px,${s.w + 30}px 40px,-30px 40px,-30px -30px,${l}px 0,${l}px 8px,${r}px 8px,${r}px 0,${l}px 0,-30px -30px)`, open = Math.min(1, P * 3);
+  // the bar beside the pill: the pill draws the part under it (from just inside its ends, as at rest in glass.css)
+  const inside = s.gl ? 1 : 3 - 2 * P, l = s.cx - w / 2 + inside, r = s.cx + w / 2 - inside;
+  const hole = (l, r) => `polygon(evenodd,-30px -30px,${s.w + 30}px -30px,${s.w + 30}px 40px,-30px 40px,-30px -30px,${l}px 0,${l}px 8px,${r}px 8px,${r}px 0,${l}px 0,-30px -30px)`, open = s.gl ? 1 : Math.min(1, P * 3);
   s.bar.style.clipPath = hole(l, r); s.edge.style.clipPath = hole(s.cx - (s.cx - l) * open, s.cx + (r - s.cx) * open); // (the bar's lit edge runs on under the resting pill)
-  s.bar.firstChild.style.left = s.bar.lastChild.style.width = s.cx + "px"; s.root.style.setProperty("--p", P.toFixed(3));
+  s.bar.firstChild.style.left = s.bar.children[1].style.width = s.cx + "px"; s.root.style.setProperty("--p", P.toFixed(3)); s.root.style.setProperty("--cx", s.cx + "px");
   s.knob.style.transform = `translate(${s.cx - KNOB_W / 2}px,${-KNOB_H / 2}px) scale(${sx},${sy})`;
-  const G = s.gl, clear = G ? Math.min(1, P * 1.6) : 0; s.knob.lastChild.style.opacity = 1 - clear;
+  const G = s.gl; s.knob.lastChild.style.opacity = G ? 0 : 1;
   if (!G) return;
-  // the picture the glass bends: the bar under the pill, on the screen's own pixels
-  const X = at.left * D, Y = at.top * D, gx = X + (s.cx - w / 2) * z, gy = Y - h / 2 * z, x0 = Math.floor(gx) - 3, y0 = Math.floor(gy) - 3, gw = w * z, gh = h * z;
-  const most = v => Math.ceil((v * (1 + KNOB_SWELL) * (1 + KNOB_STRETCH) * z + 8) / 32) * 32, first = !s.sized; s.sized = true;
+  const X = at.left * D, Y = at.top * D, first = !s.sized; s.sized = true;
+  const o = knobGlass(G, s, { X, Y, w, h, z, cx: s.cx, P, first });
+  G.cv.style.cssText = `width:${G.cv.width / z}px;height:${G.cv.height / z}px;transform:translate(${(o.x0 - X) / z}px,${(o.y0 - Y) / z}px)`;
+}
+// the pill's glass over the picture of the bar under it, on the screen's own pixels: always the same look, larger as the
+// pill grows. X, Y: the bar's left end and middle on the screen; cx, w, h: the pill's middle and size; P: how lit the bar is
+function knobGlass(G, s, { X, Y, w, h, z, cx, P, first }) {
+  const gx = X + (cx - w / 2) * z, gy = Y - h / 2 * z, x0 = Math.floor(gx) - 3, y0 = Math.floor(gy) - 3, gw = w * z, gh = h * z, k = h / (KNOB_H * (1 + KNOB_SWELL)) * z;
+  const most = v => Math.ceil((v * (1 + KNOB_SWELL) * (1 + KNOB_STRETCH) * z + 8) / 32) * 32;
   G.fit(most(KNOB_W), most(KNOB_H), first);
   const c = G.ink, cw = G.cv.width, ch = G.cv.height, bx = X - x0, by = Y - y0, bh = BAR_H * z;
   if (G.pic.width !== cw || G.pic.height !== ch) { G.pic.width = cw; G.pic.height = ch; }
-  const sig = [x0, y0, s.cx, w, h].join();
+  const sig = [x0, y0, cx, w, h, P].join();
   if (first || sig !== s.sig) { s.sig = sig;
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cw, ch); c.save();
     c.beginPath(); c.roundRect(bx, by - bh / 2, s.w * z, bh, bh / 2); c.clip();
     c.fillStyle = s.rest; c.fillRect(0, 0, cw, ch); c.fillRect(0, 0, cw, ch); // (twice: so clear a bar is lost in the glass)
     // (the filled part ends round, and lights up as it does beside the pill)
-    c.beginPath(); c.roundRect(bx - bh, by - bh / 2, s.cx * z + bh * 1.4, bh, bh / 2); c.globalCompositeOperation = "destination-out"; c.fill(); c.globalCompositeOperation = "source-over"; c.fillStyle = s.fill; c.fill(); c.fillStyle = `rgba(150,215,255,${.55 * P})`; c.fill();
+    c.beginPath(); c.roundRect(bx - bh, by - bh / 2, cx * z + bh * 1.4, bh, bh / 2); c.globalCompositeOperation = "destination-out"; c.fill(); c.globalCompositeOperation = "source-over"; c.fillStyle = s.fill; c.fill(); c.fillStyle = `rgba(150,215,255,${.55 * Math.min(1, P)})`; c.fill();
     c.restore(); G.words(); }
-  const zoom = 1 - 1 / (1 + BAR_ZOOM * P), split = 1.4 * P * z;
-  G.draw({ page: [0, 0, 1], origin: [gx - x0, gy - y0], size: [gw, gh], radius: gh / 2, warp: [0, 0, 0, 1], lens: RIM_PX * P * z, grow: [gx - x0 + gw / 2, gy - y0 + gh / 2, 1e4, zoom],
-    spread: s.tier > 1 ? KNOB_SPLIT : 0, band: .42 * gh, gloss: .92 * P, rimScale: 1.5, saturation: 1, isDark: s.dark ? 1 : 0, density: z, split: [split, .67 * P, .72 * P] });
-  G.cv.style.cssText = `width:${cw / z}px;height:${ch / z}px;opacity:${clear};transform:translate(${(x0 - X) / z}px,${(y0 - Y) / z}px)`;
+  G.draw({ page: [0, 0, 1], origin: [gx - x0, gy - y0], size: [gw, gh], radius: gh / 2, warp: [0, 0, 0, 1], lens: RIM_PX * k, grow: [gx - x0 + gw / 2, gy - y0 + gh / 2, 1e4, 1 - 1 / Math.max(1, (1 + BAR_ZOOM) * k / z)],
+    spread: s.tier > 1 ? KNOB_SPLIT : 0, band: .42 * gh, gloss: .92, rimScale: 1.5, saturation: 1, isDark: s.dark ? 1 : 0, density: k, split: [1.4 * k, .67, .72] });
+  return { x0, y0 };
+}
+// The pill at rest is the browser's own thumb, which can only be painted: with a picture of the same glass, drawn once for
+// each glass level, theme and screen density (glass.css, .knobpic). The bar under it looks the same at every value
+let knobPic = "";
+function knobPicture() {
+  const ph = $("phone"), tier = theme === "glass" ? +(ph.dataset.gt || 0) : 0; if (!tier) return;
+  const z = devicePixelRatio * lzoom(ph), dark = ytDark(), key = [tier, dark, z].join(); if (key === knobPic) return;
+  const G = glassGL(); if (!G) return;
+  const css = getComputedStyle(ph), w = 200, cx = w / 2, cv = document.createElement("canvas"); cv.width = Math.round(KNOB_W * z); cv.height = Math.round(KNOB_H * z);
+  const X = 3 - (cx - KNOB_W / 2) * z, Y = 3 + KNOB_H / 2 * z;
+  const o = knobGlass(G, { w, tier, dark, fill: css.getPropertyValue("--g-fill"), rest: css.getPropertyValue("--g-ctl") }, { X, Y, w: KNOB_W, h: KNOB_H, z, cx, P: 0, first: true });
+  // (the shader adds the rim's colours as light, more than a picture can hold: they count as cover here)
+  const gl = G.cv.getContext("webgl2"), W = cv.width, H = cv.height, px = new Uint8Array(W * H * 4), c = cv.getContext("2d"), out = c.createImageData(W, H);
+  gl.readPixels(3 - o.x0, G.cv.height - (3 - o.y0) - H, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); G.release();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 4 * ((H - 1 - y) * W + x), j = 4 * (y * W + x), a = Math.max(px[i], px[i + 1], px[i + 2], px[i + 3]);
+    for (let n = 0; n < 3; n++) out.data[j + n] = a ? px[i + n] * 255 / a : 0; out.data[j + 3] = a; }
+  c.putImageData(out, 0, 0);
+  ph.style.setProperty("--g-knob-pic", `url(${cv.toDataURL()})`); ph.classList.add("knobpic"); knobPic = key;
 }
 
 // ---- the finger ----
@@ -111,6 +134,7 @@ addEventListener("input", e => {
 }, true);
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { knobPic, knobPicture };
 expose({
   BAR_H: () => BAR_H,
   BAR_ZOOM: () => BAR_ZOOM,
@@ -128,12 +152,15 @@ expose({
   knobDraw: () => knobDraw,
   knobEnd: () => knobEnd,
   knobFrame: () => knobFrame,
+  knobGlass: () => knobGlass,
   knobHold: () => knobHold,
   knobLift: () => knobLift,
+  knobPic: () => knobPic,
+  knobPicture: () => knobPicture,
   knobRaf: () => knobRaf,
   knobShare: () => knobShare,
   knobStart: () => knobStart,
   knobWait: () => knobWait,
   knobWaitStop: () => knobWaitStop,
   knobs: () => knobs,
-}, { knobRaf: v => (knobRaf = v), knobWait: v => (knobWait = v) });
+}, { knobPic: v => (knobPic = v), knobRaf: v => (knobRaf = v), knobWait: v => (knobWait = v) });

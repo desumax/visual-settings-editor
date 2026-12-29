@@ -13,6 +13,7 @@ import { closeDialog, openDialog } from "./list-popups.js";
 import { barStays, tabletCheck } from "./list-changes.js";
 import { fitSums, snack } from "./interactions.js";
 import { glassBend } from "./morpheglass.js";
+import { knobPic, knobPicture } from "./slider-glass.js";
 import { glassClass, glassFacts } from "./glassclass.js"; // (outside the load order: plain functions, tools/glassperf/classcheck.mjs runs them in Node)
 
 // ------------------------------------------------------------------ theme and tablet layout
@@ -541,7 +542,7 @@ function setYtTheme(v) {
   try { if (v === "dark" || v === "light") localStorage.setItem(YT_THEME_KEY, v); else localStorage.removeItem(YT_THEME_KEY); } catch { /* storage unavailable */ }
   ytThemeChanged();
 }
-function ytThemeChanged() { if (typeof ext.ytDark === "boolean") return; applyAppColors(); renderAgain(); }
+function ytThemeChanged() { if (typeof ext.ytDark === "boolean") return; applyAppColors(); if (knobPic) knobPicture(); renderAgain(); }
 // the preview pictures that draw YouTube's own light or dark (App look) are drawn again
 function renderAgain() { try { window.commit && window.commit(); } catch { /* not booted yet */ } }
 if (window.matchMedia) { try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (ytThemePick() === "device") ytThemeChanged(); }); } catch { /* old engine */ } }

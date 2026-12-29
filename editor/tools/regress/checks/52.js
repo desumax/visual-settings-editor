@@ -76,4 +76,12 @@ module.exports = [
     const said = await p.evaluate(async () => { for (let i = 0; i < 40; i++) { await __rt.wait(60); const t = document.querySelector("#stage .toastin")?.textContent; if (t) return t; } return ""; });
     ok(said === "Changed default playback speed to: 1.50x", `the toast: ${said}`);
   }),
+  check("only-a-comment-over-the-limit-is-hidden", "with Max comment length at 60 to 90 the comparison struck out a 58-character comment and called it over the limit.", async p => {
+    for (const max of [60, 90]) {
+      await set(p, { niconico_comments_max_length: max });
+      await tapRow(p, "niconico_comments_max_length");
+      const r = await p.evaluate(async () => { const seen = new Set(); for (let i = 0; i < 50; i++) { await __rt.wait(60); document.querySelectorAll("#canvas .dl7").forEach(c => c.querySelectorAll(".nc7").forEach(e => { if (e.style.textDecoration.includes("line-through")) seen.add(c.firstElementChild.textContent.trim() + "|" + e.textContent.length); })); } return [...seen]; });
+      ok(r.length && r.every(x => +x.split("|")[1] > parseInt(x, 10)), `at ${max} only longer comments are struck (limit|length): ${r.join(" ")}`);
+    }
+  }),
 ];

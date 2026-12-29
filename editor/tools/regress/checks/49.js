@@ -120,4 +120,21 @@ module.exports = [{
       ok(r.went, "setup: the locked card did not fold away"); ok(r.out.every(c => /\bone\b/.test(c)), "the box changed its columns: " + r.out.join(" > "));
     }, 1400);
   },
+}, {
+  name: "dec29-the-captions-and-theme-dialogs-change-at-once-with-reduced-motion",
+  report: HUNT + "with reduced motion on, the parts of Customize captions and Theme colors still grew, slid and folded",
+  async run() {
+    await app("m3", async p => {
+      await p.emulateMedia({ reducedMotion: "reduce" });
+      const r = await p.evaluate(async () => {
+        const slow = [], real = Element.prototype.animate; let taps = 0;
+        Element.prototype.animate = function (k, o) { const d = typeof o === "number" ? o : o?.duration; if (d > 1 && this.closest("#dlgBox")) slow.push((this.id || this.className) + " " + d); return real.call(this, k, o); };
+        const tap = async q => { for (const b of [...document.querySelectorAll("#dlgBox " + q)]) if (b.isConnected && b.offsetWidth) { b.click(); taps++; await __rt.wait(60); } };
+        captionDialog(); await __rt.wait(300); await tap(".captabs button"); await tap("[data-captg]"); await tap("[data-captg]"); closeDialog(); await __rt.wait(300);
+        const caps = taps; themeDialog(); await __rt.wait(300); await tap("[data-throle]"); closeDialog(); await __rt.wait(300);
+        Element.prototype.animate = real; return { slow, caps, theme: taps - caps };
+      });
+      ok(r.caps > 5 && r.theme > 1, `setup: ${r.caps} and ${r.theme} taps`); ok(!r.slow.length, "still moving: " + [...new Set(r.slow)].slice(0, 6).join(", "));
+    });
+  },
 }];

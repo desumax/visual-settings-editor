@@ -17,7 +17,7 @@ import { ytAtLeast } from "./stories/version.js";
 import { renderBar } from "./list.js";
 import { resetGuard } from "./list-dialogs.js";
 import { renderList } from "./list-render.js";
-import { toggleGlide } from "./list-glide.js";
+import { GLIDE_REDUCED, toggleGlide } from "./list-glide.js";
 import { DLG_CLOSE_MS, closeDialog, dlgFit, openDialog, setDlgOnClose } from "./list-popups.js";
 import { snack } from "./interactions.js";
 import { ensureMod } from "./select.js";
@@ -36,6 +36,7 @@ const CAP_FONT_CSS = { "-1": "Roboto, Arial, sans-serif", 0: "Roboto, Arial, san
 const CAP_EDGES = [[-1, "default"], [3, "none"], [2, "outline"], [0, "hard_shadow"], [1, "soft_shadow"]];
 const CAP_TABS = ["layout", "text_group", "background", "edge"];
 const CAP_EASE = "cubic-bezier(.2,0,0,1)";
+const capMs = ms => GLIDE_REDUCED.matches ? 0 : ms; // (reduced motion: the parts change at once)
 
 function capDecode(s) {
   const out = Array(9).fill(-1); s = String(s ?? ""); if (!s) return out;
@@ -187,11 +188,11 @@ function capHeader() {
   if (ind) { lang.innerHTML = capSeg("lang", [[0, capStr("primary")], [1, capStr("secondary")]], CAPE.sec ? 1 : 0); capPlaceThumb(lang.firstChild, false); }
   else lang.innerHTML = "";
   dlgFit();
-  lang.animate([{ height: h0 + "px", opacity: had ? 1 : 0, overflow: "hidden" }, { height: lang.offsetHeight + "px", opacity: 1, overflow: "hidden" }], { duration: 240, easing: CAP_EASE });
+  lang.animate([{ height: h0 + "px", opacity: had ? 1 : 0, overflow: "hidden" }, { height: lang.offsetHeight + "px", opacity: 1, overflow: "hidden" }], { duration: capMs(240), easing: CAP_EASE });
 }
 // The parts that come and go with the Android switch: [the part, shown]. Returns what plays the change once the dialog has its new place.
 function capParts(first) {
-  const and = capAndroid(), box = $("dlgBox"), plays = [], ms = { duration: 240, easing: CAP_EASE };
+  const and = capAndroid(), box = $("dlgBox"), plays = [], ms = { duration: capMs(240), easing: CAP_EASE };
   $("capAnd").innerHTML = capHas(CAP_BOTH.android) ? `<div style="margin-bottom:8px">${capToggle("use_android_style", and)}</div>` : "";
   for (const [q, on] of [[".capprof", capFull() && !and], [".captabs", capStyling() && !and], ["#capReset", !and]]) {
     const el = box.querySelector(q), was = el.dataset.off !== "1"; if (was === on) continue;
@@ -213,8 +214,8 @@ function capRender(how = {}) {
   const play = capParts(how.first);
   box.querySelectorAll(".capseg").forEach(s => capPlaceThumb(s, false));
   capHeader(); capPreview(); capResetChk(); capPin(); play();
-  if (how.slide) box.animate([{ opacity: 0, transform: `translateX(${how.slide * 28}px)` }, { opacity: 1, transform: "none" }], { duration: 260, easing: CAP_EASE });
-  else { const h1 = box.offsetHeight; if (h1 !== h0) box.animate([{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], { duration: 240, easing: CAP_EASE }); }
+  if (how.slide) box.animate([{ opacity: 0, transform: `translateX(${how.slide * 28}px)` }, { opacity: 1, transform: "none" }], { duration: capMs(260), easing: CAP_EASE });
+  else { const h1 = box.offsetHeight; if (h1 !== h0) box.animate([{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], { duration: capMs(240), easing: CAP_EASE }); }
   if (how.glide) {
     const b = $("dlgBox").querySelector(`[data-captg="${how.glide[0]}"]${how.glide[2] != null ? `[data-capfield="${how.glide[2]}"]` : ""}`);
     if (b) toggleGlide(b, how.glide[1], b.dataset.at, s => { b.dataset.at = s; b.dataset.tone = s === "l" ? "neg" : "pos"; b.setAttribute("aria-checked", String(s === "r")); });
@@ -268,7 +269,7 @@ function capAsk() {
   if (capIndep()) ask.innerHTML = `<h3 class="caph">Reset</h3><div class="capaskl">${["primary", "secondary", "profile"].map(s => `<button class="dbtn tonal" data-capscope="${s}">${esc(capStr(s === "primary" ? "reset_primary" : s === "secondary" ? "reset_secondary" : "reset_bilingual"))}</button>`).join("")}</div><div class="capaskb"><button class="dbtn tonal" data-capreset="">Cancel</button></div>`;
   else open("profile");
   ask._open = open;
-  ask.hidden = false; ask.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: CAP_EASE });
+  ask.hidden = false; ask.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: capMs(220), easing: CAP_EASE });
   dlgFit(); capPin(); $("dlgBox").scrollTop = 1e5; // (on a small phone the question came up below the edge)
 }
 // What was changed is saved; the dialog can stay open (Morphe saves when its editor loses the screen too)
@@ -399,6 +400,7 @@ expose({
   capKey: () => capKey,
   capLineCss: () => capLineCss,
   capMode: () => capMode,
+  capMs: () => capMs,
   capNote: () => capNote,
   capNum: () => capNum,
   capOpacity: () => capOpacity,

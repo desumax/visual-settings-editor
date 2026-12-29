@@ -13,7 +13,7 @@ import { deviceSdk } from "./stories/version.js";
 import { themeColor, themeInk, themeRole } from "./stories/misc.js";
 import { sameVal } from "./list-controls.js";
 import { pickerHTML, pickerWire, resetGuard } from "./list-dialogs.js";
-import { toggleGlide } from "./list-glide.js";
+import { GLIDE_REDUCED, toggleGlide } from "./list-glide.js";
 import { commit } from "./list-search.js";
 import { closeDialog, dlgFit, openDialog, setDlgOnClose } from "./list-popups.js";
 import { capPlaceThumb, capSeg, capSegPick } from "./list-captions.js";
@@ -74,7 +74,7 @@ function thPart(grow = true) {
   sw.hidden = !swOn; box.querySelector(".cpk").hidden = !pick;
   if (t.dataset.at !== (sys ? "r" : "l")) toggleGlide(t, t.dataset.at, sys ? "r" : "l", s => { t.dataset.at = s; t.dataset.tone = s === "l" ? "neg" : "pos"; t.setAttribute("aria-checked", String(s === "r")); });
   THD.pick.set(thPicked(THD.role));
-  const h1 = box.offsetHeight; if (grow && h1 !== h0) box.animate([{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], { duration: 240, easing: "cubic-bezier(.2,0,0,1)" });
+  const h1 = box.offsetHeight; if (grow && h1 !== h0) box.animate([{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], { duration: GLIDE_REDUCED.matches ? 0 : 240, easing: "cubic-bezier(.2,0,0,1)" });
 }
 function thTheme(first) {
   const row = $("thDots"); row.innerHTML = thDots(); $("thView").innerHTML = thView();

@@ -75,6 +75,8 @@ module.exports = [
     ok(r.sides[0].texts.join() === "🔊 15" && r.sides[1].texts.join() === "🔊 100%,🔊 125%,🔊 150%", `Off the step, On the percentages: ${JSON.stringify(r)}`);
     await tapRow(p, "swipe_press_to_engage"); r = await watch(p, 3800);
     ok(r.sides.every(s => s.texts.length && s.texts.every(t => /^🔊 \d+$/.test(t))), `press to swipe without boost shows steps: ${JSON.stringify(r)}`);
+    await tapRow(p, "swipe_ignore_when_locked"); r = await watch(p, 2500);
+    ok(r.sides[0].texts.filter(Boolean).length > 1 && r.sides[0].texts.every(t => /^\s*\d+$/.test(t)), `a swipe on a locked player without boost shows steps: ${JSON.stringify(r)}`);
   }),
   check("the-speed-notification-says-morphes-words", "the Speed change notifications preview said \"Changed default speed to: 1.5x\"; Morphe says \"Changed default playback speed to: 1.50x\".", async p => {
     await set(p, { remember_playback_speed_last_selected_toast: true });

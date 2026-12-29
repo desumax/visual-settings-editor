@@ -178,6 +178,7 @@ module.exports = [
         const out = {};
         await play("morphe_swipe_press_to_engage", 850);
         const vol = i => { const v = side(i).querySelector(".vl7"); return v && +getComputedStyle(v).opacity > .3 ? v.textContent.trim() : ""; };
+        out.steps = [0, .5].map(x => `🔊 ${volAt(x)[1]}`);
         out.plainOff = vol(0); out.plainOn = vol(1);
         await wait(1700); out.heldOn = vol(1);
         await play("morphe_do_not_remember_loop_video", 2600);
@@ -187,8 +188,8 @@ module.exports = [
         out.queueOff = q(0); out.queueOn = q(1);
         stopScenario(); return out;
       });
-      ok(/\d/.test(r.plainOff) && !r.plainOn, `press to swipe: a plain swipe changes the volume only on Off: ${JSON.stringify(r)}`);
-      ok(r.heldOn === r.plainOff, `press to swipe: On changes it after a press and hold: ${JSON.stringify(r)}`);
+      ok(r.steps[0] !== r.steps[1] && r.plainOff === r.steps[1] && !r.plainOn, `press to swipe: a plain swipe changes the volume only on Off: ${JSON.stringify(r)}`);
+      ok(r.heldOn === r.steps[1], `press to swipe: On changes it after a press and hold: ${JSON.stringify(r)}`);
       ok(r.loopEnds.every(n => n > 0) && !r.loopSame, `loop video: the end differs, replay on On, loop on Off: ${JSON.stringify(r)}`);
       ok(JSON.stringify(r.queueOn) === JSON.stringify(["Lo-fi", "Building", "Aurora", "Night"]) && JSON.stringify(r.queueOff) === JSON.stringify(["Lo-fi", "Night", "Aurora", "Building"]), `queue actions: the queue shows where each video landed: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));

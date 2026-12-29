@@ -44,6 +44,25 @@ module.exports = [
     const { d, w } = own; let n = 0; for (let k = 0; k < d.length; k++) { let least = 255; for (const y of [0, -w, w]) for (const x of [0, -1, 1]) { const v = glass.d[k + 4 * (x + y)]; if (v !== undefined) least = Math.min(least, Math.abs(d[k] - v)); } if (least > 24) n++; }
     ok(n < 600, "the glass at rest differs from the slider: " + n + " values");
   }),
+  // a finger on the bar away from the pill: the pill was drawn under it, then back at its old place, then glided there
+  check("a-press-far-away-never-jumps", async ({ p, box, touch }) => {
+    await p.evaluate(() => { window.seen = []; const i = sizeIn(), f = () => { const s = knobs.get(i); seen.push(s ? s.cx : 17 + (i.offsetWidth - 34) * parseFloat(i.style.getPropertyValue("--pf"))); if (seen.length < 60) requestAnimationFrame(f); }; f(); });
+    await sleep(60); await touch("touchStart", at(box, .95)); await sleep(1200); await touch("touchEnd");
+    const seen = await p.evaluate(() => window.seen.map(Math.round)); ok(seen[seen.length - 1] > seen[0] + 50, "the pill did not go to the finger: " + seen);
+    ok(seen.every((v, k) => !k || (v >= seen[k - 1] - 1 && v - seen[k - 1] < 70)), "the pill jumped: " + seen);
+  }),
+  // the same scroll with a finger that rested first: the pill was held already, and goes back to its value
+  check("a-slow-scroll-keeps-the-value", async ({ p, box, touch, see }) => {
+    const x = at(box, .2); await touch("touchStart", x); await sleep(250); const held = await see(); for (let i = 1; i < 8; i++) { await touch("touchMove", x, box.y - i * 8); await sleep(8); } await touch("touchEnd"); await sleep(1300);
+    const e = await see(), said = await p.evaluate(() => sizeIn().closest(".capsl").querySelector(".capv").textContent); ok(held.on && e.scroll > 5, "nothing scrolled: " + JSON.stringify([held, e])); ok(!e.on && e.value === 100 && said === "100%", "the scroll changed the setting: " + e.value + ", " + said);
+  }),
+  // the graphics taken back by the system (Android does it to an app in the background) left the pill at rest invisible
+  check("rests-as-glass-after-lost-graphics", async ({ p }) => {
+    const seen = await p.evaluate(async () => { const G = glassGL(); G.cv.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext(); glassFree.push(G); knobPic = ""; knobPicture();
+      const i = new Image(); i.src = $("phone").style.getPropertyValue("--g-knob-pic").slice(4, -1).replace(/"/g, ""); await i.decode(); const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const g = c.getContext("2d"); g.drawImage(i, 0, 0);
+      return g.getImageData(0, 0, i.width, i.height).data.filter((v, k) => k % 4 === 3 && v > 40).length / (i.width * i.height); });
+    ok(seen > .5, "the resting pill is drawn empty: " + seen);
+  }),
   check("a-tap-glides-from-the-old-place", async ({ p, box, see }) => {
     await p.evaluate(() => { window.seen = []; const go = () => { const s = window.knobs?.get(sizeIn()); if (s) seen.push([s.cx, s.p]); requestAnimationFrame(go); }; go(); });
     await p.touchscreen.tap(at(box, .15), box.y); await sleep(1500); const seen = await p.evaluate(() => seen), e = await see(), a = 17 + .583 * (box.w - 34), b = 17 + (e.value - 30) / 120 * (box.w - 34);
@@ -51,7 +70,7 @@ module.exports = [
   }),
   check("a-scroll-does-not-wake-it", async ({ box, touch, see }) => {
     const x = at(box, .3); await touch("touchStart", x); for (let i = 1; i < 6; i++) { await touch("touchMove", x, box.y - i * 8); await sleep(8); } await sleep(250); const s = await see(); await touch("touchEnd"); await sleep(300);
-    const e = await see(); ok(!s.on && !e.on, JSON.stringify([s, e]));
+    const e = await see(); ok(s.scroll > 5 && !s.on && !e.on, JSON.stringify([s, e])); ok(e.value === 100, "the scroll changed the setting: " + e.value);
   }),
   check("stays-plain-with-reduced-motion", async ({ box, touch, see }) => {
     await touch("touchStart", at(box, .5)); await touch("touchMove", at(box, .7)); await sleep(300); const s = await see(); await touch("touchEnd"); ok(!s.on && s.value > 100, JSON.stringify(s));

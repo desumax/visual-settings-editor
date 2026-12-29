@@ -153,7 +153,8 @@ function glassMake() {
   return G;
 }
 let glassNone = false; // no WebGL 2 here: pressed controls play the Flat glass
-function glassGL() { if (glassNone) return null; const G = glassFree.pop() || glassMake(); if (!G?.ok()) { glassNone = !G || !G.cv.getContext("webgl2").isContextLost(); return null; } return G; }
+// (one whose graphics the system took back while it waited here is dropped: it would draw nothing)
+function glassGL() { if (glassNone) return null; let G; do G = glassFree.pop(); while (G?.cv.getContext("webgl2").isContextLost()); G ||= glassMake(); if (!G?.ok()) { glassNone = !G || !G.cv.getContext("webgl2").isContextLost(); return null; } return G; }
 // made while the page is idle, so the first press finds it ready
 function glassWarm() { if (!glassFree.length && !glassNone) { const G = glassMake(); if (G) glassFree.push(G); else glassNone = true; } }
 

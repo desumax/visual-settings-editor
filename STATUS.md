@@ -7,6 +7,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Done:** a slider's pill pops up, bends the bar, glides and lights the bar while used (`slider-glass.js`, docs/GLASS.md "The slider").
 - **Cause:** the pill had only a CSS press look, which `press.js` kept off once a finger dragged; it was never one of `liquid.js`'s controls.
 - **Second round (Max):** the glow sits beside the finger only and fades in and out; the pill at rest is a picture of the same glass (Full and Light; Flat keeps its painted pill).
+- **Bug and speed pass (Max):** a press away from the pill no longer shows it there, back and there again; a scroll begun on a slider keeps its value; a pill picture is never drawn with graphics the system took back (`glassGL`, all controls); a drag frame changes no layout (4.9 to about 3 ms at 4x slower CPU).
 - **Verified on the PC:** 5 of the 7 first checks fail on 0.1.55 and all pass now; the existing glass and caption checks pass. Not tried on a phone.
 
 ## Bug hunt: all 55 bugs and the ranked refactors (branch `claude/bug-hunt-fixes`, Dec 29, checks/45.js to 56.js)

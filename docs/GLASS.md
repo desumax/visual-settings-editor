@@ -103,7 +103,8 @@ mask fades), in and out with `--p`. Let go, it glides to the value and the brows
 painted, so its pill is a picture of the same glass (`knobPicture`, `--g-knob-pic`), drawn once per glass level, theme and
 density when Customize captions opens. Flat glass has the moves and glow with the painted pill; reduced motion has the picture
 and no moves.
-A finger waits 100 ms or a sideways move first, so scrolling the pop-up does not wake it. Check: `checks/57.js`.
+A touch waits first (`knobWait`): 100 ms, a sideways move or letting go mean it. Until then the pill stands still and the new
+value is not passed on, as the browser moves it at the first touch; a scroll of the pop-up (`pointercancel`) puts it back. Check: `checks/57.js`.
 
 ## Device levels
 

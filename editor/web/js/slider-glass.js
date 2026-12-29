@@ -25,9 +25,9 @@ const knobShare = i => +i.max > +i.min ? (i.value - i.min) / (i.max - i.min) : 0
 function knobStart(input, share) {
   const tier = liquidTier(), box = input.parentElement; if (tier < 0 || !$("phone").contains(input)) return null;
   const css = getComputedStyle(input), root = document.createElement("div"); root.className = "sg"; root.setAttribute("aria-hidden", "true");
-  root.innerHTML = "<div class=sgbar><i></i><i></i><u><i></i></u></div><div class=sgbar><i></i></div><div class=sgknob><b></b><b></b></div>";
+  root.innerHTML = "<div class=sgbar><i></i><u><i></i></u></div><div class=sgbar><i></i></div><div class=sgknob><b></b><b></b></div>";
   const now = performance.now(), s = { input, box, root, bar: root.firstChild, edge: root.children[1], knob: root.lastChild, gl: tier > 0 ? glassGL() : null, tier,
-    fill: css.getPropertyValue("--g-fill"), rest: css.getPropertyValue("--g-ctl"), dark: ytDark(), held: true, up: false, x: null, p: 0, from: 0, change: now, downAt: now, last: now };
+    fill: css.getPropertyValue("--g-fill"), rest: css.getPropertyValue("--g-ctl"), dark: ytDark(), held: true, up: false, x: null, wait: null, p: 0, from: 0, change: now, downAt: now, last: now };
   box.classList.add("sgon"); if (s.gl) root.append(s.gl.cv); box.append(root);
   const w = input.offsetWidth; root.style.cssText = `left:${input.offsetLeft}px;top:${input.offsetTop + input.offsetHeight / 2}px;width:${w}px`;
   s.w = w; s.cx = KNOB_W / 2 + share * (w - KNOB_W); knobs.set(input, s);
@@ -43,11 +43,11 @@ function knobFrame() {
     if (!s.input.isConnected || !s.input.offsetWidth || s.input.disabled) { knobEnd(s); continue; }
     const real = now - s.last, dt = Math.min(25, real); s.last = now; s.change += real - dt; s.downAt += real - dt; // (a long frame counts as a short step, as in liquid.js)
     // under a finger the pill goes with it, between the slider's steps too; let go, to the value
-    const lo = KNOB_W / 2, hi = s.w - lo, to = s.x !== null && !s.up ? Math.max(lo, Math.min(hi, (s.x - s.input.getBoundingClientRect().left) / lzoom(s.input))) : lo + knobShare(s.input) * (hi - lo);
+    const lo = KNOB_W / 2, hi = s.w - lo, to = s.x !== null && !s.up ? Math.max(lo, Math.min(hi, (s.x - s.input.getBoundingClientRect().left) / lzoom(s.input))) : lo + (s.wait ?? knobShare(s.input)) * (hi - lo);
     lqSpring(s, "cx", to, dt);
     if (s.held && s.up && Math.abs(to - s.cx) < 1.5 && now - s.downAt >= KNOB_PRESS) { s.held = false; s.from = s.p; s.change = now; }
     s.p = liquidPress(now - s.change, s.held, s.from);
-    if (!s.held && now - s.change >= KNOB_RELEASE && Math.abs(to - s.cx) < .3) { knobEnd(s); continue; }
+    if (!s.held && s.wait === null && now - s.change >= KNOB_RELEASE && Math.abs(to - s.cx) < .3) { knobEnd(s); continue; }
     knobDraw(s);
   }
   if (knobs.size) knobRaf = requestAnimationFrame(knobFrame);
@@ -60,7 +60,9 @@ function knobDraw(s) {
   const inside = s.gl ? 1 : 3 - 2 * P, l = s.cx - w / 2 + inside, r = s.cx + w / 2 - inside;
   const hole = (l, r) => `polygon(evenodd,-30px -30px,${s.w + 30}px -30px,${s.w + 30}px 40px,-30px 40px,-30px -30px,${l}px 0,${l}px 8px,${r}px 8px,${r}px 0,${l}px 0,-30px -30px)`, open = s.gl ? 1 : Math.min(1, P * 3);
   s.bar.style.clipPath = hole(l, r); s.edge.style.clipPath = hole(s.cx - (s.cx - l) * open, s.cx + (r - s.cx) * open); // (the bar's lit edge runs on under the resting pill)
-  s.bar.firstChild.style.left = s.bar.children[1].style.width = s.cx + "px"; s.root.style.setProperty("--p", P.toFixed(3)); s.root.style.setProperty("--cx", s.cx + "px");
+  // (nothing here changes a size or a place the page has to lay out again)
+  s.bar.firstChild.style.background = `linear-gradient(90deg, var(--g-fill) ${s.cx}px, var(--g-ctl) 0)`; s.root.style.setProperty("--p", P.toFixed(3));
+  const glow = s.bar.lastChild; glow.style.transform = `translateX(${s.cx}px)`; glow.firstChild.style.left = Math.max(0, 110 - s.cx) + "px";
   s.knob.style.transform = `translate(${s.cx - KNOB_W / 2}px,${-KNOB_H / 2}px) scale(${sx},${sy})`;
   const G = s.gl; s.knob.lastChild.style.opacity = G ? 0 : 1;
   if (!G) return;
@@ -108,27 +110,43 @@ function knobPicture() {
 }
 
 // ---- the finger ----
-function knobHold(w) { const s = knobs.get(w.input) || knobStart(w.input, w.share); if (!s) return; if (s.up || !s.held) knobAgain(s); s.id = w.id; s.x = w.x; }
+// The browser moves the value the moment a finger touches the bar, also when the finger is only about to scroll the pop-up.
+// So a touch waits (knobWait): the glass stands where the pill was (s.wait), nobody hears of the new value, and a scroll
+// puts the old one back. A sideways move, KNOB_WAIT ms or letting go mean it: the pill glides to the finger
+function knobHold(w) {
+  const s = knobs.get(w.input) || knobStart(w.input, knobShare(w.input)); if (!s) return;
+  s.wait = null; s.up = false; if (!s.held) knobAgain(s); s.id = w.id; s.x = w.x; s.value = w.value;
+}
+function knobTell(input) { input.dispatchEvent(new Event("input", { bubbles: true })); }
 function knobWaitStop() { if (knobWait) { clearTimeout(knobWait.t); knobWait = null; } }
+function knobGo(w) { knobWaitStop(); knobHold(w); if (w.input.value !== w.value) knobTell(w.input); }
 addEventListener("pointerdown", e => {
   const input = e.target.closest?.(SLIDER); if (!input || e.button > 0 || liquidTier() < 0 || knobWait || [...knobs.values()].some(s => s.x !== null && !s.up)) return;
-  const w = { input, id: e.pointerId, x: e.clientX, x0: e.clientX, y0: e.clientY, share: knobShare(input) }; // (share: before the browser moves its own thumb to the finger)
+  const w = { input, id: e.pointerId, x: e.clientX, x0: e.clientX, y0: e.clientY, value: input.value, share: knobShare(input) }; // (before the browser moves its own thumb to the finger)
   if (e.pointerType === "mouse") { knobHold(w); return; }
-  knobWait = w; w.t = setTimeout(() => { knobWait = null; knobHold(w); }, KNOB_WAIT);
+  knobWait = w; w.t = setTimeout(() => knobGo(w), KNOB_WAIT);
 }, true);
 addEventListener("pointermove", e => {
   const w = knobWait;
   if (w && w.id === e.pointerId) { const a = Math.abs(e.clientX - w.x0), b = Math.abs(e.clientY - w.y0); w.x = e.clientX;
-    if (b > 10 && b > a) knobWaitStop(); else if (a > 6) { knobWaitStop(); knobHold(w); } return; }
+    if (b > 10 && b > a) clearTimeout(w.t); else if (a > 6) knobGo(w); return; }
   for (const s of knobs.values()) if (s.id === e.pointerId && !s.up) s.x = e.clientX;
 }, true);
-// (a quick tap plays its glass now: the value changed as the finger came down)
-const knobLift = e => { const w = knobWait; if (w?.id === e.pointerId) { knobWaitStop(); if (e.type === "pointerup" && knobShare(w.input) !== w.share) knobHold(w); } for (const s of knobs.values()) if (s.id === e.pointerId) s.up = true; };
-addEventListener("pointerup", knobLift, true); addEventListener("pointercancel", knobLift, true);
+addEventListener("pointerup", e => {
+  const w = knobWait; if (w?.id === e.pointerId) { if (w.input.value !== w.value) knobGo(w); else knobWaitStop(); }
+  for (const s of knobs.values()) if (s.id === e.pointerId) s.up = true;
+}, true);
+// the finger scrolls the pop-up, or the system took it
+addEventListener("pointercancel", e => {
+  const w = knobWait; if (w?.id === e.pointerId) { knobWaitStop(); w.input.value = w.value; const s = knobs.get(w.input); if (s) { s.wait = null; if (!s.p) knobEnd(s); } }
+  for (const s of knobs.values()) if (s.id === e.pointerId && !s.up) { s.up = true; if (s.input.value !== s.value) { s.input.value = s.value; knobTell(s.input); } }
+}, true);
 // a key: the value has changed with no finger on the pill (--pf still says where it stood)
 addEventListener("input", e => {
-  const input = e.target.closest?.(SLIDER); if (!input || knobWait || liquidTier() < 0) return;
-  let s = knobs.get(input); if (s && s.held && !s.up) return;
+  const input = e.target.closest?.(SLIDER); if (!input || liquidTier() < 0) return;
+  let s = knobs.get(input);
+  if (knobWait?.input === input) { e.stopImmediatePropagation(); if (!s && (s = knobStart(input, knobWait.share))) s.held = false; if (s) s.wait = knobWait.share; return; }
+  if (s && s.held && !s.up) return;
   if (s) { if (!s.held) knobAgain(s); } else s = knobStart(input, parseFloat(input.style.getPropertyValue("--pf")) || 0);
   if (s) s.up = true;
 }, true);
@@ -153,13 +171,14 @@ expose({
   knobEnd: () => knobEnd,
   knobFrame: () => knobFrame,
   knobGlass: () => knobGlass,
+  knobGo: () => knobGo,
   knobHold: () => knobHold,
-  knobLift: () => knobLift,
   knobPic: () => knobPic,
   knobPicture: () => knobPicture,
   knobRaf: () => knobRaf,
   knobShare: () => knobShare,
   knobStart: () => knobStart,
+  knobTell: () => knobTell,
   knobWait: () => knobWait,
   knobWaitStop: () => knobWaitStop,
   knobs: () => knobs,

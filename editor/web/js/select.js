@@ -72,14 +72,7 @@ import {
 } from "./list-render.js";
 import { GLIDE_REDUCED, modeButtons, unfoldFor, unlockFx } from "./list-glide.js";
 import { commit, renderAll, renderInspector, searching } from "./list-search.js";
-import {
-  flushWarning,
-  heldWarnKey,
-  holdWarning,
-  progScrollUntil,
-  setProgScrollUntil,
-  warnCard,
-} from "./list-changes.js";
+import { flushWarning, holdWarning, leavesHeld, progScrollUntil, setProgScrollUntil } from "./list-changes.js";
 import {
   fitRing,
   flashParents,
@@ -146,7 +139,7 @@ function focusSetting(k, { from, arrive = false } = {}) {
 let drawnSel = null; // the preview was just drawn with this setting selected (afterChange)
 function select(k, from, arrive = false) {
   const prevSel = selected;
-  if (warnCard() && k !== warnCard() && k !== heldWarnKey()) flushWarning(); // another card: the left card's question (holdWarning)
+  if (leavesHeld(k)) flushWarning(); // another card: the left card's question (holdWarning)
   if (!unsupported(k)) previewToastOff(); // its picture is drawn: an earlier toast goes
   else if (from && !selQuiet) previewToast(); // pressing a setting the preview isn't drawn for yet
   setSelected(k);

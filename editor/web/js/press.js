@@ -82,7 +82,7 @@ import {
 import { GLIDE_REDUCED, bandBody, modeButtons, optGlide, optSnap, toggleBand, toggleGlide } from "./list-glide.js";
 import { commit, openResult, searching, setFromResults, setQuery, setSearch } from "./list-search.js";
 import { DLG_CLOSE_MS, closeDialog, dlgFit, dlgGlide, openDialog, popFrom, setCardTap } from "./list-popups.js";
-import { borrowPopup, designPopup, seg3Snap } from "./list-changes.js";
+import { askFirst, borrowPopup, designPopup, seg3Snap } from "./list-changes.js";
 import { flashRow, highlight, scrollRowIntoView, snack, takeMeHigh, touchSel } from "./interactions.js";
 import {
   afterChange,
@@ -121,7 +121,7 @@ function scrollTargets(t) {
   return out;
 }
 // a card's own controls: a press on them is theirs, not the card's
-const OWN_PRESS = ".sw,.lt7,input,select,textarea,button.opt,.selbtn,.lst,.lreset,.filepick,.goto,.kidbtn,[data-tray],.wheel";
+const OWN_PRESS = ".sw,.lt7,input,select,textarea,button.opt,.selbtn,.lst,.lreset,.filepick,.goto,.kidbtn,[data-tray],.wheel,.actpill:enabled,.colpill:enabled";
 function down(e) {
   if (e.button > 0) return;
   // a second finger is no hold: it ends the first one's (its press took the first's place, whose hold look then stayed)
@@ -221,7 +221,7 @@ window.addEventListener("click", e => {
 // a section band folds and unfolds what it heads (list-glide.js toggleBand)
 $("list").addEventListener("click", e => { const h = e.target.closest(".band"); if (h && !e.target.closest("button")) { e.stopPropagation(); toggleBand(h); } });
 $("list").addEventListener("keydown", e => { const h = e.target.closest && e.target.closest(".band"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleBand(h); } });
-$("list").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) { e.stopPropagation(); select(b.dataset.act, "list"); runActionRow(b.dataset.act); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) { e.stopPropagation(); const k = b.dataset.act; askFirst(k, () => { select(k, "list"); runActionRow(k); }); } });
 $("list").addEventListener("change", e => {
   const inp = e.target.closest("input[data-file]"); if (!inp || !inp.files || !inp.files[0]) return;
   const k = inp.dataset.file, file = inp.files[0], fp = FILE_PICK[k];
@@ -302,10 +302,12 @@ $("list").addEventListener("click", e => {
     // the list already is Morphe's own: nothing to restore, so no question either
     if (rs.disabled || JSON.stringify(listItems(rs.dataset.lreset)) === JSON.stringify(listItems(rs.dataset.lreset, defaults[rs.dataset.lreset]))) return;
     const k = rs.dataset.lreset, def = listItems(k, defaults[k]), num = listNumeric(k);
-    openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Restore the default list?</h2><p>${esc(shownTitle(k))} goes back to Morphe's own list${def.length ? ":" : "."}</p>${def.length ? `<p class="t2">${def.map(t => esc(t) + (num ? "×" : "")).join(", ")}</p>` : ""}<div class="acts"><button class="dbtn tonal" data-dlg-cancel>Cancel</button><button class="dbtn primary" data-dlg-ok>Restore</button></div>`);
-    $("dlgBox").onclick = null;
-    $("dlgBox").querySelector("[data-dlg-cancel]").onclick = closeDialog;
-    $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { closeDialog(); if (listJSON(k)) { ensureMod(); touchSel(k); const before = state[k]; setPref(k, defaults[k] ?? ""); afterChange(k, before); } else listSet(k, def); };
+    askFirst(k, () => {
+      openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Restore the default list?</h2><p>${esc(shownTitle(k))} goes back to Morphe's own list${def.length ? ":" : "."}</p>${def.length ? `<p class="t2">${def.map(t => esc(t) + (num ? "×" : "")).join(", ")}</p>` : ""}<div class="acts"><button class="dbtn tonal" data-dlg-cancel>Cancel</button><button class="dbtn primary" data-dlg-ok>Restore</button></div>`);
+      $("dlgBox").onclick = null;
+      $("dlgBox").querySelector("[data-dlg-cancel]").onclick = closeDialog;
+      $("dlgBox").querySelector("[data-dlg-ok]").onclick = () => { closeDialog(); if (listJSON(k)) { ensureMod(); touchSel(k); const before = state[k]; setPref(k, defaults[k] ?? ""); afterChange(k, before); } else listSet(k, def); };
+    });
     return;
   }
   const add = e.target.closest("[data-ladd]"); if (add) { const k = add.dataset.ladd, inp = document.querySelector(`[data-lin="${k}"]`), v = inp ? inp.value : ""; typingAddNow(k, v); }
@@ -569,7 +571,7 @@ $("list").addEventListener("click", e => {
     return;
   }
   const mo = e.target.closest("[data-more]");
-  if (mo) { borrowPopup(mo.dataset.more, mo.dataset.target); return; }
+  if (mo) { const { more, target } = mo.dataset; askFirst(more, () => borrowPopup(more, target)); return; }
   const yg = e.target.closest("[data-ytgo]");
   if (yg) {
     const r = SHOWS_NOTHING_UNLESS[yg.dataset.ytgo], info = r && YT_APP[r.yt]; if (!info) return;
@@ -586,7 +588,7 @@ $("list").addEventListener("click", e => {
   const go = e.target.closest("[data-goto]") || e.target.closest(".row.dis :has(> .lk7)")?.closest(".row").querySelector("[data-goto]");
   if (go && (go.contains(e.target) || sectionOf(blockerOf(go.dataset.goto)) !== section)) {
     const k = go.dataset.goto; const target = blockerOf(k); if (!target) return;
-    if (sectionOf(target) !== section && PREF[target].type) { borrowPopup(k, target); return; }
+    if (sectionOf(target) !== section && PREF[target].type) { askFirst(k, () => borrowPopup(k, target)); return; }
     setReturnTo({ key: k });
     takeMeHigh(); // lands in the upper middle (interactions.js TAKE_ME_Y); the way back centres the unlocked card
     // "any of these" (brightness colour needs the left, right or top swipe on Brightness): every one
@@ -637,7 +639,7 @@ $("list").addEventListener("input", e => {
     if (SCN[k] && slid) liveScenario(k, JSON.parse(t.dataset.before)); // its comparison follows the slider
   }
 });
-$("list").addEventListener("click", e => { const b = e.target.closest("[data-color]"); if (b && !b.disabled) { e.stopPropagation(); select(b.dataset.color, "list"); colorPop(b.dataset.color); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-color]"); if (b && !b.disabled) { e.stopPropagation(); const k = b.dataset.color; askFirst(k, () => { select(k, "list"); colorPop(k); }); } });
 // A colour while it is picked (colorPop, list-dialogs.js): saved and drawn at once, like a slider's steps; done: the
 // picker closed (OK, or the colour put back), which saves it for good and settles the preview.
 // The other dialogs that hold a value until OK (text, buttons order) draw it the same way while it is edited
@@ -660,10 +662,10 @@ function colorLive(k, v, before, done) {
   if (done) { cancelAnimationFrame(colRaf); colRaf = 0; run(); commit(); if (selected === k && DEMOS[k]) startDemo(k); if (returnTo && !sameVal(before, v)) afterChange(k, before); return; }
   if (!colRaf) colRaf = requestAnimationFrame(run); // one redraw a frame, however fast the knob moves
 }
-$("list").addEventListener("click", e => { const b = e.target.closest("[data-selbtn]"); if (b && !b.disabled) { select(b.dataset.selbtn, "list"); choiceDialog(b.dataset.selbtn); } });
-$("list").addEventListener("click", e => { const b = e.target.closest("[data-pickbtn]"); if (b && !b.disabled) { select(b.dataset.pickbtn, "list"); pickDialog(b.dataset.pickbtn); } });
-$("list").addEventListener("click", e => { const b = e.target.closest("[data-txtbtn]"); if (b && !b.disabled) { select(b.dataset.txtbtn, "list"); textDialog(b.dataset.txtbtn); } });
-$("list").addEventListener("click", e => { const b = e.target.closest("[data-ordbtn]"); if (b && !b.disabled) { select(b.dataset.ordbtn, "list"); orderDialog(b.dataset.ordbtn); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-selbtn]"); if (b && !b.disabled) { const k = b.dataset.selbtn; askFirst(k, () => { select(k, "list"); choiceDialog(k); }); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-pickbtn]"); if (b && !b.disabled) { const k = b.dataset.pickbtn; askFirst(k, () => { select(k, "list"); pickDialog(k); }); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-txtbtn]"); if (b && !b.disabled) { const k = b.dataset.txtbtn; askFirst(k, () => { select(k, "list"); textDialog(k); }); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-ordbtn]"); if (b && !b.disabled) { const k = b.dataset.ordbtn; askFirst(k, () => { select(k, "list"); orderDialog(k); }); } });
 $("list").addEventListener("change", e => {
   const t = e.target; const k = t.dataset && t.dataset.set; if (!k) return;
   if (t.type === "text" && (typing?.f === t || t.closest(".typing7"))) { const v = t.value; afterTyping(() => { t.value = v; t.dispatchEvent(new Event("change", { bubbles: true })); }); return; }

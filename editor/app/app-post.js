@@ -48,7 +48,7 @@ import {
   restartDialog,
   setDlgOnClose,
 } from "./list-popups.js";
-import { confirmedKeys, dialogBody, flushWarning, heldKeys, placeSeg3 } from "./list-changes.js";
+import { askFirst, confirmedKeys, dialogBody, flushWarning, heldKeys, placeSeg3 } from "./list-changes.js";
 import { snack } from "./interactions.js";
 import { quickSection, select, switching } from "./select.js";
 import { kbComing } from "./press.js";
@@ -704,7 +704,7 @@ if (INAPP) {
     // a locked row is not run (Morphe's row is greyed out too and only answered "Not available right now":
     // Custom font file): the tap goes on as on any locked card, which says what unlocks it
     if (!parentsOk(row.dataset.row)) return;
-    e.stopPropagation(); select(row.dataset.row, "list"); runAction(row.dataset.row);
+    e.stopPropagation(); const k = row.dataset.row; askFirst(k, () => { select(k, "list"); runAction(k); });
   }, true);
   // Back swipe, iOS-like (every design): while the Back gesture is held on a screen, the
   // screen follows the finger sideways with a shadow on its edge, and the card menu comes in behind it

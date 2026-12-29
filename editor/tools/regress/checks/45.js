@@ -9,16 +9,24 @@ const check = (name, report, run, page = "index.html", opts = {}) => ({ name: "h
 } });
 // the page in the real app, with every row of the catalogue; put: values Morphe hands over in place of the defaults
 let rows = null;
-const phone = async put => {
+const phone = async (put, edit) => {
   if (!rows) { const { p, ctx } = await open("app/index.html", TOUCH);
     rows = await p.evaluate(() => { const values = {}, meta = {}; for (const x of CAT.preferences) { const t = x.type && x.type !== "screen"; if (t) values[x.key] = defaults[x.key];
       if (t || x.key === "morphe_pref_import_export") meta[x.key] = { ...(t ? { type: x.type, default: defaults[x.key] } : { action: true }), title: x.title, summary: x.summary, entries: (x.entries || []).map(e => [e.label, e.value]), screenTitle: x.screenTitle, subScreenTitle: x.subScreenTitle, available: true }; } return { values, meta }; });
     await ctx.close(); }
-  return fakeApp({ values: { ...rows.values, ...put }, meta: rows.meta, version: "20.45.36" });
+  const app = { values: { ...rows.values, ...put }, meta: { ...rows.meta }, version: "20.45.36" }; if (edit) edit(app);
+  return fakeApp(app);
 };
-const inApp = (name, report, put, run) => ({ name: "hunt-values-" + name, report: "Bug hunt, Dec 29: " + report, async run() { await check("", "", run, "app/index.html", await phone(put)).run(); } });
+const inApp = (name, report, put, run, edit) => ({ name: "hunt-values-" + name, report: "Bug hunt, Dec 29: " + report, async run() { await check("", "", run, "app/index.html", await phone(put, edit)).run(); } });
 const go = (p, k) => p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(1200); }, k);
-const tap = async (p, sel, ms = 700) => { const e = p.locator(sel).first(); await e.scrollIntoViewIfNeeded(); await sleep(300); await e.tap(); await sleep(ms); };
+// a finger on the middle of sel, brought out from under the preview first
+const tap = async (p, sel, ms = 700) => {
+  const at = bring => p.evaluate(([sel, bring]) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+    if (bring) { let s = e.parentElement; while (s && !(s.scrollHeight > s.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement; const by = y - ($("stick").getBoundingClientRect().bottom + innerHeight) / 2; (s || document.scrollingElement).scrollBy(0, by); }
+    return { x, y, hit: e.contains(document.elementFromPoint(x, y)) }; }, [sel, bring]);
+  let t = await at(); for (let i = 0; i < 3 && t && !t.hit; i++) { await at(true); await sleep(700); t = await at(); }
+  ok(t?.hit, `${sel} can't be tapped: ${JSON.stringify(t)}`); await p.touchscreen.tap(t.x, t.y); await sleep(ms);
+};
 const titleOf = p => p.evaluate(() => $("dlg").classList.contains("open") ? $("dlgTitle").textContent : "");
 // Import / Export as a person does it: the row's Open, the text in the box, Save
 const importBox = async (p, text) => { await go(p, "morphe_pref_import_export"); await tap(p, '[data-act="morphe_pref_import_export"]'); ok(await titleOf(p) === "Import / Export", `Open opened: ${await titleOf(p) || "nothing, " + await p.evaluate(() => $("snackMsg").textContent)}`);
@@ -49,5 +57,27 @@ module.exports = [
   }),
   inApp("handed-over-colours-are-colours", "a colour setting whose value is no colour, as Morphe handed it over, was written into the page and could run there.", Object.fromEntries([...COLOURS.map(k => [k, RUNS]), ["morphe_custom_snackbar_theme", true], ["morphe_niconico_comments_enabled", true], ["morphe_seekbar_custom_color", true]]), async p => {
     for (const k of COLOURS) { await go(p, k); const r = await p.evaluate(k => [!window.__ran && !document.querySelector(".ran"), state[k] === defaults[k]].join(), k); ok(r === "true,true", `${k}: no code ran, and Morphe's default stands in: ${r}`); }
+  }),
+  ...[["morphe_hide_you_button", '[data-ordbtn="morphe_navigation_buttons_order"]', "ordList"], ["morphe_hide_youtube_doodles", '[data-selbtn="morphe_post_translate_language"]', "dlgTitle"],
+    ["morphe_dearrow_anonymize", '[data-txtbtn="morphe_dearrow_api_url"]', "dText"], ["morphe_debug_render_next", '[data-act="morphe_pref_import_export"]', "iexText"]].map(([k, opener, part]) =>
+    check("held-question-comes-before-" + opener.slice(6, opener.indexOf("=")), "a setting Morphe asks about, then a tap on a button that opens a pop-up: the pop-up opened over the question, which was answered no unseen, so the change was undone.", async p => {
+      const at = () => p.evaluate(k => [state[k] !== defaults[k], !!$("dlgBox").dataset.confirm, $("dlg").classList.contains("open")].join(), k);
+      const flip = async () => { await go(p, k); await tap(p, `#list [data-row="${k}"] [data-sw]`); ok(await at() === "true,false,false", `on, and its question waits: ${await at()}`); await tap(p, "#list " + opener); ok(await at() === "true,true,true", `the question comes first, with the change still there: ${await at()} "${await titleOf(p)}"`); };
+      await flip(); await tap(p, "[data-dlg-ok]"); ok(await at() === "true,false,true" && await p.locator("#dlgBox #" + part).count(), `OK keeps the change, then the pop-up comes: ${await at()} "${await titleOf(p)}"`);
+      await p.evaluate(k => { closeDialog(); setPref(k, defaults[k]); commit(); }, k); await sleep(400);
+      await flip(); await tap(p, "[data-dlg-cancel]"); ok(await at() === "false,false,false" && /^Cancelled/.test(await p.evaluate(() => $("snackMsg").textContent)), `Cancel puts it back and says so: ${await at()}`);
+    })),
+  check("held-question-is-not-answered-by-the-tap-that-brings-it", "a tap on another card brought the question up as the finger lifted, and the same tap then landed on it and answered it no.", async p => {
+    const k = "morphe_debug_render_next"; await go(p, k); await tap(p, `#list [data-row="${k}"] [data-sw]`);
+    // (at the start of its text: the question grows out of the card, and there the click fell beside it, which means Cancel)
+    const row = '#list [data-row="morphe_bypass_link_redirects"] .sum', at = () => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.x + 30, y: r.y + r.height / 2 }; }, row);
+    await p.evaluate(by => $("scroller").scrollBy(0, by), (await at()).y - 600); await sleep(700); const t = await at();
+    await p.touchscreen.tap(t.x, t.y); await sleep(700); ok(await p.evaluate(k => [state[k], $("dlgBox").dataset.confirm, $("dlg").classList.contains("open")].join(), k) === `true,${k},true`, `the question stays up: ${await p.evaluate(() => $("snackMsg").textContent)}`);
+    await tap(p, "[data-dlg-ok]"); ok(await p.evaluate(k => state[k] && !heldKeys.size && !$("dlg").classList.contains("open"), k), "a tap on OK answers it");
+  }),
+  check("held-question-comes-before-the-restart-prompt", "the Back arrow of the web page asked to restart over a change whose own question was never asked.", async p => {
+    await go(p, "morphe_hide_you_button"); await tap(p, '#list [data-row="morphe_hide_you_button"] [data-sw]'); await tap(p, "#btnBack");
+    ok(await p.evaluate(() => $("dlgBox").dataset.confirm) === "morphe_hide_you_button", `the setting's question first: ${await titleOf(p)}`);
+    await tap(p, "[data-dlg-ok]"); ok(await titleOf(p) === "Restart to apply", `then the restart: ${await titleOf(p)}`);
   }),
 ];

@@ -106,6 +106,7 @@ const LISTED = [
   ["web/js/list-changes.js", "setTimeout(() => { if ($(\"dlg\").classList.contains(\"open\")) return; if (pickerOpen", "pause", "a cancelled change is told after the tap that left the card has done its own work"],
   ["web/js/list-changes.js", "setTimeout(() => { // (once the popup has shrunk away)", "motion", "the list takes the unlock once the popup has shrunk away (DLG_CLOSE_MS)"],
   ["web/js/liquid.js", "lqWait = { ...p, axis: kind.name === \"tabs\" ? \"x\" : \"y\", t: setTimeout(", "pause", "a finger on a toggle or pills waits TAP_SLOP_MS (Android's tap timeout) before the glass shows, so a scroll never wakes it"],
+  ["web/js/slider-glass.js", "w.t = setTimeout(", "pause", "a finger on a slider waits KNOB_WAIT before its glass shows, so a scroll of the pop-up never wakes it"],
   ["web/js/liquid.js", "liquidWarmT = setTimeout(", "pause", "work ahead looks again a moment later while something on screen still moves"],
   ["web/js/list-changes.js", "setTimeout(barCheck, 360)", "pause", "the top bar checks again once a fling has slowed"],
   ["app/app-post.js", "const backFromAction = () => { if (!actionRan || document.hidden) return; actionRan = false; setTimeout(window.morpheReloadValues, 60); setTimeout(window.morpheReloadValues, 900); }", "pause", "Morphe saves what was picked on its own screen a moment after the editor is back"],

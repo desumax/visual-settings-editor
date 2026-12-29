@@ -669,9 +669,12 @@ export {
   liquidEnd,
   liquidGlide,
   liquidKind,
+  liquidPress,
   liquidSessions,
   liquidStart,
   liquidTier,
+  lqSpring,
+  lzoom,
   stillMoving,
 };
 expose({

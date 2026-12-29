@@ -1,0 +1,139 @@
+"use strict";
+// ---------- The slider's glass (Glass design) ----------
+// A slider's pill answers a finger as the toggles and tabs do (liquid.js, whose press, spring and wobble it uses): it
+// pops up, turns clear and bends the bar under it through Morphe's glass (morpheglass.js), glides after the finger,
+// stretches with its speed, and the filled part of the bar glows. Let go, it settles on the value and hands back to the
+// browser's own thumb. The browser still does the sliding: while the glass is there its thumb and bar are only hidden, as
+// nothing can be drawn into them. Flat glass keeps the painted pill (no canvas), with the same moves and glow.
+import "./liquid.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import { expose } from "./env.js";
+import { $ } from "./dom.js";
+import { glassGL } from "./morpheglass.js";
+import { glassSample, ytDark } from "./layout.js";
+import { liquidPress, liquidTier, lqSpring, lzoom } from "./liquid.js";
+
+// the pill at rest and the bar (glass.css); how much the pill grows, how much larger the bar is seen through it, how far
+// the glass's round edge bends it (px), the most a fast slide stretches it, how much further blue bends than red
+const KNOB_W = 34, KNOB_H = 24, BAR_H = 8, KNOB_SWELL = .42, BAR_ZOOM = .45, RIM_PX = 9, KNOB_STRETCH = .16, KNOB_SPLIT = .3;
+const KNOB_PRESS = 150, KNOB_RELEASE = 480, KNOB_WAIT = 100; // ms (KNOB_WAIT: a finger may be starting to scroll the pop-up)
+const SLIDER = ".ctl input[type=range]:not(.wsrc):not(:disabled)";
+const knobs = new Map(); // the glass of each slider being used
+let knobRaf = 0, knobWait = null;
+const knobShare = i => +i.max > +i.min ? (i.value - i.min) / (i.max - i.min) : 0;
+
+// share: where the pill stands now, 0 to 1
+function knobStart(input, share) {
+  const tier = liquidTier(), box = input.parentElement; if (tier < 0 || !$("phone").contains(input)) return null;
+  const css = getComputedStyle(input), root = document.createElement("div"); root.className = "sg"; root.setAttribute("aria-hidden", "true");
+  root.innerHTML = "<div class=sgbar><i></i><i></i></div><div class=sgbar><i></i></div><div class=sgknob><b></b><b></b></div>";
+  const now = performance.now(), s = { input, box, root, bar: root.firstChild, edge: root.children[1], knob: root.lastChild, gl: tier > 0 ? glassGL() : null, tier,
+    fill: css.getPropertyValue("--g-fill"), rest: css.getPropertyValue("--g-ctl"), dark: ytDark(), held: true, up: false, x: null, p: 0, from: 0, change: now, downAt: now, last: now };
+  box.classList.add("sgon"); if (s.gl) root.append(s.gl.cv); box.append(root);
+  const w = input.offsetWidth; root.style.cssText = `left:${input.offsetLeft}px;top:${input.offsetTop + input.offsetHeight / 2}px;width:${w}px`;
+  s.w = w; s.cx = KNOB_W / 2 + share * (w - KNOB_W); knobs.set(input, s);
+  knobDraw(s); if (!knobRaf) knobRaf = requestAnimationFrame(knobFrame);
+  glassSample(); return s;
+}
+// pressed again while it still settles
+function knobAgain(s) { s.held = true; s.up = false; s.from = s.p; s.change = s.downAt = performance.now(); }
+function knobEnd(s) { knobs.delete(s.input); s.gl?.release(); s.root.remove(); s.box.classList.remove("sgon"); }
+function knobFrame() {
+  knobRaf = 0; const now = performance.now();
+  for (const s of [...knobs.values()]) {
+    if (!s.input.isConnected || !s.input.offsetWidth || s.input.disabled) { knobEnd(s); continue; }
+    const real = now - s.last, dt = Math.min(25, real); s.last = now; s.change += real - dt; s.downAt += real - dt; // (a long frame counts as a short step, as in liquid.js)
+    // under a finger the pill goes with it, between the slider's steps too; let go, to the value
+    const lo = KNOB_W / 2, hi = s.w - lo, to = s.x !== null && !s.up ? Math.max(lo, Math.min(hi, (s.x - s.input.getBoundingClientRect().left) / lzoom(s.input))) : lo + knobShare(s.input) * (hi - lo);
+    lqSpring(s, "cx", to, dt);
+    if (s.held && s.up && Math.abs(to - s.cx) < 1.5 && now - s.downAt >= KNOB_PRESS) { s.held = false; s.from = s.p; s.change = now; }
+    s.p = liquidPress(now - s.change, s.held, s.from);
+    if (!s.held && now - s.change >= KNOB_RELEASE && Math.abs(to - s.cx) < .3) { knobEnd(s); continue; }
+    knobDraw(s);
+  }
+  if (knobs.size) knobRaf = requestAnimationFrame(knobFrame);
+}
+function knobDraw(s) {
+  const P = Math.max(0, s.p), D = devicePixelRatio, z = D * lzoom(s.box), at = s.root.getBoundingClientRect();
+  const long = Math.min(KNOB_STRETCH, Math.abs(s.vcx || 0) / 5000) * P, sx = (1 + KNOB_SWELL * s.p) * (1 + long), sy = (1 + KNOB_SWELL * s.p) * (1 - long * .6), w = KNOB_W * sx, h = KNOB_H * sy;
+  if (s.gl?.lost) { s.gl.release(); s.gl = null; }
+  // the bar beside the pill: the pill draws the part under it (at rest from 3 px inside its ends, as the browser's thumb)
+  const l = s.cx - w / 2 + 3 - 2 * P, r = s.cx + w / 2 - 3 + 2 * P;
+  const hole = (l, r) => `polygon(evenodd,-30px -30px,${s.w + 30}px -30px,${s.w + 30}px 40px,-30px 40px,-30px -30px,${l}px 0,${l}px 8px,${r}px 8px,${r}px 0,${l}px 0,-30px -30px)`, open = Math.min(1, P * 3);
+  s.bar.style.clipPath = hole(l, r); s.edge.style.clipPath = hole(s.cx - (s.cx - l) * open, s.cx + (r - s.cx) * open); // (the bar's lit edge runs on under the resting pill)
+  s.bar.firstChild.style.left = s.bar.lastChild.style.width = s.cx + "px"; s.root.style.setProperty("--p", P.toFixed(3));
+  s.knob.style.transform = `translate(${s.cx - KNOB_W / 2}px,${-KNOB_H / 2}px) scale(${sx},${sy})`;
+  const G = s.gl, clear = G ? Math.min(1, P * 1.6) : 0; s.knob.lastChild.style.opacity = 1 - clear;
+  if (!G) return;
+  // the picture the glass bends: the bar under the pill, on the screen's own pixels
+  const X = at.left * D, Y = at.top * D, gx = X + (s.cx - w / 2) * z, gy = Y - h / 2 * z, x0 = Math.floor(gx) - 3, y0 = Math.floor(gy) - 3, gw = w * z, gh = h * z;
+  const most = v => Math.ceil((v * (1 + KNOB_SWELL) * (1 + KNOB_STRETCH) * z + 8) / 32) * 32, first = !s.sized; s.sized = true;
+  G.fit(most(KNOB_W), most(KNOB_H), first);
+  const c = G.ink, cw = G.cv.width, ch = G.cv.height, bx = X - x0, by = Y - y0, bh = BAR_H * z;
+  if (G.pic.width !== cw || G.pic.height !== ch) { G.pic.width = cw; G.pic.height = ch; }
+  const sig = [x0, y0, s.cx, w, h].join();
+  if (first || sig !== s.sig) { s.sig = sig;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cw, ch); c.save();
+    c.beginPath(); c.roundRect(bx, by - bh / 2, s.w * z, bh, bh / 2); c.clip();
+    c.fillStyle = s.rest; c.fillRect(0, 0, cw, ch); c.fillRect(0, 0, cw, ch); // (twice: so clear a bar is lost in the glass)
+    // (the filled part ends round, and lights up as it does beside the pill)
+    c.beginPath(); c.roundRect(bx - bh, by - bh / 2, s.cx * z + bh * 1.4, bh, bh / 2); c.globalCompositeOperation = "destination-out"; c.fill(); c.globalCompositeOperation = "source-over"; c.fillStyle = s.fill; c.fill(); c.fillStyle = `rgba(150,215,255,${.55 * P})`; c.fill();
+    c.restore(); G.words(); }
+  const zoom = 1 - 1 / (1 + BAR_ZOOM * P), split = 1.4 * P * z;
+  G.draw({ page: [0, 0, 1], origin: [gx - x0, gy - y0], size: [gw, gh], radius: gh / 2, warp: [0, 0, 0, 1], lens: RIM_PX * P * z, grow: [gx - x0 + gw / 2, gy - y0 + gh / 2, 1e4, zoom],
+    spread: s.tier > 1 ? KNOB_SPLIT : 0, band: .42 * gh, gloss: .92 * P, rimScale: 1.5, saturation: 1, isDark: s.dark ? 1 : 0, density: z, split: [split, .67 * P, .72 * P] });
+  G.cv.style.cssText = `width:${cw / z}px;height:${ch / z}px;opacity:${clear};transform:translate(${(x0 - X) / z}px,${(y0 - Y) / z}px)`;
+}
+
+// ---- the finger ----
+function knobHold(w) { const s = knobs.get(w.input) || knobStart(w.input, w.share); if (!s) return; if (s.up || !s.held) knobAgain(s); s.id = w.id; s.x = w.x; }
+function knobWaitStop() { if (knobWait) { clearTimeout(knobWait.t); knobWait = null; } }
+addEventListener("pointerdown", e => {
+  const input = e.target.closest?.(SLIDER); if (!input || e.button > 0 || liquidTier() < 0 || knobWait || [...knobs.values()].some(s => s.x !== null && !s.up)) return;
+  const w = { input, id: e.pointerId, x: e.clientX, x0: e.clientX, y0: e.clientY, share: knobShare(input) }; // (share: before the browser moves its own thumb to the finger)
+  if (e.pointerType === "mouse") { knobHold(w); return; }
+  knobWait = w; w.t = setTimeout(() => { knobWait = null; knobHold(w); }, KNOB_WAIT);
+}, true);
+addEventListener("pointermove", e => {
+  const w = knobWait;
+  if (w && w.id === e.pointerId) { const a = Math.abs(e.clientX - w.x0), b = Math.abs(e.clientY - w.y0); w.x = e.clientX;
+    if (b > 10 && b > a) knobWaitStop(); else if (a > 6) { knobWaitStop(); knobHold(w); } return; }
+  for (const s of knobs.values()) if (s.id === e.pointerId && !s.up) s.x = e.clientX;
+}, true);
+// (a quick tap plays its glass now: the value changed as the finger came down)
+const knobLift = e => { const w = knobWait; if (w?.id === e.pointerId) { knobWaitStop(); if (e.type === "pointerup" && knobShare(w.input) !== w.share) knobHold(w); } for (const s of knobs.values()) if (s.id === e.pointerId) s.up = true; };
+addEventListener("pointerup", knobLift, true); addEventListener("pointercancel", knobLift, true);
+// a key: the value has changed with no finger on the pill (--pf still says where it stood)
+addEventListener("input", e => {
+  const input = e.target.closest?.(SLIDER); if (!input || knobWait || liquidTier() < 0) return;
+  let s = knobs.get(input); if (s && s.held && !s.up) return;
+  if (s) { if (!s.held) knobAgain(s); } else s = knobStart(input, parseFloat(input.style.getPropertyValue("--pf")) || 0);
+  if (s) s.up = true;
+}, true);
+// Exports, and window access to this file's names as when it was a classic script (the checks and the
+// console use them, web/js/env.js). Generated by tools/esm/convert.js.
+expose({
+  BAR_H: () => BAR_H,
+  BAR_ZOOM: () => BAR_ZOOM,
+  KNOB_H: () => KNOB_H,
+  KNOB_PRESS: () => KNOB_PRESS,
+  KNOB_RELEASE: () => KNOB_RELEASE,
+  KNOB_SPLIT: () => KNOB_SPLIT,
+  KNOB_STRETCH: () => KNOB_STRETCH,
+  KNOB_SWELL: () => KNOB_SWELL,
+  KNOB_W: () => KNOB_W,
+  KNOB_WAIT: () => KNOB_WAIT,
+  RIM_PX: () => RIM_PX,
+  SLIDER: () => SLIDER,
+  knobAgain: () => knobAgain,
+  knobDraw: () => knobDraw,
+  knobEnd: () => knobEnd,
+  knobFrame: () => knobFrame,
+  knobHold: () => knobHold,
+  knobLift: () => knobLift,
+  knobRaf: () => knobRaf,
+  knobShare: () => knobShare,
+  knobStart: () => knobStart,
+  knobWait: () => knobWait,
+  knobWaitStop: () => knobWaitStop,
+  knobs: () => knobs,
+}, { knobRaf: v => (knobRaf = v), knobWait: v => (knobWait = v) });

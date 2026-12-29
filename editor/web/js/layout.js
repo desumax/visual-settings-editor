@@ -309,7 +309,7 @@ const LENS_WHEEL = { band: 14, amount: 8.5 }; // the wheel (its band reaches the
 // follows it): the pill jumped between three places under the finger and the tap was lost.
 const GLASS_LOOK_PROPS = ["background-color", "background-image", "box-shadow", "border-color", "-webkit-backdrop-filter", "backdrop-filter"]; // (the look liquid.js takes off a part)
 const GLASS_NODES = LENS_NODES; // ".lqbub, .lqgl" (list-fit.js, which runs first)
-const GLASS_CLASSES = new Set(["touchwait", "lensin", "lqhold", "lqhide", "lqsnap", "lensing", "lqbtn", "lqflat"]);
+const GLASS_CLASSES = new Set(["touchwait", "lensin", "lqhold", "lqhide", "lqsnap", "lensing", "lqbtn", "lqflat", "sgon"]);
 const GLASS_ANY = GLASS_NODES + ", " + [...GLASS_CLASSES].map(c => "." + c).join(", ");
 const glassStyled = new WeakSet(); // parts whose inline style the glass writes (liquid.js lqUnpick, the settled look)
 const glassLookProp = k => GLASS_LOOK_PROPS.includes(k) || /^border-(top|right|bottom|left)-color$/.test(k);

@@ -2,6 +2,12 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Glass for the slider pill (branch `claude/glass-slider`, Dec 29, on 0.1.55, checks/57.js; not merged)
+
+- **Done:** a slider's pill pops up, bends the bar, glides and lights the bar while used (`slider-glass.js`, docs/GLASS.md "The slider").
+- **Cause:** the pill had only a CSS press look, which `press.js` kept off once a finger dragged; it was never one of `liquid.js`'s controls.
+- **Verified on the PC:** 5 of the 7 new checks fail on 0.1.55 and all pass now; the existing glass and caption checks pass. Not tried on a phone.
+
 ## Bug hunt: all 55 bugs and the ranked refactors (branch `claude/bug-hunt-fixes`, Dec 29, checks/45.js to 56.js)
 - **Request (Max, Dec 29):** every bug and refactor of the bug hunt report (https://claude.ai/artifact/YY1kLeZAoBK3qG3k4kWJi2), the "later" ones too. No release, no pull request asked for.
 - **Values and import** (45): Import / Export speaks Morphe's own format; every value from outside goes through `fitValue` (core.js); in the app Morphe's own steps after an import run

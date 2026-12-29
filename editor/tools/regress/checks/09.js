@@ -263,17 +263,30 @@ module.exports = [
       const k = "morphe_live_chat_translate";
       await p.evaluate(async k => { setPicker(false); goToSetting(k); await __rt.wait(800); if (!prefValues[k]) { toggle(k); await __rt.wait(1500); } }, k);
       const cdp = await ctx.newCDPSession(p); await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+      // By the order of things, not by frames: how many frames a fold gets at 4x is the machine's speed (3 to 7 on Max's PC, 8 or more on GitHub).
+      // draws: how often the card with its sub-settings was drawn anew before they started to turn (the switch's own redraw is one)
       const run = () => p.evaluate(async k => {
-        const log = []; document.querySelector(`#list [data-sw="${k}"]`).click(); const t0 = performance.now();
-        await new Promise(res => { const f = () => { const kin = document.querySelector(`[data-kids-of="${k}"]`); log.push([performance.now() - t0, kin ? kin.offsetHeight : 0, document.querySelectorAll(`[data-kids-of="${k}"] .lk7.go.back`).length]); performance.now() - t0 < 2600 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+        const log = [], out = { draws: 0, pace: "" }, open = c => /(^| )open( |$)/.test(c || ""); let turned = 0;
+        const mo = new MutationObserver(rs => { for (const r of rs) {
+          if (turned) return;
+          if (r.type === "childList") { if ([...r.addedNodes].some(n => n.nodeType === 1 && n.matches(".unit") && n.querySelector(`[data-kids-of="${k}"]`))) out.draws++; }
+          else if (r.target.dataset.kidsOf === k && open(r.oldValue) !== open(r.target.className)) {
+            turned = performance.now(); const t = r.target.getAnimations().find(a => a.transitionProperty === "grid-template-rows")?.effect.getTiming(); if (t) out.pace = t.duration + " ms " + t.easing; }
+        } });
+        mo.observe($("list"), { subtree: true, childList: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
+        document.querySelector(`#list [data-sw="${k}"]`).click(); const t0 = performance.now();
+        await new Promise(res => { const f = () => { const kin = document.querySelector(`[data-kids-of="${k}"]`), now = performance.now(); log.push([now - t0, kin ? kin.offsetHeight : 0, document.querySelectorAll(`[data-kids-of="${k}"] .lk7.go.back`).length]); now - (turned || t0 + 4000) < 2000 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
+        mo.disconnect();
         const mv = log.filter((x, i) => i && x[1] !== log[i - 1][1]), doors = log.filter(x => x[2]);
         const grew = mv.filter((x, i) => i && x[1] > mv[i - 1][1]).length;
-        return { frames: mv.length, ms: mv.length ? Math.round(mv.at(-1)[0] - mv[0][0]) : 0, start: mv.length ? Math.round(mv[0][0]) : 0, doorsEnd: doors.length ? Math.round(doors.at(-1)[0]) : 0, grew };
+        return { ...out, start: mv.length ? Math.round(mv[0][0]) : 0, doorsEnd: doors.length ? Math.round(doors.at(-1)[0]) : 0, grew };
       }, k);
       const off = await run(); await p.waitForTimeout(2000); const on = await run(); await p.waitForTimeout(2000); const off2 = await run();
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      ok(on.pace, `the unfold was not seen: ${JSON.stringify(on)}`);
       for (const f of [off, off2]) {
-        ok(f.frames >= 8 && f.ms >= on.ms * .6, `the relock fold plays at the unlock's pace: fold ${f.frames} frames / ${f.ms} ms, unfold ${on.frames} frames / ${on.ms} ms`);
+        ok(f.pace === on.pace, `the relock fold plays at the unlock's pace: fold ${f.pace}, unfold ${on.pace}`);
+        ok(f.draws === 1, `the fold waited for the list to be drawn anew: drawn ${f.draws} times before it started, the switch's own redraw is one`);
         ok(!f.grew, `the sub-settings folded once, not twice: ${JSON.stringify(f)}`);
         ok(!f.doorsEnd || f.start >= f.doorsEnd - 60, `the fold starts once the doors have met: ${JSON.stringify(f)}`);
       }

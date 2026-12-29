@@ -111,6 +111,14 @@ module.exports = [
       await p.evaluate(() => { document.activeElement.blur(); closeDialog(); }); await sleep(700);
     }
   }, { theme })),
+  // Customize captions asked "Reset?" below the edge of a small phone, and pushed its own OK and Reset off it.
+  ...[["yt", 360, 632], ["glass", 320, 568]].map(([theme, w, h]) => check("the-captions-reset-question-is-in-view-" + theme, async p => {
+    await p.evaluate(() => captionDialog()); await sleep(1100); await p.touchscreen.tap(...await mid(p, '[data-captg="automatic_width"]')); await sleep(500); await p.touchscreen.tap(...await mid(p, "#capReset")); await sleep(700);
+    const seen = () => p.evaluate(() => [...dlgBox.querySelectorAll("#capAsk button, .acts button")].filter(e => e.offsetParent).map(e => { const q = e.getBoundingClientRect(), at = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return [e.textContent, !!at && at.closest("button") === e && q.bottom <= dlgBox.getBoundingClientRect().bottom + .5]; }));
+    const asked = await seen(); ok(asked.length === 4 && asked.every(x => x[1]), "asked: " + JSON.stringify(asked));
+    await p.touchscreen.tap(...await mid(p, '[data-capreset=""]')); await sleep(500);
+    const after = await seen(); ok(after.length === 2 && after.every(x => x[1]), "after Cancel: " + JSON.stringify(after));
+  }, { theme, w, h })),
   // Button label's text field, under its picture, was cut to half its height.
   check("a-text-field-under-the-preview-keeps-its-height", async p => {
     const r = await p.evaluate(async () => { textDialog(Object.keys(PREF).find(k => PREF[k].type === "string" && drawsPicture(k) && !isColor(k))); await __rt.wait(1100); const t = dlgBox.querySelector("textarea"), b = dlgBox.getBoundingClientRect(); return { low: $("dlg").classList.contains("low"), field: t.clientHeight, text: t.scrollHeight, top: b.top, end: b.bottom, page: innerHeight }; });

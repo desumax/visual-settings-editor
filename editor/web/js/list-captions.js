@@ -174,6 +174,7 @@ function capHeader() {
   if (ind === had) return;
   if (ind) { lang.innerHTML = capSeg("lang", [[0, capStr("primary")], [1, capStr("secondary")]], CAPE.sec ? 1 : 0); capPlaceThumb(lang.firstChild, false); }
   else lang.innerHTML = "";
+  dlgFit();
   lang.animate([{ height: h0 + "px", opacity: had ? 1 : 0, overflow: "hidden" }, { height: lang.offsetHeight + "px", opacity: 1, overflow: "hidden" }], { duration: 240, easing: CAP_EASE });
 }
 // how: slide (-1 / 1, a tab change), grow (controls appear or go), glide: [toggle id, the side it was on]
@@ -227,7 +228,7 @@ function capReset(scope) {
   }
   capRender({ grow: true });
 }
-const capAskShut = () => { const ask = $("capAsk"); ask.hidden = true; ask.innerHTML = ""; };
+const capAskShut = () => { const ask = $("capAsk"); ask.hidden = true; ask.innerHTML = ""; dlgFit(); };
 function capAsk() {
   const ask = $("capAsk"), open = scope => {
     const label = capStr(scope === "primary" ? "reset_primary" : scope === "secondary" ? "reset_secondary" : CAPE.dual ? "reset_bilingual" : "reset_single");
@@ -238,6 +239,7 @@ function capAsk() {
   else open("profile");
   ask._open = open;
   ask.hidden = false; ask.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: CAP_EASE });
+  dlgFit(); capPin(); $("dlgBox").scrollTop = 1e5; // (on a small phone the question came up below the edge)
 }
 function capSave() {
   const ed = CAPE.ed; CAPE = null;

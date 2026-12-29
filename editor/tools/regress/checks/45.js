@@ -72,6 +72,9 @@ module.exports = [
     const type = async v => { await tap(p, `#list [data-color="${k}"]`); await p.fill("#cpHex", v); await tap(p, "#cpOk"); return p.evaluate(k => state[k], k); };
     let v = await type("#FF0000"); ok(v === "#FFFF0000", `six digits: ${v}`); v = await type("#80FF0000"); ok(v === "#80FF0000", `with its opacity: ${v}`); v = await type("#00FF00"); ok(v === "#8000FF00", `an opacity that shows is kept: ${v}`);
   }),
+  check("the-import-box-has-a-name", "a screen reader said nothing about what the Import / Export text box is.", async p => {
+    await go(p, "morphe_pref_import_export"); await tap(p, '[data-act="morphe_pref_import_export"]'); ok(await p.getByRole("textbox", { name: "Import / Export" }).count() === 1, "the box is named after its pop-up");
+  }),
   inApp("a-renamed-row-of-morphes-opens", "a row that opens Morphe's own editor, which Morphe holds under a newer name, was run by its old one and only said \"Not available right now\".", {}, async p => {
     const k = "morphe_translate_exclude"; await p.evaluate(() => { window.__ran = []; MorpheApp.action = x => __ran.push(x); });
     ok(await p.evaluate(k => ext.morpheKey(k), k) === "morphe_renamed_row", "the row is known under both names"); await go(p, k); await tap(p, `#list [data-row="${k}"] .txt`);

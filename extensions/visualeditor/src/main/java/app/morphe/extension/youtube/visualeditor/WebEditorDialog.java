@@ -631,6 +631,33 @@ final class WebEditorDialog extends Dialog {
             });
         }
 
+        /**
+         * The page applied an Import text (setBulkAll): what Morphe does at the end of its own import follows. Its
+         * callbacks load the SponsorBlock categories again, and turn an imported Yandex voice or proxy server off
+         * until the user agrees to it.
+         */
+        @JavascriptInterface
+        public void imported() {
+            Utils.runOnMainThread(() -> {
+                java.util.Map<String, String> before = snapshot();
+                mirror.mark();
+                try {
+                    java.lang.reflect.Field f = Setting.class.getDeclaredField("importExportCallbacks");
+                    f.setAccessible(true);
+                    for (Object callback : new java.util.ArrayList<>((java.util.List<?>) f.get(null))) {
+                        ((Setting.ImportExportCallback) callback).settingsImported(activity);
+                    }
+                } catch (Throwable ex) {
+                    Logger.printException(() -> "Visual editor: Morphe's work after an import failed", ex);
+                }
+                actionRan = true;
+                if (beforeAction == null) beforeAction = before;
+                mirror.scanSoon();
+                afterAction();
+                js("window.morpheReloadValues && morpheReloadValues()");
+            });
+        }
+
         private void saved(Setting<?> s, String value) {
             saved(java.util.Collections.singletonMap(s, value));
         }

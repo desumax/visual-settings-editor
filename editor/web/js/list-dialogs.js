@@ -113,9 +113,9 @@ function importText(text) {
   try { json = JSON.parse(t); if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("Not a JSON object"); }
   catch (e) { snack(`Import failed: ${esc(e.message)}`); return; } // (the browser's message quotes the pasted text)
   // everything is read before anything is changed: one value that can't be read leaves the settings as they were
-  const puts = {};
+  const puts = {}, read = new Set();
   for (const k of ieKeys()) {
-    const name = [ieName(k), ieFull(k), k].find(x => Object.hasOwn(json, x));
+    const name = [ieName(k), ieFull(k), k].find(x => Object.hasOwn(json, x)); read.add(name);
     if (!name && IE_LEFT_OUT.has(k)) continue;
     const v = name ? fitValue(k, json[name]) : defaults[k];
     if (v === undefined && name) { snack(`Import failed: ${esc(name)} can't be ${esc(JSON.stringify(json[name]))}`); return; }
@@ -124,7 +124,9 @@ function importText(text) {
   const n = Object.keys(puts).length;
   setPrefs(puts);
   commit();
-  snack(Object.keys(json).length ? `Imported ${n} settings` : "Morphe settings reset to default");
+  const left = Object.keys(json).filter(x => !read.has(x)).length;
+  snack(Object.keys(json).length ? `Imported ${n} settings${left ? `, left out ${left} that this editor has no row for` : ""}` : "Morphe settings reset to default");
+  if (n && window.MorpheApp) try { MorpheApp.imported(); } catch { /* the App view, or an older app */ } // (what Morphe does after an import: it asks before a Yandex voice is used)
 }
 const SEL_ENTS = {}; // a long list's choices, as its button was drawn with them
 function choiceDialog(k) {
@@ -438,7 +440,8 @@ function colorPop(k) {
   $("cpOk").onclick = () => { setDlgOnClose(null); closeDialog(); colorLive(k, pick.hex(), before, true); };
 }
 function importExportDialog() {
-  openDialog(`<h2 id="dlgTitle">Import / Export</h2><textarea class="iex" id="iexText" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle"></textarea>
+  const inApp = ext.morpheAction && !(window.MorpheApp && MorpheApp.preview);
+  openDialog(`<h2 id="dlgTitle">Import / Export</h2><textarea class="iex" id="iexText" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle"></textarea>${inApp ? "<p>Morphe resets what this text leaves out, your Yandex sign-in too. Export to file has everything.</p>" : ""}
     <div class="iexrow"><button class="dbtn tonal" id="iexOut">Export to file</button><button class="dbtn tonal" id="iexIn">Import from file</button></div>
     <div class="acts"><button class="dbtn primary" id="iexSave">Save</button><button class="dbtn tonal" id="iexCopy">Copy</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
   const ta = $("iexText"); ta.value = exportText();
@@ -447,7 +450,7 @@ function importExportDialog() {
   $("iexCopy").onclick = () => copyBox(ta);
   $("dBack").onclick = closeDialog;
   // in the app the files go through Morphe's own Import / Export (it holds the system's file pickers)
-  if (ext.morpheAction && !(window.MorpheApp && MorpheApp.preview)) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); ext.morpheAction("morphe_pref_import_export"); }; return; }
+  if (inApp) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); ext.morpheAction("morphe_pref_import_export"); }; return; }
   $("iexOut").onclick = () => {
     try {
       saveTextFile("YouTube_Settings", ta.value);

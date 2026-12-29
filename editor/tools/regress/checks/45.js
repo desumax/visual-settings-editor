@@ -55,6 +55,14 @@ module.exports = [
     await p.evaluate(() => closeDialog()); await go(p, "morphe_custom_snackbar_color_dark"); ok(!await p.evaluate(() => window.__ran), "the pasted text ran in the page");
     await importBox(p, '"custom_snackbar_color_dark":"#80FF0000",'); ok(await p.evaluate(() => state.morphe_custom_snackbar_color_dark) === "#80FF0000", "a colour is taken");
   }),
+  inApp("morphe-finishes-an-import", "an Import text turned on the Yandex voice or a proxy server unasked in the app, where Morphe's own import asks first; and what the editor has no row for was left out without a word, both ways.", {}, async p => {
+    await p.evaluate(() => { window.__calls = []; const app = JSON.parse(MorpheApp.state()); MorpheApp.setBulk = () => {}; MorpheApp.setBulkAll = s => { __calls.push("saved"); Object.assign(app.values, JSON.parse(s)); };
+      MorpheApp.imported = () => { __calls.push("imported"); app.values.morphe_vot_yandex_voice = "OFF"; MorpheApp.state = () => JSON.stringify(app); morpheReloadValues(); }; });
+    await importBox(p, '"hide_general_ads":false,\n"vot_yandex_token":"secret",\n"vot_yandex_voice":"REGULAR",');
+    const r = await p.evaluate(() => [__calls.join(), state.morphe_vot_yandex_voice, state.morphe_hide_general_ads, $("snackMsg").textContent].join(" / "));
+    ok(/^saved,imported \/ OFF \/ false \/ Imported \d+ settings, left out 1 that this editor has no row for$/.test(r), `saved, then Morphe's own work, and the voice waits for its answer: ${r}`);
+    await tap(p, '[data-act="morphe_pref_import_export"]'); ok(/your Yandex sign-in too. Export to file has everything/.test(await p.textContent("#dlgBox")) && !/token|secret/.test(await p.inputValue("#iexText")), "the box says what its text lacks");
+  }),
   inApp("handed-over-colours-are-colours", "a colour setting whose value is no colour, as Morphe handed it over, was written into the page and could run there.", Object.fromEntries([...COLOURS.map(k => [k, RUNS]), ["morphe_custom_snackbar_theme", true], ["morphe_niconico_comments_enabled", true], ["morphe_seekbar_custom_color", true]]), async p => {
     for (const k of COLOURS) { await go(p, k); const r = await p.evaluate(k => [!window.__ran && !document.querySelector(".ran"), state[k] === defaults[k]].join(), k); ok(r === "true,true", `${k}: no code ran, and Morphe's default stands in: ${r}`); }
   }),

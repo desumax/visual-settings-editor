@@ -388,7 +388,7 @@ html .dbtn:active:not(.touchwait) { transform: scale(.98); }
 .dlg .dtext { display: block; resize: none; overflow: hidden; max-height: calc(40 * var(--vh, 1vh)); word-break: break-all; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
 .dlg .dtext:focus { outline-color: var(--m-primary); }
 .dlg textarea.iex { display: block; width: 100%; box-sizing: border-box; min-height: min(180px, 46 * var(--vh, 1vh)); max-height: calc(46 * var(--vh, 1vh)); margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: calc(12px * var(--tx, 1))/1.45 "Roboto Mono", ui-monospace, monospace; resize: vertical; white-space: pre; overflow: auto; }
-.dlg .iexrow { display: flex; gap: 8px; margin: 10px 0 2px; } .dlg .iexrow .dbtn { flex: 1 1 0; }
+.dlg .iex + p { margin: 8px 0 0; } .dlg .iexrow { display: flex; gap: 8px; margin: 10px 0 2px; } .dlg .iexrow .dbtn { flex: 1 1 0; }
 
 /* a row that runs something in Morphe (Clear saved loop counts, Import / Export): a compact pill on the
    right of its card, where the toggles sit */

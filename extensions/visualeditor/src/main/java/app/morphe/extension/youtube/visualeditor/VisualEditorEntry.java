@@ -95,6 +95,12 @@ public final class VisualEditorEntry {
         return screen;
     }
 
+    /** The editor could not open: the screen asked for opens in Morphe's own list. */
+    static void openInList(@Nullable String screen) {
+        PreferenceScreen root = liveRoot.get();
+        if (screen != null && root != null && root.findPreference(screen) instanceof PreferenceScreen s) LiveSettings.click(s);
+    }
+
     private static boolean opensBySelf(@Nullable Activity activity) {
         return activity != null && !activity.isFinishing() && !webViewTooOld && autoOpenedIn.get() != activity
                 && VisualEditorSettings.ENABLED.get();
@@ -218,6 +224,7 @@ public final class VisualEditorEntry {
             }
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: could not add its entry", ex);
+            openInList(openAt());
         }
     }
 
@@ -296,13 +303,14 @@ public final class VisualEditorEntry {
     }
 
     static void show(@Nullable Activity activity) {
+        String screen = openAt();
         if (activity == null || activity.isFinishing()) return;
         // Fail safe: if anything in the editor goes wrong on this YouTube or Morphe build, the
         // regular Morphe settings are still right there and nothing else is affected.
         try {
             if (WebEditorDialog.available()) {
                 try {
-                    WebEditorDialog d = new WebEditorDialog(activity);
+                    WebEditorDialog d = new WebEditorDialog(activity, screen);
                     try { d.show(); } catch (Throwable t) { d.dismiss(); throw t; } // (its page is already loading: not left running unseen)
                     return;
                 } catch (Throwable ex) {
@@ -314,5 +322,6 @@ public final class VisualEditorEntry {
             Logger.printException(() -> "Visual editor could not open", ex);
             unsupported(activity);
         }
+        openInList(screen);
     }
 }

@@ -253,7 +253,10 @@ final class LiveSettings {
     static boolean runAction(String key) {
         WeakReference<Preference> ref = ACTIONS.get(key);
         Preference p = ref == null ? null : ref.get();
-        if (p == null || !p.isEnabled()) return false;
+        return p != null && p.isEnabled() && click(p);
+    }
+
+    static boolean click(Preference p) {
         PreferenceScreen root = VisualEditorEntry.liveRoot();
         // Preference.performClick(PreferenceScreen): onClick(), the click listener, the fragment's
         // tree click (sub-screens), then the row's intent. Not public, so reached by reflection.
@@ -273,7 +276,7 @@ final class LiveSettings {
             if (p.getIntent() != null) p.getContext().startActivity(p.getIntent());
             return true;
         } catch (Throwable ex) {
-            Logger.printException(() -> "Visual editor: could not run " + key, ex);
+            Logger.printException(() -> "Visual editor: could not run " + p.getKey(), ex);
             return false;
         }
     }

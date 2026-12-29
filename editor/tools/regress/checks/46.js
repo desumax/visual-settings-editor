@@ -60,6 +60,7 @@ module.exports = [
     }
     ok(!bad.length, bad.join(" | "));
     const entry = java("VisualEditorEntry.java"), first = method(entry, "public static void onSettingsInitializing"); ok(/takeRequestedScreen\(/.test(first) && /"morphe_settings_screen_key"/.test(entry) && /put\("screen", screen\)/.test(java("WebEditorDialog.java")), "the app does not hand the screen over");
+    const dialog = java("WebEditorDialog.java"); ok(/if \(!revealed\) VisualEditorEntry\.openInList\(screen\)/.test(method(dialog, "private void fail()")) && /openInList\(screen\);\s*\}$/.test(method(entry, "static void show(")), "an editor that cannot open leaves the screen asked for closed in Morphe's list too");
   }),
   check("reset-changes-puts-back-only-what-it-lists", "\"Reset changes\" also undid caption sizes and fonts it never listed, and the page kept showing them", "app/index.html", inApp({}, { morphe_caption_scale: 140 }), async p => {
     const r = await p.evaluate(() => { const was = state.morphe_caption_scale; morpheSetValues({ morphe_caption_scale: "100", morphe_theme_color_dark_custom: "\"#112233\"" }); return new Promise(d => setTimeout(() => d([was, state.morphe_caption_scale, state.morphe_theme_color_dark_custom]), 600)); });

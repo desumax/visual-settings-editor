@@ -88,8 +88,8 @@ final class WebEditorDialog extends Dialog {
     private final WebView web;
     /** Live titles, entries, defaults and availability, read on the main thread before the page loads. */
     private JSONObject meta = new JSONObject();
-    /** The settings screen to open at, by Morphe's key (VisualEditorEntry.openAt); null: the main menu. */
-    @Nullable private final String screen = VisualEditorEntry.openAt();
+    /** The settings screen to open at, by Morphe's key; null: the main menu. */
+    @Nullable private final String screen;
     /**
      * The settings this visit's rows edit (from meta, action rows left out). Only these values go
      * to the page and only these may be saved: Morphe keeps many settings loaded that have no row
@@ -138,10 +138,11 @@ final class WebEditorDialog extends Dialog {
     private volatile int backdrop;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
-    WebEditorDialog(Activity activity) {
+    WebEditorDialog(Activity activity, @Nullable String screen) {
         super(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         EngineWarmup.opened = true;
         this.activity = activity;
+        this.screen = screen;
         ytDark = isYouTubeDark(activity);
         backdrop = themeBackground(activity);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -1197,6 +1198,7 @@ final class WebEditorDialog extends Dialog {
         if (destroyed) return;
         VisualEditorEntry.unsupported(activity);
         dismiss();
+        if (!revealed) VisualEditorEntry.openInList(screen);
     }
 
     /**

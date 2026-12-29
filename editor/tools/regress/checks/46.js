@@ -1,0 +1,38 @@
+// Regression checks, part 46 (one per reported bug, in the order they were written). Run them with tools/regress/regress.js.
+// Bug hunt, Dec 29: the app's Java side, Customize captions and the changes that wait for a restart.
+"use strict";
+const { open, ok, fs, path, fakeApp } = require("../harness.js");
+const JAVA = path.join(__dirname, "../../../../extensions/visualeditor/src/main/java/app/morphe/extension/youtube/visualeditor");
+const java = f => fs.readFileSync(path.join(JAVA, f), "utf8").replace(/\r/g, "");
+// the body of a Java method, from its name to the brace that closes it
+const method = (src, head) => { const i = src.indexOf(head); ok(i >= 0, "setup: no " + head); let n = 0, j = src.indexOf("{", i); do { n += src[j] === "{" ? 1 : src[j] === "}" ? -1 : 0; j++; } while (n); return src.slice(i, j); };
+const PHONE = { viewport: { width: 360, height: 632 }, touch: true, dpr: 1 };
+const check = (name, report, page, opts, run) => ({ name: "dec29-hunt-" + name, report: "Bug hunt, Dec 29: " + report, async run() {
+  if (!page) return run();
+  const { p, ctx, errors } = await open(page, { ...PHONE, ...opts });
+  try { await run(p); ok(!errors.length, errors.join("; ")); } finally { await ctx.close(); }
+} });
+// The page in the app, on a phone with every setting of the catalogue: its values, and what else the app says (extra).
+const inApp = (extra = {}, own = {}) => {
+  const cat = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../web/catalogue.json"), "utf8")), values = {}, meta = {};
+  for (const x of cat.preferences) if (!x.removedIn) { if (!x.type) meta[x.key] = { type: "action", title: x.title || "" }; else if (x.default != null) { values[x.key] = x.default; meta[x.key] = { type: x.type, default: x.default, ...(x.entries ? { entries: x.entries } : {}) }; } }
+  for (const s of Object.values(cat.captionEditor.settings)) values[s.key] = s.default;
+  const f = fakeApp({ values: { ...values, ...own }, meta, version: "21.40.166" });
+  return { latest: true, init: new Function("a", `(${f.init})(a); const g = Object.getOwnPropertyDescriptor(window, "MorpheApp"); let v;
+    Object.defineProperty(window, "MorpheApp", { configurable: true, get: g.get, set: o => { g.set(o); const s = JSON.parse(o.state()); Object.assign(s, a.extra); o.state = () => JSON.stringify(s); window.sent = {}; o.set = (k, j) => { sent[k] = JSON.parse(j); }; o.setBulk = o.set; o.setBulkAll = j => Object.assign(sent, JSON.parse(j)); } });`), initArg: { ...f.initArg, extra } };
+};
+const captions = async (p, style) => { await p.evaluate(st => { if (st) loadPrefs(st); setPicker(false); captionDialog(); }, style || null); await p.waitForTimeout(700); };
+const tap = async (p, sel, wait = 450) => { const b = p.locator(sel).first(); await b.scrollIntoViewIfNeeded(); await b.tap(); await p.waitForTimeout(wait); };
+// what the dialog shows now
+const seen = p => p.evaluate(() => { const on = q => [...document.querySelectorAll("#dlgBox " + q)].filter(e => e.offsetHeight > 0);
+  return { profile: on(".capprof").length, tabs: on(".captabs").length, reset: on("#capReset").length, toggles: on("[data-captg]").map(e => e.dataset.captg), sliders: on("[data-caprange]").map(e => e.dataset.caprange), text: $("capCtl").innerText }; });
+const ALL = ["use_android_style", "automatic_width", "automatic_position", "override_publisher_styles"];
+const same = (a, b, what) => ok(JSON.stringify(a) === JSON.stringify(b), `${what}: ${JSON.stringify(a)}, not ${JSON.stringify(b)}`);
+
+module.exports = [
+  // (Java only from here to the page: nothing on a PC runs it)
+  check("a-row-morphe-took-out-is-not-in-the-editor", "on a mounted install the editor showed App icon, App name and Notification icon, which Morphe removes there because they do nothing", null, {}, () => {
+    const m = method(java("LiveSettings.java"), "static JSONObject meta()"), reads = m.split("\n").filter(l => /tree\.node\(/.test(l));
+    ok(reads.length, "setup: no line reads morphe_prefs.xml"); const bad = reads.filter(l => !/rows\.isEmpty\(\)/.test(l)); ok(!bad.length, "read from the xml although Morphe's list is there: " + bad.map(s => s.trim()).join(" | "));
+  }),
+];

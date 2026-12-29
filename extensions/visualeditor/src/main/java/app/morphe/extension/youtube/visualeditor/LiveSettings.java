@@ -69,9 +69,10 @@ final class LiveSettings {
             settingKeys.add(s.key);
             try {
                 Row r = rows.get(s.key);
-                PreferenceTree.Node n = r == null ? tree.node(s.key) : null;
+                // (only without a live list: a row missing from it is one Morphe took out, such as App icon on a mounted install)
+                PreferenceTree.Node n = rows.isEmpty() ? tree.node(s.key) : null;
                 String[] popup = r == null && n == null ? IN_POPUP.get(s.key) : null;
-                if (popup != null && (rows.containsKey(popup[0]) || tree.node(popup[0]) != null)) {
+                if (popup != null && (rows.containsKey(popup[0]) || rows.isEmpty() && tree.node(popup[0]) != null)) {
                     out.put(s.key, inPopup(s, popup, rows.get(popup[0])));
                     continue;
                 }

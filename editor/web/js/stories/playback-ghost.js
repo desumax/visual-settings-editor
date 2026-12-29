@@ -235,7 +235,7 @@ const HG_PX = 184 / 400;
 const hgFmt = s => (Math.round(s * 100) / 100).toFixed(2) + "x";
 function holdg7(box, c) {
   const o = { on: true, swipe: true, lock: true, launcher: true, haptic: true, slots: 4, max: 4, min: .25, step: .25, dist: 18, badgeAlways: false, unlockOnChange: true, plan: "swipe", drag: 1, ...c };
-  const hold = +V("morphe_speed_tap_and_hold"); // 0: YouTube's tap and hold is off, and the hold gesture never starts
+  const hold = +(V("morphe_speed_tap_and_hold") ?? 2); // 0: YouTube's tap and hold is off, and the hold gesture never starts
   box.innerHTML = device("land", `<div class="vid7" style="position:absolute;inset:0;background:${ART[3]};transition:background .3s"></div><div class="ctl7" style="position:absolute;inset:0;transition:opacity .3s">${miniSeek(35)}${miniTime("2:41 / 12:07")}</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, dx = (o.plan === "left" ? -60 : o.plan === "swipe" ? 70 : 0) * o.drag, // the whole drag stays on the phone: a finger that left the glass holds nothing
     x0 = Math.min(W - 14 - Math.max(0, dx), Math.max(14 - Math.min(0, dx), W * .42)), y0 = H * (o.plan === "launcher" ? .62 : .5); // (the launcher: pressed lower, so the drag up stays clear of the speed pill at the top)

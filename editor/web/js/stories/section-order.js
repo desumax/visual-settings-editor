@@ -52,6 +52,7 @@ import {
 } from "./kit.js";
 import { TEMPLATE_CUSTOM, entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
+import { hgListed } from "./playback-ghost.js";
 import { renderStage, stageStale } from "../list-menu.js";
 import { rangeLabel, sameVal } from "../list-controls.js";
 import { stageEase, stageShut } from "../select.js";
@@ -99,7 +100,7 @@ const DUO_OTHER = { morphe_hold_gesture_launcher_actions: "SCREENSHOT,TIMESTAMP_
   morphe_discord_rpc_button_label: "Watch with me", morphe_discord_rpc_custom_activity_name: "{video.name} by {channel.name}", morphe_music_playlist_words: "music" };
 const DUO_UNIT = { morphe_seek_notification_media_rewind_length: " s", morphe_seek_notification_media_fast_forward_length: " s", morphe_shorts_seekbar_position_percent: " %", morphe_shorts_seekbar_side_margin: " dp", morphe_shorts_like_photo_size: " %", morphe_glass_menus_opacity: " %", morphe_glass_menus_blur: " dp", morphe_glass_menus_dim: " %", morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
 // a slider Morphe shows divided (Light smoothing: 0 to 30 stored, 0.0 to 3.0 s shown, its SeekBarConfig divisor)
-const duoShown = (k, v) => { if (k === "morphe_hold_gesture_launcher_actions") { const n = String(v || "").split(",").filter(Boolean).length; return n === 1 ? "1 action" : `${n || "No"} actions`; } const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
+const duoShown = (k, v) => { if (k === "morphe_hold_gesture_launcher_actions") { const n = hgListed(v).length; return n === 1 ? "1 action" : `${n || "No"} actions`; } const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
 // Short words beside the phones where Morphe's option names don't read as a contrast on their own
 // ("Default" next to "Disabled, always show the autoplay countdown"). Only the comparison
 // labels change; the list keeps Morphe's names.

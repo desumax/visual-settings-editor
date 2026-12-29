@@ -26,7 +26,7 @@ import {
 import { VE } from "./version.js";
 import { flash7 } from "./fullscreen.js";
 import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
-import { volAt } from "../demos/gestures.js";
+import { volSwipe } from "../demos/gestures.js";
 import { cmt7, pageRows, sheet7, toast7 } from "../demos/more.js";
 import {
   NAV7,
@@ -622,7 +622,7 @@ scen("fullscreen", "swipe_ignore_when_locked", (box, on) => {
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div class="toastin" style="top:6px">${ico7("lock", 9)} Locked</div><div class="vl7 badge7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;padding:.25em .7em;display:flex;gap:.3em;align-items:center;white-space:nowrap;opacity:0;transition:opacity .15s"></div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vl = dev.querySelector(".vl7"); const W = dev.clientWidth, H = dev.clientHeight;
   at(300, () => fingerTo(f, W * .82, H * .7)); at(500, () => fingerTo(f, W * .82, H * .3, 500));
-  if (!on) for (let i = 0; i <= 8; i++) at(520 + 480 * i / 8, () => { vl.style.opacity = 1; vl.innerHTML = `${ico7("vol", 11)} ${volAt(i / 16)[1]}`; });
+  if (!on) for (let i = 0; i <= 8; i++) at(520 + 480 * i / 8, () => { vl.style.opacity = 1; vl.innerHTML = `${ico7("vol", 11)} ${volSwipe(i / 8)[1]}`; });
   at(1100, () => f.classList.remove("show"));
   return "";
 });

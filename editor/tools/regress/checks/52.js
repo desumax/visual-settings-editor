@@ -1,7 +1,7 @@
 // Regression checks, part 52 (one per reported bug, in the order they were written). Run them with tools/regress/regress.js.
 // Bug hunt, Dec 29: comparisons that drew something Morphe does not do at the user's values.
 "use strict";
-const { open, ok, sleep } = require("../harness.js");
+const { open, fakeApp, ok, sleep } = require("../harness.js");
 const HUNT = "Bug hunt, Dec 29: ";
 const check = (name, report, run) => ({ name: "dec29-stories-" + name, report: HUNT + report, async run() {
   const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true });
@@ -105,4 +105,19 @@ module.exports = [
       ok(r.back && !r.cut, `${k}: bars back after hiding, rounds cut off: ${JSON.stringify(r)}`);
     }
   }),
+  check("the-launcher-label-counts-what-is-drawn", "Launcher actions with Search transcript picked and Transcript search off said one action more than the launcher drew.", async p => {
+    await set(p, { hold_gesture: true, transcript_search: false, hold_gesture_launcher_actions: "SCREEN_LOCK,LOOP,TRANSCRIPT_SEARCH" });
+    await tapRow(p, "hold_gesture_launcher_actions"); const r = await watch(p, 4500);
+    ok(r.sides.some(s => s.label === "2 actions" && s.places === 2), `two places, "2 actions": ${JSON.stringify(r)}`);
+  }),
+  check("a-swipe-always-moves-the-volume", "with few volume steps and a long Swipe volume distance the number stood still while the finger swiped.", async p => {
+    await set(p, { swipe_volume_steps: "STEPS_5", swipe_volume_distance: 30, volume_boost: false });
+    for (const k of ["swipe_press_to_engage", "swipe_ignore_when_locked"]) { await tapRow(p, k); const r = await watch(p, 3800);
+      ok(r.sides[0].texts.filter(Boolean).length > 1, `${k}: ${JSON.stringify(r)}`); }
+  }),
+  { name: "dec29-stories-a-missing-tap-and-hold-speed-is-not-0", report: HUNT + "in a Morphe without the Tap and hold speed setting every Hold gesture preview said the gesture was off.", async run() {
+    const bool = { type: "boolean", default: false }, { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true, ...fakeApp({ values: { morphe_hold_gesture: true, morphe_hold_gesture_swipe: true }, meta: { morphe_hold_gesture: bool, morphe_hold_gesture_swipe: bool } }) });
+    try { await tapRow(p, "hold_gesture"); const r = await watch(p, 2500);
+      ok(!r.foot && r.sides[1].pills.includes("2.00x"), `it plays from 2x: ${JSON.stringify(r)}`); ok(!errors.length, errors.join("; ")); } finally { await ctx.close(); }
+  } },
 ];

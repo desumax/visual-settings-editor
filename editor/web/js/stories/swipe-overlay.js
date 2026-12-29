@@ -3,7 +3,7 @@
 import "./fullscreen.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ART, def } from "../core.js";
 import { SCN_HOLD, at, buzz, device, fingerTo, miniVideo, scen, situation } from "./kit.js";
-import { volAt, volSteps } from "../demos/gestures.js";
+import { volAt, volSteps, volSwipe } from "../demos/gestures.js";
 
 // ------------------------------------------------------------------ swipe controls: overlay style settings feed the swipe demo
 def("fullscreen", "style", "swipe_overlay_background_opacity swipe_overlay_progress_volume_color swipe_overlay_progress_brightness_color swipe_overlay_progress_speed_color swipe_text_overlay_size swipe_zone_width");
@@ -25,7 +25,7 @@ SCN_HOLD.morphe_swipe_press_to_engage = 3400;
 scen("fullscreen", "swipe_press_to_engage", (box, on) => {
   box.innerHTML = device("land", miniVideo(6) + `<div class="vl7 toastin" style="top:40%;translate:0 -50%;opacity:0;transition:opacity .2s">🔊 ${volAt(0)[1]}</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vl = dev.querySelector(".vl7"); const W = dev.clientWidth, H = dev.clientHeight;
-  const level = (t0, ms) => { for (let i = 0; i <= 5; i++) at(t0 + ms * i / 5, () => { vl.style.opacity = 1; vl.textContent = `🔊 ${volAt(i / 10)[1]}`; }); };
+  const level = (t0, ms) => { for (let i = 0; i <= 5; i++) at(t0 + ms * i / 5, () => { vl.style.opacity = 1; vl.textContent = `🔊 ${volSwipe(i / 5)[1]}`; }); };
   // a plain swipe up the right edge
   at(100, () => fingerTo(f, W * .82, H * .8)); at(250, () => fingerTo(f, W * .82, H * .25, 450));
   if (!on) { level(300, 400); at(1000, () => f.classList.remove("show")); return ""; }

@@ -1429,7 +1429,10 @@ if SINCE:
     # without this list a fresh extraction would tag them New again (Max, Dec 3: approved New tab stories lose the tag)
     reviewed = sorted(k for k in pn.get("reviewed", []) if k in here)
     new_keys = [k for k in new_keys if k not in reviewed]
-    for k in reviewed: new_vals.pop(k, None)
+    # (its choices too, but not one Morphe added since: Custom of Discord's Activity name came after the review and was never New)
+    for k in reviewed:
+        fresh = [v for v in new_vals.pop(k, []) if k not in prev or v not in vals(prev[k]) or v in (pn.get("values") or {}).get(k, [])]
+        if fresh: new_vals[k] = fresh
     # The day Morphe added each one (Max, Dec 10: "settings that get listed in New have a time limit. Everything that was
     # added in the last week of patches stays there, then quietly starts leaving" in the release build; the editor drops
     # it from New after NEW_DAYS, core.js): the day of the first Morphe commit since the review that has the key (or the

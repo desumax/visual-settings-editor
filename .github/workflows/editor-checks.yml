@@ -96,6 +96,10 @@ jobs:
       - name: Catalogue loss report (self-test)
         run: python editor/tools/catalogue_losses.py --self-test
 
+      # and its report of the names in the previews that a new catalogue no longer has
+      - name: Catalogue drift report (self-test)
+        run: python editor/tools/check_drift.py --self-test
+
       # which glass level real phones start at (web/js/glassclass.js against a table of phones)
       - name: Glass device check
         working-directory: editor

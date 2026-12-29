@@ -600,6 +600,8 @@ expose({
   MF_SAMPLE: () => MF_SAMPLE,
   NOTE_CARD: () => NOTE_CARD,
   NOTE_KEY: () => NOTE_KEY,
+  ORD_EDGE: () => ORD_EDGE,
+  ORD_SPEED: () => ORD_SPEED,
   SEL_ENTS: () => SEL_ENTS,
   SERIES_KEYS: () => SERIES_KEYS,
   TAP_LINK: () => TAP_LINK,

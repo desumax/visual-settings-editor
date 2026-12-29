@@ -1038,8 +1038,4 @@ expose({
   unlockLate: () => unlockLate,
   unlockPlan: () => unlockPlan,
   unlocking: () => unlocking,
-}, {
-  optCtx: v => (optCtx = v),
-  optFrom: v => (optFrom = v),
-  ulkBatch: v => (ulkBatch = v),
-});
+}, { optCtx: v => (optCtx = v), optFrom: v => (optFrom = v), ulkBatch: v => (ulkBatch = v) });

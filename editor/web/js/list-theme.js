@@ -8,8 +8,8 @@ import "./list-captions.js"; // runs first: the files keep their old order (tool
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, VIDEOS, defaults, esc, setPrefs, state, tapFeel, thumb } from "./core.js";
-import { headerLogo } from "./scenes/nav.js";
 import { orderList } from "./btnorder.js";
+import { headerLogo } from "./scenes/nav.js";
 import { deviceSdk } from "./stories/version.js";
 import { THEME_PRESETS, themeColor, themeInk, themeRole } from "./stories/misc.js";
 import { sameVal } from "./list-controls.js";
@@ -114,6 +114,7 @@ expose({
   THD: () => THD,
   THEME_ROLES: () => THEME_ROLES,
   THEME_SYSTEM: () => THEME_SYSTEM,
+  thBtns: () => thBtns,
   thColor: () => thColor,
   thDark: () => thDark,
   thDots: () => thDots,

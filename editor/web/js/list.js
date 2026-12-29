@@ -622,6 +622,7 @@ expose({
   fitCards: () => fitCards,
   fitLinesRaf: () => fitLinesRaf,
   fitLinesSoon: () => fitLinesSoon,
+  foldRuns: () => foldRuns,
   glideDraws: () => glideDraws,
   groupToggle: () => groupToggle,
   groupTogglePut: () => groupTogglePut,

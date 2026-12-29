@@ -463,7 +463,7 @@ function lqDraw(s) {
     const x0 = s.cx - w * sx / 2 - 2, x1 = s.cx + w * sx / 2 + 2, y0 = s.cy - h * sy / 2 - 2, y1 = s.cy + h * sy / 2 + 2, { cl, ct } = F;
     F.R = F.R.map(q => ({ x: q.x + cl, y: q.y + ct, w: q.w, h: q.h }));
     show = s.items.map((e, i) => i).filter(i => { const q = s.rects[i]; return s.kind.single || q.x < x1 && q.x + q.w > x0 && q.y < y1 && q.y + q.h > y0; });
-    for (const i of show) { s.words[i] ||= lqWords(s, s.items[i]);
+    for (const i of show) { if (!s.words[i] || s.words[i].some(p => p.path && !p.n.isConnected)) { s.words[i] = lqWords(s, s.items[i]); s.wordsN++; } // (an icon drawn anew under the glass is read anew)
       for (const p of s.words[i]) if (p.path) { const m = p.n.getScreenCTM(); F.ctm.set(p, m && [m.a * D, m.b * D, m.c * D, m.d * D, m.e * D + ox - F.X, m.f * D + oy - F.Y].map(v => +v.toFixed(2))); } }
     // the words under the resting glass wear the picked colour, and fade to the plain one as the glass is pressed (its
     // fill clears) or leaves them; the words it comes to stay plain until it settles on them. Every colour is read from

@@ -120,4 +120,9 @@ module.exports = [
     try { await tapRow(p, "hold_gesture"); const r = await watch(p, 2500);
       ok(!r.foot && r.sides[1].pills.includes("2.00x"), `it plays from 2x: ${JSON.stringify(r)}`); ok(!errors.length, errors.join("; ")); } finally { await ctx.close(); }
   } },
+  check("an-icon-drawn-anew-under-the-glass", "Liquid glass threw \"'' is not a valid enum value\" when the list drew an icon anew while the glass held it.", async p => {
+    const glass = await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); renderAll(); await __rt.wait(800);
+      const b = $("btnSearch"), s = liquidStart(b, liquidKind(b)); let n = 0; for (let i = 0; i < 20; i++) { await __rt.wait(40); n += !!s?.gl && s.words.length > 0; b.querySelectorAll(":scope > svg").forEach(e => { e.innerHTML = e.innerHTML; }); } return n; });
+    ok(glass > 5, "setup: no glass on the search button"); // (the thrown error fails the check)
+  }),
 ];

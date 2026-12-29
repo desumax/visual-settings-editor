@@ -96,6 +96,10 @@ jobs:
       - name: Catalogue loss report (self-test)
         run: python editor/tools/catalogue_losses.py --self-test
 
+      # and the extractor still reads what it once misread, and never leaves half a catalogue behind
+      - name: Catalogue extractor (self-test)
+        run: python editor/tools/catalogue_test.py
+
       # and its report of the names in the previews that a new catalogue no longer has
       - name: Catalogue drift report (self-test)
         run: python editor/tools/check_drift.py --self-test

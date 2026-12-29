@@ -96,12 +96,12 @@ module.exports = [
       await p.fill("#dText", "// one\ntwo();"); await p.press("#dText", "Enter"); await p.keyboard.type("three"); await tap(p, "#dtOk");
       const v = await p.evaluate(k => state[k], k); ok(v === "// one\ntwo();\nthree", `${k}: ${JSON.stringify(v)}`);
     }
+    const u = "morphe_dearrow_api_url"; await p.evaluate(k => { for (const x of PREF[k].parents) setPref(x.key, true); commit(); }, u); await go(p, u); await tap(p, `#list [data-txtbtn="${u}"]`); await p.fill("#dText", "https://a.example\n"); await p.press("#dText", "Enter"); await sleep(600);
+    ok(await p.evaluate(u => state[u], u) === "https://a.example", "a link is still one line, and Enter keeps it");
     const k = "morphe_caption_cookies"; await go(p, k); await tap(p, `#list [data-txtbtn="${k}"]`); await p.fill("#dText", "line\n".repeat(80)); await sleep(500);
     const r = await p.locator("#dText").boundingBox(), c = await p.context().newCDPSession(p), x = r.x + r.width / 2, at = y => [{ x, y }]; await p.evaluate(() => { $("dText").scrollTop = 0; });
     await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(r.y + r.height - 20) }); for (let i = 1; i < 9; i++) await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(r.y + r.height - 20 - i * 15) }); await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await sleep(1500); const y = await p.evaluate(() => $("dText").scrollTop); ok(y > 40, `a finger scrolls a long text: ${y}`); await p.evaluate(() => closeDialog()); // (Chromium keeps the first tap after a scrolled text box to itself)
-    const u = "morphe_dearrow_api_url"; await p.evaluate(k => { for (const x of PREF[k].parents) setPref(x.key, true); commit(); }, u); await go(p, u); await tap(p, `#list [data-txtbtn="${u}"]`); await p.fill("#dText", "https://a.example\n"); await p.press("#dText", "Enter"); await sleep(600);
-    ok(await p.evaluate(u => state[u], u) === "https://a.example", "a link is still one line, and Enter keeps it");
+    await sleep(1500); const y = await p.evaluate(() => $("dText").scrollTop); ok(y > 40, `a finger scrolls a long text: ${y}`);
   }),
   check("ok-on-the-default-button-positions-changes-nothing", "OK in Button positions with nothing moved saved the default layout as a change, with a restart to go with it.", async p => {
     const k = "morphe_player_buttons_layout", at = () => p.evaluate(k => state[k], k), open = () => tap(p, `#list [data-ordbtn="${k}"]`);
@@ -129,6 +129,9 @@ module.exports = [
     await p.evaluate(by => $("scroller").scrollBy(0, by), (await at()).y - 600); await sleep(700); const t = await at();
     await p.touchscreen.tap(t.x, t.y); await sleep(700); ok(await p.evaluate(k => [state[k], $("dlgBox").dataset.confirm, $("dlg").classList.contains("open")].join(), k) === `true,${k},true`, `the question stays up: ${await p.evaluate(() => $("snackMsg").textContent)}`);
     await tap(p, "[data-dlg-ok]"); ok(await p.evaluate(k => state[k] && !heldKeys.size && !$("dlg").classList.contains("open"), k), "a tap on OK answers it");
+    await p.evaluate(k => { setPref(k, defaults[k]); commit(); }, k); await go(p, k); await tap(p, `#list [data-row="${k}"] [data-sw]`); await p.evaluate(by => $("scroller").scrollBy(0, by), (await at()).y - 600); await sleep(700); const d = await at();
+    await p.touchscreen.tap(d.x, d.y); await sleep(120); await p.touchscreen.tap(d.x, d.y); await sleep(700); ok(await p.evaluate(k => [state[k], $("dlgBox").dataset.confirm].join(), k) === `true,${k}`, "two quick taps on the other card don't answer it either");
+    await sleep(300); await p.touchscreen.tap(180, 12); await sleep(700); ok(!await p.evaluate(k => state[k] || $("dlg").classList.contains("open"), k), "a tap beside it is a no");
   }),
   check("held-question-comes-before-the-restart-prompt", "the Back arrow of the web page asked to restart over a change whose own question was never asked.", async p => {
     await go(p, "morphe_hide_you_button"); await tap(p, '#list [data-row="morphe_hide_you_button"] [data-sw]'); await tap(p, "#btnBack");

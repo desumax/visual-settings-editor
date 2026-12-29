@@ -103,7 +103,7 @@ scen("danmaku", "niconico_comments_hide_crowded", (box, on) => {
 scen("danmaku", "niconico_comments_max_length", (box, v) => {
   const max = Number(v) || 100, none = max >= 100;
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div>${naLayer()}`);
-  const dev = box.querySelector(".dev"), long = "the most relaxing cabin build I have seen in my whole life";
+  const dev = box.querySelector(".dev"), long = "the most relaxing cabin build I have seen in my whole life and I have watched so many of them"; // longer than every limit under 100
   // the long comment is struck out and fades where it is; past its fade, a redraw leaves it out
   nicoFlow(dev, ["cosy", long, "wow", "8888888"], "morphe_niconico_comments_max_length", { gap: 380 }, (e, t, i, el) => {
     if (t !== long || none) return;

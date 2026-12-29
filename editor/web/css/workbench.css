@@ -48,7 +48,7 @@ i.anim { background: var(--m-brand-2); } i.shown { background: var(--m-brand-1);
 pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-radius: var(--r-s); padding: 10px; font-family: var(--mono); font-size: calc(11.5px * var(--tx, 1)); color: var(--ink-2); max-height: 180px; overflow: auto; margin: 10px 0 0; white-space: pre-wrap; word-break: break-all; }
 .howto { display: grid; gap: 8px; font-size: calc(13px * var(--tx, 1)); color: var(--ink-2); }
 .howto b { color: var(--ink); font-weight: 500; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } } /* one pass: a looping pulse or spinner stops on its last frame instead of restarting every frame */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } #canvas * { transition-duration: 0s !important; } } /* a comparison measures right after a change: .01ms still gave the size before it; one pass: a looping pulse or spinner stops on its last frame instead of restarting every frame */
 
 /* search */
 .searchbar { position: absolute; left: 48px; right: 10px; top: 6px; height: 40px; display: flex; align-items: center; gap: 4px; padding-left: 14px; border-radius: 999px; background: var(--m-c-high); z-index: 2;

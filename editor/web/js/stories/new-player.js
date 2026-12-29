@@ -6,7 +6,7 @@ import { ART, V } from "../core.js";
 import { KEEP, SCN_HOLD, at, device, fingerTo, miniSeek, miniVideo, pairPill, scStretch, scen, tapF } from "./kit.js";
 import { cmt7, pageRows, sheet7 } from "../demos/more.js";
 import { big7, chips7, feed7, ico7, nav7, next7, pageTurn7, player7, row7, top7 } from "./kit-more.js";
-import { HG_ACT, ghTap, hgNow, holdg7 } from "./playback-ghost.js";
+import { ghTap, hgListed, hgNow, holdg7 } from "./playback-ghost.js";
 import { CAST_TV, fadeOut7, trPanel7 } from "./playback-more.js";
 
 const npCap = (t, st = "") => `<span class="npc7" style="position:absolute;left:50%;bottom:9%;translate:-50% 0;font-size:7px;line-height:1.3;color:#fff;background:rgba(8,8,8,.8);padding:0 4px;border-radius:2px;white-space:nowrap;transition:opacity .2s;${st}">${t}</span>`;
@@ -93,7 +93,7 @@ scen("player", "disable_tv_autoconnect", (box, on) => {
 // places; with none chosen the launcher is not shown
 SCN_HOLD.morphe_hold_gesture_launcher_actions = 4000;
 scen("seekbar", "hold_gesture_launcher_actions", (box, v) => {
-  const acts = String(v || "").split(",").map(s => s.trim()).filter(a => HG_ACT[a]);
+  const acts = hgListed(v);
   return holdg7(box, { ...hgNow(), launcher: acts.length > 0, acts, slots: acts.length, pick: Math.min(1, Math.max(0, acts.length - 1)), plan: "launcher" });
 });
 

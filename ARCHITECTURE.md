@@ -15,7 +15,7 @@ This file covers the web editor and the tooling around it.
   (`keys` still New, `reviewed`, `added` dates). Hand placements are patched in; don't replace it wholesale.
 - `js/core.js`: state, catalogue helpers, parent/availability rules, New tab logic, `REDESIGN_OMITS`.
 - `js/boot.js`: loads the catalogue, adapts it (in the app: `app/app-pre.js adaptCatalogue`), builds `PREF`.
-- `js/list-*.js`, `select.js`, `press.js`, `interactions.js`: the settings list (render, fit, glide, locks, dialogs,
+- `js/list-*.js`, `select.js`, `press.js`, `keyboard.js`, `interactions.js`: the settings list (render, fit, glide, locks, dialogs,
   search, selection and the "Take me there" way back).
 - `js/scenes/*.js`: the live preview screens (live UI icons, `def(section, kind, keys)` adapters).
 - `js/stories/*.js`: the Off / On comparison stories (`scen(section, key, fn)`), shared kit in `kit.js` / `kit-more.js`,

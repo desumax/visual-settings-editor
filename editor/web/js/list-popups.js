@@ -11,7 +11,7 @@ import { GLIDE_REDUCED } from "./list-glide.js";
 import { commit } from "./list-search.js";
 import { storeBaseline } from "./list-changes.js";
 import { snack } from "./interactions.js";
-import { dlgTyping, kbEdge, kbPredict, kbUp, typingTop } from "./press.js";
+import { dlgTyping, kbEdge, kbPredict, kbUp, typingTop } from "./keyboard.js";
 import { glassSample } from "./layout.js";
 
 // ------------------------------------------------------------------ restart handling

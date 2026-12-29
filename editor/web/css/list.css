@@ -508,11 +508,11 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* buttons side by side in one row are one size (OK, Cancel and Default differed) */
 .dlg :is(.acts.cpacts, .iexrow) > .dbtn { height: 44px; padding: 0 6px; min-width: 0; }
 
-/* typing in the list (press.js typingLift): the card of the box being typed in glides up to just under
+/* typing in the list (keyboard.js typingLift): the card of the box being typed in glides up to just under
    the top bar, over the preview, opaque and raised in its own colours, and glides back when the keyboard goes */
 .group.typinggroup { overflow: visible; }
 #list .typing7 { position: relative; z-index: 30; transform: translateY(var(--type-y, 0px)); transition: transform var(--spring-dur) var(--spring), box-shadow var(--spring-dur) var(--ease);
-  box-shadow: 0 10px 30px rgba(0,0,0,.5); } /* its own fill and corners, over the phone's background it rests on (press.js typingFill) */
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); } /* its own fill and corners, over the phone's background it rests on (keyboard.js typingFill) */
 #list .typing7.typeback { box-shadow: none; }
 #list .typing7.typestill { transition: none; }
 #scroller.typingon { overscroll-behavior: contain; }

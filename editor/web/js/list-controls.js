@@ -33,7 +33,8 @@ import { GLIDE_REDUCED } from "./list-glide.js";
 import { cssVar } from "./list-popups.js";
 import { touchSel } from "./interactions.js";
 import { afterChange, ensureMod } from "./select.js";
-import { typingRebind, wheelHTML } from "./press.js";
+import { typingRebind } from "./keyboard.js";
+import { wheelHTML } from "./press.js";
 
 // Morphe fills some descriptions at run time (String.format: "Saved videos: %s"). The preview fills the
 // same slots, in every place a description shows, so a raw %s never reaches the screen: the setting's own

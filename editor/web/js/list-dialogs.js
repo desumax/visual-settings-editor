@@ -32,7 +32,8 @@ import { captionDialog } from "./list-captions.js";
 import { themeDialog } from "./list-theme.js";
 import { snack } from "./interactions.js";
 import { afterChange, coerce, ensureMod, select } from "./select.js";
-import { colorLive, liveDrop, typeNow } from "./press.js";
+import { typeNow } from "./keyboard.js";
+import { colorLive, liveDrop } from "./press.js";
 
 // Rows that are a button in Morphe (it runs something instead of storing a value) get a button here too.
 // In the app a tap runs Morphe's own row (app-post.js, MorpheApp.action), so its dialog opens exactly as
@@ -236,7 +237,7 @@ function resetGuard(btn, atDefault) { if (!btn) return () => {}; const f = () =>
 const drawsPicture = k => !!(SCN[k] || LIVE_HUD[k] || ORDER_KEYS.has(k) || document.querySelector(`#stage [data-k="${CSS.escape(k)}"], #stage [data-also~="${CSS.escape(k)}"]`));
 // A text setting's dialog ("API endpoint should open the animated pop up when the box is pressed. apply
 // to any other such instances"): Morphe's own text dialog in the editor's design, grown from the box. The field
-// takes the keyboard as it opens (typeNow), and the dialog glides up under the top bar (dlgTyping, press.js).
+// takes the keyboard as it opens (typeNow), and the dialog glides up under the top bar (dlgTyping, keyboard.js).
 // OK (or Enter) keeps the text, Cancel, Back or a tap beside it leave the value as it was, Default puts Morphe's back.
 function textDialog(k) {
   const d = defaults[k];
@@ -263,7 +264,7 @@ function textDialog(k) {
   f.onkeydown = e => { if (e.key === "Enter" && !lines) { e.preventDefault(); keep(); } };
   $("dBack").onclick = closeDialog;
   if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); live(); tapFeel("tick"); };
-  typeNow(f); // the keyboard comes up with the dialog (press.js)
+  typeNow(f); // the keyboard comes up with the dialog (keyboard.js)
 }
 // Settings menu filter (Morphe's SettingsMenuFilterPickerPreference, it didn't open in the preview, and
 // on the phone Morphe's own list opened, out of the editor's design): the items of YouTube's own settings screen,
@@ -503,7 +504,7 @@ function seriesCompletionDialog() {
     closeDialog(); ensureMod(); setPref(pk, p); setPref(sk, q); store.save(); renderBar(); renderList();
   };
   $("dBack").onclick = closeDialog;
-  typeNow($("scPct")); // the keyboard comes up with the sheet, as for every text box (press.js)
+  typeNow($("scPct")); // the keyboard comes up with the sheet, as for every text box (keyboard.js)
 }
 function actionFor(k) {
   const a = ACTION_ROWS[k]; if (!a) return "";

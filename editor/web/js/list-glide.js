@@ -589,8 +589,8 @@ function hideLocked(list) {
   list.querySelectorAll(".row.dis[data-row]").forEach(r => {
     const k = r.dataset.row; if (r.closest(".kids")) return;
     const unit = r.parentElement.classList.contains("unit") && r.parentElement.firstElementChild === r ? r.parentElement : r;
-    const out = k !== selected && !holdsCard(unit, selected) && !editorRuleUnmet(k)?.keepShown && !lockedFromAfar(k);
-    unit.classList.toggle("gone", out); unit.classList.toggle("gunit", out); if (out) gone.add(k);
+    const hides = !editorRuleUnmet(k)?.keepShown && !lockedFromAfar(k), out = hides && k !== selected && !holdsCard(unit, selected);
+    unit.classList.toggle("gone", out); unit.classList.toggle("gunit", hides); if (out) gone.add(k); // (gunit: syncLocked folds it once another is selected)
   });
   syncHeads(list, null);
   return gone;

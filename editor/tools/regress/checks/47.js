@@ -40,6 +40,14 @@ module.exports = [
     const r = await p.evaluate(k => ({ selected, h: document.querySelector(`#list [data-row="${k}"]`)?.getBoundingClientRect().height || 0 }), k);
     ok(r.selected === k && r.h > 40, "the result opens its card: " + JSON.stringify(r));
   }),
+  { name: "dec29-hunt-the-phone-finds-a-list-by-the-switches-it-replaced", report: "Bug hunt, Dec 29: on the phone, whose Morphe has no row for a replaced switch, 'account picture' does not find 'You' tab icon", async run() {
+    const list = "morphe_you_tab_icon", meta = { [list]: { type: "string", default: "DEFAULT" }, morphe_hide_home_button: { type: "boolean", default: false } };
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 780 }, touch: true, ...h.fakeApp({ values: { [list]: "DEFAULT" }, meta }) });
+    try {
+      const found = await search(p, "account picture"), old = await p.evaluate(() => "morphe_hide_account_picture" in PREF);
+      ok(!old && found.includes(list), `old switch ${old}, found ${found}`); ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  } },
   check("a-keyword-that-looks-like-code-stays-a-chip", "a keyword such as 'return', '<3' or '[mv]' turns the keyword chips into a plain text button, and no second line can be added", async p => {
     const K = "morphe_hide_keyword_content_phrases";
     await p.evaluate(async k => { setPref(k, ""); setPref("morphe_hide_keyword_content_home", true); commit(); setPicker(false); goToSetting(k); await __rt.wait(1600); }, K);
@@ -108,9 +116,8 @@ module.exports = [
     const k = "morphe_dearrow_casual_mode_min_votes", h0 = () => p.evaluate(k => document.querySelector(`#list [data-row="${k}"]`)?.getBoundingClientRect().height || 0, k);
     await search(p, "casual votes"); await p.click(`#list [data-res="${k}"]`); await wait(p, 2200);
     ok(await h0() > 40, "after the search result the card is " + await h0() + " px");
-    // with another card selected a redraw folds it away; selecting it again (Take me there) brings it back
-    await p.locator(`#list [data-row]:not(.dis) .ttl`).first().click(); await wait(p, 900);
-    await p.evaluate(async () => { renderList(); await __rt.wait(900); });
+    // another card selected folds it away; selecting it again (Take me there) brings it back
+    await p.locator(`#list [data-row]:not(.dis) .ttl`).first().click(); await wait(p, 1500);
     ok(await h0() < 10, "with another card selected it is still " + await h0() + " px");
     await p.evaluate(async k => { select(k, "list"); await __rt.wait(1500); }, k);
     ok(await h0() > 40, "selected again it is " + await h0() + " px");

@@ -88,7 +88,7 @@ const LISTED = [
   ["web/js/list-dialogs.js", "pickT = setTimeout(save, 140)", "pause", "a single choice shows as picked before Morphe's pick list closes"],
   ["web/js/list-render.js", "new Promise(r => setTimeout(r, ULK_MS))", "motion", "a relock's doors meet (ULK_MS at most), then its sub-settings fold"],
   ["web/js/list-render.js", "relockRedraw = setTimeout(", "motion", "the locks close over sub-settings that locked again (ULK_MS), then the list is drawn without them"],
-  ["web/js/list-render.js", "relockRedraw = setTimeout(relockDraw, 16, t0)", "pause", "that redraw waits until a glide or a fold started meanwhile has ended"],
+  ["web/js/list-render.js", "relockRedraw = setTimeout(relockDraw, 80, t0)", "pause", "that redraw waits until a glide or a fold started meanwhile has ended"],
   ["web/js/list-render.js", "if (relockFx(r)) { setTimeout(", "motion", "a card that locks again closes its lock (ULK_MS), then folds away"],
   ["web/js/list-dialogs.js", "URL.revokeObjectURL(a.href), 1000)", "pause", "after the download has started"],
   ["web/js/list-render.js", "setTimeout(() => { const cur = list.querySelector(`[data-row=\"${grp}\"] .kidbtn`)", "motion", "the group's closing, then its button is drawn again"],

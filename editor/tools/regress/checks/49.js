@@ -55,24 +55,23 @@ module.exports = [{
     await app("yt", async p => {
       await tab(p, "feed");
       for (const [what, press, part, kind] of PARTS) {
-        let met = 0;
-        for (const wait of [620, 700, 760]) {
-          if (!await p.evaluate(k => state[k], A)) { await tap(p, `[data-sw="${A}"]`); await sleep(2200); }
+        let met = false;
+        for (const wait of [760, 720, 800]) { // (again when nothing moved while the redraw was to come)
+          await p.evaluate(k => { setPref(k, true); quickSection("nav"); quickSection("feed"); }, A); await sleep(700);
           await tap(p, `[data-sw="${A}"]`); await sleep(wait - 40);
           await p.evaluate(([part, kind]) => { window.__cut = (async () => {
             const q = () => document.querySelector("#list " + part), moves = { gliding: e => e.matches(".gliding, .glanding"), grid: e => e.getAnimations().some(a => a.playState === "running"), fold: e => !!e._fold && e._fold.anims[0].playState === "running" }[kind];
             let e = q(), was = false, cut = false, pending = false, moved = false;
-            for (const t0 = performance.now(); performance.now() - t0 < 1500;) {
+            for (const t0 = performance.now(); performance.now() - t0 < 1500 && !(moved && !was && !relockRedraw);) {
               await new Promise(requestAnimationFrame);
               if (was && !e.isConnected) cut = true;
               e = q(); was = moves(e); if (was && !moved) { moved = true; pending = !!relockRedraw; }
             }
-            return { cut, moved, pending };
+            return { cut, met: moved && pending };
           })(); }, [part, kind]);
           await tap(p, press); const r = await p.evaluate(() => window.__cut);
-          if (r.moved && r.pending) met++;
           ok(!r.cut, `${what}: drawn anew in the middle of its motion (tapped about ${wait} ms after the lock)`);
-          await sleep(500);
+          if (met = r.met) break;
         }
         ok(met, `setup: no ${what} moved while the redraw was to come`);
       }
@@ -102,5 +101,23 @@ module.exports = [{
         for (const t0 = performance.now(); performance.now() - t0 < 900;) { await new Promise(requestAnimationFrame); h.add(box.offsetHeight); for (const a of box.getAnimations()) { const d = a.effect.getComputedTiming().duration; if (d > 20 && a.playState === "running") seen.push(Math.round(d)); } } return { ran: seen[0], h: h.size }; });
       ok(grew.h > 1, "setup: the preview has one height on both tabs"); ok(!grew.ran, `the preview's frame still grows over ${grew.ran} ms on a change of tab`);
     }, 1100);
+  },
+}, {
+  name: "dec29-a-box-stays-one-to-a-line-while-a-found-locked-card-folds-away",
+  report: HUNT + "a locked card found by a search, shown through a redraw (Morphe's late answer), then left: its box went to two columns while the card folded away, and back",
+  async run() {
+    await app("yt", async p => {
+      const K = "morphe_hide_toolbar_create_button";
+      await p.evaluate(() => { setPref("morphe_ghost_play_enabled", true); quickSection("misc"); setSearch(true); const q = $("q"); q.value = "create button"; q.dispatchEvent(new Event("input", { bubbles: true })); }); await sleep(900);
+      await show(p, `[data-res="${K}"]`); await tap(p, `[data-res="${K}"] .ttl`); await sleep(1200);
+      ok(await p.evaluate(K => section === "nav" && !!document.querySelector(`#list .row.dis[data-row="${K}"]`)?.offsetHeight, K), "setup: the locked card is not shown");
+      await p.evaluate(() => commitAnswer()); await sleep(500);
+      const sw = '[data-sw="morphe_hide_toolbar_cast_button"]'; await show(p, sw);
+      await p.evaluate(() => { window.__cls = (async () => { const out = []; let went = false;
+        for (const t0 = performance.now(); performance.now() - t0 < 1200;) { await new Promise(requestAnimationFrame); const b = document.querySelector('#list .shared[data-area="Toolbar"] > .kin'); if (out.at(-1) !== b.className) out.push(b.className); if (b.querySelector(".going")) went = true; }
+        return { out, went }; })(); });
+      await tap(p, sw); const r = await p.evaluate(() => window.__cls);
+      ok(r.went, "setup: the locked card did not fold away"); ok(r.out.every(c => /\bone\b/.test(c)), "the box changed its columns: " + r.out.join(" > "));
+    }, 1400);
   },
 }];

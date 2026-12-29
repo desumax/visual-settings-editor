@@ -629,7 +629,7 @@ function relockFold(waited = false) {
 // set, so a next lock can still take the redraw over)
 function relockDraw(t0 = performance.now()) {
   relockRedraw = 0; if (searching) return;
-  if (glidesBusy() && performance.now() - t0 < GLIDE_WAIT_MAX) relockRedraw = setTimeout(relockDraw, 16, t0);
+  if (glidesBusy() && performance.now() - t0 < GLIDE_WAIT_MAX) relockRedraw = setTimeout(relockDraw, 80, t0);
   else renderList();
 }
 // (.hide hides a sub-setting only inside its parent's fold: on its own, as in the New tab, the card is on screen)
@@ -663,6 +663,7 @@ function readList(list, wantOpen) {
   // and one just let go (this tap selected another card) still folds: its card drawn new carries on from there (it was short at once)
   const folding = new Map(); if (shownHere) list.querySelectorAll(".row > .txt > .sum.long:not(.open)").forEach(e => { if (e.getAnimations().length) folding.set(e.closest(".row").dataset.row, [e, e.getBoundingClientRect().height]); });
   const headsWere = shownHere ? shownHeads(list) : null;
+  const onesWere = new Set(); if (shownHere) list.querySelectorAll(".shared[data-area] > .kin.fit1").forEach(b => onesWere.add(b.parentElement.dataset.area));
   // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
   // height and the two fade where they were, instead of the card snapping shorter
   const lockedWas = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
@@ -675,7 +676,7 @@ function readList(list, wantOpen) {
   const textsWere = shownHere ? rowTexts(list) : null;
   // cards whose lock may come or go keep where their title's words were (titleReflowAll)
   const titlesWere = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row], .row[data-row]:has(> .txt > .ttl.tfit)").forEach(r => { const w = titleWords(r); if (w) titlesWere.set(r.dataset.row, w); });
-  return { now0, closingOld, kidWas, swWas, midFold, oldKidRows, wasOpen, folding, headsWere, lockedWas, quietWas, unlockedWas, notesWere, duoWere, textsWere, titlesWere };
+  return { now0, closingOld, kidWas, swWas, midFold, oldKidRows, wasOpen, folding, headsWere, onesWere, lockedWas, quietWas, unlockedWas, notesWere, duoWere, textsWere, titlesWere };
 }
 // (those off the screen are at their new place already: Original / Morphe glided every toggle of the list, 18 on Feed;
 // and those not drawn yet, below it)
@@ -858,7 +859,7 @@ function renderList() {
     else parts.push(`<div class="gtitle${bandAttrs(pt.place)}" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span>${BAND_PILL}</div>`);
   }
   const list = $("list");
-  const was = readList(list, wantOpen), { headsWere, duoWere, textsWere, titlesWere } = was;
+  const was = readList(list, wantOpen), { headsWere, onesWere, duoWere, textsWere, titlesWere } = was;
   // an info note leaves its group: the cards before and after it stay groups of their own (isNote)
   for (let i = parts.length - 1; i >= 0; i--) {
     const g = parts[i]; if (!Array.isArray(g) || !g.some(c => NOTE_CARD.test(c))) continue;
@@ -876,11 +877,11 @@ function renderList() {
   // their pill and description sizes now would only measure zeroes.
   const visibleFresh = fresh.filter(n => !n.closest(".growwait"));
   // (locked cards are hidden before the fit, but for those about to fold away: one nobody sees kept its box in two
-  // columns, the names cut)
+  // columns, the names cut. A box one to a line stays so while they fold, drawn anew too: it went to two and back)
   const goneNow = listQuiet(() => {
     fitOpts(visibleFresh); const gone = hideLocked(list); if (!headsWere) { fitLines(list); return gone; }
     const folds = [...list.querySelectorAll(".gunit.gone")].filter(b => !lastGone.keys.has((b.dataset.row ? b : b.firstElementChild).dataset.row));
-    folds.forEach(b => b.classList.remove("gone")); fitCards(visibleFresh); folds.forEach(b => b.classList.add("gone"));
+    folds.forEach(b => { b.classList.remove("gone"); if (onesWere.has(b.parentElement.parentElement.dataset.area)) b.parentElement.classList.add("one", "fit1"); }); fitCards(visibleFresh); folds.forEach(b => b.classList.add("gone"));
     return gone;
   });
   if (headsWere) fitLinesSoon();

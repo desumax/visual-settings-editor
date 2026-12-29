@@ -117,4 +117,15 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "new-says-when-a-setting-is-not-in-the-picture-as-its-own-tab-does",
+    report: REPORT + ": the New tab asked its list's name, not the screen it draws.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const r = await p.evaluate(() => { const k = newKeys().find(x => newOrigin(x)), was = [stageSection(k)]; setSection(NEW_TAB); const at = [stageSection(k), stageSection(null)]; setSection("feed"); return { k, from: newOrigin(k), was: was[0], at, back: stageSection(k) }; });
+      ok(r.k && r.at[0] === r.from && r.at[1] === null && r.back === "feed", JSON.stringify(r));
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

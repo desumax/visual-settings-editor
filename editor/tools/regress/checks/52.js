@@ -63,4 +63,11 @@ module.exports = [
     await tapRow(p, "daily_video_limit_enabled"); r = await watch(p, 4500);
     ok(r.sides[1].texts.join() === "Daily video limit reached (0 / 0)" && !r.sides[1].watched && !r.sides[0].texts.length, `the switch at 0: ${JSON.stringify(r)}`);
   }),
+  check("volume-reads-as-morphes-overlay-does", "Volume boost showed \"Boost 130%\"; Morphe shows 125%, 150% and on, and without boost the volume step alone.", async p => {
+    await set(p, { swipe_volume_steps: "STEPS_15", volume_boost: false });
+    await tapRow(p, "volume_boost"); let r = await watch(p, 3500);
+    ok(r.sides[0].texts.join() === "🔊 15" && r.sides[1].texts.join() === "🔊 100%,🔊 125%,🔊 150%", `Off the step, On the percentages: ${JSON.stringify(r)}`);
+    await tapRow(p, "swipe_press_to_engage"); r = await watch(p, 3800);
+    ok(r.sides.every(s => s.texts.length && s.texts.every(t => /^🔊 \d+$/.test(t))), `press to swipe without boost shows steps: ${JSON.stringify(r)}`);
+  }),
 ];

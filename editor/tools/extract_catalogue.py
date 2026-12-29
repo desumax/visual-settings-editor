@@ -312,6 +312,7 @@ def _java_expr_to_js(expr, locals_, helpers, unknown):
     def helper(m):
         nm = m.group(1)
         if nm in ("S", "V", "U", "D"): return m.group(0)
+        if nm == "isPatchIncluded": return "true" # false in the source, true once the patch is in (a rule with it could never pass)
         if nm in helpers and not m.group(2).strip(): return "(" + helpers[nm] + ")"
         unknown.append(nm + "()"); return 'U("%s")' % nm
     e = re.sub(r'\b(?:[A-Za-z]\w*\.)*(\w+)\(((?:[^()]|"[^"]*")*)\)', helper, e)
@@ -397,6 +398,9 @@ def load_availability():
             # a setting handed to the class (ThemeColorCustomAvailability(THEME_COLOR_DARK)): param.get() is that
             # setting's value, bound per setting in bind() below (it used to become U("get"), always true)
             if param: src = re.sub(r'\b(?:this\.)?%s\.get\(\)' % re.escape(param), 'S("@param@")', src)
+            # a rule kept in a field, `downloadMode = Settings.DOWNLOAD_MODE.availability(DownloadMode.EXTERNAL, ...)`: one of those values
+            for name, of, values in re.findall(r'Setting\.Availability (\w+)\s*=\s*(Settings\.[A-Z0-9_]+)\.availability\(([^()]*)\)', body):
+                src = re.sub(r'\b%s\.isAvailable\(\)' % name, lambda _: "(%s)" % " || ".join("%s.get() == %s" % (of, v.strip()) for v in values.split(",")), src)
             js = _java_expr_to_js(src, loc, helpers, unknown) if r and ib.count("return") == 1 else "true"
             pm = re.search(r'getParentSettings\(\)\s*\{([^}]*)\}', body)
             parents = [FIELD_TO_KEY[t] for t in re.findall(r'\.([A-Z0-9_]+)\b', pm.group(1)) if t in FIELD_TO_KEY] if pm else []
@@ -420,7 +424,6 @@ def lambda_rule(expr):
             h = re.search(r'static boolean %s\(\w+ (\w+)\)\s*\{\s*return ([^;]+);\s*\}' % c.group(1), text)
             return "(" + re.sub(r'\b%s\b' % h.group(1), lambda _: c.group(2), h.group(2)) + ")" if h else c.group(0)
         body = re.sub(r'\b(\w+)\((Settings\.[A-Z0-9_]+)\)', handed, body)
-        body = re.sub(r'\bisPatchIncluded\(\)', "true", body)
         loaded = dict(re.findall(r'\b(\w+) = (Settings\.[A-Z0-9_]+\.get\(\));', text))
         return "(" + re.sub(r'\b[a-z]\w*\b(?!\()', lambda w: loaded.get(w.group(0), w.group(0)), body) + ")"
     e = re.sub(r'\b([A-Z]\w+)\.(is\w+)\(\)', method, expr)

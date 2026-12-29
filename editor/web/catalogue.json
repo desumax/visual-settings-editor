@@ -28331,12 +28331,9 @@
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
    "locationConfidence": "variable",
-   "availability": "(!U(\"isPatchIncluded\") || !S(\"morphe_miniplayer_restore_session\"))",
+   "availability": "(!true || !S(\"morphe_miniplayer_restore_session\"))",
    "availabilityParents": [
     "morphe_miniplayer_restore_session"
-   ],
-   "availabilityUnknown": [
-    "isPatchIncluded()"
    ]
   },
   {
@@ -34850,12 +34847,9 @@
    "patchDescription": "Adds Clear Screen and Download buttons and the view count to the Shorts player. The Clear Screen button works with YouTube 21.20 and newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsactionbuttons/ShortsActionButtonsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "((false) && (false) && U(\"isAvailable\"))",
+   "availability": "(true && true && (S(\"morphe_download_mode\") === \"EXTERNAL\" || S(\"morphe_download_mode\") === \"IN_APP\" || S(\"morphe_download_mode\") === \"EXPORT\"))",
    "availabilityParents": [
     "morphe_download_mode"
-   ],
-   "availabilityUnknown": [
-    "isAvailable()"
    ],
    "morpheScreen": {
     "screen": "SHORTS_PLAYER",
@@ -39592,7 +39586,7 @@
      "value": "API"
     }
    ],
-   "availability": "((U(\"isPatchIncluded\") && U(\"isPatchIncluded\") && U(\"isPackageNameSupported\")))",
+   "availability": "((true && true && U(\"isPackageNameSupported\")))",
    "availabilityParents": []
   },
   {

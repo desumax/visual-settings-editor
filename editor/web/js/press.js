@@ -684,8 +684,9 @@ const tabDrag = { justDragged: false };
   const box = $("tabs"); let st = null;
   box.addEventListener("wheel", e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { box.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   box.addEventListener("pointerdown", e => {
-    if (box.inert || e.button > 0) return;
+    if (box.inert || e.button > 0 || st && st.mode === "lift" && st.id !== e.pointerId) return; // (a second finger: the lifted tab stays the first one's)
     const t = e.target.closest("[data-tab]");
+    if (st) clearTimeout(st.hold);
     // In the Glass design a hold drives the liquid glass along the row (liquid.js; at the row's ends it scrolls it), so
     // it does not pick the tab up to move it: both at once moved the tabs under the glass, the words jumped and the
     // picked-up tab's outline stayed
@@ -694,7 +695,7 @@ const tabDrag = { justDragged: false };
     if (t) st.hold = setTimeout(() => { if (!st || st.mode) return; if (st.glass) { st.mode = "glass"; return; } st.mode = "lift"; t.classList.add("lift"); box.setPointerCapture(st.id); tapFeel("lift"); }, glass ? TAB_GLASS_HOLD : 450);
   });
   box.addEventListener("pointermove", e => {
-    if (!st) return;
+    if (!st || e.pointerId !== st.id) return;
     const dx = e.clientX - st.x;
     if (!st.mode && Math.abs(dx) > 8) { clearTimeout(st.hold); st.mode = e.pointerType === "mouse" ? "scroll" : "native"; if (st.mode === "scroll") { box.setPointerCapture(st.id); if (st.glass) liquidCancel(); } } // (a quick drag scrolls the row: the glass lets go, as a finger's pan does)
     if (st.mode === "scroll") box.scrollLeft = st.sl - dx;
@@ -705,8 +706,8 @@ const tabDrag = { justDragged: false };
       const br = box.getBoundingClientRect(); if (e.clientX > br.right - 24) box.scrollLeft += 8; else if (e.clientX < br.left + 24) box.scrollLeft -= 8;
     }
   });
-  const end = () => {
-    if (!st) return; clearTimeout(st.hold);
+  const end = e => {
+    if (!st || e.pointerId !== st.id) return; clearTimeout(st.hold);
     if (st.mode === "lift") {
       st.t.classList.remove("lift");
       const g = groupOf(section), ids = [...box.querySelectorAll(".tab7")].map(b => b.dataset.tab), def = g.tabs.map(([t]) => t).filter(t => ids.includes(t));
@@ -937,6 +938,7 @@ const wheelRest = el => { const p = Number(el.dataset.pos); if (p % 1) wheelGlid
   const list = $("list");
   list.addEventListener("pointerdown", e => {
     const el = e.target.closest(".wheel"); if (!el || el.classList.contains("off") || e.button > 0) return;
+    if (g && g.id !== e.pointerId && g.el.isConnected) return; // a second finger: the wheel in hand keeps its turn, and saves it
     cancelAnimationFrame(el._raf); el._turning = false;
     g = { el, id: e.pointerId, x: e.clientX, y: e.clientY, p0: Number(el.dataset.pos), on: false, pts: [[performance.now(), e.clientY]], t: performance.now() };
     // the first press on a wheel selects its setting and flashes its part; later presses on it don't

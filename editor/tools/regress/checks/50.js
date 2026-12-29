@@ -32,4 +32,25 @@ module.exports = [
       ok(one !== was && await on(i) === one, `captions toggle ${i}: ${was}, after one tap ${one}, after two more ${await on(i)}`);
     }
   }, { theme: "glass" }),
+  // A second finger on another wheel (or tab) took over, and the first one's turn was neither finished nor saved.
+  check("a-second-finger-leaves-the-wheel-in-hand-alone", async (p, ctx) => {
+    await p.evaluate(async () => { for (const id of new Set(Object.keys(PREF).map(sectionOf).filter(Boolean))) { quickSection(id); await __rt.wait(80); if ([...document.querySelectorAll("#list .wheel:not(.off)")].filter(e => e.offsetParent && !e.closest(".dis")).length > 1) break; } await __rt.wait(600); });
+    const sel = "#list .row:not(.dis) .wheel:not(.off)", [x, y] = await mid(p, sel), f = await fingers(p, ctx);
+    const val = n => p.evaluate(([s, n]) => { const w = [...document.querySelectorAll(s)].filter(e => e.offsetParent)[n], k = w.dataset.wheel; return { k, v: state[k], turning: !!w._turning, unsaved: changedPrefs.has(k) }; }, [sel, n]);
+    const was = await val(0); await f.down([x, y, 1]); for (let i = 1; i <= 6; i++) { await f.move([x, y - i * 8, 1]); await sleep(30); }
+    const [x2, y2] = await p.evaluate(s => { const r = [...document.querySelectorAll(s)].filter(e => e.offsetParent)[1].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
+    ok(y2 > 0 && y2 < 632, "the second wheel is not on screen: " + y2);
+    await f.down([x, y - 48, 1], [x2, y2, 2]); await sleep(60); await f.up([x, y - 48, 1]); await sleep(60); await f.up(); await sleep(1500);
+    const r = await val(0); ok(r.k === was.k && r.v !== was.v && !r.turning && !r.unsaved, JSON.stringify([was, r]));
+  }),
+  check("a-second-finger-leaves-the-lifted-tab-alone", async (p, ctx) => {
+    await p.evaluate(async () => { quickSection("feed"); await __rt.wait(600); });
+    const at = await p.evaluate(() => [...document.querySelectorAll("#tabs .tab7")].slice(0, 3).map(e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })), f = await fingers(p, ctx);
+    const [[ax, y], [bx], [cx]] = at, to = bx + 15; await f.down([ax, y, 1]); await sleep(650);
+    for (let i = 1; i <= 8; i++) { await f.move([ax + (to - ax) * i / 8, y, 1]); await sleep(30); }
+    const row = () => p.evaluate(() => ({ lifted: document.querySelectorAll("#tabs .tab7.lift").length, shown: [...document.querySelectorAll("#tabs .tab7")].map(b => b.dataset.tab).join(), kept: (tabOrder[groupOf(section).id] || []).join() }));
+    ok((await row()).lifted === 1, "holding a tab did not lift it");
+    await f.down([to, y, 1], [cx, y, 2]); await sleep(80); await f.up([to, y, 1]); await sleep(50); await f.up(); await sleep(900);
+    const r = await row(); ok(!r.lifted && r.kept === r.shown, JSON.stringify(r));
+  }),
 ];

@@ -2,7 +2,8 @@ name: Editor checks
 
 # Runs the editor's regression checks (one per bug that was reported, editor/tools/regress) and the
 # animation check (every animated setting and option, editor/tools/animcheck) on every push that
-# touches the editor, so a fixed bug that comes back is caught here before it reaches a release.
+# touches the editor, so a fixed bug that comes back is caught here before it reaches a release
+# (release.yml waits for them).
 
 on:
   workflow_dispatch:
@@ -13,6 +14,7 @@ on:
       - "CHANGELOG.md"
       - "patches-bundle.json"
       - ".github/workflows/editor-checks.yml"
+      - ".github/scripts/wait_for_editor_checks.sh"
 
 permissions:
   contents: read
@@ -104,6 +106,10 @@ jobs:
       # and its report of the names in the previews that a new catalogue no longer has
       - name: Catalogue drift report (self-test)
         run: python editor/tools/check_drift.py --self-test
+
+      # a release waits for these checks: which run counts, and when it is stopped
+      - name: Release gate (self-test)
+        run: .github/scripts/wait_for_editor_checks.sh --self-test
 
       # which glass level real phones start at (web/js/glassclass.js against a table of phones)
       - name: Glass device check

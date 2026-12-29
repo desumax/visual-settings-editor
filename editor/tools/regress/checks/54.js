@@ -5,7 +5,7 @@ const h = require("../harness.js");
 const { fs, path, os, cp, VE, python, ok, sleep } = h;
 const zlib = require("zlib");
 const check = (name, report, run) => ({ name: "bughunt-1229-" + name, report: "Bug hunt, Dec 29: " + report, run });
-const STRIP = path.join(VE, "app", "strip_comments.js");
+const STRIP = path.join(VE, "app", "strip_comments.js"), JOIN = path.join(VE, "app", "join_scripts.js");
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "pack-"));
 const lines = s => s.split(/\r\n|[\r\n]/).length;
 
@@ -48,25 +48,28 @@ async function look(dir) {
   } finally { await ctx?.close(); h.BASE = base; srv.close(); }
 }
 
-module.exports = [
+module.exports = Object.assign([
   check("the-patch-carries-no-comments-and-the-page-is-the-same", "comments are about 380 KB of what the patch packs", async () => {
     const dir = tmp();
     try {
-      const packed = unpack(dir), plain = path.join(dir, "plain");
+      const packed = unpack(dir), plain = path.join(dir, "plain"), joined = path.join(dir, "joined");
       cp.execFileSync(...python([path.join(VE, "app", "build_app_web.py"), plain]), { stdio: "pipe" });
+      // (the patch carries the scripts as one file, checks/58.js: its lines are compared with the file as it was joined)
+      fs.cpSync(plain, joined, { recursive: true }); cp.execFileSync(process.execPath, [JOIN, joined], { stdio: "pipe" });
       let n = 0, saved = 0; const left = [];
-      for (const rel of fs.readdirSync(plain, { recursive: true }).filter(f => /\.(js|css|html)$/.test(f))) {
-        const a = fs.readFileSync(path.join(plain, rel), "utf8"), b = fs.readFileSync(path.join(packed, rel), "utf8");
+      for (const rel of fs.readdirSync(joined, { recursive: true }).filter(f => /\.(js|css|html)$/.test(f)).map(f => f.replace(/\\/g, "/"))) {
+        const a = fs.readFileSync(path.join(joined, rel), "utf8"), b = fs.readFileSync(path.join(packed, rel), "utf8");
         ok(lines(a) === lines(b), `${rel}: ${lines(a)} lines became ${lines(b)}, so a phone's error names another line`);
         const c = commentsIn(rel, b).join("\n");
-        // the two licence headers stay
-        if (!/morpheglass|iconstyles/.test(rel) && c) left.push(rel + ": " + c.slice(0, 80));
+        // the two licence headers stay (about 1,600 characters)
+        if (c.length > (rel === "js/editor.js" ? 2500 : 0)) left.push(rel + ": " + c.slice(0, 80));
         n++; saved += a.length - b.length;
       }
       ok(!left.length, `comments packed in ${left.length} of ${n} files, such as ${left[0]}`);
-      ok(n > 80 && saved > 500000, `${saved} characters left out of ${n} files`);
-      ok(/Copyright 2026 Morphe/.test(fs.readFileSync(path.join(packed, "js/morpheglass.js"), "utf8")), "Morphe's copyright line is gone");
-      ok(/Apache 2\.0/.test(fs.readFileSync(path.join(packed, "js/iconstyles.js"), "utf8")), "the icons' licence line is gone");
+      ok(n === 3 && saved > 500000, `${saved} characters left out of ${n} files`);
+      const script = commentsIn("js/editor.js", fs.readFileSync(path.join(packed, "js/editor.js"), "utf8")).join("\n");
+      ok(/Copyright 2026 Morphe/.test(script), "Morphe's copyright line is gone");
+      ok(/Apache 2\.0/.test(script), "the icons' licence line is gone");
       const a = await look(plain), b = await look(packed);
       ok(!b.errors.length, "the packed page threw: " + b.errors.slice(0, 3).join("; "));
       ok(a.names === b.names, "the names on window differ");
@@ -117,4 +120,4 @@ module.exports = [
       ok(own.status === 1 && /\/\/ c/.test(fs.readFileSync(path.join(site, "a.js"), "utf8")), "a folder the build did not make was rewritten");
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   }),
-];
+], { unpack });

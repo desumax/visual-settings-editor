@@ -2,7 +2,7 @@
 """Builds the in-app copy of the web preview: web/ plus the app-mode scripts.
 
 Usage: build_app_web.py <out_dir>
-The output is what the editor's WebView loads (see app/gen_web_assets.py).
+The output is what the editor's WebView loads, before its scripts are joined into one (see app/build_web_assets.py).
 """
 import json
 import re

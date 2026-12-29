@@ -68,7 +68,8 @@ opening with its keyboard in the installed editor, and names every picture that 
 
 ## Timing taps, two versions in turn
 
-`python app/build_app_web.py <folder>` writes the page as the app carries it; run it in a checkout of each version. Then
+`python app/build_app_web.py <folder>`, then `node app/join_scripts.js <folder>`, writes the page as the app carries it (its scripts
+in one file); run both in a checkout of each version. Then
 `node tools/device/open.js <adb serial> <rounds> old=<folder> new=<folder> [film=<folder>] [trace=<folder>] [theme=morphe|original]` gives the installed editor each
 version's page in turn, over DevTools and without building the app, and times what a tap costs: a card's opening, a tab, a
 switch, Back. The app's own page comes back when the editor is opened again. `flash.js` run right after it films the last version.

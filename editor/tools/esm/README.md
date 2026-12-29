@@ -21,5 +21,9 @@ and every file imports the one before it first, so the files run env, hooks, cor
 (`build_app_view.py`) is a classic script that now runs before all of them; it says `preview: true`,
 which list.js's `DEV_WEB` reads.
 
+What the patch packs is one script: `app/join_scripts.js` writes the files one after another, in that order, without
+their imports and exports, into `js/editor.js`. A phone's error names a line of that file; at the version of the phone,
+`python app/build_app_web.py <folder>` and `node app/join_scripts.js <folder> <line>` say which file and line it is.
+
 They need espree and eslint-scope: found next to a global ESLint install, or put them on
 `NODE_PATH`.

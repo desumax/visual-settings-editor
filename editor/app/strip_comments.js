@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Takes the comments out of the scripts and styles that are packed into the patch (build_web_assets.py, between
-// build_app_web.py and gen_web_assets.py); the repository's files keep theirs. Line breaks stay, so a line number in a
-// phone's error is the repository's. Licence comments stay. Each result is parsed again and must give what the input gave.
+// join_scripts.js and gen_web_assets.py); the repository's files keep theirs. Line breaks stay, so join_scripts.js can say
+// which line of the repository a phone's error names. Licence comments stay. Each result is parsed again and must give what the input gave.
 //
 // Usage: node strip_comments.js <app_web_dir>   (a folder the build made: it is rewritten in place)
 "use strict";
@@ -100,7 +100,7 @@ function stripFolder(dir) {
   console.log(`comments taken out of ${n} files: ${before} -> ${after} bytes`);
 }
 
-module.exports = { stripFolder, stripJs, stripCss, stripHtml };
+module.exports = { stripFolder, stripJs, stripCss, stripHtml, parse, shape, cut, breaksIn };
 if (require.main === module) {
   try { stripFolder(process.argv[2]); }
   catch (e) { console.error("strip_comments: " + e.message); process.exit(1); }

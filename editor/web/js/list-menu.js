@@ -318,7 +318,9 @@ let fitRaf = 0;
 const fitMenuSoon = () => { fitMenu(); cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitMenu); };
 window.addEventListener("load", () => { fitMenu(); setTimeout(fitMenu, 700); setTimeout(fitMenu, 1600); }); // and once the page has settled (late styles and fonts)
 if (window.ResizeObserver) new ResizeObserver(() => fitMenu()).observe($("picker"));
-if (document.fonts) { document.fonts.addEventListener("loadingdone", () => fitMenu()); document.fonts.ready.then(() => fitMenu()); } // words measured in the final font
+if (document.fonts) { document.fonts.addEventListener("loadingdone", () => fitMenu()); queueMicrotask(() => document.fonts.ready.then(() => fitMenu())); } // words measured in the final font
+// (ready is read in a microtask: read while the files still run, Chromium notes where from, and for that reads the whole
+// script again: 50 ms, in the app's one joined file)
 
 // The menu's screens change as a whole (grouped into tabs or not, Morphe's order back): the old cards fade out where
 // they stood (sooner, so the two are not read over each other) while the new ones fade in, and a row under them that

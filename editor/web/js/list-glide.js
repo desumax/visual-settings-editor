@@ -547,7 +547,7 @@ function optGlide() {
 const OPT_PAD = 6; // the least room beside a pill's text
 const LCHIP_CHROME = 8 + 2 + 22 + 2; // left padding, gap, remove button, right padding (4 speeds a row in a ~300px card)
 addEventListener("resize", () => { clearTimeout(fitOpts._t); fitOpts._t = setTimeout(() => listQuiet(() => { fitOpts(); fitLines($("list")); }), 120); });
-if (document.fonts) document.fonts.ready.then(() => listQuiet(() => fitLines($("list"))));
+if (document.fonts) queueMicrotask(() => document.fonts.ready.then(() => listQuiet(() => fitLines($("list"))))); // (in a microtask: list-menu.js, fitMenu)
 // A locked setting whose lock is a setting on another tab stays listed, with its lock, its "Needs ..." line and the button
 // to that setting: nothing on its own tab can unlock it, so hidden it was nowhere to be found (Hide 'Lock
 // screen' menu, locked by the Settings button in Player > Controls, and the other entries of the Settings button's

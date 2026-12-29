@@ -111,7 +111,7 @@ final class WebEditorDialog extends Dialog {
      * import replaces everything) can be told apart from edits made in the editor.
      */
     @Nullable private java.util.Map<String, String> beforeAction;
-    /** The row that ran was Morphe's Import / Export. */
+    /** The last row that ran was Morphe's Import / Export. */
     private boolean importRan;
     /** The editor's whole screen (dark background and page): invisible until the page is ready. */
     private final FrameLayout root;
@@ -760,7 +760,7 @@ final class WebEditorDialog extends Dialog {
                 if (LiveSettings.runAction(key)) {
                     actionRan = true;
                     if (beforeAction == null) beforeAction = before;
-                    if (key != null && key.contains("import_export")) importRan = true;
+                    importRan = key != null && key.contains("import_export");
                     mirror.scanSoon();
                 } else Utils.showToastShort("Not available right now");
             });
@@ -768,6 +768,7 @@ final class WebEditorDialog extends Dialog {
 
         /**
          * Opens YouTube's own settings, over the editor (a setting that works only with one of YouTube's own
+                afterAction(); // the row before this one: what an import must leave alone, this row may change
          * settings, such as Autoplay next video, leads there: its lock's "Take me"). The activity is named,
          * not imported, so the editor needs no stub of YouTube's classes; Back returns to the editor.
          */

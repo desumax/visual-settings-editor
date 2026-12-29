@@ -31,6 +31,11 @@ const same = (a, b, what) => ok(JSON.stringify(a) === JSON.stringify(b), `${what
 
 module.exports = [
   // (Java only from here to the page: nothing on a PC runs it)
+  check("only-an-import-leaves-morphes-own-state-alone", "after Import / Export was opened once, turning Auto-export off (or signing out of Discord) in the same visit was undone", null, {}, () => {
+    const a = method(java("WebEditorDialog.java"), "public void action(String key)");
+    ok(/^\s*importRan = key != null && key\.contains\("import_export"\);/m.test(a), "a row that runs after Import / Export still counts as the import");
+    ok(a.indexOf("afterAction()") >= 0 && a.indexOf("afterAction()") < a.indexOf("importRan ="), "what the import changed is not settled before the next row runs");
+  }),
   check("a-row-morphe-took-out-is-not-in-the-editor", "on a mounted install the editor showed App icon, App name and Notification icon, which Morphe removes there because they do nothing", null, {}, () => {
     const m = method(java("LiveSettings.java"), "static JSONObject meta()"), reads = m.split("\n").filter(l => /tree\.node\(/.test(l));
     ok(reads.length, "setup: no line reads morphe_prefs.xml"); const bad = reads.filter(l => !/rows\.isEmpty\(\)/.test(l)); ok(!bad.length, "read from the xml although Morphe's list is there: " + bad.map(s => s.trim()).join(" | "));

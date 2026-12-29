@@ -99,6 +99,12 @@ final class WebEditorDialog extends Dialog {
             "morphe_(caption_(scale|width_native_percent|width_mode|position|style_profile)"
                     + "|bilingual_(caption_(scale|width|width_mode|position|style_profile|independent|gap)"
                     + "|secondary_caption_(style|scale)|primary_below))");
+    /** Settings Morphe shows only in the dialog one of its rows opens (web/js/core.js rowless): the row, then its settings. */
+    private static final String[][] IN_ROWS_DIALOG = {
+            {"morphe_series_tracker_completion", "morphe_series_tracker_completion_percent", "morphe_series_tracker_completion_seconds"},
+            {"morphe_caption_translation_menu", "morphe_caption_favorites", "morphe_caption_show_recent_languages",
+                    "morphe_auto_translate_additional_languages"},
+    };
     private final long openedAt = SystemClock.uptimeMillis();
     /** The settings list behind the editor, hidden until the editor closes so it never flashes. */
     @Nullable private View hiddenList;
@@ -336,6 +342,9 @@ final class WebEditorDialog extends Dialog {
             meta = m; // not changed after this; state() hands it to the page as it is
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: live settings unavailable", ex);
+            for (String[] row : IN_ROWS_DIALOG) {
+                if (m.has(row[0])) editable.addAll(java.util.Arrays.asList(row).subList(1, row.length));
+            }
         }
         web.loadUrl(ORIGIN + "index.html");
         web.postDelayed(this::reveal, 2500); // in case the page never reports ready

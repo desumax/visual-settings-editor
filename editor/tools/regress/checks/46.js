@@ -40,4 +40,9 @@ module.exports = [
     const m = method(java("LiveSettings.java"), "static JSONObject meta()"), reads = m.split("\n").filter(l => /tree\.node\(/.test(l));
     ok(reads.length, "setup: no line reads morphe_prefs.xml"); const bad = reads.filter(l => !/rows\.isEmpty\(\)/.test(l)); ok(!bad.length, "read from the xml although Morphe's list is there: " + bad.map(s => s.trim()).join(" | "));
   }),
+  check("every-value-the-page-counts-is-one-the-app-hands-over", "Reset > Everything left Mark episodes watched and the translation menu's favourites and switches as they were", "index.html", {}, async p => {
+    const src = java("WebEditorDialog.java"), re = new RegExp("^(?:" + [...src.slice(src.indexOf("CAPTION_EDITOR_KEY = ")).split(";")[0].matchAll(/"([^"]*)"/g)].map(m => m[1]).join("") + ")$");
+    const keys = await p.evaluate(() => [...rowless().keys()]); ok(keys.length > 20 && re.test("morphe_caption_scale"), "setup: " + keys.length + " values without a row");
+    const bad = keys.filter(k => !re.test(k) && !k.startsWith("morphe_theme_color_") && !src.includes(`"${k}"`)); ok(!bad.length, "the app never hands over " + bad.join(", "));
+  }),
 ];

@@ -66,6 +66,7 @@ module.exports = [
     const r = await p.evaluate(() => { const was = state.morphe_caption_scale; morpheSetValues({ morphe_caption_scale: "100", morphe_theme_color_dark_custom: "\"#112233\"" }); return new Promise(d => setTimeout(() => d([was, state.morphe_caption_scale, state.morphe_theme_color_dark_custom]), 600)); });
     same(r, [140, 100, "#112233"], "values Morphe put back");
     const src = java("PendingChanges.java"), w = method(src, "private static boolean waits("); ok(/CAPTION_EDITOR_KEY/.test(w) && /morphe_use_android_caption_style/.test(w), "caption sizes and styles, which apply at once, are noted as waiting for a restart");
+    ok(/CAPTIONS_AT_ONCE/.test(w) && /"onAppearanceChanged"/.test(method(src, "private static boolean captionsAtOnce(")), "on an older Morphe, which applies the caption size only after a restart, it is not noted");
     ok(!/\.rebootApp/.test(src.replace(w, "")), "a change is noted without asking whether it waits");
   }),
   check("customize-captions-has-the-android-style-and-publisher-switches", "\"Use Android caption style\" and \"Override publisher styles\" were nowhere in the editor; with Android style on nothing in the dialog did anything", "index.html", {}, async p => {

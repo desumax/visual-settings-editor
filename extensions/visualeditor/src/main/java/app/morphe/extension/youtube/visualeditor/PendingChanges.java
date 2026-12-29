@@ -93,10 +93,23 @@ final class PendingChanges {
     /**
      * Whether a change of it waits for a restart. Morphe marks the caption size and style as needing one too, but its
      * caption editor applies them at once (CaptionViewportPatch.onAppearanceChanged) and asks only for Android's style.
+     * An older Morphe without that needs the restart.
      */
     private static boolean waits(Setting<?> s) {
         return s.rebootApp && (s.key.equals("morphe_use_android_caption_style")
-                || !WebEditorDialog.CAPTION_EDITOR_KEY.matcher(s.key).matches());
+                || !WebEditorDialog.CAPTION_EDITOR_KEY.matcher(s.key).matches() || !CAPTIONS_AT_ONCE);
+    }
+
+    private static final boolean CAPTIONS_AT_ONCE = captionsAtOnce();
+
+    private static boolean captionsAtOnce() {
+        try {
+            Class.forName("app.morphe.extension.youtube.patches.captions.CaptionViewportPatch", false, PendingChanges.class.getClassLoader())
+                    .getMethod("onAppearanceChanged");
+            return true;
+        } catch (Throwable ex) {
+            return false;
+        }
     }
 
     /** Call before a setting is saved from the editor, with its value at that moment. */

@@ -103,6 +103,7 @@ import {
   fitOpts,
   foldAway,
   hideLocked,
+  holdsCard,
   isOut,
   lockedFromAfar,
   mergeZonePreview,
@@ -921,7 +922,7 @@ function syncLocked(k) {
   const before = shownHeads(list); let changed = false;
   list.querySelectorAll(".gunit").forEach(box => {
     const row = box.classList.contains("row") ? box : box.querySelector(":scope > .row"); if (!row) return;
-    const want = row.dataset.row === k || !row.classList.contains("dis") || lockedFromAfar(row.dataset.row), out = isOut(box);
+    const want = row.dataset.row === k || holdsCard(box, k) || !row.classList.contains("dis") || lockedFromAfar(row.dataset.row), out = isOut(box);
     if (want && out) {
       box.getAnimations().forEach(a => a.cancel()); box.classList.remove("gone", "going"); lastGone.keys.delete(row.dataset.row); changed = true;
       syncGroups(list); fitOpts(box); listQuiet(() => fitLines(box)); sizeAnim(box, true);

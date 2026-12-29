@@ -582,13 +582,15 @@ if (document.fonts) document.fonts.ready.then(() => listQuiet(() => fitLines($("
 // screen' menu, locked by the Settings button in Player > Controls, and the other entries of the Settings button's
 // menu: Player menu showed none of them, search found one, squeezed into half a box with no way to unlock it)
 const lockedFromAfar = k => { const b = blockerOf(k); return !!b && sectionOf(b) !== section; };
+// (a hidden card takes its unit along: not while the selected card is inside)
+const holdsCard = (box, k) => !!box.querySelector(`[data-row="${CSS.escape(String(k))}"]`);
 function hideLocked(list) {
   const gone = new Set();
   list.querySelectorAll(".row.dis[data-row]").forEach(r => {
     const k = r.dataset.row; if (r.closest(".kids")) return;
-    const out = k !== selected && !editorRuleUnmet(k)?.keepShown && !lockedFromAfar(k);
     const unit = r.parentElement.classList.contains("unit") && r.parentElement.firstElementChild === r ? r.parentElement : r;
-    unit.classList.toggle("gone", out); unit.classList.toggle("gunit", out); if (out) gone.add(k);
+    const hides = !editorRuleUnmet(k)?.keepShown && !lockedFromAfar(k), out = hides && k !== selected && !holdsCard(unit, selected);
+    unit.classList.toggle("gone", out); unit.classList.toggle("gunit", hides); if (out) gone.add(k); // (gunit: syncLocked folds it once another is selected)
   });
   syncHeads(list, null);
   return gone;
@@ -952,6 +954,7 @@ export {
   glideStop,
   glideStyle,
   hideLocked,
+  holdsCard,
   isOut,
   lockedFromAfar,
   mergeZonePreview,
@@ -1030,6 +1033,7 @@ expose({
   headBody: () => headBody,
   headId: () => headId,
   hideLocked: () => hideLocked,
+  holdsCard: () => holdsCard,
   inkClear: () => inkClear,
   inkPrep: () => inkPrep,
   inkRun: () => inkRun,

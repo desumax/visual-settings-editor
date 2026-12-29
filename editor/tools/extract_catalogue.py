@@ -1375,9 +1375,10 @@ CAP_FIELDS = ["CAPTION_SCALE", "BILINGUAL_CAPTION_SCALE", "CAPTION_WIDTH", "BILI
               "BILINGUAL_CAPTION_WIDTH_MODE", "CAPTION_POSITION", "BILINGUAL_CAPTION_POSITION", "CAPTION_STYLE", "BILINGUAL_CAPTION_STYLE",
               "BILINGUAL_CAPTION_INDEPENDENT", "BILINGUAL_SECONDARY_CAPTION_STYLE", "BILINGUAL_SECONDARY_CAPTION_SCALE",
               "BILINGUAL_CAPTION_GAP", "BILINGUAL_PRIMARY_BELOW"]
+CAP_NEWER = ["USE_ANDROID_CAPTION_STYLE", "OVERRIDE_PUBLISHER_CAPTION_STYLES"] # (an older Morphe has the editor without them)
 if all(FIELD_TO_KEY.get(f) for f in CAP_FIELDS):
     out["captionEditor"] = {
-        "settings": {f: {"key": FIELD_TO_KEY[f], "default": (SETTINGS.get(FIELD_TO_KEY[f]) or {}).get("default")} for f in CAP_FIELDS},
+        "settings": {f: {"key": FIELD_TO_KEY[f], "default": (SETTINGS.get(FIELD_TO_KEY[f]) or {}).get("default")} for f in CAP_FIELDS + [f for f in CAP_NEWER if FIELD_TO_KEY.get(f)]},
         "strings": {k[len("morphe_caption_appearance_"):]: v for k, v in sorted(STRINGS.items()) if k.startswith("morphe_caption_appearance_")},
         "titles": {n: STRINGS.get("morphe_caption_%s" % t) for n, t in (("size", "size_slider_title"), ("width", "width_title"), ("position", "position_slider_title"))},
         "preview": [STRINGS.get("morphe_caption_preview_primary"), STRINGS.get("morphe_caption_preview_secondary")],

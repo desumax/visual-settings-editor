@@ -219,6 +219,7 @@ export {
   setYtVersion,
   speedList,
   vfxEffects,
+  ytAtLeast,
   ytVersion,
 };
 expose({

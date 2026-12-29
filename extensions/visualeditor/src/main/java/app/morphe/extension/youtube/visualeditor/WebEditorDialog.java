@@ -100,7 +100,8 @@ final class WebEditorDialog extends Dialog {
     static final java.util.regex.Pattern CAPTION_EDITOR_KEY = java.util.regex.Pattern.compile(
             "morphe_(caption_(scale|width_native_percent|width_mode|position|style_profile)"
                     + "|bilingual_(caption_(scale|width|width_mode|position|style_profile|independent|gap)"
-                    + "|secondary_caption_(style|scale)|primary_below))");
+                    + "|secondary_caption_(style|scale)|primary_below)"
+                    + "|use_android_caption_style|override_publisher_caption_styles)");
     /** Settings Morphe shows only in the dialog one of its rows opens (web/js/core.js rowless): the row, then its settings. */
     private static final String[][] IN_ROWS_DIALOG = {
             {"morphe_series_tracker_completion", "morphe_series_tracker_completion_percent", "morphe_series_tracker_completion_seconds"},
@@ -341,12 +342,12 @@ final class WebEditorDialog extends Dialog {
             for (String order : new String[]{"morphe_navigation_buttons_order", "morphe_toolbar_buttons_order"}) {
                 if (m.has(order)) editable.add(order.replace("_order", "_discovered"));
             }
-            meta = m; // not changed after this; state() hands it to the page as it is
-        } catch (Throwable ex) {
-            Logger.printException(() -> "Visual editor: live settings unavailable", ex);
             for (String[] row : IN_ROWS_DIALOG) {
                 if (m.has(row[0])) editable.addAll(java.util.Arrays.asList(row).subList(1, row.length));
             }
+            meta = m; // not changed after this; state() hands it to the page as it is
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Visual editor: live settings unavailable", ex);
         }
         web.loadUrl(ORIGIN + "index.html");
         web.postDelayed(this::reveal, 2500); // in case the page never reports ready
@@ -571,8 +572,9 @@ final class WebEditorDialog extends Dialog {
                 if (accent != null) out.put("accent", accent);
                 JSONObject device = deviceInfo(activity);
                 if (device != null) out.put("device", device);
-                return out.toString();
+                out.put("captions", captionFacts());
                 if (screen != null) out.put("screen", screen);
+                return out.toString();
             } catch (Exception ex) {
                 Logger.printException(() -> "Visual editor: state failed", ex);
                 return "";
@@ -766,6 +768,7 @@ final class WebEditorDialog extends Dialog {
         @JavascriptInterface
         public void action(String key) {
             Utils.runOnMainThread(() -> {
+                afterAction(); // the row before this one: what an import must leave alone, this row may change
                 java.util.Map<String, String> before = snapshot();
                 mirror.mark();
                 messagesToPage();
@@ -780,7 +783,6 @@ final class WebEditorDialog extends Dialog {
 
         /**
          * Opens YouTube's own settings, over the editor (a setting that works only with one of YouTube's own
-                afterAction(); // the row before this one: what an import must leave alone, this row may change
          * settings, such as Autoplay next video, leads there: its lock's "Take me"). The activity is named,
          * not imported, so the editor needs no stub of YouTube's classes; Back returns to the editor.
          */
@@ -794,6 +796,21 @@ final class WebEditorDialog extends Dialog {
                 } catch (Exception ex) {
                     Logger.printException(() -> "ytSettings failure", ex);
                     Utils.showToastShort("Not available right now");
+                }
+            });
+        }
+
+        /** Android's caption settings ("Use Android caption style" is on), opened as Morphe's caption editor opens them. */
+        @JavascriptInterface
+        public void captionSettings() {
+            Utils.runOnMainThread(() -> {
+                try {
+                    // (not from the activity: YouTube's own routes this intent back to its caption screen)
+                    activity.getApplicationContext().startActivity(new android.content.Intent(
+                            android.provider.Settings.ACTION_CAPTIONING_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Exception ex) {
+                    String text = LiveSettings.str("morphe_caption_appearance_android_unavailable");
+                    Utils.showToastShort(text == null ? "Could not open Android caption settings" : text);
                 }
             });
         }
@@ -1083,6 +1100,31 @@ final class WebEditorDialog extends Dialog {
             return o;
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: device info failed", ex);
+            return null;
+        }
+    }
+
+    /**
+     * How much of Customize captions works here, as Morphe's CaptionAppearanceEditor decides it: full (Android 10 and a
+     * YouTube with its hooks; else only the size) and styling (fonts, colours, publisher styles). What this Morphe
+     * doesn't tell is left out, and the page then shows it.
+     */
+    private static JSONObject captionFacts() throws org.json.JSONException {
+        JSONObject o = new JSONObject();
+        Boolean full = Build.VERSION.SDK_INT < 29 ? Boolean.FALSE
+                : patchIncluded("app.morphe.extension.youtube.settings.preference.captions.CaptionAppearanceEditor");
+        Boolean styling = patchIncluded("app.morphe.extension.youtube.patches.captions.CaptionAppearanceStyle");
+        if (full != null) o.put("full", full);
+        if (styling != null) o.put("styling", styling);
+        return o;
+    }
+
+    /** By name: only newer Morphe versions have these classes. */
+    @Nullable
+    private static Boolean patchIncluded(String cls) {
+        try {
+            return (Boolean) Class.forName(cls).getMethod("isPatchIncluded").invoke(null);
+        } catch (Throwable ex) {
             return null;
         }
     }

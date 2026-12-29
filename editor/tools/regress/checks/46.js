@@ -67,4 +67,59 @@ module.exports = [
     const src = java("PendingChanges.java"), w = method(src, "private static boolean waits("); ok(/CAPTION_EDITOR_KEY/.test(w) && /morphe_use_android_caption_style/.test(w), "caption sizes and styles, which apply at once, are noted as waiting for a restart");
     ok(!/\.rebootApp/.test(src.replace(w, "")), "a change is noted without asking whether it waits");
   }),
+  check("customize-captions-has-the-android-style-and-publisher-switches", "\"Use Android caption style\" and \"Override publisher styles\" were nowhere in the editor; with Android style on nothing in the dialog did anything", "index.html", {}, async p => {
+    await captions(p); same((await seen(p)).toggles, ALL, "switches in Customize captions");
+    await tap(p, '[data-captg="override_publisher_styles"]');
+    ok(await p.evaluate(() => $("capReset").disabled), "the publisher switch, which Reset leaves alone, opened Reset");
+    await tap(p, '[data-captg="use_android_style"]', 700);
+    const on = await seen(p); same([on.profile, on.tabs, on.reset, on.toggles, on.sliders], [0, 0, 0, ["use_android_style"], []], "shown with Android's style on");
+    ok(/device.s caption style/.test(on.text), "it does not say whose style is used: " + on.text);
+    await tap(p, "#capOk", 700);
+    const saved = await p.evaluate(() => [state.morphe_use_android_caption_style, state.morphe_override_publisher_caption_styles, pendingRestart().includes("morphe_use_android_caption_style"), pendingRestart().includes("morphe_override_publisher_caption_styles")]);
+    same(saved, [true, true, true, false], "saved, and waiting for a restart");
+    await captions(p); same((await seen(p)).toggles, ["use_android_style"], "opened again"); await tap(p, '[data-captg="use_android_style"]', 700);
+    const off = await seen(p); same([off.profile, off.tabs, off.reset, off.toggles], [1, 1, 1, ALL], "shown once it is off again");
+  }),
+  check("customize-captions-shows-only-what-works-here", "Customize captions offered fonts, colours, width and position on a YouTube or Android where Morphe offers only the size", null, {}, async () => {
+    const bad = [], look = async (what, page, opts, before, want) => { const { p, ctx, errors } = await open(page, { ...PHONE, ...opts });
+      try { if (before) await p.evaluate(before); await captions(p); const s = await seen(p), got = [s.profile, s.tabs, s.toggles, s.sliders];
+        if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); if (errors.length) bad.push(what + ": " + errors.join("; ")); } finally { await ctx.close(); } };
+    const all = [1, 1, ALL, ["size", "width", "pos"]], size = [0, 0, [], ["size"]];
+    await look("web, YouTube 21.10", "index.html", {}, () => setYtVersion("21.10.480"), size);
+    await look("app, Android 9", "app/index.html", inApp({ captions: { full: false } }), null, size);
+    await look("app, no caption styles", "app/index.html", inApp({ captions: { full: true, styling: false } }), null, [1, 0, ["automatic_width", "automatic_position"], ["size", "width", "pos"]]);
+    await look("app that does not say", "app/index.html", inApp(), null, all);
+    ok(!bad.length, bad.join(" | "));
+    ok(/put\("captions", captionFacts\(\)\)/.test(java("WebEditorDialog.java")), "the app does not say what works");
+  }),
+  check("an-imported-caption-font-can-go-back-to-default", "with an imported caption font, Default looked picked and a tap on it did nothing", "index.html", {}, async p => {
+    await captions(p, { morphe_caption_style_profile: "1,4,-1,-1,-1,-1,-1,-1,-1,-1" }); await tap(p, '[data-capseg="tab"] [data-capv="1"]');
+    same(await p.evaluate(() => [...document.querySelectorAll('.captile[aria-checked="true"]')].map(e => e.innerText)), [], "fonts shown as picked");
+    await tap(p, '.captile[data-capo="-1"]'); same(await p.evaluate(() => document.querySelector('.captile[data-capo="-1"]').getAttribute("aria-checked")), "true", "Default after a tap");
+    await tap(p, "#capOk", 700); same(await p.evaluate(() => state.morphe_caption_style_profile), "", "the saved style");
+  }),
+  check("reset-of-captions-forgets-the-old-position", "after Reset in Customize captions, Automatic position off brought the old position back", "index.html", {}, async p => {
+    await captions(p, { morphe_caption_position: 35, morphe_caption_style_profile: "1,-1,-1,4,-1,-1,-1,-1,-1,-1" });
+    const at = (f, i) => p.evaluate(([f, i]) => i == null ? capNum(f) : capDecode(capRaw(f))[i], [f, i]), auto = '[data-captg="automatic_position"]', opacity = '[data-captg="default_opacity"]', tab = v => tap(p, `[data-capseg="tab"] [data-capv="${v}"]`);
+    await tap(p, auto); await tap(p, auto); same(await at("CAPTION_POSITION"), 35, "setup: off, on and off keeps the position");
+    await tap(p, auto); await tab(1); await tap(p, opacity); await tap(p, opacity); same(await at("CAPTION_STYLE", 2), 4, "setup: the same for the opacity"); await tap(p, opacity);
+    // (the size, so there is something to reset)
+    await tab(0); await p.evaluate(() => { const s = document.querySelector("[data-caprange=size]"); s.value = 120; s.dispatchEvent(new Event("input", { bubbles: true })); });
+    await tap(p, "#capReset"); await tap(p, '[data-capreset="profile"]', 600); await tap(p, auto); same(await at("CAPTION_POSITION"), 100, "position after Reset");
+    await tab(1); await tap(p, opacity); same(await at("CAPTION_STYLE", 2), 10, "opacity after Reset");
+  }),
+  check("caption-changes-are-saved-when-the-app-is-left", "\"Changes save automatically\", but Customize captions saved only once it was closed", null, {}, async () => {
+    const bad = [];
+    for (const [how, away] of [["the window loses the focus", () => window.dispatchEvent(new Event("blur"))], ["the page is hidden", () => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); }]]) {
+      const { p, ctx, errors } = await open("app/index.html", { ...PHONE, ...inApp() });
+      try {
+        await captions(p); await tap(p, '[data-capseg="tab"] [data-capv="1"]'); await tap(p, '.captile[data-capo="1"]'); await p.evaluate(away); await p.waitForTimeout(300);
+        const k = "morphe_caption_style_profile", serif = "1,1,-1,-1,-1,-1,-1,-1,-1,-1", first = await p.evaluate(k => [sent[k], !!$("capView")], k);
+        if (JSON.stringify(first) !== JSON.stringify([serif, true])) bad.push(`${how}: ${JSON.stringify(first)}`);
+        await tap(p, '.captile[data-capo="2"]'); await tap(p, "#capOk", 700); const then = await p.evaluate(k => sent[k], k); if (then !== serif.replace("1,1", "1,2")) bad.push(`${how}, changed again and closed: ${then}`);
+        if (errors.length) bad.push(errors.join("; "));
+      } finally { await ctx.close(); }
+    }
+    ok(!bad.length, bad.join(" | "));
+  }),
 ];

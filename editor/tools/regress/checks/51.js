@@ -100,4 +100,21 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "the-theme-and-search-bar-previews-follow-the-toolbar-settings",
+    report: REPORT + ": hidden toolbar buttons stayed in the top bars of the Theme and Search bar previews.",
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      // which of the top bar's icons the two previews draw, and whether the bell's count or dot is there
+      const see = () => p.evaluate(() => { const on = (html, sel) => { const t = document.createElement("template"); t.innerHTML = html; const d = [...t.content.querySelectorAll("path")].map(e => e.getAttribute("d")); return ["bell", "search", "plus"].filter(n => d.includes(I(n).match(/ d="([^"]+)/)[1])).concat(t.content.querySelectorAll(sel).length); };
+        return [on(SCENES.look(), ".ncount7"), on(themeLook(), 'span > .tha7')].map(x => x.join()).join(" | "); });
+      const flip = async k => { await p.evaluate(async k => { goToSetting("morphe_" + k); await __rt.wait(900); }, k); await p.click(`#list [data-sw="morphe_${k}"]`); await sleep(500); return see(); };
+      const start = await see(); ok(start === "bell,search,1 | bell,2", `at the defaults: ${start}`);
+      const swap = await flip("swap_create_with_notifications_button"); ok(swap === "search,plus,0 | plus,0", `Create in the bell's place: ${swap}`);
+      await flip("swap_create_with_notifications_button"); await flip("hide_toolbar_search_button");
+      const hid = await flip("hide_toolbar_notification_button"); ok(hid === "0 | 0", `both hidden: ${hid}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

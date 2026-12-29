@@ -88,6 +88,8 @@ final class WebEditorDialog extends Dialog {
     private final WebView web;
     /** Live titles, entries, defaults and availability, read on the main thread before the page loads. */
     private JSONObject meta = new JSONObject();
+    /** The settings screen to open at, by Morphe's key (VisualEditorEntry.openAt); null: the main menu. */
+    @Nullable private final String screen = VisualEditorEntry.openAt();
     /**
      * The settings this visit's rows edit (from meta, action rows left out). Only these values go
      * to the page and only these may be saved: Morphe keeps many settings loaded that have no row
@@ -570,6 +572,7 @@ final class WebEditorDialog extends Dialog {
                 JSONObject device = deviceInfo(activity);
                 if (device != null) out.put("device", device);
                 return out.toString();
+                if (screen != null) out.put("screen", screen);
             } catch (Exception ex) {
                 Logger.printException(() -> "Visual editor: state failed", ex);
                 return "";

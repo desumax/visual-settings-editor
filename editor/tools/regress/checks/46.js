@@ -45,6 +45,22 @@ module.exports = [
     const keys = await p.evaluate(() => [...rowless().keys()]); ok(keys.length > 20 && re.test("morphe_caption_scale"), "setup: " + keys.length + " values without a row");
     const bad = keys.filter(k => !re.test(k) && !k.startsWith("morphe_theme_color_") && !src.includes(`"${k}"`)); ok(!bad.length, "the app never hands over " + bad.join(", "));
   }),
+  check("all-settings-of-niconico-and-ghost-mode-opens-that-screen", "with the redesign on, \"All settings\" of the Niconico comments and Ghost mode menus ended on the editor's main menu", null, {}, async () => {
+    const bad = [];
+    for (const screen of ["morphe_niconico_comments_screen", "morphe_ghost_play_screen", "morphe_no_such_screen", undefined]) {
+      const { p, ctx, errors } = await open("app/index.html", { ...PHONE, ...inApp({ screen }) });
+      try {
+        await p.waitForTimeout(1500);
+        const r = await p.evaluate(s => { const mid = document.elementFromPoint(180, 420), row = mid && mid.closest("[data-row]"), top = $("scroller").getBoundingClientRect().top;
+          return { menu: !$("picker").hidden && !$("picker").inert && $("picker").getClientRects().length > 0 && $("picker").contains(mid), rows: [...document.querySelectorAll("#list [data-row]")].filter(e => { const b = e.getBoundingClientRect(); return b.height && b.bottom > top && b.top < innerHeight; }).map(e => PREF[e.dataset.row] && PREF[e.dataset.row].subScreen) }; }, screen);
+        const known = /niconico|ghost/.test(screen || "");
+        if (known ? r.menu || !r.rows.includes(screen) : !r.menu) bad.push(`${screen}: ${JSON.stringify(r)}`);
+        ok(!errors.length, errors.join("; "));
+      } finally { await ctx.close(); }
+    }
+    ok(!bad.length, bad.join(" | "));
+    const entry = java("VisualEditorEntry.java"), first = method(entry, "public static void onSettingsInitializing"); ok(/takeRequestedScreen\(/.test(first) && /"morphe_settings_screen_key"/.test(entry) && /put\("screen", screen\)/.test(java("WebEditorDialog.java")), "the app does not hand the screen over");
+  }),
   check("reset-changes-puts-back-only-what-it-lists", "\"Reset changes\" also undid caption sizes and fonts it never listed, and the page kept showing them", "app/index.html", inApp({}, { morphe_caption_scale: 140 }), async p => {
     const r = await p.evaluate(() => { const was = state.morphe_caption_scale; morpheSetValues({ morphe_caption_scale: "100", morphe_theme_color_dark_custom: "\"#112233\"" }); return new Promise(d => setTimeout(() => d([was, state.morphe_caption_scale, state.morphe_theme_color_dark_custom]), 600)); });
     same(r, [140, 100, "#112233"], "values Morphe put back");

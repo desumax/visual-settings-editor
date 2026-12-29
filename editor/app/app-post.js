@@ -49,7 +49,7 @@ import {
 } from "./list-popups.js";
 import { confirmedKeys, dialogBody, flushWarning, heldKeys, placeSeg3 } from "./list-changes.js";
 import { snack } from "./interactions.js";
-import { quickSection, select, switching } from "./select.js";
+import { goToSetting, quickSection, select, switching } from "./select.js";
 import { kbComing } from "./press.js";
 import { glassLowEnd, glassTier, layoutPos, liquidSync } from "./layout.js";
 import { stillMoving } from "./liquid.js";
@@ -962,6 +962,12 @@ if (INAPP) {
     document.addEventListener("touchend", end, true); document.addEventListener("touchcancel", end, true);
   })();
   setMenu(true);
+  // A button in YouTube asked for one screen of Morphe's (Niconico comments' and Ghost mode's "All settings"): the editor opens there
+  if (LIVE.screen) ext.booted.then(() => {
+    const kids = CAT.preferences.filter(p => p.subScreen === LIVE.screen && sectionOf(p.key)).map(p => p.key); if (!kids.length) return;
+    quickSection(sectionOf(kids[0])); setMenu(false);
+    const first = [...document.querySelectorAll("#list [data-row]")].find(el => kids.includes(el.dataset.row)); goToSetting(first ? first.dataset.row : kids[0]);
+  });
   // Tell the app the first screen is drawn, so it can fade the editor in (no loading frames).
   // The screen behind the menu is drawn after the app has faded the editor in (boot.js).
   // (finally: a start-up that failed still shows the editor at once, not after the app's own 2.5 s wait)

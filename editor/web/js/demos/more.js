@@ -429,7 +429,7 @@ function pickDemo(want, msg, text) {
 Object.assign(DEMOS, {
   // The toasts answer a change, so the change is shown: a tap on a speed (or on the quality readout),
   // the new value taking over, then the toast. With the setting off the same happens without a word.
-  morphe_remember_playback_speed_last_selected_toast(on) { pickDemo(c => /^1\.5x$/.test(c.textContent.trim()), on && "Changed default speed to: 1.5x"); label(on ? "A toast confirms the new default speed" : "No toast when the default speed changes", !on, 1300); },
+  morphe_remember_playback_speed_last_selected_toast(on) { pickDemo(c => /^1\.5x$/.test(c.textContent.trim()), on && "Changed default playback speed to: 1.50x"); label(on ? "A toast confirms the new default speed" : "No toast when the default speed changes", !on, 1300); },
   morphe_remember_video_quality_last_selected_toast(on) { pickDemo(c => !!c.closest('[data-k="morphe_video_quality_default_wifi"]'), on && "Changed default Wi-Fi quality to: 1080p", "1080p"); label(on ? "A toast confirms the new default quality" : "No toast when the default quality changes", !on, 1300); },
 });
 def("playback", "behaviour", "remember_playback_speed_last_selected_toast remember_video_quality_last_selected_toast"); // skip silence: a comparison (stories/section-order.js)

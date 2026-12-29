@@ -70,4 +70,10 @@ module.exports = [
     await tapRow(p, "swipe_press_to_engage"); r = await watch(p, 3800);
     ok(r.sides.every(s => s.texts.length && s.texts.every(t => /^🔊 \d+$/.test(t))), `press to swipe without boost shows steps: ${JSON.stringify(r)}`);
   }),
+  check("the-speed-notification-says-morphes-words", "the Speed change notifications preview said \"Changed default speed to: 1.5x\"; Morphe says \"Changed default playback speed to: 1.50x\".", async p => {
+    await set(p, { remember_playback_speed_last_selected_toast: true });
+    await tapRow(p, "remember_playback_speed_last_selected_toast");
+    const said = await p.evaluate(async () => { for (let i = 0; i < 40; i++) { await __rt.wait(60); const t = document.querySelector("#stage .toastin")?.textContent; if (t) return t; } return ""; });
+    ok(said === "Changed default playback speed to: 1.50x", `the toast: ${said}`);
+  }),
 ];

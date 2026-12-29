@@ -99,7 +99,7 @@ def load_constants():
     consts = {}
     for f in (ROOT / "extensions").rglob("*.java"):
         if not any(part in ("shared", "shared-youtube", "youtube") for part in f.relative_to(ROOT / "extensions").parts[:1]): continue
-        for m in re.finditer(r'static\s+final\s+(?:int|long|float|double)\s+(\w+)\s*=\s*(-?[\d_.]+)[LlFfDd]?\s*;', f.read_text(errors="ignore")):
+        for m in re.finditer(r'static\s+final\s+(?:int|long|float|double)\s+(\w+)\s*=\s*(-?[\d_.]+)[LlFfDd]?\s*;', f.read_text(encoding="utf-8", errors="ignore")):
             consts.setdefault(m.group(1), m.group(2).replace("_", ""))
     return consts
 
@@ -112,7 +112,7 @@ def load_string_constants():
     seen = {}
     for f in (ROOT / "extensions").rglob("*.java"):
         if not any(part in ("shared", "shared-youtube", "youtube") for part in f.relative_to(ROOT / "extensions").parts[:1]): continue
-        for m in re.finditer(r'static\s+final\s+String\s+([A-Z][A-Z0-9_]+)\s*=\s*"([^"\\]*)"\s*;', f.read_text(errors="ignore")):
+        for m in re.finditer(r'static\s+final\s+String\s+([A-Z][A-Z0-9_]+)\s*=\s*"([^"\\]*)"\s*;', f.read_text(encoding="utf-8", errors="ignore")):
             seen.setdefault(m.group(1), set()).add(m.group(2))
     return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}
 
@@ -155,13 +155,13 @@ def load_settings():
         for jf in sorted((ROOT / "extensions" / sub).rglob("*.java")):
             rel = jf.relative_to(ROOT).as_posix()
             if rel in files or "/settings/" not in rel: continue
-            if re.search(r'public\s+static\s+final\s+\w+Setting(?:<[^>]*>)?\s+\w+\s*=\s*new\s+\w+Setting(?:<[^>]*>)?\(\s*"morphe_', jf.read_text(errors="ignore")):
+            if re.search(r'public\s+static\s+final\s+\w+Setting(?:<[^>]*>)?\s+\w+\s*=\s*new\s+\w+Setting(?:<[^>]*>)?\(\s*"morphe_', jf.read_text(encoding="utf-8", errors="ignore")):
                 print("note: settings also declared in", rel, file=sys.stderr); files.append(rel)
     if not files: sys.exit("no settings declarations found under " + str(ROOT / "extensions"))
     settings, field_to_key, renames = {}, {}, {}
     texts = []
     for f in files:
-        text = (ROOT / f).read_text()
+        text = (ROOT / f).read_text(encoding="utf-8")
         texts.append(text)
         # remember the "// Section" comment that precedes each declaration
         sections = [(m.start(), m.group(1).strip()) for m in re.finditer(r'^\s*//\s*([A-Z][^\n]{0,40})$', text, re.M)]
@@ -250,7 +250,7 @@ def load_seekbars():
     out = {}
     for f in (ROOT / "extensions").rglob("*.java"):
         if f.relative_to(ROOT / "extensions").parts[0] not in ("shared", "shared-youtube", "youtube"): continue
-        text = f.read_text(errors="ignore")
+        text = f.read_text(encoding="utf-8", errors="ignore")
         if "SeekBarConfig(" not in text: continue
         for m in re.finditer(r'new\s+SeekBarConfig\(\s*(?:\w+\.)?(\w+)\s*,\s*([^,]+?)\s*,\s*([^,]+?)\s*,\s*([^,]+?)\s*,\s*"([^"]*)"\s*(?:,\s*([^,)]+?)\s*)?[,)]', strip_comments(text)):
             field, *nums, unit, div = m.groups()
@@ -820,7 +820,7 @@ def load_also_in():
     depends on is left out. The result per key is a list of groups: any one patch of a group is enough.
     """
     kts = sorted((ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube").rglob("*.kt"))
-    ktxt = {f: expand_ranges(f.read_text(errors="ignore")) for f in kts}
+    ktxt = {f: expand_ranges(f.read_text(encoding="utf-8", errors="ignore")) for f in kts}
     pv = {}  # patch val -> (file, name or None, deps)
     for f, t in ktxt.items():
         for m in re.finditer(r'\bval\s+(\w+)\s*=\s*(?:bytecodePatch|resourcePatch|patch)\s*\(', t):
@@ -846,7 +846,7 @@ def load_also_in():
         if nm: name_vals.setdefault(nm, []).append(v)
     out = {}
     for jf in sorted((ROOT / "extensions/youtube/src/main/java").rglob("*.java")):
-        t = jf.read_text(errors="ignore")
+        t = jf.read_text(encoding="utf-8", errors="ignore")
         cls = jf.relative_to(ROOT / "extensions/youtube/src/main/java").as_posix()[:-5]
         desc = "L" + cls + ";"
         installers = {v for f, kt in ktxt.items() if desc in kt for v in vals_of.get(f, [])}
@@ -919,7 +919,7 @@ def change_messages(occs):
 # dialog in the same design (NativeDialogMirror). Max, Dec 10: "The patch must automatically adapt them to our designs".
 _JAVA_ALL = {jf: None for sub in ("shared", "shared-youtube", "youtube") for jf in (ROOT / "extensions" / sub).rglob("*.java")}
 def _jtext(jf):
-    if _JAVA_ALL.get(jf) is None: _JAVA_ALL[jf] = strip_comments(jf.read_text(errors="ignore"))
+    if _JAVA_ALL.get(jf) is None: _JAVA_ALL[jf] = strip_comments(jf.read_text(encoding="utf-8", errors="ignore"))
     return _JAVA_ALL[jf]
 def _method(t, name):
     m = re.search(r'\b%s\s*\([^)]*\)\s*(?:throws[\w\s,.]+)?\{' % name, t)
@@ -1058,7 +1058,7 @@ def load_screen_defs():
     """
     f = ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube/misc/settings/SettingsPatch.kt"
     if not f.exists(): return {}
-    t = f.read_text(errors="ignore")
+    t = f.read_text(encoding="utf-8", errors="ignore")
     m = re.search(r'object\s+PreferenceScreen\b', t)
     if not m: return {}
     t = t[m.end():]
@@ -1096,7 +1096,7 @@ SUB_TITLE = {k: STRINGS.get(best_occ(v["occurrences"])["titleKey"] or "") for k,
 YT_KT = list((ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube").rglob("*.kt"))
 def patched_default(key):
     for f in YT_KT:
-        t = f.read_text(errors="ignore")
+        t = f.read_text(encoding="utf-8", errors="ignore")
         if '"%s"' % key not in t: continue
         m = re.search(r'\bdefault\w*\s*=\s*\{\s*"([^"]*)"\s*\}', t)
         if m: return m.group(1)
@@ -1111,14 +1111,14 @@ def suffix_variants(ek, evk, rel):
     m = re.search(r'\$\{(\w+)\}', ek)
     if not m: return None
     var = m.group(1)
-    src = (ROOT / rel).read_text(errors="ignore") if (ROOT / rel).exists() else ""
+    src = (ROOT / rel).read_text(encoding="utf-8", errors="ignore") if (ROOT / rel).exists() else ""
     fn = re.search(r'val\s+%s\s*=\s*(\w+)\(\)' % var, src)
     lam = fn.group(1) if fn else var
     # (or the suffix picked right there: `val arrayKeySuffix = when { is_21_39_or_greater -> "_21_39" ... }`, Startup
     # animation, whose 21.30+ and 21.39+ styles were missing, Dec 9)
     inline = re.search(r'val\s+%s\s*=\s*when\s*\{(.*?)\}' % var, src, re.S)
     for f in ([None] if inline else []) + YT_KT:
-        t = src if f is None else f.read_text(errors="ignore")
+        t = src if f is None else f.read_text(encoding="utf-8", errors="ignore")
         b = inline if f is None else re.search(r'\b%s\s*=\s*\{\s*when\s*\{(.*?)\}\s*\}' % lam, t, re.S)
         if not b: continue
         arms = re.findall(r'is_(\d+)_(\d+)_or_greater\s*->\s*"([^"]*)"', b.group(1))
@@ -1139,7 +1139,7 @@ def local_strings(x, rel):
     """A "${name}" filled from the row's own file: `val name = if (...) "a" else "b"` reads as its first text (the header
     logo's arrays in Morphe 2.7, "${entries}_entries": unread, the list was left with no choices, Dec 19)."""
     if not x or "${" not in x: return x
-    if rel not in _SRC: _SRC[rel] = (ROOT / rel).read_text(errors="ignore") if (ROOT / rel).exists() else ""
+    if rel not in _SRC: _SRC[rel] = (ROOT / rel).read_text(encoding="utf-8", errors="ignore") if (ROOT / rel).exists() else ""
     def one(m):
         v = re.search(r'\bval\s+%s\s*=\s*(?:if\s*\([^)]*\)\s*)?"([^"$]*)"' % m.group(1), _SRC[rel])
         return v.group(1) if v else m.group(0)
@@ -1311,7 +1311,7 @@ if prev:
 # "Where to hide" of keywords, views and duration): it is listed when a row is placed under it.
 _under = {c["subScreen"] for c in catalogue}
 catalogue = [c for c in catalogue if c["key"] not in SWITCH_DIALOGS or c["key"] in _under]
-rev = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%h %cs"], capture_output=True, text=True).stdout.strip()
+rev = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%h %cs"], capture_output=True, encoding="utf-8").stdout.strip()
 # A row this Morphe no longer has stays, as the catalogue being replaced had it, with "removedIn" (this checkout). One
 # editor build runs on every Morphe version, and the stable Morphe keeps such rows for weeks after a dev release drops
 # them: without them their stories and places were gone for those users too (Morphe 2.7.0-dev.6 dropped 22, Dec 19). In
@@ -1331,7 +1331,7 @@ for c in catalogue:
         c["entries"] = c["entries"] + [dict(e, removedIn=e.get("removedIn") or rev) for e in was if str(e["value"]) not in has]
 catalogue.sort(key=lambda x: (x["screen"] or "~", x["subScreen"] or "", x["key"]))
 internal = sorted(k for k in SETTINGS if k not in PREFS and k not in {c["key"] for c in catalogue})
-consts = (ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube/shared/Constants.kt").read_text()
+consts = (ROOT / "patches/src/main/kotlin/app/morphe/patches/youtube/shared/Constants.kt").read_text(encoding="utf-8")
 yt_versions = [{"version": m.group(1), "experimental": "isExperimental = true" in m.group(0)}
                for m in re.finditer(r'AppTarget\(\s*version\s*=\s*"([^"]+)"[^)]*\)', consts)]
 # Video effects (VideoEffectsPatch): the shader functions every effect can use and the default effects, as Morphe's own text,
@@ -1344,7 +1344,7 @@ def java_text_block(text, name):
     return "\n".join(l[ind:] for l in lines).rstrip() + "\n"
 def load_video_effects():
     base = ROOT / "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/patches"
-    try: patch, presets = (base / "VideoEffectsPatch.java").read_text(), (base / "VideoEffectPresets.java").read_text()
+    try: patch, presets = (base / "VideoEffectsPatch.java").read_text(encoding="utf-8"), (base / "VideoEffectPresets.java").read_text(encoding="utf-8")
     except OSError: return None
     fns, dflt = java_text_block(patch, "FRAGMENT_SHADER_FUNCTIONS"), java_text_block(presets, "DEFAULT_CUSTOM_EFFECTS")
     if not fns or not dflt: return None
@@ -1427,7 +1427,7 @@ if SINCE:
         if not base: return None
         try:
             r = subprocess.run(["git", "-C", str(ROOT), "log", "--reverse", "--format=%cs", "-S" + text, base + "..HEAD", "--",
-                                "extensions", "patches/src/main"], capture_output=True, text=True, timeout=120)
+                                "extensions", "patches/src/main"], capture_output=True, encoding="utf-8", timeout=120)
             days = r.stdout.split(); return days[0] if days else None
         except Exception: return None
     # (approved ones keep their day: a release still lists them until their week is over, core.js newSince)
@@ -1435,5 +1435,8 @@ if SINCE:
     added_vals = {k: {v: (had_v.get(k) or {}).get(v) or first_day(v) or today for v in vs} for k, vs in sorted(new_vals.items())}
     out["newSince"] = {"source": base_src, "keys": sorted(new_keys), "values": dict(sorted(new_vals.items())), "reviewed": reviewed,
                        "added": added, "addedValues": added_vals}
-OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False))
+# (whole or not at all: a run that failed while writing left an empty catalogue behind)
+_tmp = OUT.with_name(OUT.name + ".tmp")
+_tmp.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
+_tmp.replace(OUT)
 print(json.dumps(out["counts"]))

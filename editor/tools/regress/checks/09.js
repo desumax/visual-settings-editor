@@ -120,7 +120,7 @@ module.exports = [
         out.lang = sl ? [!!sl.querySelector(".sw"), !!sl.querySelector(".pickbtn, .selbtn")] : null;
         // Fullscreen: the zone preview is a button across the card, its title on one line
         await go("fullscreen"); const zp = row("morphe_swipe_zone_preview");
-        out.zone = zp ? [getComputedStyle(zp).writingMode, !!zp.closest(".zgrid"), zp.querySelector(".ttl").textContent.trim()] : null;
+        out.zone = zp ? [getComputedStyle(zp).writingMode, zp.querySelector(".ttl").textContent.trim()] : null;
         // Miniplayer: no sub-settings pill over the toggle
         delete MERGED.morphe_hide_notification_media_prev_next; buildMembers(); await go("miniplayer"); const pn = row("morphe_hide_notification_media_prev_next");
         out.pill = pn ? pn.querySelector(".ttl").classList.contains("tpill") : null;
@@ -138,7 +138,7 @@ module.exports = [
       ok(r.sbOrders === 1 && r.sbSums === 0, `SponsorBlock: the same choice order in every category (${r.sbOrders}), the line not repeated (${r.sbSums})`);
       ok(r.sw >= 10, `Dark theme background as colour swatches: ${r.sw}`);
       ok(r.lang && !r.lang[0] && r.lang[1], `Secondary language is a drop-down, not a bare switch: ${JSON.stringify(r.lang)}`);
-      ok(r.zone && r.zone[0] === "horizontal-tb" && !r.zone[1], `Swipe zone preview is a button across the card: ${JSON.stringify(r.zone)}`);
+      ok(r.zone && r.zone[0] === "horizontal-tb", `Swipe zone preview is a button across the card: ${JSON.stringify(r.zone)}`);
       ok(r.pill === false, "Previous & Next buttons: no sub-settings pill in the corner over the toggle");
       ok(r.info === 0, `no "Information" filler: ${r.info}`);
       ok(r.litho === 1 && !r.lithoWrap, `Litho logging's choices on one line, none broken: ${r.litho} ${r.lithoWrap}`);

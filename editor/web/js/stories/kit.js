@@ -856,20 +856,6 @@ function situation(text, keep) {
   if (!el.textContent) { el.style.transition = "none"; el.textContent = text; el.style.opacity = 1; void el.offsetWidth; el.style.transition = ""; return; }
   el.style.opacity = 0; later(() => { el.textContent = text; el.style.opacity = 1; }, 160);
 }
-function setFoot(text) {
-  if (scTold) return;
-  if (scSide) {
-    const f = scSide.foot; if (f.textContent === text) return;
-    const gen = f.closest(".duo7.gen");
-    // a caption already on screen is swapped in one beat (out, new text and layout, in); the first one just appears
-    // new words fade up in place (no gap); if the layout changes with them, fitDev flows it to its new place
-    const shown = gen && f.textContent && gen.dataset.fit && performance.now() - Number(gen.dataset.fit) > 250;
-    if (gen) gen._was = gen._was || pairSnap(gen); // the phones glide if the new words change the layout
-    f.textContent = text;
-    const fade = () => { if (shown && !f._gliding) f.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }); };
-    if (gen) fitDevSoon(undefined, fade); else fade();
-    return;
-  } const el = document.querySelector("#canvas .foot"); if (el) el.textContent = text; }
 // A vibration: the phone trembles fast with a tiny amplitude (a big slow shake read as "no"), arcs
 // ripple out on both sides, and a vibrate icon pops up over the phone and buzzes with it. Without
 // vibration the same moment shows the icon crossed out and still, so both sides mark the event.
@@ -1154,7 +1140,6 @@ expose({
   scTold: () => scTold,
   scTurns: () => scTurns,
   scen: () => scen,
-  setFoot: () => setFoot,
   setLiveRedraw: () => setLiveRedraw,
   setOrient: () => setOrient,
   setPairMs: () => setPairMs,

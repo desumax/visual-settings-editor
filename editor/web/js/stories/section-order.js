@@ -67,7 +67,7 @@ import { stageEase, stageShut } from "../select.js";
 // A short story is slowed down (up to 1.6x) and played again if there is time; a list setting
 // compares its default with the chosen value (or the first other value when it is on the default).
 const SC_TOTAL = 11000;
-// The white line under the phones is a scenario's return value or setFoot. It is hidden when the story
+// The white line under the phones is a scenario's return value. It is hidden when the story
 // is told by a message inside the phones (toldInside) and for every key in FOOT_OFF: the one list of
 // lines taken out as redundant. tools/captions.js writes every line each comparison renders (blue line,
 // white lines per side, messages in the phones) with the ones that look like repeats flagged, so a

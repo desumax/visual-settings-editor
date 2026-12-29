@@ -186,8 +186,6 @@ let FAMILY = {}, AREA_BOX = [], AREA_OVER = {}, AREA_WORD = {}, AREA_WIDE = {};
 function areasState(s) { if (s) [FAMILY, AREA_BOX, AREA_OVER, AREA_WORD, AREA_WIDE] = s; return [FAMILY, AREA_BOX, AREA_OVER, AREA_WORD, AREA_WIDE]; }
 const areaWordOf = k => AREA_WORD[k]; // setting -> its area box's name; the boxes on the screen drawn last; titles taken from a sub-screen
 const boxable = k => PREF[k]?.type === "boolean" && !KIDS[k] && !OFF_LIST.has(k) && !cleanBroken(k);
-// a switch with sub-settings (a box lists it under its plain switches, gatherAreas)
-const boxParent = k => PREF[k]?.type === "boolean" && !!KIDS[k] && !OFF_LIST.has(k) && !cleanBroken(k);
 function gatherAreas(list, rest) {
   FAMILY = {}; AREA_BOX = []; AREA_OVER = {}; AREA_WORD = {}; AREA_WIDE = {}; const spec = AREAS[section]; if (!spec) return;
   const pool = new Set([...list, ...rest]), taken = new Set(), out = [];
@@ -705,7 +703,6 @@ expose({
   areaTitle: () => areaTitle,
   areaWordOf: () => areaWordOf,
   areasState: () => areasState,
-  boxParent: () => boxParent,
   boxable: () => boxable,
   bulletsAfterFont: () => bulletsAfterFont,
   colOrder: () => colOrder,

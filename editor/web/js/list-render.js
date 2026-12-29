@@ -124,7 +124,7 @@ import { pinDrawn } from "./list-pin.js";
 import { readyClear } from "./ready.js";
 import { renderSearch, searching } from "./list-search.js";
 import { afterBusy, fitSums } from "./interactions.js";
-import { SIZE_MS, sizeAnim } from "./select.js";
+import { SIZE_MS, sizeAnim, sizeSnap } from "./select.js";
 
 // the title a row shows in the list: shortened in a two-column family, the family's word added to its parent
 function rowTitle(k) {
@@ -655,6 +655,8 @@ function readList(list, wantOpen) {
   const swWas = new Map(); if (shownHere) list.querySelectorAll("[data-sw], [data-lch]").forEach(x => swWas.set(swKey(x), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]));
   // groups caught mid-fold by this render: their new box carries on from the height it had
   const midFold = new Map(); if (foldingKids.size) list.querySelectorAll(".kids:not(.open)").forEach(b => { const h = b.getBoundingClientRect().height; if (h > .5 && foldingKids.has(b.dataset.kidsOf)) midFold.set(b.dataset.kidsOf, h); });
+  // a locked card caught folding away (syncLocked, by the tap that also changed something) carries on from its height too
+  const midGone = new Map(); if (shownHere && lastGone.sec === section) list.querySelectorAll(".gunit.going").forEach(b => { sizeSnap(b); if (!b._sizeFrom) return; const k = (b.dataset.row ? b : b.firstElementChild).dataset.row; midGone.set(k, b._sizeFrom); lastGone.keys.delete(k); });
   // descriptions that were unfolded stay unfolded through the redraw, without playing the unfold again
   // (one caught mid-unfold, e.g. by the switch tap that selected its card, carries on from its height)
   // a sub-option that folds away inside a group that stays open keeps its old look while it folds:
@@ -677,7 +679,7 @@ function readList(list, wantOpen) {
   const textsWere = shownHere ? rowTexts(list) : null;
   // cards whose lock may come or go keep where their title's words were (titleReflowAll)
   const titlesWere = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row], .row[data-row]:has(> .txt > .ttl.tfit)").forEach(r => { const w = titleWords(r); if (w) titlesWere.set(r.dataset.row, w); });
-  return { now0, closingOld, kidWas, swWas, midFold, oldKidRows, wasOpen, folding, headsWere, onesWere, lockedWas, quietWas, unlockedWas, notesWere, duoWere, textsWere, titlesWere };
+  return { now0, closingOld, kidWas, swWas, midFold, midGone, oldKidRows, wasOpen, folding, headsWere, onesWere, lockedWas, quietWas, unlockedWas, notesWere, duoWere, textsWere, titlesWere };
 }
 // (those off the screen are at their new place already: Original / Morphe glided every toggle of the list, 18 on Feed;
 // and those not drawn yet, below it)
@@ -765,14 +767,14 @@ function settleKids(list, { oldKidRows }, wantOpen, isOpen, drawnNow) {
   if (still.length) { void list.offsetHeight; still.forEach(e => (e.style.transition = "")); } // (in place before the transition comes back)
   lastOpen = wantOpen; lastVis = { sec: section, keys: nowVis };
 }
-function settleGone(list, { headsWere }, goneNow) {
+function settleGone(list, { headsWere, midGone }, goneNow) {
   // locked settings that came or went fold in and out like sub-options
   if (lastGone.sec === section) {
     list.querySelectorAll(".row[data-row]").forEach(r => {
       const k = r.dataset.row, box = r.closest(".gunit") || r;
       if (lastGone.keys.has(k) && !goneNow.has(k)) sizeAnim(box, true);
       else if (!lastGone.keys.has(k) && goneNow.has(k)) {
-        box.classList.add("going");
+        box.classList.add("going"); if (midGone.has(k)) box._sizeFrom = midGone.get(k);
         // a card that locks again closes its lock first, then folds away: the unlock (unfold, then the doors open) backwards
         const relock = lastDis.sec === section && !lastDis.keys.has(k) && PREF[k] && !parentsOk(k) && !unseen(r);
         if (relock) { box.classList.remove("gone"); if (relockFx(r)) { setTimeout(() => { if (box.isConnected && box.classList.contains("going")) foldAway(box, () => syncGroups(list)); }, ULK_MS); return; } }

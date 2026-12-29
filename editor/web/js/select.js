@@ -627,6 +627,7 @@ export {
   select,
   selectQuiet,
   sizeAnim,
+  sizeSnap,
   stageEase,
   stageShut,
   switchSection,

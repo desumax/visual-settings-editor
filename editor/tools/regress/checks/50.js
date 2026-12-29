@@ -24,7 +24,7 @@ module.exports = [
     }
     await p.evaluate(async () => { closeDialog(); await __rt.wait(500); captionDialog(); await __rt.wait(1000); });
     const on = i => p.evaluate(i => document.querySelectorAll("#dlgBox [data-captg]")[i].getAttribute("aria-checked"), i);
-    for (const i of [0, 1]) {
+    for (const i of [1, 0]) { // (the first is Android style: on, it takes the others away)
       const was = await on(i), at = await mid(p, "#dlgBox [data-captg]", i);
       await p.touchscreen.tap(...at); await sleep(900); const one = await on(i);
       // a second real tap at the same place counts too, also a quick one

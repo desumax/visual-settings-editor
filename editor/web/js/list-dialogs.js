@@ -32,7 +32,7 @@ import { closeDialog, openDialog, setDlgOnClose } from "./list-popups.js";
 import { captionDialog } from "./list-captions.js";
 import { themeDialog } from "./list-theme.js";
 import { snack } from "./interactions.js";
-import { afterChange, coerce, ensureMod, select } from "./select.js";
+import { CHANGE_CHECKS, afterChange, coerce, ensureMod, select } from "./select.js";
 import { colorLive, liveDrop, typeNow } from "./press.js";
 
 // Rows that are a button in Morphe (it runs something instead of storing a value) get a button here too.
@@ -237,12 +237,18 @@ const drawsPicture = k => !!(SCN[k] || LIVE_HUD[k] || ORDER_KEYS.has(k) || docum
 // to any other such instances"): Morphe's own text dialog in the editor's design, grown from the box. The field
 // takes the keyboard as it opens (typeNow), and the dialog glides up under the top bar (dlgTyping, press.js).
 // OK (or Enter) keeps the text, Cancel, Back or a tap beside it leave the value as it was, Default puts Morphe's back.
+// Copy: the box's text goes to the clipboard and the dialog closes, as in Morphe's
+function copyBox(ta) {
+  try { navigator.clipboard.writeText(ta.value).catch(() => { ta.select(); document.execCommand("copy"); }); } catch { try { ta.select(); document.execCommand("copy"); } catch { /* no clipboard */ } }
+  snack("Copied to clipboard"); closeDialog();
+}
 function textDialog(k) {
-  const d = defaults[k];
+  // (a default the setting's own check refuses can't be put back: Copy in its place, as Morphe has it: Your private user ID)
+  const d = defaults[k], chk = CHANGE_CHECKS[PREF[k].onChange?.check], copy = d != null && chk && !chk.ok(d, k);
   // the field wraps a long value onto more lines and grows with it (API endpoint's link was cut to one
   // line); Enter still keeps the value, as a setting's text has no line breaks
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(state[k] ?? "")}</textarea>
-    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k), typing: true });
+    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? `<button class="dbtn tonal" id="dtDef">${copy ? "Copy" : "Default"}</button>` : ""}</div>`, { low: drawsPicture(k), typing: true });
   const lines = /\n/.test(String(state[k] ?? "")); // a list with an entry on each line (isListBox left it as text): its line breaks stay, Enter adds one
   const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; };
   const defChk = resetGuard($("dtDef"), () => f.value === String(d));
@@ -261,7 +267,7 @@ function textDialog(k) {
   $("dtOk").onclick = keep;
   f.onkeydown = e => { if (e.key === "Enter" && !lines) { e.preventDefault(); keep(); } };
   $("dBack").onclick = closeDialog;
-  if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); live(); tapFeel("tick"); };
+  if ($("dtDef")) $("dtDef").onclick = copy ? () => copyBox(f) : () => { f.value = String(d); fit(); defChk(); live(); tapFeel("tick"); };
   typeNow(f); // the keyboard comes up with the dialog (press.js)
 }
 // Settings menu filter (Morphe's SettingsMenuFilterPickerPreference, it didn't open in the preview, and
@@ -434,7 +440,7 @@ function importExportDialog() {
   const ta = $("iexText"); ta.value = exportText();
   if (!ta.value) setTimeout(() => ta.focus(), 60); // nothing set yet: ready for pasting, as Morphe does
   $("iexSave").onclick = () => { const v = ta.value; closeDialog(); importText(v); };
-  $("iexCopy").onclick = () => { try { navigator.clipboard.writeText(ta.value).catch(() => { ta.select(); document.execCommand("copy"); }); } catch { try { ta.select(); document.execCommand("copy"); } catch { /* no clipboard */ } } snack("Copied to clipboard"); closeDialog(); };
+  $("iexCopy").onclick = () => copyBox(ta);
   $("dBack").onclick = closeDialog;
   // in the app the files go through Morphe's own Import / Export (it holds the system's file pickers)
   if (ext.morpheAction && !(window.MorpheApp && MorpheApp.preview)) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); ext.morpheAction("morphe_pref_import_export"); }; return; }
@@ -580,6 +586,7 @@ expose({
   choicesDialog: () => choicesDialog,
   colCss: () => colCss,
   colorPop: () => colorPop,
+  copyBox: () => copyBox,
   dragSort: () => dragSort,
   drawsPicture: () => drawsPicture,
   exportText: () => exportText,

@@ -83,6 +83,13 @@ module.exports = [
     await p.evaluate(() => { closeDialog(); setBaseline({ ...state }); pendingDialog(["morphe_theme_color_dark", "morphe_theme_color_dark_accent"]); }); await sleep(500);
     ok(/^Changes not applied yet: Theme colors \/ You saved 1 setting/.test(await said()), `opening again: ${await said()}`);
   }, a => { for (const k of ["dark", "light", "dark_custom", "light_custom"]) delete a.meta["morphe_theme_color_" + k]; a.meta.morphe_theme_colors = { type: "action", title: "Theme colors", available: true }; }),
+  check("a-default-the-setting-refuses-is-not-offered", "Your private user ID offered Default, and OK then refused it (at least 30 characters); Morphe has Copy there.", async p => {
+    const u = "morphe_sb_private_user_id_Do_Not_Share", id = "abcdefghijklmnopqrstuvwxyz0123456789"; await p.evaluate(() => { window.__copied = ""; Object.defineProperty(navigator, "clipboard", { value: { writeText: async t => { __copied = t; } } }); setPref("morphe_sb_enabled", true); commit(); });
+    await go(p, u); await tap(p, `#list [data-txtbtn="${u}"]`); ok(await p.locator("#dtDef").isDisabled(), "nothing to copy yet"); await p.fill("#dText", id); await sleep(500); await tap(p, "#dtOk"); ok(await p.evaluate(u => state[u], u) === id, "OK keeps the ID");
+    await tap(p, `#list [data-txtbtn="${u}"]`); const word = await p.textContent("#dtDef"); ok(word === "Copy", `the third button: ${word}`); await tap(p, "#dtDef");
+    const r = await p.evaluate(u => [__copied, state[u], $("dlg").classList.contains("open"), $("snackMsg").textContent].join(), u); ok(r === `${id},${id},false,Copied to clipboard`, `Copy copies it and changes nothing: ${r}`);
+    await go(p, "morphe_dearrow_api_url"); await tap(p, '#list [data-txtbtn="morphe_dearrow_api_url"]'); ok(await p.textContent("#dtDef") === "Default", "another text keeps its Default");
+  }),
   inApp("a-renamed-row-of-morphes-opens", "a row that opens Morphe's own editor, which Morphe holds under a newer name, was run by its old one and only said \"Not available right now\".", {}, async p => {
     const k = "morphe_translate_exclude"; await p.evaluate(() => { window.__ran = []; MorpheApp.action = x => __ran.push(x); });
     ok(await p.evaluate(k => ext.morpheKey(k), k) === "morphe_renamed_row", "the row is known under both names"); await go(p, k); await tap(p, `#list [data-row="${k}"] .txt`);

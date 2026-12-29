@@ -799,7 +799,8 @@ document.querySelector(".appbar .seg").onclick = () => setMode(mode === "orig" ?
 const WHEEL_H = 17, WHEEL_DEG = 24, WHEEL_SIDE = 4, WHEEL_R = WHEEL_H / 2 / Math.tan(WHEEL_DEG / 2 * Math.PI / 180);
 const wheelFmt = (v, step) => step < 1 ? String(Math.round(v * 100) / 100) : String(Math.round(v));
 // finger px per value: 9 px over a 0 to 100 range, scaled with the range (twice as far for 0 to 50), within
-// what a finger can still place (1.5 px) and what still turns at all (40 px); an open-ended number counts as 0 to 100
+// what a finger can still place (1.5 px) and what still turns at all (40 px); an open-ended number, or one running into
+// the thousands, counts as 0 to 100
 // A count that spans orders of magnitude (View count filter's Minimum / Maximum views: a few hundred views to
 // millions) turns through round numbers: 0, then 1, 1.5, 2, 3, 5 and 7.5 of each power of ten from 100 up, so a turn
 // of the wheel crosses real view counts (one value at a time, the wheel stood at 1,000 to 1,001: "a light rejection
@@ -817,7 +818,7 @@ const wheelTyped = (w, t) => { const d = wheelDiv(w.k), n = Number(String(t).rep
 const wheelTxt = (w, v) => w.scale ? COUNT_TXT.format(Number(v)) : wheelShown(w, v);
 // a typed count between two of the round ones: the wheel rests on the nearer one and shows the typed number there
 const offScale = (w, pos) => w.scale && Math.abs(pos - Math.round(pos)) > 1e-6;
-const wheelPx = w => Math.max(1.5, Math.min(40, 9 * 100 / (isFinite(w.n) && w.n > 0 ? w.n : 100)));
+const wheelPx = w => Math.max(1.5, Math.min(40, 9 * 100 / (w.n > 0 && w.n <= 600 ? w.n : 100)));
 function wheelHTML(k, min, max, step, v, dis) {
   const w = { k, min, max, step, scale: COUNT_WHEEL.test(k), n: isFinite(max) ? Math.round((max - min) / step) : Infinity }, p0 = wheelIdx(w, v), pos = offScale(w, p0) ? Math.round(p0) : p0, exact = pos !== p0 ? Number(v) : null, items = wheelItems(w, pos, exact);
   return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}"${w.scale ? ' data-scale="count"' : ""} data-pos="${pos}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}"${wheelDiv(k) > 1 ? ` aria-valuetext="${wheelShown(w, v)}"` : ""}${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${items}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${items}</div></b></div>`;

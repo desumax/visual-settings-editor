@@ -63,6 +63,38 @@ module.exports = [
       ok(now === raw && await banded(w) === typed, `${k}: typed ${typed}, stored ${now}, reads ${await banded(w)}`);
     }
   }),
+  check("wheels-stop-where-morphe-does", "wheels offer what Morphe resets or clamps: speeds above 8x, miniplayer under 170, port and seek lengths out of range; corner radius stopped at 24 though Morphe takes more", async p => {
+    await p.evaluate(() => { for (const k of ["morphe_replay_video_button", "morphe_custom_snackbar_theme"]) setPref(k, true); setPref("morphe_notification_media_prev_next", "SEEK"); commit(); });
+    for (const [k, typed, want] of [["speed_tap_and_hold", "12", 8], ["replay_video_speed", "0", .05], ["replay_video_speed", "16", 8], ["hold_gesture_speed_min", "0", .1], ["hold_gesture_speed_max", "20", 8],
+      ["proxy_port", "70000", 65535], ["proxy_port", "0", 1], ["seek_notification_media_rewind_length", "0", 1], ["seek_notification_media_fast_forward_length", "5000", 3600], ["custom_snackbar_corner_radius", "30", 30]]) {
+      const w = await card(p, "morphe_" + k); await type(p, w, typed);
+      const now = await p.evaluate(k => Number(state[k]), "morphe_" + k);
+      ok(now === want, `${k}: typed ${typed}, stored ${now}, not ${want}`);
+    }
+  }),
+  // (passed before the fix too: it holds the new port limit to the old feel)
+  check("a-port-wheel-turns-a-port-at-a-time", "a wheel up to tens of thousands must still turn one number at a time under the finger, as an open-ended one", async p => {
+    const w = await card(p, "morphe_proxy_port"), b = await w.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await p.mouse.move(x, y); await p.mouse.down();
+    for (let i = 1; i <= 15; i++) { await p.mouse.move(x, y - i * 3); await wait(p, 30); }
+    await wait(p, 300); await p.mouse.up(); await wait(p, 900);
+    const v = await p.evaluate(() => Number(state.morphe_proxy_port));
+    ok(v > 8080 && v <= 8087, "45 px of finger: 8080 to " + v);
+  }),
+  check("the-miniplayer-size-starts-where-morphe-s-does", "'Default size' offers 100 to 169, which Morphe clamps to 170 with an error", async p => {
+    const k = "morphe_miniplayer_width_dip";
+    await p.evaluate(async () => { $("ytVer").value = "21.28.208"; $("ytVer").onchange({ target: $("ytVer") }); await __rt.wait(600); setPref("morphe_miniplayer_type", "MODERN_1"); commit(); });
+    const w = await card(p, k); await type(p, w, "120");
+    ok(await p.evaluate(k => Number(state[k]), k) === 170, "typed 120, stored " + await p.evaluate(k => state[k], k));
+  }),
+  { name: "dec29-hunt-the-phone-s-miniplayer-size-stops-at-the-screen", report: "Bug hunt, Dec 29: in the app 'Default size' runs to 400, past the widest Morphe takes on this screen", async run() {
+    const k = "morphe_miniplayer_width_dip", meta = { [k]: { type: "integer", default: 192 }, morphe_miniplayer_type: { type: "string", default: "MODERN_1" }, morphe_hide_home_button: { type: "boolean", default: false } };
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 780 }, touch: true, ...h.fakeApp({ values: { [k]: 192, morphe_miniplayer_type: "MODERN_1" }, meta, version: "21.28.208" }) });
+    try {
+      const w = await card(p, k), top = await w.getAttribute("aria-valuemax");
+      ok(top === "345", "a 360 dp screen's widest is 345, the wheel stops at " + top); ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  } },
   check("korean-and-chinese-words-find-their-settings", "a Korean syllable is cut to its first consonant (광고 finds 가격), and a two-letter Chinese word inside a title is not found", async p => {
     // (in the app the titles are the installed Morphe's own, in its language)
     const [ad, price, auto, zh] = await p.evaluate(() => { const ks = ["morphe_hide_fullscreen_ads", "morphe_speed_tap_and_hold", "morphe_proxy_port", "morphe_hide_video_ads"];

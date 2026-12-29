@@ -51,7 +51,13 @@ function fmtSum(k, t) {
   let n = 0;
   return t.replace(/%%|%(\d+\$)?[sd]/g, (m, pos) => m === "%%" ? "%" : (i => own ?? fill[i] ?? "…")(pos ? parseInt(pos, 10) - 1 : n++));
 }
-const RANGES = { font_size: [8, 48], travel_duration: [2, 15], width_dip: [100, 400], caption_scale: [50, 300], corner_radius: [0, 24], blur: [0, 100], smoothing: [0, 100], dim_duration: [0, 10] };
+const RANGES = { font_size: [8, 48], travel_duration: [2, 15], caption_scale: [50, 300], blur: [0, 100], smoothing: [0, 100], dim_duration: [0, 10] };
+// what Morphe's own code accepts where it has no slider range; outside it Morphe resets or clamps the value at the next start
+// (the miniplayer's widest is the screen's, which only the phone knows: MiniplayerPatch)
+const dipMax = () => { if (!INAPP || window.MorpheApp?.preview) return 400; const d = 5 * Math.floor((Math.min(screen.width, screen.height) - 15) / 5); return d > 170 ? d : 340; };
+const LIMITS = { morphe_speed_tap_and_hold: [0, 8], morphe_replay_video_speed: [.05, 8], morphe_hold_gesture_speed_min: [.1, 8], morphe_hold_gesture_speed_max: [.1, 8],
+  morphe_seek_notification_media_rewind_length: [1, 3600], morphe_seek_notification_media_fast_forward_length: [1, 3600], morphe_proxy_port: [1, 65535],
+  morphe_miniplayer_width_dip: [170, dipMax] };
 const sameVal = (a, b) => String(a) === String(b) || (a !== "" && b !== "" && a != null && b != null && !isNaN(a) && !isNaN(b) && Number(a) === Number(b));
 // a row that opens one of Morphe's pick lists (pickDialog): the picked entries, and a press opens the list
 // A short pick list (Launcher actions: six of them) is a toggle for each choice, in the card itself (Max, Dec 28: "has a text
@@ -135,9 +141,10 @@ function controlFor(k) {
       const [min, max] = sb ? [sb.min, sb.max] : r ? r[1] : sr ? [Number(sr[1]), Number(sr[2])] : [0, 100], step = sb && sb.step > 0 ? sb.step : 1;
       return `<div class="ctl side whl">${wheelHTML(k, min, max, step, v, dis)}<input class="wsrc" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-set="${k}" style="--pct:${max > min ? Math.round((v - min) / (max - min) * 1000) / 10 : 0}%;--pf:${max > min ? Math.round((v - min) / (max - min) * 1000) / 1000 : 0}" ${dis} tabindex="-1" aria-hidden="true"><span class="val" data-val-of="${k}">${v}</span></div>`;
     }
-    // a number without a stated range: the same wheel, open-ended upward (and below 0 only if it already is)
-    const st = p.type === "float" ? .05 : 1, n = Number(v) || 0;
-    return `<div class="ctl side whl">${wheelHTML(k, Math.min(0, n), Infinity, st, n, dis)}<input class="wsrc" type="number" value="${v}" data-set="${k}" ${dis} tabindex="-1" aria-hidden="true" step="${st}"></div>`;
+    // a number without a stated range: the same wheel, open-ended or up to Morphe's own limit (LIMITS); a value
+    // already outside stays on the wheel
+    const st = p.type === "float" ? .05 : 1, n = Number(v) || 0, [lo, top] = LIMITS[k] || [0, Infinity], hi = typeof top === "function" ? top() : top;
+    return `<div class="ctl side whl">${wheelHTML(k, Math.min(lo, n), Math.max(hi, n), st, n, dis)}<input class="wsrc" type="number" value="${v}" data-set="${k}" ${dis} tabindex="-1" aria-hidden="true" step="${st}"></div>`;
   }
   if (p.type === "string") {
     // Morphe opens the system file picker for these; the preview does the same (FILE_PICK: what each one takes)
@@ -389,6 +396,7 @@ expose({
   HOLES: () => HOLES,
   KW_LIST: () => KW_LIST,
   LCH_ANYCASE: () => LCH_ANYCASE,
+  LIMITS: () => LIMITS,
   LIST_MAX: () => LIST_MAX,
   LIST_NAMES: () => LIST_NAMES,
   LIST_SWITCHES: () => LIST_SWITCHES,
@@ -402,6 +410,7 @@ expose({
   WORD_SCALES: () => WORD_SCALES,
   channelIdIn: () => channelIdIn,
   controlFor: () => controlFor,
+  dipMax: () => dipMax,
   entryLabelOf: () => entryLabelOf,
   fewNames: () => fewNames,
   fmtSum: () => fmtSum,

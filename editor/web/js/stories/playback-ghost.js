@@ -2,7 +2,7 @@
 // Stories: the Ghost mode tab (GhostPlayPatch and its dialogs).
 import "./playback.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { ART, AV, V, def } from "../core.js";
+import { ART, AV, PREF, V, def } from "../core.js";
 import { PARTS } from "../parts.js";
 import {
   KEEP,
@@ -15,6 +15,7 @@ import {
   miniSeek,
   miniTime,
   miniVideo,
+  pairPill,
   part7,
   scStretch,
   scen,
@@ -276,7 +277,7 @@ function holdg7(box, c) {
   if (o.plan === "launcher") {
     const L = L0; at(0, KEEP);
     at(650 + L, () => fingerTo(f, x0, y0 - 18, 300));
-    if (!o.launcher) { at(1600 + L, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+    if (!o.launcher || o.acts && !o.acts.length) { at(1600 + L, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
     // the launcher's places hold what Action 1 to 5 are set to (RadialLayout: the first place on the left)
     // each action once, in slot order (HoldGestureController.launcherActions: a slot repeating an earlier slot's action
     // adds no place), and the finger lifts on the place of the picked slot's action
@@ -342,6 +343,16 @@ function holdg7(box, c) {
 const HG_ACT = { SCREEN_LOCK: ["lock", "Lock screen"], LOOP: ["loop", "Loop video"], SCREENSHOT: ["image", "Save frame"], WATCH_LATER: ["clock", "Save to Watch later"], TIMESTAMP_URL: ["link", "Copy link at current time"], TRANSCRIPT_SEARCH: ["trsearch", "Search transcript"] };
 const HG_SLOTS = ["SCREEN_LOCK", "LOOP", "SCREENSHOT", "WATCH_LATER", "TIMESTAMP_URL"]; // Action 1 to 5 by default (Settings.java)
 const hgActs = () => HG_SLOTS.map((d, i) => V(`morphe_hold_gesture_launcher_slot_${i + 1}`) || d);
+const hgSlots = () => +V("morphe_hold_gesture_launcher_slot_count") || 4;
+// Launcher actions (LauncherAction.fromSettings): the list's actions, each once, Search transcript only while it is on
+const hgListed = v => [...new Set(String(v || "").split(",").map(s => s.trim()))].filter(a => HG_ACT[a] && (a !== "TRANSCRIPT_SEARCH" || V("morphe_transcript_search")));
+// a Morphe from before that list still has Action 1 to 5 (app-pre.js takes removedIn off the rows it shows)
+function hgPlaces() {
+  const slot = PREF.morphe_hold_gesture_launcher_slot_1;
+  if (slot && !slot.removedIn) return { acts: hgActs(), slots: hgSlots() };
+  const acts = hgListed(V("morphe_hold_gesture_launcher_actions"));
+  return { acts, slots: acts.length };
+}
 const hgLabel = a => a === "LOOP" && V("morphe_loop_video") ? "Stop looping" : (HG_ACT[a] || HG_ACT.LOOP)[1];
 // (the snackbars once the hand has lifted away, never over it)
 function hgRun(dev, a, L = 0) {
@@ -359,7 +370,7 @@ function hgRun(dev, a, L = 0) {
 }
 const HG_SENS = { LOW: 26, NORMAL: 18, HIGH: 12 }, HG_STEP = { STEP_005: .05, STEP_010: .1, STEP_025: .25, STEP_050: .5 };
 const hgNow = () => ({ swipe: !!V("morphe_hold_gesture_speed_swipe"), lock: !!V("morphe_hold_gesture_lock"), launcher: !!V("morphe_hold_gesture_launcher"), haptic: !!V("morphe_hold_gesture_haptic_feedback"),
-  slots: +V("morphe_hold_gesture_launcher_slot_count") || 4, max: +V("morphe_hold_gesture_speed_max") || 4, min: +V("morphe_hold_gesture_speed_min") || .25,
+  ...hgPlaces(), max: +V("morphe_hold_gesture_speed_max") || 4, min: +V("morphe_hold_gesture_speed_min") || .25,
   step: HG_STEP[V("morphe_hold_gesture_speed_step")] || .25, dist: HG_SENS[V("morphe_hold_gesture_speed_sensitivity")] || 18, badgeAlways: !!V("morphe_hold_gesture_lock_badge_always"), unlockOnChange: !!V("morphe_hold_gesture_unlock_on_video_change") });
 scen("seekbar", "hold_gesture", (box, on) => (situation("Holding the video, then dragging right"), holdg7(box, { ...hgNow(), on: !!on, plan: "swipe" })));
 SCN_HOLD.morphe_hold_gesture_speed_swipe = 5300;
@@ -374,15 +385,16 @@ SCN_HOLD.morphe_hold_gesture_lock = 3200; SCN_HOLD.morphe_hold_gesture_lock_badg
 scen("seekbar", "hold_gesture_lock", (box, on) => (situation("Holding, then dragging down"), holdg7(box, { ...hgNow(), lock: !!on, plan: "lock" })));
 scen("seekbar", "hold_gesture_lock_badge_always", (box, on) => (situation("A locked speed, then the controls hide"), holdg7(box, { ...hgNow(), lock: true, badgeAlways: !!on, plan: "badge" })));
 scen("seekbar", "hold_gesture_unlock_on_video_change", (box, on) => (situation("A locked speed, then the next video"), holdg7(box, { ...hgNow(), lock: true, unlockOnChange: !!on, plan: "change" })));
-scen("seekbar", "hold_gesture_launcher", (box, on) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), launcher: !!on, plan: "launcher" })));
-scen("seekbar", "hold_gesture_launcher_slot_count", (box, v) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), slots: +v || 4, plan: "launcher" })));
+scen("seekbar", "hold_gesture_launcher", (box, on) => { const now = hgNow(); if (!now.acts.length) pairPill("The launcher is not shown without actions");
+  return situation("Holding, then dragging up"), holdg7(box, { ...now, launcher: !!on, plan: "launcher" }); });
+scen("seekbar", "hold_gesture_launcher_slot_count", (box, v) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), acts: hgActs(), slots: +v || 4, plan: "launcher" })));
 // Action 1 to 5 (list pickers: what each place of the launcher runs): the same hold and drag up, the finger lifts on
 // that place, and what it ran shows. The launcher has at least as many places as the one shown (a place past
 // Number of actions is not offered: LauncherSlotAvailability).
 for (let n = 1; n <= 5; n++) {
   SCN_HOLD[`morphe_hold_gesture_launcher_slot_${n}`] = 4000;
   scen("seekbar", `hold_gesture_launcher_slot_${n}`, (box, v) => { const acts = hgActs(); acts[n - 1] = v || HG_SLOTS[n - 1];
-    situation("Holding, dragging up, then lifting on the place"); return holdg7(box, { ...hgNow(), acts, slots: Math.max(n, hgNow().slots), pick: n - 1, plan: "launcher" }); });
+    situation("Holding, dragging up, then lifting on the place"); return holdg7(box, { ...hgNow(), acts, slots: Math.max(n, hgSlots()), pick: n - 1, plan: "launcher" }); });
 }
 // Player button action (GhostPlayPatch.onPlayerButtonShortClick, Morphe 2.6): a video playing in Ghost mode, its player
 // button tapped. Toggle Ghost mode takes this video out of Ghost mode (the ghost crossed out, "Ghost mode OFF for this
@@ -458,7 +470,7 @@ scen("player", "video_bookmarks_library", box => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { HG_ACT, ghTap, hgNow, holdg7 };
+export { ghTap, hgListed, hgNow, holdg7 };
 expose({
   GH_HIST: () => GH_HIST,
   GH_HROW: () => GH_HROW,
@@ -481,8 +493,11 @@ expose({
   hgActs: () => hgActs,
   hgFmt: () => hgFmt,
   hgLabel: () => hgLabel,
+  hgListed: () => hgListed,
   hgNow: () => hgNow,
+  hgPlaces: () => hgPlaces,
   hgRun: () => hgRun,
+  hgSlots: () => hgSlots,
   holdg7: () => holdg7,
   replay7: () => replay7,
 });

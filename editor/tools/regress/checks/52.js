@@ -1,0 +1,51 @@
+// Regression checks, part 52 (one per reported bug, in the order they were written). Run them with tools/regress/regress.js.
+// Bug hunt, Dec 29: comparisons that drew something Morphe does not do at the user's values.
+"use strict";
+const { open, ok, sleep } = require("../harness.js");
+const HUNT = "Bug hunt, Dec 29: ";
+const check = (name, report, run) => ({ name: "dec29-stories-" + name, report: HUNT + report, async run() {
+  const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true });
+  try { await run(p); ok(!errors.length, errors.join("; ")); } finally { await ctx.close(); }
+} });
+const set = (p, values) => p.evaluate(v => { for (const [k, x] of Object.entries(v)) setPref("morphe_" + k, x); commit(); }, values);
+// the setting's comparison, started by a finger on its card (the card is opened in its tab, at rest, then tapped)
+async function tapRow(p, key) {
+  const k = "morphe_" + key;
+  const [x, y] = await p.evaluate(async k => { setPicker(false); (PREF[k].parents || []).forEach(x => setPref(x.key, x.mode !== "not")); commit(); goToSetting(k); await __rt.wait(1100); stopScenario(); await __rt.wait(400);
+    const t = document.querySelector(`#list [data-row="${k}"] .ttl`); $("scroller").scrollTop += t.getBoundingClientRect().top - 540; await __rt.wait(300); const r = t.getBoundingClientRect(); return [r.x + 4, r.y + 6]; }, k);
+  await p.touchscreen.tap(x, y); await sleep(50);
+}
+// what both phones showed over ms: their labels, the most launcher places, every caption, pill, lock badge and volume
+const watch = (p, ms) => p.evaluate(async ms => {
+  const sides = [0, 1].map(() => ({ label: "", places: 0, caps: [], pills: [], badge: 0, texts: [], watched: 0 })), add = (a, t) => { if (t && !a.includes(t)) a.push(t); };
+  let foot = "";
+  for (const t0 = performance.now(); performance.now() - t0 < ms;) {
+    await __rt.wait(60);
+    document.querySelectorAll("#canvas .dl7").forEach((c, i) => {
+      const s = sides[i], q = x => c.querySelector(x); s.label = c.firstElementChild.textContent.trim();
+      s.places = Math.max(s.places, c.querySelectorAll(".hla7").length); s.badge = Math.max(s.badge, c.querySelectorAll(".hb7").length); s.watched = Math.max(s.watched, c.querySelectorAll(".wp8").length);
+      add(s.caps, q(".hgl7")?.textContent); add(s.pills, q(".hg7")?.textContent); add(s.texts, (q(".vb") || q(".vl7"))?.textContent);
+      add(s.texts, (c.textContent.match(/Daily video limit reached \([^)]*\)/) || [])[0]);
+    });
+    foot = document.querySelector("#canvas .foot .fp7")?.textContent || foot;
+  }
+  return { sides, foot };
+}, ms);
+
+module.exports = [
+  check("the-launcher-holds-the-chosen-actions", "the Hold gesture Launcher comparison drew the four default actions whatever Launcher actions was set to.", async p => {
+    await set(p, { hold_gesture: true, transcript_search: true, hold_gesture_launcher_actions: "TRANSCRIPT_SEARCH,TIMESTAMP_URL" });
+    await tapRow(p, "hold_gesture_launcher"); let r = await watch(p, 4500);
+    ok(r.sides[1].places === 2 && r.sides[1].caps.join() === "Copy link at current time", `two chosen actions, two places: ${JSON.stringify(r)}`);
+    await set(p, { transcript_search: false }); // (LauncherAction.isAvailable: no transcript search, no place for it)
+    await tapRow(p, "hold_gesture_launcher"); r = await watch(p, 4500);
+    ok(r.sides[1].places === 1 && r.sides[1].caps.join() === "Copy link at current time", `Search transcript is off: ${JSON.stringify(r)}`);
+    await set(p, { hold_gesture_launcher_actions: "" });
+    await tapRow(p, "hold_gesture_launcher"); r = await watch(p, 4500);
+    ok(!r.sides[1].places && r.foot === "The launcher is not shown without actions", `no actions, no launcher: ${JSON.stringify(r)}`);
+    // a Morphe from before Launcher actions shows Action 1 to 5 (app-pre.js takes their removedIn off): those are drawn
+    await p.evaluate(() => { delete PREF.morphe_hold_gesture_launcher_slot_1.removedIn; });
+    await tapRow(p, "hold_gesture_launcher"); r = await watch(p, 4500);
+    ok(r.sides[1].places === 4, `an older Morphe's four slots: ${JSON.stringify(r)}`);
+  }),
+];

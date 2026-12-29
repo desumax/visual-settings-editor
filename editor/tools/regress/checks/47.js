@@ -40,6 +40,18 @@ module.exports = [
     const r = await p.evaluate(k => ({ selected, h: document.querySelector(`#list [data-row="${k}"]`)?.getBoundingClientRect().height || 0 }), k);
     ok(r.selected === k && r.h > 40, "the result opens its card: " + JSON.stringify(r));
   }),
+  check("a-keyword-that-looks-like-code-stays-a-chip", "a keyword such as 'return', '<3' or '[mv]' turns the keyword chips into a plain text button, and no second line can be added", async p => {
+    const K = "morphe_hide_keyword_content_phrases";
+    await p.evaluate(async k => { setPref(k, ""); setPref("morphe_hide_keyword_content_home", true); commit(); setPicker(false); goToSetting(k); await __rt.wait(1600); }, K);
+    const words = ["[mv]", "return of the king", "<3", "const a=b"];
+    for (const w of words) {
+      const field = p.locator(`#list [data-row="${K}"] .lin`);
+      ok(await field.count(), `no field to add "${w}" to`);
+      await field.fill(w); await p.click(`#list [data-row="${K}"] [data-ladd]`); await wait(p, 900);
+    }
+    const r = await p.evaluate(k => ({ chips: [...document.querySelectorAll(`#list [data-row="${k}"] .lchip`)].map(c => c.dataset.t), v: state[k] }), K);
+    ok(r.chips.join("|") === words.join("|") && r.v === words.join("\n"), JSON.stringify(r));
+  }),
   check("korean-and-chinese-words-find-their-settings", "a Korean syllable is cut to its first consonant (광고 finds 가격), and a two-letter Chinese word inside a title is not found", async p => {
     // (in the app the titles are the installed Morphe's own, in its language)
     const [ad, price, auto, zh] = await p.evaluate(() => { const ks = ["morphe_hide_fullscreen_ads", "morphe_speed_tap_and_hold", "morphe_proxy_port", "morphe_hide_video_ads"];

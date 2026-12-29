@@ -111,8 +111,9 @@ const SEARCH_SAME = [["swipe", "pull", "slide", "drag", "flick"], ["zoom", "pinc
   ["playlist", "queue"], ["like", "dislike", "vote"], ["haptic", "vibration", "vibrate"], ["clock", "time", "timestamp"]];
 const searchStem = w => { w = w.replace(/(?<=.)(?:ing|ed|es|s)$/, ""); if (w.length > 3) w = w.replace(/e$/, ""); return w.replace(/([b-df-hj-np-tv-z])\1$/, "$1"); };
 // Typed plainly, a title in the app's own language is still found ("mas" finds "Más", "indirme" "İndirme"): accents are
-// left off, one letter for one letter (toLowerCase alone makes two of "İ", which moved every mark after it by one)
-const searchFold = t => String(t).replace(/[^\x00-\x7f]/g, c => c.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()[0] || c).toLowerCase();
+// left off, one letter for one letter (toLowerCase alone makes two of "İ", which moved every mark after it by one). Only
+// marks come off: a Korean syllable also splits into letters, and stays whole
+const searchFold = t => String(t).replace(/[^\x00-\x7f]/g, c => { const b = c.normalize("NFD").replace(/\p{M}/gu, ""); return b.length === 1 ? b.toLowerCase()[0] : c; }).toLowerCase();
 const searchStems0 = t => searchFold(t).replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
 // (the same text gives the same stems, and a search reads about 880 settings' text at every keystroke: remembered by
 // the text itself, so a change in what a setting says, in its title or place, is simply another text)
@@ -148,12 +149,14 @@ function searchMeet(w, h) {
   let r = m.get(h); if (r === undefined) m.set(h, r = searchMeet0(w, h));
   return r;
 }
+// Chinese and Japanese write no spaces (a whole title is one word) and Korean compounds; two letters are a word there
+const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 // how well one typed stem w meets a word h of a setting: 0 the word, 1 its start, 3 inside it ("wap" in swap),
 // 4 a typo of the word or its start ("thumbnial", "queu"); null when it doesn't
 function searchMeet0(w, h) {
   if (h === w) return 0;
   if (h.startsWith(w)) return 1;
-  if (w.length >= 3 && h.includes(w)) return 3;
+  if ((w.length >= 3 || NO_SPACES.test(w)) && h.includes(w)) return 3;
   if (w.length >= 4) { const n = w.length >= 7 ? 2 : 1; if (searchEdits(w, h, n) != null || h.length > w.length && searchEdits(w, h.slice(0, w.length), n) != null) return 4; }
   return null;
 }
@@ -325,6 +328,7 @@ export {
   setSearch,
 };
 expose({
+  NO_SPACES: () => NO_SPACES,
   SEARCH_LITTLE: () => SEARCH_LITTLE,
   SEARCH_SAME: () => SEARCH_SAME,
   backToResults: () => backToResults,

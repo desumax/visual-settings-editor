@@ -40,6 +40,15 @@ module.exports = [
     const r = await p.evaluate(k => ({ selected, h: document.querySelector(`#list [data-row="${k}"]`)?.getBoundingClientRect().height || 0 }), k);
     ok(r.selected === k && r.h > 40, "the result opens its card: " + JSON.stringify(r));
   }),
+  check("korean-and-chinese-words-find-their-settings", "a Korean syllable is cut to its first consonant (광고 finds 가격), and a two-letter Chinese word inside a title is not found", async p => {
+    // (in the app the titles are the installed Morphe's own, in its language)
+    const [ad, price, auto, zh] = await p.evaluate(() => { const ks = ["morphe_hide_fullscreen_ads", "morphe_speed_tap_and_hold", "morphe_proxy_port", "morphe_hide_video_ads"];
+      ["전체 광고 숨기기", "기기 그룹 가격", "자동재생 모드", "屏蔽视频广告"].forEach((t, i) => { PREF[ks[i]].title = t; }); setDesign("material"); return ks; });
+    for (const [q, has, not] of [["광고", ad, price], ["가격", price, ad], ["재생", auto, ad], ["广告", zh, ad], ["屏蔽", zh, ad]]) {
+      const found = await search(p, q);
+      ok(found.includes(has) && !found.includes(not), `"${q}": ${found.slice(0, 6)} (${found.length})`);
+    }
+  }),
   check("a-selected-card-inside-a-hidden-locked-parent-shows", "search \"casual votes\" opens DeArrow with the card 0 px tall: its locked parent is hidden with everything under it", async p => {
     const k = "morphe_dearrow_casual_mode_min_votes", h0 = () => p.evaluate(k => document.querySelector(`#list [data-row="${k}"]`)?.getBoundingClientRect().height || 0, k);
     await search(p, "casual votes"); await p.click(`#list [data-res="${k}"]`); await wait(p, 2200);

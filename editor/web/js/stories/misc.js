@@ -21,6 +21,7 @@ import {
   isNewKey,
   mode,
   replaced,
+  section,
   selected,
   thumb,
 } from "../core.js";
@@ -86,6 +87,8 @@ const newOrigin = k => {
   const o = sectionOf(k);
   return o && o !== NEW_TAB && SCENES[o] ? o : null;
 };
+// the screen the preview draws: on New, the pressed setting's own (null before one is pressed)
+const stageSection = (key = selected) => section === NEW_TAB ? newOrigin(key) : section;
 // (read when the stage is drawn: no picture while nothing new is pressed, so the stage stays closed)
 Object.defineProperty(SCENES, NEW_TAB, { enumerable: true, get: () => { const o = newOrigin(selected); return o ? () => SCENES[o]() : undefined; } });
 // (called by select before it redraws: the tab's picture is the pressed setting's page)
@@ -319,8 +322,8 @@ export {
   hexHue,
   indicatorColor,
   lchHex,
-  newOrigin,
   playerInk,
+  stageSection,
   syncNewTab,
   themeColor,
   themeInk,
@@ -347,6 +350,7 @@ expose({
   newKeys: () => newKeys,
   newOrigin: () => newOrigin,
   playerInk: () => playerInk,
+  stageSection: () => stageSection,
   statusBar: () => statusBar,
   syncNewTab: () => syncNewTab,
   themeAt: () => themeAt,

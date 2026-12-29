@@ -40,6 +40,7 @@ import { CUSTOM_KEYS } from "./scenes/player.js";
 import { fading, returnTo, setReturnTo, setTrayOpen, trayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
 import { OFF_LIST, entriesFor, inVersion, offListPick } from "./stories/version.js";
+import { stageSection } from "./stories/misc.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
 import { label, stopDemo } from "./demos/engine.js";
 import { DEMOS, startDemo } from "./demos/gestures.js";
@@ -159,7 +160,7 @@ function select(k, from, arrive = false) {
   const covered = !!(SCN[k] && from);
   const redraw = how => { if (covered && how !== "now") setStageStale(true); else renderStage(); };
   // the tray of 13 buttons only opens from its own pill; selecting a hidden one previews it in place
-  if (section === "player" && mode === "mod" && trayOpen && from !== "stage") setTrayOpen(false);
+  if (stageSection(prevSel) === "player" && mode === "mod" && trayOpen && from !== "stage") setTrayOpen(false);
   // a scene that draws from the selection is drawn again when it changes its picture (SCENE_SEL, next to each scene)
   const how = SCENE_SEL[section] && SCENE_SEL[section](k, prevSel); if (how && !(drawnSel === k && !covered)) redraw(how);
   // a hidden setting stays revealed while it is selected; it collapses once you move to another one
@@ -178,10 +179,10 @@ function select(k, from, arrive = false) {
   // Swap Create button with Notifications button: pressing its card draws the arrow between the two buttons that trade
   // places, as turning it on or off does (Dec 11, Max: "should also appear on settings card press")
   if (from && k === "morphe_swap_create_with_notifications_button") requestAnimationFrame(() => window.swapArrows && window.swapArrows());
-  const a = A[k];
-  const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === section && !CUSTOM_KEYS.has(k) && !document.querySelector(stageSel(k));
-  if (notApplicable && SCENES[section]) {
-    const why = (SCENE_ABSENT[section] && SCENE_ABSENT[section](k)) || "Not shown in the current layout.";
+  const a = A[k], drawn = stageSection(k);
+  const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === drawn && !CUSTOM_KEYS.has(k) && !document.querySelector(stageSel(k));
+  if (notApplicable && SCENES[drawn]) {
+    const why = (SCENE_ABSENT[drawn] && SCENE_ABSENT[drawn](k)) || "Not shown in the current layout.";
     label(why, true, 2600, true);
   }
 }

@@ -25,7 +25,7 @@ import {
 import { SCENES } from "./scenes/shared.js";
 import { fading, pickerOpen, setPickerOpen } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
-import { NEW_TAB, newOrigin } from "./stories/misc.js";
+import { stageSection } from "./stories/misc.js";
 import { MEMBERS } from "./demos/more.js";
 import { sectionKeys } from "./stories/members.js";
 import { paintPicker, pickDirty, screenMark } from "./list.js";
@@ -378,7 +378,7 @@ function renderStage() {
   // a custom seekbar colour shows on every seekbar, not only on its own screen
   st.style.setProperty("--seek-1", V("morphe_seekbar_custom_color") ? String(V("morphe_seekbar_custom_color_primary") || "") : "");
   // the Player menu: switching between the menu and one of its sheets plays like a user opening it
-  const flyFrom = same && section === "flyout" ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
+  const flyFrom = same && stageSection() === "flyout" && st.dataset.flysub !== undefined ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
   // greying is a mark pass (see paint): set after a style read, .fixed7 played its opacity transition and
   // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style
   const swapFrom = same ? slotParts(st) : null, moveFrom = same ? movable(st) : null;
@@ -388,7 +388,8 @@ function renderStage() {
     const root = stage.firstElementChild;
     if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
   });
-  if (section === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
+  if (stageSection() === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
+  else delete st.dataset.flysub; // (New draws several screens in one stage: no sheet slides out of another one)
   st.querySelectorAll(".inner-scroll").forEach((e, i) => { if (scrollers[i]) e.scrollTop = scrollers[i]; });
   st.querySelectorAll(".hs7").forEach((e, i) => { e.dataset.hs = ""; if (hscroll[i]) e.scrollLeft = hscroll[i]; });
   hugComponents(st);
@@ -478,7 +479,7 @@ const FIXED_SEL = ".pbtn, .bigbtn, .time, .seek, .chip, svg.ico, .tb, .badge-txt
 const fillFingers = st => st.querySelectorAll(".finger").forEach(f => { if (!f.firstChild) f.innerHTML = I("gesture"); });
 function markFixed(st) {
   // (New shows the preview of the selected setting's own tab: its parts count as they do there)
-  const mine = new Set(sectionKeys(section === NEW_TAB ? newOrigin(selected) : section)), ours = e => mine.has(e.dataset.k) || (e.dataset.also || "").split(" ").some(x => mine.has(x));
+  const mine = new Set(sectionKeys(stageSection())), ours = e => mine.has(e.dataset.k) || (e.dataset.also || "").split(" ").some(x => mine.has(x));
   const lives = e => { const l = e.closest("[data-live]"); return !!l && mine.has(l.dataset.live); }; // (no setting of its own, changed by one of this tab: the player's pause button)
   const cs = [...st.querySelectorAll(".c[data-k]")];
   cs.forEach(c => { if (!ours(c) && !(selected && lives(c) && c.closest("[data-live]").dataset.live === selected) && !c.classList.contains("ghost") && !c.querySelector("[data-k], [data-also]") && !c.closest(".finger")) c.classList.add("fixed7"); });

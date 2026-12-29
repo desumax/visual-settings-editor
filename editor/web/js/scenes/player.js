@@ -21,7 +21,7 @@ import {
   thumb,
 } from "../core.js";
 import { PARTS } from "../parts.js";
-import { LAYOUT_KEY, playerLayout } from "../btnorder.js";
+import { BTNS, LAYOUT_KEY, playerLayout } from "../btnorder.js";
 import {
   PLAYER_SCRIM,
   SCENES,
@@ -34,7 +34,7 @@ import {
 } from "./shared.js";
 import { glassCss, playerGlass } from "./nav.js";
 import { trayOpen } from "./sections.js";
-import { availOk } from "../stories/version.js";
+import { availOk, entriesFor } from "../stories/version.js";
 import { playerInk } from "../stories/misc.js";
 import { PARENT_OF } from "../stories/members.js";
 
@@ -61,14 +61,17 @@ SCENES.player = () => {
   // "Show resolution on Quality button": 1080 instead of the FHD label
   const qual = `<span class="badge-txt">${V("morphe_video_quality_dialog_button_resolution") ? "1080" : "FHD"}</span>`;
   // Morphe's overlay buttons (core.js PLAYER_BUTTONS), each with what it shows: its icon, or its text
-  const text = { video_quality_dialog_button: qual, video_delay_button_overlay: `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>` };
+  const mix = entriesFor("morphe_autoplay_mode").find(e => e.value === V("morphe_autoplay_mode"))?.label || "Auto";
+  const text = { video_quality_dialog_button: qual, video_delay_button_overlay: `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>`,
+    autoplay_control: `<span class="badge-txt">${esc(mix)}</span>`, fullscreen_video_alignment_button: I("al" + String(V("morphe_fullscreen_video_alignment") || "CENTER").toLowerCase()) };
   // (Button positions: the rows and their order; a Morphe without it keeps the order of the table)
   const rows = PREF[LAYOUT_KEY] ? playerLayout().map(b => b[3]) : null, line = rows && rows.indexOf(null), place = b => rows.indexOf("morphe_" + b.key);
   const list = (rows ? PLAYER_BUTTONS.toSorted((a, b) => place(a) - place(b)) : PLAYER_BUTTONS).map(b => [b.key, b.icon === null ? text[b.key] : I(b.icon), b]);
   const btn = ([k, ic, b], extra = "") => C(k, `<div class="pbtn" style="width:32px;height:32px">${ic}</div>`, { cls: extra, ...(b.also ? { also: b.also } : {}) });
   const top = ([, , b]) => rows ? place(b) < line : b.row === "top";
-  // (Ghost mode's button is there only while Ghost mode is on: not offered in the tray without it)
-  const can = k => k === "ghost_play_player_button" ? !!V("morphe_ghost_play_enabled") : k !== "sb_player_button" || !!V("morphe_sb_enabled"), has = k => can(k) && shown("morphe_" + k);
+  // (a button whose feature is off, as Ghost mode or SponsorBlock, is not there: not offered in the tray without it)
+  const needs = new Map(BTNS[LAYOUT_KEY]().map(b => [b[3], b[4]]));
+  const can = k => { const main = needs.get("morphe_" + k); return !main || !!V(main); }, has = k => can(k) && shown("morphe_" + k);
   const on = list.filter(([k]) => has(k) || can(k) && (mode === "mod" && (selected === "morphe_" + k || PARENT_OF[selected] === "morphe_" + k) && !trayOpen));
   // (Button positions with no button on: a few in their rows, outlined as off, so its places are seen)
   if (selected === LAYOUT_KEY && mode === "mod" && !on.length) on.push(...list.filter(([k]) => /^(pip|loop|copy|mute)_/.test(k)));

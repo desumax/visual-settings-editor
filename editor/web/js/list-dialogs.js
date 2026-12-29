@@ -217,7 +217,9 @@ function pickDialog(k) {
   const pk = PREF[k].pick, key = pk.save || k;
   choicesDialog(pickModel(k), r => {
     const v = pk.single ? r.picked[0] : r.picked.join(pk.join || ","), before = state[key];
-    const was = pickModel(k), puts = [[key, v, pk.single ? was.picked[0] : was.picked.join(pk.join || ",")], ...(pk.extras || []).map((e, i) => [e.key, r.extras[i], was.extras[i].checked])].filter(([, y, w]) => !sameVal(w, y));
+    // (only the picks the list can show count: Morphe's "legacy" is no pick, and Save with nothing picked wrote "" over it)
+    const was = pickModel(k), had = [...new Set(was.picked)].filter(x => was.choices.some(c => String(c.value) === x));
+    const puts = [[key, v, pk.single ? was.picked[0] : had.join(pk.join || ",")], ...(pk.extras || []).map((e, i) => [e.key, r.extras[i], was.extras[i].checked])].filter(([, y, w]) => !sameVal(w, y));
     if (!puts.length) return;
     ensureMod();
     for (const [x, y] of puts) setPref(x, PREF[x] ? coerce(x, y) : y); // (the favourites and the switches are settings of Morphe's own with no row)

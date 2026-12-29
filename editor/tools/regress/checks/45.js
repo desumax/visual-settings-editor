@@ -97,6 +97,13 @@ module.exports = [
     await open(); await tap(p, "#odOk"); ok(/\|/.test(await at()), `a layout of one's own is kept: ${await at()}`);
     await open(); await tap(p, "#odReset"); ok(await at() === "", `Reset: ${await at()}`);
   }),
+  check("save-with-the-same-picks-changes-nothing", "Save in Preferred languages or the Auto-translate menu with nothing picked wrote an empty list over Morphe's own value, as a change.", async p => {
+    for (const [k, key] of [["morphe_caption_language_order", "morphe_caption_language_order"], ["morphe_caption_translation_menu", "morphe_caption_favorites"]]) {
+      const all = () => p.evaluate(() => JSON.stringify(state)), was = await all(), open = () => tap(p, `#list [data-pickbtn="${k}"]`);
+      await go(p, k); await open(); await tap(p, "#chOk"); ok(await all() === was, `${k}: Save with nothing picked changed ${await p.evaluate(key => JSON.stringify(state[key]), key)}`);
+      await open(); await tap(p, "#dlgBox [data-chv]:not([aria-selected=true])"); await tap(p, "#chOk"); const v = await p.evaluate(key => state[key], key); ok(v && v !== "legacy", `${k}: a pick is saved: ${v}`);
+    }
+  }),
   inApp("a-renamed-row-of-morphes-opens", "a row that opens Morphe's own editor, which Morphe holds under a newer name, was run by its old one and only said \"Not available right now\".", {}, async p => {
     const k = "morphe_translate_exclude"; await p.evaluate(() => { window.__ran = []; MorpheApp.action = x => __ran.push(x); });
     ok(await p.evaluate(k => ext.morpheKey(k), k) === "morphe_renamed_row", "the row is known under both names"); await go(p, k); await tap(p, `#list [data-row="${k}"] .txt`);

@@ -622,7 +622,7 @@ if (INAPP) {
   };
   // Action rows (import / export, export logs, links...): a tap runs Morphe's own row, so its
   // dialog or screen opens exactly as in the regular settings. Search results lead to them too.
-  const runAction = k => { try { MorpheApp.action(k); actionRan = true; } catch (e) { snack("Update the visual editor patch to use this"); } };
+  const runAction = k => { try { MorpheApp.action(ext.morpheKey(k)); actionRan = true; } catch (e) { snack("Update the visual editor patch to use this"); } };
   ext.morpheAction = runAction;
   // Import / Export opens as one of the editor's dialogs, in the editor's design and motion
   // (Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save

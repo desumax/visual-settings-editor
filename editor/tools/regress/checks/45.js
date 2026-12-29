@@ -67,6 +67,11 @@ module.exports = [
       await p.evaluate(k => { closeDialog(); setPref(k, defaults[k]); commit(); }, k); await sleep(400);
       await flip(); await tap(p, "[data-dlg-cancel]"); ok(await at() === "false,false,false" && /^Cancelled/.test(await p.evaluate(() => $("snackMsg").textContent)), `Cancel puts it back and says so: ${await at()}`);
     })),
+  inApp("a-renamed-row-of-morphes-opens", "a row that opens Morphe's own editor, which Morphe holds under a newer name, was run by its old one and only said \"Not available right now\".", {}, async p => {
+    const k = "morphe_translate_exclude"; await p.evaluate(() => { window.__ran = []; MorpheApp.action = x => __ran.push(x); });
+    ok(await p.evaluate(k => ext.morpheKey(k), k) === "morphe_renamed_row", "the row is known under both names"); await go(p, k); await tap(p, `#list [data-row="${k}"] .txt`);
+    const ran = await p.evaluate(() => __ran.join()); ok(ran === "morphe_renamed_row", `Morphe is asked for its own name: ${ran || "nothing"}`);
+  }, a => { const k = "morphe_translate_exclude", n = "morphe_renamed_row"; a.meta[n] = { ...a.meta[k], custom: true }; a.values[n] = a.values[k]; delete a.meta[k]; delete a.values[k]; }),
   check("held-question-is-not-answered-by-the-tap-that-brings-it", "a tap on another card brought the question up as the finger lifted, and the same tap then landed on it and answered it no.", async p => {
     const k = "morphe_debug_render_next"; await go(p, k); await tap(p, `#list [data-row="${k}"] [data-sw]`);
     // (at the start of its text: the question grows out of the card, and there the click fell beside it, which means Cancel)

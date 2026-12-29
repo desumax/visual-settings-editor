@@ -445,6 +445,11 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Why not:** a part named by a changed rule costs about four times one that only inherits, so naming hundreds gives the gain back. Bullets: nothing measurable.
 - **Rule:** hand a changing colour out by rule only where few parts use it. And "it cannot be avoided" (L-26) needs the test too: stub the work out and measure the ceiling.
 
+## 2026-12-29 · the menu's picture put on by a posted message (figures: OPTIMIZATION_LEDGER.md L-50)
+- **Tried:** reading the kept picture in the background and putting it on from the main thread's queue when read (31 ms).
+- **Why it failed:** Android's opening motion starts with the screen's first frame, and the next frame came only after the editor's window was made: an empty screen for 0.7 s all the same.
+- **Rule:** what must be seen from the start is set in `onPreDraw` of the first frame.
+
 ## 2026-12-25 · timing with the page's own 60 Hz assumption
 - **Tried:** all preparation was checked in the headless shell, which runs at 60 Hz.
 - **Why it failed:** on a 120 Hz display the page never got the 10 ms of idle time it asked for, so nothing was made ready there, and no check noticed.

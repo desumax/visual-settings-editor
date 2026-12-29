@@ -2,6 +2,14 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## The menu is there at once when the editor opens (Dec 29)
+- **Goal:** no empty screen between the tap on Morphe's row and the editor's menu.
+- **Progress:** done and timed on the emulator, on `claude/native-first-open` (from 0.1.55); see STATUS.md and L-50. Nothing merged or released.
+- **Files:** `MenuPicture.java` (new), `VisualEditorEntry.java` (`preHide`), `WebEditorDialog.java` (`state`, `reveal`, `dispatchTouchEvent`, `menuLook`), `editor/app/app-post.js` (`inPlace`, `menuLook`,
+  `menuRests`, `lookLeft`), `editor/tools/regress/checks/57.js`.
+- **Next action:** Max's word on a try on his phone. There: film Morphe's row; time from "ready" to "revealed" before and after a picture was taken in the same YouTube run. Then merge; the release
+  thread releases.
+
 ## Bug-hunt fixes (Dec 29)
 - **Goal:** all 55 bugs and the ranked refactors of the report; nothing released.
 - **Progress:** done on `claude/bug-hunt-fixes`, see STATUS.md for groups, checks and what only a phone can tell.

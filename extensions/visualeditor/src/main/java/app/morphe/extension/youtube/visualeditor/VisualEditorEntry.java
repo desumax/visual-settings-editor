@@ -135,6 +135,7 @@ public final class VisualEditorEntry {
                 preHiddenBg = new WeakReference<>(decor);
                 preHiddenOldBg = decor.getBackground();
                 decor.setBackgroundColor(WebEditorDialog.themeBackground(activity));
+                if (requestedScreen == null) MenuPicture.show(activity); // better than a colour: the menu itself, as it was last seen
             }
         } catch (Throwable ex) {
             Logger.printDebug(() -> "Visual editor: could not colour the screen behind the editor");
@@ -156,6 +157,7 @@ public final class VisualEditorEntry {
         if (v != null) {
             v.setVisibility(View.VISIBLE);
             // the editor did not open: the window gets its own background back
+            MenuPicture.takeOff(0);
             View decor = preHiddenBg.get();
             if (decor != null) decor.setBackground(preHiddenOldBg);
         }

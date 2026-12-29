@@ -2,6 +2,13 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## The menu is there at once when the editor opens (branch `claude/native-first-open`, Dec 29, checks/57.js)
+- **Request (Max, Dec 29):** the first opening in native code, the settings read while the page loads, the files unpacked ahead. No release, merge or pull request asked for.
+- **Built:** a kept picture of the menu on the settings screen (`MenuPicture.java`), and the settings read while the page loads. Unpacking ahead gained nothing and is left out (L-50, L-51).
+- **Tried on the emulator:** first and later openings, light and dark, Glass and Morphe, a design switched and left at once, a tap and Back while only the picture shows.
+- **Not tried:** a phone. Open there: whether taking the picture slows later openings until YouTube restarts, as on the emulator (L-50).
+- **This thread's context** was compacted three times on Dec 29; go on in a fresh thread from HANDOFF.md.
+
 ## Bug hunt: all 55 bugs and the ranked refactors (branch `claude/bug-hunt-fixes`, Dec 29, checks/45.js to 56.js)
 - **Request (Max, Dec 29):** every bug and refactor of the bug hunt report (https://claude.ai/artifact/YY1kLeZAoBK3qG3k4kWJi2), the "later" ones too. No release, no pull request asked for.
 - **Values and import** (45): Import / Export speaks Morphe's own format; every value from outside goes through `fitValue` (core.js); in the app Morphe's own steps after an import run

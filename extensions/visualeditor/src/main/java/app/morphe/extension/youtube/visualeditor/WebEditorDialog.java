@@ -86,8 +86,9 @@ final class WebEditorDialog extends Dialog {
     private static final java.util.Map<String, String> ICON_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private final SettingsBridge bridge = new SettingsBridge();
     private final WebView web;
-    /** Live titles, entries, defaults and availability, read on the main thread before the page loads. */
+    /** Live titles, entries, defaults and availability, read on the main thread while the page loads (metaRead: they are there). */
     private JSONObject meta = new JSONObject();
+    private final java.util.concurrent.CountDownLatch metaRead = new java.util.concurrent.CountDownLatch(1);
     /** The settings screen to open at, by Morphe's key; null: the main menu. */
     @Nullable private final String screen;
     /**
@@ -305,6 +306,7 @@ final class WebEditorDialog extends Dialog {
                 }
             }
         }
+        web.loadUrl(ORIGIN + "index.html"); // (loads beside the reading below: the page asks for the settings once its scripts are there)
         try {
             JSONObject m = LiveSettings.meta();
             for (java.util.Iterator<String> it = m.keys(); it.hasNext(); ) {
@@ -349,8 +351,9 @@ final class WebEditorDialog extends Dialog {
             meta = m; // not changed after this; state() hands it to the page as it is
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: live settings unavailable", ex);
+        } finally {
+            metaRead.countDown();
         }
-        web.loadUrl(ORIGIN + "index.html");
         web.postDelayed(this::reveal, 2500); // in case the page never reports ready
     }
 
@@ -468,11 +471,32 @@ final class WebEditorDialog extends Dialog {
             win.setAttributes(lp);
         }
         web.evaluateJavascript("window.morpheEnter && window.morpheEnter()", null);
+        if (MenuPicture.shown()) {
+            MenuPicture.passTap(web);
+            root.postDelayed(() -> MenuPicture.takeOff(backdrop), PICTURE_OFF_MS); // (under the editor by then: two windows, two clocks)
+        }
         // The page tells when its motion has ended (Bridge.entered); this timer is the fallback, whichever comes first runs.
         root.postDelayed(this::settleAfterEnter, ENTER_MS + 30);
     }
 
+    private static final long PICTURE_OFF_MS = 300;
     private boolean enterSettled;
+    /** When a finger last touched the editor. */
+    private volatile long touchedAt;
+    /** This touch began on the menu's picture. */
+    private boolean onPicture;
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        touchedAt = e.getEventTime();
+        // on the menu's picture, seen through this window: the page gets the tap once it is in, so that a
+        // card never opens out of sight
+        if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) onPicture = !revealed && MenuPicture.shown();
+        if (!onPicture) return super.dispatchTouchEvent(e);
+        MenuPicture.touch(root, e);
+        if (revealed) MenuPicture.passTap(web);
+        return true;
+    }
 
     private void settleAfterEnter() {
         if (destroyed || !revealed || enterSettled) return;
@@ -546,6 +570,7 @@ final class WebEditorDialog extends Dialog {
         @JavascriptInterface
         public String state() {
             try {
+                metaRead.await();
                 JSONObject values = new JSONObject();
                 // (a copy: this runs on the bridge's thread, and Morphe sorts and adds to its list on the main one)
                 for (Setting<?> s : new java.util.ArrayList<>(Setting.allLoadedSettings())) {
@@ -569,6 +594,8 @@ final class WebEditorDialog extends Dialog {
                 out.put("ytDark", ytDark);
                 // the colour behind everything, which the page wears from its first paint (app-pre.js)
                 out.put("backdrop", String.format("#%06x", backdrop & 0xFFFFFF));
+                // the menu's picture is on the screen already: the page comes in under it, without a motion
+                out.put("picture", MenuPicture.shown());
                 String accent = systemAccent(activity);
                 if (accent != null) out.put("accent", accent);
                 JSONObject device = deviceInfo(activity);
@@ -767,6 +794,15 @@ final class WebEditorDialog extends Dialog {
         @JavascriptInterface
         public String available() {
             return LiveSettings.available().toString();
+        }
+
+        /** The menu rests, and what it looks like; "": the menu left does not look like its kept picture ({@link MenuPicture#take}). */
+        @JavascriptInterface
+        public void menuLook(String look) {
+            long now = touchedAt;
+            Utils.runOnMainThread(() -> {
+                if (!destroyed && revealed) MenuPicture.take(activity, getWindow(), look, () -> touchedAt == now);
+            });
         }
 
         /** The page's entering motion has ended (app-post.js morpheEnter). */
@@ -1533,6 +1569,7 @@ final class WebEditorDialog extends Dialog {
     public void dismiss() {
         activity.getApplication().unregisterActivityLifecycleCallbacks(life);
         uncover();
+        MenuPicture.takeOff(backdrop);
         unregisterPredictiveBack();
         messagesBack();
         mirror.revealAll(); // a Morphe dialog the page was showing is Morphe's again, never left unseen
@@ -1593,8 +1630,8 @@ final class WebEditorDialog extends Dialog {
         return dark ? 0xFF0F0F0F : 0xFFFFFFFF;
     }
 
-    /** Where the page's last colour is kept per theme (two ints). */
-    private static final String PREFS = "morphe_visual_editor_entry";
+    /** Where the page's last colour is kept per theme (two ints), and what the menu's picture looks like (MenuPicture). */
+    static final String PREFS = "morphe_visual_editor_entry";
 
     static boolean isYouTubeDark(Activity activity) {
         try {

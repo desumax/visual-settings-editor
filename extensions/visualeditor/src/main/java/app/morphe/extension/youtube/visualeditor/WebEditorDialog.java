@@ -592,6 +592,12 @@ final class WebEditorDialog extends Dialog {
                     sendBack(s);
                     return;
                 }
+                // turned on by Morphe's own row, which asks first, or says why it can't (incognito): off here until it is
+                if (Boolean.TRUE.toString().equals(value) && !value.equals(String.valueOf(s.get())) && LiveSettings.runsItself(key)) {
+                    sendBack(s);
+                    action(key);
+                    return;
+                }
                 bridge.save(activity, key, value, () -> saved(s, value));
             });
         }

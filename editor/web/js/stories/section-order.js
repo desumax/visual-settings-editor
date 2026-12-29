@@ -53,7 +53,7 @@ import {
 import { TEMPLATE_CUSTOM, entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
 import { renderStage, stageStale } from "../list-menu.js";
-import { sameVal } from "../list-controls.js";
+import { rangeLabel, sameVal } from "../list-controls.js";
 import { stageEase, stageShut } from "../select.js";
 
 // ------------------------------------------------------------------ section order with the new ones
@@ -120,7 +120,7 @@ const DUO_LABEL = {
 // shows it: the whole name was cut off over the phone, Spoof app version target)
 const duoLabel = (k, v, ents = entriesFor(k)) => { const short = l => l && /^\d[\d.]*\d - /.test(l) ? l.split(" - ")[0] : l;
   // (a text of one's own in a list that ends with Custom, Discord's First line: "Custom", as its pill, not the raw placeholders)
-  return DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || (TEMPLATE_CUSTOM.has(k) ? "Custom" : duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : ""))); };
+  return DUO_LABEL[k]?.[v] || rangeLabel(k, v) || short(ents.find(e => sameVal(e.value, v))?.label) || (TEMPLATE_CUSTOM.has(k) ? "Custom" : duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : ""))); };
 // The room every label of a list setting keeps beside its phone: the default choice's label, which every pair
 // shows under its left phone. Each label keeps that room, unseen (preview.css span[data-sz]), so the pair is drawn
 // at one size whatever choice is compared (Max, Dec 8, Show SponsorBlock chapters: "the second loop changes the

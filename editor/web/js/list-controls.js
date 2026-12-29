@@ -365,6 +365,8 @@ function listSet(k, items) { if (listJSON(k)) { ensureMod(); touchSel(k); const 
 const whereOf = x => { const s = sectionOf(x); return s !== section ? ` (${esc(SECTIONS.find(z => z.id === s)?.title || "Miscellaneous")})` : ""; };
 // a choice's name in the list the setting shows (the version's own choices first, then the catalogue's), so a rule naming
 // two choices names both (Glass miniplayer said only "Minimal 2" was needed, though Minimal works too)
+// what Morphe shows instead of the number at the end of a slider ("No limit", catalogue range.maxLabel / minLabel)
+const rangeLabel = (k, v) => { const r = PREF[k]?.range; return r && (Number(v) === r.max ? r.maxLabel : Number(v) === r.min ? r.minLabel : "") || ""; };
 const entryLabelOf = (x, v) => (entriesFor(x) || []).find(e => String(e.value) === v)?.label || (PREF[x].entries || []).find(e => String(e.value) === v)?.label;
 // up to three settings by name, more as "“A” or 4 other settings" (the lock line stays short)
 const fewNames = keys => keys.length > 3 ? `“${shownTitle(keys[0])}” or ${keys.length - 1} other settings` : keys.map(x => `“${shownTitle(x)}”`).join(" or ");
@@ -387,6 +389,7 @@ export {
   listRemove,
   listSet,
   pickControl,
+  rangeLabel,
   sameVal,
   setLchPeek,
   whereOf,
@@ -440,6 +443,7 @@ expose({
   pickOn: () => pickOn,
   pickRows: () => pickRows,
   pickToggles: () => pickToggles,
+  rangeLabel: () => rangeLabel,
   sameParents: () => sameParents,
   sameVal: () => sameVal,
   sbAt: () => sbAt,

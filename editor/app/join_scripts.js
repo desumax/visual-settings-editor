@@ -10,7 +10,8 @@
 //
 // Usage: node join_scripts.js <app_web_dir>          (a folder the build made: it is rewritten in place)
 //        node join_scripts.js <app_web_dir> <line>   where a line of js/editor.js, as a phone's error names it, comes
-//                                                    from: <app_web_dir> made by build_app_web.py, at that version
+//                                                    from: <app_web_dir> made by build_app_web.py, at that version,
+//                                                    and only read. js/editor.js:<line>:<column> will do too
 "use strict";
 const fs = require("fs"), path = require("path");
 const { parse, shape, cut, breaksIn } = require("./strip_comments.js");
@@ -48,8 +49,8 @@ function modules(dir, entry) {
 // what stays behind: imports, exports and "use strict" (a module always is)
 const left = s => /^(Import|Export)/.test(s.type) || s.directive;
 
-// the joined script, and where each file starts in it: { rel, line } (from 0). Line breaks stay, so a file's lines keep
-// their distance
+// the joined script, its number of lines, and where each file starts in it: { rel, line } (from 0). Line breaks stay, so
+// a file's lines keep their distance
 function join(order) {
   let out = "", line = 0;
   const starts = [];
@@ -61,15 +62,22 @@ function join(order) {
   let tree;
   try { tree = parse(out, "module"); } catch (e) { throw new Error(`${OUT}: ${e.message} (a top-level name two files declare?)`); }
   if (shape(tree.body) !== shape(order.flatMap(f => f.tree.body.filter(s => !left(s))))) throw new Error(`${OUT} does not hold the files' own statements`);
-  return { out, starts };
+  return { out, starts, lines: line };
 }
 
-function joinFolder(dir, line) {
+function joinFolder(dir, place) {
+  // anything given after the folder asks for a line: one that can't be read as such must not join the folder instead
+  const line = place === undefined ? 0 : +/^(?:.*js\/editor\.js:)?(\d+)(?::\d+)?$/.exec(place)?.[1];
+  if (Number.isNaN(line)) throw new Error(`"${place}" is not a line of ${OUT}`);
   if (!fs.existsSync(path.join(dir, ".made-by-visual-editor"))) throw new Error(`${dir} was not made by the build: files are rewritten in place`);
   const page = path.join(dir, "index.html"), html = fs.readFileSync(page, "utf8"), entries = [...html.matchAll(ENTRY)];
   if (entries.length !== 1) throw new Error(`index.html has ${entries.length} module scripts, not one`);
-  const order = modules(dir, entries[0][1]), { out, starts } = join(order);
-  if (line) { const s = starts.findLast(s => s.line < line); console.log(`${s.rel}:${line - s.line}`); return; }
+  if (entries[0][1] === OUT) throw new Error(`the scripts of ${dir} are joined already: make it again with build_app_web.py`);
+  const order = modules(dir, entries[0][1]), { out, starts, lines } = join(order);
+  if (place !== undefined) {
+    if (line < 1 || line > lines) throw new Error(`${OUT} has lines 1 to ${lines}, not ${line}: is ${dir} of the phone's version?`);
+    const s = starts.findLast(s => s.line < line); console.log(`${s.rel}:${line - s.line}`); return;
+  }
   fs.rmSync(path.join(dir, "js"), { recursive: true });
   fs.mkdirSync(path.join(dir, "js"));
   fs.writeFileSync(path.join(dir, OUT), out);
@@ -79,6 +87,6 @@ function joinFolder(dir, line) {
 
 module.exports = { joinFolder, modules, join };
 if (require.main === module) {
-  try { joinFolder(process.argv[2], +process.argv[3]); }
+  try { joinFolder(process.argv[2], process.argv[3]); }
   catch (e) { console.error("join_scripts: " + e.message); process.exit(1); }
 }

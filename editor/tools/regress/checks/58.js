@@ -70,7 +70,7 @@ module.exports = [
     ok(files.length > 80 && !found.length, `${files.length} files; read it in a microtask: ${found.join(" | ")}`);
   }),
   check("tells-which-file-a-line-comes-from", async dir => {
-    const plain = build(path.join(dir, "plain")), { modules, join } = require(JOIN), order = modules(plain, "js/app-post.js"), { out, starts } = join(order);
+    const plain = build(path.join(dir, "plain")), { modules, join } = require(JOIN), order = modules(plain, "js/app-post.js"), { out, starts, lines: count } = join(order);
     const lines = s => s.split(/\r\n|[\r\n]/), all = lines(out);
     for (const [i, { rel, line }] of starts.entries()) {
       // every line but those of the imports and exports is where it is said to be
@@ -78,8 +78,16 @@ module.exports = [
       const gone = moved.filter(l => !/^(import|export|"use strict")\b|^"use strict"|^  [\w$]+,$|^\} from "|^\};$/.test(l));
       ok(!gone.length && moved.length < own.length, `${rel}: ${gone.length} lines are elsewhere, such as ${gone[0]}`);
     }
-    const s = starts[40], said = cp.execFileSync(process.execPath, [JOIN, plain, String(s.line + 7)], { encoding: "utf8" });
-    ok(said.trim() === s.rel + ":7" && fs.existsSync(path.join(plain, s.rel)), `line ${s.line + 7} is said to be ${said}`);
+    const ask = (...a) => cp.spawnSync(process.execPath, [JOIN, plain, ...a.map(String)], { encoding: "utf8" });
+    const s = starts[40], n = s.line + 7, scripts = () => fs.readdirSync(path.join(plain, "js"), { recursive: true }).join(), before = scripts();
+    // the line alone, and as an error names it
+    for (const a of [n, n + ":15", "js/editor.js:" + n, `https://a.test/js/editor.js:${n}:15`]) { const r = ask(a); ok(r.status === 0 && r.stdout.trim() === s.rel + ":7", `${a} is said to be ${r.stdout}${r.stderr}`); }
+    const end = ask(count); ok(end.status === 0 && end.stdout.startsWith("js/app-post.js:"), `the last line, ${count}, is said to be ${end.stdout}${end.stderr}`);
+    // what is no line of it is refused, and asking never rewrites the folder
+    for (const a of ["abc", "", "js/list.js:12", 0, count + 1]) { const r = ask(a); ok(r.status === 1 && !r.stdout && /editor\.js/.test(r.stderr), `"${a}" was answered: ${r.status} ${r.stdout}${r.stderr}`); }
+    ok(scripts() === before, "asking for a line rewrote the folder: " + scripts().slice(0, 80));
+    const made = ask(); ok(made.status === 0 && scripts() === "editor.js", "the folder was not joined: " + made.stderr);
+    const twice = ask(n); ok(twice.status === 1 && /joined already/.test(twice.stderr), `a joined folder answered: ${twice.stdout}${twice.stderr}`);
   }),
   check("stops-the-build-on-what-it-cannot-join", async dir => {
     const deps = [path.join(VE, "..", "node_modules"), process.env.NODE_PATH].filter(Boolean).join(path.delimiter);

@@ -800,6 +800,7 @@ def load_prefs():
                 "titleKey": named_arg(body, "titleKey"),
                 "summaryKey": named_arg(body, "summaryKey"),
                 "dependency": named_arg(body, "dependency"),
+                "multiLine": base == "TextPreference" and "InputType.TEXT_MULTI_LINE" in body,
                 "when": guard_at(text, o, close_of),
             })
     return prefs
@@ -1187,6 +1188,7 @@ for key, p in PREFS.items():
         **({"alsoIn": ALSO_IN[key]} if key in ALSO_IN else {}),
         **({"onChange": change_messages(p["occurrences"])} if change_messages(p["occurrences"]) else {}),
         **({"pick": pick_dialog(key, p["occurrences"])} if pick_dialog(key, p["occurrences"]) else {}),
+        **({"multiLine": True} if o.get("multiLine") else {}),  # its text may have line breaks
         "sourceFile": o["file"],
         "locationConfidence": o["confidence"],
     }

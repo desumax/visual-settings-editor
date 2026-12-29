@@ -90,6 +90,19 @@ module.exports = [
     const r = await p.evaluate(u => [__copied, state[u], $("dlg").classList.contains("open"), $("snackMsg").textContent].join(), u); ok(r === `${id},${id},false,Copied to clipboard`, `Copy copies it and changes nothing: ${r}`);
     await go(p, "morphe_dearrow_api_url"); await tap(p, '#list [data-txtbtn="morphe_dearrow_api_url"]'); ok(await p.textContent("#dtDef") === "Default", "another text keeps its Default");
   }),
+  check("a-text-with-lines-keeps-them", "the boxes for scriptlets, caption cookies and music playlist words dropped every line break: a // comment swallowed the rest of a script, and only one word could be given.", async p => {
+    for (const k of ["morphe_spoof_video_streams_player_js_scriptlets", "morphe_spoof_video_streams_website_scriptlets", "morphe_caption_cookies", "morphe_music_playlist_words"]) {
+      await p.evaluate(k => { for (const x of PREF[k].parents) setPref(x.key, true); commit(); }, k); await go(p, k); await tap(p, `#list [data-txtbtn="${k}"]`);
+      await p.fill("#dText", "// one\ntwo();"); await p.press("#dText", "Enter"); await p.keyboard.type("three"); await tap(p, "#dtOk");
+      const v = await p.evaluate(k => state[k], k); ok(v === "// one\ntwo();\nthree", `${k}: ${JSON.stringify(v)}`);
+    }
+    const k = "morphe_caption_cookies"; await go(p, k); await tap(p, `#list [data-txtbtn="${k}"]`); await p.fill("#dText", "line\n".repeat(80)); await sleep(500);
+    const r = await p.locator("#dText").boundingBox(), c = await p.context().newCDPSession(p), x = r.x + r.width / 2, at = y => [{ x, y }]; await p.evaluate(() => { $("dText").scrollTop = 0; });
+    await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(r.y + r.height - 20) }); for (let i = 1; i < 9; i++) await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(r.y + r.height - 20 - i * 15) }); await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await sleep(1500); const y = await p.evaluate(() => $("dText").scrollTop); ok(y > 40, `a finger scrolls a long text: ${y}`); await p.evaluate(() => closeDialog()); // (Chromium keeps the first tap after a scrolled text box to itself)
+    const u = "morphe_dearrow_api_url"; await p.evaluate(k => { for (const x of PREF[k].parents) setPref(x.key, true); commit(); }, u); await go(p, u); await tap(p, `#list [data-txtbtn="${u}"]`); await p.fill("#dText", "https://a.example\n"); await p.press("#dText", "Enter"); await sleep(600);
+    ok(await p.evaluate(u => state[u], u) === "https://a.example", "a link is still one line, and Enter keeps it");
+  }),
   check("ok-on-the-default-button-positions-changes-nothing", "OK in Button positions with nothing moved saved the default layout as a change, with a restart to go with it.", async p => {
     const k = "morphe_player_buttons_layout", at = () => p.evaluate(k => state[k], k), open = () => tap(p, `#list [data-ordbtn="${k}"]`);
     await go(p, k); await open(); const list = await p.evaluate(() => [...$("ordList").children].map(r => r.dataset.id)); await tap(p, "#odOk"); ok(await at() === "", `OK without a move: ${await at()}`);

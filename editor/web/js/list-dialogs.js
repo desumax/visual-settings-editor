@@ -248,11 +248,11 @@ function textDialog(k) {
   // (a default the setting's own check refuses can't be put back: Copy in its place, as Morphe has it: Your private user ID)
   const d = defaults[k], chk = CHANGE_CHECKS[PREF[k].onChange?.check], copy = d != null && chk && !chk.ok(d, k);
   // the field wraps a long value onto more lines and grows with it (API endpoint's link was cut to one
-  // line); Enter still keeps the value, as a setting's text has no line breaks
+  // line); Enter keeps the value, or adds a line where Morphe's box does (PREF.multiLine: scripts, cookies, words)
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(state[k] ?? "")}</textarea>
     <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? `<button class="dbtn tonal" id="dtDef">${copy ? "Copy" : "Default"}</button>` : ""}</div>`, { low: drawsPicture(k), typing: true });
-  const lines = /\n/.test(String(state[k] ?? "")); // a list with an entry on each line (isListBox left it as text): its line breaks stay, Enter adds one
-  const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; };
+  const lines = PREF[k].multiLine || /\n/.test(String(state[k] ?? "")); // a list with an entry on each line (isListBox left it as text): its line breaks stay, Enter adds one
+  const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; f.style.overflowY = f.scrollHeight > f.clientHeight + 1 ? "auto" : ""; };
   const defChk = resetGuard($("dtDef"), () => f.value === String(d));
   // the preview follows the text as it is typed (colorLive, press.js); Cancel, Back or a tap beside put it back
   const before = state[k], was = before; let moved = false;

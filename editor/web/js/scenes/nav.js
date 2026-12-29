@@ -172,12 +172,28 @@ function swapArrows() {
 }
 // Header logo (ChangeHeaderPatch): its word and its tile's colour, the same on every page that has the logo
 const headerLogo = (v = V("morphe_header_logo")) => v === "PREMIUM" ? ["Premium", "#ff0033"] : v === "MORPHE" ? ["Morphe", "#1e5aa8"] : ["YouTube", "#ff0033"];
+// the top bar's buttons after its logo, as the Navigation and Feed scenes draw them. Chat and Companion, which YouTube shows
+// to some only, are drawn where their settings are (own) and left out elsewhere, as in the stories (top7, kit-more.js)
+const toolbarButtons = own => {
+  const swap = !!V("morphe_swap_create_with_notifications_button");
+  const tb = (k, icon, also) => C(k, `<div class="pbtn">${icon}</div>`, { also });
+  // Show Ghost mode toggle in top bar (GhostPlayToolbarButton): beside the top bar's icons while Ghost mode is on, at 72 %
+  // strength until Ghost mode is switched on with it (a setting that adds a button shows it once turned on)
+  // Companion button (NavigationBarPatch.addToolbarCompanionButton): when YouTube picks the Companion button (the phone as
+  // a remote for a TV) Morphe shows the Cast button in its place and adds the Companion button right after it; hidden,
+  // only the Cast button stays. A part of the top bar like the others (it was drawn as a story of its own)
+  // (the Cast button in the same 40 px round button as the icons after it: its bare icon gave its outlines a smaller box, Dec 11)
+  const ghostTop = V("morphe_ghost_play_toolbar_button") && V("morphe_ghost_play_enabled") ? C("ghost_play_toolbar_button", `<div class="pbtn" style="opacity:.72">${I("ghost")}</div>`) : "";
+  return `${tb(PARTS.toolbar.cast, I("cast"))}${own ? tb(PARTS.toolbar.phone, I("phone")) : ""}${ghostTop}${inOrder("morphe_toolbar_buttons_order", [...(own ? [["MESSAGE_BUBBLE_OVERLAP", tb("hide_toolbar_chat_button", I("chat"))]] : []),
+    swap ? ["CREATION_ENTRY", tb("hide_toolbar_create_button", I("plus"), SWAP)] : ["FEactivity", tb("hide_toolbar_notification_button", I("bell"), SWAP)],
+    ["SEARCH_CAIRO", tb("hide_toolbar_search_button", I("search"))], ["SETTINGS_CAIRO", tb("show_toolbar_settings_button", I("gear"))],
+    ...(youMoved() ? [["FElibrary", tb("hide_you_button", youIcon(), YOU_ALSO)]] : [])]).join("")}`;
+};
 SCENES.nav = () => {
   const [logoTxt, logoTile] = headerLogo();
   const swap = !!V("morphe_swap_create_with_notifications_button");
   if (navSwapWas !== undefined && navSwapWas !== swap) requestAnimationFrame(swapArrows);
   navSwapWas = swap;
-  const tb = (k, icon, also) => C(k, `<div class="pbtn">${icon}</div>`, { also });
   const meta = i => `<div style="display:flex;gap:10px;padding:10px 12px">${av(i, 34)}<div><div class="t1">${esc(VIDEOS[i].t)}</div><div class="t2">${VIDEOS[i].c} · ${VIDEOS[i].v}</div></div></div>`;
   // (a glass bar's part is as wide as its capsule and centred itself: hugComponents pinned the capsule's own centring in px,
   // measured before it glided to its new width, and it came to rest off centre or past the screen's edge)
@@ -187,21 +203,11 @@ SCENES.nav = () => {
   const glassBar = glassNavOn();
   // the page goes on under the navigation bar unless the Opaque style ends it above the bar (also under the glass capsule)
   const under = glassBar || (V("morphe_navigation_bar_style") !== "OPAQUE" && !V("morphe_hide_navigation_bar"));
-  // Show Ghost mode toggle in top bar (GhostPlayToolbarButton): beside the top bar's icons while Ghost mode is on, at 72 %
-  // strength until Ghost mode is switched on with it (a setting that adds a button shows it once turned on)
-  // Companion button (NavigationBarPatch.addToolbarCompanionButton): when YouTube picks the Companion button (the phone as
-  // a remote for a TV) Morphe shows the Cast button in its place and adds the Companion button right after it; hidden,
-  // only the Cast button stays. A part of the top bar like the others (it was drawn as a story of its own)
-  // (the Cast button in the same 40 px round button as the icons after it: its bare icon gave its outlines a smaller box, Dec 11)
-  const ghostTop = V("morphe_ghost_play_toolbar_button") && V("morphe_ghost_play_enabled") ? C("ghost_play_toolbar_button", `<div class="pbtn" style="opacity:.72">${I("ghost")}</div>`) : "";
   return `<div style="background:#0f0f0f;height:330px;position:relative;overflow:hidden">
     <div class="fitrow" style="display:flex;align-items:center;padding:6px 6px 6px 12px;gap:2px" data-proxy="morphe_toolbar_buttons_order">
       ${C("header_logo", `<div style="display:flex;align-items:center;gap:4px"><div style="width:28px;height:20px;border-radius:6px;background:${logoTile};display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.4px">${logoTxt}</b></div>`)}
       <div style="flex:1"></div>
-      ${tb(PARTS.toolbar.cast, I("cast"))}${C(PARTS.toolbar.phone, `<div class="pbtn">${I("phone")}</div>`)}${ghostTop}${inOrder("morphe_toolbar_buttons_order", [["MESSAGE_BUBBLE_OVERLAP", tb("hide_toolbar_chat_button", I("chat"))],
-      swap ? ["CREATION_ENTRY", tb("hide_toolbar_create_button", I("plus"), SWAP)] : ["FEactivity", tb("hide_toolbar_notification_button", I("bell"), SWAP)],
-      ["SEARCH_CAIRO", tb("hide_toolbar_search_button", I("search"))], ["SETTINGS_CAIRO", tb("show_toolbar_settings_button", I("gear"))],
-      ...(youMoved() ? [["FElibrary", tb("hide_you_button", youIcon(), YOU_ALSO)]] : [])]).join("")}
+      ${toolbarButtons(true)}
     </div>
     <div class="inner-scroll" style="position:absolute;left:0;right:0;top:52px;bottom:${under || V("morphe_hide_navigation_bar") ? 0 : 52}px;overflow-y:auto;scrollbar-width:none">
     <div style="display:flex;gap:8px;padding:4px 12px 10px">${["All", "New to you", "Music"].map((t, i) => `<span class="chip" style="${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : ""}">${t}</span>`).join("")}</div>
@@ -233,6 +239,8 @@ export {
   searchOrb,
   setNavBar,
   spacingNote,
+  toolbarButtons,
+  youIcon,
   youMoved,
 };
 expose({
@@ -270,6 +278,7 @@ expose({
   spacingNote: () => spacingNote,
   swapArrows: () => swapArrows,
   textW: () => textW,
+  toolbarButtons: () => toolbarButtons,
   youIcon: () => youIcon,
   youMoved: () => youMoved,
 }, { measure: v => (measure = v), navSwapWas: v => (navSwapWas = v) });

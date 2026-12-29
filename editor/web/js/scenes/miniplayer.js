@@ -4,13 +4,13 @@ import "./sheets.js"; // runs first: the files keep their old order (tools/esm/c
 import { expose } from "../env.js";
 import { I, V } from "../core.js";
 import { BTNS, inOrder, isShown } from "../btnorder.js";
-import { SEARCH_GAP, glassButton, glassNavOn, glassShape, liquid, searchOrb, youMoved } from "./nav.js";
+import { SEARCH_GAP, glassButton, glassNavOn, glassShape, liquid, searchOrb, youIcon, youMoved } from "./nav.js";
 
 // Its buttons are the ones the settings leave (hidden ones gone, the buttons Morphe adds in, the swap and the saved
 // order applied: BTNS, btnorder.js), as on the Navigation tab; they are not parts to select here. data-part names the
 // settings the bar follows (the engine's follow check reads it, as on the stories' parts: part7, stories/kit.js).
 const navNow = () => { const b = BTNS.morphe_navigation_buttons_order(), on = b.filter(x => isShown(x[3]) && !(x[0] === "FElibrary" && youMoved()));
-  return [b.map(x => x[3]).join(" "), inOrder("morphe_navigation_buttons_order", on.map(x => [x[0], I(x[2])])).join(""), on.map(x => V("morphe_hide_navigation_button_labels") ? "" : x[1])]; };
+  return [b.map(x => x[3]).join(" "), inOrder("morphe_navigation_buttons_order", on.map(x => [x[0], x[0] === "FElibrary" ? youIcon() : I(x[2])])).join(""), on.map(x => V("morphe_hide_navigation_button_labels") ? "" : x[1])]; };
 const barOff = () => !!V("morphe_hide_navigation_bar");
 function navBarStatic(paint = "background:#0f0f0f;border-top:1px solid #222") {
   if (barOff()) return "";

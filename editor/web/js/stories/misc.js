@@ -21,9 +21,11 @@ import {
   isNewKey,
   mode,
   replaced,
+  section,
   selected,
   thumb,
 } from "../core.js";
+import { SWAP_KEY, isShown } from "../btnorder.js";
 import { SCENES, SCENE_SEL } from "../scenes/shared.js";
 import { glassAlpha, glassPaint, headerLogo, liquid, liquidPaint } from "../scenes/nav.js";
 import { SCN, SCN_KNOWS, at, device, fingerTo, playerArea, scen, situation, tapF } from "./kit.js";
@@ -86,6 +88,8 @@ const newOrigin = k => {
   const o = sectionOf(k);
   return o && o !== NEW_TAB && SCENES[o] ? o : null;
 };
+// the screen the preview draws: on New, the pressed setting's own (null before one is pressed)
+const stageSection = (key = selected) => section === NEW_TAB ? newOrigin(key) : section;
 // (read when the stage is drawn: no picture while nothing new is pressed, so the stage stays closed)
 Object.defineProperty(SCENES, NEW_TAB, { enumerable: true, get: () => { const o = newOrigin(selected); return o ? () => SCENES[o]() : undefined; } });
 // (called by select before it redraws: the tab's picture is the pressed setting's page)
@@ -240,20 +244,23 @@ SCENE_SEL.look = (k, prev) => { if (k === THEME_ROW && prev !== k) themeAt = per
 const THEME_SHOW = [[["#2e3440", "#eceff4", "#88c0d0"], ["#eceff4", "#2e3440", "#5e81ac"]], [["#290025", "#ffe0f7", "#ff6ec7"], ["#fccff3", "#3a0030", "#c2185b"]], [["#002905", "#e0ffe4", "#4cd964"], ["#ccffcc", "#0a2a0f", "#2e7d32"]]]; // Nord, pink, green
 const THEME_SHOW_MS = 5600;
 let themeAt = -1e9;
+// the bell of these pages' top bar as the toolbar's settings leave it: hidden, or Create in its place (Swap Create with Notifications)
+const bellNow = (bell, plus) => { const swap = V(SWAP_KEY); return isShown(`morphe_hide_toolbar_${swap ? "create" : "notification"}_button`) ? swap ? plus : bell : ""; };
 function themeLook() {
   const age = performance.now() - themeAt, play = age < THEME_SHOW_MS;
   // each colour holds a while and glides on to the next
   const keys = (name, prop, i, r, own) => `@keyframes ${name}{${[own, ...THEME_SHOW.map(p => p[i][r]), own].map((c, n) => `${[0, 17, 41, 65, 89][n]}%,${[8, 32, 56, 80, 100][n]}%{${prop}:${c}}`).join("")}}`;
+  const icon = n => I(n, "ico", 'style="width:20px;height:20px;fill:currentColor"');
   const panel = i => {
     const dark = !i, own = [themeColor(dark), themeInk(dark), themeRole("accent", dark) || "#ff0033"], n = VIDEOS[i ? 4 : 2];
     const run = r => play ? `;animation:thm${i}${r} ${THEME_SHOW_MS}ms ease-in-out ${-Math.round(age)}ms both` : "";
     const red = (css, html = "") => `<i class="tha7" style="display:block;font-style:normal;background:${own[2]};${css}${run(2)}">${html}</i>`;
     return `<div class="thp7" style="flex:1;min-width:0;overflow:hidden;background:${own[0]}${run(0)}"><div style="color:${own[1]}${run(1)}">
       <div style="display:flex;align-items:center;gap:6px;padding:12px 10px 10px">${red("width:22px;height:16px;border-radius:5px;flex:none")}<b style="font-size:14px;letter-spacing:-.4px;flex:1">${headerLogo()[0]}</b>
-        <span style="position:relative">${I("bell", "ico", 'style="width:20px;height:20px;fill:currentColor"')}${red("position:absolute;right:-1px;top:-1px;width:8px;height:8px;border-radius:50%")}</span></div>
+        ${bellNow(`<span style="position:relative">${icon("bell")}${red("position:absolute;right:-1px;top:-1px;width:8px;height:8px;border-radius:50%")}</span>`, icon("plus"))}</div>
       <div style="position:relative">${thumb(i ? 4 : 2, "border-radius:0")}${red("position:absolute;left:0;bottom:0;width:58%;height:3px")}</div>
       <div style="padding:9px 10px"><div style="font-size:13px;font-weight:500;line-height:1.3">${esc(n.t)}</div><div style="font-size:11px;opacity:.68;margin-top:3px">${esc(n.c)}</div>
-        <div style="display:flex;gap:14px;margin-top:14px">${["like", "share", "save"].map(x => I(x, "ico", 'style="width:20px;height:20px;fill:currentColor"')).join("")}</div></div>
+        <div style="display:flex;gap:14px;margin-top:14px">${["like", "share", "save"].map(icon).join("")}</div></div>
       </div>${play ? `<style>${[["background-color", 0], ["color", 1], ["background-color", 2]].map(([p, r]) => keys(`thm${i}${r}`, p, i, r, own[r])).join("")}</style>` : ""}</div>`;
   };
   return `<div data-live="${THEME_ROW}" style="display:flex;height:330px">${panel(0)}${panel(1)}</div>`; // (data-live: its icons take the colour too, never greyed)
@@ -274,8 +281,8 @@ SCENES.look = () => {
     <div data-proxy="morphe_hide_status_bar">${statusBar()}</div>
     <div style="display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px">
       ${extra ? "" : `<div style="width:24px;height:17px;border-radius:5px;background:${headerLogo()[1]};flex:none"></div><b style="font-size:16px;letter-spacing:-.4px">${headerLogo()[0]}</b>${wide ? "" : `<div style="flex:1"></div>`}`}
-      ${C("searchbar_type", wide ? `<div style="flex:1;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:${soft}.1);padding:0 12px;color:${dark ? "#aaa" : "#606060"};font-size:13px;min-width:${extra ? 250 : 0}px;white-space:nowrap;overflow:hidden">${I("search", "ico", 'style="width:18px;height:18px;fill:#aaa"')}Search YouTube</div>` : `<div class="pbtn">${I("search")}</div>`, { style: wide ? `flex:1;min-width:0${extra ? "" : ";margin-left:8px"}` : "" })}
-      <div style="position:relative"><div class="pbtn">${I("bell")}</div><b class="ncount7" style="position:absolute;right:3px;top:4px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:${(indicatorColor(dark) || {}).bg || "#cc0000"};color:${(indicatorColor(dark) || {}).ink || "#fff"};font-size:9px;line-height:14px;font-weight:500;text-align:center;font-family:Roboto,sans-serif">9+</b></div>
+      ${!wide && !isShown("morphe_hide_toolbar_search_button") ? "" : C("searchbar_type", wide ? `<div style="flex:1;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:${soft}.1);padding:0 12px;color:${dark ? "#aaa" : "#606060"};font-size:13px;min-width:${extra ? 250 : 0}px;white-space:nowrap;overflow:hidden">${I("search", "ico", 'style="width:18px;height:18px;fill:#aaa"')}Search YouTube</div>` : `<div class="pbtn">${I("search")}</div>`, { style: wide ? `flex:1;min-width:0${extra ? "" : ";margin-left:8px"}` : "" })}
+      ${bellNow(`<div style="position:relative"><div class="pbtn">${I("bell")}</div><b class="ncount7" style="position:absolute;right:3px;top:4px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:${(indicatorColor(dark) || {}).bg || "#cc0000"};color:${(indicatorColor(dark) || {}).ink || "#fff"};font-size:9px;line-height:14px;font-weight:500;text-align:center;font-family:Roboto,sans-serif">9+</b></div>`, `<div class="pbtn">${I("plus")}</div>`)}
     </div>
     ${C("gradient_loading_screen", `<div style="margin:6px 12px;height:110px;border-radius:12px;background:${ph}"></div>
       <div style="margin:8px 12px;height:12px;width:70%;border-radius:6px;background:${ph}"></div><div style="margin:6px 12px;height:12px;width:45%;border-radius:6px;background:${ph}"></div>`, { blk: 1 })}
@@ -319,8 +326,8 @@ export {
   hexHue,
   indicatorColor,
   lchHex,
-  newOrigin,
   playerInk,
+  stageSection,
   syncNewTab,
   themeColor,
   themeInk,
@@ -341,12 +348,14 @@ expose({
   THEME_YOU: () => THEME_YOU,
   YOU_SEED_HUE: () => YOU_SEED_HUE,
   androidColor: () => androidColor,
+  bellNow: () => bellNow,
   hexHue: () => hexHue,
   indicatorColor: () => indicatorColor,
   lchHex: () => lchHex,
   newKeys: () => newKeys,
   newOrigin: () => newOrigin,
   playerInk: () => playerInk,
+  stageSection: () => stageSection,
   statusBar: () => statusBar,
   syncNewTab: () => syncNewTab,
   themeAt: () => themeAt,

@@ -233,7 +233,8 @@ function settledPaint(el) { const keep = el.style.transition; el.style.transitio
 // Speed change notifications, which unlocks nothing, had both). At most GLIDE_WAIT_MAX ms.
 const GLIDE_WAIT_MAX = 1200;
 const glidesBusy = () => !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer, #list .lqhold, #dlgBox .lqhold")
-  || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running");
+  || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")
+  || !!$("list")?.getAnimations({ subtree: true }).some(a => a.playState === "running" && (a.id === "fold" || a.transitionProperty === "grid-template-rows" && a.effect.target.matches(".kids"))); // (a section or a sub-settings fold: cut off, it snapped)
 function afterGlides(fn, t0 = performance.now()) {
   if (!glidesBusy() || performance.now() - t0 > GLIDE_WAIT_MAX) { fn(); return; }
   setTimeout(() => afterGlides(fn, t0), 80);
@@ -934,6 +935,7 @@ export {
   BAND_PILL,
   GLIDE_REDUCED,
   GLIDE_STYLES,
+  GLIDE_WAIT_MAX,
   TOGGLE_PACE,
   ULK_MS,
   afterGlides,
@@ -951,6 +953,7 @@ export {
   glideRun,
   glideStop,
   glideStyle,
+  glidesBusy,
   hideLocked,
   isOut,
   lockedFromAfar,

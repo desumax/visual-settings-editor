@@ -96,12 +96,14 @@ import {
 import {
   BAND_PILL,
   GLIDE_REDUCED,
+  GLIDE_WAIT_MAX,
   ULK_MS,
   applyFolds,
   bandAttrs,
   carryUnlocks,
   fitOpts,
   foldAway,
+  glidesBusy,
   hideLocked,
   isOut,
   lockedFromAfar,
@@ -620,7 +622,14 @@ function relockFold(waited = false) {
     b.classList.remove("open"); lastOpen.delete(P); b.closest(".unit")?.querySelector(`[data-row="${P}"] .kidbtn`)?.setAttribute("aria-expanded", "false"); shut = true;
   });
   if (list && list.querySelector(".gunit.going")) shut = true; // (a card of its own folding away: drawn anew mid-fold it was gone at once)
-  if (shut) relockRedraw = setTimeout(() => { relockRedraw = 0; if (!searching) renderList(); }, KID_TURN_MS + 30);
+  if (shut) relockRedraw = setTimeout(relockDraw, KID_TURN_MS + 30);
+  else relockDraw();
+}
+// (waits as afterGlides does, for whatever was tapped meanwhile: its glide or fold jumped to the end. relockRedraw stays
+// set, so a next lock can still take the redraw over)
+function relockDraw(t0 = performance.now()) {
+  relockRedraw = 0; if (searching) return;
+  if (glidesBusy() && performance.now() - t0 < GLIDE_WAIT_MAX) relockRedraw = setTimeout(relockDraw, 16, t0);
   else renderList();
 }
 // (.hide hides a sub-setting only inside its parent's fold: on its own, as in the New tab, the card is on screen)
@@ -1032,6 +1041,7 @@ expose({
   posCache: () => posCache,
   relate: () => relate,
   relatedness: () => relatedness,
+  relockDraw: () => relockDraw,
   relockFold: () => relockFold,
   relockHeld: () => relockHeld,
   relockHold: () => relockHold,

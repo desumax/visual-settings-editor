@@ -41,4 +41,41 @@ module.exports = [{
       ok(r.every(c => /\bone\b/.test(c)), "the box changed its columns: " + r.join(" > "));
     });
   },
+}, {
+  name: "dec29-a-lock-does-not-cut-off-the-next-tap",
+  report: HUNT + "a toggle, a sub-settings pill or a heading tapped under a second after a switch locked other cards jumped to the end of its motion when the list was drawn anew",
+  async run() {
+    const A = "morphe_restore_home_feed";
+    // the part that moves, and whether it still does
+    const PARTS = [
+      ["toggle", '[data-sw="morphe_expand_feed_post_text"]', '[data-sw="morphe_expand_feed_post_text"]', "gliding"],
+      ["sub-settings fold", '[data-row="morphe_queue_type"] .kidbtn', '[data-kids-of="morphe_queue_type"]', "grid"],
+      ["section fold", '.subhead[data-h="Tapping a video"]', '.subhead[data-h="Tapping a video"]', "fold"],
+    ];
+    await app("yt", async p => {
+      await tab(p, "feed");
+      for (const [what, press, part, kind] of PARTS) {
+        let met = 0;
+        for (const wait of [620, 700, 760]) {
+          if (!await p.evaluate(k => state[k], A)) { await tap(p, `[data-sw="${A}"]`); await sleep(2200); }
+          await tap(p, `[data-sw="${A}"]`); await sleep(wait - 40);
+          await p.evaluate(([part, kind]) => { window.__cut = (async () => {
+            const q = () => document.querySelector("#list " + part), moves = { gliding: e => e.matches(".gliding, .glanding"), grid: e => e.getAnimations().some(a => a.playState === "running"), fold: e => !!e._fold && e._fold.anims[0].playState === "running" }[kind];
+            let e = q(), was = false, cut = false, pending = false, moved = false;
+            for (const t0 = performance.now(); performance.now() - t0 < 1500;) {
+              await new Promise(requestAnimationFrame);
+              if (was && !e.isConnected) cut = true;
+              e = q(); was = moves(e); if (was && !moved) { moved = true; pending = !!relockRedraw; }
+            }
+            return { cut, moved, pending };
+          })(); }, [part, kind]);
+          await tap(p, press); const r = await p.evaluate(() => window.__cut);
+          if (r.moved && r.pending) met++;
+          ok(!r.cut, `${what}: drawn anew in the middle of its motion (tapped about ${wait} ms after the lock)`);
+          await sleep(500);
+        }
+        ok(met, `setup: no ${what} moved while the redraw was to come`);
+      }
+    }, 4300);
+  },
 }];

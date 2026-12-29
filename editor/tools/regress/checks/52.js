@@ -48,4 +48,11 @@ module.exports = [
     await tapRow(p, "hold_gesture_launcher"); r = await watch(p, 4500);
     ok(r.sides[1].places === 4, `an older Morphe's four slots: ${JSON.stringify(r)}`);
   }),
+  check("no-hold-gesture-at-tap-and-hold-speed-0", "with Tap and hold playback speed at 0 the Hold gesture comparisons still showed a 2x hold and a working gesture; Morphe switches the hold off, so the gesture never starts.", async p => {
+    await set(p, { hold_gesture: true, speed_tap_and_hold: 0 });
+    for (const k of ["hold_gesture", "hold_gesture_launcher", "hold_gesture_lock"]) {
+      await tapRow(p, k); const r = await watch(p, 4500);
+      ok(r.sides.every(s => !s.pills.length && !s.places && !s.badge) && r.foot === "Tap and hold speed is 0: holding does nothing", `${k}: ${JSON.stringify(r)}`);
+    }
+  }),
 ];

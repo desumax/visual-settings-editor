@@ -91,4 +91,29 @@ module.exports = [
         await p.evaluate(() => { document.activeElement.blur(); closeDialog(); }); if (kb) await p.setViewportSize({ width: w, height: h }); await sleep(600);
       }
     }, { theme, w, h }))),
+  // The buttons went from one under the other to side by side in one frame as the keyboard came, and back as it went; what
+  // was typed in jumped once more at its end; and the list a search narrows down was all under the buttons.
+  ...["m3", "glass"].map(theme => check("a-pop-ups-buttons-do-not-jump-with-the-keyboard-" + theme, async p => {
+    const OPEN = { pick: () => choicesDialog({ title: "Known languages", message: "Pick languages you know", searchHint: "Search", noMatches: "None", choices: [..."ABCDEFGHIJKLMNOPQR"].map(t => ({ value: t, label: "Lang " + t })), picked: ["A"], extras: [{ label: "Show recent", checked: true }, { label: "Auto translate additional languages", checked: false }] }, () => {}), iex: () => importExportDialog() };
+    for (const [n, sel] of [["pick", "#chQ"], ["iex", "#iexText"]]) {
+      await p.evaluate(OPEN[n]); await sleep(300); await p.evaluate(() => document.activeElement.blur()); await sleep(1000);
+      const at = await p.evaluate(async sel => { const f = dlgBox.querySelector(sel); f.scrollIntoView({ block: "nearest" }); await __rt.wait(100);
+        const F = window.__film = []; (function step() { const r = [...dlgBox.querySelectorAll(".acts button")].map(e => e.getBoundingClientRect()), q = f.getBoundingClientRect(); F.push({ m: window.__mark, w: r.map(r => Math.round(r.width)).join(), y: [r[0].top, r.at(-1).top, q.top] }); if (window.__mark !== "end") requestAnimationFrame(step); })();
+        const q = f.getBoundingClientRect(); return [q.x + 30, q.y + 12]; }, sel);
+      const mark = m => p.evaluate(m => { window.__mark = m; }, m);
+      await p.touchscreen.tap(...at); await sleep(60); await p.evaluate(() => morpheKeyboard(270)); await sleep(750);
+      await mark("stands"); await p.setViewportSize({ width: 360, height: 362 }); await sleep(400); await p.keyboard.type("L"); await sleep(300);
+      const r = await p.evaluate(() => { const l = dlgBox.querySelector(".chlist"), a = dlgBox.querySelector(".acts").getBoundingClientRect(); return { typed: dlgBox.contains(document.activeElement), list: !l || l.getBoundingClientRect().bottom <= a.top + 1, end: a.bottom <= innerHeight }; });
+      await mark("goes"); await p.setViewportSize({ width: 360, height: 632 }); await sleep(800); await mark("end"); await sleep(60);
+      const film = await p.evaluate(() => { const F = window.__film; window.__mark = undefined; return F; }), still = film.filter(x => x.m === "stands");
+      const moved = Math.max(...[0, 1, 2].map(i => Math.max(...still.map(x => x.y[i])) - Math.min(...still.map(x => x.y[i])))), widths = [...new Set(film.map(x => x.w))];
+      ok(film.length > 40 && still.length > 10 && widths.length === 1 && moved <= 1.5 && r.typed && r.list && r.end, n + ": " + JSON.stringify({ frames: film.length, widths, moved, ...r }));
+      await p.evaluate(() => { document.activeElement.blur(); closeDialog(); }); await sleep(700);
+    }
+  }, { theme })),
+  // Button label's text field, under its picture, was cut to half its height.
+  check("a-text-field-under-the-preview-keeps-its-height", async p => {
+    const r = await p.evaluate(async () => { textDialog(Object.keys(PREF).find(k => PREF[k].type === "string" && drawsPicture(k) && !isColor(k))); await __rt.wait(1100); const t = dlgBox.querySelector("textarea"), b = dlgBox.getBoundingClientRect(); return { low: $("dlg").classList.contains("low"), field: t.clientHeight, text: t.scrollHeight, top: b.top, end: b.bottom, page: innerHeight }; });
+    ok(r.low && r.field >= r.text && r.top >= 0 && r.end <= r.page, JSON.stringify(r));
+  }, { theme: "m3", w: 320, h: 568 }),
 ];

@@ -93,6 +93,8 @@ final class LiveSettings {
                     if (p instanceof TwoStatePreference t) {
                         putText(m, "summaryOn", t.getSummaryOn());
                         putText(m, "summaryOff", t.getSummaryOff());
+                        // saves itself once Morphe's question was answered (Series Tracker's two progress switches)
+                        if (!p.isPersistent()) ACTIONS.put(s.key, new WeakReference<>(p));
                     }
                     if (!(p instanceof ListPreference)) putText(m, "summary", p.getSummary() == null ? null : FolderNames.readable(p.getSummary().toString()));
                     if (p instanceof ListPreference l) putEntries(m, l.getEntries(), l.getEntryValues());
@@ -246,6 +248,11 @@ final class LiveSettings {
         } catch (Throwable ex) {
             return null;
         }
+    }
+
+    /** Whether a tap on this setting runs Morphe's own row ({@link #runAction}). */
+    static boolean runsItself(String key) {
+        return ACTIONS.containsKey(key);
     }
 
     /** Runs an action row as if it was tapped in Morphe's own list. Main thread. */

@@ -457,6 +457,12 @@ def _cond_js(cond):
     rest = re.sub(r'V\(\d+,\d+\)|&&|\|\||!|\(|\)|\s', '', c)
     return c.strip() if not rest and "V(" in c else None
 
+def expand_version_vals(text):
+    """A version check given a name first, `val castWithoutAds = is_21_23_or_greater`, is written out where an `if` asks for it."""
+    for m in re.finditer(r'\bval (\w+) = ([^\n"]*\bis_\d+_\d+_or_greater\b[^\n"]*)\n', text):
+        if _cond_js(m.group(2)): text = re.sub(r'(\bif\s*\((?:[^()\n]|\([^()\n]*\))*?)\b%s\b' % m.group(1), lambda c: c.group(1) + ("(%s)" % m.group(2) if " " in m.group(2) else m.group(2)), text)
+    return text
+
 def _header_conds(text, open_idx, close_of):
     start = max(0, open_idx - 300)
     head = text[start:open_idx].rstrip()
@@ -710,7 +716,7 @@ def load_prefs():
     files = [f for d in ("youtube", "shared") for f in sorted((kt_root / d).rglob("*.kt"), key=lambda f: (f.parent.name == "dearrow", f))]
     raw = {f: expand_ranges(f.read_text(encoding="utf-8")) for f in files}
     helpers = {k: v for x in raw.values() for k, v in helper_defs(x).items() if re.search(r'\binternal fun %s\(' % k, x)}
-    texts = {f: expand_helpers(x, helpers) for f, x in raw.items()}
+    texts = {f: expand_version_vals(expand_helpers(x, helpers)) for f, x in raw.items()}
     # Morphe 2.7 opens a group of switches in a dialog (switchesDialogPreference(key, preferences = ...), a helper in
     # another file) where 2.6 opened a sub-screen: its row and its switches are read as that sub-screen. Unread, the row
     # of Disable fullscreen gestures, Disable haptic feedback, Filter bar and Community posts left the catalogue (Dec 19)

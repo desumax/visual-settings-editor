@@ -23594,7 +23594,8 @@
    "patch": "Casting",
    "patchDescription": "Adds options to keep the Cast session connected when selecting a different video or closing the player, and to cast without ads. Casting without ads requires YouTube 21.23 or newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/cast/CastingPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "when": "((V(21,23)))"
   },
   {
    "key": "morphe_cast_ad_free_codecs",
@@ -23635,6 +23636,26 @@
     {
      "label": "H.264, VP9 and AV1",
      "value": "AV1"
+    }
+   ],
+   "when": "((V(21,23)))",
+   "entryVariants": [
+    {
+     "when": "(V(21,23))",
+     "entries": [
+      {
+       "label": "H.264 (all devices, up to 1080p)",
+       "value": "H264"
+      },
+      {
+       "label": "H.264 and VP9",
+       "value": "VP9"
+      },
+      {
+       "label": "H.264, VP9 and AV1",
+       "value": "AV1"
+      }
+     ]
     }
    ]
   },
@@ -23685,6 +23706,34 @@
     {
      "label": "480p",
      "value": "P480"
+    }
+   ],
+   "when": "((V(21,23)))",
+   "entryVariants": [
+    {
+     "when": "(V(21,23))",
+     "entries": [
+      {
+       "label": "2160p (4K)",
+       "value": "P2160"
+      },
+      {
+       "label": "1440p",
+       "value": "P1440"
+      },
+      {
+       "label": "1080p",
+       "value": "P1080"
+      },
+      {
+       "label": "720p",
+       "value": "P720"
+      },
+      {
+       "label": "480p",
+       "value": "P480"
+      }
+     ]
     }
    ]
   },

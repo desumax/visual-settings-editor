@@ -20,6 +20,9 @@ module.exports = [
       await p.evaluate(k => { setPref(k, true); commit(); }, on);
       const r = await row(p, k), w = r.locator(".wheel"), says = async () => [await w.getAttribute("aria-valuetext"), await w.innerText()];
       const [said, text] = await says(); ok(said === "No limit" && text.includes(said) && !new RegExp(`\\b${await w.getAttribute("data-max")}\\b`).test(text), `${page} ${k} at its default: ${said} / ${text.replace(/\n/g, " ")}`);
+      const out = await w.evaluate(w => { const r = document.createRange(), t = [...w.querySelectorAll(":scope > .wtrack .wi")].find(e => e.textContent === "No limit"); r.selectNodeContents(t);
+        const a = r.getBoundingClientRect(), b = w.querySelector(".wlens").getBoundingClientRect(); return Math.max(b.left - a.left, a.right - b.right); });
+      ok(out <= 0, `${page} ${k}: its words stick out of the wheel's band by ${out} px`);
       await w.focus(); await p.keyboard.press("ArrowDown"); await sleep(600);
       const [then] = await says(); ok(then === next, `${page} ${k} one step on: ${then}, not ${next}`);
     }
@@ -40,6 +43,21 @@ module.exports = [
     let r = await shown(old); ok(old === "20.26.46" && !r.length, `offered on YouTube ${old}: ${r}`);
     r = await shown(now); ok(r.length === 3, `on YouTube ${now} only: ${r}`);
   }, ["index.html"]),
+  // The review of that fix: the editor wrote these two itself, so Morphe never asked, tied them to no account and
+  // recorded nothing, with the switch on. The app now taps Morphe's row and says off until Morphe has turned it on
+  check("a-switch-morphe-asks-about-goes-back-when-refused", "Series Tracker's progress switches refuse in incognito: the editor's switch must go back, and come on once Morphe turned it on.", async p => {
+    const J = path.join(__dirname, "../../../../extensions/visualeditor/src/main/java/app/morphe/extension/youtube/visualeditor"), java = f => fs.readFileSync(path.join(J, f), "utf8");
+    ok(/if \(!p\.isPersistent\(\)\) ACTIONS\.put\(s\.key/.test(java("LiveSettings.java")) && /LiveSettings\.runsItself\(key\)\) \{\s*sendBack\(s\);\s*action\(key\);\s*return;/.test(java("WebEditorDialog.java")), "the app saves a switch that Morphe's own row asks about and saves");
+    const k = "morphe_series_tracker_record_followed_progress", at = () => p.evaluate(k => [state[k], pendingRestart().includes(k)], k);
+    await p.evaluate(k => { setPref("morphe_series_tracker", true); commit(); LIVE.values[k] = false; window.__sent = [];
+      MorpheApp.set = (mk, v) => { __sent.push([mk, v]); if (mk === k) setTimeout(() => { morpheSetValues({ [mk]: "false" }); morpheMessage("Tracking cannot be enabled in incognito"); }, 40); }; }, k);
+    const sw = (await row(p, k)).locator("[role=switch]").first(); await sw.click(); await sleep(1500);
+    ok(await p.evaluate(k => __sent.some(([mk, v]) => mk === k && v === "true"), k), "the tap was not sent to Morphe");
+    ok(String(await at()) === "false,false" && await sw.getAttribute("aria-checked") === "false", `refused, and the switch says ${await at()} / ${await sw.getAttribute("aria-checked")}`);
+    ok(/incognito/.test(await p.evaluate(() => document.body.innerText)), "Morphe's reason is not shown");
+    await p.evaluate(k => { const was = MorpheApp.state; MorpheApp.state = () => { const s = JSON.parse(was.call(MorpheApp)); (s.values ??= {})[k] = true; return JSON.stringify(s); }; morpheReloadValues(); }, k); await sleep(1200);
+    ok((await at())[0] === true && await sw.getAttribute("aria-checked") === "true", "agreed to in Morphe's question, and the switch stays off");
+  }, ["app/index.html"]),
   // (no preview shows this icon yet, they draw the pause: the button is put on the stage here)
   check("the-ionicons-play-button-as-morphe-draws-it", "The Ionicons play button is drawn off-centre because the generated icon file is older than Morphe's drawable.", async p => {
     const off = await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = styledIcons(`<div class="pbtn">${I("play")}</div>`, "IONICONS"); document.getElementById("stage").append(d);

@@ -40041,6 +40041,14 @@
    "BILINGUAL_PRIMARY_BELOW": {
     "key": "morphe_bilingual_primary_below",
     "default": false
+   },
+   "USE_ANDROID_CAPTION_STYLE": {
+    "key": "morphe_use_android_caption_style",
+    "default": false
+   },
+   "OVERRIDE_PUBLISHER_CAPTION_STYLES": {
+    "key": "morphe_override_publisher_caption_styles",
+    "default": false
    }
   },
   "strings": {

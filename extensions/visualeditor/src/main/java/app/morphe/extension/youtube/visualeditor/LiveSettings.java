@@ -69,9 +69,10 @@ final class LiveSettings {
             settingKeys.add(s.key);
             try {
                 Row r = rows.get(s.key);
-                PreferenceTree.Node n = r == null ? tree.node(s.key) : null;
+                // (only without a live list: a row missing from it is one Morphe took out, such as App icon on a mounted install)
+                PreferenceTree.Node n = rows.isEmpty() ? tree.node(s.key) : null;
                 String[] popup = r == null && n == null ? IN_POPUP.get(s.key) : null;
-                if (popup != null && (rows.containsKey(popup[0]) || tree.node(popup[0]) != null)) {
+                if (popup != null && (rows.containsKey(popup[0]) || rows.isEmpty() && tree.node(popup[0]) != null)) {
                     out.put(s.key, inPopup(s, popup, rows.get(popup[0])));
                     continue;
                 }
@@ -252,7 +253,10 @@ final class LiveSettings {
     static boolean runAction(String key) {
         WeakReference<Preference> ref = ACTIONS.get(key);
         Preference p = ref == null ? null : ref.get();
-        if (p == null || !p.isEnabled()) return false;
+        return p != null && p.isEnabled() && click(p);
+    }
+
+    static boolean click(Preference p) {
         PreferenceScreen root = VisualEditorEntry.liveRoot();
         // Preference.performClick(PreferenceScreen): onClick(), the click listener, the fragment's
         // tree click (sub-screens), then the row's intent. Not public, so reached by reflection.
@@ -272,7 +276,7 @@ final class LiveSettings {
             if (p.getIntent() != null) p.getContext().startActivity(p.getIntent());
             return true;
         } catch (Throwable ex) {
-            Logger.printException(() -> "Visual editor: could not run " + key, ex);
+            Logger.printException(() -> "Visual editor: could not run " + p.getKey(), ex);
             return false;
         }
     }

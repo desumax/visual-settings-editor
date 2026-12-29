@@ -598,7 +598,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .capseg > button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .caplang .capseg { margin: 0 0 8px; }
 .captabs .capseg > button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; } /* the tabs share the room by their names (Background is the longest) */
-.capview { --capfs: 12.5px; position: relative; flex: none; aspect-ratio: 16 / 9; margin: 0 0 12px; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, #3b5361, #202d37); }
+.capview { --capfs: 12.5px; position: relative; flex: 0 1 auto; min-height: 80px; aspect-ratio: 16 / 9; margin: 0 0 12px; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, #3b5361, #202d37); }
 .ytlite .capview { background: linear-gradient(160deg, #c3d6de, #678894); }
 .capgrp { position: absolute; left: 50%; bottom: var(--pb, 7%); width: var(--cw, 92%); transform: translate(-50%, calc(var(--py, 0) * 100%)); display: flex; justify-content: center; border-radius: 6px; outline: 1px dashed transparent; outline-offset: 2px;
   transition: bottom .32s var(--ease), transform .32s var(--ease), width .32s var(--ease), outline-color .3s var(--ease); }
@@ -609,7 +609,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
   transition: font-size .32s var(--ease), color .3s var(--ease), background-color .3s var(--ease), text-shadow .3s var(--ease); }
 .capln.two { max-height: 0; opacity: 0; overflow: hidden; transition: font-size .32s var(--ease), color .3s var(--ease), background-color .3s var(--ease), text-shadow .3s var(--ease), max-height .32s var(--ease), opacity .3s var(--ease); }
 .capview.dual .capln.two { max-height: 6em; opacity: 1; }
-.capscroll { flex: 1 1 auto; min-height: 80px; max-height: min(40 * var(--vh, 1vh), 340px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
+.capscroll { flex: 1 999 auto; /* (it gives way before the preview does) */ min-height: 80px; max-height: min(40 * var(--vh, 1vh), 340px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
 .capctl { padding-bottom: 4px; }
 .caprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; color: var(--m-on); font-size: calc(14px * var(--tx, 1)); }
 .caprow .capl { flex: 1; min-width: 0; }

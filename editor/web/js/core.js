@@ -606,6 +606,7 @@ function classicParentsOk(k) {
 hook("classicParentsOk", f => { classicParentsOk = f; }); // set from another file
 // Morphe leaves a few titles blank because the row is a drawing of its own
 const TITLE_FALLBACK = { morphe_swipe_zone_preview: "Preview the swipe zones", morphe_hide_aislist_attribution: "About AiSList",
+  morphe_use_android_caption_style: "Use Android caption style",
   morphe_settings_menu_filter_strings: "Settings menu filter" }; // (a value with no row of its own: list-dialogs.js menuFilterDialog)
 // Morphe draws a few notes without a title (the AI channel and keyword filters' "about" texts); the row takes
 // "About" and its sub-screen's name, not its raw key ("hide aislist about")

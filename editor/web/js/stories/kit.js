@@ -97,14 +97,13 @@ const CROP7 = {};
   + "enhanced_ambient_mode_dim_while_scrolling fix_transcript hide_comments_preview_comment_cards sanitize_comments_highlighted_search_links "
   + "hide_shorts_channel hide_shorts_history hide_shorts_notifications hide_shorts_search hide_shorts_subscriptions "
   + "autoplay_control disable_playlist_autoplay do_not_remember_loop_video "
-  + "seek_notification_media_prev_next notification_media_prev_next force_original_audio remember_live_stream_position video_delay_bluetooth_only "
-  + "disable_playback_speed_music shorts_quality_default_mobile shorts_quality_default_wifi remember_playback_speed_last_selected "
-  + "remember_video_quality_last_selected remember_shorts_quality_last_selected vot_enabled dearrow_connection_toast "
+  + "seek_notification_media_prev_next notification_media_prev_next "
+  + "vot_enabled dearrow_connection_toast "
   + "restore_original_titles playlist_wide_drag_handles post_image_download open_channel_of_live_avatar "
   + "fullscreen_video_scale_button_fullscreen_only disable_rolling_number_animations "
   + "comment_search copy_select_text remove_viewer_discretion_dialog channel_search custom_branding_icon custom_branding_name").split(" ").forEach(k => CROP7["morphe_" + k] = "top");
 ("queue_type hide_ask_gemini_button hide_sync_button download_force_4k auto_translate_additional_languages "
-  + "advanced_video_quality_menu hide_premium_video_quality live_chat_translate "
+  + "live_chat_translate "
   + "live_chat_translate_bold live_chat_translate_use_color live_chat_translate_copy_button hide_live_chat_donators_bar "
   + "hide_live_chat_scroll_to_bottom_button hide_live_chat_tooltips hide_shorts_video_description "
   + "hide_shorts_search_suggestions narrow_navigation_buttons navigation_bar_animations miniplayer_disable_horizontal_drag "
@@ -856,20 +855,6 @@ function situation(text, keep) {
   if (!el.textContent) { el.style.transition = "none"; el.textContent = text; el.style.opacity = 1; void el.offsetWidth; el.style.transition = ""; return; }
   el.style.opacity = 0; later(() => { el.textContent = text; el.style.opacity = 1; }, 160);
 }
-function setFoot(text) {
-  if (scTold) return;
-  if (scSide) {
-    const f = scSide.foot; if (f.textContent === text) return;
-    const gen = f.closest(".duo7.gen");
-    // a caption already on screen is swapped in one beat (out, new text and layout, in); the first one just appears
-    // new words fade up in place (no gap); if the layout changes with them, fitDev flows it to its new place
-    const shown = gen && f.textContent && gen.dataset.fit && performance.now() - Number(gen.dataset.fit) > 250;
-    if (gen) gen._was = gen._was || pairSnap(gen); // the phones glide if the new words change the layout
-    f.textContent = text;
-    const fade = () => { if (shown && !f._gliding) f.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }); };
-    if (gen) fitDevSoon(undefined, fade); else fade();
-    return;
-  } const el = document.querySelector("#canvas .foot"); if (el) el.textContent = text; }
 // A vibration: the phone trembles fast with a tiny amplitude (a big slow shake read as "no"), arcs
 // ripple out on both sides, and a vibrate icon pops up over the phone and buzzes with it. Without
 // vibration the same moment shows the icon crossed out and still, so both sides mark the event.
@@ -1154,7 +1139,6 @@ expose({
   scTold: () => scTold,
   scTurns: () => scTurns,
   scen: () => scen,
-  setFoot: () => setFoot,
   setLiveRedraw: () => setLiveRedraw,
   setOrient: () => setOrient,
   setPairMs: () => setPairMs,

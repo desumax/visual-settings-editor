@@ -547,7 +547,7 @@ function renderAgain() { try { window.commit && window.commit(); } catch { /* no
 if (window.matchMedia) { try { matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (ytThemePick() === "device") ytThemeChanged(); }); } catch { /* old engine */ } }
 window.addEventListener("storage", e => { if (e.key === YT_THEME_KEY) ytThemeChanged(); });
 function appBg() { return themeColor(ytDark(), k => state[k]); }
-function lift(hex, amt) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.min(255, Math.round(v + (255 - v) * amt))); return "#" + c.map(v => v.toString(16).padStart(2, "0")).join(""); }
+function lift(hex, amt) { return mixHex(hex, "#ffffff", amt); }
 // the other way: towards black (raised surfaces of a light theme are a shade darker than its page)
 function sink(hex, amt) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.round(v * (1 - amt)))); return "#" + c.map(v => v.toString(16).padStart(2, "0")).join(""); }
 function mixHex(a, b, t) { const p = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }, x = p(a), y = p(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); }

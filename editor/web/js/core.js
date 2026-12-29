@@ -141,6 +141,8 @@ const P = {
 };
 const I = (n, cls = "ico", extra = "") => `<svg class="${cls}" viewBox="0 0 24 24" ${extra}><path d="${P[n] || P.info}"/></svg>`;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// #RRGGBB or #AARRGGBB (Android's order) as CSS
+const colCss = v => { const m = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i.exec(String(v || "")); return m ? "#" + m[2] + (m[1] || "") : "#000"; };
 
 // Dummy artwork: gradients only, no external images.
 // The two main demo videos are small SVG scenes (an alpine lake at dusk, a city at night)
@@ -819,6 +821,7 @@ export {
   cleanBroken,
   cleanOf,
   clock,
+  colCss,
   def,
   defaults,
   design,
@@ -932,6 +935,7 @@ expose({
   cleanOf: () => cleanOf,
   cleanOf0: () => cleanOf0,
   clock: () => clock,
+  colCss: () => colCss,
   def: () => def,
   defaults: () => defaults,
   design: () => design,

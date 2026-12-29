@@ -109,7 +109,7 @@ const unmetClauses = k => toldOtherwise(k) ? [] : catClauses(k);
 const badParents = k => (PREF[k].parents || []).filter(x => PREF[x.key] && (x.mode === "not") === !!state[x.key]).map(x => x.key);
 function toldOtherwise(k) {
   const live = liveNeeds(k); if (!live.length) return false;
-  const cat = [...(classicParentsOk(k) ? [] : badParents(k)), ...catClauses(k).flatMap(c => [...c.matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]))];
+  const cat = [...(classicParentsOk(k) ? [] : badParents(k)), ...catClauses(k).flatMap(ruleKeys)];
   return cat.length > 0 && !cat.some(x => live.some(n => n[0] === x));
 }
 const parentsSay = k => !classicParentsOk(k) && !toldOtherwise(k); // the catalogue's parents name the lock
@@ -151,7 +151,7 @@ function blockerOf(k) {
   const p = PREF[k];
   if (parentsSay(k)) return (p.parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || p.parents[0]).key;
   const er = editorRuleUnmet(k); if (er && PREF[er.lead]) return er.lead;
-  const un = unmetClauses(k), first = un.length ? [...un[0].matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]) : [];
+  const un = unmetClauses(k), first = un.length ? ruleKeys(un[0]) : [];
   // (where the catalogue's rule has nothing unmet, Morphe's own answer leads: a switch that is off first, which is
   // the one to change whether its rule wants all or any of several)
   // (liveNeeds has them in that order; a switch that is on is led to only where nothing else is named)
@@ -167,7 +167,9 @@ function blockerOf(k) {
 const NEEDS_SAID = /\b(?:requires?|needs?|only (?:works|available) (?:with|when)|depends on)\b[^.\n]*/gi;
 const plainT = t => String(t || "").toLowerCase().replace(/['"‘’“”]/g, "").replace(/^enable\s+/, "").trim();
 const namedIn = (k, x) => { const t = plainT(PREF[x]?.title), said = plainT((String(PREF[k].summary || "").match(NEEDS_SAID) || []).join(" ")); return t.length > 3 && said.includes(t); };
-const availKeys = k => [...new Set([...(PREF[k].availabilityParents || []), ...[...String(PREF[k].availability || "").matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]), ...liveNeeds(k).map(n => n[0])])].filter(x => x !== k);
+// the settings a rule reads: S("key") their values, D("key") whether they are at their default
+const ruleKeys = expr => [...String(expr).matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]);
+const availKeys = k => [...new Set([...(PREF[k].availabilityParents || []), ...ruleKeys(PREF[k].availability || ""), ...liveNeeds(k).map(n => n[0])])].filter(x => x !== k);
 const dependsOn = (k, parent) => PREF[k].parents.some(x => x.key === parent) || availKeys(k).includes(parent);
 // The setting on another screen that k was unlocked through (via the popup): k then offers "More" to reach it again.
 const borrowedParent = k => [...PREF[k].parents.map(x => x.key), ...availKeys(k)].find(x => borrowed[section] && borrowed[section].has(x) && sectionOf(x) !== section);
@@ -182,6 +184,7 @@ export {
   liveNeeds,
   needText,
   partLine,
+  ruleKeys,
   shortNeed,
   toldOtherwise,
   unmetClauses,
@@ -208,6 +211,7 @@ expose({
   parentsSay: () => parentsSay,
   partLine: () => partLine,
   plainT: () => plainT,
+  ruleKeys: () => ruleKeys,
   ruleText: () => ruleText,
   shortNeed: () => shortNeed,
   splitAnd: () => splitAnd,

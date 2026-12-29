@@ -67,11 +67,9 @@ import { stageEase, stageShut } from "../select.js";
 // A short story is slowed down (up to 1.6x) and played again if there is time; a list setting
 // compares its default with the chosen value (or the first other value when it is on the default).
 const SC_TOTAL = 11000;
-// The white line under the phones is a scenario's return value or setFoot. It is hidden when the story
+// The white line under the phones is a scenario's return value. It is hidden when the story
 // is told by a message inside the phones (toldInside) and for every key in FOOT_OFF: the one list of
-// lines taken out as redundant. tools/captions.js writes every line each comparison renders (blue line,
-// white lines per side, messages in the phones) with the ones that look like repeats flagged, so a
-// redundant line is found from that list and its key added here, instead of a blanket rule.
+// lines taken out as redundant.
 const FOOT_OFF = new Set([
   "morphe_fullscreen_video_scale_button_fullscreen_only", // the button is there or not, in each turn of the phone: drawn (no white sentences)
   "morphe_auto_translate_additional_languages", // "More languages in the auto-translate list": the list is drawn
@@ -90,7 +88,7 @@ const FOOT_OFF = new Set([
 ]);
 let askOnly = false; // drawing only the default side while the other waits for a choice
 const SCN_NO_FLASH = new Set(["morphe_disable_drc_audio_stream", "morphe_post_buttons_layout", "morphe_enhanced_ambient_mode_smoothing", "morphe_enhanced_ambient_mode_dim_duration"]); // its differences are the whole text card: no blue flash
-const SCN_SELF_DUO = new Set(["morphe_video_bookmarks_library", "morphe_shorts_like_photo_file", "morphe_disable_player_popup_panels", "morphe_playback_buffer_size", "morphe_skip_silence_minimum_pause", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings", "morphe_hide_channel_tab_filter_strings", "morphe_hide_keyword_content_phrases", "morphe_hide_keyword_content_about_whole_words", "morphe_series_tracker_completion", "morphe_ghost_play_view_history", "morphe_ghost_play_manage_channels", "morphe_video_effects_custom"]); // one phone that tells all values itself (a text: what it holds now)
+const SCN_SELF_DUO = new Set(["morphe_video_bookmarks_library", "morphe_shorts_like_photo_file", "morphe_disable_player_popup_panels", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings", "morphe_hide_channel_tab_filter_strings", "morphe_hide_keyword_content_phrases", "morphe_hide_keyword_content_about_whole_words", "morphe_series_tracker_completion", "morphe_ghost_play_view_history", "morphe_ghost_play_manage_channels", "morphe_video_effects_custom"]); // one phone that tells all values itself (a text: what it holds now)
 // a picture drawn for both sides at once that still plays its story more than once a round (Match whole
 // words played once and then stood still; it loops 3 times)
 const SCN_RUNS = { morphe_hide_keyword_content_about_whole_words: 3 };

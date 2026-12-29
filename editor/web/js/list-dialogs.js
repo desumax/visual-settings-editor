@@ -8,6 +8,7 @@ import {
   NEW_TAG,
   PREF,
   ROW_TOGGLES,
+  colCss,
   defaults,
   esc,
   fitValue,
@@ -378,8 +379,6 @@ function dragSort(list) {
 // colour picker: a saturation and brightness square, a hue bar, an opacity bar for the colours Morphe stores with
 // opacity (#AARRGGBB), and the hex value. Cancel, Back or a tap beside it put the colour back.
 const isColor = k => PREF[k] && PREF[k].type === "string" && /color/.test(k) && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(PREF[k].default ?? ""));
-// #RRGGBB or #AARRGGBB (Android's order) as CSS
-const colCss = v => { const m = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i.exec(String(v || "")); return m ? "#" + m[2] + (m[1] || "") : "#000"; };
 const hsv2rgb = (h, s, v) => { const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); }; return [f(5), f(3), f(1)]; };
 function rgb2hsv(r, g, b) {
   r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
@@ -559,7 +558,6 @@ export {
   actionFor,
   choiceDialog,
   choicesDialog,
-  colCss,
   colorPop,
   isColor,
   isNote,
@@ -592,7 +590,6 @@ expose({
   actionFor: () => actionFor,
   choiceDialog: () => choiceDialog,
   choicesDialog: () => choicesDialog,
-  colCss: () => colCss,
   colorPop: () => colorPop,
   copyBox: () => copyBox,
   dragSort: () => dragSort,

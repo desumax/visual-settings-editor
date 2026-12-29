@@ -11,6 +11,7 @@ import {
   PREF,
   SHOWS_NOTHING_UNLESS,
   V,
+  colCss,
   defaults,
   design,
   entryLabel,
@@ -66,7 +67,7 @@ import {
   setLchPeek,
 } from "./list-controls.js";
 import { availKeys, blockerOf } from "./list-needs.js";
-import { choiceDialog, colCss, colorPop, orderDialog, pickDialog, runActionRow, textDialog } from "./list-dialogs.js";
+import { choiceDialog, colorPop, orderDialog, pickDialog, runActionRow, textDialog } from "./list-dialogs.js";
 import { FILE_PICK, slideLine } from "./list-fit.js";
 import {
   byPlaceOf,

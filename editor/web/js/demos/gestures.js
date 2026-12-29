@@ -23,7 +23,7 @@ import { glassCss, playerGlass } from "../scenes/nav.js";
 import { fading } from "../scenes/sections.js";
 import { DEVICE_VOLUME_LEVELS, VE } from "../stories/version.js";
 import {
-  DEMO_TYPE,
+  DEMO_TRANSIENT,
   LOOP_MS,
   dEvery,
   dT,
@@ -334,7 +334,7 @@ function startDemo(k) {
   // the clock drops these as soon as another demo starts, so a stale loop can't stop the new one
   const run = () => {
     if (selected !== k) return stopDemo();
-    setDemoOnGhost(DEMO_TYPE[k] === "transient" && (ghosts.has(k) || fading.has(k)));
+    setDemoOnGhost(DEMO_TRANSIENT.has(k) && (ghosts.has(k) || fading.has(k)));
     // previewed while hidden: play the story of the element being there (a hide key's "shown" value is false)
     if (!hintOk(k, V(k))) return stopDemo(); // a value without a story: shown plainly (core.js)
     try { fn(demoOnGhost ? !isHideKey(k) : V(k)); } catch (err) { hintFailed(k, err); return stopDemo(); }

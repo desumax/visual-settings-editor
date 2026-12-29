@@ -6,26 +6,52 @@ import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { cssNum, motion } from "./motion.js";
-import { esc, grouped, groupOf, tabsOf, openingTab, PREF, selected, section, CAT, changedPrefs, state, bulkPrefs,
-  isCompanion, loadPrefs, store, parentsOk, classicParentsOk } from "./core.js";
+import {
+  CAT,
+  PREF,
+  bulkPrefs,
+  changedPrefs,
+  classicParentsOk,
+  esc,
+  groupOf,
+  grouped,
+  isCompanion,
+  loadPrefs,
+  openingTab,
+  parentsOk,
+  section,
+  selected,
+  state,
+  store,
+  tabsOf,
+} from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
 import { sectionOf } from "./stories/members.js";
-import { growHeld, growWaitArm, growDrip, growRelease, growPause, renderBar, pickDirty, paintPicker } from "./list.js";
+import { growDrip, growHeld, growPause, growRelease, growWaitArm, paintPicker, pickDirty, renderBar } from "./list.js";
 import { orderedGroups, setPicker } from "./list-menu.js";
 import { choicesDialog } from "./list-dialogs.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
-import { readyRoom, readyNext } from "./ready.js";
-import { trial, rehearseStop, rehearseNext } from "./rehearse.js";
-import { searching, resultsBack, backToResults, openResult, commit, commitAnswer } from "./list-search.js";
-import { pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
-  pendingDialog } from "./list-popups.js";
-import { placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list-changes.js";
+import { readyNext, readyRoom } from "./ready.js";
+import { rehearseNext, rehearseStop, trial } from "./rehearse.js";
+import { backToResults, commit, commitAnswer, openResult, resultsBack, searching } from "./list-search.js";
+import {
+  DLG_OPEN_MS,
+  closeDialog,
+  cssVar,
+  leaveHost,
+  openDialog,
+  pendingDialog,
+  pendingRestart,
+  restartDialog,
+  setDlgOnClose,
+} from "./list-popups.js";
+import { confirmedKeys, dialogBody, flushWarning, heldKeys, placeSeg3 } from "./list-changes.js";
 import { snack } from "./interactions.js";
-import { select, quickSection, switching } from "./select.js";
+import { quickSection, select, switching } from "./select.js";
 import { kbComing } from "./press.js";
-import { glassTier, glassLowEnd, layoutPos, liquidSync } from "./layout.js";
+import { glassLowEnd, glassTier, layoutPos, liquidSync } from "./layout.js";
 import { stillMoving } from "./liquid.js";
 import { LIVE } from "./app-pre.js";
 import { nav } from "./nav.js";

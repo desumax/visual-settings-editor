@@ -2,7 +2,7 @@
 // Stories: the swipe controls' overlay style settings.
 import "./fullscreen.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ART, def } from "../core.js";
-import { SCN_HOLD, scen, device, situation, buzz, at, fingerTo, miniVideo } from "./kit.js";
+import { SCN_HOLD, at, buzz, device, fingerTo, miniVideo, scen, situation } from "./kit.js";
 
 // ------------------------------------------------------------------ swipe controls: overlay style settings feed the swipe demo
 def("fullscreen", "style", "swipe_overlay_background_opacity swipe_overlay_progress_volume_color swipe_overlay_progress_brightness_color swipe_overlay_progress_speed_color swipe_text_overlay_size swipe_zone_width");

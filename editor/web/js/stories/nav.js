@@ -2,12 +2,22 @@
 // Stories: the navigation bar (glass bar).
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { $ } from "../dom.js";
-import { ART, def, C } from "../core.js";
-import { navBar, glassNavOn, setNavBar, liquid, SEARCH_GAP, searchOrb, contentW, glassShape, glassButton,
-  spacingNote } from "../scenes/nav.js";
-import { SCN_HOLD, scen, pairPill, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
-import { pageRows, holdAt } from "../demos/more.js";
-import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
+import { ART, C, def } from "../core.js";
+import {
+  SEARCH_GAP,
+  contentW,
+  glassButton,
+  glassNavOn,
+  glassShape,
+  liquid,
+  navBar,
+  searchOrb,
+  setNavBar,
+  spacingNote,
+} from "../scenes/nav.js";
+import { SCN_HOLD, at, devScale, device, fingerTo, pairPill, scStretch, scen, situation, tapF } from "./kit.js";
+import { holdAt, pageRows } from "../demos/more.js";
+import { ico7, morpheMenu7, nav7, row7, top7, ytSettings7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ navigation: glass bar
 // Drawn from YouTubeGlassNavigationBar, GlassNavigationBarLayout and GlassCapsuleDrawable (dark style):

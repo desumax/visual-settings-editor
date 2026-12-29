@@ -84,4 +84,17 @@ module.exports = [
       ok(r.length && r.every(x => +x.split("|")[1] > parseInt(x, 10)), `at ${max} only longer comments are struck (limit|length): ${r.join(" ")}`);
     }
   }),
+  check("a-long-auto-hide-delay-still-plays-the-bar-coming-back", "with a long Auto-hide delay the car display comparison started over before the navigation bar hid or before the swipe brought it back.", async p => {
+    await set(p, { change_form_factor_car_display: true, change_form_factor_car_display_hide_navigation_bar: true, change_form_factor_car_display_hide_navigation_bar_delay: 60 });
+    for (const k of ["change_form_factor_car_display_hide_navigation_bar_delay", "change_form_factor_car_display_hide_navigation_bar"]) {
+      await tapRow(p, k);
+      // every bar that hid must be back before its round is drawn again
+      const r = await p.evaluate(async () => { const bars = new Map(); let cut = 0, back = 0;
+        for (const t0 = performance.now(); performance.now() - t0 < 9000;) { await __rt.wait(40);
+          document.querySelectorAll("#canvas .cn7").forEach(e => { const h = e.getBoundingClientRect().height, s = bars.get(e) || bars.set(e, { full: 0 }).get(e); s.full = Math.max(s.full, h); if (h < s.full * .2) s.hid = true; else if (s.hid && h > s.full * .9) s.back = true; }); }
+        for (const [e, s] of bars) if (s.hid) { if (s.back) back++; else if (!e.isConnected) cut++; }
+        return { back, cut }; });
+      ok(r.back && !r.cut, `${k}: bars back after hiding, rounds cut off: ${JSON.stringify(r)}`);
+    }
+  }),
 ];

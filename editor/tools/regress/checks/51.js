@@ -55,4 +55,22 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "every-drawn-navigation-bar-has-the-you-tab-icon-set",
+    report: REPORT,
+    async run() {
+      const { p, ctx, errors } = await open("index.html");
+      const icon = async (tab, sel) => p.evaluate(async ([t, s]) => { quickSection(t); await __rt.wait(700); const e = [...document.querySelectorAll(s)].pop(); return e ? e.outerHTML.replace(/ fixed7/g, "") : "none"; }, [tab, sel]);
+      for (const v of ["ACCOUNT_PICTURE", "LIBRARY", "GENERIC"]) {
+        await p.evaluate(v => { setPref("morphe_you_tab_icon", v); commit(); }, v);
+        const nav = await icon("nav", "#stage .navbar .ntab > div > :first-child");
+        for (const t of ["shorts", "miniplayer"]) {
+          const got = await icon(t, '#stage [data-part*="morphe_hide_you_button"] > *');
+          ok(got === nav, `${v}: the ${t} bar's last icon is not the Navigation one: ${got.slice(0, 90)}`);
+        }
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

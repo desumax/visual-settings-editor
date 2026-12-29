@@ -239,6 +239,7 @@ export {
   setNavBar,
   spacingNote,
   toolbarButtons,
+  youIcon,
   youMoved,
 };
 expose({

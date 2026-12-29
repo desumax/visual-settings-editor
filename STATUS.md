@@ -2,6 +2,22 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Bug hunt: all 55 bugs and the ranked refactors (branch `claude/bug-hunt-fixes`, Dec 29, checks/45.js to 55.js)
+- **Request (Max, Dec 29):** every bug and refactor of the bug hunt report (https://claude.ai/artifact/YY1kLeZAoBK3qG3k4kWJi2), the "later" ones too. No release, no pull request asked for.
+- **Values and import** (45): Import / Export speaks Morphe's own format; every value from outside goes through `fitValue` (core.js); in the app Morphe's own steps after an import run
+  (`imported()`, WebEditorDialog). A held question waits for its own answer (`askFirst`). Boxes that are multi-line in Morphe keep their line breaks (`multiLine` in the catalogue).
+- **App side** (46): prefs file only as fallback; app icon and name rows hidden on mounted installs; "All settings" from the Niconico and Ghost mode menus; captions save on leaving; Reset covers values without a row.
+- **Card controls and search** (47): ranges as Morphe accepts them, words beside the ends of a slider, chips for word lists, Korean, Chinese and Japanese words, replaced switches found by their old name.
+- **Catalogue and release** (48): `wait_for_editor_checks.sh` holds a release until the editor checks passed (a stopped release: rerun the failed checks, then the release); the watcher reports only new losses.
+- **List drawing** (49): boxes keep whole names; folds are not cut by the next tap, also when the list is drawn again half way (`midGone`); reduced motion everywhere.
+- **Glass, touch, pop-ups** (50): one tap, one flip; a second finger is ignored; pop-ups fit small phones with the keyboard up. **Live previews** (51): player buttons in the saved order, never over the time.
+  **Stories** (52): launcher actions, speed 0, volume steps, long texts.
+- **Refactors:** one name per line in the generated blocks; `renderList` = `readList` + a `settle...` per kind of change; `keyboard.js` out of press.js; `stageSection()`; one converter for colours and one
+  table of theme presets; dead code and one-off tools gone; comments are left out of the installed patch (`editor/app/strip_comments.js`, about 420 KB less; a build now needs Node and `npm install`).
+- **Checks:** @@CHECKS@@
+- **Not tried on a phone:** "All settings" from the two menus, import with Morphe's Yandex question, the captions' save on leaving, Series Tracker's question, the keyboard's exact height in pop-ups, TalkBack.
+- **Left:** see ROADMAP.md. Nothing released or merged.
+
 ## Settings leave New, and previews that showed too little (branch `claude/project-thread-msf402`, Dec 28, checks/44.js)
 - 59 reviewed settings left New (`newSince.reviewed`). Sub-settings of one parent follow RELATED too (`buildKids`): the Yandex settings stand together, the voice first.
 - **New greyed the wrong parts:** what a New setting changes counts as its own tab's (`markFixed`, list-menu.js), so glass, tint and theme icons show at full strength. The glass

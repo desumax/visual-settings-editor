@@ -2,8 +2,10 @@
 
 Pending work, highest priority first. Remove items when done.
 
-0. **Bug hunt of 0.1.54** (Dec 29, https://claude.ai/artifact/YY1kLeZAoBK3qG3k4kWJi2): 12 bugs to fix first, 43 smaller, refactors ranked. Waits for Max's word to fix.
-   The Import / Export key names and its Open button go in one change: Open alone would let a Morphe backup reset every setting.
+0. **Bug-hunt fixes** (branch `claude/bug-hunt-fixes`, STATUS.md): Max tries the preview, then a phone build; merge and release on his word.
+   His call: the five glide styles that lost the pick and their dropdown (delete?), and `plan-framing.js`, whose data is read for two stories (finish its review or drop it).
+0. **Small leftovers of the bug hunt:** an order list does not scroll while a row is dragged to its edge; the colour pop-up is 11 px too wide at 320 px; the Theme colors dialog draws a fixed bell and search icon;
+   on a slow phone a card that locks folds with its first 100 to 180 ms unseen, because `fitLinesSoon` (list.js) fits the whole list in the fold's first frame.
 0. **Time the smoother taps on Max's phone: wait until Max says so** (Dec 24: "You can record this test for later, not yet").
    Released 0.1.44 (`ebcfbe1`) against `claude/smoother-animations`, Glass at Full: `python app/build_app_web.py <folder>` in a
    checkout of each, then `node tools/device/open.js <adb serial> 5 old=<folder> new=<folder>`. It needs `setprop debug.morphe.ve 1`

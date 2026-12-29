@@ -242,7 +242,7 @@ function holdg7(box, c) {
   const pill = t => { let p = dev.querySelector(".hg7"); if (!t) { p?.remove(); return; } if (!p) { dev.insertAdjacentHTML("beforeend", `<div class="toastin hg7" style="top:8%"></div>`); p = dev.querySelector(".hg7"); } p.textContent = t; };
   const badge = (t) => { let b = dev.querySelector(".hb7"); if (!t) { b?.remove(); return; } if (!b) { dev.insertAdjacentHTML("beforeend", `<div class="hb7 new7" style="position:absolute;left:50%;top:6%;translate:-50% 0;display:flex;gap:2px;align-items:center;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.6);font-size:13px;font-weight:600;z-index:3;transition:opacity .3s">${ico7("lock", 14)}<span></span></div>`); b = dev.querySelector(".hb7"); } b.querySelector("span").textContent = t; };
   const L0 = o.plan === "launcher" ? 250 : 0; // (the launcher stories hold the player 0.9 s first: the engine's opening rule)
-  if (!hold) { pairPill("Tap and hold speed is 0: holding does nothing"); at(150, () => fingerTo(f, x0, y0)); at(400, () => f.classList.add("hold")); at(2000, () => f.classList.remove("hold", "show")); return ""; }
+  if (!hold) { pairPill("Tap and hold speed is 0: the hold gesture is off"); at(150, () => fingerTo(f, x0, y0)); at(400, () => f.classList.add("hold")); at(2000, () => f.classList.remove("hold", "show")); return ""; }
   at(150 + L0, () => fingerTo(f, x0, y0));
   at(400 + L0, () => { f.classList.add("hold"); pill(o.on ? hgFmt(hold) : `${hold}x ▶▶`); });
   let speed = hold;

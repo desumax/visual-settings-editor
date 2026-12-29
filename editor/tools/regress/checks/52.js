@@ -52,8 +52,14 @@ module.exports = [
     await set(p, { hold_gesture: true, speed_tap_and_hold: 0 });
     for (const k of ["hold_gesture", "hold_gesture_launcher", "hold_gesture_lock"]) {
       await tapRow(p, k); const r = await watch(p, 4500);
-      ok(r.sides.every(s => !s.pills.length && !s.places && !s.badge) && r.foot === "Tap and hold speed is 0: holding does nothing", `${k}: ${JSON.stringify(r)}`);
+      ok(r.sides.every(s => !s.pills.length && !s.places && !s.badge) && r.foot === "Tap and hold speed is 0: the hold gesture is off", `${k}: ${JSON.stringify(r)}`);
     }
+  }),
+  check("the-pill-under-a-comparison-keeps-its-size-with-reduced-motion", "with reduced motion on, the line under the Hold gesture comparisons was drawn at half its size.", async p => {
+    await set(p, { hold_gesture: true, speed_tap_and_hold: 0 });
+    const height = async () => { await tapRow(p, "hold_gesture"); await sleep(900); return p.evaluate(() => document.querySelector("#canvas .foot .fp7").getBoundingClientRect().height); };
+    const full = await height(); await p.emulateMedia({ reducedMotion: "reduce" }); const reduced = await height();
+    ok(full > 15 && Math.abs(full - reduced) < 2, `pill height ${full}, with reduced motion ${reduced}`);
   }),
   check("a-daily-limit-of-0-blocks-the-feeds-at-once", "Maximum videos per day at 0 was drawn as 5: both phones ended on (5 / 5).", async p => {
     await set(p, { daily_video_limit_enabled: true, daily_video_limit_max: 0 });

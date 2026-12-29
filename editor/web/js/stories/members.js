@@ -19,7 +19,7 @@ import { MAIN_SWITCH, MANUAL_PARENT, MISC_HOME, NO_NEST, RELATED } from "../list
 import { availOk, inVersion } from "./version.js";
 import { NEW_TAB } from "./misc.js";
 import { MEMBERS, setMEMBERS } from "../demos/more.js";
-import { availKeys, unmetClauses } from "../list-needs.js";
+import { availKeys, ruleKeys, unmetClauses } from "../list-needs.js";
 
 function inScope(p, scopes) { return scopes.some(([s, sub]) => p.screen === s && (p.subScreen || null) === sub); }
 let goneTo = new Map();
@@ -71,7 +71,7 @@ function buildKids() {
     // Liquid glass, General, hung under Hide control buttons background, Player, once both were new)
     if (s.id === NEW_TAB) continue;
     const keys = [...MEMBERS[s.id].live, ...MEMBERS[s.id].misc], set = new Set(keys);
-    const avOf = k => { const av = String(PREF[k].availability || ""); return [av, [...new Set([...(PREF[k].availabilityParents || []), ...[...av.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1])])].filter(x => x !== k && set.has(x))]; };
+    const avOf = k => { const av = String(PREF[k].availability || ""); return [av, [...new Set([...(PREF[k].availabilityParents || []), ...ruleKeys(av)])].filter(x => x !== k && set.has(x))]; };
     // Peers: settings that together unlock something ("any swipe zone is on"). When only ONE of the peers
     // also has a dependent of its own (the top zone's height), nesting it would give that peer a lock pill
     // the others lack although they unlock the same menu, so that dependent stays a plain greyed row too.
@@ -154,7 +154,7 @@ function buildKids() {
 }
 function availBlockedByParent(k) {
   const up = new Set(); let d = DIRECT_PARENT[k], g = 0; while (d && g++ < 8) { up.add(d); d = DIRECT_PARENT[d]; } if (PARENT_OF[k]) up.add(PARENT_OF[k]);
-  const keys = unmetClauses(k).flatMap(c => [...c.matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]));
+  const keys = unmetClauses(k).flatMap(ruleKeys);
   return !keys.length || keys.some(x => up.has(x)) || !keys.some(x => PREF[x] && inVersion(x));
 }
 function kidVisible(k, depth = 0, from = null) {

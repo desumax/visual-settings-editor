@@ -725,7 +725,14 @@ function renderList() {
   // Hidden cards are fitted by growShow at their real width. Reading
   // their pill and description sizes now would only measure zeroes.
   const visibleFresh = fresh.filter(n => !n.closest(".growwait"));
-  const goneNow = listQuiet(() => { fitOpts(visibleFresh); if (headsWere) fitCards(visibleFresh); else fitLines(list); return hideLocked(list); });
+  // (locked cards are hidden before the fit, but for those about to fold away: one nobody sees kept its box in two
+  // columns, the names cut)
+  const goneNow = listQuiet(() => {
+    fitOpts(visibleFresh); const gone = hideLocked(list); if (!headsWere) { fitLines(list); return gone; }
+    const folds = [...list.querySelectorAll(".gunit.gone")].filter(b => !lastGone.keys.has((b.dataset.row ? b : b.firstElementChild).dataset.row));
+    folds.forEach(b => b.classList.remove("gone")); fitCards(visibleFresh); folds.forEach(b => b.classList.add("gone"));
+    return gone;
+  });
   if (headsWere) fitLinesSoon();
   growTrim(list); growRoom();
   midFold.forEach((h, grp) => {

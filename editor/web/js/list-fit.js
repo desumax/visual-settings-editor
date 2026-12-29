@@ -4,7 +4,7 @@ import "./list-dialogs.js"; // runs first: the files keep their old order (tools
 import { expose } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { $ } from "./dom.js";
-import { I, PLAYER_BUTTONS, PREF, cleanBroken, design, esc, rowOf, section, shownTitle } from "./core.js";
+import { I, PLAYER_BUTTONS, PREF, cleanBroken, design, esc, rowOf, section, selected, shownTitle } from "./core.js";
 import { OFF_LIST } from "./stories/version.js";
 import { DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, sectionKeys } from "./stories/members.js";
 import { fitLinesSoon, listQuiet } from "./list.js";
@@ -399,17 +399,17 @@ function evenToggles(root) {
   set.forEach(([ts, w]) => ts.forEach(t => { const v = w > 0 ? w + "px" : ""; if (t.style.getPropertyValue("--lt-half") !== v) { if (v) t.style.setProperty("--lt-half", v); else t.style.removeProperty("--lt-half"); } }));
 }
 function fitLines(root, togglesReady = false) {
-  // (a box showing a locked card, which spans it and stops the columns being packed, keeps the columns it had: drawn
-  // again with a locked card that was about to fold away, the box went one to a line for a frame and the list jumped)
+  // (a box with a locked card folding away, which spans it and stops the columns being packed, keeps the columns it had:
+  // it went one to a line for a frame and the list jumped. A locked card that stays, Ghost mode's in Toolbar, holds nothing)
   // (nor while its locked cards fold away and the redraw after them is still to come, relockFold: it changed twice, 40 ms apart)
-  const held = b => [...b.querySelectorAll(":scope > .row.dis")].some(r => r.offsetWidth ? !r.classList.contains("closing") : relockRedraw && (b.classList.contains("fit1") || b.style.gridTemplateColumns));
+  const held = b => [...b.querySelectorAll(":scope > .row.dis")].some(r => r.offsetWidth ? !r.classList.contains("closing") && r.dataset.row !== selected && r.matches(".gunit, .sizing") : relockRedraw && (b.classList.contains("fit1") || b.style.gridTemplateColumns));
   root.querySelectorAll(TWO_COLS).forEach(b => { if (held(b)) return; if (b.classList.contains("fit1")) b.classList.remove("one", "fit1"); b.style.gridTemplateColumns = ""; });
   // The first page includes the whole group's words. Revealing an already fitted
   // member changes no widths. Rechecking every sibling in every batch was quadratic.
   if (!togglesReady) evenToggles(root);
   packCols(root);
   packBullets(root);
-  const one = [...root.querySelectorAll(TWO_COLS)].filter(b => !held(b)).filter(b => { const t = [...b.querySelectorAll(":scope > .row:is(:not(.dis), .closing) .ttl, :scope > .lchc > .lchn")]; return t.filter(overflows).length * 3 >= t.length; }); // (a locked card spans the box and is not counted: one about to fold away made its box one to a line for a frame) (a third of the names cut or more: one to a line, every name whole)
+  const one = [...root.querySelectorAll(TWO_COLS)].filter(b => !held(b)).filter(b => { const t = [...b.querySelectorAll(":scope > .row:is(:not(.dis), .closing) .ttl, :scope > .lchc > .lchn")]; return t.length && t.filter(overflows).length * 3 >= t.length; }); // (a locked card spans the box and is not counted: one about to fold away made its box one to a line for a frame) (a third of the names cut or more: one to a line, every name whole)
   one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; for (const c of b.children) c.style.order = ""; }); // (one to a line: in the order the parts appear)
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
   lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));

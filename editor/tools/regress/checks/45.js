@@ -101,7 +101,7 @@ module.exports = [
   check("a-text-with-lines-keeps-them", "the boxes for scriptlets, caption cookies and music playlist words dropped every line break: a // comment swallowed the rest of a script, and only one word could be given.", async p => {
     for (const k of ["morphe_spoof_video_streams_player_js_scriptlets", "morphe_spoof_video_streams_website_scriptlets", "morphe_caption_cookies", "morphe_music_playlist_words"]) {
       await p.evaluate(k => { for (const x of PREF[k].parents) setPref(x.key, true); commit(); }, k); await go(p, k); await tap(p, `#list [data-txtbtn="${k}"]`);
-      await p.fill("#dText", "// one\ntwo();"); await p.press("#dText", "Enter"); await p.keyboard.type("three"); await tap(p, "#dtOk");
+      await p.fill("#dText", "// one\ntwo();"); await p.press("#dText", "Enter"); await p.keyboard.type("three"); await sleep(700); await tap(p, "#dtOk"); // (the pop-up has come to rest)
       const v = await p.evaluate(k => state[k], k); ok(v === "// one\ntwo();\nthree", `${k}: ${JSON.stringify(v)}`);
     }
     const u = "morphe_dearrow_api_url"; await p.evaluate(k => { for (const x of PREF[k].parents) setPref(x.key, true); commit(); }, u); await go(p, u); await tap(p, `#list [data-txtbtn="${u}"]`); await p.fill("#dText", "https://a.example\n"); await p.press("#dText", "Enter"); await sleep(600);

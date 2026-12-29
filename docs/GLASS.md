@@ -104,7 +104,7 @@ painted, so its pill is a picture of the same glass (`knobPicture`, `--g-knob-pi
 density when Customize captions opens. Flat glass has the moves and glow with the painted pill; reduced motion has the picture
 and no moves.
 A touch waits first (`knobWait`): 100 ms, a sideways move or letting go mean it. Until then the pill stands still and the new
-value is not passed on, as the browser moves it at the first touch; a scroll of the pop-up (`pointercancel`) puts it back. Check: `checks/57.js`.
+value is not passed on, as the browser moves it at the first touch; a scroll of the pop-up (`pointercancel`) puts it back, in every design (`knobDown`). Check: `checks/57.js`.
 
 ## Device levels
 

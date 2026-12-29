@@ -3,12 +3,12 @@
 const { open, ok, sleep } = require("../harness.js");
 const REPORT = "Dec 29 (Max): \"One glass effect you forgot to enrich and update is the slider pill, it doesn't pop up on use, it doesn't animate or bend light, doesn't make the bar glow on use\"; then: \"the glow is next to the finger and fade in/out, not the whole bar\" and \"the static pill (when you don't tap and hold) does not get the new design\"";
 // Customize captions' Size slider on the App view with a touch screen; d: the finger, the slider's box and what its glass is doing
-const check = (name, run, { tier = 2, motion = null } = {}) => ({ name: "dec29-slider-" + name, report: REPORT, async run() {
+const check = (name, run, { tier = 2, motion = null, design = "glass" } = {}) => ({ name: "dec29-slider-" + name, report: REPORT, async run() {
   const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 740 }, touch: true, dpr: 3 });
   try {
     if (motion) await p.emulateMedia({ reducedMotion: motion });
-    const box = await p.evaluate(async t => { setTheme("glass"); applyTheme(); setPicker(false); await __rt.wait(400); $("phone").dataset.gt = t; captionDialog(); await __rt.wait(900);
-      window.sizeIn = () => document.querySelector("[data-caprange=size]"); const r = sizeIn().getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; }, String(tier));
+    const box = await p.evaluate(async ([t, design]) => { setTheme(design); applyTheme(); setPicker(false); await __rt.wait(400); if (design === "glass") $("phone").dataset.gt = t; captionDialog(); await __rt.wait(900);
+      window.sizeIn = () => document.querySelector("[data-caprange=size]"); const r = sizeIn().getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; }, [String(tier), design]);
     const c = await ctx.newCDPSession(p), touch = (type, x, y = box.y) => c.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
     const see = () => p.evaluate(() => { const s = window.knobs?.get(sizeIn()), g = document.querySelector(".sgknob")?.getBoundingClientRect(); return { value: +sizeIn().value, scroll: document.querySelector(".capscroll").scrollTop, on: !!s, cx: s?.cx, p: s?.p, w: g?.width, h: g?.height, canvas: !!document.querySelector(".sg canvas"), glow: +getComputedStyle(document.querySelector(".sgbar > u") || document.body).opacity }; });
     // a picture of the slider as rows of [r, g, b]: px(x, y) in CSS px from the slider's left and middle
@@ -56,6 +56,15 @@ module.exports = [
     const x = at(box, .2); await touch("touchStart", x); await sleep(250); const held = await see(); for (let i = 1; i < 8; i++) { await touch("touchMove", x, box.y - i * 8); await sleep(8); } await touch("touchEnd"); await sleep(1300);
     const e = await see(), said = await p.evaluate(() => sizeIn().closest(".capsl").querySelector(".capv").textContent); ok(held.on && e.scroll > 5, "nothing scrolled: " + JSON.stringify([held, e])); ok(!e.on && e.value === 100 && said === "100%", "the scroll changed the setting: " + e.value + ", " + said);
   }),
+  // the browser's own sliders moved with such a scroll too, begun at once or after a rest
+  ...[["glass", "reduce", "reduced-motion"], ["yt", null, "original"], ["m3", null, "morphe"]].map(([design, motion, name]) => check("a-scroll-keeps-the-value-" + name, async ({ p, box, touch, see }) => {
+    ok(await p.evaluate(d => theme === d, design), "not in this design");
+    for (const rest of [0, 250]) {
+      const x = at(box, .2); await p.evaluate(() => { document.querySelector(".capscroll").scrollTop = 0; }); await touch("touchStart", x); await sleep(rest); for (let i = 1; i < 8; i++) { await touch("touchMove", x, box.y - i * 8); await sleep(8); } await touch("touchEnd"); await sleep(400);
+      const e = await see(), said = await p.evaluate(() => sizeIn().closest(".capsl").querySelector(".capv").textContent); ok(e.scroll > 5, "nothing scrolled: " + JSON.stringify([rest, e])); ok(e.value === 100 && said === "100%", "the scroll changed the setting: " + JSON.stringify([rest, e.value, said]));
+    }
+    await p.evaluate(() => { document.querySelector(".capscroll").scrollTop = 0; }); await touch("touchStart", at(box, .2)); await touch("touchMove", at(box, .3)); await touch("touchEnd"); await sleep(300); ok((await see()).value < 80, "a slide no longer moves the slider");
+  }, { design, motion })),
   // the graphics taken back by the system (Android does it to an app in the background) left the pill at rest invisible
   check("rests-as-glass-after-lost-graphics", async ({ p }) => {
     const seen = await p.evaluate(async () => { const G = glassGL(); G.cv.getContext("webgl2").getExtension("WEBGL_lose_context").loseContext(); glassFree.push(G); knobPic = ""; knobPicture();

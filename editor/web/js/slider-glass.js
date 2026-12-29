@@ -18,7 +18,7 @@ const KNOB_W = 34, KNOB_H = 24, BAR_H = 8, KNOB_SWELL = .42, BAR_ZOOM = .45, RIM
 const KNOB_PRESS = 150, KNOB_RELEASE = 480, KNOB_WAIT = 100; // ms (KNOB_WAIT: a finger may be starting to scroll the pop-up)
 const SLIDER = ".ctl input[type=range]:not(.wsrc):not(:disabled)";
 const knobs = new Map(); // the glass of each slider being used
-let knobRaf = 0, knobWait = null;
+let knobRaf = 0, knobWait = null, knobDown = null; // (knobDown: the finger on a slider and the value it found, in every design)
 const knobShare = i => +i.max > +i.min ? (i.value - i.min) / (i.max - i.min) : 0;
 
 // share: where the pill stands now, 0 to 1
@@ -115,13 +115,14 @@ function knobPicture() {
 // puts the old one back. A sideways move, KNOB_WAIT ms or letting go mean it: the pill glides to the finger
 function knobHold(w) {
   const s = knobs.get(w.input) || knobStart(w.input, knobShare(w.input)); if (!s) return;
-  s.wait = null; s.up = false; if (!s.held) knobAgain(s); s.id = w.id; s.x = w.x; s.value = w.value;
+  s.wait = null; s.up = false; if (!s.held) knobAgain(s); s.id = w.id; s.x = w.x;
 }
 function knobTell(input) { input.dispatchEvent(new Event("input", { bubbles: true })); }
 function knobWaitStop() { if (knobWait) { clearTimeout(knobWait.t); knobWait = null; } }
 function knobGo(w) { knobWaitStop(); knobHold(w); if (w.input.value !== w.value) knobTell(w.input); }
 addEventListener("pointerdown", e => {
-  const input = e.target.closest?.(SLIDER); if (!input || e.button > 0 || liquidTier() < 0 || knobWait || [...knobs.values()].some(s => s.x !== null && !s.up)) return;
+  const input = e.target.closest?.(SLIDER); if (e.isPrimary) knobDown = input ? { input, id: e.pointerId, value: input.value } : null;
+  if (!input || e.button > 0 || liquidTier() < 0 || knobWait || [...knobs.values()].some(s => s.x !== null && !s.up)) return;
   const w = { input, id: e.pointerId, x: e.clientX, x0: e.clientX, y0: e.clientY, value: input.value, share: knobShare(input) }; // (before the browser moves its own thumb to the finger)
   if (e.pointerType === "mouse") { knobHold(w); return; }
   knobWait = w; w.t = setTimeout(() => knobGo(w), KNOB_WAIT);
@@ -136,10 +137,11 @@ addEventListener("pointerup", e => {
   const w = knobWait; if (w?.id === e.pointerId) { if (w.input.value !== w.value) knobGo(w); else knobWaitStop(); }
   for (const s of knobs.values()) if (s.id === e.pointerId) s.up = true;
 }, true);
-// the finger scrolls the pop-up, or the system took it
+// the finger scrolls the pop-up, or the system took it: the slider keeps the value it had, in every design
 addEventListener("pointercancel", e => {
   const w = knobWait; if (w?.id === e.pointerId) { knobWaitStop(); w.input.value = w.value; const s = knobs.get(w.input); if (s) { s.wait = null; if (!s.p) knobEnd(s); } }
-  for (const s of knobs.values()) if (s.id === e.pointerId && !s.up) { s.up = true; if (s.input.value !== s.value) { s.input.value = s.value; knobTell(s.input); } }
+  for (const s of knobs.values()) if (s.id === e.pointerId) s.up = true;
+  const d = knobDown; if (d?.id === e.pointerId && d.input.value !== d.value) { d.input.value = d.value; knobTell(d.input); }
 }, true);
 // a key: the value has changed with no finger on the pill (--pf still says where it stood)
 addEventListener("input", e => {
@@ -167,6 +169,7 @@ expose({
   RIM_PX: () => RIM_PX,
   SLIDER: () => SLIDER,
   knobAgain: () => knobAgain,
+  knobDown: () => knobDown,
   knobDraw: () => knobDraw,
   knobEnd: () => knobEnd,
   knobFrame: () => knobFrame,
@@ -182,4 +185,9 @@ expose({
   knobWait: () => knobWait,
   knobWaitStop: () => knobWaitStop,
   knobs: () => knobs,
-}, { knobPic: v => (knobPic = v), knobRaf: v => (knobRaf = v), knobWait: v => (knobWait = v) });
+}, {
+  knobDown: v => (knobDown = v),
+  knobPic: v => (knobPic = v),
+  knobRaf: v => (knobRaf = v),
+  knobWait: v => (knobWait = v),
+});

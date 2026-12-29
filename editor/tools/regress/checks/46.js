@@ -124,4 +124,14 @@ module.exports = [
     }
     ok(!bad.length, bad.join(" | "));
   }),
+  check("ok-of-customize-captions-is-whole-on-a-small-phone", "with the Android style row, OK and Reset of Customize captions were cut off at 320 x 568", "app/index.html", { viewport: { width: 320, height: 568 } }, async p => {
+    const bad = [];
+    for (const d of ["yt", "m3", "glass"]) {
+      await p.evaluate(d => { setTheme(d); applyTheme(); }, d); await p.waitForTimeout(400); await captions(p);
+      const r = await p.evaluate(() => ({ spill: $("dlgBox").scrollHeight - $("dlgBox").clientHeight, view: $("capView").offsetHeight, ctl: document.querySelector("#dlgBox .capscroll").clientHeight }));
+      if (r.spill > 0 || r.view < 100 || r.ctl < 80) bad.push(d + " " + JSON.stringify(r));
+      await p.evaluate(() => closeDialog()); await p.waitForTimeout(600);
+    }
+    ok(!bad.length, bad.join(" | "));
+  }),
 ];

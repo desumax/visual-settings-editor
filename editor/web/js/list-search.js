@@ -10,12 +10,14 @@ import {
   CAT,
   I,
   KIND_NAME,
+  MERGED,
   NEEDS,
   PREF,
   SECTIONS,
   changedOnly,
   defaults,
   esc,
+  replaced,
   section,
   selected,
   setPrefs,
@@ -162,7 +164,7 @@ function renderSearch() {
   $("list").dataset.view = "search";
   const q = searchFold(query.trim());
   // settings this device leaves out of the lists (offDevice) are still found, locked, with the reason
-  const all = CAT.preferences.filter(p => inYtVersion(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key)));
+  const all = CAT.preferences.filter(p => inYtVersion(p.key) && !replaced(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key)));
   if (!q) { paint($("list"), `<div class="shint">Type to search all ${all.length} settings.</div>`); return; }
   const words = q.split(/\s+/).filter(Boolean);
   // a search reads words the way a person types them ("Pull up to fullscreen" found nothing):
@@ -177,10 +179,14 @@ function renderSearch() {
   const terms = searchTerms(q);
   if (!terms.length) { paint($("list"), `<div class="shint">No settings match “${esc(query)}”.</div>`); return; } // only signs ("-")
   const hits = [], sections = new Map(SECTIONS.map(s => [s.id, s]));
+  // a switch Morphe replaced by a list has no card (replaced): its words find the list. By its key too: the app has no
+  // row for it, so no title
+  const was = {}; for (const k in MERGED) if (replaced(k)) (was[MERGED[k][0]] ||= []).push(k);
   for (const p of all) {
     const rs = resSection(p.key), sec = sections.get(rs);
-    const tHay = searchStems(`${title(p.key)} ${shownTitle(p.key)}`);
-    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(rs)} ${p.key}`);
+    const old = was[p.key] || [], oldRows = old.filter(k => PREF[k]);
+    const tHay = searchStems([p.key, ...oldRows].map(k => `${title(k)} ${shownTitle(k)}`).join(" "));
+    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(rs)} ${p.key} ${old.join(" ")} ${oldRows.map(k => `${PREF[k].summary || ""} ${PREF[k].summaryOn || ""} ${PREF[k].summaryOff || ""}`).join(" ")}`);
     let near = 0, ok = true;
     for (const alts of terms) {
       const inTitle = searchBest(alts, tHay), inRest = inTitle != null && inTitle <= 1.5 ? null : searchBest(alts, hay);

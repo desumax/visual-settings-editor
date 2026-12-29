@@ -29,6 +29,17 @@ async function type(p, w, text) {
 }
 
 module.exports = [
+  check("search-offers-the-list-not-the-switches-it-replaced", "search lists the switches Morphe replaced with a list; they have no card, so the result opens a screen with nothing selected", async p => {
+    for (const [q, old] of [["account picture", "morphe_hide_account_picture"], ["status bar", "morphe_hide_status_bar"], ["settings button", "morphe_show_settings_button"]]) {
+      const list = await p.evaluate(old => MERGED[old][0], old), found = await search(p, q);
+      const gone = await p.evaluate(ks => ks.filter(replaced), found);
+      ok(!gone.length && found.includes(list), `"${q}": replaced switches ${gone}, its list ${list} ${found.includes(list) ? "found" : "missing"} in ${found.slice(0, 5)}`);
+    }
+    const k = await p.evaluate(() => MERGED.morphe_hide_account_picture[0]);
+    await search(p, "account picture"); await p.click(`#list [data-res="${k}"]`); await wait(p, 1800);
+    const r = await p.evaluate(k => ({ selected, h: document.querySelector(`#list [data-row="${k}"]`)?.getBoundingClientRect().height || 0 }), k);
+    ok(r.selected === k && r.h > 40, "the result opens its card: " + JSON.stringify(r));
+  }),
   check("a-selected-card-inside-a-hidden-locked-parent-shows", "search \"casual votes\" opens DeArrow with the card 0 px tall: its locked parent is hidden with everything under it", async p => {
     const k = "morphe_dearrow_casual_mode_min_votes", h0 = () => p.evaluate(k => document.querySelector(`#list [data-row="${k}"]`)?.getBoundingClientRect().height || 0, k);
     await search(p, "casual votes"); await p.click(`#list [data-res="${k}"]`); await wait(p, 2200);

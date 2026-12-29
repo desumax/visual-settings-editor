@@ -408,7 +408,7 @@ function pickerWire(pk, alpha, changed) {
   });
   hx.addEventListener("input", () => {
     const m = read(hx.value.trim().replace(/^#?/, "#")); if (!m) return;
-    if (alpha && m[1]) c.a = parseInt(m[1], 16);
+    if (alpha) { if (m[1]) c.a = parseInt(m[1], 16); else if (c.a === 0) c.a = 255; } // (a see-through colour becomes visible here too)
     draw(true); changed(hex());
   });
   // (a value that is no colour code, from a pasted backup or the app: the picker stays as it is instead of throwing)

@@ -67,6 +67,11 @@ module.exports = [
       await p.evaluate(k => { closeDialog(); setPref(k, defaults[k]); commit(); }, k); await sleep(400);
       await flip(); await tap(p, "[data-dlg-cancel]"); ok(await at() === "false,false,false" && /^Cancelled/.test(await p.evaluate(() => $("snackMsg").textContent)), `Cancel puts it back and says so: ${await at()}`);
     })),
+  check("a-typed-colour-can-be-seen", "a six-digit code typed for a colour that was fully see-through was saved see-through.", async p => {
+    const k = "morphe_custom_snackbar_stroke_color"; await p.evaluate(() => { setPref("morphe_custom_snackbar_theme", true); commit(); }); await go(p, k);
+    const type = async v => { await tap(p, `#list [data-color="${k}"]`); await p.fill("#cpHex", v); await tap(p, "#cpOk"); return p.evaluate(k => state[k], k); };
+    let v = await type("#FF0000"); ok(v === "#FFFF0000", `six digits: ${v}`); v = await type("#80FF0000"); ok(v === "#80FF0000", `with its opacity: ${v}`); v = await type("#00FF00"); ok(v === "#8000FF00", `an opacity that shows is kept: ${v}`);
+  }),
   inApp("a-renamed-row-of-morphes-opens", "a row that opens Morphe's own editor, which Morphe holds under a newer name, was run by its old one and only said \"Not available right now\".", {}, async p => {
     const k = "morphe_translate_exclude"; await p.evaluate(() => { window.__ran = []; MorpheApp.action = x => __ran.push(x); });
     ok(await p.evaluate(k => ext.morpheKey(k), k) === "morphe_renamed_row", "the row is known under both names"); await go(p, k); await tap(p, `#list [data-row="${k}"] .txt`);

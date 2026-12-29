@@ -95,7 +95,7 @@ final class LiveSettings {
                         putText(m, "summaryOn", t.getSummaryOn());
                         putText(m, "summaryOff", t.getSummaryOff());
                         // saves itself once Morphe's question was answered (Series Tracker's two progress switches)
-                        if (!p.isPersistent()) ACTIONS.put(s.key, new WeakReference<>(p));
+                        if (!p.isPersistent() && !ordinarySwitch(p)) ACTIONS.put(s.key, new WeakReference<>(p));
                     }
                     if (!(p instanceof ListPreference)) putText(m, "summary", p.getSummary() == null ? null : FolderNames.readable(p.getSummary().toString()));
                     if (p instanceof ListPreference l) putEntries(m, l.getEntries(), l.getEntryValues());
@@ -249,6 +249,14 @@ final class LiveSettings {
         } catch (Throwable ex) {
             return null;
         }
+    }
+
+    /** Morphe's ordinary switch: since 2.8 it turns persisting off too, to save through its setting. By name: older ones have no such class. */
+    private static boolean ordinarySwitch(Preference p) {
+        for (Class<?> c = p.getClass(); c != null; c = c.getSuperclass()) {
+            if (c.getName().equals("app.morphe.extension.shared.settings.preference.BooleanSettingPreference")) return true;
+        }
+        return false;
     }
 
     /** Whether a tap on this setting runs Morphe's own row ({@link #runAction}). */

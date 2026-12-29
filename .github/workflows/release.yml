@@ -57,6 +57,12 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # semantic-release publishes nothing, and says nothing wrong, once the branch has moved on (while the checks were waited for)
+      - name: Still the newest commit
+        run: |
+          git fetch -q origin "$GITHUB_REF_NAME"
+          [ "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" ] || { echo "::error::$GITHUB_REF_NAME has a newer commit: run Release again"; exit 1; }
+
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release

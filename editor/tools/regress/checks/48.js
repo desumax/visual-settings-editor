@@ -47,7 +47,8 @@ module.exports = [
   // recorded nothing, with the switch on. The app now taps Morphe's row and says off until Morphe has turned it on
   check("a-switch-morphe-asks-about-goes-back-when-refused", "Series Tracker's progress switches refuse in incognito: the editor's switch must go back, and come on once Morphe turned it on.", async p => {
     const J = path.join(__dirname, "../../../../extensions/visualeditor/src/main/java/app/morphe/extension/youtube/visualeditor"), java = f => fs.readFileSync(path.join(J, f), "utf8");
-    ok(/if \(!p\.isPersistent\(\)\) ACTIONS\.put\(s\.key/.test(java("LiveSettings.java")) && /LiveSettings\.runsItself\(key\)\) \{\s*sendBack\(s\);\s*action\(key\);\s*return;/.test(java("WebEditorDialog.java")), "the app saves a switch that Morphe's own row asks about and saves");
+    // (not every switch without persisting: Morphe's ordinary ones, BooleanSettingPreference, are like that since 2.8, and each needed two taps to go on)
+    ok(/if \(!p\.isPersistent\(\) && !ordinarySwitch\(p\)\) ACTIONS\.put\(s\.key/.test(java("LiveSettings.java")) && /"app\.morphe\.extension\.shared\.settings\.preference\.BooleanSettingPreference"/.test(java("LiveSettings.java")) && /LiveSettings\.runsItself\(key\)\) \{\s*sendBack\(s\);\s*action\(key\);\s*return;/.test(java("WebEditorDialog.java")), "the app saves a switch that Morphe's own row asks about and saves");
     const k = "morphe_series_tracker_record_followed_progress", at = () => p.evaluate(k => [state[k], pendingRestart().includes(k)], k);
     await p.evaluate(k => { setPref("morphe_series_tracker", true); commit(); LIVE.values[k] = false; window.__sent = [];
       MorpheApp.set = (mk, v) => { __sent.push([mk, v]); if (mk === k) setTimeout(() => { morpheSetValues({ [mk]: "false" }); morpheMessage("Tracking cannot be enabled in incognito"); }, 40); }; }, k);

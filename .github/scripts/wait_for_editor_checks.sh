@@ -4,10 +4,11 @@
 #   wait_for_editor_checks.sh [<commit>]     (needs GH_TOKEN, GITHUB_REPOSITORY, GITHUB_REF_NAME and the full history)
 #   wait_for_editor_checks.sh --self-test
 #
-# The newest run that covers the commit decides: a run of a commit with the same files in PATHS, on any branch (a merge
-# into main has the files its branch was checked with). A cancelled run says nothing (a newer push cancels the older
-# run). When no run covers the commit, the checks are started once; a release is often started in the same second as the
-# push, so a run not listed yet is waited for first.
+# The newest finished run that covers the commit decides: a run of a commit with the same files in PATHS, on any branch
+# (a merge into main has the files its branch was checked with, so main's own run need not be waited for when they
+# passed). A failure is final once no newer run is under way (it may be running again). A cancelled run says nothing (a
+# newer push cancels the older run). When no run covers the commit, the checks are started once; a release is often
+# started in the same second as the push, so a run not listed yet is waited for first.
 set -uo pipefail
 
 # the push paths of editor-checks.yml
@@ -30,14 +31,15 @@ wait_for_checks() {
       found=""
       while read -r id sha status conclusion; do
         [ -n "$id" ] && covers "$sha" || continue
-        [ "$status" = completed ] || { found=running; break; }
+        [ "$status" = completed ] || { found=${found:-$id}; continue; }
         case $conclusion in
           success) echo "Editor checks passed: run $id at ${sha:0:8}."; return 0 ;;
           cancelled | skipped | neutral | stale) ;;
-          *) stop "Editor checks failed ($conclusion), nothing is released: https://github.com/$GITHUB_REPOSITORY/actions/runs/$id" ;;
+          *) [ -z "$found" ] || break
+            stop "Editor checks failed ($conclusion), nothing is released: https://github.com/$GITHUB_REPOSITORY/actions/runs/$id (once they pass there, run this release again)" ;;
         esac
       done <<< "$list"
-      if [ -n "$found" ]; then missing=0; echo "Editor checks are running: run $id at ${sha:0:8}."
+      if [ -n "$found" ]; then missing=0; echo "Editor checks are running: run $found."
       else missing=$((missing + 1)); echo "No run of the editor checks covers ${SHA:0:8} yet."; fi
       if [ $missing -ge 3 ]; then
         [ -z "$started" ] || stop "The editor checks started for ${SHA:0:8} were cancelled or never ran, nothing is released."
@@ -77,6 +79,8 @@ self_test() {
   expect "a commit that started none, and they failed" 1 "failed" 0 "$docs" "1 $new completed failure"
   expect "another commit's pass does not count" 0 "run 2" 1 "$docs" "1 $old completed success" "" "" "2 $docs in_progress -" "2 $docs completed success"
   expect "the newest run decides" 1 "runs/2" 0 "$new" "2 $new completed failure/1 $new completed success"
+  expect "passed on its branch, so main's own run is not waited for" 0 "run 1" 0 "$new" "2 $new in_progress -/1 $new completed success"
+  expect "failed before, so the run under way is waited for" 0 "run 2" 0 "$new" "2 $new in_progress -/1 $new completed failure" "2 $new completed success/1 $new completed failure"
   expect "a cancelled run is passed over" 0 "run 1" 0 "$new" "2 $new completed cancelled/1 $new completed success"
   expect "cancelled, so started again" 0 "run 2" 1 "$new" "1 $new completed cancelled" "" "" "2 $new completed success"
   expect "the started one was cancelled too" 1 "cancelled or never ran" 1 "$new" "1 $new completed cancelled"

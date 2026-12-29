@@ -124,4 +124,18 @@ module.exports = [
     const r = await p.evaluate(async () => { textDialog(Object.keys(PREF).find(k => PREF[k].type === "string" && drawsPicture(k) && !isColor(k))); await __rt.wait(1100); const t = dlgBox.querySelector("textarea"), b = dlgBox.getBoundingClientRect(); return { low: $("dlg").classList.contains("low"), field: t.clientHeight, text: t.scrollHeight, top: b.top, end: b.bottom, page: innerHeight }; });
     ok(r.low && r.field >= r.text && r.top >= 0 && r.end <= r.page, JSON.stringify(r));
   }, { theme: "m3", w: 320, h: 568 }),
+  // The picked rows of Launcher actions were a frame of their own, cut off by the list around it: held at the edge, a row went no further.
+  check("a-held-row-scrolls-a-pick-list-to-its-end", async (p, ctx) => {
+    await p.evaluate(async () => { choicesDialog({ ...pickModel("morphe_hold_gesture_launcher_actions"), picked: "SCREEN_LOCK,LOOP,SCREENSHOT,WATCH_LATER,TIMESTAMP_URL,TRANSCRIPT_SEARCH".split(",") }, () => {}); await __rt.wait(900); });
+    const f = await fingers(p, ctx), [x, y] = await mid(p, "#chPicked .ordh"), end = await p.evaluate(() => $("chPicked").closest(".chlist").getBoundingClientRect().bottom - 18), id = await p.evaluate(() => $("chPicked").children[0].dataset.id);
+    await f.down([x, y, 1]); for (let i = 1; i <= 10; i++) { await f.move([x, y + (end - y) * i / 10, 1]); await sleep(30); }
+    await sleep(2500); await f.up(); const r = await p.evaluate(() => [...$("chPicked").children].map(e => e.dataset.id));
+    ok(r.length === 6 && r[5] === id, `${id} is not last: ${r}`);
+  }, { w: 632, h: 360 }),
+  check("a-row-held-as-its-pop-up-closes-saves-nothing", async (p, ctx) => {
+    const k = "morphe_navigation_buttons_order", was = await p.evaluate(async k => { orderDialog(k); await __rt.wait(900); return state[k]; }, k), f = await fingers(p, ctx), [x, y] = await mid(p, "#ordList .ordh");
+    await f.down([x, y, 1]); for (let i = 1; i <= 6; i++) { await f.move([x, y + i * 10, 1]); await sleep(30); }
+    ok(await p.evaluate(k => state[k], k) !== was, "setup: the held row did not move"); await p.evaluate(() => closeDialog()); await sleep(100); await f.move([x, y + 120, 1]); await f.up(); await sleep(700);
+    const now = await p.evaluate(k => state[k], k); ok(now === was, `saved without OK: ${JSON.stringify(was)} -> ${JSON.stringify(now)}`);
+  }),
 ];

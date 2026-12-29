@@ -22,6 +22,11 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   `fitLinesSoon` waits while cards that locked fold away (`foldRuns`). Before any keyboard was seen, a pop-up's buttons count on 55 % of the page (`dlgRow`), so with an ordinary keyboard they may stand
   side by side the first time only; a later switch to a taller keyboard can still move them once.
 - **`plan-framing.js` holds only what is drawn** (Max, Dec 29: "yes"): `PLAN_UNDER` whole, the rest for the two stories in `ENGINE_ON` (18 KB to 2 KB). The engine keeps the full reviewed table and writes
+- **Bug check pass before the test release** (Max, Dec 29): four read-throughs of the diff against 0.1.5x, animation check (2,037 runs, 0 failures), random taps (seeds 301 to 380: one `menu-over` in seed 318, not seen again in 24 replays here or on main).
+  - Fixed, only ever on this branch: in the installed app an ordinary switch showed off again after its first tap (`LiveSettings.java`: since Morphe 2.8 every switch is non-persistent, so all were taken for ones that ask a question; now `ordinarySwitch`). `saved.js` compares the editor's switch with the saved value: the old build fails, the fixed one passes on YouTube 21.49.128 with Morphe 2.9.0-dev.4. A switch that asks (Series Tracker) was not tried on the emulator.
+  - Also fixed (checks/50.js, 52.js): the Launcher actions count, a volume number that stood still, Hold gesture drawn as off without a Tap and hold speed, an icon replaced under the glass, a held row that stopped short in Launcher actions on a phone on its side, an order saved when its pop-up closed under a held row.
+  - `release.yml` fails, instead of ending green without a release, when the branch moved on while the checks were waited for.
+  - Left: Search bar type marks nothing in the preview while the search button is hidden (true to the app); a sub-setting of Proxy that stayed folded once in about 200 random runs, on main too, steps unknown.
   this file from it; the checks that switch the engine on bring their entries (`tools/regress/engine-plan.js`). All 452 stories have the same layout before and after.
 - **Left:** see ROADMAP.md. Nothing released or merged.
 

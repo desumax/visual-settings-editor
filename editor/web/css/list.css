@@ -150,7 +150,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .chlist .chmsg { margin: 6px 12px 10px; font-size: calc(14px * var(--tx, 1)); color: var(--m-on-var); }
 .search.chsearch { margin: 0 0 8px; height: 44px; }
 .chextras { margin: 0 -8px 6px; }
-.chpicked { max-height: none; overflow: visible; }
+.ordlist.chpicked { max-height: none; overflow: visible; }
 .chpick .chopt { flex: 1; min-width: 0; }
 .chpick .ordh { width: 40px; }
 .ctl textarea { min-height: 54px; resize: vertical; font-family: var(--mono); font-size: calc(12px * var(--tx, 1)); }

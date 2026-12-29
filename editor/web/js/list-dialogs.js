@@ -339,11 +339,11 @@ function orderDialog(k) {
   const base = orderValue(defaultOrderList(k).map(b => b.id)), order = () => orderValue([...list.children].map(r => r.dataset.id));
   // the bar in the preview takes each move at once (colorLive, press.js); Cancel, Back or a tap beside put it back
   const before = state[k], was = String(before ?? ""), now = () => k === LAYOUT_KEY && order() === base ? String(defaults[k] ?? "") : order();
-  let moved = false;
-  const list = $("ordList"), save = v => { setDlgOnClose(null); closeDialog(); liveDrop(); if (v === was) { if (moved) colorLive(k, before, before, true); return; } ensureMod(); setPref(k, v); afterChange(k, before); };
+  let moved = false, shut = false; // (shut: a row still held as the dialog closes changes nothing more)
+  const list = $("ordList"), save = v => { shut = true; setDlgOnClose(null); closeDialog(); liveDrop(); if (v === was) { if (moved) colorLive(k, before, before, true); return; } ensureMod(); setPref(k, v); afterChange(k, before); };
   const resetChk = resetGuard($("odReset"), () => was === String(defaults[k] ?? "") && order() === base);
-  setDlgOnClose(() => { if (moved) colorLive(k, before, before, true); });
-  dragSort(list); list.addEventListener("ordmoved", () => { resetChk(); moved = true; colorLive(k, now(), before); });
+  setDlgOnClose(() => { shut = true; if (moved) colorLive(k, before, before, true); });
+  dragSort(list); list.addEventListener("ordmoved", () => { if (shut) return; resetChk(); moved = true; colorLive(k, now(), before); });
   $("odOk").onclick = () => save(now());
   $("dBack").onclick = closeDialog;
   $("odReset").onclick = () => save(String(defaults[k] ?? ""));

@@ -78,4 +78,29 @@ module.exports = [{
       }
     }, 4300);
   },
+}, {
+  name: "dec29-reduced-motion-changes-cards-at-once",
+  report: HUNT + "with the system's reduced motion on, cards and preview parts still folded, grew and faded when a toggle changed what is shown",
+  async run() {
+    await app("yt", async p => {
+      await p.emulateMedia({ reducedMotion: "reduce" }); ok(await p.evaluate(() => GLIDE_REDUCED.matches), "setup: reduced motion is not on");
+      for (const [sec, k] of [["explore", "morphe_hide_explore_button"], ["behaviour", "morphe_autoplay_control"], ["feed", "morphe_restore_home_feed"]]) {
+        await tab(p, sec); await show(p, `[data-sw="${k}"]`);
+        for (let i = 0; i < 2; i++) {
+          const was = await p.evaluate(k => {
+            window.__ran = (async () => { const seen = new Set();
+              for (const t0 = performance.now(); performance.now() - t0 < 1300;) { await new Promise(requestAnimationFrame);
+                for (const a of document.getAnimations()) { const e = a.effect.target, d = a.effect.getComputedTiming().duration; if (d > 20 && a.playState === "running" && a.constructor === Animation && (e.closest("#list") || a.effect.getKeyframes().some(f => "height" in f || "width" in f))) seen.add(`${e.getAttribute("class") || e.tagName} ${Math.round(d)} ms`); } }
+              return [...seen]; })(); return state[k]; }, k);
+          await tap(p, `[data-sw="${k}"]`); const ran = await p.evaluate(() => window.__ran);
+          ok(await p.evaluate(k => state[k], k) !== was, `setup: ${k} was not changed`); ok(!ran.length, `${k}: still animated: ${ran.slice(0, 6).join(", ")}`);
+          ok(await p.evaluate(() => !document.querySelector("#list .sidefade, #list .sizing, #list .going")), `${k}: something of a motion stayed behind`);
+        }
+      }
+      // (another tab: the preview's frame grows or shrinks to the new screen's)
+      const grew = await p.evaluate(async () => { const seen = [], h = new Set(), box = document.querySelector(".stagebox"); switchSection("player");
+        for (const t0 = performance.now(); performance.now() - t0 < 900;) { await new Promise(requestAnimationFrame); h.add(box.offsetHeight); for (const a of box.getAnimations()) { const d = a.effect.getComputedTiming().duration; if (d > 20 && a.playState === "running") seen.push(Math.round(d)); } } return { ran: seen[0], h: h.size }; });
+      ok(grew.h > 1, "setup: the preview has one height on both tabs"); ok(!grew.ran, `the preview's frame still grows over ${grew.ran} ms on a change of tab`);
+    }, 1100);
+  },
 }];

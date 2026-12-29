@@ -880,7 +880,7 @@ function unlockPlan(row, out) {
     const host = lockHost(row), u = host && lockOpening(host); if (u) lockLens(host, u, el);
     if (!host) setTimeout(() => row.classList.remove("unlock"), ULK_MS - el);
     // locked again mid-animation (the parent tapped off): the badge fades from where it is, no jump
-    else if (out) { unlocking.delete(k); u.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" }).onfinish = () => { lockClosed(host, u); row.classList.remove("unlock"); }; }
+    else if (out) { unlocking.delete(k); u.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GLIDE_REDUCED.matches ? 0 : 150, fill: "forwards" }).onfinish = () => { lockClosed(host, u); row.classList.remove("unlock"); }; }
     else setTimeout(() => { lockClosed(host, u); row.classList.remove("unlock"); }, ULK_MS - el);
     return resume ? { row, host, el } : null; // a new opening starts at zero by itself
   };

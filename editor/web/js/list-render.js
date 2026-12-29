@@ -767,7 +767,7 @@ function renderList() {
     // it eases between its two looks below, see kidWas)
     if (fold && fold.btn && nb && nb.outerHTML !== fold.btn && !(nb.matches(".kidoff") && /class="kidbtn kidoff"/.test(fold.btn))) {
       const fresh = nb.outerHTML; nb.outerHTML = fold.btn;
-      setTimeout(() => { const cur = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (cur && !list.querySelector(`[data-kids-of="${grp}"]`)?.classList.contains("open")) { cur.outerHTML = fresh; const n = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (n) n.animate([{ "--op": 0 }, { "--op": getComputedStyle(n).opacity }], { duration: 160 }); } }, Math.max(0, fold.until - performance.now()) + 20);
+      setTimeout(() => { const cur = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (cur && !list.querySelector(`[data-kids-of="${grp}"]`)?.classList.contains("open")) { cur.outerHTML = fresh; const n = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (n) n.animate([{ "--op": 0 }, { "--op": getComputedStyle(n).opacity }], { duration: GLIDE_REDUCED.matches ? 0 : 160 }); } }, Math.max(0, fold.until - performance.now()) + 20);
     }
     const kin = list.querySelector(`[data-kids-of="${grp}"] > .kin`); if (!kin) return;
     // (taken clean: a card that stayed through this redraw may still wear an unlock that is playing)
@@ -780,7 +780,7 @@ function renderList() {
     const was = kidWas.get(x.dataset.kidpeek), now = x.getAttribute("aria-expanded"); if (!was || was[0] === now) return;
     // the icon turns through its own transition (old state for one style pass), the pill's strength eases with it
     x.setAttribute("aria-expanded", was[0]); void getComputedStyle(x.querySelector("svg") || x).transform; x.setAttribute("aria-expanded", now);
-    x.animate([{ "--op": was[1] }, { "--op": getComputedStyle(x).opacity }], { duration: KID_TURN_MS, easing: "cubic-bezier(.2,0,0,1)" });
+    x.animate([{ "--op": was[1] }, { "--op": getComputedStyle(x).opacity }], { duration: GLIDE_REDUCED.matches ? 0 : KID_TURN_MS, easing: "cubic-bezier(.2,0,0,1)" });
   });
   const keepOpen = [...list.querySelectorAll(".row > .txt > .sum")].filter(e => { const k = e.closest(".row").dataset.row, f = folding.get(k); if (f && f[0] !== e) wasOpen.set(k, f[1]); return wasOpen.has(k); });
   keepOpen.forEach(e => { e.style.transition = "none"; e.style.maxHeight = wasOpen.get(e.closest(".row").dataset.row) + "px"; });
@@ -905,7 +905,7 @@ function duoGlide(list, were) {
 }
 // the unlocking card: height from the locked card's to its own, the old side column fading in place
 function unlockMorph(r, w, h1 = r.offsetHeight) {
-  if (!h1) return;
+  if (!h1 || GLIDE_REDUCED.matches) return;
   const ghost = w.side; ghost.classList.add("sidefade"); ghost.querySelectorAll("button").forEach(b => { b.disabled = true; b.tabIndex = -1; });
   ghost.style.cssText = `position:absolute;left:${w.x}px;top:${w.y}px;width:${w.w}px;margin:0;pointer-events:none;z-index:3`;
   r.appendChild(ghost);
@@ -916,7 +916,7 @@ function unlockMorph(r, w, h1 = r.offsetHeight) {
 // side column coming in where it sits, both in the part of ULK_MS where unlockMorph ran, mirrored)
 // (after: the lock has already shut, holdRelocks: only its line and Take me come in, at once)
 function relockMorph(r, h0, h1 = r.offsetHeight, after = false) {
-  if (!h1) return;
+  if (!h1 || GLIDE_REDUCED.matches) return;
   const ease = "cubic-bezier(.4,0,.2,1)", wait = after ? 0 : 1;
   // (the line sits under the title now, .txt > .need3: Dec 11; it came in at once, mid-fold)
   const line = r.querySelector(":scope > .txt > .need3");

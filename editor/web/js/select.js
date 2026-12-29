@@ -15,6 +15,7 @@ import {
   clock,
   defaults,
   esc,
+  fitValue,
   ghosts,
   groupOf,
   grouped,
@@ -387,7 +388,7 @@ const CHANGE_CHECKS = {
     ok: v => /^(https?:\/\/)?(([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,}|\d{1,3}(\.\d{1,3}){3})(:\d{1,5})?$/i.test(String(v).trim()),
     bad: "morphe_sb_api_url_invalid", done: (k, v) => sameVal(v, defaults[k]) ? "morphe_sb_api_url_reset" : "morphe_sb_api_url_changed" },
   // ColorPickerPreference: Color.parseColor fails -> "Invalid color" and the default comes back
-  ColorPickerPreference: { ok: v => /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(v)), bad: "morphe_settings_color_invalid", toDefault: true },
+  ColorPickerPreference: { ok: (v, k) => fitValue(k, v) !== undefined, bad: "morphe_settings_color_invalid", toDefault: true },
   // the file pickers run in Morphe in the app; the web preview checks the picked name as Morphe's import would fail
   CustomFontFilePreference: { ok: v => !v || /\.(ttf|otf)$/i.test(String(v)), bad: "morphe_custom_font_file_invalid" },
   CustomSeekbarThumbPreference: { ok: v => !v || /\.(png|jpe?g|webp|gif|bmp)$/i.test(String(v)), bad: "morphe_custom_seekbar_thumb_file_invalid" },
@@ -399,7 +400,7 @@ function changeRefused(k, before) {
   const oc = PREF[k] && PREF[k].onChange, chk = oc && CHANGE_CHECKS[oc.check];
   if (!chk || sameVal(state[k], before)) return false;
   const say = key => (oc.messages && oc.messages[key]) || "";
-  if (chk.ok(state[k])) { const m = chk.done && say(chk.done(k, state[k])); if (m) setTimeout(() => snack(esc(m)), 0); return false; }
+  if (chk.ok(state[k], k)) { const m = chk.done && say(chk.done(k, state[k])); if (m) setTimeout(() => snack(esc(m)), 0); return false; }
   setPref(k, chk.toDefault ? defaults[k] : before);
   if (sameVal(state[k], before)) changedPrefs.delete(k);
   commit(); renderList();
@@ -465,7 +466,8 @@ function afterChange(k, before, sure) {
 // Colour inputs only take #RRGGBB; keep the alpha byte of Morphe's #AARRGGBB values.
 function fromColor(k, hex) { const cur = String(state[k] || ""); const alpha = cur.length === 9 ? cur.slice(1, 3) : ""; return ("#" + alpha + hex.slice(1)).toUpperCase(); }
 function ensureMod() { if (mode === "orig") { setModeValue("mod"); modeButtons("orig", "mod"); } }
-function coerce(k, v) { const t = PREF[k].type; if (t === "integer" || t === "long" || t === "float") return Number(v); if (t === "boolean") return v === true || v === "true"; return v; }
+// (a text goes on as typed: the setting's own check answers it, CHANGE_CHECKS)
+function coerce(k, v) { if (PREF[k].type === "string") return v; const f = fitValue(k, v); return f === undefined ? state[k] : f; }
 
 // a screen opened fresh: nothing selected or peeked, the tray closed, and it is its group's last tab
 function resetToSection(id) { foldsBack(); setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null); setTrayOpen(false); lastTab[groupOf(id).id] = id; }

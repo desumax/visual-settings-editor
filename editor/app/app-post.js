@@ -13,6 +13,7 @@ import {
   changedPrefs,
   classicParentsOk,
   esc,
+  fromOutside,
   groupOf,
   grouped,
   isCompanion,
@@ -95,7 +96,7 @@ if (INAPP) {
   function carryPending() {
     let p = {};
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) { baseline[k] = p[mk]; pendingAtOpen.push(k); } }
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) { baseline[k] = fromOutside(k, p[mk]); pendingAtOpen.push(k); } }
     if (pendingAtOpen.length) { renderBar(); pendingDialog(pendingAtOpen); } // "Changes not applied yet": apply and restart, continue, or reset
   }
   // Leaving with "Save for later": the values are already saved; Morphe keeps the list for next time.
@@ -680,13 +681,13 @@ if (INAPP) {
   window.morpheReloadValues = () => {
     let live; try { live = JSON.parse(MorpheApp.state()); } catch (e) { return; }
     const vals = (live && live.values) || {}, next = {};
-    for (const mk in vals) { const k = ext.editorKey(mk); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
+    for (const mk in vals) { const k = ext.editorKey(mk), v = fromOutside(k, vals[mk]); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(v)) next[k] = v; }
     const any = Object.keys(next).length > 0;
     if (any) { loadPrefs(next); Object.assign(baseline, next); }
     // what now waits for a restart: the baseline is the value YouTube still runs with
     let p = {}, had = pendingRestart().length;
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) baseline[k] = p[mk]; }
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) baseline[k] = fromOutside(k, p[mk]); }
     // a row of Morphe's own says something else now (Auto-export settings kept "Off" after its folder was picked)
     let said = false; const sums = (live && live.summaries) || {};
     for (const mk in sums) { const p = PREF[ext.editorKey(mk)], t = ext.cleanText(String(sums[mk])); if (p && !p.type && p.summary !== t) { p.summary = t; said = true; } }

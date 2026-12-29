@@ -10,6 +10,7 @@ import {
   ROW_TOGGLES,
   defaults,
   esc,
+  fitValue,
   isNewVal,
   rowless,
   setPref,
@@ -39,7 +40,7 @@ import { colorLive, liveDrop, typeNow } from "./press.js";
 // in the regular settings; the web preview shows the same dialog with Morphe's texts.
 const ACTION_ROWS = {
   morphe_loop_count_clear: { btn: "Clear", icon: "reset", ask: "Clear saved loop counts?", msg: "The videos of your playlists forget their loop count, and Loop video no longer turns on when a playlist plays them", ok: "Clear", done: "Saved loop counts cleared" },
-  morphe_pref_import_export: { btn: "Open", icon: "copy", run: () => importExportDialog() },
+  morphe_pref_import_export: { btn: "Open", icon: "copy", own: true, run: () => importExportDialog() },
   // Settings menu filter (SettingsMenuFilterPickerPreference): the editor's own dialog, in the app too (own)
   morphe_settings_menu_filter: { btn: "Open", icon: "tune", own: true, run: () => menuFilterDialog() },
   // Series Tracker's own rows (BackupPreference, CompletionPreference; Backup and restore did nothing, and
@@ -91,35 +92,33 @@ const NOTE_CARD = /^<div class="row note[ "]/;
 // Setting.exportToJson / importFromJSON): the settings that differ from their default, sorted by key, as
 // JSON lines without the outer braces, editable; Export to file / Import from file; Save applies the text (a
 // setting it names takes that value, every other setting goes back to its default), Copy copies it,
-// Cancel closes. The messages are Morphe's. In the app Morphe's own dialog opens instead (app-post.js).
+// Cancel closes. The messages are Morphe's. The app has this dialog too, with Morphe's file pickers (app-post.js OWN_DIALOG).
 const IE_KINDS = new Set(["boolean", "integer", "long", "float", "string", "enum"]);
 // (valueType: a setting whose row opens Morphe's own editor in the app keeps its value kind there, app-pre.js)
 const ieKind = k => PREF[k].type || PREF[k].valueType;
 const ieKeys = () => [...Object.keys(PREF).filter(k => IE_KINDS.has(ieKind(k))), ...rowless().keys()];
-// (the app may know a setting under another name than the catalogue, app-pre.js: the text has Morphe's)
-const ieName = k => ext.morpheKey ? ext.morpheKey(k) : k;
-// a value read from the text as its setting's type, or undefined when it can't be one
-function ieValue(k, v) {
-  const t = PREF[k] ? ieKind(k) : typeof defaults[k];
-  if (t === "boolean") return v === true || /^true$/i.test(v) ? true : v === false || /^false$/i.test(v) ? false : undefined;
-  if (/^(integer|long|float|number)$/.test(t)) { const n = typeof v === "number" || typeof v === "string" && v.trim() ? Number(v) : NaN; return Number.isFinite(n) && (Number.isInteger(n) || !/^(integer|long)$/.test(t)) ? n : undefined; }
-  return v == null || typeof v === "object" ? undefined : String(v);
-}
+// what Morphe leaves out of its text (ImportExport.EXCLUDE): a text without them leaves them as they are
+const IE_LEFT_OUT = new Set(["morphe_proxy_auth_password", "morphe_series_tracker_record_followed_progress", "morphe_series_tracker_youtube_progress"]);
+// The name in the text: Morphe's own (the app may know a setting under another one than the catalogue, app-pre.js)
+// without its "morphe_" (Setting.getImportExportKey). Texts of older editors have the whole names: both are read.
+const ieFull = k => ext.morpheKey ? ext.morpheKey(k) : k, ieName = k => ieFull(k).replace(/^morphe_/, "");
 function exportText() {
-  const lines = ieKeys().filter(k => !sameVal(state[k], defaults[k])).map(k => [ieName(k), state[k]]).sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`);
-  return lines.join(",\n");
+  const lines = ieKeys().filter(k => !IE_LEFT_OUT.has(k) && !sameVal(state[k], defaults[k])).map(k => [ieName(k), state[k]]).sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`);
+  return lines.length ? lines.join(",\n") + "," : ""; // (Morphe's ends in a comma)
 }
 function importText(text) {
   if (text === exportText()) return;
-  let t = text.trim(), json;
+  let t = text.trim().replace(/,$/, ""), json;
   if (!/^\{/.test(t)) t = "{" + t + "}"; // Morphe adds the braces it leaves out of the export
   try { json = JSON.parse(t); if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("Not a JSON object"); }
   catch (e) { snack(`Import failed: ${esc(e.message)}`); return; } // (the browser's message quotes the pasted text)
   // everything is read before anything is changed: one value that can't be read leaves the settings as they were
-  const named = ext.editorKey ? Object.fromEntries(Object.entries(json).map(([k, v]) => [ext.editorKey(k), v])) : json, puts = {};
+  const puts = {};
   for (const k of ieKeys()) {
-    const v = k in named ? ieValue(k, named[k]) : defaults[k];
-    if (v === undefined && k in named) { snack(`Import failed: ${esc(ieName(k))} can't be ${esc(JSON.stringify(named[k]))}`); return; }
+    const name = [ieName(k), ieFull(k), k].find(x => Object.hasOwn(json, x));
+    if (!name && IE_LEFT_OUT.has(k)) continue;
+    const v = name ? fitValue(k, json[name]) : defaults[k];
+    if (v === undefined && name) { snack(`Import failed: ${esc(name)} can't be ${esc(JSON.stringify(json[name]))}`); return; }
     if (!sameVal(state[k], v)) puts[k] = v;
   }
   const n = Object.keys(puts).length;
@@ -565,6 +564,7 @@ export {
 expose({
   ACTION_ROWS: () => ACTION_ROWS,
   IE_KINDS: () => IE_KINDS,
+  IE_LEFT_OUT: () => IE_LEFT_OUT,
   LANG_NAMES: () => LANG_NAMES,
   LINK_PAGES: () => LINK_PAGES,
   MF_FOUND: () => MF_FOUND,
@@ -585,10 +585,10 @@ expose({
   exportText: () => exportText,
   hex2: () => hex2,
   hsv2rgb: () => hsv2rgb,
+  ieFull: () => ieFull,
   ieKeys: () => ieKeys,
   ieKind: () => ieKind,
   ieName: () => ieName,
-  ieValue: () => ieValue,
   importExportDialog: () => importExportDialog,
   importText: () => importText,
   isColor: () => isColor,

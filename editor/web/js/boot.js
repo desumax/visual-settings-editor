@@ -14,6 +14,7 @@ import {
   changedOnly,
   defaults,
   design,
+  fromOutside,
   grouped,
   initialValue,
   isCompanion,
@@ -86,7 +87,7 @@ async function boot() {
   // (with a setting's companion that has no row of its own: what Morphe found for it, isCompanion, core.js)
   if (saved.state) for (const k in saved.state) if (k in PREF || isCompanion(k)) loadPrefs({ [k]: saved.state[k] });
   setBaseline({ ...state });
-  try { const b = JSON.parse(localStorage.getItem(LS_STATE + "-baseline") || "null"); if (b) for (const k in b) if (k in PREF || isCompanion(k)) baseline[k] = b[k]; } catch { /* storage unavailable */ }
+  try { const b = JSON.parse(localStorage.getItem(LS_STATE + "-baseline") || "null"); if (b) for (const k in b) if (k in PREF || isCompanion(k)) baseline[k] = fromOutside(k, b[k]); } catch { /* storage unavailable */ }
   if (saved.section && SECTIONS.some(s => s.id === saved.section)) setSection(saved.section);
   if (UI_DESIGNS.some(([id]) => id === saved.theme)) setTheme(saved.theme);
   if (saved.lv >= 2 && typeof saved.grouped === "boolean") setGrouped(saved.grouped); // older saves predate tabs being the default

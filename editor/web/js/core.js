@@ -452,7 +452,25 @@ const rowless = () => rowlessOf && rowlessOf.cat === CAT ? rowlessOf.keys : (row
   ["morphe_series_tracker_completion_seconds", { def: 30, owner: "morphe_series_tracker_completion" }],
 ].filter(([k, r]) => k && !(CAT.preferences || []).some(p => p.key === k) && (CAT.preferences || []).some(p => p.key === r.owner))) }).keys;
 const isCompanion = k => /_discovered$/.test(k) || rowless().has(k);
-function loadPrefs(values) { for (const k in values) prefValues[k] = values[k]; }
+// THE ONE CHECK of a value that comes from outside (a pasted text, saved values, what the app hands over, what was typed):
+// the value as its setting's type, or undefined when it can't be one. The previews write colours and enum names into the
+// page as they are, so a colour is only ever a colour here and an enum value only ever a name.
+const HEX_COLOR = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i;
+function fitValue(k, v) {
+  const p = PREF[k], d = p ? p.default : defaults[k], t = p ? p.type || p.valueType : typeof d;
+  if (!t || t === "undefined") return v; // (no setting's value: what Morphe found on a screen)
+  if (t === "boolean") return v === true || /^true$/i.test(v) ? true : v === false || /^false$/i.test(v) ? false : undefined;
+  if (/^(integer|long|float|number)$/.test(t)) { const n = typeof v === "number" || typeof v === "string" && v.trim() ? Number(v) : NaN; return Number.isFinite(n) && (Number.isInteger(n) || !/^(integer|long)$/.test(t)) ? n : undefined; }
+  if (v == null || typeof v === "object") return undefined;
+  const s = String(v), named = (p?.entries || []).map(e => String(e.value));
+  if (t === "enum") return /^\w+$/.test(s) ? s : undefined;
+  // (a theme's text and accent can also be a colour of the phone: "@android:color/system_accent1_200")
+  if ([d, ...named].some(x => HEX_COLOR.test(x))) return HEX_COLOR.test(s) || s === String(d) || named.includes(s) || !p && /^@[\w:/.]+$/.test(s) ? s : undefined;
+  return s;
+}
+// a value that can't be the setting's counts as Morphe's default, as Morphe's own rows take it
+const fromOutside = (k, v) => { const f = Object.is(v, defaults[k]) ? v : fitValue(k, v); return f === undefined ? defaults[k] : f; };
+function loadPrefs(values) { for (const k in values) prefValues[k] = fromOutside(k, values[k]); }
 const ghosts = new Set();
 // Settings whose preview acts on an element another setting can hide. While one of them is selected,
 // that element is drawn as a ghost (dimmed, dashed) even when your settings hide it, so the demo
@@ -791,6 +809,8 @@ export {
   dropHints,
   entryLabel,
   esc,
+  fitValue,
+  fromOutside,
   ghosts,
   groupOf,
   grouped,
@@ -859,6 +879,7 @@ expose({
   DRAWS_NOTHING: () => DRAWS_NOTHING,
   GROUPS: () => GROUPS,
   HAPTIC_MS: () => HAPTIC_MS,
+  HEX_COLOR: () => HEX_COLOR,
   I: () => I,
   KIND_NAME: () => KIND_NAME,
   LS: () => LS,
@@ -903,6 +924,8 @@ expose({
   esc: () => esc,
   feelAct: () => feelAct,
   feelLast: () => feelLast,
+  fitValue: () => fitValue,
+  fromOutside: () => fromOutside,
   ghosts: () => ghosts,
   groupOf: () => groupOf,
   grouped: () => grouped,

@@ -60,7 +60,7 @@ function kbCheck() {
 const KB_KEY = "morphe-visual-editor-kb-h";
 let kbKnown = 0;
 try { kbKnown = Number(localStorage.getItem(KB_KEY)) || 0; } catch { /* storage off */ }
-const kbGuess = () => kbKnown || (matchMedia("(pointer: coarse)").matches ? Math.round(innerHeight * .4) : 0);
+const kbGuess = (share = .4) => kbKnown || (matchMedia("(pointer: coarse)").matches ? Math.round(innerHeight * share) : 0);
 // A low dialog (under the preview) that takes the keyboard as it opens: the room the keyboard will take, kept under it
 // from its first frame (openDialog), until the keyboard has taken it or has not come (KB_WAIT)
 function kbPredict() {

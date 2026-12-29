@@ -3,9 +3,7 @@
 Pending work, highest priority first. Remove items when done.
 
 0. **Bug-hunt fixes** (branch `claude/bug-hunt-fixes`, STATUS.md): Max tries the preview, then a phone build; merge and release on his word.
-   His call: the five glide styles that lost the pick and their dropdown (delete?), and `plan-framing.js`, whose data is read for two stories (finish its review or drop it).
-0. **Small leftovers of the bug hunt:** an order list does not scroll while a row is dragged to its edge; the colour pop-up is 11 px too wide at 320 px; the Theme colors dialog draws a fixed bell and search icon;
-   on a slow phone a card that locks folds with its first 100 to 180 ms unseen, because `fitLinesSoon` (list.js) fits the whole list in the fold's first frame.
+   His call: `plan-framing.js` (generated): only `PLAN_UNDER` is read for every story it names, the rest for the two approved ones; cut it down to the parts in use?
 0. **Time the smoother taps on Max's phone: wait until Max says so** (Dec 24: "You can record this test for later, not yet").
    Released 0.1.44 (`ebcfbe1`) against `claude/smoother-animations`, Glass at Full: `python app/build_app_web.py <folder>` in a
    checkout of each, then `node tools/device/open.js <adb serial> 5 old=<folder> new=<folder>`. It needs `setprop debug.morphe.ve 1`

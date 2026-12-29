@@ -134,9 +134,9 @@ function dlgFocusBack() {
 const dlgPart = () => $("dlgBox").querySelector(".cpk, .chlist, .ordlist, .dbody, .capscroll, .dlglist, textarea, :scope > ul");
 const partTall = p => (p.matches(".cpk") ? p.firstElementChild : p).offsetHeight;
 // Side by side from the start where the keyboard of its text box will need it, and until it closes: they jumped from one
-// under the other to side by side as the keyboard came, and back as it went
+// under the other to side by side as the keyboard came, and back as it went (a keyboard never seen yet counts as a tall one)
 function dlgRow() {
-  const dlg = $("dlg"), box = $("dlgBox"), part = dlgPart(), kb = kbUp ? 0 : kbGuess(); dlg.classList.remove("dlgrow");
+  const dlg = $("dlg"), box = $("dlgBox"), part = dlgPart(), kb = kbUp ? 0 : kbGuess(.55); dlg.classList.remove("dlgrow");
   if (!kb && !kbUp || !box.querySelector(TEXT_FIELD)) return;
   const least = box.scrollHeight - (part ? partTall(part) - Math.min(PART_MIN, part.scrollHeight) : 0);
   dlg.classList.toggle("dlgrow", least > kbEdge() - kb - (dlg.classList.contains("low") ? 20 : typingTop() + 8));

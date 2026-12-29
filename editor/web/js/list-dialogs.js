@@ -350,20 +350,36 @@ function orderDialog(k) {
 }
 // a row moved in the list eases from where it was (transform only)
 function slideFrom(el, top) { const d = top - el.offsetTop; if (d) el.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" }); }
+const ORD_EDGE = 40, ORD_SPEED = .5; // px from the edge where a dragged row makes the list scroll; px a ms at the most
 function dragSort(list) {
   list.addEventListener("pointerdown", e => {
     const h = e.target.closest(".ordh"); if (!h || e.button > 0) return;
     const row = h.closest(".ordrow"); e.preventDefault(); h.setPointerCapture(e.pointerId); tapFeel("tick");
     const z = list.getBoundingClientRect().height / (list.offsetHeight || 1) || 1; // the dialog may be drawn scaled
-    let y0 = e.clientY / z; row.classList.add("drag");
+    let y0 = e.clientY / z, y = e.clientY; row.classList.add("drag");
+    // held near the edge of what scrolls (the list, or the list it is part of), it scrolls on and the row stays under the finger
+    let sc = list; while (sc.id !== "dlgBox" && sc.scrollHeight - sc.clientHeight < 2) sc = sc.parentElement;
+    const end = sc.scrollHeight - sc.clientHeight; let at = sc.scrollTop, t0 = 0, raf = 0; sc.style.overflowAnchor = "none";
+    const edge = t => {
+      if (!list.offsetHeight) { sc.style.overflowAnchor = ""; return; } // (closed with Back while the row was held)
+      const r = sc.getBoundingClientRect(), far = Math.max(0, y - r.bottom + ORD_EDGE) || Math.min(0, y - r.top - ORD_EDGE), was = sc.scrollTop;
+      if (far * (y - e.clientY) > 0 && Math.abs(y - e.clientY) > 8) { // (not for a row only taken hold of there)
+        at = Math.max(0, Math.min(end, at + Math.max(-1, Math.min(1, far / ORD_EDGE)) * ORD_SPEED * Math.min(50, t - (t0 || t))));
+        sc.scrollTop = at; if (sc.scrollTop !== was) { y0 -= sc.scrollTop - was; move(); }
+      } else at = was;
+      t0 = t; raf = requestAnimationFrame(edge);
+    };
     const move = ev => {
-      let off = ev.clientY / z - y0;
+      if (ev) y = ev.clientY;
+      let off = y / z - y0;
       const next = row.nextElementSibling, prev = row.previousElementSibling;
       if (off > 0 && next && off > next.offsetHeight / 2) { const t = next.offsetTop; list.insertBefore(next, row); slideFrom(next, t); y0 += next.offsetHeight; off -= next.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved", { bubbles: true })); }
       else if (off < 0 && prev && -off > prev.offsetHeight / 2) { const t = prev.offsetTop; list.insertBefore(prev, row.nextSibling); slideFrom(prev, t); y0 -= prev.offsetHeight; off += prev.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved", { bubbles: true })); }
       row.style.transform = `translateY(${off}px)`;
     };
+    raf = requestAnimationFrame(edge);
     const up = () => {
+      cancelAnimationFrame(raf); sc.style.overflowAnchor = "";
       h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
       const from = row.style.transform; row.style.transform = ""; row.classList.remove("drag");
       if (from) row.animate([{ transform: from }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" });

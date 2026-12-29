@@ -2,7 +2,7 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
-## Bug hunt: all 55 bugs and the ranked refactors (branch `claude/bug-hunt-fixes`, Dec 29, checks/45.js to 55.js)
+## Bug hunt: all 55 bugs and the ranked refactors (branch `claude/bug-hunt-fixes`, Dec 29, checks/45.js to 56.js)
 - **Request (Max, Dec 29):** every bug and refactor of the bug hunt report (https://claude.ai/artifact/YY1kLeZAoBK3qG3k4kWJi2), the "later" ones too. No release, no pull request asked for.
 - **Values and import** (45): Import / Export speaks Morphe's own format; every value from outside goes through `fitValue` (core.js); in the app Morphe's own steps after an import run
   (`imported()`, WebEditorDialog). A held question waits for its own answer (`askFirst`). Boxes that are multi-line in Morphe keep their line breaks (`multiLine` in the catalogue).
@@ -17,6 +17,10 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Checks:** every group and the merged clean-ups were reviewed independently; the whole suite was run on the merged code (one failure, a check that scrolled while a card was opening; the check is repaired)
   and animcheck (app 360x740, web 412x896: 0 failures), fuzz (60 seeds at 360x632), the Java compile offline, follow and storyplan. New checks: 45-52, 54, 55.
 - **Not tried on a phone:** "All settings" from the two menus, import with Morphe's Yandex question, the captions' save on leaving, Series Tracker's question, the keyboard's exact height in pop-ups, TalkBack.
+- **Leftovers (Max, Dec 29: "Fix these too", "remove the glide styles"; checks/56.js, each check failed on the code before):** the glide styles and their dropdown are gone, only "Smooth pour" is left (`GLIDE_POUR`).
+  An order list scrolls while a row is held at its edge (`dragSort`). The colour pop-up fits 320 px. The Theme colors dialog draws the toolbar and navigation buttons as they are set, in their order (`thBtns`).
+  `fitLinesSoon` waits while cards that locked fold away (`foldRuns`). Before any keyboard was seen, a pop-up's buttons count on 55 % of the page (`dlgRow`), so with an ordinary keyboard they may stand
+  side by side the first time only; a later switch to a taller keyboard can still move them once.
 - **Left:** see ROADMAP.md. Nothing released or merged.
 
 ## Settings leave New, and previews that showed too little (branch `claude/project-thread-msf402`, Dec 28, checks/44.js)

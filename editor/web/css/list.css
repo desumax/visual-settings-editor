@@ -491,7 +491,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
    the preview's lower part instead (dlgFit), as a popup only shows for a moment */
 .dlgscrim.low .cpk { flex: 0 1 auto; min-height: min-content; grid-template-rows: minmax(96px, 150px); grid-auto-rows: auto; }
 .dlgscrim.low .cpsv { height: auto; }
-.dlg .cpk { --chk: conic-gradient(#bbb 25%, #eee 0 50%, #bbb 0 75%, #eee 0) 0 0 / 12px 12px; display: grid; gap: 12px; margin: 4px 0 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dlg .cpk { --chk: conic-gradient(#bbb 25%, #eee 0 50%, #bbb 0 75%, #eee 0) 0 0 / 12px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 4px 0 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .dlg .cpsv { position: relative; height: clamp(96px, 22 * var(--vh, 1vh), 150px); border-radius: var(--r-m, 12px); background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue)); cursor: crosshair; }
 .dlg .cpbar { position: relative; height: 22px; border-radius: 999px; cursor: pointer; }
 .dlg .cphue { background: linear-gradient(to right, red, #ff0 17%, lime 33%, cyan 50%, blue 67%, #f0f 83%, red); }

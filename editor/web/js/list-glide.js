@@ -4,7 +4,7 @@ import "./list-render.js"; // runs first: the files keep their old order (tools/
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { isMove } from "./motion.js";
-import { I, LS, parentsOk, section, selected } from "./core.js";
+import { I, parentsOk, section, selected } from "./core.js";
 import { moveEase } from "./stories/kit.js";
 import { sectionOf } from "./stories/members.js";
 import { fitCards, listQuiet } from "./list.js";
@@ -103,11 +103,6 @@ function fitOpts(root = $("list")) {
 // shows again, in place, when they finish. Each motion is sampled once into keyframes (transform, size,
 // corner, opacity) and played by the compositor-friendly Web Animations engine: no per-frame script.
 // A tap during a glide carries on from where the colour is (glideNow).
-// The motions are the five iterations from Nov 23 (option-glide/iterations); the preview page can switch
-// between them (inspector, "Glide style").
-const GLIDE_STYLES = [["pour", "Smooth pour (D1, chosen)"], ["goo", "Goo drop"], ["spring", "Spring slide"], ["lens", "Liquid lens"], ["worm", "Worm"], ["grow", "Grow in place"]];
-let glideStyle = (() => { try { const v = localStorage.getItem(LS + "-glide"); return GLIDE_STYLES.some(s => s[0] === v) ? v : "pour"; } catch { return "pour"; } })();
-function setGlideStyle(v) { glideStyle = v; try { localStorage.setItem(LS + "-glide", v); } catch { /* storage unavailable */ } }
 // smoothstep on 0..1, clamped
 const smooth01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 // Option pills on two different lines of a card ("selecting option pills in settings cards that have multiple lines is
@@ -130,50 +125,24 @@ const gLerp = (a, b, p) => a + (b - a) * p;
 // the settings' toggles (switches, two-way toggles, option pills: off/on, show/hide...) change 15 % slower than the
 // motions were drawn ("current animation is too fast"); the glass design's toggles too (liquid.js)
 const TOGGLE_PACE = .85;
-// each motion: the blobs at d ms from the old place f to the new place t ({x, y, w, h} in the box)
-const GLIDE_MOTION = {
-  // D1 "Smooth pour" (the chosen one): the drop travels on a critically damped spring; the old
-  // fill drains into a drop as it leaves and the drop melts into the new fill as it lands, so the colour
-  // is always somewhere. Its goo neck is a little wider than goo's (stdDeviation 7, alpha 18 -7).
-  // iOS-like landing: the new fill grows on its own spring from the moment the drop is 40% of the
-  // way (113 ms); since Dec 1 it stops at its size instead of swelling 6% past it (it spilled over the pill's border).
-  pour: { goo: [7, 18, -7], end: 800, draw: (f, t, d) => {
-    const sm = smooth01;
-    const [p, v0] = gSpring(d, 150, 1), v = v0 * 1.6, oldK = 1 - sm(p / .55), newK = d < 113 ? 0 : Math.min(1, gSpring(d - 113, 180, .66)[0]);
-    const fx = f.x + f.w / 2, fy = f.y + f.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2, hor = Math.abs(tx - fx) >= Math.abs(ty - fy);
-    const bell = Math.pow(Math.max(0, 1 - Math.abs(2 * p - 1)), .35), s0 = Math.min(f.h, t.h) * .95 * bell, sp = Math.min(1, Math.abs(v) * .6);
-    // the landing stays inside the pill it lands in (Translation provider: the bubble swelled past the
-    // pill's border at the end of the glide, which broke the motion): the new fill grows to its size without
-    // overshooting, and the drop is never wider or taller than the pill it reaches
-    const dw = Math.min(s0 * (hor ? 1 + sp * .8 : 1 - sp * .2), p > .5 ? t.w : Infinity), dh = Math.min(s0 * (hor ? 1 - sp * .2 : 1 + sp * .8), p > .5 ? t.h : Infinity), on = p > .005 && p < .995 ? 1 : 0;
-    return [{ x: t.x + t.w * (1 - newK) / 2, y: t.y + t.h * (1 - newK) / 2, w: t.w * newK, h: t.h * newK },
-      { x: gLerp(fx, tx, p) - dw * on / 2, y: gLerp(fy, ty, p) - dh * on / 2, w: dw * on, h: dh * on },
-      { x: f.x + f.w * (1 - oldK) / 2, y: f.y + f.h * (1 - oldK) / 2, w: f.w * oldK, h: f.h * oldK }]; } },
-  spring: { end: 520, draw: (f, t, d) => { const [p] = gSpring(d, 560, .78); return [{ x: gLerp(f.x, t.x, p), y: gLerp(f.y, t.y, p), w: gLerp(f.w, t.w, p), h: gLerp(f.h, t.h, p) }]; } },
-  lens: { end: 600, draw: (f, t, d) => {
-    const [p, v] = gSpring(d, 480, .74), lift = Math.max(0, Math.min(1, Math.abs(v) * 1.2)), dist = Math.hypot(t.x - f.x, t.y - f.y), hor = Math.abs(t.x - f.x) >= Math.abs(t.y - f.y) || !dist;
-    const st = 1 + Math.min(.35, lift * .35 * Math.min(1, dist / 60)), sq = 1 - (st - 1) * .45, up = 1 + lift * .1;
-    const w = gLerp(f.w, t.w, p) * (hor ? st : sq) * up, h = gLerp(f.h, t.h, p) * (hor ? sq : st) * up, cx = gLerp(f.x + f.w / 2, t.x + t.w / 2, p), cy = gLerp(f.y + f.h / 2, t.y + t.h / 2, p);
-    return [{ x: cx - w / 2, y: cy - h / 2, w, h, o: 1 - lift * .25 }]; } },
-  worm: { end: 560, draw: (f, t, d) => {
-    const fast = gSpring(d, 760, .8)[0], slow = gSpring(Math.max(0, d - 20), 400, .84)[0], right = t.x + t.w / 2 >= f.x + f.w / 2, down = t.y + t.h / 2 >= f.y + f.h / 2;
-    const l = gLerp(f.x, t.x, right ? slow : fast), r = gLerp(f.x + f.w, t.x + t.w, right ? fast : slow), tp = gLerp(f.y, t.y, down ? slow : fast), bt = gLerp(f.y + f.h, t.y + t.h, down ? fast : slow);
-    return [{ x: l, y: tp, w: r - l, h: bt - tp }]; } },
-  // metaball liquid: the old fill shrinks, a drop pulls away from it, travels stretched by its speed and
-  // melts into the new fill as it swells (the blobs are joined by the goo filter on the layer)
-  goo: { goo: [5, 20, -8], end: 620, draw: (f, t, d) => {
-    const [p, v] = gSpring(d, 400, .82), old = Math.max(0, 1 - Math.pow(Math.min(1, d / 270), 1.3)), nw = gSpring(Math.max(0, d - 70), 520, .72)[0];
-    const fx = f.x + f.w / 2, fy = f.y + f.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2, hor = Math.abs(tx - fx) >= Math.abs(ty - fy);
-    const s0 = Math.min(f.h, t.h) * .9, sp = Math.min(1, Math.abs(v) * .6), dw = s0 * (hor ? 1 + sp * 1.4 : 1 - sp * .25), dh = s0 * (hor ? 1 - sp * .25 : 1 + sp * 1.4), on = p < .97 ? 1 : 0;
-    return [{ x: t.x + t.w * (1 - nw) / 2, y: t.y + t.h * (1 - nw) / 2, w: t.w * nw, h: t.h * nw },
-      { x: gLerp(fx, tx, p) - dw * on / 2, y: gLerp(fy, ty, p) - dh * on / 2, w: dw * on, h: dh * on },
-      { x: f.x + f.w * (1 - old) / 2, y: f.y + f.h * (1 - old) / 2, w: f.w * old, h: f.h * old }]; } },
-  // Material 3 Expressive: nothing crosses the other choices; the old fill melts, the new springs out
-  grow: { end: 520, draw: (f, t, d) => {
-    const out = Math.max(0, 1 - d / 160), g = gSpring(d, 620, .62)[0], w = t.w * g, h = t.h * (.4 + .6 * g);
-    return [{ x: t.x + (t.w - w) / 2, y: t.y + (t.h - h) / 2, w, h, r: gLerp(t.h * .2, t.h / 2, Math.min(1, d / 260)) },
-      { x: f.x + f.w * (1 - out) * .15, y: f.y + f.h * (1 - out) * .15, w: f.w * (1 - (1 - out) * .3), h: f.h * (1 - (1 - out) * .3), o: out }]; } },
-};
+// a motion: the blobs at d ms from the old place f to the new place t ({x, y, w, h} in the box)
+// "Smooth pour", the one Max chose: the drop travels on a critically damped spring; the old
+// fill drains into a drop as it leaves and the drop melts into the new fill as it lands, so the colour
+// is always somewhere. goo: its neck (stdDeviation 7, alpha 18 -7).
+// iOS-like landing: the new fill grows on its own spring from the moment the drop is 40% of the
+// way (113 ms); since Dec 1 it stops at its size instead of swelling 6% past it (it spilled over the pill's border).
+const GLIDE_POUR = { goo: [7, 18, -7], end: 800, draw: (f, t, d) => {
+  const sm = smooth01;
+  const [p, v0] = gSpring(d, 150, 1), v = v0 * 1.6, oldK = 1 - sm(p / .55), newK = d < 113 ? 0 : Math.min(1, gSpring(d - 113, 180, .66)[0]);
+  const fx = f.x + f.w / 2, fy = f.y + f.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2, hor = Math.abs(tx - fx) >= Math.abs(ty - fy);
+  const bell = Math.pow(Math.max(0, 1 - Math.abs(2 * p - 1)), .35), s0 = Math.min(f.h, t.h) * .95 * bell, sp = Math.min(1, Math.abs(v) * .6);
+  // the landing stays inside the pill it lands in (Translation provider: the bubble swelled past the
+  // pill's border at the end of the glide, which broke the motion): the new fill grows to its size without
+  // overshooting, and the drop is never wider or taller than the pill it reaches
+  const dw = Math.min(s0 * (hor ? 1 + sp * .8 : 1 - sp * .2), p > .5 ? t.w : Infinity), dh = Math.min(s0 * (hor ? 1 - sp * .2 : 1 + sp * .8), p > .5 ? t.h : Infinity), on = p > .005 && p < .995 ? 1 : 0;
+  return [{ x: t.x + t.w * (1 - newK) / 2, y: t.y + t.h * (1 - newK) / 2, w: t.w * newK, h: t.h * newK },
+    { x: gLerp(fx, tx, p) - dw * on / 2, y: gLerp(fy, ty, p) - dh * on / 2, w: dw * on, h: dh * on },
+    { x: f.x + f.w * (1 - oldK) / 2, y: f.y + f.h * (1 - oldK) / 2, w: f.w * oldK, h: f.h * oldK }]; } };
 // the goo filter of a motion ([blur, alpha gain, alpha offset]), made once per motion
 // Nov 24 round 3 (a toggle's travelling pill lost the reflective glass edge, which came back only
 // when the glide ended): the goo filter turns every box-shadow into nothing, so the filter now draws the
@@ -350,7 +319,7 @@ function glideRun(box, f, t, o) {
   // the Glass design's controls move by the liquid glass instead (liquid.js: HushFeed's press)
   if (liquidGlide(box, f, t, o)) return;
   if (GLIDE_REDUCED.matches || Math.hypot(t.x - f.x, t.y - f.y) < 1 && Math.abs(t.w - f.w) < 1) { if (o.done) o.done(false); return; }
-  const M = o.motion || GLIDE_MOTION[glideStyle] || GLIDE_MOTION.pour, goo = M.goo && gooFilter(M.goo, o.rim);
+  const M = o.motion || GLIDE_POUR, goo = M.goo && gooFilter(M.goo, o.rim);
   // (a setting's toggle, in the list or a popup list, moves at TOGGLE_PACE of the motion's speed: too fast)
   const STEP = 1000 / 60, frames = [], pace = box.closest("#list, #dlgBox") ? TOGGLE_PACE : 1;
   for (let d = 0; d < M.end / pace; d += STEP) frames.push(M.draw(f, t, d * pace));
@@ -932,7 +901,6 @@ export {
   BANDS,
   BAND_PILL,
   GLIDE_REDUCED,
-  GLIDE_STYLES,
   GLIDE_WAIT_MAX,
   TOGGLE_PACE,
   ULK_MS,
@@ -950,7 +918,6 @@ export {
   glideNow,
   glideRun,
   glideStop,
-  glideStyle,
   glidesBusy,
   hideLocked,
   holdsCard,
@@ -964,7 +931,6 @@ export {
   pickGlide,
   pickSnap,
   relockFx,
-  setGlideStyle,
   settled,
   settledBg,
   settledPaint,
@@ -986,10 +952,9 @@ expose({
   FOLD_STEPS: () => FOLD_STEPS,
   GLIDE_HANDOFF: () => GLIDE_HANDOFF,
   GLIDE_LAND: () => GLIDE_LAND,
-  GLIDE_MOTION: () => GLIDE_MOTION,
+  GLIDE_POUR: () => GLIDE_POUR,
   GLIDE_REDUCED: () => GLIDE_REDUCED,
   GLIDE_SHADE_MS: () => GLIDE_SHADE_MS,
-  GLIDE_STYLES: () => GLIDE_STYLES,
   GLIDE_TAG: () => GLIDE_TAG,
   GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX,
   GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES,
@@ -1024,7 +989,6 @@ expose({
   glideRun: () => glideRun,
   glideShade: () => glideShade,
   glideStop: () => glideStop,
-  glideStyle: () => glideStyle,
   glideWords: () => glideWords,
   glidesBusy: () => glidesBusy,
   gooFilter: () => gooFilter,
@@ -1051,7 +1015,6 @@ expose({
   refit: () => refit,
   relockFx: () => relockFx,
   rimParts: () => rimParts,
-  setGlideStyle: () => setGlideStyle,
   settled: () => settled,
   settledBg: () => settledBg,
   settledPaint: () => settledPaint,
@@ -1076,7 +1039,6 @@ expose({
   unlockPlan: () => unlockPlan,
   unlocking: () => unlocking,
 }, {
-  glideStyle: v => (glideStyle = v),
   optCtx: v => (optCtx = v),
   optFrom: v => (optFrom = v),
   ulkBatch: v => (ulkBatch = v),

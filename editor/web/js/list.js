@@ -28,7 +28,7 @@ import { MEMBERS } from "./demos/more.js";
 import { sectionOf } from "./stories/members.js";
 import { customOrder, fitMenuSoon, groupOrder, orderedGroups, renderTabs } from "./list-menu.js";
 import { fitLines } from "./list-fit.js";
-import { duoGlide, duoPlaces } from "./list-render.js";
+import { duoGlide, duoPlaces, relockFolds } from "./list-render.js";
 import { fitOpts } from "./list-glide.js";
 import { ready, readyRoom } from "./ready.js";
 import { LIST_DESIGNS } from "./list-popups.js";
@@ -79,8 +79,10 @@ const listNote = recs => { recs = recs.filter(r => !bandDraws(r));
 };
 // one-line titles are measured again a frame after anything in the list changed (a selection can change a
 // card's width); only a title whose fit changed gets its class changed
+// (nor while cards that locked fold away: it changes nothing there, and on a slow phone it took the fold's first 100 to 180 ms)
+const foldRuns = () => performance.now() < relockFolds || [...$("list").querySelectorAll(".going")].some(e => e._sizeA?.playState === "running");
 let fitLinesRaf = 0;
-function fitLinesSoon() { if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if ($("list").dataset.view !== "search" && typeof fitLines === "function") { const were = duoPlaces($("list")); listQuiet(() => fitLines($("list"))); duoGlide($("list"), were); } }); }
+function fitLinesSoon() { if (!fitLinesRaf) fitLinesRaf = requestAnimationFrame(() => { fitLinesRaf = 0; if (foldRuns()) return fitLinesSoon(); if ($("list").dataset.view !== "search" && typeof fitLines === "function") { const were = duoPlaces($("list")); listQuiet(() => fitLines($("list"))); duoGlide($("list"), were); } }); }
 // (not what the press glass writes: it draws, every frame of a press, and the title under it was fitted again every
 // frame, moving the part the glass was drawn over: glassOwns)
 // (nor what an unlock's doors write every frame, inside .lk7.go: the lens copies' places and the rim's colour; fitted

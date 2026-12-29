@@ -7,7 +7,7 @@ import { I, LS, design, mode, state, store } from "./core.js";
 import { lchHex, themeColor, youHue } from "./stories/misc.js";
 import { listQuiet, renderBar } from "./list.js";
 import { LENS_NODES, fitLines } from "./list-fit.js";
-import { GLIDE_STYLES, fitOpts, glideStyle, setGlideStyle } from "./list-glide.js";
+import { fitOpts } from "./list-glide.js";
 import { trial } from "./rehearse.js";
 import { closeDialog, openDialog } from "./list-popups.js";
 import { barStays, tabletCheck } from "./list-changes.js";
@@ -654,7 +654,6 @@ function applyDevice() {
   $("devBtns").innerHTML = DEVICES.map(x => `<button class="btn" data-dev="${x.id}" aria-pressed="${x.id === device_}">${x.label}</button>`).join("");
 }
 $("devBtns").addEventListener("click", e => { const b = e.target.closest("[data-dev]"); if (!b) return; device_ = b.dataset.dev; applyDevice(); store.save(); });
-{ const gs = $("glideStyle"); if (gs) { gs.innerHTML = GLIDE_STYLES.map(([v, t]) => `<option value="${v}">${t}</option>`).join(""); gs.value = glideStyle; gs.addEventListener("change", e => setGlideStyle(e.target.value)); } }
 { const yt = $("ytTheme"); if (yt) { yt.value = ytThemePick(); yt.addEventListener("change", e => setYtTheme(e.target.value)); } }
 { const gf = $("glassForce"); if (gf) { gf.value = glassForced === null ? "" : String(glassForced); gf.addEventListener("change", e => setGlassForce(e.target.value)); } }
 $("uiScale").addEventListener("input", e => { uiScale = Number(e.target.value); $("uiScaleOut").textContent = uiScale + "%"; applyDevice(); });

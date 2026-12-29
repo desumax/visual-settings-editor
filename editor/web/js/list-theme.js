@@ -9,6 +9,7 @@ import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { I, VIDEOS, defaults, esc, setPrefs, state, tapFeel, thumb } from "./core.js";
 import { headerLogo } from "./scenes/nav.js";
+import { orderList } from "./btnorder.js";
 import { deviceSdk } from "./stories/version.js";
 import { THEME_PRESETS, themeColor, themeInk, themeRole } from "./stories/misc.js";
 import { sameVal } from "./list-controls.js";
@@ -40,12 +41,14 @@ const thPresets = () => { const sdk = deviceSdk(); return [...(sdk >= 31 ? theme
 const thOn = p => Object.entries(thPuts(p)).every(([k, v]) => String(thGet(k)).toUpperCase() === v.toUpperCase());
 const thDots = () => thPresets().map((p, i) => { const puts = thPuts(p), get = k => k in puts ? puts[k] : thGet(k), d = thDark();
   return `<button class="thdot" role="radio" data-thp="${i}" aria-checked="${thOn(p)}" aria-label="${esc(p[0])}" title="${esc(p[0])}" style="--b:${themeColor(d, get)};--t:${themeInk(d, get)};--a:${themeRole("accent", d, get) || "#ff0000"}"><i></i></button>`; }).join("");
+// the buttons of the toolbar or the navigation bar as they are set, in their order (Chat, which YouTube shows to some only, left out as in the previews)
+const thBtns = (bar, dotted, ic) => orderList(`morphe_${bar}_buttons_order`).filter(b => b.shown && b.icon && b.icon !== "chat").map(b => ic(b.icon, b.icon === dotted ? '<i class="thred thbell"></i>' : "")).join("");
 // the parts of YouTube the three colours reach: the page, words and icons, and what is red (logo, bell, watched line, dot)
 function thView() {
   const v = VIDEOS[thDark() ? 2 : 4], ic = (n, more = "") => `<span class="thi">${I(n)}${more}</span>`;
-  return `<div class="thtop"><i class="thred thlogo"></i><b>${esc(headerLogo()[0])}</b>${ic("bell", '<i class="thred thbell"></i>')}${ic("search")}</div>
+  return `<div class="thtop"><i class="thred thlogo"></i><b>${esc(headerLogo()[0])}</b>${thBtns("toolbar", "bell", ic)}</div>
     <div class="thvid"><div class="ththumb">${thumb(thDark() ? 2 : 4, "border-radius:0")}<i class="thred thbar"></i></div><div class="thtxt"><b>${esc(v.t)}</b><span>${esc(v.c)}</span><div>${["like", "share", "save"].map(n => ic(n)).join("")}</div></div></div>
-    <div class="thnav">${ic("home")}${ic("shorts")}${ic("plus")}${ic("subs", '<i class="thred thbell"></i>')}${ic("you")}</div>`;
+    <div class="thnav">${thBtns("navigation", "subs", ic)}</div>`;
 }
 let thResetChk = () => {};
 function thPaint() {

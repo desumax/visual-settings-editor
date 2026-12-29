@@ -589,7 +589,7 @@ function notesFirst(list, keep = []) {
 // unfold, then their doors open) backwards. Held for ULK_MS from the redraw that locked them; one more redraw then
 // folds them as before.
 const relockHold = new Map(); // setting -> until when its row stays drawn
-let relockRedraw = 0;
+let relockRedraw = 0, relockFolds = 0; // the redraw to come; until when the sub-settings that locked fold
 const relockHeld = k => (relockHold.get(k) || 0) > performance.now();
 function holdRelocks(m) {
   if (lastVis.sec !== section) { relockHold.clear(); relockQuiet.clear(); relockWoke.clear(); return; }
@@ -623,7 +623,7 @@ function relockFold(waited = false) {
     b.classList.remove("open"); lastOpen.delete(P); b.closest(".unit")?.querySelector(`[data-row="${P}"] .kidbtn`)?.setAttribute("aria-expanded", "false"); shut = true;
   });
   if (list && list.querySelector(".gunit.going")) shut = true; // (a card of its own folding away: drawn anew mid-fold it was gone at once)
-  if (shut) relockRedraw = setTimeout(relockDraw, KID_TURN_MS + 30);
+  if (shut) { relockFolds = now + KID_TURN_MS; relockRedraw = setTimeout(relockDraw, KID_TURN_MS + 30); }
   else relockDraw();
 }
 // (waits as afterGlides does, for whatever was tapped meanwhile: its glide or fold jumped to the end. relockRedraw stays
@@ -998,6 +998,7 @@ export {
   peekKid,
   peekPar,
   pickedFiles,
+  relockFolds,
   relockRedraw,
   renderList,
   rowHTML,
@@ -1080,6 +1081,7 @@ expose({
   relockHold: () => relockHold,
   relockMorph: () => relockMorph,
   relockQuiet: () => relockQuiet,
+  relockFolds: () => relockFolds,
   relockRedraw: () => relockRedraw,
   relockWoke: () => relockWoke,
   renderList: () => renderList,

@@ -6,7 +6,6 @@ import { $, paint } from "./dom.js";
 import {
   ART,
   AV,
-  CAT,
   GROUPS,
   I,
   LS,
@@ -21,11 +20,11 @@ import {
   store,
 } from "./core.js";
 import { fingerShow } from "./stories/kit.js";
-import { inYtVersion, offDevice } from "./stories/version.js";
 import { placeLabel, sectionOf } from "./stories/members.js";
 import { groupToggle, groupTogglePut, renderBar } from "./list.js";
 import { renderList } from "./list-render.js";
 import { glideStop, pickGlide, pickSnap, toggleGlide } from "./list-glide.js";
+import { searchable } from "./list-search.js";
 import { LIST_DESIGNS } from "./list-popups.js";
 import { placeSeg3, seg3, seg3Snap } from "./list-changes.js";
 import { LONG } from "./press.js";
@@ -69,7 +68,7 @@ function runTutorial(startAt) {
   const pickGroups = GROUPS.map(g => `<span data-g="${g.id}">${I(g.icon)}${esc(g.title)}</span>`).join("");
   // (twelve fit; New settings is one of them wherever the menu has it, as its page presses it)
   const pickAll = SECTIONS.filter(x => x.id !== "misc"), pickNew = pickAll.findIndex(x => x.id === "new"), pickScreens = pickAll.filter((x, i) => pickNew < 12 ? i < 12 : i < 11 || i === pickNew).map(s => `<span class="sm" data-s="${s.id}">${esc(s.title)}</span>`).join("");
-  const total = CAT.preferences.filter(p => inYtVersion(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key))).length; // as search counts them (renderSearch)
+  const total = searchable().length;
   const castWhere = esc(placeLabel(sectionOf("morphe_hide_cast_button")) || "Player");
   paint(t, `<h2>Visual settings</h2><p class="tsub">See what each Morphe setting changes</p>
     <div class="tcap" id="tcap"></div>

@@ -162,12 +162,13 @@ function searchMeet0(w, h) {
 }
 // the best a typed word (its stems) does among a field's words, or null
 const searchBest = (alts, hay) => { let best = null; for (const [w, d] of alts) for (const h of hay) { const m = searchMeet(w, h); if (m != null && (best == null || m + d < best)) { best = m + d; if (!best) return 0; } } return best; };
+// settings this device leaves out of the lists (offDevice) are still found, locked, with the reason
+const searchable = () => CAT.preferences.filter(p => inYtVersion(p.key) && !replaced(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key)));
 let searchAll = false; // a long list of results, shown whole ("Show all")
 function renderSearch() {
   $("list").dataset.view = "search";
   const q = searchFold(query.trim());
-  // settings this device leaves out of the lists (offDevice) are still found, locked, with the reason
-  const all = CAT.preferences.filter(p => inYtVersion(p.key) && !replaced(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key)));
+  const all = searchable();
   if (!q) { paint($("list"), `<div class="shint">Type to search all ${all.length} settings.</div>`); return; }
   const words = q.split(/\s+/).filter(Boolean);
   // a search reads words the way a person types them ("Pull up to fullscreen" found nothing):
@@ -322,6 +323,7 @@ export {
   renderInspector,
   renderSearch,
   resultsBack,
+  searchable,
   searching,
   setFromResults,
   setQuery,
@@ -356,6 +358,7 @@ expose({
   searchStems: () => searchStems,
   searchStems0: () => searchStems0,
   searchTerms: () => searchTerms,
+  searchable: () => searchable,
   searching: () => searching,
   selectPre: () => selectPre,
   setFromResults: () => setFromResults,

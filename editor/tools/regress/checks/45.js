@@ -75,6 +75,14 @@ module.exports = [
   check("the-import-box-has-a-name", "a screen reader said nothing about what the Import / Export text box is.", async p => {
     await go(p, "morphe_pref_import_export"); await tap(p, '[data-act="morphe_pref_import_export"]'); ok(await p.getByRole("textbox", { name: "Import / Export" }).count() === 1, "the box is named after its pop-up");
   }),
+  inApp("the-restart-prompt-names-what-was-changed", "after Theme colors the restart prompt listed raw names (morphe_theme_color_dark, ..._foreground, ..._accent) as three settings.", {}, async p => {
+    await go(p, "morphe_theme_colors"); await tap(p, '[data-act="morphe_theme_colors"]'); await tap(p, ".thdot:nth-child(4)"); await tap(p, "#thOk");
+    const n = await p.evaluate(() => pendingRestart().length); ok(n > 1, `the preset changes more than one value: ${n}`);
+    await tap(p, "#btnBack", 1200); await tap(p, "#btnBack", 1200); const said = () => p.evaluate(() => $("dlgTitle").textContent + ": " + [...document.querySelectorAll("#dlgBox li")].map(x => x.textContent).join() + " / " + $("dlgBox").querySelector("p").textContent);
+    ok(/^Restart to apply: Theme colors \/ 1 setting only takes effect/.test(await said()), `leaving: ${await said()}`);
+    await p.evaluate(() => { closeDialog(); setBaseline({ ...state }); pendingDialog(["morphe_theme_color_dark", "morphe_theme_color_dark_accent"]); }); await sleep(500);
+    ok(/^Changes not applied yet: Theme colors \/ You saved 1 setting/.test(await said()), `opening again: ${await said()}`);
+  }, a => { for (const k of ["dark", "light", "dark_custom", "light_custom"]) delete a.meta["morphe_theme_color_" + k]; a.meta.morphe_theme_colors = { type: "action", title: "Theme colors", available: true }; }),
   inApp("a-renamed-row-of-morphes-opens", "a row that opens Morphe's own editor, which Morphe holds under a newer name, was run by its old one and only said \"Not available right now\".", {}, async p => {
     const k = "morphe_translate_exclude"; await p.evaluate(() => { window.__ran = []; MorpheApp.action = x => __ran.push(x); });
     ok(await p.evaluate(k => ext.morpheKey(k), k) === "morphe_renamed_row", "the row is known under both names"); await go(p, k); await tap(p, `#list [data-row="${k}"] .txt`);

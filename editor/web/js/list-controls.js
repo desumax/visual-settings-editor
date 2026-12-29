@@ -10,6 +10,7 @@ import {
   PREF,
   ROW_TOGGLES,
   SECTIONS,
+  colCss,
   defaults,
   design,
   esc,
@@ -26,7 +27,7 @@ import { OFF_LIST, TEMPLATE_CUSTOM, entriesFor, inVersion } from "./stories/vers
 import { sbColor } from "./stories/sponsorblock.js";
 import { themeColor } from "./stories/misc.js";
 import { sectionOf, underMain } from "./stories/members.js";
-import { SEL_ENTS, SERIES_KEYS, colCss, isColor, pickSummary, seriesSetting } from "./list-dialogs.js";
+import { SEL_ENTS, SERIES_KEYS, isColor, pickSummary, seriesSetting } from "./list-dialogs.js";
 import { FILE_PICK } from "./list-fit.js";
 import { renderList } from "./list-render.js";
 import { GLIDE_REDUCED } from "./list-glide.js";

@@ -5,6 +5,7 @@ import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { isMove } from "./motion.js";
 import { I, LS, parentsOk, section, selected } from "./core.js";
+import { moveEase } from "./stories/kit.js";
 import { sectionOf } from "./stories/members.js";
 import { fitCards, listQuiet } from "./list.js";
 import { blockerOf, editorRuleUnmet } from "./list-needs.js";
@@ -660,11 +661,6 @@ function applyFolds(list) {
 // band's own bottom corners. Unfolding is the same, the other way. An area box is a card already: it is cut by its own
 // rounded shape while it shrinks.
 const FOLD_STEPS = 24;
-const foldEase = t => { // cubic-bezier(.4,0,.2,1), solved for x
-  let a = 0, b = 1, x = t;
-  for (let i = 0; i < 20; i++) { const m = (a + b) / 2, u = 1 - m, bx = 3 * u * u * m * .4 + 3 * u * m * m * .2 + m * m * m; if (bx < t) a = m; else b = m; x = m; }
-  const u = 1 - x; return 3 * u * x * x + x * x * x;
-};
 const px = v => parseFloat(v) || 0;
 // the bottom corner radius a card draws (a group of cards: its last shown card's)
 function bottomRadius(e) { for (let n = e; n; n = [...n.children].reverse().find(shownEl)) { const r = px(getComputedStyle(n).borderBottomLeftRadius); if (r) return r; } return 0; }
@@ -700,7 +696,7 @@ function foldPlan(h, els, list, shutNow) {
 function foldFrames(P, h, els, fold) {
   const band = [], cards = els.map(() => []), last = [];
   for (let k = 0; k <= FOLD_STEPS; k++) {
-    const t = k / FOLD_STEPS, q = foldEase(t), p = fold ? q : 1 - q, edge = P.bandBottom + P.reach * (1 - p), d = edge - P.bandBottom;
+    const t = k / FOLD_STEPS, q = moveEase(t), p = fold ? q : 1 - q, edge = P.bandBottom + P.reach * (1 - p), d = edge - P.bandBottom;
     // an area box is one card: it shrinks, its rounded bottom rising, and cuts what it holds (overflow: clip)
     if (P.box) { last.push({ offset: t, boxSizing: "border-box", height: `${P.openBox + (P.shutBox - P.openBox) * p}px` }); continue; }
     last.push({ offset: t, marginBottom: `${P.m - P.drop * p}px` });
@@ -1018,7 +1014,6 @@ expose({
   fitOpts: () => fitOpts,
   fitPills: () => fitPills,
   foldAway: () => foldAway,
-  foldEase: () => foldEase,
   foldFrames: () => foldFrames,
   foldPlan: () => foldPlan,
   gLerp: () => gLerp,

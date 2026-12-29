@@ -305,14 +305,13 @@ SCENES.snackbar = () => {
   // are not used, the custom corners are
   const glass = !!V("morphe_snackbar_glass") && !V("morphe_hide_snackbar") && (liquid("snackbar") ? liquidPaint(1, { blur: 5 }) : glassPaint(glassAlpha()));
   const stroke = custom ? String(V("morphe_custom_snackbar_stroke_color") || "#00000000") : "#00000000";
-  const hex8 = h => { const m = /^#(..)(......)$/.exec(h); return m ? `#${m[2]}${m[1]}` : h; };
   const panel = lite => {
     const bg = custom ? String(V(lite ? "morphe_custom_snackbar_color_light" : "morphe_custom_snackbar_color_dark") || (lite ? "#F1F1F1" : "#212121")) : lite ? "#212121" : "#F1F1F1";
     return `<div style="flex:1;min-width:0;position:relative;overflow:hidden;background:${lite ? "#fff;color:#0f0f0f" : "#0f0f0f"}">
       ${thumb(0, "border-radius:0")}
       <div style="display:flex;gap:7px;padding:8px 8px">${av(0, 22)}<div style="min-width:0"><div class="t1" style="font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(VIDEOS[0].t)}</div><div class="t2" style="font-size:10px${lite ? ";color:#606060" : ""}">${VIDEOS[0].c}</div></div></div>
       ${glass || selected === "morphe_snackbar_glass" ? `<div style="position:absolute;left:0;right:0;bottom:0">${thumb(3, "border-radius:0")}</div>` : ""}
-      ${C("hide_snackbar", `<div style="display:flex;align-items:center;gap:6px;padding:9px 9px;${glass ? `${lite ? glass.replace(/rgba\((?:49,49,49|26,28,34),([\d.]+)/, (m, a) => `rgba(245,245,245,${Math.min(1, +a + .4)}`) : glass};color:${lite ? "#0f0f0f" : "#fff"};border-radius:${r}px` : `background:${hex8(bg)};color:${inkOn(hex8(bg).slice(0, 7))};border-radius:${r}px;border:1px solid ${hex8(stroke)};box-shadow:0 4px 12px rgba(0,0,0,${lite ? .18 : .5})`};font-size:10.5px;white-space:nowrap">Saved to Watch later<span style="margin-left:auto;color:#3ea6ff;font-weight:500">Change</span></div>`, { style: "position:absolute;left:6px;right:6px;bottom:12px", also: "custom_snackbar_theme snackbar_glass" })}
+      ${C("hide_snackbar", `<div style="display:flex;align-items:center;gap:6px;padding:9px 9px;${glass ? `${lite ? glass.replace(/rgba\((?:49,49,49|26,28,34),([\d.]+)/, (m, a) => `rgba(245,245,245,${Math.min(1, +a + .4)}`) : glass};color:${lite ? "#0f0f0f" : "#fff"};border-radius:${r}px` : `background:${cssColor(bg)};color:${inkOn(cssColor(bg).slice(0, 7))};border-radius:${r}px;border:1px solid ${cssColor(stroke)};box-shadow:0 4px 12px rgba(0,0,0,${lite ? .18 : .5})`};font-size:10.5px;white-space:nowrap">Saved to Watch later<span style="margin-left:auto;color:#3ea6ff;font-weight:500">Change</span></div>`, { style: "position:absolute;left:6px;right:6px;bottom:12px", also: "custom_snackbar_theme snackbar_glass" })}
     </div>`;
   };
   return `<div style="display:flex;height:300px;position:relative;overflow:hidden">${panel(false)}${panel(true)}</div>`;

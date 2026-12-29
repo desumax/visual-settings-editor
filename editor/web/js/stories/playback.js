@@ -2,7 +2,7 @@
 // Stories: playback.
 import "./screens-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { ART, AV, P, PREF, V } from "../core.js";
+import { ART, AV, P, PREF, V, colCss } from "../core.js";
 import { PARTS } from "../parts.js";
 import {
   KEEP,
@@ -301,7 +301,7 @@ scen("playback", "download_force_4k", (box, on) => {
 // One chat, drawn large, shared by the translation setting and its sub-settings.
 // short lines: with its translation each message has to fit the phone (the last one ran out of it)
 const LC_MSGS = [[1, "yuki", "綺麗！", "Pretty!"], [2, "lars", "Så fint!", "So nice!"], [3, "ana", "¡Qué bonito!", "Lovely!"]];
-const cssColor = c => { c = String(c || ""); return /^#[0-9a-f]{8}$/i.test(c) ? "#" + c.slice(3) + c.slice(1, 3) : c; };
+const cssColor = c => { c = String(c || ""); return /^#[0-9a-f]{8}$/i.test(c) ? colCss(c) : c; }; // (anything else as it is: "", rgb(), a name)
 // Morphe 2.9's Translated text color (ChatTranslator.getTextColor): one list in place of the switch and its color. none:
 // the message's own color, custom: the color chosen with the list, else the color itself
 const lcPick = v => v === "none" ? "" : cssColor(v === "custom" ? V("morphe_live_chat_translate_color") || "#38BDF8" : v);

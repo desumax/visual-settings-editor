@@ -3,7 +3,6 @@
 Pending work, highest priority first. Remove items when done.
 
 0. **Bug-hunt fixes** (branch `claude/bug-hunt-fixes`, STATUS.md): Max tries the preview, then a phone build; merge and release on his word.
-   His call: `plan-framing.js` (generated): only `PLAN_UNDER` is read for every story it names, the rest for the two approved ones; cut it down to the parts in use?
 0. **Time the smoother taps on Max's phone: wait until Max says so** (Dec 24: "You can record this test for later, not yet").
    Released 0.1.44 (`ebcfbe1`) against `claude/smoother-animations`, Glass at Full: `python app/build_app_web.py <folder>` in a
    checkout of each, then `node tools/device/open.js <adb serial> 5 old=<folder> new=<folder>`. It needs `setprop debug.morphe.ve 1`

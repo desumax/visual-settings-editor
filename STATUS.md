@@ -21,6 +21,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   An order list scrolls while a row is held at its edge (`dragSort`). The colour pop-up fits 320 px. The Theme colors dialog draws the toolbar and navigation buttons as they are set, in their order (`thBtns`).
   `fitLinesSoon` waits while cards that locked fold away (`foldRuns`). Before any keyboard was seen, a pop-up's buttons count on 55 % of the page (`dlgRow`), so with an ordinary keyboard they may stand
   side by side the first time only; a later switch to a taller keyboard can still move them once.
+- **`plan-framing.js` holds only what is drawn** (Max, Dec 29: "yes"): `PLAN_UNDER` whole, the rest for the two stories in `ENGINE_ON` (18 KB to 2 KB). The engine keeps the full reviewed table and writes
+  this file from it; the checks that switch the engine on bring their entries (`tools/regress/engine-plan.js`). All 452 stories have the same layout before and after.
 - **Left:** see ROADMAP.md. Nothing released or merged.
 
 ## Settings leave New, and previews that showed too little (branch `claude/project-thread-msf402`, Dec 28, checks/44.js)

@@ -2,7 +2,7 @@
 // Regression checks, part 8 (in the order they were written; reports from Dec 2 to Dec 7).
 // See ../regress.js for how they run and ../README.md for how to add one.
 const h = require("../harness.js");
-const { fs, path, VE, sleep, open, ok } = h;
+const { fs, path, VE, sleep, open, ok } = h; const enginePlan = require("../engine-plan.js");
 
 module.exports = [
   {
@@ -222,7 +222,7 @@ module.exports = [
     name: "round-5-pills-match-and-the-seekbar-stays-clear",
     report: "Dec 2 (Max, round 5): Autoplay control: \"it would be nice if the box on the right was the same size, even if it has less text\"; Copy timestamp by default: \"the link icon continues to be on the seekbar\"; Swap thumbnail queue actions: \"check morphe code\" (Morphe's snackbar is \"Added to queue\" for both actions).",
     async run() {
-      const { p, ctx, errors } = await open("index.html");
+      const { p, ctx, errors } = await open("index.html"); await enginePlan(p);
       const r = await p.evaluate(async () => {
         const wait = __rt.swait;
         const play = __rt.play;
@@ -254,7 +254,7 @@ module.exports = [
     report: "Dec 3 (Max, round 7.5): most \"after\" films showed nothing moved (the review switch never ran); Don't remember loop video: \"make it the same size as the title of the video\"; Hide comments that would overlap: 2 lines is better than 1 or 3; Show on ended Premieres: \"Premiered 2 days ago\" larger; Disable pinch-to-zoom gesture: the pill overlaps the words under the phone, \"cannot happen\"; Remove viewer discretion dialog: the Off pill grows to two lines as the story plays; Widen playlist drag handles: use the empty faded bottom, with the outline. The engine's record then found more pills over words (Select text of descriptions and posts, Show copy message button, Playback in feeds).",
     limit: 240000,
     async run() {
-      const { p, ctx, errors } = await open("index.html");
+      const { p, ctx, errors } = await open("index.html"); await enginePlan(p);
       const r = await p.evaluate(async () => {
         const wait = __rt.swait;
         const play = __rt.play;
@@ -318,7 +318,7 @@ module.exports = [
     report: "Dec 3 (Max, round 8): Show in picture-in-picture / Show connection error alerts / Search within channel: smaller phones are forbidden; Copy comments, Auto captions style, Docked miniplayer and others: use the bottom black margin; Copy video title: \"title copied\" should have an outline; Disable horizontal drag gesture: single line for the left side; Download post images: \"saved to pictures\" not converted to a pill; Widen playlist drag handles: \"in between\"; Disable layout updates: \"I can't see the pills\"; Autoplay Shorts: \"repeats\" too small and confusing; App icon: 3 columns, less fade; like count / percentage: centring; Voice over translation: as Morphe's code; Spoof app version target: top pills cut off.",
     limit: 300000,
     async run() {
-      const { p, ctx, errors } = await open("index.html");
+      const { p, ctx, errors } = await open("index.html"); await enginePlan(p);
       const r = await p.evaluate(async () => {
         const wait = __rt.swait;
         const go = async (k, ms) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
@@ -383,7 +383,7 @@ module.exports = [
     report: "Dec 3 (Max, round 9): Disable layout updates: pill \"further to the top, on the area where the fading ends\", \"weird flashing and some mysterious pills ... in the first frame\"; Translated text color: \"the top pills, the background should be their colour code and text in black/white\"; Widen playlist drag handles: \"in between ... not too high, not too low. adjust the engine for cases where there's so much space\"; Download post images: \"position it the same as the off before\"; Play next in queue type: \"bottom black bar margin empty space can be recovered\"; Autoplay Shorts: \"make the info pills slightly smaller and with outline\"; Voice over translation: \"difficult to see the finger icon ... side to side faded would be better\". Round 10 film: \"Layout stays the same\" smaller and on two lines under \"Server: try layout B\". Round 10, Autoplay Shorts: \"still the issue of the bottom black bar margin empty space not being utilized\"; Autoplay control: found by reading Morphe's code, the button belongs in the player's bottom row.",
     limit: 300000,
     async run() {
-      const { p, ctx, errors } = await open("index.html");
+      const { p, ctx, errors } = await open("index.html"); await enginePlan(p);
       const r = await p.evaluate(async () => {
         const wait = __rt.swait;
         const go = async (k, ms) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
@@ -517,7 +517,7 @@ module.exports = [
     report: "Dec 3 (Max, New tab review 3): Show Ghost mode button \"a) the black pill spawns at the top ... should be at the bottom. b) the vibration icon is now gigantic. c) the initial wait and press, then wait and press and hold still doesn't happen\"; Drag sideways to change the speed \"drag to the left animation is shorter than to the right in duration\"",
     limit: 150000,
     async run() {
-      const { p, ctx, errors } = await open("index.html");
+      const { p, ctx, errors } = await open("index.html"); await enginePlan(p);
       const r = await p.evaluate(async () => {
         const wait = __rt.swait;
         const play = __rt.show;

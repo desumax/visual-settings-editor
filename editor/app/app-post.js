@@ -116,7 +116,7 @@ if (INAPP) {
     let any = false;
     for (const mk in all) {
       const k = ext.editorKey(mk); // Morphe's key for a setting the editor knows under another (app-pre.js)
-      if (!(k in PREF)) continue;
+      if (!(k in PREF || isCompanion(k))) continue;
       try { loadPrefs({ [k]: JSON.parse(all[mk]) }); any = true; } catch (e) { /* not a value */ }
     }
     if (any) afterGlides(commit);

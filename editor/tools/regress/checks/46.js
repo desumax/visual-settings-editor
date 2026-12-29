@@ -45,4 +45,10 @@ module.exports = [
     const keys = await p.evaluate(() => [...rowless().keys()]); ok(keys.length > 20 && re.test("morphe_caption_scale"), "setup: " + keys.length + " values without a row");
     const bad = keys.filter(k => !re.test(k) && !k.startsWith("morphe_theme_color_") && !src.includes(`"${k}"`)); ok(!bad.length, "the app never hands over " + bad.join(", "));
   }),
+  check("reset-changes-puts-back-only-what-it-lists", "\"Reset changes\" also undid caption sizes and fonts it never listed, and the page kept showing them", "app/index.html", inApp({}, { morphe_caption_scale: 140 }), async p => {
+    const r = await p.evaluate(() => { const was = state.morphe_caption_scale; morpheSetValues({ morphe_caption_scale: "100", morphe_theme_color_dark_custom: "\"#112233\"" }); return new Promise(d => setTimeout(() => d([was, state.morphe_caption_scale, state.morphe_theme_color_dark_custom]), 600)); });
+    same(r, [140, 100, "#112233"], "values Morphe put back");
+    const src = java("PendingChanges.java"), w = method(src, "private static boolean waits("); ok(/CAPTION_EDITOR_KEY/.test(w) && /morphe_use_android_caption_style/.test(w), "caption sizes and styles, which apply at once, are noted as waiting for a restart");
+    ok(!/\.rebootApp/.test(src.replace(w, "")), "a change is noted without asking whether it waits");
+  }),
 ];

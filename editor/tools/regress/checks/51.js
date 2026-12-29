@@ -77,4 +77,27 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    name: "the-players-button-rows-fit-between-the-time-and-the-edge",
+    report: REPORT + ": with many buttons on, the player's bottom row ran over the time and its last buttons out of the picture.",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true });
+      await p.evaluate(() => { setPicker(false); quickSection("player"); });
+      // what lies over the time, over another button or out of the picture, and the size of a row's smallest button
+      const look = async n => { const r = await p.evaluate(async n => { const all = PLAYER_BUTTONS.map(b => b.key); for (const k of ["series_tracker", "sb_enabled", "ghost_play_enabled"]) setPref("morphe_" + k, true);
+          all.forEach((k, i) => setPref("morphe_" + k, i % Math.ceil(all.length / n) === 0)); commit(); renderStage(); await __rt.wait(600);
+          const st = document.querySelector("#stage .video").getBoundingClientRect(), parts = [...document.querySelectorAll("#stage .ctrls :is(.pbtn, .time, .traypill)")].map(e => [e.closest("[data-k]")?.dataset.k || "tray", e.getBoundingClientRect()]).filter(([, r]) => r.width), bad = [];
+          parts.forEach(([k, a], i) => { if (a.left < st.left || a.right > st.right) bad.push(k + " is out of the picture"); parts.slice(i + 1).forEach(([l, b]) => { if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) bad.push(k + " over " + l); }); });
+          return { bad, n: parts.length, small: Math.min(...parts.filter(([k]) => PLAYER_BUTTONS.some(b => "morphe_" + b.key === k)).map(([, r]) => r.width)) }; }, n);
+        ok(!r.bad.length, `one in ${n}: ${r.bad.slice(0, 6).join("; ")}`); return r; };
+      const few = await look(5), many = await look(12), full = await look(99);
+      ok(few.small > 31, `a few buttons are drawn smaller than before: ${few.small}`);
+      ok(full.n > many.n && full.small > 10, `every button on: ${JSON.stringify(full)}`);
+      // a redraw of the same buttons leaves their size alone (each one started at full size and shrank)
+      const film = await p.evaluate(async () => { const w = () => document.querySelector("#stage .ctrls .fitrow .pbtn").getBoundingClientRect().width, out = [w()]; renderStage(); for (let i = 0; i < 8; i++) { await new Promise(requestAnimationFrame); out.push(w()); } return out; });
+      ok(Math.max(...film) - Math.min(...film) < .5, `a redraw changes the buttons' size on the way: ${film.map(x => x.toFixed(1))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
 ];

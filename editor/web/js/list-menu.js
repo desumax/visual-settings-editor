@@ -25,6 +25,7 @@ import {
 import { SCENES } from "./scenes/shared.js";
 import { fading, pickerOpen, setPickerOpen } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
+import { fitRows } from "./stories/nav.js";
 import { stageSection } from "./stories/misc.js";
 import { MEMBERS } from "./demos/more.js";
 import { sectionKeys } from "./stories/members.js";
@@ -388,6 +389,7 @@ function renderStage() {
     const root = stage.firstElementChild;
     if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
   });
+  fitRows(st, same);
   if (stageSection() === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
   else delete st.dataset.flysub; // (New draws several screens in one stage: no sheet slides out of another one)
   st.querySelectorAll(".inner-scroll").forEach((e, i) => { if (scrollers[i]) e.scrollTop = scrollers[i]; });

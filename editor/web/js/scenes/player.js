@@ -27,9 +27,11 @@ import {
   SCENES,
   SCENE_ABSENT,
   SCENE_SEL,
+  chapterPart,
   playerAdd,
   sharedSeek,
   sharedTime,
+  timePart,
   videoFrame,
 } from "./shared.js";
 import { glassCss, playerGlass } from "./nav.js";
@@ -80,13 +82,16 @@ SCENES.player = () => {
     ? `<button class="traypill" data-tray aria-expanded="${trayOpen}" title="Buttons that are off">${I(trayOpen ? "close" : "plus")}<span>${off.length}</span></button>` : "";
   const tray = trayOpen && off.length && mode === "mod" && !playerAdd
     ? `<div class="tray" role="group" aria-label="Buttons that are off"><div class="trayhead">Off · tap to preview, hold to add</div><div class="trayrow">${off.map(b => btn(b, "intray")).join("")}</div></div>` : "";
+  // (the buttons end where the time starts, as Morphe keeps them clear of it: the chapter gives way to them, then they are
+  // drawn smaller together: PlayerOverlayButton updateMargin, getButtonWidthPercentage; the top row: PlayerTopButtons updateSpacing)
+  const bottom = on.filter(b => !top(b)), live = GLASS_KEY.test(selected) ? ` data-live="${selected}"` : "", low = "align-self:flex-end;margin-bottom:6px";
   return `<div class="video">
     ${GLASS_KEY.test(selected) ? `<div class="frame" style="background:${ART_TOWN}"></div>` : videoFrame(0)}
     <div class="pscrim" style="position:absolute;inset:0;background:rgba(0,0,0,${(PLAYER_SCRIM * op).toFixed(3)});pointer-events:none"></div>
     ${C("hide_player_control_buttons_background", "", { also: "player_control_buttons_background_opacity player_overlay_opacity player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity glass_player_control_buttons_edge player_buttons_layout", cls: "shade", style: "position:absolute;inset:0" })}
     <div class="ctrls${bare ? " bare" : ""}" style="position:absolute;inset:0;--pbg:${glass ? glass.bg : `rgba(0,0,0,${shade.toFixed(2)})`};${glass ? `--pbf:${glass.blur};--pbs:${glass.edge};${glass.bend || ""}` : ""}${ink ? `--pic:${ink};` : ""}pointer-events:none">
       <div class="tops" style="position:absolute;left:6px;top:6px">${pb(PARTS.player.down, I("down"))}</div>
-      <div class="tops" style="position:absolute;right:6px;top:6px;display:flex;gap:2px;align-items:center">
+      <div class="tops fitrow" style="position:absolute;left:48px;right:6px;top:6px;height:40px;display:flex;justify-content:flex-end;gap:2px;align-items:center">
         ${add.topButtons || ""}${on.filter(top).map(b => btn(b)).join("")}
         ${C("hide_autoplay_button", `<div class="pbtn nobg" style="width:48px"><div class="toggle-auto">${I("play")}</div></div>`)}
         ${pb(PARTS.player.cc, I("cc"))}${pb(PARTS.player.cast, I("cast"))}${pb(PARTS.player.gear, I("gear"))}
@@ -96,8 +101,10 @@ SCENES.player = () => {
         <div class="pbtn bigbtn" data-live="morphe_hide_player_control_buttons_background">${I("pause")}</div>
         ${pb("hide_player_previous_next_buttons", I("next"))}
       </div>
-      <div style="position:absolute;right:6px;bottom:18px;display:flex;gap:2px;max-width:340px;align-items:center">${pill}${add.buttons || ""}${on.filter(b => !top(b)).map(b => btn(b)).join("")}${pb(PARTS.player.full, I("full"))}</div>
-      <div${GLASS_KEY.test(selected) ? ` data-live="${selected}"` : ""}>${sharedTime(add.time || "3:12 / 18:42", "left:12px;bottom:24px")}</div>
+      <div class="fitrow" style="position:absolute;left:12px;right:6px;bottom:18px;display:flex;gap:2px;align-items:center">
+        <div${live} style="padding-right:4px;${low}">${timePart(add.time || "3:12 / 18:42")}</div><div${live} style="flex:1 1 0;min-width:0;display:flex;${low}">${bottom.length < 4 ? chapterPart() : ""}</div>
+        ${pill}${add.buttons || ""}${bottom.map(b => btn(b)).join("")}${pb(PARTS.player.full, I("full"))}
+      </div>
       ${sharedSeek(`<div class="buf" style="width:40%"></div>${add.segs || ""}<div class="played" style="width:17%"></div><div class="knob" style="left:17%"></div>`, "left:12px;right:12px;bottom:10px")}
     </div>
     ${stand && !playerAdd ? `<div class="demo-label" style="top:52px">Theme with orange text</div>` : ""}

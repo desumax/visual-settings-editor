@@ -345,7 +345,7 @@ window.addEventListener("resize", tabletCheck);
   const caretCheck = () => {
     const f = document.activeElement;
     if (!f || !f.matches || !f.matches("#list input, #list textarea")) return;
-    if (f.closest(".typing7")) { f.classList.remove("caretoff"); return; } // (its card is lifted over the preview while you type, press.js)
+    if (f.closest(".typing7")) { f.classList.remove("caretoff"); return; } // (its card is lifted over the preview while you type, keyboard.js)
     const r = f.getBoundingClientRect(), sr = $("stick")?.getBoundingClientRect();
     // the preview covers the field only where they share columns (beside the list in landscape, it doesn't)
     const over = sr && sr.left < r.right && sr.right > r.left ? sr.bottom : 0, cover = Math.max(over, $("scroller").getBoundingClientRect().top);

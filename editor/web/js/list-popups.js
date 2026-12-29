@@ -11,7 +11,7 @@ import { GLIDE_REDUCED } from "./list-glide.js";
 import { commit } from "./list-search.js";
 import { storeBaseline } from "./list-changes.js";
 import { snack } from "./interactions.js";
-import { dlgTyping, kbEdge, kbPredict, kbUp, typingTop } from "./press.js";
+import { TEXT_FIELD, dlgTyping, kbEdge, kbGuess, kbPredict, kbUp, typingTop } from "./keyboard.js";
 import { glassSample } from "./layout.js";
 
 // ------------------------------------------------------------------ restart handling
@@ -97,7 +97,7 @@ function openDialog(html, o = {}) {
     r = !GLIDE_REDUCED.matches && cardRect(cardOrigin);
     if (r) box.style.transition = "none"; // measured at its open size, not mid-transition
   }
-  paint(box, html); dlg.classList.add("open"); box._openT = performance.now(); dlg._kbp = o.low && o.typing ? kbPredict() : 0; dlgFit(); glassSample();
+  paint(box, html); box.scrollTop = 0; dlg.classList.add("open"); box._openT = performance.now(); dlgRow(); dlg._kbp = o.low && o.typing ? kbPredict() : 0; dlgFit(); glassSample();
   if (r) { const [from, to] = cardFrames(box, r); cardPlay([{ ...from, opacity: 0 }, { offset: .25, opacity: 1 }, { ...to, opacity: 1 }], { duration: DLG_OPEN_MS, easing: cssVar("--spring") || "ease-out" }); }
   // (a field that took the keyboard keeps it: typeNow; a list opens on its picked choice, not back at its top)
   if (!was) dlgOpener = document.activeElement;
@@ -124,22 +124,34 @@ function dlgFocusBack() {
 // keyboard has finished rising, and nothing may change at that moment (Max, Dec 28: "it bugs out/flickers at the end of the
 // animation").
 // A dialog being typed in ends on the keyboard's edge (.typeup), under the top bar while no keyboard came (.typetop), and
-// its longest part gives up height until its buttons fit. A low dialog with too little room under the preview (a tall
+// its longest part gives up height until its buttons fit, as in any dialog too tall for the page (a small phone, a phone on
+// its side); still too tall at that part's least height, its buttons go side by side (.dlgrow), and then it scrolls under them (.dlgover).
+// A low dialog with too little room under the preview (a tall
 // preview, a short screen): its colour square gives up height first (list.css), then it rises over the preview's lower part
 // until all of it fits, instead of opening with its buttons cut off ("make the boxes/pop up adjust correctly based on
 // space"). It also ends on the keyboard's top edge while the keyboard is up (the colour's hex box; a browser's keyboard
 // covers the page instead of shrinking it) and goes back down when it goes.
-const dlgPart = () => $("dlgBox").querySelector(".cpk, .chlist, .dbody, .capscroll, textarea");
+const dlgPart = () => $("dlgBox").querySelector(".cpk, .chlist, .ordlist, .dbody, .capscroll, .dlglist, textarea, :scope > ul");
 const partTall = p => (p.matches(".cpk") ? p.firstElementChild : p).offsetHeight;
+// Side by side from the start where the keyboard of its text box will need it, and until it closes: they jumped from one
+// under the other to side by side as the keyboard came, and back as it went
+function dlgRow() {
+  const dlg = $("dlg"), box = $("dlgBox"), part = dlgPart(), kb = kbUp ? 0 : kbGuess(); dlg.classList.remove("dlgrow");
+  if (!kb && !kbUp || !box.querySelector(TEXT_FIELD)) return;
+  const least = box.scrollHeight - (part ? partTall(part) - Math.min(PART_MIN, part.scrollHeight) : 0);
+  dlg.classList.toggle("dlgrow", least > kbEdge() - kb - (dlg.classList.contains("low") ? 20 : typingTop() + 8));
+}
 function dlgFit() {
+  const part = dlgPart(), seen = [$("dlgBox"), part].map(e => e?.scrollTop);
+  $("dlg").style.setProperty("--dlg-kb", "0px"); // (the last keyboard's room held the scrim taller than a page just ended at that keyboard)
   const dlg = $("dlg"), box = $("dlgBox"), low = dlg.classList.contains("low"), D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1, H = D.height / k;
   const typed = !low && !!dlgTyping && box.contains(dlgTyping), soon = dlg._kbp || 0, up = typed && (kbUp || !!soon), top = typed && !up && !!box._typeWaited;
   const kb = Math.max(0, Math.round((D.bottom - kbEdge()) / k), Math.round(soon / k));
   dlg.style.setProperty("--vh", (soon ? innerHeight - soon : kbUp ? kbEdge() : innerHeight) / 100 + "px");
   dlg.classList.toggle("typeup", up); dlg.classList.toggle("typetop", top);
   dlg.style.setProperty("--dlg-kb", (low || up ? kb : 0) + "px");
-  const part = dlgPart();
-  if (low) {
+  const over = () => box.scrollHeight - box.clientHeight; dlg.classList.remove("dlgover");
+  const lay = low ? () => {
     const at = dlg._lowTop || 0;
     dlg.style.setProperty("--dlg-top", at + "px"); dlg.style.setProperty("--dlg-dim", at + "px");
     // the room the dialog has under the preview, from the scrim's height (its padding: 8 above, 12 + the keyboard below), and
@@ -148,26 +160,36 @@ function dlgFit() {
     // still too tall (a phone keyboard over half the screen: Comment font color's OK, Cancel and Default were cut off at the
     // keyboard's edge, and a text dialog under its picture, Button label, was squeezed to a sliver), the square goes on down
     // to SQ_LAST. (The rise was worked out from how far the squeezed box overflowed, which undercounts once it is squeezed
-    // past its own padding; and in CSS the square kept its full 150 px.)
-    const pk = part?.matches(".cpk") && part, short = t => box.scrollHeight - (H - kb - 20 - t);
+    // past its own padding; and in CSS the square kept its full 150 px.) A list to pick from or put in order gives way the
+    // same, and so does a text field: LIST_MIN of it first, PART_MIN at the least (it gave up all of its height: the
+    // buttons order had no rows, Button label's text was cut).
+    const pk = part?.matches(".cpk") && part, li = part?.matches(".chlist, .ordlist, textarea") && part, short = t => box.scrollHeight - (H - kb - 20 - t);
     const shrink = (least, t) => { if (!pk || short(t) <= 0) return; const sq = partTall(pk); pk.style.gridTemplateRows = Math.max(least, Math.min(sq, sq - short(t))) + "px"; };
     if (pk) pk.style.gridTemplateRows = "";
+    if (li) li.style.minHeight = Math.min(LIST_MIN, li.scrollHeight) + "px";
     shrink(SQ_MIN, at);
     const t = short(at) > 0 ? Math.max(0, Math.floor(at - short(at))) : at;
     dlg.style.setProperty("--dlg-top", t + "px");
     shrink(SQ_LAST, t);
-  } else {
+    if (li && short(t) > 0) li.style.minHeight = Math.max(Math.min(PART_MIN, li.scrollHeight), parseFloat(li.style.minHeight) - short(t)) + "px";
+  } : () => {
     dlg.style.setProperty("--dlg-top", typed ? Math.round((typingTop() - D.top) / k) + "px" : "");
     if (part) {
       part.style.maxHeight = part.style.minHeight = "";
-      const over = box.scrollHeight - box.clientHeight;
-      if (up && over > 0) { part.style.minHeight = "0"; part.style.maxHeight = Math.max(PART_MIN, partTall(part) - over) + "px"; }
+      const more = over();
+      if (more > 0) { const tall = partTall(part), least = Math.min(PART_MIN, tall); part.style.minHeight = least + "px"; part.style.maxHeight = Math.max(least, tall - more) + "px"; }
     }
-  }
+  };
+  lay(); if (over() > 1 && !dlg.classList.contains("dlgrow")) { dlg.classList.add("dlgrow"); lay(); }
+  dlg.classList.toggle("dlgover", over() > 1); dlgScrolled(seen);
+  const acts = box.querySelector(":scope > .acts"); // (the browser brings a focused field into view above them, where dlgFieldSeen has it)
+  box.style.scrollPaddingBottom = over() > 1 && acts ? acts.offsetHeight + parseFloat(getComputedStyle(box).paddingBottom) + 4 + "px" : "";
   // where its lower edge rests in the scrim, to the part of a pixel (offsetTop is rounded: the end of a glide would shift it)
   const cs = getComputedStyle(dlg), a = parseFloat(cs.paddingTop), b = parseFloat(cs.paddingBottom), h = parseFloat(getComputedStyle(box).height);
   box._at = { bottom: top ? a + h : low || up ? H - b : (H + a - b + h) / 2, h, s: part ? partTall(part) : 0, H };
 }
+// (measured at their full height, the dialog and its long part lose their place: a field scrolled into view jumped out of it)
+const dlgScrolled = ([a, b]) => { const box = $("dlgBox"), part = dlgPart(); if (a) box.scrollTop = a; if (b && part) part.scrollTop = b; };
 // dlgFit when the keyboard comes, goes or changes its height: the dialog glides from where it is seen to its new place, its
 // height and its longest part with it (Max, Dec 27: "if I press to type the code manually instead of nicely animating with
 // the keyboard, it just snaps on top of it"). While it glides it hangs from its lower edge (.kbglide). A second step of the
@@ -176,24 +198,31 @@ function dlgGlide(opening) {
   const dlg = $("dlg"), box = $("dlgBox"), at = box._at;
   if (!dlg.classList.contains("open")) { if (dlg.classList.contains("kbglide")) dlgHold(); return; }
   if (!at || GLIDE_REDUCED.matches) { dlgGlideStop(); dlgFit(); dlgFieldSeen(); return; }
-  const was = box._glide, t = was && was[0].currentTime, { y, h, s } = glideSeen();
+  const was = box._glide, t = was && was[0].currentTime, { y, h, s } = glideSeen(), over = dlg.classList.contains("dlgover");
+  const part = dlgPart(), acts = box.querySelector(":scope > .acts"), seen = [box, part].map(e => e?.scrollTop);
   dlgGlideStop(); dlgFit();
-  const to = box._at, part = dlgPart(), dy = at.bottom + y - to.bottom;
+  const to = box._at, dy = at.bottom + y - to.bottom, still = dlg.classList.contains("dlgover"), bare = { backgroundColor: "transparent", boxShadow: "0 0 0 100vmax transparent" };
   if (Math.abs(dy) < 1 && Math.abs(h - to.h) < 1) return;
-  const same = was && Math.abs(at.bottom - to.bottom) < 1 && Math.abs(at.h - to.h) < 1, tall = part?.matches(".cpk") ? "gridTemplateRows" : "maxHeight";
+  const same = was && Math.abs(at.bottom - to.bottom) < 1 && Math.abs(at.h - to.h) < 1, tall = px => part.matches(".cpk") ? { gridTemplateRows: px + "px" } : { maxHeight: px + "px", minHeight: px + "px" };
+  // (its buttons stay in view all the way, and what hides the text under them comes and goes with the glide)
+  if (over) dlg.classList.add("dlgover");
   const o = same ? was.o : opening ? { duration: 460, easing: cssVar("--spring") || "ease-out" } : { duration: KB_GLIDE, easing: "cubic-bezier(.2, 0, 0, 1)" };
   const f = same ? was.f : [[box, [{ translate: `0 ${dy.toFixed(1)}px`, height: h + "px" }, { translate: "0 0", height: to.h + "px" }]],
-    ...(s && Math.abs(s - to.s) >= 1 ? [[part, [{ [tall]: s + "px" }, { [tall]: to.s + "px" }]]] : [])];
+    ...(s && Math.abs(s - to.s) >= 1 ? [[part, [tall(s), tall(to.s)]]] : []), ...(acts && over !== still ? [[acts, over ? [{}, bare] : [bare, {}]]] : [])];
   dlg.style.setProperty("--dlg-end", to.H - to.bottom + "px"); dlg.classList.add("kbglide");
   const run = box._glide = f.map(([e, frames]) => e.animate(frames, o)); Object.assign(run, { f, o });
   if (same) run.forEach(a => (a.currentTime = t));
-  run[0].onfinish = () => { if (box._glide === run) { dlgGlideStop(); dlgFieldSeen(); } };
+  dlgScrolled(seen);
+  run[0].onfinish = () => { if (box._glide === run) { dlgGlideStop(); dlg.classList.toggle("dlgover", still); dlgFieldSeen(); } };
   (function step() { if (box._glide !== run) return; dlgFieldSeen(); requestAnimationFrame(step); })();
 }
-// a field at the end of a long text that scrolls (.dbody) stays in view while that text gives up height
+// a field at the end of a long text that scrolls (.dbody) stays in view while that text gives up height, and so does the
+// list a search field narrows down (it was all under the buttons while its search was typed)
 function dlgFieldSeen() {
-  const part = dlgPart(), f = dlgTyping; if (!f || !part || part === f || !part.contains(f)) return;
-  const under = f.getBoundingClientRect().bottom + 4 - part.getBoundingClientRect().bottom; if (under > 0) part.scrollTop += under;
+  const part = dlgPart(), f = dlgTyping, over = $("dlg").classList.contains("dlgover"); if (!f || part === f) return;
+  const see = (el, edge, e = f) => { const under = e.getBoundingClientRect().bottom + 4 - edge.getBoundingClientRect()[el === edge ? "bottom" : "top"]; if (under > 0) el.scrollTop += under; };
+  if (part?.contains(f)) see(part, part);
+  if (over) see($("dlgBox"), $("dlgBox").querySelector(":scope > .acts") || $("dlgBox"), part?.matches(".chlist") ? part : f);
 }
 // what is seen now: how far off its place the dialog is, its height and its longest part's
 function glideSeen() {
@@ -209,7 +238,7 @@ function dlgHold() {
   Object.assign(at, { bottom: at.bottom + y, h, s, H }); dlg.style.setProperty("--dlg-end", H - at.bottom + "px"); dlg.classList.add("kbglide");
 }
 const KB_GLIDE = 300, PART_MIN = 72; // ms, about as long as Android's keyboard rises, and without the spring's bounce past it; px a list or text keeps at the least
-const SQ_MIN = 96, SQ_LAST = 32; // px the colour square keeps before the dialog rises, and at the least
+const SQ_MIN = 96, SQ_LAST = 32, LIST_MIN = 192; // px the colour square keeps before the dialog rises, and at the least; px a list keeps before it rises (four rows)
 function closeDialog() {
   const dlg = $("dlg"), box = $("dlgBox");
   if (!dlg.classList.contains("open")) return;
@@ -333,6 +362,7 @@ expose({
   DLG_OPEN_MS: () => DLG_OPEN_MS,
   KB_GLIDE: () => KB_GLIDE,
   LIST_DESIGNS: () => LIST_DESIGNS,
+  LIST_MIN: () => LIST_MIN,
   PART_MIN: () => PART_MIN,
   RESTART_EXTRA: () => RESTART_EXTRA,
   SEG3_KEEP: () => SEG3_KEEP,
@@ -358,6 +388,8 @@ expose({
   dlgOnClose: () => dlgOnClose,
   dlgOpener: () => dlgOpener,
   dlgPart: () => dlgPart,
+  dlgRow: () => dlgRow,
+  dlgScrolled: () => dlgScrolled,
   glideSeen: () => glideSeen,
   leaveHost: () => leaveHost,
   nSettings: () => nSettings,

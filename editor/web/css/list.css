@@ -241,6 +241,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlg p { margin: 0 0 12px; color: var(--m-on-var); font-size: calc(14px * var(--tx, 1)); line-height: 1.5; text-align: center; }
 .dlg ul { margin: 0 0 16px; padding: 10px 14px; list-style: none; background: var(--m-c); border-radius: var(--r-m); max-height: 160px; overflow: auto; display: grid; gap: 6px; font-size: calc(13px * var(--tx, 1)); color: var(--m-on); }
 .dlg .dbody { max-height: min(46 * var(--vh, 1vh), 340px); overflow: auto; margin: 0 0 16px; overscroll-behavior: contain; } /* Morphe's own dialog texts (confirmChange, the app's mirrored dialogs): long ones scroll inside the dialog */
+.dlg .dbody.whole { max-height: none; margin-inline: -4px; padding-inline: 4px; } /* (a sheet's own text and fields: it scrolls only where the page is too short for it, dlgFit) */
 .dlg .dbody > :last-child { margin-bottom: 0; }
 .dlg .dbody ul { max-height: none; margin-bottom: 12px; text-align: left; }
 .dlg .dbody .ndin { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: inherit; font-size: calc(15px * var(--tx, 1)); }
@@ -463,6 +464,12 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* a dialog never runs past the screen (popups were cut off at the top and bottom in landscape):
    it is at most as tall as the space inside the scrim, and its contents scroll */
 .dlgscrim > .dlg { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+/* too tall even with its list at its least (a phone on its side, dlgFit): its buttons side by side, and the rest scrolls under them */
+.dlgover > .dlg > .acts { --plate: var(--m-c-high); position: sticky; bottom: 0; z-index: 2; background: var(--plate); box-shadow: 0 0 0 100vmax var(--plate); clip-path: inset(-8px -100vmax -100vmax); }
+.dlgrow > .dlg > .acts { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.dlgrow > .dlg > .acts > .dbtn { padding-inline: 6px; }
+.theme-yt .dlgover > .dlg > .acts { --plate: #212121; } .phone.theme-yt.lite .dlgover > .dlg > .acts { --plate: #fff; }
+.theme-glass .dlgover > .dlg > .acts { --plate: rgb(24,22,36); } .phone.theme-glass.lite .dlgover > .dlg > .acts { --plate: rgb(250,250,253); }
 /* (min-width: a phone held upright is wider than what its keyboard leaves of the page, and counted as lying down) */
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 500px) { .dlgscrim { padding: 12px 24px; } }
 /* a dialog's text field has the keyboard: the dialog ends on the keyboard's edge; no keyboard came: it sits under the top bar
@@ -502,11 +509,11 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* buttons side by side in one row are one size (OK, Cancel and Default differed) */
 .dlg :is(.acts.cpacts, .iexrow) > .dbtn { height: 44px; padding: 0 6px; min-width: 0; }
 
-/* typing in the list (press.js typingLift): the card of the box being typed in glides up to just under
+/* typing in the list (keyboard.js typingLift): the card of the box being typed in glides up to just under
    the top bar, over the preview, opaque and raised in its own colours, and glides back when the keyboard goes */
 .group.typinggroup { overflow: visible; }
 #list .typing7 { position: relative; z-index: 30; transform: translateY(var(--type-y, 0px)); transition: transform var(--spring-dur) var(--spring), box-shadow var(--spring-dur) var(--ease);
-  box-shadow: 0 10px 30px rgba(0,0,0,.5); } /* its own fill and corners, over the phone's background it rests on (press.js typingFill) */
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); } /* its own fill and corners, over the phone's background it rests on (keyboard.js typingFill) */
 #list .typing7.typeback { box-shadow: none; }
 #list .typing7.typestill { transition: none; }
 #scroller.typingon { overscroll-behavior: contain; }

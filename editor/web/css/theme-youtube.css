@@ -77,7 +77,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @keyframes cflash { from { opacity: 1; } to { opacity: 0; } }
 .row { touch-action: manipulation; }
 .dlgwhere { font-size: calc(13px * var(--tx, 1)); color: var(--m-on-var); margin: 6px 0 10px; line-height: 1.45; }
-.dlglist { background: var(--m-c-high); border-radius: 12px; overflow: hidden; text-align: left; }
+.dlglist { background: var(--m-c-high); border-radius: 12px; overflow: hidden auto; text-align: left; }
 .dlglist .row { cursor: default; }
 /* YouTube look: dialogs follow the YouTube app (dark grey sheet, left-aligned text, blue text buttons on the right) */
 .theme-yt .dlg { background: #212121; border-radius: 12px; padding: 22px 22px 10px; max-width: 340px; box-shadow: 0 8px 28px rgba(0,0,0,.6); }

@@ -18,7 +18,7 @@ import { renderBar } from "./list.js";
 import { resetGuard } from "./list-dialogs.js";
 import { renderList } from "./list-render.js";
 import { toggleGlide } from "./list-glide.js";
-import { DLG_CLOSE_MS, closeDialog, openDialog, setDlgOnClose } from "./list-popups.js";
+import { DLG_CLOSE_MS, closeDialog, dlgFit, openDialog, setDlgOnClose } from "./list-popups.js";
 import { snack } from "./interactions.js";
 import { ensureMod } from "./select.js";
 
@@ -186,6 +186,7 @@ function capHeader() {
   if (ind === had) return;
   if (ind) { lang.innerHTML = capSeg("lang", [[0, capStr("primary")], [1, capStr("secondary")]], CAPE.sec ? 1 : 0); capPlaceThumb(lang.firstChild, false); }
   else lang.innerHTML = "";
+  dlgFit();
   lang.animate([{ height: h0 + "px", opacity: had ? 1 : 0, overflow: "hidden" }, { height: lang.offsetHeight + "px", opacity: 1, overflow: "hidden" }], { duration: 240, easing: CAP_EASE });
 }
 // The parts that come and go with the Android switch: [the part, shown]. Returns what plays the change once the dialog has its new place.
@@ -257,7 +258,7 @@ function capReset(scope) {
   }
   capRender({ grow: true });
 }
-const capAskShut = () => { const ask = $("capAsk"); ask.hidden = true; ask.innerHTML = ""; };
+const capAskShut = () => { const ask = $("capAsk"); ask.hidden = true; ask.innerHTML = ""; dlgFit(); };
 function capAsk() {
   const ask = $("capAsk"), open = scope => {
     const label = capStr(scope === "primary" ? "reset_primary" : scope === "secondary" ? "reset_secondary" : CAPE.dual ? "reset_bilingual" : "reset_single");
@@ -268,6 +269,7 @@ function capAsk() {
   else open("profile");
   ask._open = open;
   ask.hidden = false; ask.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: CAP_EASE });
+  dlgFit(); capPin(); $("dlgBox").scrollTop = 1e5; // (on a small phone the question came up below the edge)
 }
 // What was changed is saved; the dialog can stay open (Morphe saves when its editor loses the screen too)
 function capSave() {
@@ -297,7 +299,7 @@ function captionDialog() {
   box.classList.add("capdlg");
   box.querySelectorAll(".capseg").forEach(s => capPlaceThumb(s, false));
   capResetChk = resetGuard($("capReset"), capAllDefault);
-  capRender({ first: true });
+  capRender({ first: true }); dlgFit();
   setDlgOnClose(() => { box.classList.remove("capdlg"); setTimeout(() => { if (!box.classList.contains("capdlg")) capUnpin(); }, DLG_CLOSE_MS + 40); if (CAPE) { capSave(); CAPE = null; } });
   $("capOk").onclick = closeDialog;
   $("capReset").onclick = () => { if (!$("capReset").disabled) { tapFeel("tick"); capAsk(); } };

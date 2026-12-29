@@ -50,7 +50,7 @@ import {
 import { confirmedKeys, dialogBody, flushWarning, heldKeys, placeSeg3 } from "./list-changes.js";
 import { snack } from "./interactions.js";
 import { goToSetting, quickSection, select, switching } from "./select.js";
-import { kbComing } from "./press.js";
+import { kbComing } from "./keyboard.js";
 import { glassLowEnd, glassTier, layoutPos, liquidSync } from "./layout.js";
 import { stillMoving } from "./liquid.js";
 import { LIVE } from "./app-pre.js";

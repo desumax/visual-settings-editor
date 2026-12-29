@@ -629,7 +629,7 @@ addEventListener("pointerup", e => {
   if (!lqPressed || e.pointerId !== lqPressed.id) return;
   const s = lqPressed.s;
   liquidUp(s);
-  if (!s.kind.single) liquidHold = { s, t: performance.now() };
+  if (!s.kind.single) liquidHold = { s, t: performance.now(), id: e.pointerId, x: e.clientX, y: e.clientY };
   lqPressed = null;
 }, true);
 addEventListener("pointercancel", e => { if (lqWait && e.pointerId === lqWait.id) lqWaitStop(); if (lqPressed && e.pointerId === lqPressed.id) liquidCancel(); }, true);
@@ -637,8 +637,11 @@ addEventListener("pointercancel", e => { if (lqWait && e.pointerId === lqWait.id
 let liquidHold = null;
 addEventListener("click", e => {
   if (liquidClickOk || !e.isTrusted) return;
-  // (the editor may have drawn the control anew with the pick: the click lands on the new one)
-  const h = liquidHold, now = h && (h.s.kind.find() || h.s.box); if (!h || performance.now() - h.t > 800 || !(now.contains(e.target) || h.s.box.contains(e.target))) return;
+  const h = liquidHold; if (!h || performance.now() - h.t > 800) return;
+  // (the editor may have drawn the control anew with the pick: the click lands on the new one, or on whatever stands there
+  // now, and is known by its own finger and place; a second tap is another finger's)
+  const own = (e.pointerId ?? h.id) === h.id && Math.hypot(e.clientX - h.x, e.clientY - h.y) < 16;
+  if (!own && !(h.s.kind.find() || h.s.box).contains(e.target) && !h.s.box.contains(e.target)) return;
   liquidHold = null; e.stopImmediatePropagation(); e.preventDefault();
 }, true);
 // ---- the shader, made ready while the screen is idle ----

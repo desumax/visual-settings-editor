@@ -133,7 +133,7 @@ let artW = 0, artH = 0, artKb = false;
 function glassArtPlace() {
   const ph = $("phone"), app = $("app"), st = $("stick"); if (!ph || !app || theme !== "glass") return;
   // a keyboard covers the page's end: the glows keep the whole page's size until it has gone, also once its field is left
-  // (kbUp, press.js, does not count the search field)
+  // (kbUp, keyboard.js, does not count the search field)
   const w = ph.clientWidth, h = ph.clientHeight; artKb = w === artW && h < artH && (artKb || !!document.activeElement?.matches("input, textarea"));
   if (!artKb) { artW = w; artH = h; ph.style.setProperty("--g-art-w", w + "px"); ph.style.setProperty("--g-art-h", h + "px"); }
   const a = layoutPos(app, ph); if (a) ph.style.setProperty("--g-art-top", Math.round(a.y) + "px");

@@ -260,7 +260,10 @@ module.exports = [
         const play = __rt.play;
         const lines = e => new Set([...(() => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects(); })()].filter(x => x.width > .5).map(x => Math.round(x.top / 2))).size;
         // every 150 ms for ms: what fn sees
-        const watch = async (k, ms, fn) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
+        // (frames: in every frame; Playback in feeds' badge was over a title for 4 to 9 frames, which a look every 150 ms met only now and then)
+        const watch = async (k, ms, fn, frames) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = [];
+          if (frames) { for (const t0 = performance.now(); performance.now() - t0 < ms * scStretch;) { await new Promise(r => requestAnimationFrame(r)); const v = fn(); if (v) seen.push(v); } return seen; }
+          for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
         const under = () => [...document.querySelectorAll("#canvas .duo7.gen .side > .t7u:not([data-probe], .pf7m)")];
         const out = {};
         // the review switch moves every pill (it never ran: only ENGINE.pills opened the way)
@@ -285,10 +288,12 @@ module.exports = [
           const P = pl.getBoundingClientRect(), w = document.createTreeWalker(dev, NodeFilter.SHOW_TEXT);
           for (let n; (n = w.nextNode());) { const el = n.parentElement; if (pl.contains(el) || n.nodeValue.trim().length < 2 || el.closest(".toastin, .check7, .badge7, .t7u, .nc7, .finger")) continue;
             let o = 1; for (let e = el; e && e !== dev; e = e.parentElement) o *= +getComputedStyle(e).opacity; if (o < .3) continue;
-            const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) { const ix = Math.min(r.right, P.right) - Math.max(r.left, P.left), iy = Math.min(r.bottom, P.bottom) - Math.max(r.top, P.top); if (ix > 1 && iy > 1 && ix * iy > r.width * r.height * .2 && !hidBehind(el, (Math.max(r.left, P.left) + Math.min(r.right, P.right)) / 2, (Math.max(r.top, P.top) + Math.min(r.bottom, P.bottom)) / 2, pl)) return true; } }
+            const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) { const ix = Math.min(r.right, P.right) - Math.max(r.left, P.left), iy = Math.min(r.bottom, P.bottom) - Math.max(r.top, P.top); const x = (Math.max(r.left, P.left) + Math.min(r.right, P.right)) / 2, y = (Math.max(r.top, P.top) + Math.min(r.bottom, P.bottom)) / 2;
+              // (only where the phone is drawn: in the first frame the preview can still cut its bottom off)
+              if (ix > 1 && iy > 1 && ix * iy > r.width * r.height * .2 && document.elementsFromPoint(x, y).some(e => dev.contains(e)) && !hidBehind(el, x, y, pl)) return true; } }
           return false; }).map(pl => pl.textContent.trim()));
         out.cover = [];
-        for (const [k, ms] of [["morphe_copy_select_text", 6200], ["morphe_live_chat_translate_copy_button", 1800], ["morphe_playback_in_feeds", 4200]]) out.cover.push(...(await watch(k, ms, () => { const c = covered(); return c.length ? k + ": " + c.join(", ") : null; })));
+        for (const [k, ms] of [["morphe_copy_select_text", 6200], ["morphe_live_chat_translate_copy_button", 1800], ["morphe_playback_in_feeds", 4200]]) out.cover.push(...new Set(await watch(k, ms, () => { const c = covered(); return c.length ? k + ": " + c.join(", ") : null; }, true)));
         ENGINE.pills = false;
         // a story's own pill under its phone never covers the words under the phone
         out.zoom = (await watch("morphe_disable_fullscreen_zoom_gesture", 2600, () => { const u = under()[0]; if (!u) return null; const c = u.closest(".dl7").querySelector(".sf7"); return Math.round(c.getBoundingClientRect().top - u.getBoundingClientRect().bottom); })).reduce((a, b) => Math.min(a, b), 99);

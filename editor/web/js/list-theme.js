@@ -15,7 +15,7 @@ import { sameVal } from "./list-controls.js";
 import { pickerHTML, pickerWire, resetGuard } from "./list-dialogs.js";
 import { toggleGlide } from "./list-glide.js";
 import { commit } from "./list-search.js";
-import { closeDialog, openDialog, setDlgOnClose } from "./list-popups.js";
+import { closeDialog, dlgFit, openDialog, setDlgOnClose } from "./list-popups.js";
 import { capPlaceThumb, capSeg, capSegPick } from "./list-captions.js";
 import { ensureMod } from "./select.js";
 import { ytDark } from "./layout.js";
@@ -96,7 +96,7 @@ function themeDialog() {
   THD.pick = pickerWire(box.querySelector(".cpk"), false, v => put(THD.role ? { [thKey(THD.role)]: v } : { [thKey()]: "CUSTOM", [thKey("custom")]: v }));
   box.querySelectorAll(".capseg").forEach(s => capPlaceThumb(s, false));
   thResetChk = resetGuard($("thReset"), () => keys.every(k => sameVal(String(thGet(k)).toUpperCase(), String(defaults[k]).toUpperCase())));
-  thTheme(true);
+  thTheme(true); dlgFit();
   box.onclick = e => {
     const seg = e.target.closest(".capseg button[data-capv]"), dot = e.target.closest("[data-thp]"), role = e.target.closest("[data-throle]");
     if (seg) { if (seg.getAttribute("aria-checked") === "true") return; capSegPick(seg.closest(".capseg"), seg.dataset.capv); THD.theme = seg.dataset.capv; thTheme(); }

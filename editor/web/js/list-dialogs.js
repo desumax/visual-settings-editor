@@ -492,9 +492,9 @@ function seriesBackupDialog() {
 // remaining 0-300), Cancel and Save; a number out of range keeps the sheet open with Morphe's message.
 function seriesCompletionDialog() {
   const [pk, sk] = SERIES_KEYS, pv = seriesSetting(pk, 92), sv = seriesSetting(sk, 30);
-  openDialog(`<h2 id="dlgTitle">Mark episodes watched</h2><p>Automatically mark an episode watched after either threshold. The percentage rule also requires no more than 90 seconds left, so the ending of long episodes is not skipped. The remaining-time rule applies to videos longer than one minute; set it to 0 to disable it. Changes apply to future progress updates. Manual watched/unwatched choices are kept</p>
+  openDialog(`<h2 id="dlgTitle">Mark episodes watched</h2><div class="dbody whole"><p>Automatically mark an episode watched after either threshold. The percentage rule also requires no more than 90 seconds left, so the ending of long episodes is not skipped. The remaining-time rule applies to videos longer than one minute; set it to 0 to disable it. Changes apply to future progress updates. Manual watched/unwatched choices are kept</p>
     <p id="scPctL">Percentage watched (1-100)</p><input type="text" class="dtext" id="scPct" inputmode="numeric" value="${pv}" autocomplete="off" aria-labelledby="scPctL">
-    <p id="scSecL">Seconds remaining (0-300; 0 disables)</p><input type="text" class="dtext" id="scSec" inputmode="numeric" value="${sv}" autocomplete="off" aria-labelledby="scSecL">
+    <p id="scSecL">Seconds remaining (0-300; 0 disables)</p><input type="text" class="dtext" id="scSec" inputmode="numeric" value="${sv}" autocomplete="off" aria-labelledby="scSecL"></div>
     <div class="acts"><button class="dbtn primary" id="scOk">Save</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
   const num = (id, lo, hi) => { const t = $(id).value.trim(); if (!/^[0-9]{1,3}$/.test(t) || +t < lo || +t > hi) { snack(`Enter a value from ${lo} to ${hi}`); return null; } return +t; };
   $("scOk").onclick = () => {

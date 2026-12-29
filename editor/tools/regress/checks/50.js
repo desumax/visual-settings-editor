@@ -62,4 +62,33 @@ module.exports = [
       ok(r.section === tab && r.stacked && r.columns > 1 && r.blank < 400 && r.tall < 12000, JSON.stringify(r));
     }
   }, { theme: "glass", w: 800, h: 1200 }),
+  // The list to put in order gave up all of its height under a tall preview: a title, OK and Cancel, no rows.
+  ...["m3", "yt"].map(theme => check("an-order-list-shows-rows-on-a-small-phone-" + theme, async p => {
+    for (const k of ["morphe_navigation_buttons_order", "morphe_toolbar_buttons_order"]) {
+      await p.evaluate(async k => { closeDialog(); await __rt.wait(400); goToSetting(k); await __rt.wait(1200); }, k);
+      await p.touchscreen.tap(...await mid(p, `#list [data-ordbtn="${k}"]`)); await sleep(1100);
+      const r = await p.evaluate(() => { const l = document.querySelector("#dlgBox .ordlist"), b = dlgBox.getBoundingClientRect(); return { list: l && l.clientHeight, whole: l && l.scrollHeight, top: Math.round(b.top), end: Math.round(b.bottom) }; });
+      ok(r.list >= Math.min(190, r.whole) && r.top >= 0 && r.end <= 632, k + ": " + JSON.stringify(r));
+    }
+  }, { theme })),
+  // Pop-ups too tall for the page scrolled as a whole, with Save and Cancel below the edge.
+  ...[["small-phone", 320, 568, "pick series"], ["phone-on-its-side", 740, 360, "pick series caption theme restart"], ["phone-with-its-keyboard", 360, 632, "series", 270]].flatMap(([where, w, h, which, kb]) => ["yt", "glass"].map(theme =>
+    check(`a-pop-ups-buttons-stay-in-view-on-a-${where}-${theme}`, async p => {
+      const OPEN = { caption: () => captionDialog(), theme: () => themeDialog(), series: () => seriesCompletionDialog(),
+        pick: () => choicesDialog({ title: "Known languages", message: "Pick languages you know", searchHint: "Search", noMatches: "None", choices: [..."ABCDEFGHIJKLMNOPQR"].map(t => ({ value: t, label: "Lang " + t })), picked: ["A"], extras: [{ label: "Show recent", checked: true }, { label: "Auto translate additional languages", checked: false }] }, () => {}),
+        restart: () => { setPrefs(Object.fromEntries(Object.keys(PREF).filter(k => PREF[k].rebootApp && PREF[k].type === "boolean").slice(0, 25).map(k => [k, !state[k]]))); restartDialog(); } };
+      for (const n of which.split(" ")) {
+        await p.evaluate(OPEN[n]); await sleep(1100);
+        if (kb) { await p.tap("#scSec"); await p.setViewportSize({ width: w, height: h - kb }); await sleep(900); }
+        const r = await p.evaluate(kb => {
+          const b = dlgBox.getBoundingClientRect(), part = dlgBox.querySelector(".chlist, .dbody, .capscroll, ul"), f = document.activeElement.getBoundingClientRect(), acts = dlgBox.querySelector(".acts").getBoundingClientRect();
+          const hidden = [...dlgBox.querySelectorAll(".acts button")].filter(e => { const q = e.getBoundingClientRect(), at = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return q.bottom > Math.min(b.bottom, innerHeight) + .5 || !at || at.closest("button") !== e; }).map(e => e.textContent);
+          return { hidden, box: [b.top, b.bottom].map(Math.round), page: innerHeight, part: part ? Math.round(part.getBoundingClientRect().height) : null, field: !kb || f.top > b.top && f.bottom <= acts.top + 1 }; }, kb);
+        ok(!r.hidden.length && r.box[0] >= 0 && r.box[1] <= r.page && (r.part ?? 70) >= 70 && r.field, n + ": " + JSON.stringify(r));
+        // what the buttons cover can be scrolled to
+        const end = await p.evaluate(() => { dlgBox.scrollTop = 1e5; const a = dlgBox.querySelector(".acts"), q = a.previousElementSibling.getBoundingClientRect(); return Math.round(q.bottom - a.getBoundingClientRect().top); });
+        ok(end <= 1, `${n}: its end stays ${end} px under the buttons`);
+        await p.evaluate(() => { document.activeElement.blur(); closeDialog(); }); if (kb) await p.setViewportSize({ width: w, height: h }); await sleep(600);
+      }
+    }, { theme, w, h }))),
 ];

@@ -124,12 +124,14 @@ function dlgFocusBack() {
 // keyboard has finished rising, and nothing may change at that moment (Max, Dec 28: "it bugs out/flickers at the end of the
 // animation").
 // A dialog being typed in ends on the keyboard's edge (.typeup), under the top bar while no keyboard came (.typetop), and
-// its longest part gives up height until its buttons fit. A low dialog with too little room under the preview (a tall
+// its longest part gives up height until its buttons fit, as in any dialog too tall for the page (a small phone, a phone on
+// its side); still too tall at that part's least height, the dialog scrolls under its buttons (.dlgover).
+// A low dialog with too little room under the preview (a tall
 // preview, a short screen): its colour square gives up height first (list.css), then it rises over the preview's lower part
 // until all of it fits, instead of opening with its buttons cut off ("make the boxes/pop up adjust correctly based on
 // space"). It also ends on the keyboard's top edge while the keyboard is up (the colour's hex box; a browser's keyboard
 // covers the page instead of shrinking it) and goes back down when it goes.
-const dlgPart = () => $("dlgBox").querySelector(".cpk, .chlist, .dbody, .capscroll, textarea");
+const dlgPart = () => $("dlgBox").querySelector(".cpk, .chlist, .ordlist, .dbody, .capscroll, .dlglist, textarea, :scope > ul");
 const partTall = p => (p.matches(".cpk") ? p.firstElementChild : p).offsetHeight;
 function dlgFit() {
   const dlg = $("dlg"), box = $("dlgBox"), low = dlg.classList.contains("low"), D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1, H = D.height / k;
@@ -138,7 +140,7 @@ function dlgFit() {
   dlg.style.setProperty("--vh", (soon ? innerHeight - soon : kbUp ? kbEdge() : innerHeight) / 100 + "px");
   dlg.classList.toggle("typeup", up); dlg.classList.toggle("typetop", top);
   dlg.style.setProperty("--dlg-kb", (low || up ? kb : 0) + "px");
-  const part = dlgPart();
+  const part = dlgPart(); dlg.classList.remove("dlgover");
   if (low) {
     const at = dlg._lowTop || 0;
     dlg.style.setProperty("--dlg-top", at + "px"); dlg.style.setProperty("--dlg-dim", at + "px");
@@ -148,22 +150,26 @@ function dlgFit() {
     // still too tall (a phone keyboard over half the screen: Comment font color's OK, Cancel and Default were cut off at the
     // keyboard's edge, and a text dialog under its picture, Button label, was squeezed to a sliver), the square goes on down
     // to SQ_LAST. (The rise was worked out from how far the squeezed box overflowed, which undercounts once it is squeezed
-    // past its own padding; and in CSS the square kept its full 150 px.)
-    const pk = part?.matches(".cpk") && part, short = t => box.scrollHeight - (H - kb - 20 - t);
+    // past its own padding; and in CSS the square kept its full 150 px.) A list to pick from or put in order gives way the
+    // same: LIST_MIN of it first, PART_MIN at the least (it gave up all of its height, and the buttons order had no rows).
+    const pk = part?.matches(".cpk") && part, li = part?.matches(".chlist, .ordlist") && part, short = t => box.scrollHeight - (H - kb - 20 - t);
     const shrink = (least, t) => { if (!pk || short(t) <= 0) return; const sq = partTall(pk); pk.style.gridTemplateRows = Math.max(least, Math.min(sq, sq - short(t))) + "px"; };
     if (pk) pk.style.gridTemplateRows = "";
+    if (li) li.style.minHeight = Math.min(LIST_MIN, li.scrollHeight) + "px";
     shrink(SQ_MIN, at);
     const t = short(at) > 0 ? Math.max(0, Math.floor(at - short(at))) : at;
     dlg.style.setProperty("--dlg-top", t + "px");
     shrink(SQ_LAST, t);
+    if (li && short(t) > 0) li.style.minHeight = Math.max(PART_MIN, parseFloat(li.style.minHeight) - short(t)) + "px";
   } else {
     dlg.style.setProperty("--dlg-top", typed ? Math.round((typingTop() - D.top) / k) + "px" : "");
     if (part) {
       part.style.maxHeight = part.style.minHeight = "";
       const over = box.scrollHeight - box.clientHeight;
-      if (up && over > 0) { part.style.minHeight = "0"; part.style.maxHeight = Math.max(PART_MIN, partTall(part) - over) + "px"; }
+      if (over > 0) { const tall = partTall(part), least = Math.min(PART_MIN, tall); part.style.minHeight = least + "px"; part.style.maxHeight = Math.max(least, tall - over) + "px"; }
     }
   }
+  dlg.classList.toggle("dlgover", box.scrollHeight - box.clientHeight > 1);
   // where its lower edge rests in the scrim, to the part of a pixel (offsetTop is rounded: the end of a glide would shift it)
   const cs = getComputedStyle(dlg), a = parseFloat(cs.paddingTop), b = parseFloat(cs.paddingBottom), h = parseFloat(getComputedStyle(box).height);
   box._at = { bottom: top ? a + h : low || up ? H - b : (H + a - b + h) / 2, h, s: part ? partTall(part) : 0, H };
@@ -192,8 +198,10 @@ function dlgGlide(opening) {
 }
 // a field at the end of a long text that scrolls (.dbody) stays in view while that text gives up height
 function dlgFieldSeen() {
-  const part = dlgPart(), f = dlgTyping; if (!f || !part || part === f || !part.contains(f)) return;
-  const under = f.getBoundingClientRect().bottom + 4 - part.getBoundingClientRect().bottom; if (under > 0) part.scrollTop += under;
+  const part = dlgPart(), f = dlgTyping, over = $("dlg").classList.contains("dlgover"); if (!f || part === f) return;
+  const see = (el, edge) => { const under = f.getBoundingClientRect().bottom + 4 - edge.getBoundingClientRect()[el === edge ? "bottom" : "top"]; if (under > 0) el.scrollTop += under; };
+  if (part?.contains(f)) see(part, part);
+  if (over) see($("dlgBox"), $("dlgBox").querySelector(":scope > .acts") || $("dlgBox"));
 }
 // what is seen now: how far off its place the dialog is, its height and its longest part's
 function glideSeen() {
@@ -209,7 +217,7 @@ function dlgHold() {
   Object.assign(at, { bottom: at.bottom + y, h, s, H }); dlg.style.setProperty("--dlg-end", H - at.bottom + "px"); dlg.classList.add("kbglide");
 }
 const KB_GLIDE = 300, PART_MIN = 72; // ms, about as long as Android's keyboard rises, and without the spring's bounce past it; px a list or text keeps at the least
-const SQ_MIN = 96, SQ_LAST = 32; // px the colour square keeps before the dialog rises, and at the least
+const SQ_MIN = 96, SQ_LAST = 32, LIST_MIN = 192; // px the colour square keeps before the dialog rises, and at the least; px a list keeps before it rises (four rows)
 function closeDialog() {
   const dlg = $("dlg"), box = $("dlgBox");
   if (!dlg.classList.contains("open")) return;
@@ -333,6 +341,7 @@ expose({
   DLG_OPEN_MS: () => DLG_OPEN_MS,
   KB_GLIDE: () => KB_GLIDE,
   LIST_DESIGNS: () => LIST_DESIGNS,
+  LIST_MIN: () => LIST_MIN,
   PART_MIN: () => PART_MIN,
   RESTART_EXTRA: () => RESTART_EXTRA,
   SEG3_KEEP: () => SEG3_KEEP,

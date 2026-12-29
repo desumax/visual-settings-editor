@@ -17,7 +17,7 @@ import { renderBar } from "./list.js";
 import { resetGuard } from "./list-dialogs.js";
 import { renderList } from "./list-render.js";
 import { toggleGlide } from "./list-glide.js";
-import { DLG_CLOSE_MS, closeDialog, openDialog, setDlgOnClose } from "./list-popups.js";
+import { DLG_CLOSE_MS, closeDialog, dlgFit, openDialog, setDlgOnClose } from "./list-popups.js";
 import { snack } from "./interactions.js";
 import { ensureMod } from "./select.js";
 
@@ -263,7 +263,7 @@ function captionDialog() {
   box.classList.add("capdlg");
   box.querySelectorAll(".capseg").forEach(s => capPlaceThumb(s, false));
   capResetChk = resetGuard($("capReset"), capAllDefault);
-  capRender();
+  capRender(); dlgFit();
   setDlgOnClose(() => { box.classList.remove("capdlg"); setTimeout(() => { if (!box.classList.contains("capdlg")) capUnpin(); }, DLG_CLOSE_MS + 40); if (CAPE) capSave(); });
   $("capOk").onclick = closeDialog;
   $("capReset").onclick = () => { if (!$("capReset").disabled) { tapFeel("tick"); capAsk(); } };

@@ -41,12 +41,16 @@ module.exports = [
       const on = async k => { await p.evaluate(async k => { goToSetting("morphe_" + k); await __rt.wait(900); }, k); await p.click(`#list [data-sw="morphe_${k}"]`); await sleep(500); };
       for (const k of ["hide_toolbar_search_button", "hide_toolbar_notification_button"]) await on(k);
       const see = async (tab, key) => { await p.evaluate(async ([t, k]) => { quickSection(t); await __rt.wait(700); if (k) { select(k, "list"); await __rt.wait(700); } }, [tab, key]); return bar(); };
-      let nav = await see("nav"), feed = await see("feed");
+      // (Chat and Companion, which YouTube shows to some only, are drawn where their settings are: not part of what Feed must match)
+      const some = await p.evaluate(() => ["chat", "phone"].map(n => I(n).match(/ d="([^"]{24})/)[1])), all = await see("nav");
+      ok(some.every(x => all.includes(x)), `Chat and Companion are not in the Navigation tab's top bar: ${all}`);
+      const navBar = async () => (await see("nav")).filter(x => !some.includes(x));
+      let nav = await navBar(), feed = await see("feed");
       // (the bell and the magnifier stayed as they were)
       const hid = await p.evaluate(() => ["bell", "search"].map(n => I(n).match(/ d="([^"]{24})/)[1] + " off"));
       ok(feed.join() === nav.join() && hid.every(x => feed.includes(x)), `Feed's top bar is not the Navigation one: ${feed} | ${nav}`);
       await on("swap_create_with_notifications_button");
-      nav = await see("nav"); feed = await see("feed");
+      nav = await navBar(); feed = await see("feed");
       const plus = await p.evaluate(() => I("plus").match(/ d="([^"]{24})/)[1]);
       ok(feed.join() === nav.join() && feed.some(x => x.startsWith(plus)), `the swap is not followed on Feed: ${feed} | ${nav}`);
       const views = await see("feed", "morphe_hide_videos_by_views_minimum");

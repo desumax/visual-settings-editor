@@ -53,4 +53,13 @@ module.exports = [
     await f.down([to, y, 1], [cx, y, 2]); await sleep(80); await f.up([to, y, 1]); await sleep(50); await f.up(); await sleep(900);
     const r = await row(); ok(!r.lifted && r.kept === r.shown, JSON.stringify(r));
   }),
+  // The glass's rim is a very tall part of each card, cut off by it; two balanced columns counted its whole height.
+  check("glass-lists-end-at-their-last-card-on-a-tablet", async p => {
+    for (const tab of ["flyout", "fullscreen", "nav"]) {
+      const r = await p.evaluate(async tab => { quickSection(tab); await __rt.wait(900); const c = document.querySelector(".content"), cards = [...document.querySelectorAll("#list .group > *")].filter(e => e.offsetHeight).map(e => e.getBoundingClientRect());
+        const s = $("scroller");
+        return { section, stacked: c.classList.contains("stacked"), columns: new Set(cards.map(r => Math.round(r.x))).size, blank: Math.round(s.scrollHeight - (Math.max(...cards.map(r => r.bottom)) - s.getBoundingClientRect().top + s.scrollTop)), tall: s.scrollHeight }; }, tab);
+      ok(r.section === tab && r.stacked && r.columns > 1 && r.blank < 400 && r.tall < 12000, JSON.stringify(r));
+    }
+  }, { theme: "glass", w: 800, h: 1200 }),
 ];

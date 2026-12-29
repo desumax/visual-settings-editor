@@ -233,7 +233,8 @@ function settledPaint(el) { const keep = el.style.transition; el.style.transitio
 // Speed change notifications, which unlocks nothing, had both). At most GLIDE_WAIT_MAX ms.
 const GLIDE_WAIT_MAX = 1200;
 const glidesBusy = () => !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer, #list .lqhold, #dlgBox .lqhold")
-  || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running");
+  || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")
+  || !!$("list")?.getAnimations({ subtree: true }).some(a => a.playState === "running" && (a.id === "fold" || a.transitionProperty === "grid-template-rows" && a.effect.target.matches(".kids"))); // (a section or a sub-settings fold: cut off, it snapped)
 function afterGlides(fn, t0 = performance.now()) {
   if (!glidesBusy() || performance.now() - t0 > GLIDE_WAIT_MAX) { fn(); return; }
   setTimeout(() => afterGlides(fn, t0), 80);
@@ -881,7 +882,7 @@ function unlockPlan(row, out) {
     const host = lockHost(row), u = host && lockOpening(host); if (u) lockLens(host, u, el);
     if (!host) setTimeout(() => row.classList.remove("unlock"), ULK_MS - el);
     // locked again mid-animation (the parent tapped off): the badge fades from where it is, no jump
-    else if (out) { unlocking.delete(k); u.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" }).onfinish = () => { lockClosed(host, u); row.classList.remove("unlock"); }; }
+    else if (out) { unlocking.delete(k); u.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GLIDE_REDUCED.matches ? 0 : 150, fill: "forwards" }).onfinish = () => { lockClosed(host, u); row.classList.remove("unlock"); }; }
     else setTimeout(() => { lockClosed(host, u); row.classList.remove("unlock"); }, ULK_MS - el);
     return resume ? { row, host, el } : null; // a new opening starts at zero by itself
   };
@@ -936,6 +937,7 @@ export {
   BAND_PILL,
   GLIDE_REDUCED,
   GLIDE_STYLES,
+  GLIDE_WAIT_MAX,
   TOGGLE_PACE,
   ULK_MS,
   afterGlides,
@@ -953,6 +955,7 @@ export {
   glideRun,
   glideStop,
   glideStyle,
+  glidesBusy,
   hideLocked,
   holdsCard,
   isOut,

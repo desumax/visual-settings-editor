@@ -311,7 +311,7 @@ function sizeAnim(el, show, ms = SIZE_MS) {
   noFlexGlide(el, () => el.classList.add("sizing"));
   let start = show ? zero : full;
   if (from && ax !== "none") { start = { ...start, opacity: from.o }; if (ax === "w") start.width = from.w + "px"; else start.height = from.h + "px"; }
-  const a = el.animate([start, show ? full : zero], { duration: ms, easing: "cubic-bezier(.4,0,.2,1)", fill: show ? "none" : "forwards" });
+  const a = el.animate([start, show ? full : zero], { duration: GLIDE_REDUCED.matches ? 0 : ms, easing: "cubic-bezier(.4,0,.2,1)", fill: show ? "none" : "forwards" });
   el._sizeA = a;
   // a collapsed element keeps overflow:hidden until it is hidden for good, otherwise its content
   // would paint at full size for a frame between the end of the animation and display:none
@@ -343,7 +343,7 @@ function holdRow(k) {
     // the height it grows to is the one it ends at: a description the change made long unfolds two frames later
     // (unfold), so it is measured unfolded here; measured folded, the card grew to the short height and then
     // jumped the rest at the end (App name's Custom adds a line to the description)
-    const [h2, unfoldMs] = unfoldedHeight(r0); if (Math.abs(h2 - h) > .5) r0.animate([{ height: h + "px", overflow: "hidden" }, { height: h2 + "px", overflow: "hidden" }], { duration: Math.max(220, unfoldMs), easing: "cubic-bezier(.2,0,0,1)" });
+    const [h2, unfoldMs] = unfoldedHeight(r0); if (Math.abs(h2 - h) > .5 && !GLIDE_REDUCED.matches) r0.animate([{ height: h + "px", overflow: "hidden" }, { height: h2 + "px", overflow: "hidden" }], { duration: Math.max(220, unfoldMs), easing: "cubic-bezier(.2,0,0,1)" });
     // held for a moment, frame by frame: the preview resizing, a demo or comparison starting and late
     // redraws all land after this call; a finger or wheel on the list lets go at once
     const until = performance.now() + 900; let stop = false;
@@ -545,7 +545,7 @@ function switchSection(id, after, resultKey) {
       // the new preview is drawn at its full height at once: while the frame grows to it, what does not fit
       // yet is cut at the frame (Fullscreen to Player menu drew the preview's text through the
       // tab row under it for about 80 ms)
-      const a = box.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 260, easing: "cubic-bezier(.2,0,0,1)" });
+      const a = box.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: GLIDE_REDUCED.matches ? 0 : 260, easing: "cubic-bezier(.2,0,0,1)" });
       // Only a real change in preview height blocks taps. A pending slide can
       // still be superseded, and a cancelled animation cannot unlock a later one.
       previewResize = a;

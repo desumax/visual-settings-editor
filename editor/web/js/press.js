@@ -810,13 +810,17 @@ function countIdx(v) { if (!(v > 0)) return 0; let i = 0; while (countAt(i + 1) 
 const wheelVal = (w, i) => w.scale ? countAt(i) : w.min + i * w.step;
 const wheelIdx = (w, v) => w.scale ? countIdx(Number(v)) : (Number(v) - w.min) / w.step;
 const COUNT_TXT = new Intl.NumberFormat("en-US"); // (toLocaleString makes one per number)
-const wheelTxt = (w, v) => w.scale ? COUNT_TXT.format(Number(v)) : wheelFmt(v, w.step);
+// some sliders Morphe shows divided (15 is 1.5x: range.divisor); what is shown and typed is Morphe's figure
+const wheelDiv = k => PREF[k]?.range?.divisor || 1;
+const wheelShown = (w, v) => wheelDiv(w.k) > 1 ? (v / wheelDiv(w.k)).toFixed(1) : wheelFmt(v, w.step);
+const wheelTyped = (w, t) => { const d = wheelDiv(w.k), n = Number(String(t).replace(",", ".")); return d > 1 ? Math.round(n * d) : n; };
+const wheelTxt = (w, v) => w.scale ? COUNT_TXT.format(Number(v)) : wheelShown(w, v);
 // a typed count between two of the round ones: the wheel rests on the nearer one and shows the typed number there
 const offScale = (w, pos) => w.scale && Math.abs(pos - Math.round(pos)) > 1e-6;
 const wheelPx = w => Math.max(1.5, Math.min(40, 9 * 100 / (isFinite(w.n) && w.n > 0 ? w.n : 100)));
 function wheelHTML(k, min, max, step, v, dis) {
   const w = { k, min, max, step, scale: COUNT_WHEEL.test(k), n: isFinite(max) ? Math.round((max - min) / step) : Infinity }, p0 = wheelIdx(w, v), pos = offScale(w, p0) ? Math.round(p0) : p0, exact = pos !== p0 ? Number(v) : null, items = wheelItems(w, pos, exact);
-  return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}"${w.scale ? ' data-scale="count"' : ""} data-pos="${pos}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}"${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${items}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${items}</div></b></div>`;
+  return `<div class="wheel${dis ? " off" : ""}" data-wheel="${k}" data-min="${min}" data-max="${max}" data-step="${step}"${w.scale ? ' data-scale="count"' : ""} data-pos="${pos}" tabindex="${dis ? -1 : 0}" role="slider" aria-orientation="vertical" aria-label="${esc(shownTitle(k))}" aria-valuenow="${esc(String(v))}"${wheelDiv(k) > 1 ? ` aria-valuetext="${wheelShown(w, v)}"` : ""}${isFinite(max) ? ` aria-valuemin="${min}" aria-valuemax="${max}"` : ""}><i class="wlens"></i><div class="wtrack">${items}</div><b class="wmag" aria-hidden="true"><div class="wtrack">${items}</div></b></div>`;
 }
 // the values around pos (a fractional index): each placed on the drum (y = R sin a), squeezed and faded
 // toward the top and bottom; the glass design blurs them too
@@ -901,7 +905,7 @@ function wheelPaint(el, pos) {
 function wheelSet(el, idx, final) {
   const w = wheelOf(el), src = el.parentElement.querySelector(".wsrc"); if (!src) return;
   const v = wheelFmt(wheelVal(w, idx), w.step);
-  if (src.value !== v) { src.value = v; el.setAttribute("aria-valuenow", v); tapFeel("tick"); src.dispatchEvent(new Event("input", { bubbles: true })); }
+  if (src.value !== v) { src.value = v; el.setAttribute("aria-valuenow", v); if (wheelDiv(w.k) > 1) el.setAttribute("aria-valuetext", wheelShown(w, v)); tapFeel("tick"); src.dispatchEvent(new Event("input", { bubbles: true })); }
   if (final && "before" in src.dataset) src.dispatchEvent(new Event("change", { bubbles: true }));
 }
 // a value set from elsewhere (a check, Reset, the edit pill) turns the wheel to it
@@ -1003,8 +1007,8 @@ function valueEdit(el) {
   const w = wheelOf(el), src = el.parentElement.querySelector(".wsrc"); if (!src) return;
   const app = $("app"), hadBar = app.classList.contains("barhidden");
   const pill = document.createElement("div"); pill.className = "vpill"; pill.setAttribute("role", "dialog"); pill.setAttribute("aria-label", shownTitle(w.k));
-  const range = isFinite(w.max) ? `${wheelFmt(w.min, w.step)} to ${wheelFmt(w.max, w.step)}` : `${wheelFmt(w.min, w.step)} or more`;
-  pill.innerHTML = `<div class="vpt"><b>${esc(shownTitle(w.k))}</b><span>${esc(range)}</span></div><input class="vpin" type="text" inputmode="${w.step < 1 ? "decimal" : "numeric"}" enterkeyhint="done" value="${esc(src.value)}" aria-label="${esc(shownTitle(w.k))}"><button class="vpok" aria-label="Done">${I("check")}</button>`;
+  const div = wheelDiv(w.k), range = isFinite(w.max) ? `${wheelShown(w, w.min)} to ${wheelShown(w, w.max)}` : `${wheelShown(w, w.min)} or more`;
+  pill.innerHTML = `<div class="vpt"><b>${esc(shownTitle(w.k))}</b><span>${esc(range)}</span></div><input class="vpin" type="text" inputmode="${w.step < 1 || div > 1 ? "decimal" : "numeric"}" enterkeyhint="done" value="${esc(div > 1 ? wheelShown(w, src.value) : src.value)}" aria-label="${esc(shownTitle(w.k))}"><button class="vpok" aria-label="Done">${I("check")}</button>`;
   app.appendChild(pill);
   vEdit = { el, src, pill, k: w.k, hadBar, before: src.value };
   window.vEditing = true; app.classList.add("barhidden", "vediting"); document.body.classList.add("vediting"); // the preview stays in view above the keyboard
@@ -1020,7 +1024,7 @@ function valueEdit(el) {
   popFrom(pill, el, true);
   inp.focus({ preventScroll: true }); inp.select();
   inp.addEventListener("input", () => {
-    const v = Number(inp.value.replace(",", ".")), ok = inp.value.trim() !== "" && isFinite(v) && v >= w.min && v <= w.max;
+    const v = wheelTyped(w, inp.value), ok = inp.value.trim() !== "" && isFinite(v) && v >= w.min && v <= w.max;
     pill.classList.toggle("bad", inp.value.trim() !== "" && !ok);
     if (ok) { src.value = String(v); src.dispatchEvent(new Event("input", { bubbles: true })); }
   });
@@ -1034,7 +1038,7 @@ function vEditClose(keep) {
   document.removeEventListener("pointerdown", v.outside, true);
   if (window.visualViewport) { visualViewport.removeEventListener("resize", v.place); visualViewport.removeEventListener("scroll", v.place); }
   const w = wheelOf(v.el), inp = v.pill.querySelector(".vpin");
-  let val = Number(String(inp.value).replace(",", "."));
+  let val = wheelTyped(w, inp.value);
   if (!keep || inp.value.trim() === "" || !isFinite(val)) val = Number(v.before);
   val = Math.max(w.min, Math.min(w.max, Math.round((val - w.min) / w.step) * w.step + w.min));
   inp.blur();
@@ -1158,6 +1162,7 @@ expose({
   valueEdit: () => valueEdit,
   wentPlace: () => wentPlace,
   wheelClamp: () => wheelClamp,
+  wheelDiv: () => wheelDiv,
   wheelFmt: () => wheelFmt,
   wheelGlide: () => wheelGlide,
   wheelHTML: () => wheelHTML,
@@ -1171,7 +1176,9 @@ expose({
   wheelRest: () => wheelRest,
   wheelRim: () => wheelRim,
   wheelSet: () => wheelSet,
+  wheelShown: () => wheelShown,
   wheelTxt: () => wheelTxt,
+  wheelTyped: () => wheelTyped,
   wheelVal: () => wheelVal,
 }, {
   colNext: v => (colNext = v),

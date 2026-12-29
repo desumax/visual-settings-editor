@@ -52,6 +52,17 @@ module.exports = [
     const r = await p.evaluate(k => ({ chips: [...document.querySelectorAll(`#list [data-row="${k}"] .lchip`)].map(c => c.dataset.t), v: state[k] }), K);
     ok(r.chips.join("|") === words.join("|") && r.v === words.join("\n"), JSON.stringify(r));
   }),
+  check("divided-sliders-read-as-morphe-shows-them", "wheels of sliders Morphe shows divided read the stored number: speech rate 15 for 1.5x, smoothing 2 for 0.2 s, splash 1200 for 1.2 s", async p => {
+    for (const [k, range, typed, raw] of [["morphe_vot_max_speech_rate", "1.0 to 2.5", "2.2", 22], ["morphe_enhanced_ambient_mode_smoothing", "0.0 to 3.0", "1.4", 14], ["morphe_splash_screen_duration", "1.0 to 3.0", "2.4", 2400]]) {
+      const w = await card(p, k), div = await p.evaluate(k => PREF[k].range.divisor, k), v0 = await p.evaluate(k => Number(state[k]), k);
+      const shown = await banded(w), said = await w.getAttribute("aria-valuetext");
+      ok(shown === (v0 / div).toFixed(1) && said === shown, `${k}: ${v0} reads ${shown} (spoken ${said})`);
+      const was = await type(p, w, typed);
+      ok(was.range === range && was.field === shown, `${k}: the pill says ${was.range}, holding ${was.field}`);
+      const now = await p.evaluate(k => Number(state[k]), k);
+      ok(now === raw && await banded(w) === typed, `${k}: typed ${typed}, stored ${now}, reads ${await banded(w)}`);
+    }
+  }),
   check("korean-and-chinese-words-find-their-settings", "a Korean syllable is cut to its first consonant (광고 finds 가격), and a two-letter Chinese word inside a title is not found", async p => {
     // (in the app the titles are the installed Morphe's own, in its language)
     const [ad, price, auto, zh] = await p.evaluate(() => { const ks = ["morphe_hide_fullscreen_ads", "morphe_speed_tap_and_hold", "morphe_proxy_port", "morphe_hide_video_ads"];

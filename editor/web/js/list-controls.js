@@ -174,11 +174,12 @@ const LIST_MAX = 60;
 // (a keyword in double quotes is a whole word, below: its own pair of quotes is not code)
 const wordLine = s => { const t = s.replace(/^"(.*)"$/, "$1"); return t.length <= 80 && !/[{}<>;=\\`]|":|^\s*"|\b(function|return|var|const)\b/.test(t); };
 // Morphe's word lists: what is typed there is a word, whatever it looks like ("return", "<3", "[mv]")
-const WORD_LIST = /_filter_strings$|^morphe_hide_keyword_content_phrases$/;
+const WORD_LIST = /_filter_strings$|^morphe_(hide_keyword_content_phrases|music_playlist_words)$/;
 const isListBox = k => {
-  if (PREF[k].type !== "string" || !(String(PREF[k].default ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter/.test(k))) return false;
+  const words = WORD_LIST.test(k);
+  if (PREF[k].type !== "string" || !(words || String(PREF[k].default ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter/.test(k))) return false;
   if (/_channel_whitelist$/.test(k)) return true;
-  const v = String(state[k] ?? PREF[k].default ?? ""), words = WORD_LIST.test(k);
+  const v = String(state[k] ?? PREF[k].default ?? "");
   if (!words && /^\s*[[{]/.test(v)) return false; // JSON that isn't a channel whitelist
   const items = listItems(k, v);
   return items.length <= LIST_MAX && (words || items.every(wordLine));

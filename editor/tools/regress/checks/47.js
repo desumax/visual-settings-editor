@@ -60,6 +60,13 @@ module.exports = [
     const r = await p.evaluate(k => ({ chips: [...document.querySelectorAll(`#list [data-row="${k}"] .lchip`)].map(c => c.dataset.t), v: state[k] }), K);
     ok(r.chips.join("|") === words.join("|") && r.v === words.join("\n"), JSON.stringify(r));
   }),
+  check("music-playlist-words-are-a-list", "'Music playlist words' takes one a line in Morphe, but its text box joined the lines: no second word could be added", async p => {
+    const K = "morphe_music_playlist_words";
+    await card(p, K);
+    for (const w of ["music", "road trip"]) { await p.fill(`#list [data-row="${K}"] .lin`, w, { timeout: 3000 }); await p.click(`#list [data-row="${K}"] [data-ladd]`); await wait(p, 900); }
+    const r = await p.evaluate(k => [state[k], document.querySelectorAll(`#list [data-row="${k}"] .lchip`).length], K);
+    ok(r[0] === "music\nroad trip" && r[1] === 2, JSON.stringify(r));
+  }),
   check("divided-sliders-read-as-morphe-shows-them", "wheels of sliders Morphe shows divided read the stored number: speech rate 15 for 1.5x, smoothing 2 for 0.2 s, splash 1200 for 1.2 s", async p => {
     for (const [k, range, typed, raw] of [["morphe_vot_max_speech_rate", "1.0 to 2.5", "2.2", 22], ["morphe_enhanced_ambient_mode_smoothing", "0.0 to 3.0", "1.4", 14], ["morphe_splash_screen_duration", "1.0 to 3.0", "2.4", 2400]]) {
       const w = await card(p, k), div = await p.evaluate(k => PREF[k].range.divisor, k), v0 = await p.evaluate(k => Number(state[k]), k);

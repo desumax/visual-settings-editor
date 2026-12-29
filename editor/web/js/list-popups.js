@@ -4,7 +4,7 @@ import "./list-search.js"; // runs first: the files keep their old order (tools/
 import { expose } from "./env.js";
 import { $, paint } from "./dom.js";
 import { motion } from "./motion.js";
-import { I, LS_STATE, PREF, esc, setPrefs, shownTitle, state } from "./core.js";
+import { I, LS_STATE, PREF, esc, rowless, setPrefs, shownTitle, state } from "./core.js";
 import { baseline, setBaseline } from "./scenes/sections.js";
 import { renderBar } from "./list.js";
 import { GLIDE_REDUCED } from "./list-glide.js";
@@ -276,6 +276,8 @@ function popFrom(el, src, open, done, spring = "--spring") {
 // changed; leaving asks what to do with these: restart now, keep them for later, or reset them to the
 // values YouTube runs with. Opening the editor again with some still waiting asks the same in reverse.
 // leaveHost holds what each answer does: the web demo's versions here, the in-app editor's in app-post.js.
+// (what a pop-up of Morphe's saves has no row of its own: it is listed as the row that opens the pop-up, once: "Theme colors")
+const pendingRows = keys => [...new Set(keys.map(k => PREF[k] ? k : rowless().get(k)?.owner || k))];
 const pendingList = keys => `<ul>${keys.map(k => `<li>${esc(shownTitle(k))}</li>`).join("")}</ul>`;
 const nSettings = n => `${n} setting${n > 1 ? "s" : ""}`;
 const leaveHost = {
@@ -297,7 +299,7 @@ function resetConfirm(n, leaving, back) {
 }
 // leaving the editor
 function restartDialog() {
-  const keys = pendingRestart();
+  const keys = pendingRows(pendingRestart());
   openDialog(`<div class="di">${I("restart")}</div><h2 id="dlgTitle">Restart to apply</h2>
     <p>${nSettings(keys.length)} only take${keys.length > 1 ? "" : "s"} effect after YouTube restarts. They are saved.</p>
     ${pendingList(keys)}
@@ -310,7 +312,7 @@ function restartDialog() {
 // (saved: the keys the app kept from the last visit; the App view stand-in has no live values, so it
 // can only list those)
 function pendingDialog(saved = []) {
-  const now = pendingRestart(), keys = now.length ? now : saved.filter(k => PREF[k]); if (!keys.length) return;
+  const now = pendingRestart(), keys = pendingRows(now.length ? now : saved.filter(k => PREF[k] || rowless().has(k))); if (!keys.length) return;
   openDialog(`<div class="di">${I("restart")}</div><h2 id="dlgTitle">Changes not applied yet</h2>
     <p>You saved ${nSettings(keys.length)} last time. YouTube hasn't restarted since, so ${keys.length > 1 ? "they aren't" : "it isn't"} applied yet.</p>
     ${pendingList(keys)}
@@ -398,6 +400,7 @@ expose({
   pendingDialog: () => pendingDialog,
   pendingList: () => pendingList,
   pendingRestart: () => pendingRestart,
+  pendingRows: () => pendingRows,
   popFrom: () => popFrom,
   resetConfirm: () => resetConfirm,
   restartDialog: () => restartDialog,

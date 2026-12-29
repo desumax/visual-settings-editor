@@ -13,6 +13,7 @@ import {
   changedPrefs,
   classicParentsOk,
   esc,
+  fromOutside,
   groupOf,
   grouped,
   isCompanion,
@@ -47,7 +48,7 @@ import {
   restartDialog,
   setDlgOnClose,
 } from "./list-popups.js";
-import { confirmedKeys, dialogBody, flushWarning, heldKeys, placeSeg3 } from "./list-changes.js";
+import { askFirst, confirmedKeys, dialogBody, flushWarning, heldKeys, placeSeg3 } from "./list-changes.js";
 import { snack } from "./interactions.js";
 import { goToSetting, quickSection, select, switching } from "./select.js";
 import { kbComing } from "./keyboard.js";
@@ -95,7 +96,7 @@ if (INAPP) {
   function carryPending() {
     let p = {};
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) { baseline[k] = p[mk]; pendingAtOpen.push(k); } }
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) { baseline[k] = fromOutside(k, p[mk]); pendingAtOpen.push(k); } }
     if (pendingAtOpen.length) { renderBar(); pendingDialog(pendingAtOpen); } // "Changes not applied yet": apply and restart, continue, or reset
   }
   // Leaving with "Save for later": the values are already saved; Morphe keeps the list for next time.
@@ -621,7 +622,7 @@ if (INAPP) {
   };
   // Action rows (import / export, export logs, links...): a tap runs Morphe's own row, so its
   // dialog or screen opens exactly as in the regular settings. Search results lead to them too.
-  const runAction = k => { try { MorpheApp.action(k); actionRan = true; } catch (e) { snack("Update the visual editor patch to use this"); } };
+  const runAction = k => { try { MorpheApp.action(ext.morpheKey(k)); actionRan = true; } catch (e) { snack("Update the visual editor patch to use this"); } };
   ext.morpheAction = runAction;
   // Import / Export opens as one of the editor's dialogs, in the editor's design and motion
   // (Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
@@ -680,13 +681,13 @@ if (INAPP) {
   window.morpheReloadValues = () => {
     let live; try { live = JSON.parse(MorpheApp.state()); } catch (e) { return; }
     const vals = (live && live.values) || {}, next = {};
-    for (const mk in vals) { const k = ext.editorKey(mk); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
+    for (const mk in vals) { const k = ext.editorKey(mk), v = fromOutside(k, vals[mk]); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(v)) next[k] = v; }
     const any = Object.keys(next).length > 0;
     if (any) { loadPrefs(next); Object.assign(baseline, next); }
     // what now waits for a restart: the baseline is the value YouTube still runs with
     let p = {}, had = pendingRestart().length;
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) baseline[k] = p[mk]; }
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) baseline[k] = fromOutside(k, p[mk]); }
     // a row of Morphe's own says something else now (Auto-export settings kept "Off" after its folder was picked)
     let said = false; const sums = (live && live.summaries) || {};
     for (const mk in sums) { const p = PREF[ext.editorKey(mk)], t = ext.cleanText(String(sums[mk])); if (p && !p.type && p.summary !== t) { p.summary = t; said = true; } }
@@ -703,7 +704,7 @@ if (INAPP) {
     // a locked row is not run (Morphe's row is greyed out too and only answered "Not available right now":
     // Custom font file): the tap goes on as on any locked card, which says what unlocks it
     if (!parentsOk(row.dataset.row)) return;
-    e.stopPropagation(); select(row.dataset.row, "list"); runAction(row.dataset.row);
+    e.stopPropagation(); const k = row.dataset.row; askFirst(k, () => { select(k, "list"); runAction(k); });
   }, true);
   // Back swipe, iOS-like (every design): while the Back gesture is held on a screen, the
   // screen follows the finger sideways with a shadow on its edge, and the card menu comes in behind it

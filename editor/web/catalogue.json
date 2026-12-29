@@ -6661,6 +6661,7 @@
    "category": null,
    "patch": "Hide layout components",
    "patchDescription": "Adds options to hide general layout components.",
+   "multiLine": true,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -9088,6 +9089,7 @@
    "category": null,
    "patch": "Hide music playlists",
    "patchDescription": "Adds an option to hide music playlists from the Save to playlist menu. Music playlists are selected in the settings or marked with the menu of a playlist page, or have one of a list of words in their name.",
+   "multiLine": true,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/musicplaylists/HideMusicPlaylistsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -10752,6 +10754,7 @@
    "category": null,
    "patch": "Hide layout components",
    "patchDescription": "Adds options to hide general layout components.",
+   "multiLine": true,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -15528,6 +15531,7 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "multiLine": true,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/SettingsPatch.kt",
    "locationConfidence": "unresolved",
    "morpheScreen": {
@@ -16447,6 +16451,7 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "multiLine": true,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/spoof/SpoofVideoStreamsPatch.kt",
    "locationConfidence": "exact",
    "availability": "(true)",
@@ -16615,6 +16620,7 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "multiLine": true,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/spoof/SpoofVideoStreamsPatch.kt",
    "locationConfidence": "exact",
    "availability": "(S(\"morphe_spoof_video_streams\") && U(\"isWebClient\"))",
@@ -20365,6 +20371,7 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "multiLine": true,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionCookiesPatch.kt",
    "locationConfidence": "variable",
    "morpheScreen": {
@@ -37332,6 +37339,7 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
+   "multiLine": true,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/custom/CustomPlaybackSpeedPatch.kt",
    "locationConfidence": "variable",
    "morpheScreen": {

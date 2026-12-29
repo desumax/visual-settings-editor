@@ -823,8 +823,9 @@ function wheelHTML(k, min, max, step, v, dis) {
 // toward the top and bottom; the glass design blurs them too
 function wheelItem(i, pos, w, exact = null) {
   const a = (i - pos) * WHEEL_DEG, rad = a * Math.PI / 180, c = Math.cos(rad), y = WHEEL_R * Math.sin(rad);
-  const near = Math.max(0, 1 - Math.abs(i - pos));
-  return { txt: wheelTxt(w, exact != null && i === pos ? exact : wheelVal(w, i)), css: `transform:translateY(${y.toFixed(1)}px) scaleY(${Math.max(.05, c).toFixed(3)});opacity:${Math.abs(a) >= 90 ? 0 : (.2 + .8 * c * c * c).toFixed(3)};--wb:${(Math.min(1, Math.abs(a) / 70) * 2.2).toFixed(2)}px;--wn:${near.toFixed(2)}` };
+  const near = Math.max(0, 1 - Math.abs(i - pos)), txt = wheelTxt(w, exact != null && i === pos ? exact : wheelVal(w, i));
+  // (words, "No limit", smaller: at the numbers' size they stuck out of the band)
+  return { txt, css: `transform:translateY(${y.toFixed(1)}px) scaleY(${Math.max(.05, c).toFixed(3)});opacity:${Math.abs(a) >= 90 ? 0 : (.2 + .8 * c * c * c).toFixed(3)};--wb:${(Math.min(1, Math.abs(a) / 70) * 2.2).toFixed(2)}px;--wn:${near.toFixed(2)}${/[a-z]{4}/i.test(txt) ? ";font-size:calc(11px * var(--tx, 1))" : ""}` };
 }
 function wheelItems(w, pos, exact) {
   const n = w.n, out = [];

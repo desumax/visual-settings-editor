@@ -14,7 +14,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   **Stories** (52): launcher actions, speed 0, volume steps, long texts.
 - **Refactors:** one name per line in the generated blocks; `renderList` = `readList` + a `settle...` per kind of change; `keyboard.js` out of press.js; `stageSection()`; one converter for colours and one
   table of theme presets; dead code and one-off tools gone; comments are left out of the installed patch (`editor/app/strip_comments.js`, about 420 KB less; a build now needs Node and `npm install`).
-- **Checks:** @@CHECKS@@
+- **Checks:** every group and the merged clean-ups were reviewed independently; the whole suite was run on the merged code (one failure, a check that scrolled while a card was opening; the check is repaired)
+  and animcheck (app 360x740, web 412x896: 0 failures), fuzz (60 seeds at 360x632), the Java compile offline, follow and storyplan. New checks: 45-52, 54, 55.
 - **Not tried on a phone:** "All settings" from the two menus, import with Morphe's Yandex question, the captions' save on leaving, Series Tracker's question, the keyboard's exact height in pop-ups, TalkBack.
 - **Left:** see ROADMAP.md. Nothing released or merged.
 

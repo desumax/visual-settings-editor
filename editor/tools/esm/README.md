@@ -21,5 +21,5 @@ and every file imports the one before it first, so the files run env, hooks, cor
 (`build_app_view.py`) is a classic script that now runs before all of them; it says `preview: true`,
 which list.js's `DEV_WEB` reads.
 
-They need espree, eslint-scope and estraverse: found next to a global ESLint install, or put them on
+They need espree and eslint-scope: found next to a global ESLint install, or put them on
 `NODE_PATH`.

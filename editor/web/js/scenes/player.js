@@ -61,7 +61,7 @@ SCENES.player = () => {
   // "Show resolution on Quality button": 1080 instead of the FHD label
   const qual = `<span class="badge-txt">${V("morphe_video_quality_dialog_button_resolution") ? "1080" : "FHD"}</span>`;
   // Morphe's overlay buttons (core.js PLAYER_BUTTONS), each with what it shows: its icon, or its text
-  const mix = entriesFor("morphe_autoplay_mode").find(e => e.value === V("morphe_autoplay_mode"))?.label || "Auto";
+  const mix = PREF.morphe_autoplay_mode && entriesFor("morphe_autoplay_mode").find(e => e.value === V("morphe_autoplay_mode"))?.label || "Auto"; // (a Morphe before Autoplay control has no modes)
   const text = { video_quality_dialog_button: qual, video_delay_button_overlay: `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>`,
     autoplay_control: `<span class="badge-txt">${esc(mix)}</span>`, fullscreen_video_alignment_button: I("al" + String(V("morphe_fullscreen_video_alignment") || "CENTER").toLowerCase()) };
   // (Button positions: the rows and their order; a Morphe without it keeps the order of the table)

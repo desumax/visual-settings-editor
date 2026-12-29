@@ -329,11 +329,13 @@ function orderDialog(k) {
   const row = b => b.line ? `<div class="ordrow ordhead" data-id="${esc(b.id)}">${esc(b.label)}</div>` : `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${b.icon ? I(b.icon) : ""}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2>${k === LAYOUT_KEY ? `<div class="ordrow ordhead">Top of the player</div>` : ""}<div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
     <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`, { low: drawsPicture(k) }); // (Reset in red, as in the other dialogs)
+  // (Button positions: the default layout is saved as the default value, as Morphe's own save does, so a later default order applies)
+  const base = orderValue(defaultOrderList(k).map(b => b.id)), order = () => orderValue([...list.children].map(r => r.dataset.id));
   // the bar in the preview takes each move at once (colorLive, press.js); Cancel, Back or a tap beside put it back
-  const before = state[k], was = String(before ?? ""), now = () => orderValue([...list.children].map(r => r.dataset.id));
+  const before = state[k], was = String(before ?? ""), now = () => k === LAYOUT_KEY && order() === base ? String(defaults[k] ?? "") : order();
   let moved = false;
   const list = $("ordList"), save = v => { setDlgOnClose(null); closeDialog(); liveDrop(); if (v === was) { if (moved) colorLive(k, before, before, true); return; } ensureMod(); setPref(k, v); afterChange(k, before); };
-  const resetChk = resetGuard($("odReset"), () => was === String(defaults[k] ?? "") && now() === orderValue(defaultOrderList(k).map(b => b.id)));
+  const resetChk = resetGuard($("odReset"), () => was === String(defaults[k] ?? "") && order() === base);
   setDlgOnClose(() => { if (moved) colorLive(k, before, before, true); });
   dragSort(list); list.addEventListener("ordmoved", () => { resetChk(); moved = true; colorLive(k, now(), before); });
   $("odOk").onclick = () => save(now());

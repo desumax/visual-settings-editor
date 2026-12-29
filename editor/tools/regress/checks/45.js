@@ -90,6 +90,13 @@ module.exports = [
     const r = await p.evaluate(u => [__copied, state[u], $("dlg").classList.contains("open"), $("snackMsg").textContent].join(), u); ok(r === `${id},${id},false,Copied to clipboard`, `Copy copies it and changes nothing: ${r}`);
     await go(p, "morphe_dearrow_api_url"); await tap(p, '#list [data-txtbtn="morphe_dearrow_api_url"]'); ok(await p.textContent("#dtDef") === "Default", "another text keeps its Default");
   }),
+  check("ok-on-the-default-button-positions-changes-nothing", "OK in Button positions with nothing moved saved the default layout as a change, with a restart to go with it.", async p => {
+    const k = "morphe_player_buttons_layout", at = () => p.evaluate(k => state[k], k), open = () => tap(p, `#list [data-ordbtn="${k}"]`);
+    await go(p, k); await open(); const list = await p.evaluate(() => [...$("ordList").children].map(r => r.dataset.id)); await tap(p, "#odOk"); ok(await at() === "", `OK without a move: ${await at()}`);
+    await p.evaluate(([k, v]) => { setPref(k, v); commit(); }, [k, list.join(",").replace(/,?\|,?/, "|").replace(/^([^,|]+),([^,|]+)/, "$2,$1")]);
+    await open(); await tap(p, "#odOk"); ok(/\|/.test(await at()), `a layout of one's own is kept: ${await at()}`);
+    await open(); await tap(p, "#odReset"); ok(await at() === "", `Reset: ${await at()}`);
+  }),
   inApp("a-renamed-row-of-morphes-opens", "a row that opens Morphe's own editor, which Morphe holds under a newer name, was run by its old one and only said \"Not available right now\".", {}, async p => {
     const k = "morphe_translate_exclude"; await p.evaluate(() => { window.__ran = []; MorpheApp.action = x => __ran.push(x); });
     ok(await p.evaluate(k => ext.morpheKey(k), k) === "morphe_renamed_row", "the row is known under both names"); await go(p, k); await tap(p, `#list [data-row="${k}"] .txt`);

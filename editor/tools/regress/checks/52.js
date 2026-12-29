@@ -55,4 +55,12 @@ module.exports = [
       ok(r.sides.every(s => !s.pills.length && !s.places && !s.badge) && r.foot === "Tap and hold speed is 0: holding does nothing", `${k}: ${JSON.stringify(r)}`);
     }
   }),
+  check("a-daily-limit-of-0-blocks-the-feeds-at-once", "Maximum videos per day at 0 was drawn as 5: both phones ended on (5 / 5).", async p => {
+    await set(p, { daily_video_limit_enabled: true, daily_video_limit_max: 0 });
+    await tapRow(p, "daily_video_limit_max"); let r = await watch(p, 4500);
+    const zero = r.sides.find(s => s.label === "0"), other = r.sides.find(s => s.label !== "0");
+    ok(zero && zero.texts.join() === "Daily video limit reached (0 / 0)" && !zero.watched && other.watched, `0 is blocked before a video is opened: ${JSON.stringify(r)}`);
+    await tapRow(p, "daily_video_limit_enabled"); r = await watch(p, 4500);
+    ok(r.sides[1].texts.join() === "Daily video limit reached (0 / 0)" && !r.sides[1].watched && !r.sides[0].texts.length, `the switch at 0: ${JSON.stringify(r)}`);
+  }),
 ];

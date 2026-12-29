@@ -9,6 +9,7 @@ on:
   push:
     paths:
       - "editor/**"
+      - "extensions/**" # several checks read the native code
       - "CHANGELOG.md"
       - "patches-bundle.json"
       - ".github/workflows/editor-checks.yml"

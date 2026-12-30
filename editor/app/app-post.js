@@ -57,6 +57,7 @@ import { goToSetting, quickSection, select, switching } from "./select.js";
 import { kbComing } from "./keyboard.js";
 import { appBg, glassLowEnd, glassTier, layoutPos, liquidSync } from "./layout.js";
 import { stillMoving } from "./liquid.js";
+import { bloomCarry } from "./bloom.js";
 import { LIVE } from "./app-pre.js";
 import { nav } from "./nav.js";
 if (INAPP) {
@@ -215,8 +216,8 @@ if (INAPP) {
   // where a card rests: without the press look that scales it under the finger, and without the few px
   // it still rises while the menu comes in (.pick, base.css)
   const stillRect = el => {
-    const r = el.getBoundingClientRect(), t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : null;
-    const w = r.width / (m && m.a > 0 ? m.a : 1), h = r.height / (m && m.d > 0 ? m.d : 1);
+    const r = el.getBoundingClientRect(), t = getComputedStyle(el).transform, m = t && t !== "none" ? new DOMMatrixReadOnly(t) : null, sink = parseFloat(getComputedStyle(el).scale) || 1; // (sink: bloom.js)
+    const w = r.width / (m && m.a > 0 ? m.a : 1) / sink, h = r.height / (m && m.d > 0 ? m.d : 1) / sink;
     return { left: r.left - (m ? m.e : 0) + (r.width - w) / 2, top: r.top - (m ? m.f : 0) + (r.height - h) / 2, width: w, height: h };
   };
   function stopGrow() { const e = document.querySelector(".editor"); if (e._grow) { const a = e._grow; e._growEnd(); a.cancel(); } }
@@ -464,6 +465,7 @@ if (INAPP) {
     // moment, so the first frame came late and the growth was already halfway (46% -> 82% in one frame):
     // it now waits, as the card, until the first frame is drawn and starts from there.
     __trace.mark("grow", `waits as the card at ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+    if (lvl !== "low") bar = [...bar, ...bloomCarry(D)]; // (the tap's light goes on in the screen, on the growth's clock)
     a.pause(); clip.pause(); bar.forEach(x => x.pause());
     liquidSync(0); // the new screen's glass, dealt now while it waits as the card (layout.js liquidSoon waits for the end)
     requestAnimationFrame(() => requestAnimationFrame(() => { if (ed._grow === a) { bar.forEach(x => x.play()); a.play(); clip.play(); __trace.mark("grow", "plays"); covered(); } }));

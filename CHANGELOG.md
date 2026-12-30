@@ -1,3 +1,17 @@
+## [0.1.57](https://github.com/desumax/visual-settings-editor/compare/v0.1.56...v0.1.57) (2026-12-30)
+
+### 🔧 Improvements
+
+* Customize captions wears one glass from opening to closing ([d82c65d](https://github.com/desumax/visual-settings-editor/commit/d82c65d0dcc955df79033da30aaa4664f7d9398b))
+* Menu cards open faster soon after a setting is changed ([23ee71b](https://github.com/desumax/visual-settings-editor/commit/23ee71b0395c24131da6ac923730358f6f20675a))
+* pop-ups open smoothly the first time ([1aef6ad](https://github.com/desumax/visual-settings-editor/commit/1aef6adee020471caa8359bd955da11dd688c2a0))
+* The first opening after an update is smooth ([f8cae4e](https://github.com/desumax/visual-settings-editor/commit/f8cae4ed518fc4b6814058da096f0ede17260f60))
+
+### 🐛 Bug Fixes
+
+* A tab's held main switch slides away evenly also when the phone is busy ([5b9dd97](https://github.com/desumax/visual-settings-editor/commit/5b9dd978038b84f3318632b040ade200b16c4a67))
+* The editor no longer jumps up and down as it opens ([325309d](https://github.com/desumax/visual-settings-editor/commit/325309df99fa9836971af423ca0eb78d7ce70a0c))
+
 ## [0.1.56](https://github.com/desumax/visual-settings-editor/compare/v0.1.55...v0.1.56) (2026-12-30)
 
 ### ✨ New Features

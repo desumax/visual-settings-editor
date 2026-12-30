@@ -58,21 +58,28 @@ final class MenuPicture {
     private MenuPicture() {
     }
 
+    /** (not the cache: a phone short of room empties that, and the next opening began with an empty screen again) */
+    private static File folder(Activity activity) {
+        File folder = new File(activity.getNoBackupFilesDir(), FOLDER), before = new File(activity.getCacheDir(), FOLDER);
+        if (before.exists() && !folder.exists()) before.renameTo(folder); // (up to 0.1.57)
+        return folder;
+    }
+
     /** Named after everything the page's look depends on that the page itself does not tell (see take), this build first. */
     private static File file(Activity activity) throws Exception {
         long build = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).lastUpdateTime;
-        return new File(new File(activity.getCacheDir(), FOLDER), build + screen(activity));
+        return new File(folder(activity), build + screen(activity));
     }
 
     /** The picture there is for this theme and screen, of whichever build; null: none. */
     @Nullable
     private static File kept(Activity activity) {
         String screen = screen(activity);
-        File[] all = new File(activity.getCacheDir(), FOLDER).listFiles((folder, name) -> name.endsWith(screen));
-        return all == null || all.length == 0 ? null : all[0]; // (take keeps one)
+        File[] all = folder(activity).listFiles((folder, name) -> name.endsWith(screen));
+        return all == null || all.length == 0 ? null : all[0]; // (take keeps one of each)
     }
 
-    private static String screen(Activity activity) {
+    static String screen(Activity activity) {
         Configuration c = activity.getResources().getConfiguration();
         return "_" + c.screenWidthDp + "x" + c.screenHeightDp + "_" + c.densityDpi + "_" + c.fontScale
                 + "_" + Integer.toHexString(WebEditorDialog.themeBackground(activity)) + "_" + c.getLocales().toLanguageTags().hashCode() + ".png";
@@ -107,8 +114,22 @@ final class MenuPicture {
                 }
                 if (picture != null) {
                     decor.setBackground(new BitmapDrawable(activity.getResources(), picture));
+                } else if (!read.isDone()) { // a busy phone: a moment late is still sooner than the page
+                    Utils.runOnBackgroundThread(() -> {
+                        Bitmap late = null;
+                        try {
+                            late = read.get();
+                        } catch (Exception ignored) {
+                        }
+                        Bitmap found = late;
+                        Utils.runOnMainThread(() -> {
+                            if (wearer != decor) return;
+                            if (found != null) decor.setBackground(new BitmapDrawable(activity.getResources(), found));
+                            else file.delete(); // (the page was told of a picture: it stands at once over the empty screen)
+                        });
+                    });
                 } else { // the page grows in as without a picture
-                    if (read.isDone()) file.delete();
+                    file.delete();
                     takeOff(WebEditorDialog.themeBackground(activity));
                 }
                 return true;
@@ -144,6 +165,12 @@ final class MenuPicture {
         }
     }
 
+    /** The kept pictures go: those of this screen, or all of them (null). */
+    private static void deleteAll(File folder, @Nullable String screen) {
+        File[] all = folder.listFiles((in, name) -> name.endsWith(screen == null ? ".png" : screen));
+        if (all != null) for (File f : all) f.delete();
+    }
+
     /** The editor covers the screen, or no editor came: the picture goes. */
     static void takeOff(int background) {
         View on = wearer;
@@ -163,12 +190,15 @@ final class MenuPicture {
             SharedPreferences prefs = activity.getSharedPreferences(WebEditorDialog.PREFS, Context.MODE_PRIVATE);
             File file = file(activity);
             int mine = ++asked;
+            String screen = screen(activity), was = prefs.getString(LOOK + screen, null);
             if (look.isEmpty()) {
-                File old = kept(activity);
-                if (old != null) old.delete();
+                deleteAll(folder(activity), null);
                 return;
             }
-            if (file.exists() && look.equals(prefs.getString(LOOK, null))) return;
+            if (file.exists() && look.equals(was)) return;
+            // One for each theme and screen: a phone that turns dark in the evening has one for then too. The menu itself changed
+            // since the last one here: the others show the old menu.
+            String only = was == null || look.equals(was) ? screen : null;
             View decor = window.getDecorView();
             Bitmap picture = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
             PixelCopy.request(window, picture, result -> {
@@ -180,9 +210,9 @@ final class MenuPicture {
                         try (FileOutputStream out = new FileOutputStream(half)) {
                             picture.compress(Bitmap.CompressFormat.PNG, 100, out);
                         }
-                        File[] old = folder.listFiles();
-                        if (old != null) for (File f : old) if (!f.equals(half)) f.delete();
-                        if (mine == asked && half.renameTo(file)) prefs.edit().putString(LOOK, look).apply();
+                        if (mine != asked) return; // (a newer one is on its way, or the menu changed)
+                        deleteAll(folder, only);
+                        if (half.renameTo(file)) prefs.edit().putString(LOOK + screen, look).apply();
                     } catch (Throwable ex) {
                         Logger.printDebug(() -> "Visual editor: the menu's picture was not kept (" + ex + ")");
                     }

@@ -2,6 +2,14 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## The opening, round 2 (branch `claude/opening-round-2`, Dec 30, on 0.1.57, checks/57.js)
+- **Request (Max, Dec 30, on 0.1.57):** "The jump up and down when opening the redesign settings still happens"; the loading delay "is mostly fixed but...it sometimes happens anyway and it's hard to replicate".
+- **The jump:** likely the hidden gesture bar taking room for a moment (FAILED_APPROACHES.md). The room of the last visit now holds until 1.2 s after the editor shows. With such a bar simulated on the emulator the old
+  menu squeezes up and back, the new one stands still.
+- **The wait:** the menu's picture is there in more openings (L-57).
+- **Not proven:** that his phone does what was simulated. The first opening after this update has no kept room yet, so it may still jump once.
+- **Not tried:** a phone. Waits for Max's yes to install and film there.
+
 ## Menu cards kept ready after a change (branch `claude/menu-cards-ready`, Dec 30, on 0.1.56, checks/24.js)
 - **Request (Max, Dec 30):** some cards of the main menu wait between the tap and the animation; and, on the first fix, whether a moved lock has to drop every screen.
 - **Built:** a changed setting or lock drops only the screens drawn ahead that show it (L-56), about half the wait 0.4 s after Back.

@@ -706,6 +706,25 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Stale values:** each of the 1,108 settings changed in turn, 57,450 kept screens compared with a fresh draw, none different.
 - **Memory:** about 6 MB for the menu's 5 screens, 16 to 21 MB for all 27 (headless on the PC, private memory of the page's process).
 
+### L-58 · What the light under a tap costs · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** a tap on any part with the light (`bloom.js`), measured before adding it to five of them (Max: "only if work overhead is negligible").
+- **Cause:** two layers and up to three motions for about 0.7 s, most of it style work.
+- **Change:** one motion of a kind at a time on a part, each taking over from the last, so the compositor runs them. A redrawn card is noticed by an observer, not by looking at every frame. In Glass the Group row does not shrink: its gliding toggle was measured again at every frame.
+- **Result:** headless on the PC, slowed 4 times, work of the page's thread in the 0.9 s after the tap, without and with, median of 9, in ms:
+
+  | Part | Glass | Morphe | Original |
+  | --- | --- | --- | --- |
+  | Drop-down | 885, 913 | 196, 277 | 188, 282 |
+  | Tab | no light | 778, 792 | 726, 788 |
+  | Group row | 700, 751 | 292, 350 | 282, 341 |
+  | Action button | 385, 440 | 318, 385 | 302, 386 |
+  | Take me there | 341, 403 | 229, 285 | 217, 275 |
+  | Menu card | 656, 756 | 571, 688 | 576, 691 |
+
+- **Frames:** the longest gap between frames grew by about one frame at that speed (67 to 83 ms on the Group row).
+- **No clear gain:** the observer instead of a look at every frame (within the noise); kept, it is no more code.
+- **Look:** nothing moves under the light, 1,700 parts of the Glass design compared.
+
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of
   them in all three re-draws. Those 58 differ between two runs of 0.1.46 as well (an empty `style=""` on a menu title, set or not by chance).

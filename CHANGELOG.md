@@ -1,3 +1,10 @@
+## [0.1.58](https://github.com/desumax/visual-settings-editor/compare/v0.1.57...v0.1.58) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* Another try at the jump as the editor opens: the room of the system bars is held (tried on an emulator only) ([182f09e](https://github.com/desumax/visual-settings-editor/commit/182f09e1d62806d7916be52d53ee1be9d1b0df94))
+* The menu is there at once in more openings of the editor ([90ec369](https://github.com/desumax/visual-settings-editor/commit/90ec369ea8369d52139d2aaecd1063b94ccb1073))
+
 ## [0.1.57](https://github.com/desumax/visual-settings-editor/compare/v0.1.56...v0.1.57) (2026-12-30)
 
 ### 🔧 Improvements

@@ -21,6 +21,7 @@ import { GLIDE_REDUCED, toggleGlide } from "./list-glide.js";
 import { DLG_CLOSE_MS, closeDialog, dlgFit, openDialog, setDlgOnClose } from "./list-popups.js";
 import { snack } from "./interactions.js";
 import { ensureMod } from "./select.js";
+import { knobPicture } from "./slider-glass.js";
 
 // CaptionAppearanceStyle.Field, in its order, with each field's highest option
 const CAPF = { FONT: 0, TEXT_COLOR: 1, TEXT_OPACITY: 2, LINE_COLOR: 3, LINE_OPACITY: 4, WINDOW_COLOR: 5, WINDOW_OPACITY: 6, SHADOW: 7, SHADOW_COLOR: 8 };
@@ -289,6 +290,7 @@ function captionDialog() {
   if (!capCat()) { snack("Update the visual editor to use this"); return; }
   CAPE = { ed: {}, dual: false, tab: 0, sec: false, posMem: {}, opMem: {} };
   const pv = capCat().preview || [];
+  knobPicture();
   openDialog(`<h2 id="dlgTitle">${esc(capStr("editor_title"))}</h2><p class="capsub">${esc(capStr("auto_save"))}</p>
     <div id="capAnd"></div><div class="capsegrow capprof">${capSeg("profile", [[0, capStr("profile_single")], [1, capStr("profile_bilingual")]], 0)}</div>
     <div class="capview" id="capView" aria-hidden="true"><div class="capgrp"><div class="capwin"><span class="capln" id="capL1">${esc(pv[0] || "")}</span><span class="capln two" id="capL2">${esc(pv[1] || "")}</span></div></div></div>

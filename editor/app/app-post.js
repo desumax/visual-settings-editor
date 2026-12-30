@@ -180,7 +180,7 @@ if (INAPP) {
     })();
   }
   // The leave and reopen prompts (restartDialog, pendingDialog in list-popups.js) run Morphe's own actions here.
-  leaveHost.restart = () => { try { MorpheApp.restart(); } catch (e) { /* ignore */ } };
+  leaveHost.restart = () => { lookLeft(); try { MorpheApp.restart(); } catch (e) { /* ignore */ } };
   leaveHost.saveForLater = () => { savePendingForLater(); try { MorpheApp.close(); } catch (e) { /* ignore */ } };
   leaveHost.reset = leaving => { resetPendingChanges(); if (leaving) { try { MorpheApp.close(); } catch (e) { /* ignore */ } } else snack("Changes reset"); };
   // Navigation in the app: the editor opens on the screen menu, shown as a page of cards. A card
@@ -534,6 +534,7 @@ if (INAPP) {
   const leaveOut = done => {
     if (closing) return;
     closing = true; // survives the handoff to native, including the 600 ms fallback below
+    lookLeft();
     nav.go("exiting", "the editor leaves");
     if (GLIDE_REDUCED.matches) { nav.go("menu", "the app closes it"); return done(); }
     const { transform, opacity, borderRadius } = getComputedStyle(phone);
@@ -546,9 +547,19 @@ if (INAPP) {
   // Entering: the page waits drawn but out of sight (AWAY) until the app shows its window
   // (WebEditorDialog.reveal calls morpheEnter), then grows in on the same clocks. An app that never calls it (older
   // build) gets it after 600 ms.
-  if (!GLIDE_REDUCED.matches) { phone.style.transformOrigin = "50% 50%"; Object.assign(phone.style, AWAY); }
+  // The app may show the menu's picture already (state().picture, MenuPicture.java): the page takes its place where it stands.
+  const inPlace = GLIDE_REDUCED.matches || !!LIVE.picture;
+  if (!inPlace) { phone.style.transformOrigin = "50% 50%"; Object.assign(phone.style, AWAY); }
   // While the page rests, the screens the next tap can open are drawn ahead, unseen, one per idle moment (ready.js): on the
   // menu the one behind each card, on a screen its group's other tabs (not while a setting is selected: its preview plays).
+  // The app keeps a picture of the resting menu for the next opening. What can change in the menu, as one text: the app
+  // takes a new picture when it differs, and a menu left before it rested again drops the old one.
+  let lookSent = null;
+  const menuLook = () => [document.documentElement.className, document.documentElement.style.cssText, $("barOrd").disabled, $("picker").textContent,
+    ...[...$("picker").querySelectorAll("[aria-checked]")].map(e => e.getAttribute("aria-checked"))].join("|");
+  const sendLook = look => { if (look === lookSent) return; lookSent = look; try { MorpheApp.menuLook(look); } catch (e) { /* older app */ } };
+  const lookLeft = () => { if (lookSent !== null && menuLook() !== lookSent) sendLook(""); };
+  const menuRests = () => { if (nav.is("menu") && !$("picker").scrollTop && !$("snack").classList.contains("show") && !$("tut")?.classList.contains("on")) sendLook(menuLook()); };
   const READY_REST = 500; // ms since the last finger
   const readyIds = () => (!grouped ? [] : nav.is("menu") ? orderedGroups().map(openingTab) : selected ? [] : tabsOf(groupOf(section)).map(([id]) => id)).filter(id => id && id !== section);
   // A transition still running on the screen as the menu covers it (content-visibility, app.css) never ends for the
@@ -559,13 +570,13 @@ if (INAPP) {
   function getReady() {
     clearTimeout(readyT); if (!window.requestIdleCallback) return;
     const mine = readyT = setTimeout(() => {
-      let tries = 100, room = 10; // (a page that is never idle long enough is left alone: 10 ms, or as much of a shorter frame)
+      let looked = false, tries = 100, room = 10; // (a page that is never idle long enough is left alone: 10 ms, or as much of a shorter frame)
       const step = deadline => {
         if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !trial && !--tries) return;
         if (!CAT || !nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady();
         // (a motion ends soon: waiting the whole rest again, the next tab was not drawn yet when its tap came)
         if (trial || stillMoving()) return setTimeout(() => requestIdleCallback(step), 150);
-        if (nav.is("menu")) endCovered();
+        if (nav.is("menu")) { endCovered(); if (!looked) { looked = true; menuRests(); } }
         // (beside a selected setting the whole 10 ms: its preview is playing, and a short frame's rest is not idle time then)
         if (deadline.timeRemaining() < (selected && !nav.is("menu") ? 10 : room) || readyNext(readyIds())) return requestIdleCallback(step);
         if (rehearseNext([...readyIds(), ...(grouped ? orderedGroups().flatMap(g => tabsOf(g).map(([id]) => id)) : [])])) { tries = 100; requestIdleCallback(step); }
@@ -581,8 +592,9 @@ if (INAPP) {
   window.morpheEnter = () => {
     if (entered || closing) return;
     entered = true;
-    if (GLIDE_REDUCED.matches) {
+    if (inPlace) {
       phone.style.transform = phone.style.opacity = phone.style.borderRadius = phone.style.transformOrigin = "";
+      drawBehindSoon(); // (not before: the app still waits for the page's own frames)
       return settleEntry();
     }
     const a = motion.play(phone, "inout", [{ transform: AWAY.transform, borderRadius: AWAY.borderRadius }, { transform: "scale(1)", borderRadius: "0px" }], { duration: MOVE_MS, easing: EXTRA_SLOW_IN });

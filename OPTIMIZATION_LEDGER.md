@@ -620,6 +620,47 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Cause:** `.lt7:active ... > i`: the group is `:active` too, so the browser looks at every `i` in it, twice (`touchwait` put on and taken off).
 - **Idea, not tried:** set a custom property on the pressed switch and let its thumb read it, so no rule names the thumb behind `:active`.
 
+### L-50 · An empty screen before the menu · Dec 29 · RETAINED, not tried on a phone
+- **Interaction:** Morphe's row in YouTube's settings, first and later openings. (Started any other way, over adb for example, Android shows a start window of its own: film the row.)
+- **Baseline:** 0.1.55, emulator, light Glass, filmed: an empty screen for 0.9 to 1.8 s in all 6 openings; the menu in place 2.7 to 3.6 s after the tap.
+- **Cause:** Android slides the new screen in at its first frame. The page is ready 0.65 s (first opening: 1.1 s) after its window is made, and grows in after that.
+- **Solution:** `MenuPicture.java`: the resting menu is kept as one picture (`menuLook`, app-post.js, tells what it looks like) and is the settings screen's background from its first frame.
+  With `picture` in the app's state the page stands in place and has no growth. A tap on the picture reaches the page once it is in.
+- **Result:** 9 openings filmed the same way, no empty screen; the menu in place 1.4 to 2.6 s after the tap. The new screen's first frame (Android's "Displayed", builds in turn, 6 first and
+  12 later openings each) varies by about 0.4 s with both builds and shows no steady difference: medians 1.10 and 1.34 s first, 0.97 and 0.75 s later.
+- **Visual equivalence:** the picture and the page differ by sub-pixel text edges only (12,018 of 2.6 million px by more than 8 of 255). The growth of the menu is gone where a picture is up.
+  First visit after an update, theme switch or another screen size: as before, with the empty screen.
+- **Cost:** taking the picture (Android's `PixelCopy`) makes YouTube's drawing thread work about twice as hard on the emulator until YouTube restarts: the page then takes the picture's
+  place 1.5 s after it is ready instead of 0.4. Once per update, changed menu or theme. `keepPicture()` has used the same call since before. Whether a phone does this is not known.
+- **Not kept:** saying that the picture is opaque (`setHasAlpha(false)`): no gain in the same runs. The picture is saved only once the menu has rested; a visit of about 3 s on the emulator was too short.
+- **Decision:** retained; checks/57.js guards the page's side. The app's side needs a patched YouTube on a device.
+
+### L-51 · Smaller ideas for the opening · Dec 29
+- **Reading the settings while the page loads** (`loadUrl` before `LiveSettings.meta()`): 7 to 35 ms, RETAINED, as it costs nothing.
+- **Serving the editor's files already unpacked:** 15 ms at most in 6 rounds, within the noise, REJECTED.
+- **One bundled script instead of 97 requests:** see L-53.
+
+### L-52 · The page is loaded before Morphe's row is tapped · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the tap on Morphe's row in YouTube's settings, until the menu itself takes touches (until then its picture is up, L-50).
+- **Baseline:** 14030f5, emulator, four rounds with the builds in turn, each round in a freshly started emulator: 1.18 to 1.24 s for the first opening since YouTube started, 0.83 to 0.90 s for later ones.
+- **Cause:** making the WebView, and fetching and compiling the scripts, only began at the tap.
+- **Solution:** `EarlyPage.java`: once YouTube's own settings screen rests, the page is fetched and compiled in a WebView that waits, and nothing of it runs. The tap runs it. So no value of `state()` can be old.
+- **Result:** first openings 0.90 to 1.04 s, later ones 0.49 to 0.71 s: about a quarter of a second sooner. (Left out: stretches in which the emulator ran at half speed, in all builds.)
+- **Cost:** while YouTube's settings are open, the page's own process grows from 4 to 62 MB and YouTube from 231 to 250 MB. Afterwards that process is gone and YouTube keeps about 20 MB more until it restarts.
+  Ten more visits add as much as before (about 13 MB, either build). Nothing at all for someone who never opens YouTube's settings.
+- **Not done:** running the page ahead as well, at most 0.3 to 0.4 s more: every value it reads as it starts would have to be kept fresh.
+- **Decision:** retained; checks/58.js.
+- **Rule:** the emulator slows down after some minutes of YouTube restarts, and with it every number. Start it afresh for each round, and turn the order of the builds round.
+
+### L-53 · One script instead of 94 · Dec 30 · BUILT, REJECTED, no gain beside L-52
+- **Interaction:** every opening.
+- **Baseline and result:** same runs as L-52. Alone: first openings 1.16 to 1.22 s (baseline 1.18 to 1.24), later ones 0.75 to 0.86 (0.83 to 0.90), about 35 ms. Together with L-52: no difference from L-52 alone.
+  The 110 ms expected before were an estimate. PC, throttled four times: 314 ms sooner, faster in 8 of 9 pairs.
+- **Also:** `WebAssets.java` 1,016,757 to 901,342 bytes; the waiting page 62 MB instead of 69 (one reading each).
+- **Solution:** `editor/app/join_scripts.js` joins the modules into `js/editor.js` for the patch, in the order they run. `document.fonts.ready` is read in a microtask (list-menu.js, list-glide.js):
+  read while the script runs, it makes Chromium parse the whole file again, and the joined page was slower than the 94 files.
+- **Decision:** left out (Max, Dec 30): it adds a build step for little. It is on branch `claude/faster-opening`, with its checks.
+
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of
   them in all three re-draws. Those 58 differ between two runs of 0.1.46 as well (an empty `style=""` on a menu title, set or not by chance).

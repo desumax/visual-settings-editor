@@ -6,6 +6,15 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-30 · comparing the page loaded ahead with Morphe's screen before using it (EarlyPage.java)
+- **What happened:** with a language chosen in Morphe, that screen has another language than YouTube's settings, so the page was made on every visit and thrown away at every tap.
+- **Rule:** a page that has not run knows no language, theme or setting. A configuration change drops it; nothing else has to match.
+
+## 2026-12-29 · joining the page's scripts and nothing else (L-53)
+- **What happened:** one file was slower than the 94 modules (19 ms at full speed, 280 at a quarter), joined plainly and with esbuild alike.
+- **Cause:** `document.fonts.ready` read while the script runs makes Chromium collect a stack trace, and for that it parses the whole script again. In a small module nobody notices.
+- **Rule:** read it in a microtask (branch `claude/faster-opening`). Time openings without Playwright attached: its connection causes the same second parse.
+
 ## 2026-12-29 · asking keyboard.js whether the keyboard is up, for the page's art (`artKb`, layout.js)
 - **Tried:** `kbUp` instead of layout.js's own guess (a lower page and a focused field).
 - **What happened:** `dec24-the-coloured-background...` failed: `kbUp` leaves the search field out on purpose, the art must not.
@@ -444,6 +453,11 @@ repository (before this one started on 2026-11-29) and may not exist here.
 - **Tried:** what sped up Glass (a colour written only on the boxes that paint it) for the card colours of the other two designs, 68 selectors; and keeping packed bullet lists.
 - **Why not:** a part named by a changed rule costs about four times one that only inherits, so naming hundreds gives the gain back. Bullets: nothing measurable.
 - **Rule:** hand a changing colour out by rule only where few parts use it. And "it cannot be avoided" (L-26) needs the test too: stub the work out and measure the ceiling.
+
+## 2026-12-29 · the menu's picture put on by a posted message (figures: OPTIMIZATION_LEDGER.md L-50)
+- **Tried:** reading the kept picture in the background and putting it on from the main thread's queue when read (31 ms).
+- **Why it failed:** Android's opening motion starts with the screen's first frame, and the next frame came only after the editor's window was made: an empty screen for 0.7 s all the same.
+- **Rule:** what must be seen from the start is set in `onPreDraw` of the first frame.
 
 ## 2026-12-25 · timing with the page's own 60 Hz assumption
 - **Tried:** all preparation was checked in the headless shell, which runs at 60 Hz.

@@ -34,6 +34,8 @@ final class EngineWarmup {
     private static boolean begun;
     /** The editor has opened: nothing is left to do ahead. Both on the main thread. */
     static boolean opened;
+    /** The web engine has been started, or could not be. */
+    private static boolean started;
 
     private EngineWarmup() {
     }
@@ -43,10 +45,8 @@ final class EngineWarmup {
         begun = true;
         WeakReference<Activity> on = new WeakReference<>(activity);
         Utils.runOnMainThreadDelayed(() -> whenResting(on, () -> {
-            if (!VisualEditorSettings.ENABLED.get()) return;
+            if (!wanted()) return;
             Context app = Utils.getContext();
-            ActivityManager am = (ActivityManager) app.getSystemService(Context.ACTIVITY_SERVICE);
-            if (am != null && am.isLowRamDevice()) return;
             Utils.runOnBackgroundThread(() -> {
                 try {
                     PreferenceTree.get();
@@ -58,10 +58,22 @@ final class EngineWarmup {
                     Logger.printDebug(() -> "Visual editor: nothing made ready ahead");
                 }
                 Utils.runOnMainThread(() -> whenResting(on, () -> { // starts it
+                    started = true;
                     if (WebEditorDialog.available()) new WebView(app).destroy();
+                    EarlyPage.look();
                 }));
             });
         }), FIRST_LOOK_MS);
+    }
+
+    /** Whether anything is made ready ahead on this phone. */
+    static boolean wanted() {
+        ActivityManager am = (ActivityManager) Utils.getContext().getSystemService(Context.ACTIVITY_SERVICE);
+        return VisualEditorSettings.ENABLED.get() && !(am != null && am.isLowRamDevice());
+    }
+
+    static boolean done() {
+        return started || opened;
     }
 
     /** Runs work once YouTube's screen has stood still: never in the middle of a scroll. */

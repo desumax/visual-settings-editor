@@ -29,6 +29,7 @@ import {
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
+import { MEMBERS } from "./demos/more.js";
 import { sectionOf } from "./stories/members.js";
 import { growDrip, growHeld, growPause, growRelease, growWaitArm, paintPicker, pickDirty, renderBar } from "./list.js";
 import { orderedGroups, setPicker } from "./list-menu.js";
@@ -561,7 +562,8 @@ if (INAPP) {
   const lookLeft = () => { if (lookSent !== null && menuLook() !== lookSent) sendLook(""); };
   const menuRests = () => { if (nav.is("menu") && !$("picker").scrollTop && !$("snack").classList.contains("show") && !$("tut")?.classList.contains("on")) sendLook(menuLook()); };
   const READY_REST = 500; // ms since the last finger
-  const readyIds = () => (!grouped ? [] : nav.is("menu") ? orderedGroups().map(openingTab) : selected ? [] : tabsOf(groupOf(section)).map(([id]) => id)).filter(id => id && id !== section);
+  const screenSize = id => MEMBERS[id] ? MEMBERS[id].live.length + MEMBERS[id].misc.length : 0; // (on the menu the slowest to draw come first)
+  const readyIds = () => (!grouped ? [] : nav.is("menu") ? orderedGroups().map(openingTab).sort((a, b) => screenSize(b) - screenSize(a)) : selected ? [] : tabsOf(groupOf(section)).map(([id]) => id)).filter(id => id && id !== section);
   // A transition still running on the screen as the menu covers it (content-visibility, app.css) never ends for the
   // browser: the resting menu asked for a frame for ever, so no idle moment was longer than one, and at 120 Hz (8 ms)
   // nothing was made ready at all (Dec 25)

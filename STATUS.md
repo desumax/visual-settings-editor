@@ -22,7 +22,8 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   The first visit guessed 103, its picture was kept, and the picture was only made anew when the menu's contents changed.
 - **Built for it:** the room around the page counts as part of the look (`keepPicture`), and a first guess that was wrong throws its picture away at once (`letBarsGo`). This also covers phones with the bar showing.
 - **Seen by the user:** no clock or battery in the editor with "Hide status bar" on. The first opening after the update has no picture yet, so it waits once.
-- **Not tried:** the fix on a phone; Android 14 and older (the cutout mode set there is from the documentation).
+- **Tried on Max's phone** (Dec 30, test build 0.1.59-height through Morphe Manager, his 154 patches): five openings filmed. The first after the install waited about 0.6 s on a dark screen and settled with the zoom; in the other four the menu stood still in every frame (shift 0), and the bar stayed away in all five. The test build is still installed.
+- **Not tried:** Android 14 and older (the cutout mode set there is from the documentation).
 
 ## The opening, round 2 (branch `claude/opening-round-2`, Dec 30, on 0.1.57, checks/57.js)
 - **Request (Max, Dec 30, on 0.1.57):** "The jump up and down when opening the redesign settings still happens"; the loading delay "is mostly fixed but...it sometimes happens anyway and it's hard to replicate".

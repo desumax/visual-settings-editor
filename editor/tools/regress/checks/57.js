@@ -72,10 +72,17 @@ module.exports = [
   javaCheck("the-bars-room-stands-still-while-it-opens", "Dec 30 (Max, 0.1.57): \"The jump up and down when opening the redesign settings still happens\"", java => {
     const d = java("WebEditorDialog");
     ok(/Rect bars = barsHeld != null \? barsHeld : bars\(insets\)/.test(d) && /barsHeld = keptBars\(activity\)/.test(d), "a bar that takes room for a moment moves the whole menu");
-    ok(/barsHeld == null && [^]{0,200}getCurrentWindowMetrics\(\)[^]{0,120}barsHeld = bars\(now\)/.test(d), "nothing holds the room at the first visit");
+    ok(/barsHeld == null && [^]{0,200}getCurrentWindowMetrics\(\)[^]{0,320}barsHeld = bars\(now\)/.test(d), "nothing holds the room at the first visit");
     ok(/postDelayed\(this::letBarsGo, BARS_HOLD_MS\)/.test(d) && /void letBarsGo\(\) \{[^}]*barsHeld = null;\s*root\.requestApplyInsets\(\)/.test(d), "the room never follows Android again");
     ok(/keyboardMoving = true;\s*barsHeld = null/.test(d), "a keyboard during the opening gets no room");
     ok(/keptBars\(/.test(java("EarlyPage")), "the page loaded ahead is laid out at another height");
+  }),
+  javaCheck("a-hidden-status-bar-stays-hidden", "Dec 30 (Max, 0.1.58): \"the stutter is not fixed\" (his Hide status bar is on)", java => {
+    const d = java("WebEditorDialog");
+    ok(/getMethod\("hideStatusBar", android\.app\.Dialog\.class\)\.invoke\(null, this\)/.test(d) && /\n        hideStatusBar\(\);/.test(d), "the status bar comes back as the editor opens");
+    ok(/if \(w == null \|\| !statusBarHidden\(\)\) return;[^]{0,400}addFlags\(WindowManager\.LayoutParams\.FLAG_FULLSCREEN\)/.test(d), "the status bar flashes until the editor's first layout");
+    ok(/if \(statusBarHidden\(\)\) now = [^;]*statusBars\(\), android\.graphics\.Insets\.NONE/.test(d), "the first visit keeps room for a bar that is not there");
+    ok(/statusBarHidden\(\) \? "_nobar"/.test(java("MenuPicture")), "the room and the picture of a menu with the bar are used without it");
   }),
   javaCheck("the-menus-picture-is-there-each-time", "Dec 30 (Max, 0.1.57): \"The loading delay on first open until UI shows up is mostly fixed but...it sometimes happens anyway\"", java => {
     const m = java("MenuPicture");

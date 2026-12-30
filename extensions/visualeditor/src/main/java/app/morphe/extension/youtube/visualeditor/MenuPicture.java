@@ -82,7 +82,8 @@ final class MenuPicture {
     static String screen(Activity activity) {
         Configuration c = activity.getResources().getConfiguration();
         return "_" + c.screenWidthDp + "x" + c.screenHeightDp + "_" + c.densityDpi + "_" + c.fontScale
-                + "_" + Integer.toHexString(WebEditorDialog.themeBackground(activity)) + "_" + c.getLocales().toLanguageTags().hashCode() + ".png";
+                + "_" + Integer.toHexString(WebEditorDialog.themeBackground(activity)) + "_" + c.getLocales().toLanguageTags().hashCode()
+                + (WebEditorDialog.statusBarHidden() ? "_nobar" : "") + ".png";
     }
 
     static boolean shown() {

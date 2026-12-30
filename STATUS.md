@@ -13,6 +13,15 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Merged for test 0.1.59** (Max, Dec 30: "the bloom animation is nowhere to be seen...did you merge everything?"). Found on the way: the light carried into an opening screen was painted twice (checks/24.js); once now (motion.css, `#scroller > .bloom > i`).
 - **Not tried:** a phone.
 
+## The status bar stays hidden in the editor (branch `claude/hidden-status-bar`, Dec 30, on 0.1.59, checks/57.js)
+- **Request (Max, Dec 30, on 0.1.58):** "the stutter is not fixed", read as the jump up and down when the editor opens.
+- **Found in his phone's log:** Morphe's "Hide status bar" is on. The settings screen opens without the bar, and 0.4 s later, as the editor's window takes over, the bar is back; it goes again when the editor closes.
+- **Built:** with that setting on, the editor's window has the bar hidden from the moment it is there (`hideStatusBar`), as Morphe's own settings pages do. The menu's picture and the kept room have their own copies for it (`_nobar`).
+- **Filmed** (emulator, the settings screen made to hide its bar as on the phone): the bar comes back in 3 of 3 openings of the old way, in 0 of 3 of the new one. The menu itself moved in none of them.
+- **Not proven:** that this bar is what Max calls the jump. On the emulator the bar and the cutout are both 133 px high; on his phone 120 and 103.
+- **Seen by the user:** no clock or battery in the editor with "Hide status bar" on. The first opening after the update has no picture yet, so it waits once.
+- **Not tried:** a phone; Android 14 and older (the cutout mode set there is from the documentation).
+
 ## The opening, round 2 (branch `claude/opening-round-2`, Dec 30, on 0.1.57, checks/57.js)
 - **Request (Max, Dec 30, on 0.1.57):** "The jump up and down when opening the redesign settings still happens"; the loading delay "is mostly fixed but...it sometimes happens anyway and it's hard to replicate".
 - **The jump:** likely the hidden gesture bar taking room for a moment (FAILED_APPROACHES.md). The room of the last visit now holds until 1.2 s after the editor shows. With such a bar simulated on the emulator the old

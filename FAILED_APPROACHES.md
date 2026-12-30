@@ -6,6 +6,11 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-30 · hiding the status bar with the insets controller alone, before the editor's window is shown
+- **What happened:** the bar still came back for 1.2 s (filmed). What the controller is told counts only once the window is laid out, and the window is there before that.
+- **What works:** the window's flag `FLAG_FULLSCREEN`, which counts from the start; Morphe's own call after it keeps the bar away later on.
+- **Rule for the emulator:** YouTube's main screen does not run there (it asks for a newer MicroG), so Morphe's patches that start with it do nothing. Read the settings on Max's phone (its log tells) before calling an emulator film the same.
+
 ## 2026-12-30 · calling the jump at the opening fixed after films on an emulator that shows its gesture bar (0.1.57)
 - **What happened:** the menu's growth from 95% was a real cause and is gone, but Max still saw the jump on his phone with 0.1.57. No film on the emulator showed one, with his screen size, text size and slowed motions too.
 - **Likely cause (not yet seen on the phone):** his phone hides the gesture bar. Its window says the bar is there, 132 px high, and then that it takes no room. The emulator's bar is always there. With 132 px taken for

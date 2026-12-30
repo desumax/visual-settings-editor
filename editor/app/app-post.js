@@ -981,9 +981,6 @@ if (INAPP) {
     };
     document.addEventListener("touchend", end, true); document.addEventListener("touchcancel", end, true);
   })();
-  // The menu stands from the start: grown from 95% it stayed drawn at that size after its growth, its texts 1 px off, and the
-  // sharp drawing took its place 0.15 s after the app showed the page (Dec 30).
-  $("picker").style.transition = "none";
   setMenu(true);
   // A button in YouTube asked for one screen of Morphe's (Niconico comments' and Ghost mode's "All settings"): the editor opens there
   if (LIVE.screen) ext.booted.then(() => {
@@ -998,7 +995,7 @@ if (INAPP) {
     // (an app that never calls it. One with the picture always does, on a slow phone later than this: the page then grew in
     // unseen)
     if (LIVE.picture === undefined) setTimeout(() => window.morpheEnter(), 600);
-    // The colours fading to their first values started with the page. They stand when the app shows it.
+    // The colours fading to their first values started with the page. They stand when the app shows it. (picker: app-pre.js)
     $("picker").style.transition = "";
     document.getAnimations().forEach(a => { if (a instanceof CSSTransition) a.finish(); });
     try { MorpheApp.ready(); } catch (e) { /* older app */ }

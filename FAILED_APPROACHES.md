@@ -9,6 +9,8 @@ repository (before this one started on 2026-11-29) and may not exist here.
 ## 2026-12-30 · ending the menu's start growth early to stop the jump at the opening (app-post.js)
 - **Tried:** `finish()` on every running transition right before `ready()`. The page's own numbers were right and the check passed, yet the texts still stood 1 px off for 0.15 s in every film.
 - **Cause:** the WebView had drawn the menu at 95% of its size and kept showing that drawing until the sharp one was ready. Only a film shows it, no number in the page does.
+- **Then:** switching the transition off in app-post.js worked in Chromium 1228 and the emulator's WebView, not in 1243 (GitHub's checks), where the `inapp` class starts it at once. It is off
+  before that class now (app-pre.js). The checks on the PC ran with the older browser: Playwright 1.61.1, GitHub 1.63.0.
 - **Rule:** what must stand still when it is first seen must never have been drawn at another size. Compare the frames of a film with its last frame.
 
 ## 2026-12-30 · a page kept at opacity 0 until the app shows it (app-post.js)

@@ -57,16 +57,12 @@ final class MenuPicture {
     private MenuPicture() {
     }
 
-    /** Everything the page's look depends on that the page itself does not tell (see take). */
-    static String look(Activity activity) {
-        Configuration c = activity.getResources().getConfiguration();
-        return c.screenWidthDp + "x" + c.screenHeightDp + "_" + c.densityDpi + "_" + c.fontScale
-                + "_" + Integer.toHexString(WebEditorDialog.themeBackground(activity)) + "_" + c.getLocales().toLanguageTags().hashCode();
-    }
-
+    /** Named after everything the page's look depends on that the page itself does not tell (see take). */
     private static File file(Activity activity) throws Exception {
+        Configuration c = activity.getResources().getConfiguration();
         long build = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).lastUpdateTime;
-        return new File(new File(activity.getCacheDir(), FOLDER), build + "_" + look(activity) + ".png");
+        return new File(new File(activity.getCacheDir(), FOLDER), build + "_" + c.screenWidthDp + "x" + c.screenHeightDp + "_" + c.densityDpi + "_" + c.fontScale
+                + "_" + Integer.toHexString(WebEditorDialog.themeBackground(activity)) + "_" + c.getLocales().toLanguageTags().hashCode() + ".png");
     }
 
     static boolean shown() {

@@ -29,10 +29,10 @@ import app.morphe.extension.shared.Utils;
 
 /**
  * The editor's page, loaded ahead while YouTube's own settings are open: Morphe's row is there, so the editor may be
- * next. Every script and style is fetched and compiled, which is most of what an opening waits for, and nothing is run:
- * the scripts read the settings, the theme and the screen as they start, so no part of the page can be out of date.
- * Used once; the next one is made when YouTube's settings rest again. It goes when they close, when memory runs short,
- * and when the look of the page would not be the same. Without one the editor opens as it did. All on the main thread.
+ * next. Every script and style is fetched and compiled, and nothing is run: the scripts read the settings, the theme and
+ * the screen as they start, so no part of the page can be out of date. Used once; the next one is made when YouTube's
+ * settings rest again. It goes when they close, when memory runs short, and when the phone's own settings change (its
+ * size was measured before). Without one the editor opens as it did. All on the main thread.
  */
 final class EarlyPage {
     /** YouTube's settings count as resting once they have drawn nothing for REST_MS. */
@@ -55,7 +55,6 @@ final class EarlyPage {
     private static WeakReference<Activity> settings = new WeakReference<>(null);
 
     final WebView web;
-    private final String look;
     private final Bridge bridge = new Bridge();
     private boolean loaded, startOnceLoaded;
     /** The editor that took the page: what to do when the page breaks. */
@@ -96,7 +95,8 @@ final class EarlyPage {
     private static void makeOnceResting(Activity over) {
         try {
             // (EngineWarmup looks again once the engine runs: starting it here would hold up a scroll)
-            if (waiting != null || over.isFinishing() || !EngineWarmup.wanted() || !EngineWarmup.done()) return;
+            // An editor under YouTube's settings (its Take me button opened them): Back returns to that one.
+            if (waiting != null || WebEditorDialog.open > 0 || over.isFinishing() || !EngineWarmup.wanted() || !EngineWarmup.done()) return;
             long drawn = over.getWindow().getDecorView().getDrawingTime(); // (0: not on screen yet)
             if (drawn == 0 || SystemClock.uptimeMillis() - drawn < REST_MS) {
                 look();
@@ -113,7 +113,6 @@ final class EarlyPage {
     }
 
     private EarlyPage(Activity over) {
-        look = MenuPicture.look(over);
         // (the app's, not the activity's: this one closes with YouTube's settings or lies under the editor's own, which take puts in)
         web = WebEditorDialog.newPage(new MutableContextWrapper(over.getApplicationContext()), bridge, this::broke, this::loaded, true);
         // the size it will have in the editor, which its scripts read as they start, maybe before the window has measured it
@@ -124,15 +123,14 @@ final class EarlyPage {
         web.layout(0, 0, w, h);
     }
 
-    /** The page that waits, for the editor opening over this activity; null: none, or not one that fits. */
+    /**
+     * The page that waits, for the editor opening over this activity; null: none. Not compared with the activity: Morphe's
+     * has another language than YouTube's when Morphe's own language is set, and a page that has not run knows neither.
+     */
     @Nullable
     static EarlyPage take(Activity activity) {
         EarlyPage page = waiting;
         if (page == null) return null;
-        if (!page.look.equals(MenuPicture.look(activity))) {
-            drop();
-            return null;
-        }
         forget();
         ((MutableContextWrapper) page.web.getContext()).setBaseContext(activity);
         return page;

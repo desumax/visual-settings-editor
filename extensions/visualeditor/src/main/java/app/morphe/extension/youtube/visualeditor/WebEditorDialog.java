@@ -307,6 +307,7 @@ final class WebEditorDialog extends Dialog {
             metaRead.countDown();
         }
         web.postDelayed(this::reveal, 2500); // in case the page never reports ready
+        open++;
     }
 
     /**
@@ -1476,6 +1477,8 @@ final class WebEditorDialog extends Dialog {
     }
 
     private boolean destroyed;
+    /** Editors made and not closed yet. */
+    static int open;
 
     /** Closes the editor together with the Morphe settings screen, without showing the list. */
     private void leaveSettings() {
@@ -1602,6 +1605,7 @@ final class WebEditorDialog extends Dialog {
         }
         if (destroyed) return;
         destroyed = true;
+        open--;
         try {
             web.stopLoading();
             web.destroy();

@@ -18,6 +18,7 @@ import {
   grouped,
   isCompanion,
   loadPrefs,
+  noteRead,
   openingTab,
   parentsOk,
   section,
@@ -142,8 +143,9 @@ if (INAPP) {
   const guessing = k => k in ansCat && catNow(k) !== ansCat[k];
   const snapCat = () => { for (const k in ext.liveAvail) ansCat[k] = catNow(k); };
   ext.snapCat = snapCat;
-  ext.availLive = k => (ext.liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : ext.liveAvail[k] !== false);
-  override("classicParentsOk", k => (ext.liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
+  ext.lockOf = k => ext.liveAvail[k] + "|" + ansCat[k] + "|" + JSON.stringify(ext.liveWhy[k]);
+  ext.availLive = k => (noteRead(k), ext.liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : ext.liveAvail[k] !== false);
+  override("classicParentsOk", k => (noteRead(k), ext.liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
   // (why: what holds each locked row locked now, list-needs.js liveNeeds; a lock whose reason changed is drawn again)
   window.morpheAvailability = (map, why) => {
     const shown = k => [ext.availLive(k), classicParentsOk(k), JSON.stringify(ext.liveWhy[k])].join();

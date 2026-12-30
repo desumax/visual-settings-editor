@@ -434,6 +434,7 @@ function setCAT(v) { return (CAT = v); } // set from another file
 // Every read of a value while a screen is drawn ahead is noted (ready.js), so a change drops only the screens that read it.
 let prefReads = null;
 function noteReads(set) { prefReads = set; }
+const noteRead = k => { prefReads?.add(k); }; // (a row's lock was read: ext.lockOf)
 const prefStore = {}, prefValues = new Proxy(prefStore, {
   get(t, k) { prefReads?.add(k); return t[k]; },
   ownKeys(t) { const ks = Reflect.ownKeys(t); if (prefReads) ks.forEach(k => prefReads.add(k)); return ks; },
@@ -853,6 +854,7 @@ export {
   mine,
   mode,
   newSince,
+  noteRead,
   noteReads,
   omitFromRedesign,
   openingTab,
@@ -972,6 +974,7 @@ expose({
   newFresh: () => newFresh,
   newOf: () => newOf,
   newSince: () => newSince,
+  noteRead: () => noteRead,
   noteReads: () => noteReads,
   omitFromRedesign: () => omitFromRedesign,
   openingTab: () => openingTab,

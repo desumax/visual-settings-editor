@@ -2,6 +2,12 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## A light from the finger (Dec 30)
+- **Goal:** the tap light Max chose ("Bloom"), on the parts he named.
+- **Progress:** done on `claude/bloom-tap`; see STATUS.md and L-57. No merge or release asked for.
+- **Files:** `editor/web/js/bloom.js` (the table `BLOOM_KINDS` says which parts, how strong), `motion.css` (`.bloom`), `app-post.js` (`stillRect`, `cardGrow`), checks/60.js.
+- **Next action:** Max's word on merging, then his try on the phone. More parts: a line in `BLOOM_KINDS`.
+
 ## A smooth opening (Dec 30)
 - **Goal:** no jump and no jerky growth when the editor opens (Max on 0.1.56).
 - **Progress:** done on `claude/smooth-opening`, filmed on the emulator; see STATUS.md. No merge or release asked for.

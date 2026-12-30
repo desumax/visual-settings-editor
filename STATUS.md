@@ -2,6 +2,16 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## A light from the finger (branch `claude/bloom-tap`, Dec 30, on 0.1.57, checks/60.js)
+- **Request (Max, Dec 30):** "I like the bloom. for the main menu cards make it 20% more intense", and five more parts "only if work overhead is negligible".
+- **Built:** `web/js/bloom.js`. A soft light opens from the finger behind the part's words, and the part gets up to 5% smaller for a moment. Morphe and Original: 60% of it. With reduced motion on there is none.
+- **The five:** drop-downs, tabs, "Group screens into tabs", card action buttons and "Take me there" all have it (cost: L-57). In Glass the tabs, the top bar and the design selectors keep their own lens, and the Group row does not shrink. The Original / Morphe switch and the design selectors never shrink: their pill landed with a jump.
+- **Text, contrast at rest and lit:** small words lose up to a third for about 0.2 s. Lowest: a menu card's "settings" in Original dark 4.9 to 4.0, a description in Morphe dark 3.9 to 3.4, "Open" in Original dark 5.8 to 4.0. The "Disable" button has 60% light: its red words in Glass dark fell from 5.9 to 3.5, now 4.3.
+- **Not in it:** what Max did not name: Reset order, Undo, plus and minus, colour swatches, the wheel, Hide and Show entries.
+- **Checked** (headless): the 29 new checks, and 328 existing ones for cards, tabs, menus, glass and pop-ups. Four of those failed at first and pass since their causes were fixed.
+- **Thread:** compacted twice (Dec 30). New work belongs in a fresh thread.
+- **Not tried:** a phone.
+
 ## Menu cards kept ready after a change (branch `claude/menu-cards-ready`, Dec 30, on 0.1.56, checks/24.js)
 - **Request (Max, Dec 30):** some cards of the main menu wait between the tap and the animation; and, on the first fix, whether a moved lock has to drop every screen.
 - **Built:** a changed setting or lock drops only the screens drawn ahead that show it (L-56), about half the wait 0.4 s after Back.

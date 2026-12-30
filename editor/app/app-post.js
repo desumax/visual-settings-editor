@@ -35,7 +35,7 @@ import { orderedGroups, setPicker } from "./list-menu.js";
 import { choicesDialog } from "./list-dialogs.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
 import { readyNext, readyRoom } from "./ready.js";
-import { rehearseNext, rehearseStop, trial } from "./rehearse.js";
+import { popIds, rehearseNext, rehearseStop, trial } from "./rehearse.js";
 import { backToResults, commit, commitAnswer, openResult, resultsBack, searching } from "./list-search.js";
 import {
   DLG_OPEN_MS,
@@ -585,7 +585,7 @@ if (INAPP) {
         if (nav.is("menu")) { endCovered(); if (!looked) { looked = true; menuRests(); } }
         // (beside a selected setting the whole 10 ms: its preview is playing, and a short frame's rest is not idle time then)
         if (deadline.timeRemaining() < (selected && !nav.is("menu") ? 10 : room) || readyNext(readyIds())) return requestIdleCallback(step);
-        if (rehearseNext([...readyIds(), ...(grouped ? orderedGroups().flatMap(g => tabsOf(g).map(([id]) => id)) : [])])) { tries = 100; requestIdleCallback(step); }
+        if (rehearseNext([...readyIds(), ...popIds(), ...(grouped ? orderedGroups().flatMap(g => tabsOf(g).map(([id]) => id)) : [])])) { tries = 100; requestIdleCallback(step); }
       };
       requestAnimationFrame(a => requestAnimationFrame(b => { room = Math.min(10, (b - a) * .6); requestIdleCallback(step); }));
     }, READY_REST);

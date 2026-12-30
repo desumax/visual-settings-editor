@@ -181,7 +181,7 @@ final class EarlyPage {
 
     /**
      * The page's window.MorpheApp, which has to be there before the page loads, and so before there is an editor. Every
-     * method of {@link WebEditorDialog.Bridge}, handed on to the editor that took the page (checks/58.js compares the two).
+     * method of {@link WebEditorDialog.Bridge}, handed on to the editor that took the page (checks/59.js compares the two).
      */
     private static final class Bridge {
         /** Set before the page's scripts run. */

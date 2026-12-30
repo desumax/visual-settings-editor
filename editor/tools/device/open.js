@@ -3,7 +3,8 @@
 // turn. No app is built for it: the installed editor stays, and its page is given the files of each version over DevTools.
 // The device needs the editor on its screen in a WebView open to DevTools (README.md), adb on the computer, Node 22.
 //
-//   python app/build_app_web.py /tmp/new                       the page as the app carries it, one folder for each version
+//   python app/build_app_web.py /tmp/new                       the page of the app, one folder for each version
+//   node app/join_scripts.js /tmp/new                          its scripts in one file, as the app carries them
 //   node tools/device/open.js <adb serial> <rounds> old=/tmp/old new=/tmp/new [film=<folder>] [trace=<folder>] [theme=glass|morphe|original]
 //
 // first: ms from the finger's lift to the first frame the opening moves in. gap: the longest time between two frames of

@@ -63,6 +63,7 @@ public final class VisualEditorEntry {
     public static void onActivity(Activity activity) {
         try {
             EngineWarmup.soon(activity);
+            EarlyPage.watch(activity);
         } catch (Throwable ex) {
             Logger.printDebug(() -> "Visual editor: nothing made ready ahead");
         }
@@ -75,6 +76,7 @@ public final class VisualEditorEntry {
      */
     public static void onSettingsInitializing(PreferenceFragment fragment) {
         try {
+            EarlyPage.watch(fragment.getActivity()); // (YouTube came back at its settings: onActivity did not run)
             takeRequestedScreen(fragment.getActivity());
             preHide(fragment.getActivity());
         } catch (Throwable ex) {

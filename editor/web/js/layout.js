@@ -394,8 +394,9 @@ function liquidSync(t, menuToo) {
       n++;
       const m = R.of ? e.querySelector(R.of) : e; if (!m) return;
       // a dialog gliding with the keyboard wears one lens all the way, large enough for both ends (a map for each size it
-      // passes flashed on the phone)
-      const at = e._glide && e._at?.h; if (at && lensOn.has(e) && e._lensH >= at) { keep.add(e); return; }
+      // passes flashed on the phone); so does one whose parts unfold (_unfold: Customize captions opened through three
+      // sizes), and one that is closing keeps what it wears
+      const at = e._glide && e._at?.h || e._unfold; if (lensOn.has(e) && (at ? e._lensH >= at : e.parentElement.matches(".dlgscrim:not(.open)"))) { keep.add(e); return; }
       let r = lensR.get(m); if (r === undefined) { r = parseFloat(getComputedStyle(m).borderTopLeftRadius) || 0; lensR.set(m, r); }
       want.push([e, m.offsetWidth || b.width, at || m.offsetHeight || b.height, r, LENS[R.L + (tier === 2 && LENS[R.L + "Full"] ? "Full" : "")], R.prop]);
     });

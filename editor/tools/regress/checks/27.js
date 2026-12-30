@@ -93,6 +93,23 @@ module.exports = [{
     ok(!Object.keys(r).length, "glass pictures built while it opened: " + JSON.stringify(r));
   },
 }, {
+  name: "dec30-a-pop-up-wears-one-glass-from-its-opening-to-its-end",
+  report: "Dec 30 (Max): Customize captions stuttered at its first opening: its parts unfold while it opens, and it was given a new glass for each height on the way, and another as it closed",
+  async run() {
+    const { p, ctx, errors } = await phone(() => morpheEnter()); let r;
+    try {
+      await p.waitForTimeout(600);
+      r = await p.evaluate(async () => {
+        const seen = new Set(), wait = ms => new Promise(r => setTimeout(r, ms)), set = lensMaps.set, w = () => $("dlgBox").offsetWidth;
+        lensMaps.set = function (k, v) { const [a, b] = k.split(","); if (+a === w()) seen.add(b); return set.call(this, k, v); };
+        captionDialog(); await wait(900); const h = $("dlgBox").offsetHeight, open = [...seen], worn = $("dlgBox").style.backdropFilter; closeDialog(); await wait(700);
+        return { h, open, all: [...seen], worn, left: $("dlgBox").style.backdropFilter };
+      });
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+    ok(r.all.length === 1 && +r.open[0] === r.h && /url/.test(r.worn), "heights its glass was made for: " + JSON.stringify(r)); ok(!r.left, "the closed pop-up keeps its glass");
+  },
+}, {
   name: "dec30-a-rehearsed-pop-up-leaves-the-page-as-it-was",
   report: "Dec 30: the real pop-ups are opened on a copy out of sight (rehearse.js, rehearsePop); nothing of them may be seen, touched, saved or left behind",
   async run() {

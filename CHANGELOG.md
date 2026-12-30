@@ -1,3 +1,9 @@
+## [0.1.59](https://github.com/desumax/visual-settings-editor/compare/v0.1.58...v0.1.59) (2026-12-30)
+
+### ✨ New Features
+
+* A tap lights up softly from the finger ([062e318](https://github.com/desumax/visual-settings-editor/commit/062e3186b818d7382395a6f96c1d87c9868633eb))
+
 ## [0.1.58](https://github.com/desumax/visual-settings-editor/compare/v0.1.57...v0.1.58) (2026-12-30)
 
 ### 🐛 Bug Fixes

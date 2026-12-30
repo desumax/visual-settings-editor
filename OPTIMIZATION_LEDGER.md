@@ -662,6 +662,17 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Look:** the same at rest. The growth at the opening without a picture now includes the wallpaper.
 - **Cost:** the page says it is ready later, 0.86 to 1.06 s against 0.66 to 0.68 s without a picture, because its hidden drawing now really happens.
 
+### L-57 · The menu's picture is there in more openings · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the tap on Morphe's row (Max on 0.1.57: the wait "sometimes happens anyway").
+- **Earlier work:** L-50, L-52 and L-54.
+- **Cause:** no picture on the screen in some cases: read in more than 200 ms, it was thrown away; only one was kept, so light and dark threw each other's away; a page without an idle moment never told the menu's look;
+  Android may empty the cache. The browser engine's early start also waited for as long as YouTube's feed moved.
+- **Change:** a late picture is put on when it is read; one for each theme and screen, outside the cache; the look is told after 0.5 s without an idle moment; the engine's part beside the main thread waits 4 s at most.
+- **Result:** emulator, filmed old and new, a read of 0.6 s more and light, dark, light: an empty screen for over a second before, the menu at once now. One or two films each; the last two causes and the engine's start were not timed.
+- **Cost:** one more picture on the disk per theme and screen. Opening time with the bars' room held (0.1.57's way in turn, 17 each): 1.84 s without, 1.92 s with, spread 0.9 to 3.1 s on a busy PC, so no difference shown.
+- **Left:** a menu changed and left within about half a second has no picture the next time: it would show the old menu.
+- **Look and motion:** unchanged. **Decision:** retained; checks/57.js.
+
 ### L-53 · One script instead of 94 · Dec 30 · BUILT, REJECTED, no gain beside L-52
 - **Interaction:** every opening.
 - **Baseline and result:** same runs as L-52. Alone: first openings 1.16 to 1.22 s (baseline 1.18 to 1.24), later ones 0.75 to 0.86 (0.83 to 0.90), about 35 ms. Together with L-52: no difference from L-52 alone.

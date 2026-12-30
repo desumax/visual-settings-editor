@@ -592,7 +592,7 @@ if (INAPP) {
         if (deadline.timeRemaining() < (selected && !nav.is("menu") ? 10 : room) || readyNext(readyIds())) return requestIdleCallback(step);
         if (rehearseNext([...readyIds(), ...popIds(), ...(grouped ? orderedGroups().flatMap(g => tabsOf(g).map(([id]) => id)) : [])])) { tries = 100; requestIdleCallback(step); }
       };
-      requestAnimationFrame(a => requestAnimationFrame(b => { room = Math.min(10, (b - a) * .6); requestIdleCallback(step); }));
+      requestAnimationFrame(a => requestAnimationFrame(b => { room = Math.min(10, (b - a) * .6); requestIdleCallback(step, { timeout: 500 }); })); // (a busy phone may give no idle moment, and the menu's look would never be told)
     }, READY_REST);
   }
   ["pointerdown", "touchmove", "touchend", "scroll"].forEach(t => $("app").addEventListener(t, e => { if (!trial?.box.contains(e.target)) getReady(); }, { capture: true, passive: true }));

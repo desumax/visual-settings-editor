@@ -2,6 +2,12 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## The opening, round 2 (Dec 30)
+- **Goal:** no jump at any opening and the menu there at once, on Max's phone.
+- **Progress:** built on `claude/opening-round-2`, filmed on the emulator; see STATUS.md and L-57. No merge or release asked for.
+- **Files:** `WebEditorDialog.java` (`barsHeld`, `keptBars`, `letBarsGo`), `MenuPicture.java`, `EarlyPage.java`, `EngineWarmup.java`, `editor/app/app-post.js` (`getReady`), checks/57.js.
+- **Next action:** Max's yes for his phone, then film the opening there twice or more. If it still jumps, log the insets the dialog gets.
+
 ## A smooth opening (Dec 30)
 - **Goal:** no jump and no jerky growth when the editor opens (Max on 0.1.56).
 - **Progress:** done on `claude/smooth-opening`, filmed on the emulator; see STATUS.md. No merge or release asked for.

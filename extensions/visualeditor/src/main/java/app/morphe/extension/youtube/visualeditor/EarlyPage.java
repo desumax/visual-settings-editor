@@ -120,7 +120,7 @@ final class EarlyPage {
         web = WebEditorDialog.newPage(new MutableContextWrapper(over.getApplicationContext()), bridge, this::broke, this::loaded, true);
         // the size it will have in the editor, which its scripts read as they start, maybe before the window has measured it
         View decor = over.getWindow().getDecorView();
-        Rect bars = WebEditorDialog.bars(decor.getRootWindowInsets());
+        Rect kept = WebEditorDialog.keptBars(over), bars = kept != null ? kept : WebEditorDialog.bars(decor.getRootWindowInsets());
         int w = decor.getWidth() - bars.left - bars.right, h = decor.getHeight() - bars.top - bars.bottom;
         web.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         web.layout(0, 0, w, h);

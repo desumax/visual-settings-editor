@@ -1,6 +1,6 @@
 // Regression checks, part 57 (the first opening shows the menu's kept picture, Dec 29). Run them with tools/regress/regress.js.
 "use strict";
-const { open, fakeApp, ok, sleep } = require("../harness.js");
+const h = require("../harness.js"), { open, fakeApp, ok, sleep, fs, path } = h;
 const REPORT = "Dec 29 (Max): the editor's first opening in native code. Until its page was loaded an empty screen stood there.";
 // The app's side as MenuPicture.java has it: state() says that the picture is up, menuLook() takes a new one or drops it.
 const check = (name, picture, atReady, run) => ({ name: "dec29-" + name, report: REPORT, async run() {
@@ -22,6 +22,9 @@ const looks = p => p.evaluate(() => __e.looks);
 // (a real tap: the page looks at the menu again after a touch)
 const other = async p => { const [x, y, ui] = await p.evaluate(() => { const b = document.querySelector('#picker [data-ui][aria-checked="false"]'); b.scrollIntoView({ block: "nearest" }); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, b.dataset.ui]; }); await p.touchscreen.tap(x, y); return ui; };
 const until = async (p, n) => { for (let i = 0; i < 60 && (await looks(p)).length < n; i++) await sleep(150); return looks(p); };
+
+const JAVA = path.join(h.VE, "..", "extensions/visualeditor/src/main/java/app/morphe/extension/youtube/visualeditor");
+const javaCheck = (name, report, run) => ({ name: "dec30-" + name, report, async run() { run(f => fs.readFileSync(path.join(JAVA, f + ".java"), "utf8")); } });
 
 module.exports = [
   check("the-page-stands-where-its-picture-stood", true, (e, phone) => {
@@ -60,5 +63,24 @@ module.exports = [
     await other(p); await sleep(60);
     await p.evaluate(() => $("btnBack").click()); await sleep(900);
     const c = await p.evaluate(() => __e); ok(c.closes === 1 && c.looks.at(-1) === "", "left with another look: " + JSON.stringify([c.closes, c.looks.length, c.looks.at(-1).slice(0, 80)]));
+  }),
+  // (Dec 30, Max on 0.1.57: "it sometimes happens anyway": a phone kept busy, by an accessibility service say, gives the page no idle moment)
+  check("a-busy-phone-still-tells-the-menus-look", false, () => {
+    window.requestIdleCallback = (f, o) => o?.timeout ? setTimeout(() => f({ didTimeout: true, timeRemaining: () => 0 }), o.timeout) : 0; morpheEnter();
+  }, async p => { ok((await until(p, 1)).length === 1, "without an idle moment the look is never told, so no picture is kept"); }),
+  // What only the app's own code decides, read from its source: filmed on the emulator on Dec 30 (STATUS.md)
+  javaCheck("the-bars-room-stands-still-while-it-opens", "Dec 30 (Max, 0.1.57): \"The jump up and down when opening the redesign settings still happens\"", java => {
+    const d = java("WebEditorDialog");
+    ok(/Rect bars = barsHeld != null \? barsHeld : bars\(insets\)/.test(d) && /barsHeld = keptBars\(activity\)/.test(d), "a bar that takes room for a moment moves the whole menu");
+    ok(/barsHeld == null && [^]{0,200}getCurrentWindowMetrics\(\)[^]{0,120}barsHeld = bars\(now\)/.test(d), "nothing holds the room at the first visit");
+    ok(/postDelayed\(this::letBarsGo, BARS_HOLD_MS\)/.test(d) && /void letBarsGo\(\) \{[^}]*barsHeld = null;\s*root\.requestApplyInsets\(\)/.test(d), "the room never follows Android again");
+    ok(/keyboardMoving = true;\s*barsHeld = null/.test(d), "a keyboard during the opening gets no room");
+    ok(/keptBars\(/.test(java("EarlyPage")), "the page loaded ahead is laid out at another height");
+  }),
+  javaCheck("the-menus-picture-is-there-each-time", "Dec 30 (Max, 0.1.57): \"The loading delay on first open until UI shows up is mostly fixed but...it sometimes happens anyway\"", java => {
+    const m = java("MenuPicture");
+    ok(/else if \(!read\.isDone\(\)\)[^]*?read\.get\(\)[^]*?setBackground\(new BitmapDrawable/.test(m), "a picture read late is thrown away");
+    ok(/getNoBackupFilesDir/.test(m), "Android empties the cache when room is short");
+    ok(/deleteAll\(folder, only\)/.test(m) && /look\.equals\(was\) \? screen : null/.test(m), "dark throws the light picture away, and light the dark one");
   }),
 ];

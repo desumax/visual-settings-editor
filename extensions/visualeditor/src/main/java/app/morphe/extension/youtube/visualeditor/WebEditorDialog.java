@@ -148,6 +148,11 @@ final class WebEditorDialog extends Dialog {
         backdrop = themeBackground(activity);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
 
+        barsHeld = keptBars(activity);
+        if (barsHeld == null && Build.VERSION.SDK_INT >= 30) { // the first visit: what the screen itself has now
+            WindowInsets now = activity.getWindowManager().getCurrentWindowMetrics().getWindowInsets();
+            if (!now.isVisible(WindowInsets.Type.ime())) barsHeld = bars(now);
+        }
         root = new FrameLayout(activity);
         root.setBackgroundColor(backdrop);
         // Until the page has drawn, the editor shows nothing at all: YouTube's settings stay on
@@ -159,7 +164,7 @@ final class WebEditorDialog extends Dialog {
         // Keep the editor inside the status bar and navigation bar (edge-to-edge is enforced on
         // new Android versions, which drew test 1 under the status bar).
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            Rect bars = bars(insets);
+            Rect bars = barsHeld != null ? barsHeld : bars(insets);
             int bottom = bars.bottom;
             // Android reports the keyboard's full height as it starts to rise. The page keeps its height until the
             // keyboard stands: ended at once, it left an empty block of background where the keyboard was still to come.
@@ -178,7 +183,9 @@ final class WebEditorDialog extends Dialog {
             root.setWindowInsetsAnimationCallback(new WindowInsetsAnimation.Callback(WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
                 @Override
                 public void onPrepare(WindowInsetsAnimation animation) {
-                    if ((animation.getTypeMask() & WindowInsets.Type.ime()) != 0) keyboardMoving = true;
+                    if ((animation.getTypeMask() & WindowInsets.Type.ime()) == 0) return;
+                    keyboardMoving = true;
+                    barsHeld = null; // (search tapped at once: the keyboard's room counts)
                 }
 
                 @Override
@@ -499,6 +506,35 @@ final class WebEditorDialog extends Dialog {
         }
         // The page tells when its motion has ended (Bridge.entered); this timer is the fallback, whichever comes first runs.
         root.postDelayed(this::settleAfterEnter, ENTER_MS + 30);
+        root.postDelayed(this::letBarsGo, BARS_HOLD_MS);
+    }
+
+    /**
+     * The bars' room of the last visit (keptBars), used until the opening is over; null: the room Android tells. The menu
+     * fits its cards to the page's height, so a room that changes while the editor opens moves the whole menu up and down
+     * again: a phone that hides its gesture bar can still tell a new window of the bar first, and one whose status bar is
+     * higher than its cutout moves everything while that bar is missing.
+     */
+    @Nullable private Rect barsHeld;
+    private static final long BARS_HOLD_MS = 1200;
+    private static final String BARS = "menu_bars";
+
+    @Nullable
+    static Rect keptBars(Activity activity) {
+        String kept = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(BARS + MenuPicture.screen(activity), null);
+        return kept == null ? null : Rect.unflattenFromString(kept);
+    }
+
+    /** The opening is over: the bars' room follows Android again, and is kept for the next opening. */
+    private void letBarsGo() {
+        if (destroyed) return;
+        barsHeld = null;
+        root.requestApplyInsets();
+        WindowInsets now = root.getRootWindowInsets();
+        // (not with a keyboard up, which counts as a bar)
+        if (now == null || Build.VERSION.SDK_INT >= 30 && now.isVisible(WindowInsets.Type.ime())) return;
+        activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(BARS + MenuPicture.screen(activity), bars(now).flattenToString()).apply();
     }
 
     private static final long PICTURE_OFF_MS = 300;

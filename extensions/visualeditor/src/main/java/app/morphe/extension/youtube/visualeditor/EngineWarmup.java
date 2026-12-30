@@ -30,6 +30,8 @@ import app.morphe.extension.shared.settings.Setting;
 final class EngineWarmup {
     /** YouTube's first screen has this long to load; then it counts as resting once it has drawn nothing for REST_MS. */
     private static final long FIRST_LOOK_MS = 3000, REST_MS = 600, LOOK_AGAIN_MS = 500;
+    /** What runs beside the main thread waits no longer than this: a feed with a playing preview never stands still. */
+    private static final long LONGEST_WAIT_MS = 4000;
 
     private static boolean begun;
     /** The editor has opened: nothing is left to do ahead. Both on the main thread. */
@@ -44,7 +46,8 @@ final class EngineWarmup {
         if (begun) return;
         begun = true;
         WeakReference<Activity> on = new WeakReference<>(activity);
-        Utils.runOnMainThreadDelayed(() -> whenResting(on, () -> {
+        long latest = SystemClock.uptimeMillis() + FIRST_LOOK_MS + LONGEST_WAIT_MS;
+        Utils.runOnMainThreadDelayed(() -> whenResting(on, latest, () -> {
             if (!wanted()) return;
             Context app = Utils.getContext();
             Utils.runOnBackgroundThread(() -> {
@@ -57,7 +60,7 @@ final class EngineWarmup {
                 } catch (Throwable ex) {
                     Logger.printDebug(() -> "Visual editor: nothing made ready ahead");
                 }
-                Utils.runOnMainThread(() -> whenResting(on, () -> { // starts it
+                Utils.runOnMainThread(() -> whenResting(on, Long.MAX_VALUE, () -> { // starts it
                     started = true;
                     if (WebEditorDialog.available()) new WebView(app).destroy();
                     EarlyPage.look();
@@ -76,13 +79,13 @@ final class EngineWarmup {
         return started || opened;
     }
 
-    /** Runs work once YouTube's screen has stood still: never in the middle of a scroll. */
-    private static void whenResting(WeakReference<Activity> on, Runnable work) {
+    /** Runs work once YouTube's screen has stood still, never in the middle of a scroll, or at the latest then. */
+    private static void whenResting(WeakReference<Activity> on, long latest, Runnable work) {
         if (opened) return;
         try {
             Activity a = on.get();
-            if (a != null && SystemClock.uptimeMillis() - a.getWindow().getDecorView().getDrawingTime() < REST_MS) {
-                Utils.runOnMainThreadDelayed(() -> whenResting(on, work), LOOK_AGAIN_MS);
+            if (a != null && SystemClock.uptimeMillis() < latest && SystemClock.uptimeMillis() - a.getWindow().getDecorView().getDrawingTime() < REST_MS) {
+                Utils.runOnMainThreadDelayed(() -> whenResting(on, latest, work), LOOK_AGAIN_MS);
                 return;
             }
             work.run();

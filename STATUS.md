@@ -2,6 +2,12 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## The first opening of a pop-up (branch `claude/first-open-stutter`, Dec 30, on 0.1.56, checks/27.js)
+- **Request (Max, Dec 30):** "customize captions stutters or loses performance at first open but not subsequent opens. Might be global. Optimize."
+- **Cause:** global. Only a dummy pop-up was rehearsed, so each real one made its glass, fonts and pill picture while it grew. Not the slider's glass: 0.1.55 did it too.
+- **Built:** the real pop-ups are rehearsed out of sight, and their glass costs a fifth to make (L-54).
+- **Not tried:** a phone. A pop-up opened within the first seconds still makes its own glass, sooner than before.
+
 ## The page loaded ahead (Dec 30, checks/58.js)
 - **Request (Max, Dec 29):** "Implement 1 and 2 ideas": the scripts in one file, and the page loaded before the tap. **Max, Dec 30:** "Yes merge all and build new test release", on the advice to leave the one script out.
 - **Built:** the page loaded ahead (`EarlyPage.java`, L-52): about a quarter of a second sooner on the emulator. The one script gave nothing beside it (L-53) and stays on branch `claude/faster-opening` only.

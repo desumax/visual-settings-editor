@@ -661,6 +661,19 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
   read while the script runs, it makes Chromium parse the whole file again, and the joined page was slower than the 94 files.
 - **Decision:** left out (Max, Dec 30): it adds a build step for little. It is on branch `claude/faster-opening`, with its checks.
 
+### L-54 · The first opening of a pop-up · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the first opening of Customize captions, Theme colors, a color picker, a list, the player order.
+- **Baseline:** 0.1.56, PC, quarter speed, 3 fresh browsers, median: Customize captions' longest frame 390 ms, 3 frames over 34 ms, 10 drawing programs; Theme colors 232 ms, 3 frames, 8 programs. Later openings: none built.
+- **Suspected cause:** the rehearsal (rehearse.js) showed a dummy pop-up only.
+- **Evidence:** confirmed. Profile: the pop-up's lens map (`lensFilter`) 86 ms, first fonts and layout about 60 to 115, the slider's pill picture 23. 0.1.55 did it too, so the slider's glass only added to it.
+- **Solution:** `rehearsePop` opens the real pop-ups, one of each kind, on a copy out of sight while the page rests; those on the screen in view first. The fonts of the long lists and of the captions are loaded one at a time before.
+  `lensFilter` works out the corners only and repeats the straight sides: 3,850 maps 4.4 s before, 0.8 now.
+- **Result:** same runs, old and new in turn: Customize captions 155 ms, 1 frame, 4 programs; Theme colors 145 ms, 1 frame, 0 programs. No glass picture is built while a pop-up opens (5 before).
+  Another thread was testing on the PC meanwhile, so the times are high; alone, one reading of Customize captions gave 28 ms, like its later openings.
+- **Visual equivalence:** every map of a whole-pixel corner identical, 3,625 of 3,625; the other 225 (half-pixel corners) were lopsided before and are asked for nowhere in the app. The pop-ups' pictures are the same.
+- **Cost:** a rehearsed pop-up holds the resting page 23 to 126 ms at quarter speed. All are ready about 13 to 16 s after the start on the PC; one opened sooner still makes its own.
+- **Decision:** retained; checks/27.js `dec30-…`.
+
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of
   them in all three re-draws. Those 58 differ between two runs of 0.1.46 as well (an empty `style=""` on a menu title, set or not by chance).

@@ -72,6 +72,7 @@ module.exports = [
   javaCheck("the-bars-room-stands-still-while-it-opens", "Dec 30 (Max, 0.1.57): \"The jump up and down when opening the redesign settings still happens\"", java => {
     const d = java("WebEditorDialog");
     ok(/Rect bars = barsHeld != null \? barsHeld : bars\(insets\)/.test(d) && /barsHeld = keptBars\(activity\)/.test(d), "a bar that takes room for a moment moves the whole menu");
+    ok(/barsHeld == null && [^]{0,200}getCurrentWindowMetrics\(\)[^]{0,120}barsHeld = bars\(now\)/.test(d), "nothing holds the room at the first visit");
     ok(/postDelayed\(this::letBarsGo, BARS_HOLD_MS\)/.test(d) && /void letBarsGo\(\) \{[^}]*barsHeld = null;\s*root\.requestApplyInsets\(\)/.test(d), "the room never follows Android again");
     ok(/keyboardMoving = true;\s*barsHeld = null/.test(d), "a keyboard during the opening gets no room");
     ok(/keptBars\(/.test(java("EarlyPage")), "the page loaded ahead is laid out at another height");

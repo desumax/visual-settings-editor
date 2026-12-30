@@ -36,6 +36,7 @@ import { growDrip, growHeld, growPause, growRelease, growWaitArm, paintPicker, p
 import { orderedGroups, setPicker } from "./list-menu.js";
 import { choicesDialog } from "./list-dialogs.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
+import { pin } from "./list-pin.js";
 import { readyNext, readyRoom } from "./ready.js";
 import { popIds, rehearseNext, rehearseStop, trial } from "./rehearse.js";
 import { backToResults, commit, commitAnswer, openResult, resultsBack, searching } from "./list-search.js";
@@ -585,7 +586,7 @@ if (INAPP) {
         if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !trial && !--tries) return;
         if (!CAT || !nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady();
         // (a motion ends soon: waiting the whole rest again, the next tab was not drawn yet when its tap came)
-        if (trial || stillMoving()) return setTimeout(() => requestIdleCallback(step), 150);
+        if (trial || stillMoving() || pin && (pin.off || pin.k !== 1)) return setTimeout(() => requestIdleCallback(step), 150);
         if (nav.is("menu")) { endCovered(); if (!looked) { looked = true; menuRests(); } }
         // (beside a selected setting the whole 10 ms: its preview is playing, and a short frame's rest is not idle time then)
         if (deadline.timeRemaining() < (selected && !nav.is("menu") ? 10 : room) || readyNext(readyIds())) return requestIdleCallback(step);

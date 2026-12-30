@@ -5,6 +5,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 ## Menu cards kept ready after a change (branch `claude/menu-cards-ready`, Dec 30, on 0.1.56, checks/24.js)
 - **Request (Max, Dec 30):** some cards of the main menu wait between the tap and the animation; and, on the first fix, whether a moved lock has to drop every screen.
 - **Built:** a changed setting or lock drops only the screens drawn ahead that show it (L-56), about half the wait 0.4 s after Back.
+- **Found while merging** (checks/39.js on a busy machine, 0.1.56 too): the held main switch jumped in one frame instead of sliding away. A slow frame now counts as a short one (list-pin.js), and nothing is drawn ahead during that slide.
 - **Together** with the two entries below for test 0.1.57 (Max, Dec 30: "Yes merge and build new test release").
 - **Not tried:** a phone.
 

@@ -686,6 +686,15 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Not in the times above:** the one glass, added after them.
 - **Decision:** retained; checks/27.js `dec30-…`.
 
+### L-56 · A changed setting drops only the screens that show it · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** a tap on a menu card soon after a setting was changed and Back was tapped (Max: some cards wait between the tap and the animation).
+- **Cause:** any redraw of the shown screen threw away every screen drawn ahead, so the next card was drawn in its own tap.
+- **Change:** the settings read while a screen is drawn ahead are noted with their values, and it is used as long as those are the same (`readyValid`). On the menu the screens with the most settings are drawn first.
+- **Result:** headless on the PC, slowed 4 times, median of 6, tap to first moving frame. 0.4 s after Back: Feed 436 to 210 ms, Player 416 to 196. 1 s after: App 355 to 209, Browsing 222 to 164; Feed, Player and Watch about the same. Drawing itself: no slower.
+- **Locks:** Morphe's answer drops only the screens that show the lock or its reason (`ext.lockOf`); 145 of the 1,108 settings move a lock, and each had thrown away every screen. A screen also goes when the tabs' settings are worked out anew (`buildMembers`).
+- **Stale values:** each of the 1,108 settings changed in turn, 57,450 kept screens compared with a fresh draw, none different.
+- **Memory:** about 6 MB for the menu's 5 screens, 16 to 21 MB for all 27 (headless on the PC, private memory of the page's process).
+
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of
   them in all three re-draws. Those 58 differ between two runs of 0.1.46 as well (an empty `style=""` on a menu title, set or not by chance).

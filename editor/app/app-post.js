@@ -18,6 +18,7 @@ import {
   grouped,
   isCompanion,
   loadPrefs,
+  noteRead,
   openingTab,
   parentsOk,
   section,
@@ -29,6 +30,7 @@ import {
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
+import { MEMBERS } from "./demos/more.js";
 import { sectionOf } from "./stories/members.js";
 import { growDrip, growHeld, growPause, growRelease, growWaitArm, paintPicker, pickDirty, renderBar } from "./list.js";
 import { orderedGroups, setPicker } from "./list-menu.js";
@@ -141,8 +143,9 @@ if (INAPP) {
   const guessing = k => k in ansCat && catNow(k) !== ansCat[k];
   const snapCat = () => { for (const k in ext.liveAvail) ansCat[k] = catNow(k); };
   ext.snapCat = snapCat;
-  ext.availLive = k => (ext.liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : ext.liveAvail[k] !== false);
-  override("classicParentsOk", k => (ext.liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
+  ext.lockOf = k => ext.liveAvail[k] + "|" + ansCat[k] + "|" + JSON.stringify(ext.liveWhy[k]);
+  ext.availLive = k => (noteRead(k), ext.liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : ext.liveAvail[k] !== false);
+  override("classicParentsOk", k => (noteRead(k), ext.liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
   // (why: what holds each locked row locked now, list-needs.js liveNeeds; a lock whose reason changed is drawn again)
   window.morpheAvailability = (map, why) => {
     const shown = k => [ext.availLive(k), classicParentsOk(k), JSON.stringify(ext.liveWhy[k])].join();
@@ -567,7 +570,8 @@ if (INAPP) {
   const lookLeft = () => { if (lookSent !== null && menuLook() !== lookSent) sendLook(""); };
   const menuRests = () => { if (nav.is("menu") && !$("picker").scrollTop && !$("snack").classList.contains("show") && !$("tut")?.classList.contains("on")) sendLook(menuLook()); };
   const READY_REST = 500; // ms since the last finger
-  const readyIds = () => (!grouped ? [] : nav.is("menu") ? orderedGroups().map(openingTab) : selected ? [] : tabsOf(groupOf(section)).map(([id]) => id)).filter(id => id && id !== section);
+  const screenSize = id => MEMBERS[id] ? MEMBERS[id].live.length + MEMBERS[id].misc.length : 0; // (on the menu the slowest to draw come first)
+  const readyIds = () => (!grouped ? [] : nav.is("menu") ? orderedGroups().map(openingTab).sort((a, b) => screenSize(b) - screenSize(a)) : selected ? [] : tabsOf(groupOf(section)).map(([id]) => id)).filter(id => id && id !== section);
   // A transition still running on the screen as the menu covers it (content-visibility, app.css) never ends for the
   // browser: the resting menu asked for a frame for ever, so no idle moment was longer than one, and at 120 Hz (8 ms)
   // nothing was made ready at all (Dec 25)

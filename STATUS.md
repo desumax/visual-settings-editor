@@ -2,6 +2,12 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Menu cards kept ready after a change (branch `claude/menu-cards-ready`, Dec 30, on 0.1.56, checks/24.js)
+- **Request (Max, Dec 30):** some cards of the main menu wait between the tap and the animation; and, on the first fix, whether a moved lock has to drop every screen.
+- **Built:** a changed setting or lock drops only the screens drawn ahead that show it (L-56), about half the wait 0.4 s after Back.
+- **Together** with the two entries below for test 0.1.57 (Max, Dec 30: "Yes merge and build new test release").
+- **Not tried:** a phone.
+
 ## A smooth opening (branch `claude/smooth-opening`, Dec 30, on 0.1.56, checks/57.js)
 - **Request (Max, Dec 30, on test 0.1.56):** the first opening "is not a smooth, it needs a refinement pass"; later ones "hitch up the entire screen then down".
 - **The jump:** the menu grew from 95% at the start of its page. Android showed that drawing for about 0.15 s after the page took the picture's place. The menu now stands from the start.

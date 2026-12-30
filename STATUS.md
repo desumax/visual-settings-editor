@@ -10,6 +10,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Not in it:** what Max did not name: Reset order, Undo, plus and minus, colour swatches, the wheel, Hide and Show entries.
 - **Checked** (headless): the 29 new checks, and 328 existing ones for cards, tabs, menus, glass and pop-ups. Four of those failed at first and pass since their causes were fixed.
 - **Thread:** compacted twice (Dec 30). New work belongs in a fresh thread.
+- **Merged for test 0.1.59** (Max, Dec 30: "the bloom animation is nowhere to be seen...did you merge everything?"). Found on the way: the light carried into an opening screen was painted twice (checks/24.js); once now (motion.css, `#scroller > .bloom > i`).
 - **Not tried:** a phone.
 
 ## The opening, round 2 (branch `claude/opening-round-2`, Dec 30, on 0.1.57, checks/57.js)

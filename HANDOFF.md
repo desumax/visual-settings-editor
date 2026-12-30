@@ -2,6 +2,13 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## The page loaded ahead, and one script (Dec 30)
+- **Goal:** the menu takes touches sooner after the tap on Morphe's row.
+- **Progress:** done and timed on the emulator, on `claude/faster-opening`, which contains `claude/native-first-open`; see STATUS.md, L-52 and L-53. Nothing merged or released.
+- **Files:** `EarlyPage.java` (new), `EngineWarmup.java`, `WebEditorDialog.java` (`newPage`, `bars`, `open`), `VisualEditorEntry.java`; `editor/app/join_scripts.js` (new), `build_web_assets.py`; checks 58 and 59.
+- **To leave the one script out:** revert the merge of `claude/one-script`; checks/59.js then has to look for app-post.js instead of editor.js, and glassclass.js is fetched after the tap.
+- **Next action:** Max's answers (STATUS.md), then a try on his phone.
+
 ## The menu is there at once when the editor opens (Dec 29)
 - **Goal:** no empty screen between the tap on Morphe's row and the editor's menu.
 - **Progress:** done and timed on the emulator, on `claude/native-first-open` (from 0.1.55); see STATUS.md and L-50. Nothing merged or released.

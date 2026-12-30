@@ -2,6 +2,13 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## The page loaded ahead, and one script (branch `claude/faster-opening`, on top of `claude/native-first-open`, Dec 30, checks/58.js and 59.js)
+- **Request (Max, Dec 29):** "Implement 1 and 2 ideas": the scripts in one file, and the page loaded before the tap. No release, merge or pull request asked for.
+- **Built:** both; timed alone and together on the emulator (L-52, L-53). The page loaded ahead gives about a quarter of a second, the one script about 35 ms alone and nothing beside it.
+- **Reviewed** independently, each and together. Fixed: with a language chosen in Morphe the waiting page was thrown away at every tap; a second page under Take me; a wrong size on an external display.
+- **Not tried:** a phone, an external display, a phone with little memory.
+- **Open:** Max's word on the memory (about 80 MB while YouTube's settings are open), on keeping the one script, and on a try on his phone.
+
 ## The menu is there at once when the editor opens (branch `claude/native-first-open`, Dec 29, checks/57.js)
 - **Request (Max, Dec 29):** the first opening in native code, the settings read while the page loads, the files unpacked ahead. No release, merge or pull request asked for.
 - **Built:** a kept picture of the menu on the settings screen (`MenuPicture.java`), and the settings read while the page loads. Unpacking ahead gained nothing and is left out (L-50, L-51).

@@ -6,6 +6,15 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-30 · comparing the page loaded ahead with Morphe's screen before using it (EarlyPage.java)
+- **What happened:** with a language chosen in Morphe, that screen has another language than YouTube's settings, so the page was made on every visit and thrown away at every tap.
+- **Rule:** a page that has not run knows no language, theme or setting. A configuration change drops it; nothing else has to match.
+
+## 2026-12-29 · joining the page's scripts and nothing else (L-53)
+- **What happened:** one file was slower than the 94 modules (19 ms at full speed, 280 at a quarter), joined plainly and with esbuild alike.
+- **Cause:** `document.fonts.ready` read while the script runs makes Chromium collect a stack trace, and for that it parses the whole script again. In a small module nobody notices.
+- **Rule:** read it in a microtask (checks/58.js). Time openings without Playwright attached: its connection causes the same second parse.
+
 ## 2026-12-29 · asking keyboard.js whether the keyboard is up, for the page's art (`artKb`, layout.js)
 - **Tried:** `kbUp` instead of layout.js's own guess (a lower page and a focused field).
 - **What happened:** `dec24-the-coloured-background...` failed: `kbUp` leaves the search field out on purpose, the art must not.

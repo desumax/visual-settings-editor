@@ -638,7 +638,28 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 ### L-51 · Smaller ideas for the opening · Dec 29
 - **Reading the settings while the page loads** (`loadUrl` before `LiveSettings.meta()`): 7 to 35 ms, RETAINED, as it costs nothing.
 - **Serving the editor's files already unpacked:** 15 ms at most in 6 rounds, within the noise, REJECTED.
-- **One bundled script instead of 97 requests:** about 110 ms per later opening, not done: it needs a bundler in the build. OPEN.
+- **One bundled script instead of 97 requests:** see L-53.
+
+### L-52 · The page is loaded before Morphe's row is tapped · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the tap on Morphe's row in YouTube's settings, until the menu itself takes touches (until then its picture is up, L-50).
+- **Baseline:** 14030f5, emulator, four rounds with the builds in turn, each round in a freshly started emulator: 1.18 to 1.24 s for the first opening since YouTube started, 0.83 to 0.90 s for later ones.
+- **Cause:** making the WebView, and fetching and compiling the scripts, only began at the tap.
+- **Solution:** `EarlyPage.java`: once YouTube's own settings screen rests, the page is fetched and compiled in a WebView that waits, and nothing of it runs. The tap runs it. So no value of `state()` can be old.
+- **Result:** first openings 0.90 to 1.04 s, later ones 0.49 to 0.71 s: about a quarter of a second sooner. (Left out: stretches in which the emulator ran at half speed, in all builds.)
+- **Cost:** while YouTube's settings are open, the page's own process grows from 4 to 62 MB and YouTube from 231 to 250 MB. Afterwards that process is gone and YouTube keeps about 20 MB more until it restarts.
+  Ten more visits add as much as before (about 13 MB, either build). Nothing at all for someone who never opens YouTube's settings.
+- **Not done:** running the page ahead as well, at most 0.3 to 0.4 s more: every value it reads as it starts would have to be kept fresh.
+- **Decision:** retained; checks/59.js.
+- **Rule:** the emulator slows down after some minutes of YouTube restarts, and with it every number. Start it afresh for each round, and turn the order of the builds round.
+
+### L-53 · One script instead of 94 · Dec 30 · BUILT, no gain beside L-52
+- **Interaction:** every opening.
+- **Baseline and result:** same runs as L-52. Alone: first openings 1.16 to 1.22 s (baseline 1.18 to 1.24), later ones 0.75 to 0.86 (0.83 to 0.90), about 35 ms. Together with L-52: no difference from L-52 alone.
+  The 110 ms expected before were an estimate. PC, throttled four times: 314 ms sooner, faster in 8 of 9 pairs.
+- **Also:** `WebAssets.java` 1,016,757 to 901,342 bytes; the waiting page 62 MB instead of 69 (one reading each).
+- **Solution:** `editor/app/join_scripts.js` joins the modules into `js/editor.js` for the patch, in the order they run. `document.fonts.ready` is read in a microtask (list-menu.js, list-glide.js):
+  read while the script runs, it makes Chromium parse the whole file again, and the joined page was slower than the 94 files.
+- **Decision:** Max's to make: it adds a build step for little. checks/58.js and 54.js.
 
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of

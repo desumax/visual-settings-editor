@@ -2,9 +2,16 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## The page loaded ahead (Dec 30)
+- **Goal:** the menu takes touches sooner after the tap on Morphe's row.
+- **Progress:** in main with test 0.1.56; timed on the emulator, see STATUS.md and L-52.
+- **Files:** `EarlyPage.java`, `EngineWarmup.java`, `WebEditorDialog.java` (`newPage`, `bars`, `open`), `VisualEditorEntry.java`; checks/58.js.
+- **The one script** (L-53) was left out. It is on branch `claude/faster-opening`, with its own checks.
+- **Next action:** Max's try on his phone.
+
 ## The menu is there at once when the editor opens (Dec 29)
 - **Goal:** no empty screen between the tap on Morphe's row and the editor's menu.
-- **Progress:** done and timed on the emulator, on `claude/native-first-open` (from 0.1.55); see STATUS.md and L-50. Nothing merged or released.
+- **Progress:** done and timed on the emulator, in main with test 0.1.56; see STATUS.md and L-50.
 - **Files:** `MenuPicture.java` (new), `VisualEditorEntry.java` (`preHide`), `WebEditorDialog.java` (`state`, `reveal`, `dispatchTouchEvent`, `menuLook`), `editor/app/app-post.js` (`inPlace`, `menuLook`,
   `menuRests`, `lookLeft`), `editor/tools/regress/checks/57.js`.
 - **Next action:** Max's word on a try on his phone. There: film Morphe's row; time from "ready" to "revealed" before and after a picture was taken in the same YouTube run. Then merge; the release

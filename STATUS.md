@@ -2,12 +2,26 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
-## The menu is there at once when the editor opens (branch `claude/native-first-open`, Dec 29, checks/57.js)
+## The page loaded ahead (Dec 30, checks/58.js)
+- **Request (Max, Dec 29):** "Implement 1 and 2 ideas": the scripts in one file, and the page loaded before the tap. **Max, Dec 30:** "Yes merge all and build new test release", on the advice to leave the one script out.
+- **Built:** the page loaded ahead (`EarlyPage.java`, L-52): about a quarter of a second sooner on the emulator. The one script gave nothing beside it (L-53) and stays on branch `claude/faster-opening` only.
+- **Reviewed** independently. Fixed: with a language chosen in Morphe the waiting page was thrown away at every tap; a second page under Take me; a wrong size on an external display.
+- **Not tried:** a phone, an external display, a phone with little memory. It costs about 80 MB while YouTube's settings are open.
+
+## The menu is there at once when the editor opens (Dec 29, checks/57.js)
 - **Request (Max, Dec 29):** the first opening in native code, the settings read while the page loads, the files unpacked ahead. No release, merge or pull request asked for.
 - **Built:** a kept picture of the menu on the settings screen (`MenuPicture.java`), and the settings read while the page loads. Unpacking ahead gained nothing and is left out (L-50, L-51).
 - **Tried on the emulator:** first and later openings, light and dark, Glass and Morphe, a design switched and left at once, a tap and Back while only the picture shows.
 - **Not tried:** a phone. Open there: whether taking the picture slows later openings until YouTube restarts, as on the emulator (L-50).
 - **This thread's context** was compacted three times on Dec 29; go on in a fresh thread from HANDOFF.md.
+
+## Glass for the slider pill (branch `claude/glass-slider`, Dec 29, on 0.1.55, checks/59.js)
+
+- **Done:** a slider's pill pops up, bends the bar, glides and lights the bar while used (`slider-glass.js`, docs/GLASS.md "The slider").
+- **Cause:** the pill had only a CSS press look, which `press.js` kept off once a finger dragged; it was never one of `liquid.js`'s controls.
+- **Second round (Max):** the glow sits beside the finger only and fades in and out; the pill at rest is a picture of the same glass (Full and Light; Flat keeps its painted pill).
+- **Bug and speed pass (Max):** a press away from the pill no longer shows it there, back and there again; a scroll begun on a slider keeps its value (every design, reduced motion too); a pill picture is never drawn with graphics the system took back (`glassGL`, all controls); a drag frame changes no layout (4.9 to about 3 ms at 4x slower CPU).
+- **Verified on the PC:** 5 of the 7 first checks fail on 0.1.55 and all pass now; the existing glass and caption checks pass. Not tried on a phone.
 
 ## Bug hunt: all 55 bugs and the ranked refactors (branch `claude/bug-hunt-fixes`, Dec 29, checks/45.js to 56.js)
 - **Request (Max, Dec 29):** every bug and refactor of the bug hunt report (https://claude.ai/artifact/YY1kLeZAoBK3qG3k4kWJi2), the "later" ones too. No release, no pull request asked for.

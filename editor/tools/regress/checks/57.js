@@ -6,7 +6,8 @@ const REPORT = "Dec 29 (Max): the editor's first opening in native code. Until i
 const check = (name, picture, atReady, run) => ({ name: "dec29-" + name, report: REPORT, async run() {
   const fa = fakeApp({ values: { morphe_hide_general_ads: true }, meta: { morphe_hide_general_ads: { type: "boolean" } } });
   const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 800 }, touch: true, init: `(() => {
-    window.__e = { looks: [], settles: 0, closes: 0 };
+    window.__e = { looks: [], settles: 0, closes: 0, grew: 0 };
+    document.addEventListener("transitionrun", e => { if (e.target.id === "picker" && e.propertyName === "transform") __e.grew++; }, true);
     (${fa.init})(${JSON.stringify(fa.initArg)});
     const d = Object.getOwnPropertyDescriptor(window, "MorpheApp");
     Object.defineProperty(window, "MorpheApp", { configurable: true, get: d.get, set: o => {
@@ -25,17 +26,31 @@ const until = async (p, n) => { for (let i = 0; i < 60 && (await looks(p)).lengt
 module.exports = [
   check("the-page-stands-where-its-picture-stood", true, (e, phone) => {
     const s = getComputedStyle(phone); e.opacity = s.opacity; e.transform = s.transform;
+    e.running = document.getAnimations().filter(a => a.playState === "running" && a instanceof CSSTransition).map(a => (a.effect.target.id || a.effect.target.className) + " " + a.transitionProperty);
+    e.menu = getComputedStyle($("picker")).transform;
     const draw = ext.drawBehind; ext.drawBehind = () => { e.early = !e.settles; ext.drawBehind = null; draw && draw(); e.drawn = true; };
     // (the app shows the page some frames later: the screen behind the menu waits until then)
     setTimeout(() => { morpheEnter(); e.moving = phone.getAnimations().length; }, 500);
   }, async p => {
     await sleep(1500); const e = await p.evaluate(() => __e);
     ok(e.opacity === "1" && e.transform === "none", "before it is shown: " + JSON.stringify([e.opacity, e.transform]));
+    // (Dec 30, Max: "it hitches up the entire screen then down": the menu was drawn at 95% of its size first, and Android showed
+    // that drawing until the sharp one was there. So its growth must not even start)
+    ok(!e.grew, "the menu grew from 95%");
+    ok(!e.running.length && ["none", "matrix(1, 0, 0, 1, 0, 0)"].includes(e.menu), "still moving as the app shows it: " + JSON.stringify([e.menu, e.running]));
     ok(e.moving === 0 && e.settles === 1, "it moved in: " + JSON.stringify(e)); ok(e.drawn && !e.early, "the screen behind was drawn first: " + JSON.stringify(e));
   }),
-  check("without-a-picture-the-page-grows-in", false, (e, phone) => { e.opacity = getComputedStyle(phone).opacity; morpheEnter(); e.moving = phone.getAnimations().length; }, async p => {
-    await sleep(900); const e = await p.evaluate(() => ({ ...__e, now: getComputedStyle($("app")).opacity }));
-    ok(e.opacity === "0" && e.moving > 0 && e.now === "1" && e.settles === 1, JSON.stringify(e));
+  check("without-a-picture-the-page-grows-in", false, (e, phone) => { const cover = phone.previousElementSibling, look = getComputedStyle(cover); e.opacity = getComputedStyle(phone).opacity; e.cover = [look.position, look.opacity, look.backgroundColor === getComputedStyle(document.body).backgroundColor || look.backgroundColor]; morpheEnter(); e.left = () => cover.isConnected; e.moving = phone.getAnimations().length; }, async p => {
+    await sleep(900); const e = await p.evaluate(() => ({ ...__e, left: __e.left(), now: getComputedStyle($("app")).opacity }));
+    // (at opacity 0 the browser draws nothing ahead, and every card was drawn for the first time during the growth)
+    ok(+e.opacity > 0 && +e.opacity < .02 && e.moving > 0 && e.now === "1" && e.settles === 1, JSON.stringify(e));
+    ok(e.cover[0] === "fixed" && e.cover[1] === "1" && !e.left, "the wallpaper does not come in with the page: " + JSON.stringify([e.cover, e.left]));
+  }),
+  // (a slow phone shows the window more than 600 ms after the page is ready)
+  check("a-slow-app-still-sees-the-page-grow-in", false, () => {}, async p => {
+    await sleep(2500); const a = await p.evaluate(() => [getComputedStyle($("app")).opacity, __e.settles, __e.looks.length]);
+    ok(+a[0] < .02 && !a[1] && !a[2], "it came in before the app showed it: " + JSON.stringify(a));
+    await p.evaluate(() => morpheEnter()); ok((await until(p, 1)).length === 1, "the resting menu does not tell its look");
   }),
   check("the-menus-picture-follows-its-looks", false, () => morpheEnter(), async p => {
     const a = await until(p, 1); ok(a.length === 1 && a[0], "a resting menu tells its look once: " + a.length);

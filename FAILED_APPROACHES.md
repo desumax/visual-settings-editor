@@ -6,6 +6,14 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-30 · ending the menu's start growth early to stop the jump at the opening (app-post.js)
+- **Tried:** `finish()` on every running transition right before `ready()`. The page's own numbers were right and the check passed, yet the texts still stood 1 px off for 0.15 s in every film.
+- **Cause:** the WebView had drawn the menu at 95% of its size and kept showing that drawing until the sharp one was ready. Only a film shows it, no number in the page does.
+- **Rule:** what must stand still when it is first seen must never have been drawn at another size. Compare the frames of a film with its last frame.
+
+## 2026-12-30 · a page kept at opacity 0 until the app shows it (app-post.js)
+- **What happened:** the browser draws nothing ahead at opacity 0, so every card was drawn for the first time during the growth. At .01, under a cover in the ground's colour, it is drawn ahead.
+
 ## 2026-12-30 · comparing the page loaded ahead with Morphe's screen before using it (EarlyPage.java)
 - **What happened:** with a language chosen in Morphe, that screen has another language than YouTube's settings, so the page was made on every visit and thrown away at every tap.
 - **Rule:** a page that has not run knows no language, theme or setting. A configuration change drops it; nothing else has to match.

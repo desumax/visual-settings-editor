@@ -668,6 +668,7 @@ export {
   LENS_MOTION,
   LENS_WHEEL,
   UI_DESIGNS,
+  appBg,
   applyAppColors,
   applyDevice,
   applyLayout,

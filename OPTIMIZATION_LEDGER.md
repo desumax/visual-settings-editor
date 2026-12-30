@@ -652,6 +652,16 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Decision:** retained; checks/58.js.
 - **Rule:** the emulator slows down after some minutes of YouTube restarts, and with it every number. Start it afresh for each round, and turn the order of the builds round.
 
+### L-54 · The opening moves evenly and does not jump · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the tap on Morphe's row until the menu rests: straight after an update, without any kept picture, and later on.
+- **Baseline (0.1.56, emulator, films):** later openings: the menu's texts 1 px toward its middle for 0.10 to 0.18 s after the page took over, then back. Without a picture: the wallpaper
+  alone after 0.64 to 0.66 s, 0.4 s later the cards in 4 to 5 frames, each drawn for the first time.
+- **Cause:** the menu was first drawn at 95% and that drawing stayed up; the kept picture's name held the build, so an update dropped it; at opacity 0 nothing is drawn ahead.
+- **Change:** no growth of the menu at the start; the last build's picture serves once; without a picture the page waits at opacity .01 under a cover; it no longer comes in by itself after 600 ms.
+- **Result:** nothing moves after the slide in 4 of 4 openings. Without a picture wallpaper and cards come in together, first seen after 1.05 to 1.24 s (4 runs; the old cards 1.02 to 1.07 s, 2 runs).
+- **Look:** the same at rest. The growth at the opening without a picture now includes the wallpaper.
+- **Cost:** the page says it is ready later, 0.86 to 1.06 s against 0.66 to 0.68 s without a picture, because its hidden drawing now really happens.
+
 ### L-53 · One script instead of 94 · Dec 30 · BUILT, REJECTED, no gain beside L-52
 - **Interaction:** every opening.
 - **Baseline and result:** same runs as L-52. Alone: first openings 1.16 to 1.22 s (baseline 1.18 to 1.24), later ones 0.75 to 0.86 (0.83 to 0.90), about 35 ms. Together with L-52: no difference from L-52 alone.

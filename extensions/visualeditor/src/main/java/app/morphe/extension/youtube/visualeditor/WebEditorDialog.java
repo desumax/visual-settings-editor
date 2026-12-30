@@ -436,7 +436,8 @@ final class WebEditorDialog extends Dialog {
         presentationPending = true;
         // the first editor since YouTube started (a cold WebView) draws more frames out of sight: entry4 filmed its
         // one remaining undrawn frame there
-        afterPresented(then, coldStart ? PRESENTED_FRAMES_COLD : PRESENTED_FRAMES);
+        // (over the empty screen an undrawn frame is not seen: it has the same colour)
+        afterPresented(then, !MenuPicture.shown() ? 1 : coldStart ? PRESENTED_FRAMES_COLD : PRESENTED_FRAMES);
     }
 
     private void afterPresented(Runnable then, int frames) {

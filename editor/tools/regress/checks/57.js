@@ -84,6 +84,12 @@ module.exports = [
     ok(/if \(statusBarHidden\(\)\) now = [^;]*statusBars\(\), android\.graphics\.Insets\.NONE/.test(d), "the first visit keeps room for a bar that is not there");
     ok(/statusBarHidden\(\) \? "_nobar"/.test(java("MenuPicture")), "the room and the picture of a menu with the bar are used without it");
   }),
+  javaCheck("the-menus-picture-has-the-menus-own-height", "Dec 30 (Max, 0.1.58): the picture stood 17 px higher than the menu that took its place, at every opening on his phone", java => {
+    const d = java("WebEditorDialog");
+    ok(/lookTold \+ "\|" \+ room/.test(d) && /String room = [^;]*getPaddingTop\(\)/.test(d), "a picture made with another room around the page is kept for good");
+    ok((d.match(/MenuPicture\.take\(/g) || []).length === 2, "a picture is taken without its room");
+    ok(/held\.equals\(bars\(now\)\)\) return;\s*MenuPicture\.take\([^;]*"", /.test(d), "a first guess of the room that was wrong leaves its picture behind");
+  }),
   javaCheck("the-menus-picture-is-there-each-time", "Dec 30 (Max, 0.1.57): \"The loading delay on first open until UI shows up is mostly fixed but...it sometimes happens anyway\"", java => {
     const m = java("MenuPicture");
     ok(/else if \(!read\.isDone\(\)\)[^]*?read\.get\(\)[^]*?setBackground\(new BitmapDrawable/.test(m), "a picture read late is thrown away");

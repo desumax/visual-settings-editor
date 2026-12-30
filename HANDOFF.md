@@ -12,7 +12,7 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Goal:** the opening Max sees on his phone has no jump and no stutter.
 - **Progress:** built on `claude/hidden-status-bar`, filmed on the emulator; see STATUS.md. No merge or release asked for.
 - **Files:** `WebEditorDialog.java` (`hideStatusBar`, `statusBarHidden`), `MenuPicture.java` (`screen`), checks/57.js.
-- **Next action:** with Max's phone unlocked, film 0.1.59 and then a test build of this branch, opened from YouTube's own screens. If the menu still moves, compare the frames there.
+- **Next action:** with Max's phone unlocked, install the test bundle (/sdcard/Download/visual-editor-0.1.59-height.mpp) through Morphe Manager and film the opening from YouTube's gear; 0.1.58 is filmed. The menu's top should be at 103 px in every frame.
 
 ## The opening, round 2 (Dec 30)
 - **Goal:** no jump at any opening and the menu there at once, on Max's phone.

@@ -565,6 +565,7 @@ final class WebEditorDialog extends Dialog {
     /** The opening is over: the bars' room follows Android again, and is kept for the next opening. */
     private void letBarsGo() {
         if (destroyed) return;
+        Rect held = barsHeld;
         barsHeld = null;
         root.requestApplyInsets();
         WindowInsets now = root.getRootWindowInsets();
@@ -572,6 +573,24 @@ final class WebEditorDialog extends Dialog {
         if (now == null || Build.VERSION.SDK_INT >= 30 && now.isVisible(WindowInsets.Type.ime())) return;
         activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(BARS + MenuPicture.screen(activity), bars(now).flattenToString()).apply();
+        if (held == null || held.equals(bars(now))) return;
+        MenuPicture.take(activity, getWindow(), "", () -> true); // a picture made meanwhile has the menu at another height
+        long touched = touchedAt;
+        root.postDelayed(() -> {
+            if (!destroyed) keepPicture(touched);
+        }, 400); // (the menu has fitted its cards to the new room)
+    }
+
+    /** What the page last told of the resting menu; "": it is not at rest. */
+    private String lookTold = "";
+
+    /**
+     * The room around the page counts as part of the look: the first visit guessed 103 px at the top, Android then gave 120,
+     * and the picture of that first moment stayed for good, so the menu dropped by 17 px at every opening (filmed on Max's phone, Dec 30).
+     */
+    private void keepPicture(long touched) {
+        String room = root.getPaddingLeft() + " " + root.getPaddingTop() + " " + root.getPaddingRight() + " " + root.getPaddingBottom();
+        MenuPicture.take(activity, getWindow(), lookTold.isEmpty() ? "" : lookTold + "|" + room, () -> touchedAt == touched);
     }
 
     private static final long PICTURE_OFF_MS = 300;
@@ -898,7 +917,9 @@ final class WebEditorDialog extends Dialog {
         public void menuLook(String look) {
             long now = touchedAt;
             Utils.runOnMainThread(() -> {
-                if (!destroyed && revealed) MenuPicture.take(activity, getWindow(), look, () -> touchedAt == now);
+                if (destroyed || !revealed) return;
+                lookTold = look;
+                keepPicture(now);
             });
         }
 

@@ -13,7 +13,8 @@ repository (before this one started on 2026-11-29) and may not exist here.
 
 ## 2026-12-30 · calling the jump at the opening fixed after films on an emulator that shows its gesture bar (0.1.57)
 - **What happened:** the menu's growth from 95% was a real cause and is gone, but Max still saw the jump on his phone with 0.1.57. No film on the emulator showed one, with his screen size, text size and slowed motions too.
-- **Likely cause (not yet seen on the phone):** his phone hides the gesture bar. Its window says the bar is there, 132 px high, and then that it takes no room. The emulator's bar is always there. With 132 px taken for
+- **The cause, seen on the phone later that day:** a kept picture made with other room than the menu (STATUS.md, "The status bar stays hidden in the editor"). The guesses below were wrong.
+- **Guessed then:** his phone hides the gesture bar. Its window says the bar is there, 132 px high, and then that it takes no room. The emulator's bar is always there. With 132 px taken for
   250 ms the emulator showed the whole menu squeezed up and back. Or its status bar (120 px, the cutout 103) is told late: 17 px up and back, simulated too.
 - **Rule:** the menu fits its cards to the page's height, so any passing change of the bars' room moves everything. Compare a film's frames by eye as well: the script that looks for shifts misses a menu of another size.
 

@@ -18,9 +18,11 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Found in his phone's log:** Morphe's "Hide status bar" is on. The settings screen opens without the bar, and 0.4 s later, as the editor's window takes over, the bar is back; it goes again when the editor closes.
 - **Built:** with that setting on, the editor's window has the bar hidden from the moment it is there (`hideStatusBar`), as Morphe's own settings pages do. The menu's picture and the kept room have their own copies for it (`_nobar`).
 - **Filmed** (emulator, the settings screen made to hide its bar as on the phone): the bar comes back in 3 of 3 openings of the old way, in 0 of 3 of the new one. The menu itself moved in none of them.
-- **Not proven:** that this bar is what Max calls the jump. On the emulator the bar and the cutout are both 133 px high; on his phone 120 and 103.
+- **The jump, seen on Max's phone** (0.1.58, 3 films at 120 frames a second, opened from YouTube's gear): the menu's kept picture slides in with its top at 103 px (the cutout), the menu that takes its place stands at 120 (the status bar), so all of it drops 17 px.
+  The first visit guessed 103, its picture was kept, and the picture was only made anew when the menu's contents changed.
+- **Built for it:** the room around the page counts as part of the look (`keepPicture`), and a first guess that was wrong throws its picture away at once (`letBarsGo`). This also covers phones with the bar showing.
 - **Seen by the user:** no clock or battery in the editor with "Hide status bar" on. The first opening after the update has no picture yet, so it waits once.
-- **Not tried:** a phone; Android 14 and older (the cutout mode set there is from the documentation).
+- **Not tried:** the fix on a phone; Android 14 and older (the cutout mode set there is from the documentation).
 
 ## The opening, round 2 (branch `claude/opening-round-2`, Dec 30, on 0.1.57, checks/57.js)
 - **Request (Max, Dec 30, on 0.1.57):** "The jump up and down when opening the redesign settings still happens"; the loading delay "is mostly fixed but...it sometimes happens anyway and it's hard to replicate".

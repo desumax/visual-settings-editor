@@ -1,3 +1,22 @@
+## [0.1.56](https://github.com/desumax/visual-settings-editor/compare/v0.1.55...v0.1.56) (2026-12-30)
+
+### ✨ New Features
+
+* a slider's pill pops up as glass, bends the bar and makes it glow while you use it ([c4ff3e5](https://github.com/desumax/visual-settings-editor/commit/c4ff3e5b0325b3366e67606a2eb65e2674daa631))
+* The editor's menu is there at once when it opens ([14030f5](https://github.com/desumax/visual-settings-editor/commit/14030f5d49c5edf4d00ef9e813ac03952cedc59e))
+
+### 🔧 Improvements
+
+* The editor opens sooner from YouTube's settings ([656dcee](https://github.com/desumax/visual-settings-editor/commit/656dceefc49ab50ca095f3a83c06daedac849d69))
+* The editor opens sooner with a language chosen in Morphe too ([b519074](https://github.com/desumax/visual-settings-editor/commit/b5190746ff2f15a6ddbd7c617e89a17fceae0cf0))
+
+### 🐛 Bug Fixes
+
+* scrolling Customize captions from a slider keeps its value in every design ([84a9016](https://github.com/desumax/visual-settings-editor/commit/84a901648c9d0cbc60255e6d9dc2104d128d61a4))
+* scrolling Customize captions from a slider no longer changes its value, and the pill no longer jumps on a press ([94f49c2](https://github.com/desumax/visual-settings-editor/commit/94f49c21717e1b883b82a9f9de7dd32e0266cd2c))
+* The editor keeps its size when YouTube runs on another display ([6f235f7](https://github.com/desumax/visual-settings-editor/commit/6f235f797cb609704df4a942579c24b7c2ebfbd2))
+* the slider's pill is the same glass at rest, and the bar glows only beside the finger ([2d0cf7b](https://github.com/desumax/visual-settings-editor/commit/2d0cf7bfd5acfba4a605681bd4fdda7d9ab4c1a0))
+
 ## [0.1.55](https://github.com/desumax/visual-settings-editor/compare/v0.1.54...v0.1.55) (2026-12-29)
 
 ### 🐛 Bug Fixes

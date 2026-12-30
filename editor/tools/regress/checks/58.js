@@ -58,11 +58,12 @@ module.exports = [{
   },
 }, {
   name: "dec30-a-page-loaded-ahead-is-made-only-to-be-used",
-  report: REPORT + " (with a language chosen in Morphe the page was loaded and thrown away at every tap on the row, and one more was loaded under Take me; seen on the emulator, which is what shows it: this reads the two conditions)",
+  report: REPORT + " (with a language chosen in Morphe the page was loaded and thrown away at every tap on the row, and one more was loaded under Take me; seen on the emulator, which is what shows it: this reads the conditions)",
   async run() {
     const src = java("EarlyPage"), body = from => src.slice(src.indexOf(from)).split(/\n    \}\r?\n/)[0];
     const take = body("static EarlyPage take(Activity activity) {"), make = body("private static void makeOnceResting(Activity over) {");
     ok(take.split("return null").length === 2 && !/drop\(\)/.test(take), "take turns down a page that waits: " + take);
     ok(/if \(waiting != null \|\| WebEditorDialog\.open > 0 /.test(make), "a page is made while an editor is open: " + make);
+    ok(/getDisplayId\(\) != Display\.DEFAULT_DISPLAY\) return;/.test(make), "a page is made for the phone's own display while YouTube is on another: it would be drawn at the wrong size: " + make);
   },
 }];

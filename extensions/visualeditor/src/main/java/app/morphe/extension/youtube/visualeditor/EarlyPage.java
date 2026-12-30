@@ -16,6 +16,7 @@ import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.view.Display;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
@@ -97,6 +98,8 @@ final class EarlyPage {
             // (EngineWarmup looks again once the engine runs: starting it here would hold up a scroll)
             // An editor under YouTube's settings (its Take me button opened them): Back returns to that one.
             if (waiting != null || WebEditorDialog.open > 0 || over.isFinishing() || !EngineWarmup.wanted() || !EngineWarmup.done()) return;
+            // (a WebView keeps the pixel density of the display it was made for: with this context that is the phone's own)
+            if (over.getWindowManager().getDefaultDisplay().getDisplayId() != Display.DEFAULT_DISPLAY) return;
             long drawn = over.getWindow().getDecorView().getDrawingTime(); // (0: not on screen yet)
             if (drawn == 0 || SystemClock.uptimeMillis() - drawn < REST_MS) {
                 look();

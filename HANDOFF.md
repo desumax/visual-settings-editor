@@ -2,6 +2,12 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## A smooth opening (Dec 30)
+- **Goal:** no jump and no jerky growth when the editor opens (Max on 0.1.56).
+- **Progress:** done on `claude/smooth-opening`, filmed on the emulator; see STATUS.md. No merge or release asked for.
+- **Files:** `editor/app/app-post.js` (start of the menu, `morpheEnter`, before `ready()`), `MenuPicture.java` (`kept`), `WebEditorDialog.java` (`revealOnceDrawn`), checks/57.js.
+- **Next action:** Max's word on merging, then his try on the phone.
+
 ## The page loaded ahead (Dec 30)
 - **Goal:** the menu takes touches sooner after the tap on Morphe's row.
 - **Progress:** in main with test 0.1.56; timed on the emulator, see STATUS.md and L-52.

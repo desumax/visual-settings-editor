@@ -2,6 +2,26 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Menu cards kept ready after a change (branch `claude/menu-cards-ready`, Dec 30, on 0.1.56, checks/24.js)
+- **Request (Max, Dec 30):** some cards of the main menu wait between the tap and the animation; and, on the first fix, whether a moved lock has to drop every screen.
+- **Built:** a changed setting or lock drops only the screens drawn ahead that show it (L-56), about half the wait 0.4 s after Back.
+- **Found while merging** (checks/39.js on a busy machine, 0.1.56 too): the held main switch jumped in one frame instead of sliding away. A slow frame now counts as a short one (list-pin.js), and nothing is drawn ahead during that slide.
+- **Together** with the two entries below for test 0.1.57 (Max, Dec 30: "Yes merge and build new test release").
+- **Not tried:** a phone.
+
+## A smooth opening (branch `claude/smooth-opening`, Dec 30, on 0.1.56, checks/57.js)
+- **Request (Max, Dec 30, on test 0.1.56):** the first opening "is not a smooth, it needs a refinement pass"; later ones "hitch up the entire screen then down".
+- **The jump:** the menu grew from 95% at the start of its page. Android showed that drawing for about 0.15 s after the page took the picture's place. The menu now stands from the start.
+- **The first opening:** every update threw the kept picture away. The last build's picture now serves once. Without any picture the wallpaper and the cards come in together, drawn beforehand.
+- **Filmed on the emulator**, old and new: with the new build nothing moves after the slide in 4 of 4 openings, the one after the update included; before, the texts moved 1 px and back in every later one.
+- **Not tried:** a phone.
+
+## The first opening of a pop-up (branch `claude/first-open-stutter`, Dec 30, on 0.1.56, checks/27.js)
+- **Request (Max, Dec 30):** "customize captions stutters or loses performance at first open but not subsequent opens. Might be global. Optimize."
+- **Cause:** global. Only a dummy pop-up was rehearsed, so each real one made its glass, fonts and pill picture while it grew. Not the slider's glass: 0.1.55 did it too.
+- **Built:** the real pop-ups are rehearsed out of sight, and their glass costs a fifth to make (L-55).
+- **Not tried:** a phone. A pop-up opened within the first seconds still makes its own glass, sooner than before.
+
 ## The page loaded ahead (Dec 30, checks/58.js)
 - **Request (Max, Dec 29):** "Implement 1 and 2 ideas": the scripts in one file, and the page loaded before the tap. **Max, Dec 30:** "Yes merge all and build new test release", on the advice to leave the one script out.
 - **Built:** the page loaded ahead (`EarlyPage.java`, L-52): about a quarter of a second sooner on the emulator. The one script gave nothing beside it (L-53) and stays on branch `claude/faster-opening` only.

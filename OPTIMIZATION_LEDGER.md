@@ -652,6 +652,16 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Decision:** retained; checks/58.js.
 - **Rule:** the emulator slows down after some minutes of YouTube restarts, and with it every number. Start it afresh for each round, and turn the order of the builds round.
 
+### L-54 · The opening moves evenly and does not jump · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the tap on Morphe's row until the menu rests: straight after an update, without any kept picture, and later on.
+- **Baseline (0.1.56, emulator, films):** later openings: the menu's texts 1 px toward its middle for 0.10 to 0.18 s after the page took over, then back. Without a picture: the wallpaper
+  alone after 0.64 to 0.66 s, 0.4 s later the cards in 4 to 5 frames, each drawn for the first time.
+- **Cause:** the menu was first drawn at 95% and that drawing stayed up; the kept picture's name held the build, so an update dropped it; at opacity 0 nothing is drawn ahead.
+- **Change:** no growth of the menu at the start; the last build's picture serves once; without a picture the page waits at opacity .01 under a cover; it no longer comes in by itself after 600 ms.
+- **Result:** nothing moves after the slide in 4 of 4 openings. Without a picture wallpaper and cards come in together, first seen after 1.05 to 1.24 s (4 runs; the old cards 1.02 to 1.07 s, 2 runs).
+- **Look:** the same at rest. The growth at the opening without a picture now includes the wallpaper.
+- **Cost:** the page says it is ready later, 0.86 to 1.06 s against 0.66 to 0.68 s without a picture, because its hidden drawing now really happens.
+
 ### L-53 · One script instead of 94 · Dec 30 · BUILT, REJECTED, no gain beside L-52
 - **Interaction:** every opening.
 - **Baseline and result:** same runs as L-52. Alone: first openings 1.16 to 1.22 s (baseline 1.18 to 1.24), later ones 0.75 to 0.86 (0.83 to 0.90), about 35 ms. Together with L-52: no difference from L-52 alone.
@@ -660,6 +670,30 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Solution:** `editor/app/join_scripts.js` joins the modules into `js/editor.js` for the patch, in the order they run. `document.fonts.ready` is read in a microtask (list-menu.js, list-glide.js):
   read while the script runs, it makes Chromium parse the whole file again, and the joined page was slower than the 94 files.
 - **Decision:** left out (Max, Dec 30): it adds a build step for little. It is on branch `claude/faster-opening`, with its checks.
+
+### L-55 · The first opening of a pop-up · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** the first opening of Customize captions, Theme colors, a color picker, a list, the player order.
+- **Baseline:** 0.1.56, PC, quarter speed, 3 fresh browsers, median: Customize captions' longest frame 390 ms, 3 frames over 34 ms, 10 drawing programs; Theme colors 232 ms, 3 frames, 8 programs. Later openings: none built.
+- **Suspected cause:** the rehearsal (rehearse.js) showed a dummy pop-up only.
+- **Evidence:** confirmed. Profile: the pop-up's lens map (`lensFilter`) 86 ms, first fonts and layout about 60 to 115, the slider's pill picture 23. 0.1.55 did it too, so the slider's glass only added to it.
+- **Solution:** `rehearsePop` opens the real pop-ups, one of each kind, on a copy out of sight while the page rests; those on the screen in view first. The fonts of the long lists and of the captions are loaded one at a time before.
+  `lensFilter` works out the corners only and repeats the straight sides: 3,850 maps 4.4 s before, 0.8 now.
+  One glass from opening to closing (layout.js `_unfold`): Customize captions unfolds while it opens, and got a new glass for each height it passed, and another as it closed (up to three, every time).
+- **Result:** same runs, old and new in turn: Customize captions 155 ms, 1 frame, 4 programs; Theme colors 145 ms, 1 frame, 0 programs. No glass picture is built while a pop-up opens (5 before).
+  Another thread was testing on the PC meanwhile, so the times are high; alone, one reading of Customize captions gave 28 ms, like its later openings.
+- **Visual equivalence:** every map of a whole-pixel corner identical, 3,625 of 3,625; the other 225 (half-pixel corners) were lopsided before and are asked for nowhere in the app. The pop-ups' pictures are the same.
+- **Cost:** a rehearsed pop-up holds the resting page 23 to 126 ms at quarter speed. All are ready about 13 to 16 s after the start on the PC; one opened sooner still makes its own.
+- **Not in the times above:** the one glass, added after them.
+- **Decision:** retained; checks/27.js `dec30-…`.
+
+### L-56 · A changed setting drops only the screens that show it · Dec 30 · RETAINED, not tried on a phone
+- **Interaction:** a tap on a menu card soon after a setting was changed and Back was tapped (Max: some cards wait between the tap and the animation).
+- **Cause:** any redraw of the shown screen threw away every screen drawn ahead, so the next card was drawn in its own tap.
+- **Change:** the settings read while a screen is drawn ahead are noted with their values, and it is used as long as those are the same (`readyValid`). On the menu the screens with the most settings are drawn first.
+- **Result:** headless on the PC, slowed 4 times, median of 6, tap to first moving frame. 0.4 s after Back: Feed 436 to 210 ms, Player 416 to 196. 1 s after: App 355 to 209, Browsing 222 to 164; Feed, Player and Watch about the same. Drawing itself: no slower.
+- **Locks:** Morphe's answer drops only the screens that show the lock or its reason (`ext.lockOf`); 145 of the 1,108 settings move a lock, and each had thrown away every screen. A screen also goes when the tabs' settings are worked out anew (`buildMembers`).
+- **Stale values:** each of the 1,108 settings changed in turn, 57,450 kept screens compared with a fresh draw, none different.
+- **Memory:** about 6 MB for the menu's 5 screens, 16 to 21 MB for all 27 (headless on the PC, private memory of the page's process).
 
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of

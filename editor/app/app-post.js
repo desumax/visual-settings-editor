@@ -18,6 +18,7 @@ import {
   grouped,
   isCompanion,
   loadPrefs,
+  noteRead,
   openingTab,
   parentsOk,
   section,
@@ -29,13 +30,15 @@ import {
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
+import { MEMBERS } from "./demos/more.js";
 import { sectionOf } from "./stories/members.js";
 import { growDrip, growHeld, growPause, growRelease, growWaitArm, paintPicker, pickDirty, renderBar } from "./list.js";
 import { orderedGroups, setPicker } from "./list-menu.js";
 import { choicesDialog } from "./list-dialogs.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
+import { pin } from "./list-pin.js";
 import { readyNext, readyRoom } from "./ready.js";
-import { rehearseNext, rehearseStop, trial } from "./rehearse.js";
+import { popIds, rehearseNext, rehearseStop, trial } from "./rehearse.js";
 import { backToResults, commit, commitAnswer, openResult, resultsBack, searching } from "./list-search.js";
 import {
   DLG_OPEN_MS,
@@ -52,7 +55,7 @@ import { askFirst, confirmedKeys, dialogBody, flushWarning, heldKeys, placeSeg3 
 import { snack } from "./interactions.js";
 import { goToSetting, quickSection, select, switching } from "./select.js";
 import { kbComing } from "./keyboard.js";
-import { glassLowEnd, glassTier, layoutPos, liquidSync } from "./layout.js";
+import { appBg, glassLowEnd, glassTier, layoutPos, liquidSync } from "./layout.js";
 import { stillMoving } from "./liquid.js";
 import { LIVE } from "./app-pre.js";
 import { nav } from "./nav.js";
@@ -141,8 +144,9 @@ if (INAPP) {
   const guessing = k => k in ansCat && catNow(k) !== ansCat[k];
   const snapCat = () => { for (const k in ext.liveAvail) ansCat[k] = catNow(k); };
   ext.snapCat = snapCat;
-  ext.availLive = k => (ext.liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : ext.liveAvail[k] !== false);
-  override("classicParentsOk", k => (ext.liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
+  ext.lockOf = k => ext.liveAvail[k] + "|" + ansCat[k] + "|" + JSON.stringify(ext.liveWhy[k]);
+  ext.availLive = k => (noteRead(k), ext.liveAvail[k] === undefined ? true : guessing(k) ? catNow(k) : ext.liveAvail[k] !== false);
+  override("classicParentsOk", k => (noteRead(k), ext.liveAvail[k] === true && !guessing(k) ? true : catalogueParentsOk(k)));
   // (why: what holds each locked row locked now, list-needs.js liveNeeds; a lock whose reason changed is drawn again)
   window.morpheAvailability = (map, why) => {
     const shown = k => [ext.availLive(k), classicParentsOk(k), JSON.stringify(ext.liveWhy[k])].join();
@@ -546,10 +550,16 @@ if (INAPP) {
   };
   // Entering: the page waits drawn but out of sight (AWAY) until the app shows its window
   // (WebEditorDialog.reveal calls morpheEnter), then grows in on the same clocks. An app that never calls it (older
-  // build) gets it after 600 ms.
+  // build: its state() has no picture) gets it after 600 ms.
   // The app may show the menu's picture already (state().picture, MenuPicture.java): the page takes its place where it stands.
   const inPlace = GLIDE_REDUCED.matches || !!LIVE.picture;
-  if (!inPlace) { phone.style.transformOrigin = "50% 50%"; Object.assign(phone.style, AWAY); }
+  // (not at opacity 0: that is never drawn, so every card was drawn for the first time in the middle of the growth, 0.4 s on the emulator)
+  // The wallpaper comes in with the page: until then it is covered with the colour of the empty screen the app shows.
+  const cover = inPlace ? null : document.createElement("div");
+  if (!inPlace) {
+    phone.style.transformOrigin = "50% 50%"; Object.assign(phone.style, AWAY, { opacity: .01 });
+    cover.style.cssText = "position:fixed;inset:0;background:" + appBg(); phone.before(cover);
+  }
   // While the page rests, the screens the next tap can open are drawn ahead, unseen, one per idle moment (ready.js): on the
   // menu the one behind each card, on a screen its group's other tabs (not while a setting is selected: its preview plays).
   // The app keeps a picture of the resting menu for the next opening. What can change in the menu, as one text: the app
@@ -561,25 +571,26 @@ if (INAPP) {
   const lookLeft = () => { if (lookSent !== null && menuLook() !== lookSent) sendLook(""); };
   const menuRests = () => { if (nav.is("menu") && !$("picker").scrollTop && !$("snack").classList.contains("show") && !$("tut")?.classList.contains("on")) sendLook(menuLook()); };
   const READY_REST = 500; // ms since the last finger
-  const readyIds = () => (!grouped ? [] : nav.is("menu") ? orderedGroups().map(openingTab) : selected ? [] : tabsOf(groupOf(section)).map(([id]) => id)).filter(id => id && id !== section);
+  const screenSize = id => MEMBERS[id] ? MEMBERS[id].live.length + MEMBERS[id].misc.length : 0; // (on the menu the slowest to draw come first)
+  const readyIds = () => (!grouped ? [] : nav.is("menu") ? orderedGroups().map(openingTab).sort((a, b) => screenSize(b) - screenSize(a)) : selected ? [] : tabsOf(groupOf(section)).map(([id]) => id)).filter(id => id && id !== section);
   // A transition still running on the screen as the menu covers it (content-visibility, app.css) never ends for the
   // browser: the resting menu asked for a frame for ever, so no idle moment was longer than one, and at 120 Hz (8 ms)
   // nothing was made ready at all (Dec 25)
   const endCovered = () => document.querySelector(".editor").getAnimations({ subtree: true }).forEach(a => { if (a.playState === "finished" && a instanceof CSSTransition) a.cancel(); });
   let readyT = 0;
   function getReady() {
-    clearTimeout(readyT); if (!window.requestIdleCallback) return;
+    clearTimeout(readyT); if (!entered || !window.requestIdleCallback) return; // (a scroll of the page's own can ask before the app shows it)
     const mine = readyT = setTimeout(() => {
       let looked = false, tries = 100, room = 10; // (a page that is never idle long enough is left alone: 10 ms, or as much of a shorter frame)
       const step = deadline => {
         if (mine !== readyT || closing || searching || document.hidden || $("dlg").classList.contains("open") || !trial && !--tries) return;
         if (!CAT || !nav.is("menu", "screen") || document.querySelector(".editor")._grow || growDrip || switching) return getReady();
         // (a motion ends soon: waiting the whole rest again, the next tab was not drawn yet when its tap came)
-        if (trial || stillMoving()) return setTimeout(() => requestIdleCallback(step), 150);
+        if (trial || stillMoving() || pin && (pin.off || pin.k !== 1)) return setTimeout(() => requestIdleCallback(step), 150);
         if (nav.is("menu")) { endCovered(); if (!looked) { looked = true; menuRests(); } }
         // (beside a selected setting the whole 10 ms: its preview is playing, and a short frame's rest is not idle time then)
         if (deadline.timeRemaining() < (selected && !nav.is("menu") ? 10 : room) || readyNext(readyIds())) return requestIdleCallback(step);
-        if (rehearseNext([...readyIds(), ...(grouped ? orderedGroups().flatMap(g => tabsOf(g).map(([id]) => id)) : [])])) { tries = 100; requestIdleCallback(step); }
+        if (rehearseNext([...readyIds(), ...popIds(), ...(grouped ? orderedGroups().flatMap(g => tabsOf(g).map(([id]) => id)) : [])])) { tries = 100; requestIdleCallback(step); }
       };
       requestAnimationFrame(a => requestAnimationFrame(b => { room = Math.min(10, (b - a) * .6); requestIdleCallback(step); }));
     }, READY_REST);
@@ -600,6 +611,7 @@ if (INAPP) {
     const a = motion.play(phone, "inout", [{ transform: AWAY.transform, borderRadius: AWAY.borderRadius }, { transform: "scale(1)", borderRadius: "0px" }], { duration: MOVE_MS, easing: EXTRA_SLOW_IN });
     motion.play(phone, "inoutfade", [{ opacity: 0 }, { opacity: 1 }], { ...FADE_IN, easing: "linear", fill: "backwards" });
     phone.style.transform = phone.style.opacity = phone.style.borderRadius = "";
+    const c = motion.play(cover, "fade", [{ opacity: 1 }, { opacity: 0 }], { ...FADE_IN, easing: "linear", fill: "both" }); c.onfinish = c.oncancel = () => cover.remove();
     a.onfinish = a.oncancel = () => { if (!lp && !closing) phone.style.transformOrigin = ""; drawBehindSoon(); };
     a.addEventListener("finish", settleEntry);
   };
@@ -985,7 +997,12 @@ if (INAPP) {
   // The screen behind the menu is drawn after the app has faded the editor in (boot.js).
   // (finally: a start-up that failed still shows the editor at once, not after the app's own 2.5 s wait)
   ext.booted.finally(() => requestAnimationFrame(() => requestAnimationFrame(() => {
-    setTimeout(() => window.morpheEnter(), 600); // (an app that never calls it)
+    // (an app that never calls it. One with the picture always does, on a slow phone later than this: the page then grew in
+    // unseen)
+    if (LIVE.picture === undefined) setTimeout(() => window.morpheEnter(), 600);
+    // The colours fading to their first values started with the page. They stand when the app shows it. (picker: app-pre.js)
+    $("picker").style.transition = "";
+    document.getAnimations().forEach(a => { if (a instanceof CSSTransition) a.finish(); });
     try { MorpheApp.ready(); } catch (e) { /* older app */ }
     drawBehindSoon(GLIDE_REDUCED.matches ? 400 : 2000); // (no growth with reduced motion; 2 s: an app that never shows the editor)
   })));

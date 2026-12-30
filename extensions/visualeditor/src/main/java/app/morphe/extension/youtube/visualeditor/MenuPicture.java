@@ -39,8 +39,9 @@ import app.morphe.extension.shared.Utils;
 /**
  * The editor's menu as it last stood, kept as a picture. The settings screen the editor opens over wears it, so
  * Android's own opening motion brings the menu in at once, where an empty screen came in and stayed until the page
- * was loaded. The page then takes its place without a motion of its own. No picture that fits (the first visit, a new
- * build, another theme or screen size): the editor opens as it did, empty screen first.
+ * was loaded. The page then takes its place without a motion of its own. After an update the last build's picture still
+ * serves, once: the menu rests a moment later and a new one is taken. No picture that fits (the first visit, another
+ * theme or screen size): the editor opens as it did, empty screen first.
  */
 final class MenuPicture {
     private static final String FOLDER = "visual_editor_menu", LOOK = "menu_look";
@@ -57,12 +58,24 @@ final class MenuPicture {
     private MenuPicture() {
     }
 
-    /** Named after everything the page's look depends on that the page itself does not tell (see take). */
+    /** Named after everything the page's look depends on that the page itself does not tell (see take), this build first. */
     private static File file(Activity activity) throws Exception {
-        Configuration c = activity.getResources().getConfiguration();
         long build = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).lastUpdateTime;
-        return new File(new File(activity.getCacheDir(), FOLDER), build + "_" + c.screenWidthDp + "x" + c.screenHeightDp + "_" + c.densityDpi + "_" + c.fontScale
-                + "_" + Integer.toHexString(WebEditorDialog.themeBackground(activity)) + "_" + c.getLocales().toLanguageTags().hashCode() + ".png");
+        return new File(new File(activity.getCacheDir(), FOLDER), build + screen(activity));
+    }
+
+    /** The picture there is for this theme and screen, of whichever build; null: none. */
+    @Nullable
+    private static File kept(Activity activity) {
+        String screen = screen(activity);
+        File[] all = new File(activity.getCacheDir(), FOLDER).listFiles((folder, name) -> name.endsWith(screen));
+        return all == null || all.length == 0 ? null : all[0]; // (take keeps one)
+    }
+
+    private static String screen(Activity activity) {
+        Configuration c = activity.getResources().getConfiguration();
+        return "_" + c.screenWidthDp + "x" + c.screenHeightDp + "_" + c.densityDpi + "_" + c.fontScale
+                + "_" + Integer.toHexString(WebEditorDialog.themeBackground(activity)) + "_" + c.getLocales().toLanguageTags().hashCode() + ".png";
     }
 
     static boolean shown() {
@@ -72,8 +85,8 @@ final class MenuPicture {
     /** The settings screen is being made and the editor will open over it. */
     @SuppressLint("ClickableViewAccessibility")
     static void show(Activity activity) throws Exception {
-        File file = file(activity);
-        if (!file.exists()) return;
+        File file = kept(activity);
+        if (file == null) return;
         View decor = activity.getWindow().getDecorView();
         tap = null;
         wearer = decor;
@@ -151,7 +164,8 @@ final class MenuPicture {
             File file = file(activity);
             int mine = ++asked;
             if (look.isEmpty()) {
-                file.delete();
+                File old = kept(activity);
+                if (old != null) old.delete();
                 return;
             }
             if (file.exists() && look.equals(prefs.getString(LOOK, null))) return;

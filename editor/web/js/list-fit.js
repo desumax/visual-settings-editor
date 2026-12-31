@@ -412,7 +412,9 @@ function fitLines(root, togglesReady = false) {
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
   lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));
   fitLocks(root);
+  root.querySelectorAll(MORE_UP).forEach(b => { moreLift(b, false); b.parentElement.style.minWidth = ""; }); // (the titles are fitted with it under the toggle)
   fitTitles(root);
+  fitMore(root);
   resumeSlide();
 }
 // A locked card's column (its control under the gold lock, the "Needs ..." line, Take me) stands on one axis: the
@@ -420,7 +422,7 @@ function fitLines(root, togglesReady = false) {
 // (the orange text was poorly aligned, most of all when short: it sat at the column's left edge, the
 // control and Take me at its right). Shifted with `translate` (--lkx), so the column keeps its width; never past the
 // card's edge (LOCK_EDGE).
-const LOCK_EDGE = 4;
+const LOCK_EDGE = 4, MORE_GAP = 8;
 function fitLocks(root) {
   const sides = [...root.querySelectorAll(".row.dis > .side")].filter(sd => sd.querySelector(":scope > .need3, :scope > .goto"));
   const items = sd => [...sd.querySelectorAll(":scope > .need3, :scope > .goto")];
@@ -433,6 +435,31 @@ function fitLocks(root) {
     return items(sd).filter(e => e !== host).map(e => { const q = e.getBoundingClientRect(); return [e, Math.min(axis - (q.left + q.right) / 2, edge - q.right) / k]; });
   }).filter(Boolean).flat();
   set.forEach(([e, dx]) => { if (Math.abs(dx) > .5) e.style.setProperty("--lkx", dx.toFixed(1) + "px"); });
+}
+// "More" under a toggle goes up beside the end of the title wherever both fit on that line in the title's column, and
+// the card gets the line back (rowHTML, .ttlgo, for the cards with nothing on their right): first in the wider column the
+// lift leaves, then with the column as it was (a title of two lines there has room after the second). Where neither fits it
+// stays under the toggle, beside the description. Tried on the laid out card, lifted, so it never depends on where it was.
+const MORE_UP = ".row > .side > .goto.mup";
+const moreLift = (b, on) => { b.classList.toggle("mup", on); b.closest(".row").querySelector(":scope > .txt > .ttl")?.classList.toggle("tmore", on); }; // (.tmore: a line of pieces gets the link's height)
+function fitMore(root) {
+  const all = [...root.querySelectorAll(".row > .side > .goto.more")].filter(b => b.offsetWidth && b.previousElementSibling && !b.closest(".kin.duo2"))
+    .map(b => ({ b, t: b.closest(".row").querySelector(":scope > .txt > .ttl") })).filter(m => m.t && !m.t.matches(".tfit, .tpill"));
+  if (!all.length) return;
+  all.forEach(m => { m.w = m.b.parentElement.offsetWidth; });
+  const put = ms => { ms.map(m => [m, moreAt(m)]).forEach(([{ b }, at]) => { moreLift(b, !!at); if (at) { b.style.setProperty("--mx", at[0].toFixed(1) + "px"); b.style.setProperty("--my", at[1].toFixed(1) + "px"); } }); return ms.filter(m => !m.b.matches(".mup")); };
+  all.forEach(m => moreLift(m.b, true));
+  const left = put(all); if (!left.length) return;
+  left.forEach(m => { moreLift(m.b, true); m.b.parentElement.style.minWidth = m.w + "px"; });
+  put(left).forEach(m => { m.b.parentElement.style.minWidth = ""; });
+}
+// where the lifted link stands in its card, null when it doesn't fit
+function moreAt({ b, t }) {
+  const row = b.closest(".row"), rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1, col = t.getBoundingClientRect(), p = t.matches(".tsplit") && t.querySelector(".tico"), pb = p && p.getBoundingClientRect(); // (a line of pieces: as titleClear, they count, not their block)
+  const ink = titleInk(t).filter(q => q.width > 0 && q.height > 0 && !(pb && q.left === pb.left && q.right === pb.right && q.top === pb.top)); if (!ink.length) return null;
+  const lh = (parseFloat(getComputedStyle(t).lineHeight) || 20) * k, h = b.offsetHeight * k, left = col.right - b.offsetWidth * k;
+  const low = ink.filter(q => q.bottom > col.bottom - lh * .5), end = Math.max(...low.map(q => q.right)), over = ink.filter(q => !low.includes(q) && q.right > left - MORE_GAP * k).map(q => q.bottom - 2 * k), mid = (Math.min(...low.map(q => q.top)) + Math.max(...low.map(q => q.bottom))) / 2;
+  return end + MORE_GAP * k > left ? null : [(left - rr.left) / k - row.clientLeft, (Math.max(mid - h / 2, ...over) - rr.top) / k - row.clientTop]; // (over: clear of the line above, where a line of pieces is low)
 }
 // A card's title takes the room the card has ("Automotive layout on car displays", "Remember playback speed
 // on Shorts", "Resolution on Quality button" broke onto two lines with room left). Two causes, both fixed here for every
@@ -449,7 +476,7 @@ function fitLocks(root) {
 // gets the room its lock and "Needs ..." line leave, its words gliding there (titleReflowAll). The description and
 // everything else keep their place. (Not the one-line titles of two-column cells, which slide, see FIT_LINE.)
 const TITLE_GAP = 6;
-const FIT_TITLE = ".row > .txt > .ttl";
+const FIT_TITLE = ".row > .txt > .ttl", OWN_TITLE = ":scope > .txt > .ttl, :scope > .txt > .ttlgo > .ttl";
 // (the line's last part: not the glass's canvas, which follows the pill while it is pressed, list.css)
 const titlePill = t => t.querySelector(":scope > .nw > .tico > .kidbtn:not(.tghost):not(:has(~ :not(.tghost)))");
 // a title's layout: ext px past its column, split (the pieces on a line of their own), pill (the sub-options pill up in
@@ -572,7 +599,7 @@ function fitTitles(root) {
 // lock, the New tag, the sub-options pill, as one), for titleReflowAll
 const titleTokens = (t, fn) => t.childNodes.forEach(n => n.nodeType === 1 ? (n.classList.contains("nw") ? titleTokens(n, fn) : n.tagName !== "WBR" && fn(n, null)) : n.nodeType === 3 && fn(null, n));
 function titleWords(row) {
-  const t = row.querySelector(":scope > .txt > .ttl"); if (!t || !t.offsetWidth) return null;
+  const t = row.querySelector(OWN_TITLE); if (!t || !t.offsetWidth) return null;
   const rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1, out = new Map(); let i = 0;
   const at = (key, q) => out.set(key, [(q.left - rr.left) / k, (q.top - rr.top) / k]);
   titleTokens(t, (e, n) => {
@@ -595,7 +622,7 @@ function titleReflowAll(items) {
     const now = was && titleWords(row); if (!now) return null;
     // (matched by word, and the pieces by kind: the lock that went with the lock is not there to move)
     const by = new Map([...now].filter(([key, q]) => was.has(key) && (Math.abs(q[0] - was.get(key)[0]) > 1 || Math.abs(q[1] - was.get(key)[1]) > 1)));
-    return by.size ? { row, was, by, t: row.querySelector(":scope > .txt > .ttl"), moved: [], ghosts: [] } : null;
+    return by.size ? { row, was, by, t: row.querySelector(OWN_TITLE), moved: [], ghosts: [] } : null;
   }).filter(Boolean);
   if (!jobs.length) return;
   listQuiet(() => jobs.forEach(({ t, moved }) => {
@@ -690,7 +717,10 @@ expose({
   KIDWORD_MIN: () => KIDWORD_MIN,
   LENS_NODES: () => LENS_NODES,
   LOCK_EDGE: () => LOCK_EDGE,
+  MORE_GAP: () => MORE_GAP,
+  MORE_UP: () => MORE_UP,
   MQ_FADE: () => MQ_FADE,
+  OWN_TITLE: () => OWN_TITLE,
   PACK_COLS: () => PACK_COLS,
   PART_WORDS: () => PART_WORDS,
   REFLOW_MS: () => REFLOW_MS,
@@ -713,6 +743,7 @@ expose({
   evenToggles: () => evenToggles,
   fitLines: () => fitLines,
   fitLocks: () => fitLocks,
+  fitMore: () => fitMore,
   fitTitles: () => fitTitles,
   gatherAreas: () => gatherAreas,
   kidBtnHTML: () => kidBtnHTML,
@@ -720,6 +751,8 @@ expose({
   kidTitle: () => kidTitle,
   kidWord: () => kidWord,
   lastWord: () => lastWord,
+  moreAt: () => moreAt,
+  moreLift: () => moreLift,
   mqLast: () => mqLast,
   overflows: () => overflows,
   packBullets: () => packBullets,

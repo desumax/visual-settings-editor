@@ -67,7 +67,7 @@ import {
   pickControl,
   wwToggle,
 } from "./list-controls.js";
-import { availKeys, blockerOf, borrowedParent, editorRuleUnmet, needText, partLine, shortNeed } from "./list-needs.js";
+import { availKeys, blockerOf, editorRuleUnmet, moreKeys, needText, partLine, shortNeed } from "./list-needs.js";
 import { ACTION_ROWS, LINK_PAGES, NOTE_CARD, TAP_LINK, actionFor, isNote, linkFor, pickable } from "./list-dialogs.js";
 import {
   AREA_BOX,
@@ -126,7 +126,8 @@ import { afterBusy, fitSums } from "./interactions.js";
 import { SIZE_MS, sizeAnim, sizeSnap } from "./select.js";
 
 // the title a row shows in the list: shortened in a two-column family, the family's word added to its parent
-function rowTitle(k) {
+function rowTitle(k, pop) {
+  if (pop) return shownTitle(k); // (in a pop-up nothing round it says the word its group left out: "Customize portrait")
   if (underMain(k)) return shownTitle(k);
   if (FAMILY[k]) return AREA_OVER[k] || areaRowTitle(k);
   if (AREA_WIDE[k] && areaWordOf(k)) return areaRowTitle(k); // (a box's full-width card: only the box's part word goes)
@@ -148,7 +149,7 @@ const lresetHTML = (k, dis) => { const same = String(state[k] ?? "") === String(
 // so none is drawn locked there, and none leads anywhere: "it has a more button in this popup that does nothing")
 function rowHTML(k, live, pop) {
   const p = PREF[k]; const a = A[k];
-  const under = underMain(k), dis = !under && !parentsOk(k) && !(pop && pop.has(k)); // (under a tab's main switch: drawn as usable, greyed by markUnder)
+  const under = !pop && underMain(k), dis = !under && !parentsOk(k) && !(pop && pop.has(k)); // (under a tab's main switch: drawn as usable, greyed by markUnder)
   const isBool = p.type === "boolean";
   // an info row Morphe still stores a value for (a picked file, a channel whitelist) keeps its editor
   // (Morphe draws these with its own slider, picker or list dialog; any one with a value type has an editor here)
@@ -172,23 +173,23 @@ function rowHTML(k, live, pop) {
   // setting unlocks, the lock breaks and the cover opens from the middle to both ends (unlockFx)
   if (dis) { if (right) right = withLock(right); else if (ctl) ctl = withLock(ctl); }
   let lreset = "";
-  const sole = !info && isListBox(k) && DIRECT_PARENT[k] && soleList(DIRECT_PARENT[k]) === k;
+  const sole = !pop && !info && isListBox(k) && DIRECT_PARENT[k] && soleList(DIRECT_PARENT[k]) === k;
   if (!info && isListBox(k)) { right = ""; if (!sole) lreset = lresetHTML(k, dis); }
   const lk = right && soleList(k); if (lk) right += `<div class="sreset"><div>${lresetHTML(lk, !parentsOk(lk))}</div></div>`;
   const note = isNote(k);
   const cls = note ? ["row", "note", live ? "live" : "fallback"] : ["row", live ? "live" : "fallback"];
   if (sole) cls.push("lsole");
-  if (under) cls.push("under"); else if (k === mainSwitch()) cls.push("mainsw");
-  if (selected === k) cls.push("sel");
+  if (under) cls.push("under"); else if (!pop && k === mainSwitch()) cls.push("mainsw");
+  if (selected === k && !pop) cls.push("sel");
   if (dis) cls.push("dis");
   if (dis && relockQuiet.has(k)) cls.push("closing"); // (its lock still closing: holdRelocks)
-  if (PARENT_OF[k] && !under) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k) && !relockHeld(k)) cls.push("hide"); }
+  if (PARENT_OF[k] && !under && !pop) { if (peeking(k)) cls.push("peek"); else if (!kidVisible(k) && !relockHeld(k)) cls.push("hide"); }
   if (live && (a.kind === "vis" || a.kind === "overlay") && isHideKey(k) === !!state[k]) cls.push("offstate");
   let sum = info ? (fmtSum(k, String(p.summary || (DYN_SUMMARY[k] ? DYN_SUMMARY[k]() : ""))).replace(LINK_PAGES[k] ? TAP_LINK : /\s*Tap here to open \S+\s*$/, "") || (p.type === "screen" ? "Opens a sub-screen in Morphe settings" : "")) : summaryFor(k); // (no "Information" filler: Dec 11, Max: "pointless?") // the link has its own button (linkFor)
-  if (sbColor(k) && sum === SB_SUM) sum = ""; // (said once over the categories: SB_SAYS)
+  if (sbColor(k) && !pop && sum === SB_SUM) sum = ""; // (said once over the categories: SB_SAYS)
   const more = under && underNeed.get(k); // (what else it needs)
   const blk = dis ? blockerOf(k) : null;
-  const bp = dis || pop ? null : borrowedParent(k);
+  const bp = dis || pop ? null : moreKeys(k)[0];
   // a lock on one of YouTube's own settings leads there too ("there's no button to take the user to the
   // correct setting"): in the app it opens YouTube's settings, elsewhere it says where the setting is (press.js)
   const ytLock = dis && !blk ? editorRuleUnmet(k) : null;
@@ -210,10 +211,17 @@ function rowHTML(k, live, pop) {
   const over = overOf(k) ? `<div class="over">${esc(overOf(k))}</div>` : "";
   // (a locked card shows its lock once, on its control's cover; only a card with no control to cover keeps it beside
   // the title. two locks on Resolution on Quality button were redundant)
+  // "More" stands right of the title: on a card with no control on its right the title's line holds it (.ttlgo: beside the
+  // title's end where it fits, else on the next line), so it takes no column from the choices under it (Dec 31, Max, Launcher
+  // actions: "'more ->' should be to the right of the title to save space as it looks awkward"), and so does the Take me of
+  // such a card while it is locked. Under a toggle: fitMore.
+  // (--below: the gap what comes under the title keeps to it, 8 px of choices, 3 of the "Needs ..." line: the link may fill it, less a pixel for rounding)
+  const beside = goto && !right, below = sum ? "" : ` style="--below:${need ? 2 : 7}px"`;
+  const ttl = `<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k, !!pop), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>`;
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
-    <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
-      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${need}${partLine(k)}${ctl}</div>${right || goto ? `<div class="side">${right}${goto}</div>` : ""}</div>`;
+    <div class="txt">${over}${beside ? `<div class="ttlgo"${below}>${ttl}${lreset}${goto}</div>` : lreset ? `<div class="ttlrow">${ttl}${lreset}</div>` : ttl}
+      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${need}${partLine(k)}${ctl}</div>${right || goto && !beside ? `<div class="side">${right}${goto}</div>` : ""}</div>`;
 }
 // "Hide in comments" alone does not say what is hidden: the row carries its Morphe sub-screen's title
 // ("Filter bar") above its own. Rows of one such family that end up next to each other share one card
@@ -668,7 +676,7 @@ function readList(list, wantOpen) {
   const onesWere = new Set(); if (shownHere) list.querySelectorAll(".shared[data-area] > .kin.fit1").forEach(b => onesWere.add(b.parentElement.dataset.area));
   // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
   // height and the two fade where they were, instead of the card snapping shorter
-  const lockedWas = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
+  const lockedWas = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side, :scope > .txt > .ttlgo > .goto"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
   // and the reverse: an unlocked card that locks again eases to its locked height, its "needs ..." column fading in
   const quietWas = new Map(); relockWoke.forEach(k => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && r.offsetHeight) quietWas.set(k, r.offsetHeight); });
   const unlockedWas = new Map(); if (shownHere) list.querySelectorAll(".row[data-row]:not(.dis, .under)").forEach(r => { const k = r.dataset.row; if (PREF[k] && !parentsOk(k) && r.offsetHeight) unlockedWas.set(k, r.offsetHeight); });
@@ -950,7 +958,7 @@ function relockMorph(r, h0, h1 = r.offsetHeight, after = false) {
   const ease = "cubic-bezier(.4,0,.2,1)", wait = after ? 0 : 1;
   // (the line sits under the title now, .txt > .need3: Dec 11; it came in at once, mid-fold)
   const line = r.querySelector(":scope > .txt > .need3");
-  const parts = after ? [...r.querySelectorAll(":scope > .txt > .need3, :scope > .side > .need3, :scope > .side > .goto")] : [r.querySelector(":scope > .side.need, :scope > .side"), line].filter(sd => sd && sd.offsetParent);
+  const parts = after ? [...r.querySelectorAll(":scope > .txt > .need3, :scope > .side > .need3, :scope > .side > .goto, :scope > .txt > .ttlgo > .goto")] : [r.querySelector(":scope > .side.need, :scope > .side, :scope > .txt > .ttlgo > .goto"), line].filter(sd => sd && sd.offsetParent);
   if (r.classList.contains("dis")) parts.forEach(e => e.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: ULK_MS * .45, delay: ULK_MS * .55 * wait, easing: after ? "ease-out" : "ease-in", fill: "backwards" }));
   if (Math.abs(h1 - h0) > 1) r.animate([{ height: h0 + "px", minHeight: "0px", overflow: "hidden" }, { height: h1 + "px", minHeight: "0px", overflow: "hidden" }], { duration: ULK_MS * .6, delay: ULK_MS * .4 * wait, easing: ease, fill: "backwards" });
 }

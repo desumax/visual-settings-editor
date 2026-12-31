@@ -1,5 +1,6 @@
 # Every setting with a preview of its own. Read and written by tools/regress/previews.js (what the words mean is there).
 # New previews: node tools/regress/previews.js --add. A preview is only taken out by hand: "- morphe_key the reason".
+# "shown" and a reason: its values look alike in the live preview, or it had an animation once.
 morphe_ads_channel_whitelist_flyout_menu animated
 morphe_advanced_video_quality_menu animated
 morphe_aislist_submit_flyout_menu animated
@@ -7,7 +8,7 @@ morphe_animate_search_cursor animated
 morphe_ask_summarize_flyout_menu animated
 morphe_auto_captions_style animated
 morphe_autoplay_control animated
-morphe_autoplay_mode shown
+morphe_autoplay_mode animated
 morphe_bilingual_caption_channel_memory animated
 morphe_bypass_ambient_mode_restrictions animated
 morphe_caption_channel_memory animated
@@ -55,7 +56,7 @@ morphe_custom_snackbar_color_light shown
 morphe_custom_snackbar_corner_radius shown
 morphe_custom_snackbar_stroke_color shown
 morphe_custom_snackbar_theme shown
-morphe_custom_speed_menu shown
+morphe_custom_speed_menu shown it rings the speed list on the Playback tab; YouTube's own speed menu is not drawn, so On and Off look alike
 morphe_customize_portrait_buttons animated
 morphe_daily_video_limit_enabled animated
 morphe_daily_video_limit_max animated
@@ -513,7 +514,7 @@ morphe_hide_ticket_shelf shown
 morphe_hide_timestamp shown
 morphe_hide_toolbar_cast_button shown
 morphe_hide_toolbar_chat_button shown
-morphe_hide_toolbar_companion_button shown
+morphe_hide_toolbar_companion_button shown the button comes and goes in the top bar itself (Dec 9), which took the place of its story
 morphe_hide_toolbar_create_button shown
 morphe_hide_toolbar_microphone_button animated
 morphe_hide_toolbar_notification_button shown
@@ -528,6 +529,8 @@ morphe_hide_video_labels shown
 morphe_hide_video_thumbnail shown
 morphe_hide_video_title shown
 morphe_hide_videos_by_duration_home animated
+- morphe_hide_videos_by_duration_maximum a plain row on purpose (Dec 3): a length in minutes, the story is on the switches that use it
+- morphe_hide_videos_by_duration_minimum a plain row on purpose (Dec 3): a length in minutes, the story is on the switches that use it
 morphe_hide_videos_by_duration_search animated
 morphe_hide_videos_by_duration_subscriptions animated
 morphe_hide_videos_by_views_home animated
@@ -590,7 +593,7 @@ morphe_keyboard_shortcuts_hide_controls animated
 morphe_keyboard_shortcuts_show_list animated
 morphe_liquid_glass shown
 morphe_liquid_glass_badges animated
-morphe_liquid_glass_detached_search shown
+morphe_liquid_glass_detached_search shown the search circle is put next to the glass bar after the tab is drawn, where this list does not look
 morphe_liquid_glass_heatmap animated
 morphe_liquid_glass_hold_drag_tabs animated
 morphe_liquid_glass_menus animated
@@ -805,6 +808,7 @@ morphe_series_tracker_show_navigation_button animated
 morphe_series_tracker_youtube_progress animated
 - morphe_settings_ai_search_type a plain row on purpose (Dec 10): a list of AI services that open from the settings search
 morphe_settings_button animated
+- morphe_settings_search_bar left out of the editor on purpose (Dec 11): it is about Morphe's own settings list, which the editor stands in for
 morphe_settings_search_history animated
 morphe_shorts_ambient_mode animated
 morphe_shorts_autoplay animated
@@ -814,7 +818,7 @@ morphe_shorts_clear_screen_button shown
 morphe_shorts_copy_link_flyout_button animated
 morphe_shorts_disable_background_playback animated
 morphe_shorts_download_action_button shown
-morphe_shorts_download_flyout_button shown
+morphe_shorts_download_flyout_button shown a row of the Shorts menu that comes and goes there (Nov 25), which took the place of its story
 morphe_shorts_icon_style shown
 morphe_shorts_like_photo animated
 morphe_shorts_like_photo_big_heart animated
@@ -890,7 +894,7 @@ morphe_theme_color_dark shown
 morphe_theme_color_dark_custom shown
 morphe_theme_color_light shown
 morphe_theme_color_light_custom shown
-morphe_theme_colors shown
+morphe_theme_colors shown the row that opens the theme colors: it has no value of its own
 morphe_tint_player_icons shown
 morphe_toolbar_buttons_order shown
 morphe_toolbar_settings_button animated

@@ -591,6 +591,8 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .ordrow.drag { opacity: .7; z-index: 1; }
 .ordl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; font-size: 16px; }
 .ordl svg { width: 22px; height: 22px; flex: none; }
+.ordbtn .ordic .ordtx, .ordl .ordtx { flex: none; white-space: nowrap; font: 700 14px/1 "Roboto Condensed", "Arial Narrow", sans-serif; font-stretch: condensed; } /* (a button that is text in the player, in the width of an icon) */
+.ordl .ordtx { width: 22px; display: grid; justify-content: center; }
 .ordh { width: 48px; height: 48px; flex: none; display: grid; place-items: center; touch-action: none; cursor: grab; }
 .ordh svg { width: 24px; height: 24px; }
 

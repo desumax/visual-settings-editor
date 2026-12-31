@@ -81,7 +81,9 @@ SCENES.player = () => {
   // (a button whose feature is off, as Ghost mode or SponsorBlock, is not there: not offered in the tray without it)
   const needs = new Map(BTNS[LAYOUT_KEY]().map(b => [b[3], b[4]]));
   const can = k => { const main = needs.get("morphe_" + k); return !main || !!V(main); }, has = k => can(k) && shown("morphe_" + k);
-  const on = list.filter(([k]) => has(k) || can(k) && (mode === "mod" && (selected === rowOf("morphe_" + k) || PARENT_OF[selected] === rowOf("morphe_" + k)) && !trayOpen));
+  // (Show video scale button "In fullscreen": not in this upright player, FullscreenVideoScaleButton.isOverlayButtonEnabled)
+  const here = k => has(k) && !(k === "fullscreen_video_scale_button" && V("morphe_fullscreen_video_scale_button_fullscreen_only"));
+  const on = list.filter(([k]) => here(k) || can(k) && (mode === "mod" && (selected === rowOf("morphe_" + k) || PARENT_OF[selected] === rowOf("morphe_" + k)) && !trayOpen));
   // (Button positions with no button on: a few in their rows, outlined as off, so its places are seen)
   if (selected === LAYOUT_KEY && mode === "mod" && !on.length) on.push(...list.filter(([k]) => /^(pip|loop|copy|mute)_/.test(k)));
   const off = list.filter(([k, , b]) => can(k) && !has(k) && !b.away);

@@ -361,7 +361,6 @@ def("player", "layout", "player_buttons_layout");
 
 def("endscreen", "overlay", "hide_end_screen_cards hide_autoplay_preview hide_end_screen_suggested_video");
 def("endscreen", "vis", "hide_info_cards hide_channel_watermark hide_end_screen_store_banner");
-def("endscreen", "behaviour", "autoplay_mode");
 
 def("seekbar", "vis", "hide_seekbar hide_timestamp seekbar_thumbnail_preview hide_player_gesture_hints hide_chapters_button");
 def("seekbar", "gesture", "tap_to_seek slide_to_seek disable_precise_seeking_gesture");

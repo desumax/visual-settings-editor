@@ -182,14 +182,16 @@ scen("player", "fullscreen_video_scale_button_fullscreen_only", (box, on) => sca
 
 // Show Playback speed button (PlaybackSpeedDialogButton; the button of the Morphe before 2.9 and its Tap to cycle play the
 // same story): a text button in the player's bottom row that shows the current speed (speedDecimalFormatter: 1.0, 1.25).
-// MENU: a tap opens the speed menu, a hold puts the speed back (to 1.0, or to the default speed while Remember playback
-// speed is on). CYCLE: a tap goes to the next speed of "Playback speed button speeds" and after the last to the first, a
+// MENU: a tap opens the speed menu, a hold puts the speed back to 1.0 (with Remember playback speed on too: the speed just
+// picked has become the default by then, and at the default a hold goes to 1.0). CYCLE: a tap goes to the next speed of "Playback speed button speeds" and after the last to the first, a
 // hold opens the menu. The menu is Morphe's sheet (showModernCustomPlaybackSpeedDialog: the speed, − slider +, the custom
 // speeds five in a row, Normal under 1.0x), or YouTube's old list with Restore old playback speed menu.
 const spdNum = n => { const s = String(+(+n).toFixed(2)); return s.includes(".") ? s : s + ".0"; };
-const spdStart = () => { const d = +V("morphe_playback_speed_default"); return d > 0 ? d : 1; };
+const spdStart = (get = V) => { const d = +get("morphe_playback_speed_default"); return d > 0 ? d : 1; };
 const spdCycle = () => { const l = String(V("morphe_playback_speed_button_cycle_speeds") || "").trim().split(/\s+/).map(s => +s.replace(",", ".")).filter(n => n > 0); return l.length ? l : [1, 1.5, 2]; };
-const spdText = n => `<b class="spt" style="font:700 var(--spt,14px)/1 'Roboto Condensed','Arial Narrow',sans-serif;font-stretch:condensed;color:var(--pic,#fff);text-shadow:0 0 3px rgba(0,0,0,.6)">${spdNum(n)}</b>`;
+// (a text button of the player: the speed, the Autoplay mode)
+const textBtn7 = t => `<b class="spt" style="font:700 var(--spt,14px)/1 'Roboto Condensed','Arial Narrow',sans-serif;font-stretch:condensed;color:var(--pic,#fff);text-shadow:0 0 3px rgba(0,0,0,.6)">${t}</b>`;
+const spdText = n => textBtn7(spdNum(n));
 function spdMenu(dev, now) {
   const all = speedList();
   if (V("morphe_restore_old_speed_menu") && V("morphe_custom_speed_menu")) {
@@ -219,7 +221,7 @@ function speedStory(box, mode) {
       i.style.background = "#5a5a5a"; lift();
     });
     at(2300, close);
-    hold(2800, () => set(V("morphe_remember_playback_speed_last_selected") && now !== spdStart() ? spdStart() : 1));
+    hold(2800, () => set(1));
   } else {
     [500, 1250, 2000].forEach(t => { press(t, () => b); at(t + 350, () => { const i = list.indexOf(now); set(list[(i + 1) % list.length]); lift(); }); });
     hold(2750, () => spdMenu(dev, now));
@@ -743,8 +745,10 @@ export {
   fadeOut7,
   glassFeed7,
   glassMenu7,
+  spdNum,
   spdStart,
   spdText,
+  textBtn7,
   trPanel7,
 };
 expose({
@@ -803,6 +807,7 @@ expose({
   spdStart: () => spdStart,
   spdText: () => spdText,
   speedStory: () => speedStory,
+  textBtn7: () => textBtn7,
   trPanel7: () => trPanel7,
   trTime: () => trTime,
   vfxDraw: () => vfxDraw,

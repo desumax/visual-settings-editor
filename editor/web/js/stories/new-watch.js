@@ -139,19 +139,19 @@ scen("captions", "caption_channel_memory", (box, on) => {
   open(3200, "sky", on ? mine : auto, "");
   return "";
 });
-// Remember bilingual captions by channel: the Bilingual captions switch in the player's Captions menu. Off, it is one switch
+// Remember bilingual captions by channel: the Bilingual captions switch in the Captions menu, opened from the player's gear
+// (a tap on CC only turns the captions on or off, as the story above has it). Off, it is one switch
 // for every channel (Settings.DUAL_CAPTIONS_ENABLED); on, it is kept for the video's channel and the others keep the default.
-SCN_HOLD.morphe_bilingual_caption_channel_memory = 5000;
+SCN_HOLD.morphe_bilingual_caption_channel_memory = 5600;
 scen("captions", "bilingual_caption_channel_memory", (box, on) => {
   situation("Bilingual captions turned off on one channel");
   const { dev, w, tap, open } = cmPhone(box, "cabin", 2, "train");
-  tap(400, () => w.querySelector(".cb7").firstElementChild, () => {
-    sheet7(dev, `<div style="display:flex;align-items:center;gap:3px;font-size:7px;white-space:nowrap"><span style="flex:1">Bilingual captions</span><span class="bsw7" style="display:grid">${ico7("toggle", 13, "#3ea6ff")}</span></div>${item7("cc", "English")}`);
-    dev.querySelector(".sh7").style.cssText += `;bottom:${cropCut(dev)}px;padding-bottom:12px`; // (up at the cut, its end in the fade)
-  });
-  tap(1500, () => dev.querySelector(".bsw7"), () => { dev.querySelector(".bsw7").innerHTML = ico7("toggle", 13, "#777"); w.innerHTML = cmPage("cabin", 1, "train"); });
-  at(2600, () => dev.querySelectorAll(".shs7, .sh7").forEach(e => fadeOut7(e)));
-  open(3000, "train", on ? 2 : 1, "");
+  const menu = rows => { const sh = dev.querySelector(".sh7"); if (sh) { sh.innerHTML = rows; return; } sheet7(dev, rows); dev.querySelector(".sh7").style.cssText += `;bottom:${cropCut(dev)}px;padding-bottom:12px`; }; // (up at the cut, its end in the fade; the next menu takes the sheet over)
+  tap(300, () => w.querySelector(".cb7").lastElementChild, () => menu(`<div class="bcr7">${item7("cc", "Captions")}</div>${item7("speed", "Playback speed")}`));
+  tap(1150, () => dev.querySelector(".bcr7"), () => menu(`<div style="display:flex;align-items:center;gap:3px;font-size:7px;white-space:nowrap"><span style="flex:1">Bilingual captions</span><span class="bsw7" style="display:grid">${ico7("toggle", 13, "#3ea6ff")}</span></div>${item7("cc", "English")}`));
+  tap(2050, () => dev.querySelector(".bsw7"), () => { dev.querySelector(".bsw7").innerHTML = ico7("toggle", 13, "#777"); w.innerHTML = cmPage("cabin", 1, "train"); });
+  at(3150, () => dev.querySelectorAll(".shs7, .sh7").forEach(e => fadeOut7(e)));
+  open(3550, "train", on ? 2 : 1, "");
   return "";
 });
 

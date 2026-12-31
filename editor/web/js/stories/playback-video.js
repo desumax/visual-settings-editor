@@ -24,7 +24,7 @@ import {
   tgt7,
 } from "./kit-more.js";
 import { ghTap } from "./playback-ghost.js";
-import { castBlur, fadeOut7 } from "./playback-more.js";
+import { castBlur, fadeOut7, textBtn7 } from "./playback-more.js";
 
 // A video's picture as sharp as its quality: h is the height it plays at; k: more for a Short, whose picture is drawn larger
 const qBlur = (h, k = 1) => `blur(${((h >= 1080 ? castBlur(h) / 2 : h >= 720 ? .8 : h >= 480 ? 1.4 : h >= 360 ? 2.1 : 3) * k).toFixed(2)}px)`;
@@ -64,6 +64,38 @@ scen("playback", "playback_buffer_size", (box, v) => {
     dev.insertAdjacentHTML("beforeend", `<span class="off7 new7" style="position:absolute;right:6px;top:6px;width:20px;height:20px;display:grid;place-items:center;border-radius:50%;background:rgba(0,0,0,.55)">${ico7("wifi", 13)}<i style="position:absolute;left:3px;right:3px;top:50%;height:2px;margin-top:-1px;border-radius:1px;background:#ff5252;box-shadow:0 0 0 1px rgba(0,0,0,.55);rotate:45deg"></i></span>`);
   });
   if (dry < SCN_HOLD.morphe_playback_buffer_size + 800) at(dry, () => dev.insertAdjacentHTML("beforeend", `<span class="ring7" style="position:absolute;left:50%;top:44%;width:22px;height:22px;margin:-11px 0 0 -11px;box-sizing:border-box;border-radius:50%;border:2.5px solid #fff;border-top-color:transparent;animation:clock7 .8s linear infinite"></span>`));
+  return "";
+});
+
+// Autoplay mode (AutoplayRule.shouldSkip): what may start by itself when a video of a list ends. First a Mix: Auto goes on
+// until Mix length videos have played, Single stops after the one playing, Off stops. Then a playlist: Auto and Single go
+// on, Off stops. (A suggested video never starts, in any mode: Autoplay control's own story.) The button in the player says
+// the mode, and in a Mix with Auto the place in it, "2/10", until the Mix is over (AutoplayButton.text, mixCount).
+const AP_LISTS = [["Mix · Night drive", [[2, "Night train"], [6, "Aurora"], [4, "Lo-fi beats"]]], ["Playlist · Cabin build", [[3, "Tiny cabin"], [5, "Roof day!"], [1, "Moving in"]]]];
+SCN_HOLD.morphe_autoplay_mode = 6800;
+scen("endscreen", "autoplay_mode", (box, v) => {
+  const label = entryLabel("morphe_autoplay_mode", v) || String(v), len = Math.max(0, Number(V("morphe_autoplay_mix_stop_after")) || 0);
+  const last = mix => (v === "OFF" ? 1 : !mix ? Infinity : v === "SINGLE" ? 1 : len || Infinity); // the video a list ends with
+  const say = (mix, n) => textBtn7(mix && v === "AUTO" ? (len ? `${n}/${len}` : n) : label);
+  const list = (mix, n) => { const [name, vids] = AP_LISTS[mix ? 0 : 1]; return `<b style="font-size:7px">${name}</b>` + vids.map(([a, t], i) => `<div style="display:flex;gap:4px;align-items:center;padding:1px 2px;border-radius:3px;${i === n - 1 ? "background:#333" : "color:#aaa"}"><span style="width:7px;display:grid;flex:none">${i === n - 1 ? ico7("play", 7) : ""}</span><div style="width:21px;height:12px;border-radius:2px;background:${ART[a]};flex:none"></div><span style="font-size:6.5px;white-space:nowrap">${t}</span></div>`).join(""); };
+  const art = (mix, n) => AP_LISTS[mix ? 0 : 1][1][n - 1][0], over = (mix, n) => `<span class="apb7" style="position:absolute;right:5px;bottom:6px;display:flex;gap:6px;align-items:center;--spt:11px"><span class="apt7">${say(mix, n)}</span>${pb7("full", 10)}</span>${vline7(n > 1 ? 0 : 45)}`;
+  const page = (mix, n) => player7(art(mix, n), over(mix, n)) + `<div class="apl7" style="display:grid;gap:1px">${list(mix, n)}</div>`;
+  box.innerHTML = device("port", pageRows(`<div class="app7" style="display:grid;grid-template-columns:minmax(0,1fr);gap:5px">${page(true, 1)}</div>`));
+  const dev = box.querySelector(".dev"), pg = dev.querySelector(".app7");
+  at(0, KEEP);
+  const act = (mix, t0) => {
+    const ends = (t, n) => at(t, () => {
+      const p = pg.querySelector(".plv7");
+      if (n < last(mix)) { pageTurn7(p, () => { p.style.background = ART[art(mix, n + 1)]; p.innerHTML = over(mix, n + 1); }); pg.querySelector(".apl7").innerHTML = list(mix, n + 1); return; }
+      pg.querySelector(".apt7").innerHTML = textBtn7(label); // (the Mix is over: no place in it any more)
+      p.insertAdjacentHTML("afterbegin", `<span class="aps7 new7" style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.6)">${ico7("restart", 20)}</span>`);
+    });
+    at(t0, () => runLine(dev, 100, 800)); ends(t0 + 850, 1);
+    if (last(mix) > 1) { at(t0 + 1250, () => runLine(dev, 100, 800)); ends(t0 + 2100, 2); if (last(mix) > 2) at(t0 + 2500, () => runLine(dev, 40, 700)); }
+  };
+  act(true, 300);
+  at(3400, () => pageTurn7(pg, () => { pg.innerHTML = page(false, 1); }, "fade"));
+  act(false, 3900);
   return "";
 });
 
@@ -225,31 +257,32 @@ scen("playback", "remember_shorts_quality_last_selected", rememberQ(true, "morph
 // the video. Speech plays at the same pace on both phones; every pause at least the minimum length is
 // shortened to 40% of its length as the playhead reaches it (what Morphe does: SILENCE_RETENTION_RATIO),
 // the shorter ones play in full, so the side that skips reaches the end sooner. The pauses span every
-// choice (0.5 s to 10 s), so each one cuts a different set. Off (or no minimum) plays every pause.
-const SIL_PAUSES = [0.8, 2.5, 0.6, 8, 1.5, 12, 4], SIL_KEEP = .4, SIL_MS = 195; // real ms per second of audio
+// choice (0.5 s to 10 s), so each one cuts a different set. Off (or no minimum) plays every pause. Two minimums of up
+// to 2 s (0.5, 0.7, 1 and 2 s) differ only in the shortest pauses: both phones then play a quicker talk, full of those.
+const SIL_PAUSES = [0.8, 2.5, 0.6, 8, 1.5, 12, 4], SIL_SHORT = [0.6, 0.8, 0.6, 1.5, 0.6, 2.5, 0.6, 0.8, 0.6], SIL_KEEP = .4, SIL_MS = 195; // real ms per second of audio
 // "MS_700" / "S_2" (Morphe's MinimumPause names) in seconds; read from the value, so a new choice upstream still works
 const silMin = v => { const m = /^(MS|S)_(\d+)$/.exec(String(v)); return m ? Number(m[2]) / (m[1] === "MS" ? 1000 : 1) : .7; };
 const silS = x => (Math.round(x * 10) / 10).toString(); // seconds, one decimal at most
-function silenceScen(box, min) {
+function silenceScen(box, min, pauses = SIL_PAUSES) {
   const SPEECH = 2, SW = 9, gw = p => 4 + 5 * Math.log2(1 + p); // drawn widths in phone pixels
-  const cut = SIL_PAUSES.map(p => min != null && p >= min);
+  const cut = pauses.map(p => min != null && p >= min);
   const bars = i => [3, 7, 5, 9, 4, 6, 8, 5].slice(i % 4, i % 4 + 4);
   const segs = []; // [kind, index, sim start, sim length, drawn width, drawn start]
   let t = 0, x = 0;
-  for (let i = 0; i <= SIL_PAUSES.length; i++) {
+  for (let i = 0; i <= pauses.length; i++) {
     segs.push(["s", i, t, SPEECH, SW, x]); t += SPEECH; x += SW;
-    if (i === SIL_PAUSES.length) break;
-    const p = SIL_PAUSES[i], len = cut[i] ? p * SIL_KEEP : p, w = gw(len);
+    if (i === pauses.length) break;
+    const p = pauses[i], len = cut[i] ? p * SIL_KEEP : p, w = gw(len);
     segs.push(["g", i, t, len, w, x]); t += len; x += w;
   }
-  const total = t, saved = SIL_PAUSES.reduce((a, p, i) => a + (cut[i] ? p * (1 - SIL_KEEP) : 0), 0);
+  const total = t, saved = pauses.reduce((a, p, i) => a + (cut[i] ? p * (1 - SIL_KEEP) : 0), 0);
   // A pause to be shortened is drawn in two parts from the start: the part Morphe keeps (grey) and the part
   // it drops (red, hatched). When the playhead arrives the dropped part vanishes at once and only the kept
   // part plays, so nothing plays during a skip. A pause shorter than the minimum is one grey line: it plays in full.
   const line = c => `<i style="position:absolute;left:0;right:0;top:50%;height:1px;background:${c};transition:background .2s"></i>`;
   const track = segs.map(([k, i, , , w]) => {
     if (k === "s") return `<div class="ss7" style="flex:none;width:${SW}px;display:flex;align-items:center;justify-content:space-around">${bars(i).map(h => `<i style="width:1.2px;height:${h}px;border-radius:1px;background:#bbb;transition:background .1s"></i>`).join("")}</div>`;
-    const p = SIL_PAUSES[i], lab = `<span style="position:absolute;left:50%;top:15px;transform:translateX(-50%);font-size:5px;color:${cut[i] ? "#ff8a80" : "#888"};white-space:nowrap;transition:color .2s">${silS(p)}s</span>`;
+    const p = pauses[i], lab = `<span style="position:absolute;left:50%;top:15px;transform:translateX(-50%);font-size:5px;color:${cut[i] ? "#ff8a80" : "#888"};white-space:nowrap;transition:color .2s">${silS(p)}s</span>`;
     if (!cut[i]) return `<div class="sg7" style="flex:none;position:relative;width:${w}px">${line("#555")}${lab}</div>`;
     return `<div class="sg7" style="flex:none;position:relative;display:flex"><div class="sk8" style="position:relative;width:${w}px">${line("#555")}</div><div class="sx8" style="position:relative;width:${gw(p) - w}px;overflow:hidden;background:repeating-linear-gradient(135deg,rgba(255,80,80,.55) 0 1px,transparent 1px 3px);transition:width .12s ease-in">${line("#ff6b6b")}</div>${lab}</div>`;
   }).join("");
@@ -277,7 +310,7 @@ function silenceScen(box, min) {
     sx.style.transitionDuration = Math.min(120, ms * .6) + "ms"; sx.style.width = "0px"; // gone before the playhead gets there
     g.querySelector(".sk8 i").style.background = "#4cc764";
     lab.style.color = "#4cc764"; lab.textContent = silS(len) + "s";
-    got += SIL_PAUSES[i] * (1 - SIL_KEEP); if (sv) sv.textContent = `Saved ${silS(got)} s`; // a corner readout: flashes
+    got += pauses[i] * (1 - SIL_KEEP); if (sv) sv.textContent = `Saved ${silS(got)} s`; // a corner readout: flashes
   }));
   at(total * SIL_MS, () => { tm.textContent = clockText(total) + (saved ? `  (−${silS(saved)} s)` : ""); });
   return "";
@@ -285,16 +318,18 @@ function silenceScen(box, min) {
 SCN_HOLD.morphe_skip_silence = SCN_HOLD.morphe_skip_silence_minimum_pause = 10200;
 scen("playback", "skip_silence", (box, on) => silenceScen(box, on ? silMin(V("morphe_skip_silence_minimum_pause")) : null));
 // Minimum pause length: the length you picked beside the default one, each cutting its own set of pauses
-scen("playback", "skip_silence_minimum_pause", (box, v) => silenceScen(box, silMin(v)));
+scen("playback", "skip_silence_minimum_pause", (box, v, other) => silenceScen(box, silMin(v), Math.max(silMin(v), silMin(other)) <= 2 ? SIL_SHORT : SIL_PAUSES));
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({
+  AP_LISTS: () => AP_LISTS,
   BUF_ONE: () => BUF_ONE,
   BUF_X: () => BUF_X,
   KNOCK_LATE: () => KNOCK_LATE,
   SIL_KEEP: () => SIL_KEEP,
   SIL_MS: () => SIL_MS,
   SIL_PAUSES: () => SIL_PAUSES,
+  SIL_SHORT: () => SIL_SHORT,
   gear7: () => gear7,
   line7: () => line7,
   page7: () => page7,

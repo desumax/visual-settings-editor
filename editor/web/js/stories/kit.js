@@ -96,7 +96,7 @@ const CROP7 = {};
   + "fix_status_bar_layout spoof_app_version theme_color_change_foreground custom_filter bypass_ambient_mode_restrictions "
   + "enhanced_ambient_mode_dim_while_scrolling fix_transcript hide_comments_preview_comment_cards sanitize_comments_highlighted_search_links "
   + "hide_shorts_channel hide_shorts_history hide_shorts_notifications hide_shorts_search hide_shorts_subscriptions "
-  + "autoplay_control disable_playlist_autoplay do_not_remember_loop_video "
+  + "autoplay_control autoplay_mode disable_playlist_autoplay do_not_remember_loop_video "
   + "seek_notification_media_prev_next notification_media_prev_next "
   + "vot_enabled dearrow_connection_toast "
   + "restore_original_titles playlist_wide_drag_handles post_image_download open_channel_of_live_avatar "

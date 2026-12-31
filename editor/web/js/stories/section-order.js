@@ -113,6 +113,8 @@ const DUO_LABEL = {
   morphe_continue_watching_prompt: { DEFAULT: "Asks to continue", DISABLED: "Never asks", ALWAYS_COUNTDOWN: "Countdown only" },
   // (Morphe's names say the tap and the long press, three lines in a pill; the story shows both)
   morphe_settings_button: { MORPHE_SETTINGS: "Tap: Morphe", APP_SETTINGS: "Tap: YouTube" }, morphe_toolbar_settings_button: { MORPHE_SETTINGS: "Tap: Morphe", APP_SETTINGS: "Tap: YouTube" },
+  morphe_native_queue_thumbnail: { PLAY_LAST: "Tap: plays last", PLAY_NEXT: "Tap: plays next" }, morphe_feed_post_text: { EXPAND: "Tap expands", FULL: "Full text" },
+  morphe_feed_thumbnail_scrub_mode: { PREVIEW: "Preview", PREVIEW_AND_OPEN: "Preview and open" }, morphe_niconico_comments_timed: { WITHOUT_CHAT: "Without a chat", WITHOUT_CHAT_AND_REPLAY: "Also on replays" },
   morphe_niconico_comments_max_length: { 100: "No limit" }, // Settings.NICONICO_COMMENTS_MAX_LENGTH_NO_LIMIT
 };
 // a choice's label under its phone (a choice named "version - what it brings back" is labelled by its version, as its phone

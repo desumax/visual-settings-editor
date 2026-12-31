@@ -353,6 +353,7 @@ const PLAYER_BUTTONS = [
 def("player", "vis", PLAYER_BUTTONS.filter(b => b.inDef !== false).map(b => b.key).join(" "));
 def("player", "style", "hide_player_control_buttons_background player_control_buttons_background_opacity player_overlay_opacity "
   + "player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity glass_player_control_buttons_edge");
+def("player", "style", "playback_speed_button video_quality_button"); // (the lists Morphe 2.9 made of two of the buttons)
 def("player", "layout", "player_buttons_layout");
 
 def("endscreen", "overlay", "hide_end_screen_cards hide_autoplay_preview hide_end_screen_suggested_video");
@@ -503,6 +504,7 @@ const SEEKBAR_USERS = "tap_to_seek slide_to_seek seekbar_thumbnail_preview hide_
 const NEEDS = Object.fromEntries(SEEKBAR_USERS.split(" ").map(k => ["morphe_" + k, ["morphe_hide_seekbar"]]));
 NEEDS.morphe_swap_save_and_queue_actions = ["morphe_save_to_watch_later_button"];
 NEEDS.morphe_video_quality_dialog_button_resolution = ["morphe_video_quality_dialog_button"];
+NEEDS.morphe_native_queue_thumbnail = ["morphe_native_queue_thumbnail_button"];
 NEEDS.morphe_show_settings_button_type = NEEDS.morphe_settings_button = ["morphe_hide_navigation_bar"]; // its story taps the bar's Settings button
 NEEDS.morphe_post_like_dislike_buttons = ["morphe_hide_post_like_dislike_buttons", "morphe_hide_post_dislike_button"]; // the buttons its choices hide
 NEEDS.morphe_clear_search_on_open = ["morphe_hide_toolbar_search_button"]; // its story taps Search
@@ -571,6 +573,15 @@ const MERGED = Object.fromEntries(Object.entries({
   ryd_feed_like_count: ["ryd_feed_likes", "COUNT", "BOTH"], ryd_feed_like_ratio: ["ryd_feed_likes", "PERCENTAGE", "BOTH"],
   show_settings_button: ["settings_button", "MORPHE_SETTINGS", "APP_SETTINGS"], show_settings_button_type: ["settings_button", "MORPHE_SETTINGS"],
   show_toolbar_settings_button: ["toolbar_settings_button", "MORPHE_SETTINGS", "APP_SETTINGS"], show_toolbar_settings_button_type: ["toolbar_settings_button", "MORPHE_SETTINGS"],
+  // (2.9.0-dev.7)
+  playback_speed_dialog_button: ["playback_speed_button", "MENU", "CYCLE"], playback_speed_button_cycle: ["playback_speed_button", "CYCLE"],
+  video_quality_dialog_button: ["video_quality_button", "LABEL", "RESOLUTION"], video_quality_dialog_button_resolution: ["video_quality_button", "RESOLUTION"],
+  fullscreen_video_scale_button: ["fullscreen_video_scale_button_mode", "FULLSCREEN", "ALWAYS"], fullscreen_video_scale_button_fullscreen_only: ["fullscreen_video_scale_button_mode", "FULLSCREEN"],
+  native_queue_thumbnail_button: ["native_queue_thumbnail", "PLAY_LAST", "PLAY_NEXT"], native_queue_thumbnail_swap_actions: ["native_queue_thumbnail", "PLAY_NEXT"],
+  feed_thumbnail_scrub: ["feed_thumbnail_scrub_mode", "PREVIEW", "PREVIEW_AND_OPEN"], feed_thumbnail_scrub_open_on_release: ["feed_thumbnail_scrub_mode", "PREVIEW_AND_OPEN"],
+  expand_feed_post_text: ["feed_post_text", "EXPAND"], show_full_feed_post_text: ["feed_post_text", "FULL"],
+  niconico_comments_timed_comments: ["niconico_comments_timed", "WITHOUT_CHAT", "WITHOUT_CHAT_AND_REPLAY"], niconico_comments_timed_comments_with_replay: ["niconico_comments_timed", "WITHOUT_CHAT_AND_REPLAY"],
+  ...Object.fromEntries(["", ..."badges heatmap menus miniplayer miniplayer_buttons navigation_bar player_buttons quick_actions skip_buttons snackbar swipe_overlay".split(" ").map(x => "_" + x)].map(x => ["liquid_glass" + x, ["glass_style", "LIQUID"]])),
 }).map(([k, [list, ...on]]) => ["morphe_" + k, ["morphe_" + list, new Set(on)]]));
 const mergedOn = (k, get = x => prefValues[x]) => k in MERGED && MERGED[k][1].has(get(MERGED[k][0]));
 // A switch whose list is here too has no row: Morphe shows the one or the other, and the preview, which knows both, showed
@@ -578,7 +589,14 @@ const mergedOn = (k, get = x => prefValues[x]) => k in MERGED && MERGED[k][1].ha
 const replaced = k => k in MERGED && MERGED[k][0] in PREF;
 const rowOf = k => (replaced(k) ? MERGED[k][0] : k); // (the list takes the switch's place in the groups, the boxes and the preview)
 // The preview's value: stock in Original. What is outside the preview (list, dialogs, page colour) reads state[k].
-const V = k => (mode === "orig" ? stockOf(k) : (prefReads?.add(k), prefStore[k]) || (k in MERGED ? mergedOn(k) : prefStore[k])); // the hot read: straight from the values, not through the guard
+// Glass style Off: no glass anywhere, whatever the places' own switches say (GlassStyle.isShown)
+const GLASS_PLACES = new Set("feed_glass_badges navigation_bar_glass glass_menus snackbar_glass top_bar_glass miniplayer_glass miniplayer_tab_glass refresh_indicator_glass glass_player_control_buttons".split(" ").map(k => "morphe_" + k));
+const V = k => {
+  if (mode === "orig") return stockOf(k);
+  prefReads?.add(k); const v = prefStore[k]; // the hot read: straight from the values, not through the guard
+  if (k in MERGED) return (v && !(defaults[k] && replaced(k))) || mergedOn(k); // (a switch that was on by default, and is gone, says nothing: its list does)
+  return v && GLASS_PLACES.has(k) && prefValues.morphe_glass_style === "OFF" ? false : v;
+};
 function shown(k) { const v = V(k); return isHideKey(k) ? !v : !!v; }
 // What `fn` reads with your settings, also while the preview shows Original: the stage's height, so the list below it never moves
 const mine = fn => { const m = mode; mode = "mod"; try { return fn(); } finally { mode = m; } };
@@ -905,6 +923,7 @@ expose({
   COMPUTED_DEFAULTS: () => COMPUTED_DEFAULTS,
   COVERED_BY: () => COVERED_BY,
   DRAWS_NOTHING: () => DRAWS_NOTHING,
+  GLASS_PLACES: () => GLASS_PLACES,
   GROUPS: () => GROUPS,
   HAPTIC_MS: () => HAPTIC_MS,
   HEX_COLOR: () => HEX_COLOR,

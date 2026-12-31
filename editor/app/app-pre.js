@@ -204,6 +204,31 @@ if (INAPP) {
     }
   };
   ext.markPartPatches = markPartPatches;
+  // A build from before Morphe made one list of some switches (core.js MERGED) has the switches: what the catalogue's
+  // rules and parents say of the list is said of them. (Tint of Liquid glass, whose rule names Glass style, was dropped on
+  // Morphe 2.8 for a list it never had, and the speeds to cycle through left their switch.)
+  const bridgeLists = (cat, exists) => {
+    const lists = new Map(), seen = new Set();
+    for (const [k, [list, on]] of Object.entries(MERGED)) {
+      const same = list + [...on]; // (Liquid glass and its places all mean "Liquid": the first is the main switch)
+      if (exists(list) || !exists(k) || seen.has(same)) continue;
+      seen.add(same); if (!lists.has(list)) lists.set(list, []); lists.get(list).push([k, on]);
+    }
+    if (!lists.size) return;
+    const rows = new Map(cat.preferences.map(p => [p.key, p]));
+    for (const [list, olds] of lists) {
+      olds.sort((a, b) => a[1].size - b[1].size); // (the switch that means only this value first)
+      const row = rows.get(list), of = v => olds.find(([, on]) => on.has(v))?.[0], main = olds[olds.length - 1][0];
+      const rest = of(row.default) ? row.entries.find(e => !of(e.value)).value : row.default;
+      const value = "(" + olds.map(([k, on]) => `S("${k}") ? "${[...on][0]}" : `).join("") + `"${rest}")`;
+      for (const p of cat.preferences) {
+        const rule = p.availability || "", only = new RegExp(`^\\(S\\("${list}"\\) ===? "(\\w+)"\\)$`).exec(rule), up = only && of(only[1]);
+        if (rule.includes(`"${list}"`)) p.availability = rule.replaceAll(`S("${list}")`, value);
+        if (up) p.parents = [{ key: up, mode: "all" }, ...p.parents.filter(x => x.key !== up)];
+        if (p.availabilityParents) p.availabilityParents = p.availabilityParents.map(k => (k === list ? up || main : k));
+      }
+    }
+  };
   ext.adaptCatalogue = cat => {
     if (MorpheApp.preview && !window.MORPHE_STOP) { simulateAvailability(cat); return; }
     if (MorpheApp.preview || window.MORPHE_STOP) return;
@@ -216,6 +241,7 @@ if (INAPP) {
     bridgeRenames(cat, k => sbKeys.has(k));
     // (a key Morphe makes once per section, "morphe_captions_about_$section", is there when any of its sections is)
     const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values) || (k.endsWith("_$section") && Object.keys(meta).some(m => m.startsWith(k.slice(0, -8))));
+    bridgeLists(cat, exists);
     markPartPatches(cat, exists);
     const catalogueRows = cat.preferences;
     // (a setting out of a row's pop-up, "via", or a part of Liquid glass, that dresses a part this build lacks the patch for has nothing to act on)

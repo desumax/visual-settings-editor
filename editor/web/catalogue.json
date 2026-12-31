@@ -1,5 +1,5 @@
 {
- "source": "MorpheApp/morphe-patches@cf863b3c11 2026-12-28",
+ "source": "MorpheApp/morphe-patches@69c00cf63 2026-12-30",
  "youtubeVersions": [
   {
    "version": "21.51.370",
@@ -36,10 +36,10 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 1103,
-  "removed": 55,
-  "settingsDeclared": 1118,
-  "internalOnly": 164,
+  "preferences": 1140,
+  "removed": 84,
+  "settingsDeclared": 1130,
+  "internalOnly": 167,
   "unresolvedScreen": 12
  },
  "screens": {
@@ -65,7 +65,12 @@
   "PRIVACY": "Privacy & links",
   "MORPHE_SETTINGS": "Settings & backup",
   "SHORTS_PLAYER": "Shorts player",
-  "TRANSLATION": "Translation"
+  "TRANSLATION": "Translation",
+  "GLASS": "Glass",
+  "GLASS_NAVIGATION_BAR": "Navigation bar",
+  "GLASS_TOP_BAR": "Top bar",
+  "GLASS_MENUS": "Menus",
+  "GLASS_PLAYER_CONTROLS": "Player controls"
  },
  "preferences": [
   {
@@ -397,7 +402,7 @@
    "type": "boolean",
    "default": false,
    "rebootApp": false,
-   "dialog": "DeArrow is already private. It does not use tracking, cookies or accounts to fetch titles and thumbnails.\n\nWith this setting on, each request also asks for many other videos, so the request itself does not reveal which video you are viewing.\n\nEach response then holds more data, so titles and thumbnails may load slower.",
+   "dialog": "DeArrow is already private. It does not use tracking, cookies or accounts to fetch titles and thumbnails.\n\nWith this setting on, each request also asks for many other videos, so the request itself does not reveal which video you are viewing.\n\nEach response then holds more data, so titles and thumbnails may load slower",
    "parents": [],
    "customAvailability": [
     "DeArrowAvailability"
@@ -1195,7 +1200,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_discord_rpc_account",
@@ -1224,7 +1229,7 @@
     }
    },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_discord_rpc_activity_name",
@@ -1253,7 +1258,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "exact",
    "entries": [
     {
      "label": "YouTube",
@@ -1301,7 +1306,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "exact",
    "availability": "(S(\"morphe_discord_rpc_enabled\") && U(\"isLoggedIn\"))",
    "availabilityParents": [
     "morphe_discord_rpc_enabled",
@@ -1342,7 +1347,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_discord_rpc_custom_activity_name",
@@ -1368,7 +1373,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "exact",
    "availability": "(S(\"morphe_discord_rpc_enabled\") && S(\"morphe_discord_rpc_activity_name\") === \"CUSTOM\")",
    "availabilityParents": [
     "morphe_discord_rpc_activity_name",
@@ -1402,7 +1407,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_discord_rpc_enabled",
@@ -1425,7 +1430,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_discord_rpc_hide_when_paused",
@@ -1454,7 +1459,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_discord_rpc_show_buttons",
@@ -1483,7 +1488,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_discord_rpc_show_timestamps",
@@ -1512,7 +1517,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_discord_rpc_state_template",
@@ -1541,7 +1546,7 @@
    "patch": "Discord Rich Presence",
    "patchDescription": "Adds an option to show the playing song or video on your Discord profile.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/interaction/discordrpc/DiscordRpcPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_download_audio_language",
@@ -2086,7 +2091,8 @@
     "screen": "FEED",
     "subScreen": null,
     "category": "morphe_feed_posts_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_explore_menu_screen",
@@ -2163,8 +2169,8 @@
   },
   {
    "key": "morphe_feed_glass_badges",
-   "title": "Glass thumbnail badges",
-   "summary": "The badges on the thumbnails of feed videos, such as the duration, the view count, the like count and the Watch later button, are drawn as frosted glass. Requires Android 12 or later",
+   "title": "Thumbnail badges",
+   "summary": "The badges on the thumbnails of feed videos, such as the duration, the view count, the like count and the Watch later button, are drawn as glass. Requires Android 12 or later",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -2182,12 +2188,19 @@
    "subScreenTitle": null,
    "category": "morphe_feed_thumbnails_category",
    "patch": "Glass thumbnail badges",
-   "patchDescription": "Adds an option to draw the badges on the thumbnails of feed videos as frosted glass.",
+   "patchDescription": "Adds an option to draw the badges on the thumbnails of feed videos as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedviews/GlassThumbnailBadgesPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
-   "categoryTitle": "Thumbnails"
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
+   "categoryTitle": "Thumbnails",
+   "morpheScreen": {
+    "screen": "GLASS",
+    "subScreen": null,
+    "category": "morphe_glass_places_category"
+   }
   },
   {
    "key": "morphe_feed_long_press_menu",
@@ -2218,6 +2231,104 @@
    }
   },
   {
+   "key": "morphe_feed_menu_open_channel",
+   "title": "Show Open channel in feed video menu",
+   "summary": "Adds an Open channel item to the video flyout menu in feeds",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Open channel from feed menu",
+   "patchDescription": "Adds an Open channel item to the menu of a video in the feed.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/openchannel/OpenChannelFromFeedMenuPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_video_menu_category"
+   }
+  },
+  {
+   "key": "morphe_feed_post_text",
+   "title": "Text of community shelf posts",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "EXPAND",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Open post images in fullscreen",
+   "patchDescription": "Adds options to open the images of posts in fullscreen, to show the full text of the posts of community shelves, and to disable opening the community by tapping these posts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/postimages/OpenPostImagesFullscreenPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Default",
+     "value": "DEFAULT"
+    },
+    {
+     "label": "Tap expands or collapses the text, instead of opening the community",
+     "value": "EXPAND"
+    },
+    {
+     "label": "Show the full text",
+     "value": "FULL"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_posts_category"
+   }
+  },
+  {
+   "key": "morphe_feed_shorts_duration",
+   "title": "Show duration on Shorts thumbnails",
+   "summary": "The duration of Shorts is shown on their thumbnails in the feeds. If YouTube does not include it in the feed, it is fetched for each Short shown on the screen",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Shorts duration",
+   "patchDescription": "Adds an option to show the duration of Shorts on their thumbnails in the feeds.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/feedviews/ShortsDurationPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_thumbnails_category"
+   }
+  },
+  {
    "key": "morphe_feed_thumbnail_scrub",
    "title": "Scrub thumbnails to preview",
    "summary": "Hold briefly on a feed video thumbnail and drag sideways to preview the video and open it at the selected time. Slide up or down outside the thumbnail to cancel",
@@ -2243,6 +2354,49 @@
    "morpheScreen": {
     "screen": "FEED",
     "subScreen": "morphe_feed_thumbnail_scrub_screen",
+    "category": "morphe_feed_thumbnails_category"
+   },
+   "removedIn": "69c00cf63 2026-12-30"
+  },
+  {
+   "key": "morphe_feed_thumbnail_scrub_mode",
+   "title": "Scrub thumbnails to preview",
+   "summary": "Hold briefly on a feed video thumbnail and drag sideways to preview the video. If releasing opens the video, slide up or down outside the thumbnail to cancel",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "OFF",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/seekbar/FeedThumbnailScrubPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Off",
+     "value": "OFF"
+    },
+    {
+     "label": "Preview only",
+     "value": "PREVIEW"
+    },
+    {
+     "label": "Preview, and open the video at the selected time",
+     "value": "PREVIEW_AND_OPEN"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
     "category": "morphe_feed_thumbnails_category"
    }
   },
@@ -2278,7 +2432,8 @@
     "screen": "FEED",
     "subScreen": "morphe_feed_thumbnail_scrub_screen",
     "category": "morphe_feed_thumbnails_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_feed_thumbnail_scrub_screen",
@@ -2306,7 +2461,8 @@
     "screen": "FEED",
     "subScreen": null,
     "category": "morphe_feed_thumbnails_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_feed_view_count",
@@ -3043,7 +3199,7 @@
   {
    "key": "morphe_hide_horizontal_shelves",
    "title": "Hide horizontal shelves",
-   "summary": "Hides horizontal shelves such as Breaking news, Community posts you may like, Continue watching, Explore more channels, Explore more topics, For You, Latest videos, Most relevant, Posts from Creator's Community, Shopping, and Watch it again",
+   "summary": "Hides horizontal shelves such as Breaking news, Community posts you may like, Continue watching, Explore more channels, Explore more topics, For You, Latest videos, Most relevant, Posts from Creator's Community, Shopping, and Watch it again. Posts in the Subscriptions tab have their own setting in 'Hide community posts'",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -4034,6 +4190,54 @@
    }
   },
   {
+   "key": "morphe_native_queue_thumbnail",
+   "title": "Show queue button on thumbnails",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "OFF",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "NativeQueueAvailability"
+   ],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Add to queue",
+   "patchDescription": "Adds a video queue to the feed flyout menu, using either the Morphe queue or a native queue that uses YouTube's playlist interface.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/flyout/AddToQueuePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Off",
+     "value": "OFF"
+    },
+    {
+     "label": "Tap adds the video to the end of the queue, tap and hold plays it next",
+     "value": "PLAY_LAST"
+    },
+    {
+     "label": "Tap plays the video next, tap and hold adds it to the end of the queue",
+     "value": "PLAY_NEXT"
+    }
+   ],
+   "availability": "(S(\"morphe_queue_type\") === \"NATIVE\")",
+   "availabilityParents": [
+    "morphe_queue_type"
+   ],
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_video_menu_category"
+   }
+  },
+  {
    "key": "morphe_native_queue_thumbnail_button",
    "title": "Show queue button on thumbnails",
    "summary": "A queue button is shown on the thumbnails of feed videos. Tapping it adds the video to the end of the queue, and tapping and holding it plays the video next",
@@ -4065,7 +4269,8 @@
     "screen": "FEED",
     "subScreen": null,
     "category": "morphe_feed_video_menu_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_native_queue_thumbnail_swap_actions",
@@ -4104,7 +4309,8 @@
     "screen": "FEED",
     "subScreen": null,
     "category": "morphe_feed_video_menu_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_open_channel_of_live_avatar",
@@ -4950,7 +5156,8 @@
     "screen": "FEED",
     "subScreen": null,
     "category": "morphe_feed_posts_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_show_full_feed_titles",
@@ -8175,7 +8382,7 @@
    "patch": "Custom branding",
    "patchDescription": "Adds options to change the app icon and app name. For mounted (root) installations the branding is applied while patching, because it cannot be changed from the app settings.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/branding/BaseCustomBrandingPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "variable",
    "entries": [
     {
      "label": "Original",
@@ -8426,7 +8633,7 @@
    "patch": "Custom branding",
    "patchDescription": "Adds options to change the app icon and app name. For mounted (root) installations the branding is applied while patching, because it cannot be changed from the app settings.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/branding/BaseCustomBrandingPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "variable",
    "entries": [
     {
      "label": "Match app icon",
@@ -8744,7 +8951,8 @@
     "screen": "APPEARANCE",
     "subScreen": null,
     "category": null
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_gradient_loading_screen",
@@ -8795,7 +9003,7 @@
    "patch": "Change header",
    "patchDescription": "Adds an option to change the header logo in the top left corner of the app.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/branding/header/BaseChangeHeaderPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "exact",
    "entries": [
     {
      "label": "Default",
@@ -9227,12 +9435,14 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable",
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\")",
-   "availabilityParents": [],
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (S(\"morphe_glass_style\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
     "category": null
    }
   },
@@ -9268,18 +9478,20 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable",
+   "locationConfidence": "exact",
    "range": {
     "min": 0,
     "max": 48,
     "step": 2,
     "unit": "dp"
    },
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\")",
-   "availabilityParents": [],
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (S(\"morphe_glass_style\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
     "category": null
    }
   },
@@ -9315,12 +9527,14 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable",
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\")",
-   "availabilityParents": [],
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (S(\"morphe_glass_style\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
     "category": null
    }
   },
@@ -9356,18 +9570,20 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable",
+   "locationConfidence": "exact",
    "range": {
     "min": 60,
     "max": 160,
     "step": 5,
     "unit": "%"
    },
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\")",
-   "availabilityParents": [],
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (S(\"morphe_glass_style\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
     "category": null
    }
   },
@@ -9403,18 +9619,20 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable",
+   "locationConfidence": "exact",
    "range": {
     "min": 0,
     "max": 100,
     "step": 1,
     "unit": "%"
    },
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\")",
-   "availabilityParents": [],
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (S(\"morphe_glass_style\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
     "category": null
    }
   },
@@ -9450,12 +9668,14 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable",
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\")",
-   "availabilityParents": [],
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (S(\"morphe_glass_style\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
     "category": null
    }
   },
@@ -9990,7 +10210,7 @@
   {
    "key": "morphe_snackbar_screen",
    "title": "Snackbar",
-   "summary": "Hide snackbars, draw them as glass, or change their colors and shape",
+   "summary": "Hide snackbars, or change their colors and shape",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "PreferenceScreenPreference",
@@ -11269,7 +11489,7 @@
   {
    "key": "morphe_glass_menus",
    "title": "Enable glass menus",
-   "summary": "Shows menus and bottom sheets as frosted glass, with the content behind them blurred",
+   "summary": "Shows menus and bottom sheets as glass, with the content behind them blurred",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -11287,14 +11507,16 @@
    "subScreenTitle": "Glass menus",
    "category": null,
    "patch": "Glass menus",
-   "patchDescription": "Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
+   "patchDescription": "Adds an option to show the menus as glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/glassmenus/GlassMenusPatch.kt",
-   "locationConfidence": "factory",
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "APPEARANCE",
-    "subScreen": "morphe_glass_menus_screen",
+    "screen": "GLASS_MENUS",
+    "subScreen": null,
     "category": null
    }
   },
@@ -11324,20 +11546,22 @@
    "subScreenTitle": "Glass menus",
    "category": null,
    "patch": "Glass menus",
-   "patchDescription": "Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
+   "patchDescription": "Adds an option to show the menus as glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/glassmenus/GlassMenusPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "exact",
    "range": {
     "min": 4,
     "max": 60,
     "step": 2,
     "unit": "dp"
    },
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "APPEARANCE",
-    "subScreen": "morphe_glass_menus_screen",
+    "screen": "GLASS_MENUS",
+    "subScreen": null,
     "category": null
    }
   },
@@ -11367,20 +11591,22 @@
    "subScreenTitle": "Glass menus",
    "category": null,
    "patch": "Glass menus",
-   "patchDescription": "Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
+   "patchDescription": "Adds an option to show the menus as glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/glassmenus/GlassMenusPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "exact",
    "range": {
     "min": 0,
     "max": 80,
     "step": 5,
     "unit": "%"
    },
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "APPEARANCE",
-    "subScreen": "morphe_glass_menus_screen",
+    "screen": "GLASS_MENUS",
+    "subScreen": null,
     "category": null
    }
   },
@@ -11410,20 +11636,22 @@
    "subScreenTitle": "Glass menus",
    "category": null,
    "patch": "Glass menus",
-   "patchDescription": "Adds an option to show the menus as frosted glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
+   "patchDescription": "Adds an option to show the menus as glass, with the content behind the menu blurred. This patch works on Android 12 and newer.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/glassmenus/GlassMenusPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "exact",
    "range": {
     "min": 0,
     "max": 100,
     "step": 5,
     "unit": "%"
    },
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "APPEARANCE",
-    "subScreen": "morphe_glass_menus_screen",
+    "screen": "GLASS_MENUS",
+    "subScreen": null,
     "category": null
    }
   },
@@ -12012,6 +12240,48 @@
    }
   },
   {
+   "key": "morphe_glass_style",
+   "title": "Glass style",
+   "summary": "Frosted glass blurs what is behind it, liquid glass also bends it. Off turns off the glass everywhere, whatever is chosen below",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "FROSTED",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "$description Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/liquidglass/BaseLiquidGlassPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Off",
+     "value": "OFF"
+    },
+    {
+     "label": "Frosted",
+     "value": "FROSTED"
+    },
+    {
+     "label": "Liquid",
+     "value": "LIQUID"
+    }
+   ],
+   "morpheScreen": {
+    "screen": "GLASS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
    "key": "morphe_hide_account_picture",
    "title": "Hide account picture",
    "summary": "Replaces your profile picture in the 'You' tab with a generic account icon",
@@ -12374,7 +12644,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": null
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_badges",
@@ -12411,7 +12682,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_detached_search",
@@ -12426,15 +12698,7 @@
    "dialog": null,
    "parents": [
     {
-     "key": "morphe_liquid_glass",
-     "mode": "all"
-    },
-    {
      "key": "morphe_navigation_bar_glass",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_liquid_glass_navigation_bar",
      "mode": "all"
     }
    ],
@@ -12444,14 +12708,18 @@
    "subScreen": "morphe_navigation_bar_screen",
    "subScreenTitle": "Navigation bar",
    "category": null,
-   "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patch": null,
+   "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "variable",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_glass_style\") === \"LIQUID\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_liquid_glass_screen",
-    "category": "morphe_liquid_glass_navigation_bar_category"
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -12493,7 +12761,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_hold_drag_tabs",
@@ -12508,15 +12777,7 @@
    "dialog": null,
    "parents": [
     {
-     "key": "morphe_liquid_glass",
-     "mode": "all"
-    },
-    {
      "key": "morphe_navigation_bar_glass",
-     "mode": "all"
-    },
-    {
-     "key": "morphe_liquid_glass_navigation_bar",
      "mode": "all"
     }
    ],
@@ -12526,14 +12787,18 @@
    "subScreen": "morphe_navigation_bar_screen",
    "subScreenTitle": "Navigation bar",
    "category": null,
-   "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patch": null,
+   "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "variable",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_glass_style\") === \"LIQUID\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_liquid_glass_screen",
-    "category": "morphe_liquid_glass_navigation_bar_category"
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -12571,7 +12836,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_miniplayer",
@@ -12612,7 +12878,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_miniplayer_buttons",
@@ -12653,7 +12920,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_navigation_bar",
@@ -12690,7 +12958,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_player_buttons",
@@ -12731,7 +13000,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_preview",
@@ -12752,12 +13022,12 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "variable",
+   "patchDescription": "$description Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/liquidglass/BaseLiquidGlassPatch.kt",
+   "locationConfidence": "exact",
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_liquid_glass_screen",
+    "screen": "GLASS",
+    "subScreen": null,
     "category": null
    }
   },
@@ -12800,7 +13070,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_screen",
@@ -12828,7 +13099,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_navigation_bar_screen",
     "category": null
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_settings",
@@ -12898,7 +13170,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_snackbar",
@@ -12935,7 +13208,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_swipe_overlay",
@@ -12976,7 +13250,8 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_liquid_glass_screen",
     "category": "morphe_liquid_glass_where_category"
-   }
+   },
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_liquid_glass_tint_opacity",
@@ -12989,12 +13264,7 @@
    "default": 20,
    "rebootApp": false,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_liquid_glass",
-     "mode": "all"
-    }
-   ],
+   "parents": [],
    "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
@@ -13002,18 +13272,22 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
-   "locationConfidence": "variable",
+   "patchDescription": "$description Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/liquidglass/BaseLiquidGlassPatch.kt",
+   "locationConfidence": "exact",
    "range": {
     "min": 0,
     "max": 60,
     "step": 1,
     "unit": "%"
    },
+   "availability": "(S(\"morphe_glass_style\") === \"LIQUID\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_liquid_glass_screen",
+    "screen": "GLASS",
+    "subScreen": null,
     "category": null
    }
   },
@@ -13065,10 +13339,6 @@
     {
      "key": "morphe_hide_navigation_bar",
      "mode": "not"
-    },
-    {
-     "key": "morphe_navigation_bar_glass",
-     "mode": "not"
     }
    ],
    "customAvailability": [],
@@ -13081,6 +13351,11 @@
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
    "locationConfidence": "variable",
+   "availability": "(!(S(\"morphe_glass_style\") !== \"OFF\" && S(\"morphe_navigation_bar_glass\")))",
+   "availabilityParents": [
+    "morphe_glass_style",
+    "morphe_navigation_bar_glass"
+   ],
    "morpheScreen": {
     "screen": "NAVIGATION",
     "subScreen": "morphe_navigation_bar_screen",
@@ -13119,19 +13394,21 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable",
+   "locationConfidence": "exact",
    "range": {
     "min": 8,
     "max": 96,
     "step": 4,
     "unit": "dp"
    },
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\")",
-   "availabilityParents": [],
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (S(\"morphe_glass_style\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "via": "morphe_navigation_bar_glass_height",
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
     "category": null
    }
   },
@@ -13171,15 +13448,14 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable",
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (!((S(\"morphe_liquid_glass\") && S(\"morphe_liquid_glass_navigation_bar\"))))",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (S(\"morphe_glass_style\") !== \"OFF\") && (!(S(\"morphe_glass_style\") === \"LIQUID\"))",
    "availabilityParents": [
-    "morphe_liquid_glass",
-    "morphe_liquid_glass_navigation_bar"
+    "morphe_glass_style"
    ],
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
     "category": null
    }
   },
@@ -13215,19 +13491,21 @@
    "patch": "Navigation bar",
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
-   "locationConfidence": "variable",
+   "locationConfidence": "exact",
    "range": {
     "min": 50,
     "max": 100,
     "step": 5,
     "unit": "%"
    },
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\")",
-   "availabilityParents": [],
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (S(\"morphe_glass_style\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "via": "morphe_navigation_bar_glass_height",
    "morpheScreen": {
-    "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "screen": "GLASS_NAVIGATION_BAR",
+    "subScreen": null,
     "category": null
    }
   },
@@ -13591,10 +13869,21 @@
    "default": "ACCOUNT_PICTURE",
    "rebootApp": true,
    "dialog": null,
-   "parents": [],
-   "customAvailability": [
-    "YouButtonAccountSwitcherAvailability"
+   "parents": [
+    {
+     "key": "morphe_hide_navigation_bar",
+     "mode": "not"
+    },
+    {
+     "key": "morphe_hide_you_button",
+     "mode": "not"
+    },
+    {
+     "key": "morphe_move_you_button_to_toolbar",
+     "mode": "not"
+    }
    ],
+   "customAvailability": [],
    "screen": "GENERAL",
    "screenTitle": "General",
    "subScreen": "morphe_navigation_bar_screen",
@@ -13617,12 +13906,6 @@
      "label": "Video library icon, and the tab is called Library",
      "value": "LIBRARY"
     }
-   ],
-   "availability": "(!S(\"morphe_hide_you_button\") && (!S(\"morphe_hide_navigation_bar\") || S(\"morphe_move_you_button_to_toolbar\")))",
-   "availabilityParents": [
-    "morphe_hide_navigation_bar",
-    "morphe_hide_you_button",
-    "morphe_move_you_button_to_toolbar"
    ],
    "morpheScreen": {
     "screen": "NAVIGATION",
@@ -13935,10 +14218,6 @@
      "mode": "not"
     },
     {
-     "key": "morphe_snackbar_glass",
-     "mode": "not"
-    },
-    {
      "key": "morphe_custom_snackbar_theme",
      "mode": "all"
     }
@@ -13953,6 +14232,11 @@
    "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
+   "availability": "(!(S(\"morphe_glass_style\") !== \"OFF\" && S(\"morphe_snackbar_glass\")))",
+   "availabilityParents": [
+    "morphe_glass_style",
+    "morphe_snackbar_glass"
+   ],
    "morpheScreen": {
     "screen": "APPEARANCE",
     "subScreen": "morphe_snackbar_screen",
@@ -13976,10 +14260,6 @@
      "mode": "not"
     },
     {
-     "key": "morphe_snackbar_glass",
-     "mode": "not"
-    },
-    {
      "key": "morphe_custom_snackbar_theme",
      "mode": "all"
     }
@@ -13994,6 +14274,11 @@
    "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
+   "availability": "(!(S(\"morphe_glass_style\") !== \"OFF\" && S(\"morphe_snackbar_glass\")))",
+   "availabilityParents": [
+    "morphe_glass_style",
+    "morphe_snackbar_glass"
+   ],
    "morpheScreen": {
     "screen": "APPEARANCE",
     "subScreen": "morphe_snackbar_screen",
@@ -14015,14 +14300,6 @@
     {
      "key": "morphe_hide_snackbar",
      "mode": "not"
-    },
-    {
-     "key": "morphe_custom_snackbar_theme",
-     "mode": "any"
-    },
-    {
-     "key": "morphe_snackbar_glass",
-     "mode": "any"
     }
    ],
    "customAvailability": [],
@@ -14035,6 +14312,12 @@
    "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
+   "availability": "(S(\"morphe_custom_snackbar_theme\") || (S(\"morphe_glass_style\") !== \"OFF\" && S(\"morphe_snackbar_glass\")))",
+   "availabilityParents": [
+    "morphe_custom_snackbar_theme",
+    "morphe_glass_style",
+    "morphe_snackbar_glass"
+   ],
    "morpheScreen": {
     "screen": "APPEARANCE",
     "subScreen": "morphe_snackbar_screen",
@@ -14058,10 +14341,6 @@
      "mode": "not"
     },
     {
-     "key": "morphe_snackbar_glass",
-     "mode": "not"
-    },
-    {
      "key": "morphe_custom_snackbar_theme",
      "mode": "all"
     }
@@ -14076,6 +14355,11 @@
    "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
+   "availability": "(!(S(\"morphe_glass_style\") !== \"OFF\" && S(\"morphe_snackbar_glass\")))",
+   "availabilityParents": [
+    "morphe_glass_style",
+    "morphe_snackbar_glass"
+   ],
    "morpheScreen": {
     "screen": "APPEARANCE",
     "subScreen": "morphe_snackbar_screen",
@@ -14097,10 +14381,6 @@
     {
      "key": "morphe_hide_snackbar",
      "mode": "not"
-    },
-    {
-     "key": "morphe_snackbar_glass",
-     "mode": "not"
     }
    ],
    "customAvailability": [],
@@ -14113,6 +14393,11 @@
    "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
+   "availability": "(!(S(\"morphe_glass_style\") !== \"OFF\" && S(\"morphe_snackbar_glass\")))",
+   "availabilityParents": [
+    "morphe_glass_style",
+    "morphe_snackbar_glass"
+   ],
    "morpheScreen": {
     "screen": "APPEARANCE",
     "subScreen": "morphe_snackbar_screen",
@@ -14148,9 +14433,77 @@
    }
   },
   {
+   "key": "morphe_miniplayer_tab_glass",
+   "title": "Hidden miniplayer tab",
+   "summary": "The tab shown while the miniplayer is hidden at a side of the screen is drawn as glass over the page. Requires Android 12 or later",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_snackbar_screen",
+   "subScreenTitle": "Snackbar",
+   "category": null,
+   "patch": "Miniplayer",
+   "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
+   "morpheScreen": {
+    "screen": "GLASS",
+    "subScreen": null,
+    "category": "morphe_glass_places_category"
+   }
+  },
+  {
+   "key": "morphe_refresh_indicator_glass",
+   "title": "Refresh indicator",
+   "summary": "The circle shown when a feed is pulled down to refresh it is drawn as glass over the feed. Requires Android 12 or later",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Glass refresh indicator",
+   "patchDescription": "Adds an option to show the circle of pull to refresh as glass, with the feed blurred behind it.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/refresh/GlassRefreshIndicatorPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
+   "morpheScreen": {
+    "screen": "GLASS",
+    "subScreen": null,
+    "category": "morphe_glass_places_category"
+   }
+  },
+  {
    "key": "morphe_snackbar_glass",
-   "title": "Glass snackbar",
-   "summary": "Snackbars are drawn as frosted glass over the page. The custom colors are not used",
+   "title": "Snackbar",
+   "summary": "Snackbars are drawn as glass over the page. The custom colors are not used",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -14174,10 +14527,14 @@
    "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
+   "availability": "(S(\"morphe_glass_style\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "APPEARANCE",
-    "subScreen": "morphe_snackbar_screen",
-    "category": null
+    "screen": "GLASS",
+    "subScreen": null,
+    "category": "morphe_glass_places_category"
    }
   },
   {
@@ -14558,6 +14915,124 @@
    }
   },
   {
+   "key": "morphe_top_bar_glass",
+   "title": "Glass top bar",
+   "summary": "On Home, the videos scroll behind the top bar and the status bar, and are blurred through them like glass. Requires Android 12 or later",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_toolbar_screen",
+   "subScreenTitle": "Toolbar",
+   "category": null,
+   "patch": "Glass top bar",
+   "patchDescription": "Adds options to show the top bar of the Home feed as glass, with the feed blurred behind it. This patch works with YouTube 21.49 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/topbar/GlassTopBarPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
+   "morpheScreen": {
+    "screen": "GLASS_TOP_BAR",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_top_bar_glass_fade",
+   "title": "Fade out glass top bar",
+   "summary": "The glass goes on a little below the top bar and fades out there, instead of ending with an edge",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_top_bar_glass",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_toolbar_screen",
+   "subScreenTitle": "Toolbar",
+   "category": null,
+   "patch": "Glass top bar",
+   "patchDescription": "Adds options to show the top bar of the Home feed as glass, with the feed blurred behind it. This patch works with YouTube 21.49 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/topbar/GlassTopBarPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\")) && (!((U(\"sdkInt\") >= 33) && (S(\"morphe_glass_style\") === \"LIQUID\")))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
+   "morpheScreen": {
+    "screen": "GLASS_TOP_BAR",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_top_bar_glass_opacity",
+   "title": "Glass opacity",
+   "summary": "Adjust the transparency level of the glass top bar (0 is transparent, 100 is opaque)",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 30,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_top_bar_glass",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_toolbar_screen",
+   "subScreenTitle": "Toolbar",
+   "category": null,
+   "patch": "Glass top bar",
+   "patchDescription": "Adds options to show the top bar of the Home feed as glass, with the feed blurred behind it. This patch works with YouTube 21.49 and newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/topbar/GlassTopBarPatch.kt",
+   "locationConfidence": "exact",
+   "range": {
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "unit": "%"
+   },
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
+   "morpheScreen": {
+    "screen": "GLASS_TOP_BAR",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
    "key": "morphe_app_refresh_rate",
    "title": "App refresh rate",
    "summary": null,
@@ -14886,7 +15361,7 @@
    "patch": "Enable debugging",
    "patchDescription": "Adds options for debugging and exporting Morphe logs to the clipboard.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/debugging/EnableDebuggingPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_disable_connect_your_devices_popup",
@@ -14926,7 +15401,7 @@
    "type": "boolean",
    "default": false,
    "rebootApp": true,
-   "dialog": "Morphe limits Litho, the layout renderer of the app, to 1 thread to prevent layout issues.\n\nDisabling the limit can cause:\n• Shelves of the You tab, such as History and Playlists, sometimes disappear\n• Components hidden only in some tabs are sometimes shown, or are hidden in the wrong tab\n\nIf you notice these issues, turn this setting off.",
+   "dialog": "Morphe limits Litho, the layout renderer of the app, to 1 thread to prevent layout issues.\n\nDisabling the limit can cause:\n• Shelves of the You tab, such as History and Playlists, sometimes disappear\n• Components hidden only in some tabs are sometimes shown, or are hidden in the wrong tab\n\nIf you notice these issues, turn this setting off",
    "parents": [],
    "customAvailability": [],
    "screen": "MISC",
@@ -15095,11 +15570,6 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "alsoIn": [
-    [
-     "Hide Shorts components"
-    ]
-   ],
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/debugging/EnableDebuggingPatch.kt",
    "locationConfidence": "file-screen"
   },
@@ -15561,7 +16031,7 @@
    "patch": "Network proxy",
    "patchDescription": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_remove_background_playback_restrictions",
@@ -15612,7 +16082,7 @@
    "patch": "Sanitize sharing links",
    "patchDescription": "Removes the tracking query parameters from shared links.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/privacy/SanitizeSharingLinksPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "exact",
    "morpheScreen": {
     "screen": "PRIVACY",
     "subScreen": null,
@@ -15640,7 +16110,7 @@
    "patch": "Sanitize sharing links",
    "patchDescription": "Removes the tracking query parameters from shared links.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/privacy/SanitizeSharingLinksPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "exact",
    "morpheScreen": {
     "screen": "PRIVACY",
     "subScreen": null,
@@ -15697,8 +16167,8 @@
    "category": null,
    "patch": "Settings assistant",
    "patchDescription": "Adds AI search to the settings search: describe what you want to do, and on-device Gemini Nano or a downloaded AI model finds the settings.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/assistant/SettingsAssistantPatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/assistant/SettingsAssistantPatch.kt",
+   "locationConfidence": "factory",
    "entries": [
     {
      "label": "Non AI search",
@@ -15879,7 +16349,7 @@
    "patch": "Enable debugging",
    "patchDescription": "Adds options for debugging and exporting Morphe logs to the clipboard.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/debugging/EnableDebuggingPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_debug_feature_flags_manager",
@@ -15902,7 +16372,7 @@
    "patch": "Enable debugging",
    "patchDescription": "Adds options for debugging and exporting Morphe logs to the clipboard.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/debugging/EnableDebuggingPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_debug_level",
@@ -15925,7 +16395,7 @@
    "patch": "Enable debugging",
    "patchDescription": "Adds options for debugging and exporting Morphe logs to the clipboard.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/debugging/EnableDebuggingPatch.kt",
-   "locationConfidence": "factory",
+   "locationConfidence": "exact",
    "entries": [
     {
      "label": "Disabled",
@@ -15962,7 +16432,7 @@
    "patch": "Enable debugging",
    "patchDescription": "Adds options for debugging and exporting Morphe logs to the clipboard.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/debugging/EnableDebuggingPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_external_potoken_provider",
@@ -16045,7 +16515,7 @@
    "patch": "Network proxy",
    "patchDescription": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_proxy_auth_enabled",
@@ -16073,7 +16543,7 @@
    "patch": "Network proxy",
    "patchDescription": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_proxy_auth_password",
@@ -16101,7 +16571,7 @@
    "patch": "Network proxy",
    "patchDescription": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_proxy_auth_username",
@@ -16129,7 +16599,7 @@
    "patch": "Network proxy",
    "patchDescription": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_proxy_enabled",
@@ -16152,7 +16622,7 @@
    "patch": "Network proxy",
    "patchDescription": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_proxy_host",
@@ -16180,7 +16650,7 @@
    "patch": "Network proxy",
    "patchDescription": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_proxy_https",
@@ -16208,7 +16678,7 @@
    "patch": "Network proxy",
    "patchDescription": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_proxy_port",
@@ -16236,7 +16706,7 @@
    "patch": "Network proxy",
    "patchDescription": "Adds settings to route supported network requests through an HTTP or HTTPS proxy. Including this patch may cause connectivity problems on certain devices",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/proxy/BaseNetworkProxyPatch.kt",
-   "locationConfidence": "factory"
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_spoof_video_streams",
@@ -16634,7 +17104,7 @@
   {
    "key": "morphe_action_buttons_screen",
    "title": "Action buttons",
-   "summary": "Choose which action buttons appear in portrait and fullscreen modes",
+   "summary": "Customize portrait buttons and choose which buttons appear in portrait and fullscreen modes",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "PreferenceScreenPreference",
@@ -16650,7 +17120,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18723,6 +19193,134 @@
    ]
   },
   {
+   "key": "morphe_compact_action_button_spacing",
+   "title": "Reduce button spacing",
+   "summary": "Moves action buttons closer together, including the gap after Like and Dislike",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_compact_portrait_bell",
+   "title": "Compact notification bell",
+   "summary": "Makes the notification bell narrower, with a larger bell icon above a wide arrow",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_channel_profile_button",
+     "mode": "not"
+    },
+    {
+     "key": "morphe_hide_channel_profile_subscribe_button",
+     "mode": "not"
+    },
+    {
+     "key": "morphe_hide_channel_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_compact_portrait_single_row",
+   "title": "Reduce single-row spacing",
+   "summary": "Moves the channel avatar, the Subscribe button or bell, and the action buttons closer together",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_portrait_single_row",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_customize_portrait_buttons",
+   "title": "Customize portrait buttons",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_action_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
    "key": "morphe_disable_like_subscribe_glow",
    "title": "Disable Like and Subscribe glow",
    "summary": "Prevents the Like and Subscribe buttons from glowing when a creator mentions them",
@@ -18741,7 +19339,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18764,7 +19362,35 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_hide_action_button_labels",
+   "title": "Hide action button labels",
+   "summary": "Shows only the icons of buttons such as Download, Save and Report. The like count and the labels in menus are kept",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18792,7 +19418,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18820,7 +19446,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18848,7 +19474,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18876,7 +19502,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18904,7 +19530,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18932,7 +19558,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18960,7 +19586,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -18988,7 +19614,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19016,7 +19642,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19044,7 +19670,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19072,7 +19698,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19100,7 +19726,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19128,7 +19754,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19152,7 +19778,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19186,7 +19812,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19220,7 +19846,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19254,7 +19880,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19288,7 +19914,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19322,7 +19948,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19356,7 +19982,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19390,7 +20016,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19424,7 +20050,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19458,7 +20084,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19492,7 +20118,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19526,7 +20152,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -19559,7 +20185,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19587,7 +20213,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19615,7 +20241,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19643,7 +20269,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19671,7 +20297,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19699,7 +20325,7 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19727,7 +20353,263 @@
    "subScreenTitle": "Action buttons",
    "category": null,
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_portrait_button_shape",
+   "title": "Button shape",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_action_button_labels",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "Circle",
+     "value": "CIRCLE"
+    },
+    {
+     "label": "Rounded square",
+     "value": "ROUNDED_SQUARE"
+    },
+    {
+     "label": "Square",
+     "value": "SQUARE"
+    }
+   ]
+  },
+  {
+   "key": "morphe_portrait_rating_shape",
+   "title": "Like and Dislike container shape",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "Rounded rectangle",
+     "value": "ROUNDED_RECTANGLE"
+    },
+    {
+     "label": "Rectangle",
+     "value": "RECTANGLE"
+    }
+   ]
+  },
+  {
+   "key": "morphe_portrait_single_row",
+   "title": "Keep portrait buttons in one row",
+   "summary": "Shows the channel avatar, the Subscribe button or bell, and the action buttons in one scrolling row, using the Classic One-Row video action bar layout. The subscriber count is shown under the Subscribe button or bell",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_portrait_subscribe_shape",
+   "title": "Subscribe and bell button shape",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "ORIGINAL",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_channel_profile_button",
+     "mode": "not"
+    },
+    {
+     "key": "morphe_hide_channel_profile_subscribe_button",
+     "mode": "not"
+    },
+    {
+     "key": "morphe_hide_channel_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Original",
+     "value": "ORIGINAL"
+    },
+    {
+     "label": "Rounded rectangle",
+     "value": "ROUNDED_RECTANGLE"
+    },
+    {
+     "label": "Rectangle",
+     "value": "RECTANGLE"
+    }
+   ]
+  },
+  {
+   "key": "morphe_portrait_subscriber_count_position",
+   "title": "Subscriber count position (two rows)",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "UNDER_SUBSCRIBE",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_show_action_bar_subscribers",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_portrait_single_row",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Beside channel name",
+     "value": "BESIDE_CHANNEL_NAME"
+    },
+    {
+     "label": "Beside Subscribe or bell",
+     "value": "BESIDE_SUBSCRIBE"
+    },
+    {
+     "label": "Under Subscribe or bell",
+     "value": "UNDER_SUBSCRIBE"
+    }
+   ]
+  },
+  {
+   "key": "morphe_portrait_subscribers_suffix",
+   "title": "Show subscribers suffix",
+   "summary": "Adds the word 'subscribers' after the subscriber count, such as 1.25M subscribers",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_show_action_bar_subscribers",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact"
   },
@@ -19751,7 +20633,7 @@
    "category": "morphe_quick_actions_top_margin",
    "categoryTitle": "Quick actions top margin",
    "patch": "Hide video action buttons",
-   "patchDescription": "Adds options to hide video action buttons in fullscreen and portrait modes.",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
    "locationConfidence": "exact",
    "range": {
@@ -19765,6 +20647,46 @@
     "subScreen": "morphe_action_buttons_screen",
     "category": "morphe_hide_quick_actions_buttons"
    }
+  },
+  {
+   "key": "morphe_show_action_bar_subscribers",
+   "title": "Show subscriber count",
+   "summary": "Shows the subscriber count of the channel, which is loaded from YouTube if the app does not have it. Uses the Classic Two-Rows video action bar layout, unless the buttons are kept in one row",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_customize_portrait_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_channel_profile_button",
+     "mode": "not"
+    },
+    {
+     "key": "morphe_hide_channel_profile_subscribe_button",
+     "mode": "not"
+    },
+    {
+     "key": "morphe_hide_channel_bar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_action_buttons_screen",
+   "subScreenTitle": "Action buttons",
+   "category": null,
+   "patch": "Hide video action buttons",
+   "patchDescription": "Adds options to customize portrait action buttons and hide buttons in portrait and fullscreen modes.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/action/HideVideoActionButtonsPatch.kt",
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_bypass_ambient_mode_restrictions",
@@ -20319,6 +21241,62 @@
    }
   },
   {
+   "key": "morphe_bilingual_caption_channel_memory",
+   "title": "Remember bilingual captions by channel",
+   "summary": "Remembers the Bilingual captions switch for each channel in regular videos. Channels without a saved choice, and Shorts, use the default switch",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/StableCaptionBlocksPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_bilingual_caption_channel_memory_reset",
+   "title": "Reset channel bilingual choices",
+   "summary": "Forget saved bilingual caption choices for the current channel or all channels",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/StableCaptionBlocksPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
    "key": "morphe_caption_appearance_editor",
    "title": "Customize captions",
    "summary": "Adjust size, colors, and bilingual styles",
@@ -20339,6 +21317,62 @@
    "patch": null,
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/CaptionViewportPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_caption_channel_memory",
+   "title": "Remember captions by channel",
+   "summary": "Remembers your manual captions on or off choice for each channel in regular videos. Channels without a saved choice use their automatic setting",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/AutoCaptionsPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "CAPTIONS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_caption_channel_memory_reset",
+   "title": "Reset channel caption choices",
+   "summary": "Forget saved caption choices for the current channel or all channels",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_captions_screen",
+   "subScreenTitle": "Captions",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/captions/AutoCaptionsPatch.kt",
    "locationConfidence": "variable",
    "morpheScreen": {
     "screen": "CAPTIONS",
@@ -20401,632 +21435,7 @@
    "patch": null,
    "patchDescription": null,
    "pick": {
-    "choices": [
-     {
-      "value": "aa",
-      "lang": true
-     },
-     {
-      "value": "ab",
-      "lang": true
-     },
-     {
-      "value": "af",
-      "lang": true
-     },
-     {
-      "value": "ak",
-      "lang": true
-     },
-     {
-      "value": "am",
-      "lang": true
-     },
-     {
-      "value": "ar",
-      "lang": true
-     },
-     {
-      "value": "as",
-      "lang": true
-     },
-     {
-      "value": "ay",
-      "lang": true
-     },
-     {
-      "value": "az",
-      "lang": true
-     },
-     {
-      "value": "ba",
-      "lang": true
-     },
-     {
-      "value": "be",
-      "lang": true
-     },
-     {
-      "value": "bg",
-      "lang": true
-     },
-     {
-      "value": "bho",
-      "lang": true
-     },
-     {
-      "value": "bn",
-      "lang": true
-     },
-     {
-      "value": "bo",
-      "lang": true
-     },
-     {
-      "value": "br",
-      "lang": true
-     },
-     {
-      "value": "bs",
-      "lang": true
-     },
-     {
-      "value": "ca",
-      "lang": true
-     },
-     {
-      "value": "ceb",
-      "lang": true
-     },
-     {
-      "value": "co",
-      "lang": true
-     },
-     {
-      "value": "crs",
-      "lang": true
-     },
-     {
-      "value": "cs",
-      "lang": true
-     },
-     {
-      "value": "cy",
-      "lang": true
-     },
-     {
-      "value": "da",
-      "lang": true
-     },
-     {
-      "value": "de",
-      "lang": true
-     },
-     {
-      "value": "dv",
-      "lang": true
-     },
-     {
-      "value": "dz",
-      "lang": true
-     },
-     {
-      "value": "ee",
-      "lang": true
-     },
-     {
-      "value": "el",
-      "lang": true
-     },
-     {
-      "value": "en",
-      "lang": true
-     },
-     {
-      "value": "eo",
-      "lang": true
-     },
-     {
-      "value": "es",
-      "lang": true
-     },
-     {
-      "value": "et",
-      "lang": true
-     },
-     {
-      "value": "eu",
-      "lang": true
-     },
-     {
-      "value": "fa",
-      "lang": true
-     },
-     {
-      "value": "fi",
-      "lang": true
-     },
-     {
-      "value": "fil",
-      "lang": true
-     },
-     {
-      "value": "fj",
-      "lang": true
-     },
-     {
-      "value": "fo",
-      "lang": true
-     },
-     {
-      "value": "fr",
-      "lang": true
-     },
-     {
-      "value": "fy",
-      "lang": true
-     },
-     {
-      "value": "ga",
-      "lang": true
-     },
-     {
-      "value": "gaa",
-      "lang": true
-     },
-     {
-      "value": "gd",
-      "lang": true
-     },
-     {
-      "value": "gl",
-      "lang": true
-     },
-     {
-      "value": "gn",
-      "lang": true
-     },
-     {
-      "value": "gu",
-      "lang": true
-     },
-     {
-      "value": "gv",
-      "lang": true
-     },
-     {
-      "value": "ha",
-      "lang": true
-     },
-     {
-      "value": "haw",
-      "lang": true
-     },
-     {
-      "value": "hi",
-      "lang": true
-     },
-     {
-      "value": "hmn",
-      "lang": true
-     },
-     {
-      "value": "hr",
-      "lang": true
-     },
-     {
-      "value": "ht",
-      "lang": true
-     },
-     {
-      "value": "hu",
-      "lang": true
-     },
-     {
-      "value": "hy",
-      "lang": true
-     },
-     {
-      "value": "id",
-      "lang": true
-     },
-     {
-      "value": "ig",
-      "lang": true
-     },
-     {
-      "value": "is",
-      "lang": true
-     },
-     {
-      "value": "it",
-      "lang": true
-     },
-     {
-      "value": "iu",
-      "lang": true
-     },
-     {
-      "value": "iw",
-      "lang": true
-     },
-     {
-      "value": "ja",
-      "lang": true
-     },
-     {
-      "value": "jv",
-      "lang": true
-     },
-     {
-      "value": "ka",
-      "lang": true
-     },
-     {
-      "value": "kha",
-      "lang": true
-     },
-     {
-      "value": "kk",
-      "lang": true
-     },
-     {
-      "value": "kl",
-      "lang": true
-     },
-     {
-      "value": "km",
-      "lang": true
-     },
-     {
-      "value": "kn",
-      "lang": true
-     },
-     {
-      "value": "ko",
-      "lang": true
-     },
-     {
-      "value": "kri",
-      "lang": true
-     },
-     {
-      "value": "ku",
-      "lang": true
-     },
-     {
-      "value": "ky",
-      "lang": true
-     },
-     {
-      "value": "la",
-      "lang": true
-     },
-     {
-      "value": "lb",
-      "lang": true
-     },
-     {
-      "value": "lg",
-      "lang": true
-     },
-     {
-      "value": "ln",
-      "lang": true
-     },
-     {
-      "value": "lo",
-      "lang": true
-     },
-     {
-      "value": "lt",
-      "lang": true
-     },
-     {
-      "value": "lua",
-      "lang": true
-     },
-     {
-      "value": "luo",
-      "lang": true
-     },
-     {
-      "value": "lv",
-      "lang": true
-     },
-     {
-      "value": "mfe",
-      "lang": true
-     },
-     {
-      "value": "mg",
-      "lang": true
-     },
-     {
-      "value": "mi",
-      "lang": true
-     },
-     {
-      "value": "mk",
-      "lang": true
-     },
-     {
-      "value": "ml",
-      "lang": true
-     },
-     {
-      "value": "mn",
-      "lang": true
-     },
-     {
-      "value": "mr",
-      "lang": true
-     },
-     {
-      "value": "ms",
-      "lang": true
-     },
-     {
-      "value": "mt",
-      "lang": true
-     },
-     {
-      "value": "my",
-      "lang": true
-     },
-     {
-      "value": "ne",
-      "lang": true
-     },
-     {
-      "value": "new",
-      "lang": true
-     },
-     {
-      "value": "nl",
-      "lang": true
-     },
-     {
-      "value": "no",
-      "lang": true
-     },
-     {
-      "value": "nso",
-      "lang": true
-     },
-     {
-      "value": "ny",
-      "lang": true
-     },
-     {
-      "value": "oc",
-      "lang": true
-     },
-     {
-      "value": "om",
-      "lang": true
-     },
-     {
-      "value": "or",
-      "lang": true
-     },
-     {
-      "value": "os",
-      "lang": true
-     },
-     {
-      "value": "pa",
-      "lang": true
-     },
-     {
-      "value": "pam",
-      "lang": true
-     },
-     {
-      "value": "pl",
-      "lang": true
-     },
-     {
-      "value": "ps",
-      "lang": true
-     },
-     {
-      "value": "pt",
-      "lang": true
-     },
-     {
-      "value": "pt-PT",
-      "lang": true
-     },
-     {
-      "value": "qu",
-      "lang": true
-     },
-     {
-      "value": "rn",
-      "lang": true
-     },
-     {
-      "value": "ro",
-      "lang": true
-     },
-     {
-      "value": "ru",
-      "lang": true
-     },
-     {
-      "value": "rw",
-      "lang": true
-     },
-     {
-      "value": "sa",
-      "lang": true
-     },
-     {
-      "value": "sd",
-      "lang": true
-     },
-     {
-      "value": "sg",
-      "lang": true
-     },
-     {
-      "value": "si",
-      "lang": true
-     },
-     {
-      "value": "sk",
-      "lang": true
-     },
-     {
-      "value": "sl",
-      "lang": true
-     },
-     {
-      "value": "sm",
-      "lang": true
-     },
-     {
-      "value": "sn",
-      "lang": true
-     },
-     {
-      "value": "so",
-      "lang": true
-     },
-     {
-      "value": "sq",
-      "lang": true
-     },
-     {
-      "value": "sr",
-      "lang": true
-     },
-     {
-      "value": "ss",
-      "lang": true
-     },
-     {
-      "value": "st",
-      "lang": true
-     },
-     {
-      "value": "su",
-      "lang": true
-     },
-     {
-      "value": "sv",
-      "lang": true
-     },
-     {
-      "value": "sw",
-      "lang": true
-     },
-     {
-      "value": "ta",
-      "lang": true
-     },
-     {
-      "value": "te",
-      "lang": true
-     },
-     {
-      "value": "tg",
-      "lang": true
-     },
-     {
-      "value": "th",
-      "lang": true
-     },
-     {
-      "value": "ti",
-      "lang": true
-     },
-     {
-      "value": "tk",
-      "lang": true
-     },
-     {
-      "value": "tn",
-      "lang": true
-     },
-     {
-      "value": "to",
-      "lang": true
-     },
-     {
-      "value": "tr",
-      "lang": true
-     },
-     {
-      "value": "ts",
-      "lang": true
-     },
-     {
-      "value": "tt",
-      "lang": true
-     },
-     {
-      "value": "tum",
-      "lang": true
-     },
-     {
-      "value": "ug",
-      "lang": true
-     },
-     {
-      "value": "uk",
-      "lang": true
-     },
-     {
-      "value": "ur",
-      "lang": true
-     },
-     {
-      "value": "uz",
-      "lang": true
-     },
-     {
-      "value": "ve",
-      "lang": true
-     },
-     {
-      "value": "vi",
-      "lang": true
-     },
-     {
-      "value": "war",
-      "lang": true
-     },
-     {
-      "value": "wo",
-      "lang": true
-     },
-     {
-      "value": "xh",
-      "lang": true
-     },
-     {
-      "value": "yi",
-      "lang": true
-     },
-     {
-      "value": "yo",
-      "lang": true
-     },
-     {
-      "value": "zh-Hans",
-      "lang": true
-     },
-     {
-      "value": "zh-Hant",
-      "lang": true
-     },
-     {
-      "value": "zu",
-      "lang": true
-     }
-    ],
+    "choices": [],
     "searchHint": "Search languages",
     "noMatches": "No matching languages",
     "message": "Hide automatic captions when the audio is in a language you select here",
@@ -21071,630 +21480,6 @@
      {
       "value": "video",
       "label": "Original video language"
-     },
-     {
-      "value": "aa",
-      "lang": true
-     },
-     {
-      "value": "ab",
-      "lang": true
-     },
-     {
-      "value": "af",
-      "lang": true
-     },
-     {
-      "value": "ak",
-      "lang": true
-     },
-     {
-      "value": "am",
-      "lang": true
-     },
-     {
-      "value": "ar",
-      "lang": true
-     },
-     {
-      "value": "as",
-      "lang": true
-     },
-     {
-      "value": "ay",
-      "lang": true
-     },
-     {
-      "value": "az",
-      "lang": true
-     },
-     {
-      "value": "ba",
-      "lang": true
-     },
-     {
-      "value": "be",
-      "lang": true
-     },
-     {
-      "value": "bg",
-      "lang": true
-     },
-     {
-      "value": "bho",
-      "lang": true
-     },
-     {
-      "value": "bn",
-      "lang": true
-     },
-     {
-      "value": "bo",
-      "lang": true
-     },
-     {
-      "value": "br",
-      "lang": true
-     },
-     {
-      "value": "bs",
-      "lang": true
-     },
-     {
-      "value": "ca",
-      "lang": true
-     },
-     {
-      "value": "ceb",
-      "lang": true
-     },
-     {
-      "value": "co",
-      "lang": true
-     },
-     {
-      "value": "crs",
-      "lang": true
-     },
-     {
-      "value": "cs",
-      "lang": true
-     },
-     {
-      "value": "cy",
-      "lang": true
-     },
-     {
-      "value": "da",
-      "lang": true
-     },
-     {
-      "value": "de",
-      "lang": true
-     },
-     {
-      "value": "dv",
-      "lang": true
-     },
-     {
-      "value": "dz",
-      "lang": true
-     },
-     {
-      "value": "ee",
-      "lang": true
-     },
-     {
-      "value": "el",
-      "lang": true
-     },
-     {
-      "value": "en",
-      "lang": true
-     },
-     {
-      "value": "eo",
-      "lang": true
-     },
-     {
-      "value": "es",
-      "lang": true
-     },
-     {
-      "value": "et",
-      "lang": true
-     },
-     {
-      "value": "eu",
-      "lang": true
-     },
-     {
-      "value": "fa",
-      "lang": true
-     },
-     {
-      "value": "fi",
-      "lang": true
-     },
-     {
-      "value": "fil",
-      "lang": true
-     },
-     {
-      "value": "fj",
-      "lang": true
-     },
-     {
-      "value": "fo",
-      "lang": true
-     },
-     {
-      "value": "fr",
-      "lang": true
-     },
-     {
-      "value": "fy",
-      "lang": true
-     },
-     {
-      "value": "ga",
-      "lang": true
-     },
-     {
-      "value": "gaa",
-      "lang": true
-     },
-     {
-      "value": "gd",
-      "lang": true
-     },
-     {
-      "value": "gl",
-      "lang": true
-     },
-     {
-      "value": "gn",
-      "lang": true
-     },
-     {
-      "value": "gu",
-      "lang": true
-     },
-     {
-      "value": "gv",
-      "lang": true
-     },
-     {
-      "value": "ha",
-      "lang": true
-     },
-     {
-      "value": "haw",
-      "lang": true
-     },
-     {
-      "value": "hi",
-      "lang": true
-     },
-     {
-      "value": "hmn",
-      "lang": true
-     },
-     {
-      "value": "hr",
-      "lang": true
-     },
-     {
-      "value": "ht",
-      "lang": true
-     },
-     {
-      "value": "hu",
-      "lang": true
-     },
-     {
-      "value": "hy",
-      "lang": true
-     },
-     {
-      "value": "id",
-      "lang": true
-     },
-     {
-      "value": "ig",
-      "lang": true
-     },
-     {
-      "value": "is",
-      "lang": true
-     },
-     {
-      "value": "it",
-      "lang": true
-     },
-     {
-      "value": "iu",
-      "lang": true
-     },
-     {
-      "value": "iw",
-      "lang": true
-     },
-     {
-      "value": "ja",
-      "lang": true
-     },
-     {
-      "value": "jv",
-      "lang": true
-     },
-     {
-      "value": "ka",
-      "lang": true
-     },
-     {
-      "value": "kha",
-      "lang": true
-     },
-     {
-      "value": "kk",
-      "lang": true
-     },
-     {
-      "value": "kl",
-      "lang": true
-     },
-     {
-      "value": "km",
-      "lang": true
-     },
-     {
-      "value": "kn",
-      "lang": true
-     },
-     {
-      "value": "ko",
-      "lang": true
-     },
-     {
-      "value": "kri",
-      "lang": true
-     },
-     {
-      "value": "ku",
-      "lang": true
-     },
-     {
-      "value": "ky",
-      "lang": true
-     },
-     {
-      "value": "la",
-      "lang": true
-     },
-     {
-      "value": "lb",
-      "lang": true
-     },
-     {
-      "value": "lg",
-      "lang": true
-     },
-     {
-      "value": "ln",
-      "lang": true
-     },
-     {
-      "value": "lo",
-      "lang": true
-     },
-     {
-      "value": "lt",
-      "lang": true
-     },
-     {
-      "value": "lua",
-      "lang": true
-     },
-     {
-      "value": "luo",
-      "lang": true
-     },
-     {
-      "value": "lv",
-      "lang": true
-     },
-     {
-      "value": "mfe",
-      "lang": true
-     },
-     {
-      "value": "mg",
-      "lang": true
-     },
-     {
-      "value": "mi",
-      "lang": true
-     },
-     {
-      "value": "mk",
-      "lang": true
-     },
-     {
-      "value": "ml",
-      "lang": true
-     },
-     {
-      "value": "mn",
-      "lang": true
-     },
-     {
-      "value": "mr",
-      "lang": true
-     },
-     {
-      "value": "ms",
-      "lang": true
-     },
-     {
-      "value": "mt",
-      "lang": true
-     },
-     {
-      "value": "my",
-      "lang": true
-     },
-     {
-      "value": "ne",
-      "lang": true
-     },
-     {
-      "value": "new",
-      "lang": true
-     },
-     {
-      "value": "nl",
-      "lang": true
-     },
-     {
-      "value": "no",
-      "lang": true
-     },
-     {
-      "value": "nso",
-      "lang": true
-     },
-     {
-      "value": "ny",
-      "lang": true
-     },
-     {
-      "value": "oc",
-      "lang": true
-     },
-     {
-      "value": "om",
-      "lang": true
-     },
-     {
-      "value": "or",
-      "lang": true
-     },
-     {
-      "value": "os",
-      "lang": true
-     },
-     {
-      "value": "pa",
-      "lang": true
-     },
-     {
-      "value": "pam",
-      "lang": true
-     },
-     {
-      "value": "pl",
-      "lang": true
-     },
-     {
-      "value": "ps",
-      "lang": true
-     },
-     {
-      "value": "pt",
-      "lang": true
-     },
-     {
-      "value": "pt-PT",
-      "lang": true
-     },
-     {
-      "value": "qu",
-      "lang": true
-     },
-     {
-      "value": "rn",
-      "lang": true
-     },
-     {
-      "value": "ro",
-      "lang": true
-     },
-     {
-      "value": "ru",
-      "lang": true
-     },
-     {
-      "value": "rw",
-      "lang": true
-     },
-     {
-      "value": "sa",
-      "lang": true
-     },
-     {
-      "value": "sd",
-      "lang": true
-     },
-     {
-      "value": "sg",
-      "lang": true
-     },
-     {
-      "value": "si",
-      "lang": true
-     },
-     {
-      "value": "sk",
-      "lang": true
-     },
-     {
-      "value": "sl",
-      "lang": true
-     },
-     {
-      "value": "sm",
-      "lang": true
-     },
-     {
-      "value": "sn",
-      "lang": true
-     },
-     {
-      "value": "so",
-      "lang": true
-     },
-     {
-      "value": "sq",
-      "lang": true
-     },
-     {
-      "value": "sr",
-      "lang": true
-     },
-     {
-      "value": "ss",
-      "lang": true
-     },
-     {
-      "value": "st",
-      "lang": true
-     },
-     {
-      "value": "su",
-      "lang": true
-     },
-     {
-      "value": "sv",
-      "lang": true
-     },
-     {
-      "value": "sw",
-      "lang": true
-     },
-     {
-      "value": "ta",
-      "lang": true
-     },
-     {
-      "value": "te",
-      "lang": true
-     },
-     {
-      "value": "tg",
-      "lang": true
-     },
-     {
-      "value": "th",
-      "lang": true
-     },
-     {
-      "value": "ti",
-      "lang": true
-     },
-     {
-      "value": "tk",
-      "lang": true
-     },
-     {
-      "value": "tn",
-      "lang": true
-     },
-     {
-      "value": "to",
-      "lang": true
-     },
-     {
-      "value": "tr",
-      "lang": true
-     },
-     {
-      "value": "ts",
-      "lang": true
-     },
-     {
-      "value": "tt",
-      "lang": true
-     },
-     {
-      "value": "tum",
-      "lang": true
-     },
-     {
-      "value": "ug",
-      "lang": true
-     },
-     {
-      "value": "uk",
-      "lang": true
-     },
-     {
-      "value": "ur",
-      "lang": true
-     },
-     {
-      "value": "uz",
-      "lang": true
-     },
-     {
-      "value": "ve",
-      "lang": true
-     },
-     {
-      "value": "vi",
-      "lang": true
-     },
-     {
-      "value": "war",
-      "lang": true
-     },
-     {
-      "value": "wo",
-      "lang": true
-     },
-     {
-      "value": "xh",
-      "lang": true
-     },
-     {
-      "value": "yi",
-      "lang": true
-     },
-     {
-      "value": "yo",
-      "lang": true
-     },
-     {
-      "value": "zh-Hans",
-      "lang": true
-     },
-     {
-      "value": "zh-Hant",
-      "lang": true
-     },
-     {
-      "value": "zu",
-      "lang": true
      }
     ],
     "searchHint": "Search languages",
@@ -21767,632 +21552,7 @@
    "patch": "Captions",
    "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy or search the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
    "pick": {
-    "choices": [
-     {
-      "value": "aa",
-      "lang": true
-     },
-     {
-      "value": "ab",
-      "lang": true
-     },
-     {
-      "value": "af",
-      "lang": true
-     },
-     {
-      "value": "ak",
-      "lang": true
-     },
-     {
-      "value": "am",
-      "lang": true
-     },
-     {
-      "value": "ar",
-      "lang": true
-     },
-     {
-      "value": "as",
-      "lang": true
-     },
-     {
-      "value": "ay",
-      "lang": true
-     },
-     {
-      "value": "az",
-      "lang": true
-     },
-     {
-      "value": "ba",
-      "lang": true
-     },
-     {
-      "value": "be",
-      "lang": true
-     },
-     {
-      "value": "bg",
-      "lang": true
-     },
-     {
-      "value": "bho",
-      "lang": true
-     },
-     {
-      "value": "bn",
-      "lang": true
-     },
-     {
-      "value": "bo",
-      "lang": true
-     },
-     {
-      "value": "br",
-      "lang": true
-     },
-     {
-      "value": "bs",
-      "lang": true
-     },
-     {
-      "value": "ca",
-      "lang": true
-     },
-     {
-      "value": "ceb",
-      "lang": true
-     },
-     {
-      "value": "co",
-      "lang": true
-     },
-     {
-      "value": "crs",
-      "lang": true
-     },
-     {
-      "value": "cs",
-      "lang": true
-     },
-     {
-      "value": "cy",
-      "lang": true
-     },
-     {
-      "value": "da",
-      "lang": true
-     },
-     {
-      "value": "de",
-      "lang": true
-     },
-     {
-      "value": "dv",
-      "lang": true
-     },
-     {
-      "value": "dz",
-      "lang": true
-     },
-     {
-      "value": "ee",
-      "lang": true
-     },
-     {
-      "value": "el",
-      "lang": true
-     },
-     {
-      "value": "en",
-      "lang": true
-     },
-     {
-      "value": "eo",
-      "lang": true
-     },
-     {
-      "value": "es",
-      "lang": true
-     },
-     {
-      "value": "et",
-      "lang": true
-     },
-     {
-      "value": "eu",
-      "lang": true
-     },
-     {
-      "value": "fa",
-      "lang": true
-     },
-     {
-      "value": "fi",
-      "lang": true
-     },
-     {
-      "value": "fil",
-      "lang": true
-     },
-     {
-      "value": "fj",
-      "lang": true
-     },
-     {
-      "value": "fo",
-      "lang": true
-     },
-     {
-      "value": "fr",
-      "lang": true
-     },
-     {
-      "value": "fy",
-      "lang": true
-     },
-     {
-      "value": "ga",
-      "lang": true
-     },
-     {
-      "value": "gaa",
-      "lang": true
-     },
-     {
-      "value": "gd",
-      "lang": true
-     },
-     {
-      "value": "gl",
-      "lang": true
-     },
-     {
-      "value": "gn",
-      "lang": true
-     },
-     {
-      "value": "gu",
-      "lang": true
-     },
-     {
-      "value": "gv",
-      "lang": true
-     },
-     {
-      "value": "ha",
-      "lang": true
-     },
-     {
-      "value": "haw",
-      "lang": true
-     },
-     {
-      "value": "hi",
-      "lang": true
-     },
-     {
-      "value": "hmn",
-      "lang": true
-     },
-     {
-      "value": "hr",
-      "lang": true
-     },
-     {
-      "value": "ht",
-      "lang": true
-     },
-     {
-      "value": "hu",
-      "lang": true
-     },
-     {
-      "value": "hy",
-      "lang": true
-     },
-     {
-      "value": "id",
-      "lang": true
-     },
-     {
-      "value": "ig",
-      "lang": true
-     },
-     {
-      "value": "is",
-      "lang": true
-     },
-     {
-      "value": "it",
-      "lang": true
-     },
-     {
-      "value": "iu",
-      "lang": true
-     },
-     {
-      "value": "iw",
-      "lang": true
-     },
-     {
-      "value": "ja",
-      "lang": true
-     },
-     {
-      "value": "jv",
-      "lang": true
-     },
-     {
-      "value": "ka",
-      "lang": true
-     },
-     {
-      "value": "kha",
-      "lang": true
-     },
-     {
-      "value": "kk",
-      "lang": true
-     },
-     {
-      "value": "kl",
-      "lang": true
-     },
-     {
-      "value": "km",
-      "lang": true
-     },
-     {
-      "value": "kn",
-      "lang": true
-     },
-     {
-      "value": "ko",
-      "lang": true
-     },
-     {
-      "value": "kri",
-      "lang": true
-     },
-     {
-      "value": "ku",
-      "lang": true
-     },
-     {
-      "value": "ky",
-      "lang": true
-     },
-     {
-      "value": "la",
-      "lang": true
-     },
-     {
-      "value": "lb",
-      "lang": true
-     },
-     {
-      "value": "lg",
-      "lang": true
-     },
-     {
-      "value": "ln",
-      "lang": true
-     },
-     {
-      "value": "lo",
-      "lang": true
-     },
-     {
-      "value": "lt",
-      "lang": true
-     },
-     {
-      "value": "lua",
-      "lang": true
-     },
-     {
-      "value": "luo",
-      "lang": true
-     },
-     {
-      "value": "lv",
-      "lang": true
-     },
-     {
-      "value": "mfe",
-      "lang": true
-     },
-     {
-      "value": "mg",
-      "lang": true
-     },
-     {
-      "value": "mi",
-      "lang": true
-     },
-     {
-      "value": "mk",
-      "lang": true
-     },
-     {
-      "value": "ml",
-      "lang": true
-     },
-     {
-      "value": "mn",
-      "lang": true
-     },
-     {
-      "value": "mr",
-      "lang": true
-     },
-     {
-      "value": "ms",
-      "lang": true
-     },
-     {
-      "value": "mt",
-      "lang": true
-     },
-     {
-      "value": "my",
-      "lang": true
-     },
-     {
-      "value": "ne",
-      "lang": true
-     },
-     {
-      "value": "new",
-      "lang": true
-     },
-     {
-      "value": "nl",
-      "lang": true
-     },
-     {
-      "value": "no",
-      "lang": true
-     },
-     {
-      "value": "nso",
-      "lang": true
-     },
-     {
-      "value": "ny",
-      "lang": true
-     },
-     {
-      "value": "oc",
-      "lang": true
-     },
-     {
-      "value": "om",
-      "lang": true
-     },
-     {
-      "value": "or",
-      "lang": true
-     },
-     {
-      "value": "os",
-      "lang": true
-     },
-     {
-      "value": "pa",
-      "lang": true
-     },
-     {
-      "value": "pam",
-      "lang": true
-     },
-     {
-      "value": "pl",
-      "lang": true
-     },
-     {
-      "value": "ps",
-      "lang": true
-     },
-     {
-      "value": "pt",
-      "lang": true
-     },
-     {
-      "value": "pt-PT",
-      "lang": true
-     },
-     {
-      "value": "qu",
-      "lang": true
-     },
-     {
-      "value": "rn",
-      "lang": true
-     },
-     {
-      "value": "ro",
-      "lang": true
-     },
-     {
-      "value": "ru",
-      "lang": true
-     },
-     {
-      "value": "rw",
-      "lang": true
-     },
-     {
-      "value": "sa",
-      "lang": true
-     },
-     {
-      "value": "sd",
-      "lang": true
-     },
-     {
-      "value": "sg",
-      "lang": true
-     },
-     {
-      "value": "si",
-      "lang": true
-     },
-     {
-      "value": "sk",
-      "lang": true
-     },
-     {
-      "value": "sl",
-      "lang": true
-     },
-     {
-      "value": "sm",
-      "lang": true
-     },
-     {
-      "value": "sn",
-      "lang": true
-     },
-     {
-      "value": "so",
-      "lang": true
-     },
-     {
-      "value": "sq",
-      "lang": true
-     },
-     {
-      "value": "sr",
-      "lang": true
-     },
-     {
-      "value": "ss",
-      "lang": true
-     },
-     {
-      "value": "st",
-      "lang": true
-     },
-     {
-      "value": "su",
-      "lang": true
-     },
-     {
-      "value": "sv",
-      "lang": true
-     },
-     {
-      "value": "sw",
-      "lang": true
-     },
-     {
-      "value": "ta",
-      "lang": true
-     },
-     {
-      "value": "te",
-      "lang": true
-     },
-     {
-      "value": "tg",
-      "lang": true
-     },
-     {
-      "value": "th",
-      "lang": true
-     },
-     {
-      "value": "ti",
-      "lang": true
-     },
-     {
-      "value": "tk",
-      "lang": true
-     },
-     {
-      "value": "tn",
-      "lang": true
-     },
-     {
-      "value": "to",
-      "lang": true
-     },
-     {
-      "value": "tr",
-      "lang": true
-     },
-     {
-      "value": "ts",
-      "lang": true
-     },
-     {
-      "value": "tt",
-      "lang": true
-     },
-     {
-      "value": "tum",
-      "lang": true
-     },
-     {
-      "value": "ug",
-      "lang": true
-     },
-     {
-      "value": "uk",
-      "lang": true
-     },
-     {
-      "value": "ur",
-      "lang": true
-     },
-     {
-      "value": "uz",
-      "lang": true
-     },
-     {
-      "value": "ve",
-      "lang": true
-     },
-     {
-      "value": "vi",
-      "lang": true
-     },
-     {
-      "value": "war",
-      "lang": true
-     },
-     {
-      "value": "wo",
-      "lang": true
-     },
-     {
-      "value": "xh",
-      "lang": true
-     },
-     {
-      "value": "yi",
-      "lang": true
-     },
-     {
-      "value": "yo",
-      "lang": true
-     },
-     {
-      "value": "zh-Hans",
-      "lang": true
-     },
-     {
-      "value": "zh-Hant",
-      "lang": true
-     },
-     {
-      "value": "zu",
-      "lang": true
-     }
-    ],
+    "choices": [],
     "searchHint": "Search languages",
     "noMatches": "No matching languages",
     "ordered": true,
@@ -22824,630 +21984,6 @@
      {
       "value": "video",
       "label": "Original video language"
-     },
-     {
-      "value": "aa",
-      "lang": true
-     },
-     {
-      "value": "ab",
-      "lang": true
-     },
-     {
-      "value": "af",
-      "lang": true
-     },
-     {
-      "value": "ak",
-      "lang": true
-     },
-     {
-      "value": "am",
-      "lang": true
-     },
-     {
-      "value": "ar",
-      "lang": true
-     },
-     {
-      "value": "as",
-      "lang": true
-     },
-     {
-      "value": "ay",
-      "lang": true
-     },
-     {
-      "value": "az",
-      "lang": true
-     },
-     {
-      "value": "ba",
-      "lang": true
-     },
-     {
-      "value": "be",
-      "lang": true
-     },
-     {
-      "value": "bg",
-      "lang": true
-     },
-     {
-      "value": "bho",
-      "lang": true
-     },
-     {
-      "value": "bn",
-      "lang": true
-     },
-     {
-      "value": "bo",
-      "lang": true
-     },
-     {
-      "value": "br",
-      "lang": true
-     },
-     {
-      "value": "bs",
-      "lang": true
-     },
-     {
-      "value": "ca",
-      "lang": true
-     },
-     {
-      "value": "ceb",
-      "lang": true
-     },
-     {
-      "value": "co",
-      "lang": true
-     },
-     {
-      "value": "crs",
-      "lang": true
-     },
-     {
-      "value": "cs",
-      "lang": true
-     },
-     {
-      "value": "cy",
-      "lang": true
-     },
-     {
-      "value": "da",
-      "lang": true
-     },
-     {
-      "value": "de",
-      "lang": true
-     },
-     {
-      "value": "dv",
-      "lang": true
-     },
-     {
-      "value": "dz",
-      "lang": true
-     },
-     {
-      "value": "ee",
-      "lang": true
-     },
-     {
-      "value": "el",
-      "lang": true
-     },
-     {
-      "value": "en",
-      "lang": true
-     },
-     {
-      "value": "eo",
-      "lang": true
-     },
-     {
-      "value": "es",
-      "lang": true
-     },
-     {
-      "value": "et",
-      "lang": true
-     },
-     {
-      "value": "eu",
-      "lang": true
-     },
-     {
-      "value": "fa",
-      "lang": true
-     },
-     {
-      "value": "fi",
-      "lang": true
-     },
-     {
-      "value": "fil",
-      "lang": true
-     },
-     {
-      "value": "fj",
-      "lang": true
-     },
-     {
-      "value": "fo",
-      "lang": true
-     },
-     {
-      "value": "fr",
-      "lang": true
-     },
-     {
-      "value": "fy",
-      "lang": true
-     },
-     {
-      "value": "ga",
-      "lang": true
-     },
-     {
-      "value": "gaa",
-      "lang": true
-     },
-     {
-      "value": "gd",
-      "lang": true
-     },
-     {
-      "value": "gl",
-      "lang": true
-     },
-     {
-      "value": "gn",
-      "lang": true
-     },
-     {
-      "value": "gu",
-      "lang": true
-     },
-     {
-      "value": "gv",
-      "lang": true
-     },
-     {
-      "value": "ha",
-      "lang": true
-     },
-     {
-      "value": "haw",
-      "lang": true
-     },
-     {
-      "value": "hi",
-      "lang": true
-     },
-     {
-      "value": "hmn",
-      "lang": true
-     },
-     {
-      "value": "hr",
-      "lang": true
-     },
-     {
-      "value": "ht",
-      "lang": true
-     },
-     {
-      "value": "hu",
-      "lang": true
-     },
-     {
-      "value": "hy",
-      "lang": true
-     },
-     {
-      "value": "id",
-      "lang": true
-     },
-     {
-      "value": "ig",
-      "lang": true
-     },
-     {
-      "value": "is",
-      "lang": true
-     },
-     {
-      "value": "it",
-      "lang": true
-     },
-     {
-      "value": "iu",
-      "lang": true
-     },
-     {
-      "value": "iw",
-      "lang": true
-     },
-     {
-      "value": "ja",
-      "lang": true
-     },
-     {
-      "value": "jv",
-      "lang": true
-     },
-     {
-      "value": "ka",
-      "lang": true
-     },
-     {
-      "value": "kha",
-      "lang": true
-     },
-     {
-      "value": "kk",
-      "lang": true
-     },
-     {
-      "value": "kl",
-      "lang": true
-     },
-     {
-      "value": "km",
-      "lang": true
-     },
-     {
-      "value": "kn",
-      "lang": true
-     },
-     {
-      "value": "ko",
-      "lang": true
-     },
-     {
-      "value": "kri",
-      "lang": true
-     },
-     {
-      "value": "ku",
-      "lang": true
-     },
-     {
-      "value": "ky",
-      "lang": true
-     },
-     {
-      "value": "la",
-      "lang": true
-     },
-     {
-      "value": "lb",
-      "lang": true
-     },
-     {
-      "value": "lg",
-      "lang": true
-     },
-     {
-      "value": "ln",
-      "lang": true
-     },
-     {
-      "value": "lo",
-      "lang": true
-     },
-     {
-      "value": "lt",
-      "lang": true
-     },
-     {
-      "value": "lua",
-      "lang": true
-     },
-     {
-      "value": "luo",
-      "lang": true
-     },
-     {
-      "value": "lv",
-      "lang": true
-     },
-     {
-      "value": "mfe",
-      "lang": true
-     },
-     {
-      "value": "mg",
-      "lang": true
-     },
-     {
-      "value": "mi",
-      "lang": true
-     },
-     {
-      "value": "mk",
-      "lang": true
-     },
-     {
-      "value": "ml",
-      "lang": true
-     },
-     {
-      "value": "mn",
-      "lang": true
-     },
-     {
-      "value": "mr",
-      "lang": true
-     },
-     {
-      "value": "ms",
-      "lang": true
-     },
-     {
-      "value": "mt",
-      "lang": true
-     },
-     {
-      "value": "my",
-      "lang": true
-     },
-     {
-      "value": "ne",
-      "lang": true
-     },
-     {
-      "value": "new",
-      "lang": true
-     },
-     {
-      "value": "nl",
-      "lang": true
-     },
-     {
-      "value": "no",
-      "lang": true
-     },
-     {
-      "value": "nso",
-      "lang": true
-     },
-     {
-      "value": "ny",
-      "lang": true
-     },
-     {
-      "value": "oc",
-      "lang": true
-     },
-     {
-      "value": "om",
-      "lang": true
-     },
-     {
-      "value": "or",
-      "lang": true
-     },
-     {
-      "value": "os",
-      "lang": true
-     },
-     {
-      "value": "pa",
-      "lang": true
-     },
-     {
-      "value": "pam",
-      "lang": true
-     },
-     {
-      "value": "pl",
-      "lang": true
-     },
-     {
-      "value": "ps",
-      "lang": true
-     },
-     {
-      "value": "pt",
-      "lang": true
-     },
-     {
-      "value": "pt-PT",
-      "lang": true
-     },
-     {
-      "value": "qu",
-      "lang": true
-     },
-     {
-      "value": "rn",
-      "lang": true
-     },
-     {
-      "value": "ro",
-      "lang": true
-     },
-     {
-      "value": "ru",
-      "lang": true
-     },
-     {
-      "value": "rw",
-      "lang": true
-     },
-     {
-      "value": "sa",
-      "lang": true
-     },
-     {
-      "value": "sd",
-      "lang": true
-     },
-     {
-      "value": "sg",
-      "lang": true
-     },
-     {
-      "value": "si",
-      "lang": true
-     },
-     {
-      "value": "sk",
-      "lang": true
-     },
-     {
-      "value": "sl",
-      "lang": true
-     },
-     {
-      "value": "sm",
-      "lang": true
-     },
-     {
-      "value": "sn",
-      "lang": true
-     },
-     {
-      "value": "so",
-      "lang": true
-     },
-     {
-      "value": "sq",
-      "lang": true
-     },
-     {
-      "value": "sr",
-      "lang": true
-     },
-     {
-      "value": "ss",
-      "lang": true
-     },
-     {
-      "value": "st",
-      "lang": true
-     },
-     {
-      "value": "su",
-      "lang": true
-     },
-     {
-      "value": "sv",
-      "lang": true
-     },
-     {
-      "value": "sw",
-      "lang": true
-     },
-     {
-      "value": "ta",
-      "lang": true
-     },
-     {
-      "value": "te",
-      "lang": true
-     },
-     {
-      "value": "tg",
-      "lang": true
-     },
-     {
-      "value": "th",
-      "lang": true
-     },
-     {
-      "value": "ti",
-      "lang": true
-     },
-     {
-      "value": "tk",
-      "lang": true
-     },
-     {
-      "value": "tn",
-      "lang": true
-     },
-     {
-      "value": "to",
-      "lang": true
-     },
-     {
-      "value": "tr",
-      "lang": true
-     },
-     {
-      "value": "ts",
-      "lang": true
-     },
-     {
-      "value": "tt",
-      "lang": true
-     },
-     {
-      "value": "tum",
-      "lang": true
-     },
-     {
-      "value": "ug",
-      "lang": true
-     },
-     {
-      "value": "uk",
-      "lang": true
-     },
-     {
-      "value": "ur",
-      "lang": true
-     },
-     {
-      "value": "uz",
-      "lang": true
-     },
-     {
-      "value": "ve",
-      "lang": true
-     },
-     {
-      "value": "vi",
-      "lang": true
-     },
-     {
-      "value": "war",
-      "lang": true
-     },
-     {
-      "value": "wo",
-      "lang": true
-     },
-     {
-      "value": "xh",
-      "lang": true
-     },
-     {
-      "value": "yi",
-      "lang": true
-     },
-     {
-      "value": "yo",
-      "lang": true
-     },
-     {
-      "value": "zh-Hans",
-      "lang": true
-     },
-     {
-      "value": "zh-Hant",
-      "lang": true
-     },
-     {
-      "value": "zu",
-      "lang": true
      }
     ],
     "single": true,
@@ -23667,6 +22203,100 @@
    ]
   },
   {
+   "key": "morphe_cast_ad_free_min_quality",
+   "title": "Minimum cast quality",
+   "summary": "Uses this quality or higher when available. Higher settings may cause buffering",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "P480",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_cast_ad_free_cast_menu",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_cast_screen",
+   "subScreenTitle": "Casting",
+   "category": null,
+   "patch": "Casting",
+   "patchDescription": "Adds options to keep the Cast session connected when selecting a different video or closing the player, and to cast without ads. Casting without ads requires YouTube 21.23 or newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/cast/CastingPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "No minimum",
+     "value": "NONE"
+    },
+    {
+     "label": "360p",
+     "value": "P360"
+    },
+    {
+     "label": "480p",
+     "value": "P480"
+    },
+    {
+     "label": "720p",
+     "value": "P720"
+    },
+    {
+     "label": "1080p",
+     "value": "P1080"
+    },
+    {
+     "label": "1440p",
+     "value": "P1440"
+    },
+    {
+     "label": "2160p (4K)",
+     "value": "P2160"
+    }
+   ],
+   "when": "((V(21,23)))",
+   "entryVariants": [
+    {
+     "when": "(V(21,23))",
+     "entries": [
+      {
+       "label": "No minimum",
+       "value": "NONE"
+      },
+      {
+       "label": "360p",
+       "value": "P360"
+      },
+      {
+       "label": "480p",
+       "value": "P480"
+      },
+      {
+       "label": "720p",
+       "value": "P720"
+      },
+      {
+       "label": "1080p",
+       "value": "P1080"
+      },
+      {
+       "label": "1440p",
+       "value": "P1440"
+      },
+      {
+       "label": "2160p (4K)",
+       "value": "P2160"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "key": "morphe_cast_ad_free_quality",
    "title": "Video quality",
    "summary": "Highest quality sent to the Cast device. It plays lower qualities when the network is slow",
@@ -23745,6 +22375,35 @@
    ]
   },
   {
+   "key": "morphe_cast_ad_free_read_ahead",
+   "title": "Prebuffer while casting",
+   "summary": "Loads up to 20 seconds ahead, to reduce quality drops on connections with high latency. Seeking may use extra data",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_cast_ad_free_cast_menu",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_cast_screen",
+   "subScreenTitle": "Casting",
+   "category": null,
+   "patch": "Casting",
+   "patchDescription": "Adds options to keep the Cast session connected when selecting a different video or closing the player, and to cast without ads. Casting without ads requires YouTube 21.23 or newer.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/cast/CastingPatch.kt",
+   "locationConfidence": "exact",
+   "when": "((V(21,23)))"
+  },
+  {
    "key": "morphe_disable_tv_autoconnect",
    "title": "Disable automatic TV connection",
    "summary": "The app does not connect by itself to a TV that plays a video with the same account, and does not open the remote of the TV",
@@ -23810,8 +22469,8 @@
    "category": null,
    "patch": "Translate comments",
    "patchDescription": "Adds an option to automatically translate comments.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/comments/CommentTranslatePatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/comments/CommentTranslatePatch.kt",
+   "locationConfidence": "factory",
    "morpheScreen": {
     "screen": "COMMENTS",
     "subScreen": null,
@@ -23843,8 +22502,8 @@
    "category": null,
    "patch": "Translate comments",
    "patchDescription": "Adds an option to automatically translate comments.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/comments/CommentTranslatePatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/comments/CommentTranslatePatch.kt",
+   "locationConfidence": "factory",
    "entries": [
     {
      "label": "Original (translated)",
@@ -24576,6 +23235,34 @@
    "type": "boolean",
    "default": false,
    "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_comments_screen",
+   "subScreenTitle": "Comments",
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "COMMENTS",
+    "subScreen": null,
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_show_comments_menu_reply",
+   "title": "Show Reply in comment menu",
+   "summary": "Adds Reply to the 3-dot menu of each comment",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
    "dialog": null,
    "parents": [],
    "customAvailability": [],
@@ -28452,7 +27139,7 @@
   },
   {
    "key": "morphe_miniplayer_glass",
-   "title": "Glass miniplayer",
+   "title": "Miniplayer",
    "summary": "Shows the miniplayer as translucent glass with rounded corners, like the glass navigation bar. Requires the glass navigation bar",
    "summaryOn": null,
    "summaryOff": null,
@@ -28473,12 +27160,18 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "variable",
-   "availability": "((S(\"morphe_miniplayer_type\") === \"MINIMAL_BAR\" || S(\"morphe_miniplayer_type\") === \"MINIMAL_BAR_2\") && S(\"morphe_navigation_bar_glass\"))",
+   "locationConfidence": "exact",
+   "availability": "((S(\"morphe_miniplayer_type\") === \"MINIMAL_BAR\" || S(\"morphe_miniplayer_type\") === \"MINIMAL_BAR_2\") && ((S(\"morphe_glass_style\") != \"OFF\") && S(\"morphe_navigation_bar_glass\")))",
    "availabilityParents": [
+    "morphe_glass_style",
     "morphe_miniplayer_type",
     "morphe_navigation_bar_glass"
-   ]
+   ],
+   "morpheScreen": {
+    "screen": "GLASS",
+    "subScreen": null,
+    "category": "morphe_glass_places_category"
+   }
   },
   {
    "key": "morphe_miniplayer_hide_overlay_buttons",
@@ -29499,6 +28192,49 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_niconico_comments_timed",
+   "title": "Show timed comments",
+   "summary": "Top comments that contain a time such as 1:23 are shown at that time",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "WITHOUT_CHAT",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_niconico_comments",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_niconico_comments_screen",
+   "subScreenTitle": "Niconico comments",
+   "category": "morphe_niconico_comments_video_types_category",
+   "categoryTitle": "Video types",
+   "patch": "Niconico comments",
+   "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Off",
+     "value": "OFF"
+    },
+    {
+     "label": "On videos without a chat",
+     "value": "WITHOUT_CHAT"
+    },
+    {
+     "label": "Also with the chat replay of live streams and Premieres",
+     "value": "WITHOUT_CHAT_AND_REPLAY"
+    }
+   ]
+  },
+  {
    "key": "morphe_niconico_comments_timed_comments",
    "title": "Show timed comments",
    "summary": "On videos without a chat, top comments that contain a time such as 1:23 are shown at that time",
@@ -29525,7 +28261,8 @@
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_niconico_comments_timed_comments_with_replay",
@@ -29558,7 +28295,8 @@
    "patch": "Niconico comments",
    "patchDescription": "Adds an option to show live chat and chat replay as comments that scroll across the video.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/niconicocomments/NiconicoCommentsPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_niconico_comments_translate",
@@ -30341,7 +29079,7 @@
   {
    "key": "morphe_fullscreen_video_alignment_button",
    "title": "Show video alignment button",
-   "summary": "Tap to cycle Top, Center, and Bottom in fullscreen",
+   "summary": "Tap to cycle Top, Center, Bottom, and Automatic in fullscreen",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -30357,7 +29095,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Fullscreen video scale",
-   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen.",
+   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen or away from the camera cutout.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
    "locationConfidence": "exact"
   },
@@ -30382,7 +29120,8 @@
    "patch": "Fullscreen video scale",
    "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_fullscreen_video_scale_button_fullscreen_only",
@@ -30410,7 +29149,45 @@
    "patch": "Fullscreen video scale",
    "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "removedIn": "69c00cf63 2026-12-30"
+  },
+  {
+   "key": "morphe_fullscreen_video_scale_button_mode",
+   "title": "Show video scale button",
+   "summary": "Tap to cycle Default, Stretch, and Zoom",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "OFF",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Fullscreen video scale",
+   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen or away from the camera cutout.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Off",
+     "value": "OFF"
+    },
+    {
+     "label": "In fullscreen",
+     "value": "FULLSCREEN"
+    },
+    {
+     "label": "Always",
+     "value": "ALWAYS"
+    }
+   ]
   },
   {
    "key": "morphe_ghost_play_player_button",
@@ -30443,7 +29220,7 @@
   {
    "key": "morphe_glass_player_control_buttons",
    "title": "Glass player controls background",
-   "summary": "Draws the background of the player controls as frosted glass. Choose below where to use it. Requires Android 12 or later",
+   "summary": "Draws the background of the player controls as glass. Choose below where to use it. Requires Android 12 or later",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -30466,15 +29243,17 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "PLAYER",
-    "subScreen": "morphe_overlay_buttons_screen",
-    "category": "morphe_glass_player_control_buttons_category"
+    "screen": "GLASS_PLAYER_CONTROLS",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -30507,15 +29286,17 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "PLAYER",
-    "subScreen": "morphe_overlay_buttons_screen",
-    "category": "morphe_glass_player_control_buttons_category"
+    "screen": "GLASS_PLAYER_CONTROLS",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -30548,7 +29329,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -30589,12 +29370,14 @@
      "value": "ambient"
     }
    ],
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "PLAYER",
-    "subScreen": "morphe_overlay_buttons_screen",
-    "category": "morphe_glass_player_control_buttons_category"
+    "screen": "GLASS_PLAYER_CONTROLS",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -30627,7 +29410,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
    "range": {
@@ -30636,14 +29419,15 @@
     "step": 1,
     "unit": "%"
    },
-   "availability": "(U(\"sdkInt\") >= 31) && (S(\"morphe_glass_player_control_buttons_tint\") != \"none\")",
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\")) && (S(\"morphe_glass_player_control_buttons_tint\") != \"none\")",
    "availabilityParents": [
-    "morphe_glass_player_control_buttons_tint"
+    "morphe_glass_player_control_buttons_tint",
+    "morphe_glass_style"
    ],
    "morpheScreen": {
-    "screen": "PLAYER",
-    "subScreen": "morphe_overlay_buttons_screen",
-    "category": "morphe_glass_player_control_buttons_category"
+    "screen": "GLASS_PLAYER_CONTROLS",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -30676,15 +29460,17 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "PLAYER",
-    "subScreen": "morphe_overlay_buttons_screen",
-    "category": "morphe_glass_player_control_buttons_category"
+    "screen": "GLASS_PLAYER_CONTROLS",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -30717,21 +29503,23 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "PLAYER",
-    "subScreen": "morphe_overlay_buttons_screen",
-    "category": "morphe_glass_player_control_buttons_category"
+    "screen": "GLASS_PLAYER_CONTROLS",
+    "subScreen": null,
+    "category": null
    }
   },
   {
    "key": "morphe_glass_player_controls_player_buttons",
    "title": "Player buttons",
-   "summary": "Draws the player buttons and the video time as glass",
+   "summary": "Draws the player buttons, the video time and the texts of the seekbar thumbnails as glass",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -30758,15 +29546,17 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "PLAYER",
-    "subScreen": "morphe_overlay_buttons_screen",
-    "category": "morphe_glass_player_control_buttons_category"
+    "screen": "GLASS_PLAYER_CONTROLS",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -30799,15 +29589,17 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "PLAYER",
-    "subScreen": "morphe_overlay_buttons_screen",
-    "category": "morphe_glass_player_control_buttons_category"
+    "screen": "GLASS_PLAYER_CONTROLS",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -30840,15 +29632,17 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "PLAYER",
-    "subScreen": "morphe_overlay_buttons_screen",
-    "category": "morphe_glass_player_control_buttons_category"
+    "screen": "GLASS_PLAYER_CONTROLS",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -30881,15 +29675,17 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
-   "availability": "(U(\"sdkInt\") >= 31)",
-   "availabilityParents": [],
+   "availability": "(U(\"sdkInt\") >= 31 && !(S(\"morphe_glass_style\") === \"OFF\"))",
+   "availabilityParents": [
+    "morphe_glass_style"
+   ],
    "morpheScreen": {
-    "screen": "PLAYER",
-    "subScreen": "morphe_overlay_buttons_screen",
-    "category": "morphe_glass_player_control_buttons_category"
+    "screen": "GLASS_PLAYER_CONTROLS",
+    "subScreen": null,
+    "category": null
    }
   },
   {
@@ -31292,6 +30088,43 @@
    ]
   },
   {
+   "key": "morphe_playback_speed_button",
+   "title": "Show Playback speed button",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "OFF",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/button/PlaybackSpeedButtonPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Off",
+     "value": "OFF"
+    },
+    {
+     "label": "Tap opens the speed menu, tap and hold resets the speed",
+     "value": "MENU"
+    },
+    {
+     "label": "Tap goes to the next speed in the list, tap and hold opens the speed menu",
+     "value": "CYCLE"
+    }
+   ]
+  },
+  {
    "key": "morphe_playback_speed_button_cycle",
    "title": "Tap Playback speed button to cycle speeds",
    "summary": "Tap goes to the next speed in the list. Tap and hold opens the speed menu",
@@ -31317,7 +30150,8 @@
    "patch": null,
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/button/PlaybackSpeedButtonPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_playback_speed_button_cycle_speeds",
@@ -31330,13 +30164,10 @@
    "default": "1.0\n1.5\n2.0",
    "rebootApp": false,
    "dialog": null,
-   "parents": [
-    {
-     "key": "morphe_playback_speed_button_cycle",
-     "mode": "all"
-    }
+   "parents": [],
+   "customAvailability": [
+    "CycleSpeedsAvailability"
    ],
-   "customAvailability": [],
    "screen": "PLAYER",
    "screenTitle": "Player",
    "subScreen": "morphe_overlay_buttons_screen",
@@ -31345,7 +30176,11 @@
    "patch": null,
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/button/PlaybackSpeedButtonPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_playback_speed_button\") === \"CYCLE\")",
+   "availabilityParents": [
+    "morphe_playback_speed_button"
+   ]
   },
   {
    "key": "morphe_playback_speed_dialog_button",
@@ -31368,7 +30203,8 @@
    "patch": null,
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/button/PlaybackSpeedButtonPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_player_buttons_layout",
@@ -31876,6 +30712,43 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_video_quality_button",
+   "title": "Show Quality button",
+   "summary": "Tap and hold to reset quality to default",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "OFF",
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/quality/VideoQualityDialogButtonPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Off",
+     "value": "OFF"
+    },
+    {
+     "label": "Label, such as FHD",
+     "value": "LABEL"
+    },
+    {
+     "label": "Resolution, such as 1080",
+     "value": "RESOLUTION"
+    }
+   ]
+  },
+  {
    "key": "morphe_video_quality_dialog_button",
    "title": "Show Quality button",
    "summary": "Tap and hold to reset quality to default",
@@ -31896,7 +30769,8 @@
    "patch": null,
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/quality/VideoQualityDialogButtonPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_video_quality_dialog_button_resolution",
@@ -31924,7 +30798,8 @@
    "patch": null,
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/quality/VideoQualityDialogButtonPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "removedIn": "69c00cf63 2026-12-30"
   },
   {
    "key": "morphe_pip_action_center",
@@ -35087,10 +33962,15 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": null,
-   "patch": "SponsorBlock",
-   "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/sponsorblock/SponsorBlockPreferences.kt",
+   "locationConfidence": "unresolved",
+   "morpheScreen": {
+    "screen": null,
+    "subScreen": null,
+    "category": null
+   }
   },
   {
    "key": "morphe_sb_api_url",
@@ -35115,7 +33995,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "onChange": {
@@ -35127,7 +34006,13 @@
     }
    },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "SPONSORBLOCK",
+    "subScreen": null,
+    "category": null
+   },
+   "categoryTitle": "General"
   },
   {
    "key": "morphe_sb_auto_hide_skip_button",
@@ -35252,11 +34137,16 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "SPONSORBLOCK",
+    "subScreen": null,
+    "category": null
+   },
+   "categoryTitle": "General"
   },
   {
    "key": "morphe_sb_chapters",
@@ -35469,11 +34359,16 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "SPONSORBLOCK",
+    "subScreen": null,
+    "category": null
+   },
+   "categoryTitle": "General"
   },
   {
    "key": "morphe_sb_offline_segments",
@@ -35499,10 +34394,15 @@
    "subScreenTitle": null,
    "category": "morphe_sb_general",
    "categoryTitle": "General",
-   "patch": "SponsorBlock",
-   "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/sponsorblock/SponsorBlockPreferences.kt",
+   "locationConfidence": "unresolved",
+   "morpheScreen": {
+    "screen": null,
+    "subScreen": null,
+    "category": "morphe_sb_general"
+   }
   },
   {
    "key": "morphe_sb_player_button",
@@ -35560,7 +34460,6 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "onChange": {
@@ -35570,7 +34469,13 @@
     }
    },
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "SPONSORBLOCK",
+    "subScreen": null,
+    "category": null
+   },
+   "categoryTitle": "General"
   },
   {
    "key": "morphe_sb_settings_ie",
@@ -35590,11 +34495,16 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "SPONSORBLOCK",
+    "subScreen": null,
+    "category": null
+   },
+   "categoryTitle": "General"
   },
   {
    "key": "morphe_sb_square_layout",
@@ -35649,10 +34559,15 @@
    "subScreenTitle": null,
    "category": "morphe_sb_general",
    "categoryTitle": "General",
-   "patch": "SponsorBlock",
-   "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/layout/sponsorblock/SponsorBlockPreferences.kt",
+   "locationConfidence": "unresolved",
+   "morpheScreen": {
+    "screen": null,
+    "subScreen": null,
+    "category": "morphe_sb_general"
+   }
   },
   {
    "key": "morphe_sb_toast_on_skip",
@@ -35781,11 +34696,16 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "SPONSORBLOCK",
+    "subScreen": null,
+    "category": null
+   },
+   "categoryTitle": "General"
   },
   {
    "key": "morphe_sb_track_skip_count",
@@ -35810,11 +34730,16 @@
    "subScreen": null,
    "subScreenTitle": null,
    "category": "morphe_sb_general",
-   "categoryTitle": "General",
    "patch": "SponsorBlock",
    "patchDescription": "Adds options to enable and configure SponsorBlock, which can skip undesired video segments such as sponsored content.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/sponsorblock/SponsorBlockPatch.kt",
-   "locationConfidence": "exact"
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "SPONSORBLOCK",
+    "subScreen": null,
+    "category": null
+   },
+   "categoryTitle": "General"
   },
   {
    "key": "morphe_sb_video_length_without_segments",
@@ -36891,8 +35816,8 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/translation/TranslationSettingsPatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/translation/TranslationSettingsPatch.kt",
+   "locationConfidence": "factory",
    "availability": "(S(\"morphe_translate_provider\") !== \"GOOGLE\")",
    "availabilityParents": [
     "morphe_translate_provider"
@@ -36918,8 +35843,8 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/translation/TranslationSettingsPatch.kt",
-   "locationConfidence": "exact"
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/translation/TranslationSettingsPatch.kt",
+   "locationConfidence": "factory"
   },
   {
    "key": "morphe_translate_language",
@@ -36941,8 +35866,8 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/translation/TranslationSettingsPatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/translation/TranslationSettingsPatch.kt",
+   "locationConfidence": "factory",
    "entries": [
     {
      "label": "App language",
@@ -37278,8 +36203,8 @@
    "category": null,
    "patch": null,
    "patchDescription": null,
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/translation/TranslationSettingsPatch.kt",
-   "locationConfidence": "exact",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/translation/TranslationSettingsPatch.kt",
+   "locationConfidence": "factory",
    "entries": [
     {
      "label": "Google Translate",
@@ -37605,7 +36530,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Fullscreen video scale",
-   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen.",
+   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen or away from the camera cutout.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -37620,10 +36545,49 @@
     {
      "label": "Bottom",
      "value": "BOTTOM"
+    },
+    {
+     "label": "Automatic (avoid camera)",
+     "value": "AUTOMATIC"
     }
    ],
    "availability": "(S(\"morphe_fullscreen_video_scale\") === \"DEFAULT\")",
    "availabilityParents": [
+    "morphe_fullscreen_video_scale"
+   ],
+   "morpheScreen": {
+    "screen": "VIDEO",
+    "subScreen": null,
+    "category": "morphe_video_picture_category"
+   }
+  },
+  {
+   "key": "morphe_fullscreen_video_alignment_offset",
+   "title": "Optional 16:9 offset",
+   "summary": "Leave at 0 unless the camera still covers the video. Moves 16:9 videos by this many pixels in landscape, and videos with other aspect ratios to match. Use a negative number to move them the other way. Has no effect on screens where Android reports the camera cutout",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "integer",
+   "default": 0,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [
+    "AutomaticAlignmentAvailability"
+   ],
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Fullscreen video scale",
+   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen or away from the camera cutout.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
+   "locationConfidence": "exact",
+   "availability": "((S(\"morphe_fullscreen_video_scale\") === \"DEFAULT\") && S(\"morphe_fullscreen_video_alignment\") === \"AUTOMATIC\")",
+   "availabilityParents": [
+    "morphe_fullscreen_video_alignment",
     "morphe_fullscreen_video_scale"
    ],
    "morpheScreen": {
@@ -37651,7 +36615,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Fullscreen video scale",
-   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen.",
+   "patchDescription": "Adds options to stretch or zoom videos to fill the screen in fullscreen mode, or to align videos to the top or bottom of the screen or away from the camera cutout.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/player/fullscreen/FullscreenVideoScalePatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -37742,6 +36706,34 @@
     "screen": "VIDEO",
     "subScreen": null,
     "category": "morphe_video_quality_category"
+   }
+  },
+  {
+   "key": "morphe_ignore_audio_focus",
+   "title": "Ignore audio focus",
+   "summary": "Plays at the same time as other apps that play or record sound. Playback also does not pause for phone calls or alarms",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Ignore audio focus",
+   "patchDescription": "Adds an option to play at the same time as other apps that play or record sound.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/shared/misc/audio/focus/IgnoreAudioFocusPatch.kt",
+   "locationConfidence": "factory",
+   "morpheScreen": {
+    "screen": "VIDEO",
+    "subScreen": null,
+    "category": "morphe_video_audio_category"
    }
   },
   {
@@ -39456,6 +38448,86 @@
    ]
   },
   {
+   "key": "morphe_vot_yandex_source_language",
+   "title": "Yandex source language",
+   "summary": "Language to translate from if a video has several languages. Auto is used for videos without captions in this language",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "string",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_vot_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "computedDefault": "YandexTranslationJob.LANGUAGE_AUTO",
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": "morphe_vot_screen",
+   "subScreenTitle": "Voice over translation",
+   "category": "morphe_vot_yandex_category",
+   "categoryTitle": "Yandex",
+   "patch": "Voice over translation",
+   "patchDescription": "Adds additional voice over languages using text-to-speech synchronized to the video playback.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Auto",
+     "value": "auto"
+    },
+    {
+     "label": "Deutsch",
+     "value": "de"
+    },
+    {
+     "label": "English",
+     "value": "en"
+    },
+    {
+     "label": "Español",
+     "value": "es"
+    },
+    {
+     "label": "Français",
+     "value": "fr"
+    },
+    {
+     "label": "Italiano",
+     "value": "it"
+    },
+    {
+     "label": "Русский",
+     "value": "ru"
+    },
+    {
+     "label": "العربية",
+     "value": "ar"
+    },
+    {
+     "label": "日本語",
+     "value": "ja"
+    },
+    {
+     "label": "한국어",
+     "value": "ko"
+    },
+    {
+     "label": "中文",
+     "value": "zh"
+    }
+   ],
+   "availability": "(S(\"morphe_vot_yandex_voice\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_vot_yandex_voice"
+   ]
+  },
+  {
    "key": "morphe_vot_yandex_voice",
    "title": "Voice",
    "summary": null,
@@ -39829,6 +38901,7 @@
   "morphe_bilingual_primary_below",
   "morphe_bilingual_secondary_caption_scale",
   "morphe_bilingual_secondary_caption_style",
+  "morphe_caption_channel_memory_data",
   "morphe_caption_fallback_language_1",
   "morphe_caption_fallback_language_2",
   "morphe_caption_favorite_language_1",
@@ -39869,6 +38942,7 @@
   "morphe_feed_menu_button_description",
   "morphe_feed_view_count_paths",
   "morphe_forced_feature_flags",
+  "morphe_fullscreen_video_alignment_offset_hint_shown",
   "morphe_glass_player_control_buttons_tint_custom_color",
   "morphe_gms_core_conflict_dialog_ignored",
   "morphe_gms_core_update_dialog_last_shown",
@@ -39935,6 +39009,7 @@
   "morphe_sb_sponsor_color",
   "morphe_sb_unsubmitted",
   "morphe_sb_unsubmitted_color",
+  "morphe_sb_upvoted_segments",
   "morphe_sb_user_is_vip",
   "morphe_series_tracker_completion_percent",
   "morphe_series_tracker_completion_seconds",
@@ -40109,7 +39184,7 @@
   "strings": {
    "add_font": "Add font",
    "android_settings": "Android caption settings",
-   "android_summary": "Both languages use your device’s caption style",
+   "android_summary": "Both languages use your device's caption style",
    "android_unavailable": "Could not open Android caption settings",
    "auto_save": "Changes save automatically",
    "automatic_position": "Automatic position",
@@ -40150,7 +39225,7 @@
    "opacity": "Opacity",
    "outline": "Outline",
    "override_publisher_styles": "Override publisher styles",
-   "override_publisher_styles_summary": "Use your size and style choices for single and bilingual captions. Keep the creator’s placement and any styles left at Default",
+   "override_publisher_styles_summary": "Use your size and style choices for single and bilingual captions. Keep the creator's placement and any styles left at Default",
    "preview_primary_only": "Only the primary fits",
    "primary": "Primary",
    "primary_above": "Primary above",
@@ -40197,25 +39272,62 @@
   "source": "MorpheApp/morphe-patches@5053fb434 2026-12-03",
   "keys": [
    "morphe_about",
+   "morphe_bilingual_caption_channel_memory",
+   "morphe_bilingual_caption_channel_memory_reset",
+   "morphe_caption_channel_memory",
+   "morphe_caption_channel_memory_reset",
    "morphe_captions_about_$section",
+   "morphe_cast_ad_free_min_quality",
+   "morphe_cast_ad_free_read_ahead",
+   "morphe_compact_action_button_spacing",
+   "morphe_compact_portrait_bell",
+   "morphe_compact_portrait_single_row",
+   "morphe_customize_portrait_buttons",
    "morphe_dearrow_unblur_thumbnails",
    "morphe_expand_feed_post_text",
+   "morphe_feed_menu_open_channel",
+   "morphe_feed_post_text",
+   "morphe_feed_shorts_duration",
+   "morphe_feed_thumbnail_scrub_mode",
    "morphe_feed_thumbnail_scrub_screen",
+   "morphe_fullscreen_video_alignment_offset",
+   "morphe_fullscreen_video_scale_button_mode",
    "morphe_glass_player_control_buttons",
    "morphe_glass_player_control_buttons_edge",
    "morphe_glass_player_control_buttons_tint",
+   "morphe_glass_style",
    "morphe_gms_core_screen",
+   "morphe_hide_action_button_labels",
    "morphe_hold_gesture_launcher_actions",
+   "morphe_ignore_audio_focus",
    "morphe_liquid_glass_preview",
    "morphe_liquid_glass_screen",
    "morphe_media_notification_only_in_background",
    "morphe_microg_screen",
+   "morphe_miniplayer_tab_glass",
+   "morphe_native_queue_thumbnail",
+   "morphe_niconico_comments_timed",
    "morphe_niconico_comments_translate_deepl_api_key",
    "morphe_niconico_comments_translate_provider",
+   "morphe_playback_speed_button",
+   "morphe_portrait_button_shape",
+   "morphe_portrait_rating_shape",
+   "morphe_portrait_single_row",
+   "morphe_portrait_subscribe_shape",
+   "morphe_portrait_subscriber_count_position",
+   "morphe_portrait_subscribers_suffix",
+   "morphe_refresh_indicator_glass",
    "morphe_settings_search_bar",
    "morphe_shorts_seekbar_position",
+   "morphe_show_action_bar_subscribers",
+   "morphe_show_comments_menu_reply",
    "morphe_tint_player_icons",
-   "morphe_video_bookmarks_library"
+   "morphe_top_bar_glass",
+   "morphe_top_bar_glass_fade",
+   "morphe_top_bar_glass_opacity",
+   "morphe_video_bookmarks_library",
+   "morphe_video_quality_button",
+   "morphe_vot_yandex_source_language"
   ],
   "values": {
    "morphe_auto_captions_style": [
@@ -40232,6 +39344,9 @@
    "morphe_feed_card_layout": [
     "CARDS_WITH_AVATAR_GLOW",
     "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW"
+   ],
+   "morphe_fullscreen_video_alignment": [
+    "AUTOMATIC"
    ],
    "morphe_searchbar_type": [
     "WIDE"
@@ -40726,25 +39841,62 @@
    "morphe_watch_page_ambient_colors": "2026-12-25",
    "morphe_you_tab_icon": "2026-12-26",
    "morphe_about": "2026-12-03",
+   "morphe_bilingual_caption_channel_memory": "2026-12-28",
+   "morphe_bilingual_caption_channel_memory_reset": "2026-12-28",
+   "morphe_caption_channel_memory": "2026-12-28",
+   "morphe_caption_channel_memory_reset": "2026-12-28",
    "morphe_captions_about_$section": "2026-12-04",
+   "morphe_cast_ad_free_min_quality": "2026-12-29",
+   "morphe_cast_ad_free_read_ahead": "2026-12-29",
+   "morphe_compact_action_button_spacing": "2026-12-30",
+   "morphe_compact_portrait_bell": "2026-12-30",
+   "morphe_compact_portrait_single_row": "2026-12-30",
+   "morphe_customize_portrait_buttons": "2026-12-30",
    "morphe_dearrow_unblur_thumbnails": "2026-12-11",
    "morphe_expand_feed_post_text": "2026-12-27",
+   "morphe_feed_menu_open_channel": "2026-12-29",
+   "morphe_feed_post_text": "2026-12-29",
+   "morphe_feed_shorts_duration": "2026-12-29",
+   "morphe_feed_thumbnail_scrub_mode": "2026-12-29",
    "morphe_feed_thumbnail_scrub_screen": "2026-12-18",
+   "morphe_fullscreen_video_alignment_offset": "2026-12-28",
+   "morphe_fullscreen_video_scale_button_mode": "2026-12-29",
    "morphe_glass_player_control_buttons": "2026-12-18",
    "morphe_glass_player_control_buttons_edge": "2026-12-25",
    "morphe_glass_player_control_buttons_tint": "2026-12-18",
+   "morphe_glass_style": "2026-12-29",
    "morphe_gms_core_screen": "2026-12-18",
+   "morphe_hide_action_button_labels": "2026-12-30",
    "morphe_hold_gesture_launcher_actions": "2026-12-18",
+   "morphe_ignore_audio_focus": "2026-12-30",
    "morphe_liquid_glass_preview": "2026-12-27",
    "morphe_liquid_glass_screen": "2026-12-27",
    "morphe_media_notification_only_in_background": "2026-12-27",
    "morphe_microg_screen": "2026-12-25",
+   "morphe_miniplayer_tab_glass": "2026-12-30",
+   "morphe_native_queue_thumbnail": "2026-12-29",
+   "morphe_niconico_comments_timed": "2026-12-29",
    "morphe_niconico_comments_translate_deepl_api_key": "2026-12-09",
    "morphe_niconico_comments_translate_provider": "2026-12-09",
+   "morphe_playback_speed_button": "2026-12-29",
+   "morphe_portrait_button_shape": "2026-12-30",
+   "morphe_portrait_rating_shape": "2026-12-30",
+   "morphe_portrait_single_row": "2026-12-30",
+   "morphe_portrait_subscribe_shape": "2026-12-30",
+   "morphe_portrait_subscriber_count_position": "2026-12-30",
+   "morphe_portrait_subscribers_suffix": "2026-12-30",
+   "morphe_refresh_indicator_glass": "2026-12-30",
    "morphe_settings_search_bar": "2026-12-03",
    "morphe_shorts_seekbar_position": "2026-12-25",
+   "morphe_show_action_bar_subscribers": "2026-12-30",
+   "morphe_show_comments_menu_reply": "2026-12-30",
    "morphe_tint_player_icons": "2026-12-25",
-   "morphe_video_bookmarks_library": "2026-12-07"
+   "morphe_top_bar_glass": "2026-12-28",
+   "morphe_top_bar_glass_fade": "2026-12-28",
+   "morphe_top_bar_glass_opacity": "2026-12-28",
+   "morphe_video_bookmarks_library": "2026-12-07",
+   "morphe_video_quality_button": "2026-12-29",
+   "morphe_vot_yandex_source_language": "2026-12-29"
   },
   "addedValues": {
    "morphe_auto_captions_style": {
@@ -40761,6 +39913,9 @@
    "morphe_feed_card_layout": {
     "CARDS_WITH_AVATAR_GLOW": "2026-12-10",
     "CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW": "2026-12-10"
+   },
+   "morphe_fullscreen_video_alignment": {
+    "AUTOMATIC": "2026-12-05"
    },
    "morphe_searchbar_type": {
     "WIDE": "2026-12-04"

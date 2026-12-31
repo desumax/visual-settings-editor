@@ -91,6 +91,19 @@ const glassPage7 = rows => `<div class="gpg7" style="position:absolute;left:0;ri
 // the glass navigation bar as a story's phone has it, in the settings' own glass (glassShape, scenes/nav.js)
 const glassNav7 = (tabs = NAV7, liq = liquid("navigation_bar")) => part7(PARTS.app.navBar, `<div class="gnv7" style="position:absolute;left:5px;right:5px;bottom:3px;height:12px;border-radius:${V("morphe_navigation_bar_glass_round") ? 6 : 3.6}px;box-sizing:border-box;display:flex;justify-content:space-around;align-items:center;${liquidOr(liq, glassRim())}">${barNow(NAV_ORDER, tabs).join("")}</div>`, true, true);
 
+// Glass style (GlassStyle, Morphe 2.9): how the glass looks wherever there is one, seen on the navigation bar: Off is the
+// app's own bar, Frosted blurs the feed scrolled behind it, Liquid bends it
+SCN_HOLD.morphe_glass_style = 3600;
+scen("nav", "glass_style", (box, v) => {
+  box.innerHTML = device("port", glassPage7(top7() + chips7(["All", "Music", "Live", "Gaming"]) + glassFeed7() + glassFeed7()) + (v === "OFF" ? nav7() : glassNav7(NAV7, v === "LIQUID")));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pg = dev.querySelector(".gpg7"), W = dev.clientWidth, H = dev.clientHeight;
+  at(0, KEEP);
+  at(800, () => fingerTo(f, W * .6, H * .66));
+  at(1100, () => { f.classList.add("hold"); fingerTo(f, W * .6, H * .28, 900); pg.style.transition = `transform ${900 * scStretch}ms var(--ease)`; pg.style.transform = "translateY(-80px)"; });
+  at(2100, () => f.classList.remove("hold", "show"));
+  return "";
+});
+
 // Menus and popups (LiquidGlassMenus): the menus Glass menus draws, frosted and as liquid glass
 SCN_HOLD.morphe_liquid_glass_menus = 3600;
 scen("nav", "liquid_glass_menus", (box, on) => glassMenu7(box, true, {}, ["menu", "popup"], on));

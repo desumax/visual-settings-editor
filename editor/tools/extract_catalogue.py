@@ -20,6 +20,7 @@ visual editor reads; anything the editor has no adapter for falls back to
 the "Misc" list automatically.
 """
 import json, re, sys, subprocess, xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve()
@@ -225,6 +226,23 @@ def load_settings():
             return "()"
         a = re.sub(r'parentsAny\(\s*%s(?:\s*,\s*%s)*\s*\)' % (not_value, not_value), take, a)
         a = re.sub(not_value, take, a)
+        # Glass style (Morphe 2.9) turns the glass off everywhere: parentGlass(PLACE) is that place on while the style is not
+        # Off, parentGlassNot(PLACE) the opposite. Unread, every setting of the glass bar and the snackbar lost its lock.
+        glass = field_to_key.get("GLASS_STYLE")
+        if glass:
+            on = 'S("%s") !== "OFF"' % glass
+            def either(m):  # parentsAny(parent(A), parentGlass(B))
+                found = [(k, field_to_key[f]) for k, f in re.findall(r'\b(parentGlass|parent)\((\w+)\)', m.group(0)) if f in field_to_key]
+                rules.append({"js": " || ".join('(%s && S("%s"))' % (on, x) if k == "parentGlass" else 'S("%s")' % x for k, x in found), "parents": [glass] + [x for _, x in found]})
+                return "()"
+            a = re.sub(r'parentsAny\((?=[^;]*?parentGlass\()(?:\s*,?\s*parent(?:Glass)?\(\w+\))+\s*\)', either, a)
+            def shown(m):
+                k = field_to_key.get(m.group(2))
+                if not k: return "()"
+                rules.append({"js": '!(%s && S("%s"))' % (on, k), "parents": [glass, k]} if m.group(1) else {"js": on, "parents": [glass]})
+                return "()" if m.group(1) else "parent(%s)" % m.group(2)
+            a = re.sub(r'\bparentGlass(Not)?\(\s*(\w+)\s*\)', shown, a)
+            if "GlassStyleAvailability()" in a: rules.append({"js": on, "parents": [glass]}); a = re.sub(r'new (?:\w+\.)*GlassStyleAvailability\(\)', "()", a)
         deps = []
         for kind, inner in re.findall(r'(parentsAll|parentsAny|parentNot|parent)\(([^()]*(?:\([^()]*\))?[^()]*)\)', a):
             for tok in re.findall(r'\b[A-Z][A-Z0-9_]+\b', inner):
@@ -367,6 +385,14 @@ def _availability_source(text, consts):
         rule, parents = says(body_of(m.group(2)), "isAvailable"), says(body_of(m.group(2)), "getParentSettings")
         if rule: text = re.sub(r'\b%s\.isAvailable\(\)' % m.group(1), lambda _: "(%s)" % rule, text)
         if parents: text = re.sub(r'\b%s\.getParentSettings\(\)' % m.group(1), lambda _: parents, text)
+    # (another setting asked if it is available: `Settings.FULLSCREEN_VIDEO_ALIGNMENT.isAvailable()`, by the rule of its own class)
+    def asked(m):
+        own = (SETTINGS.get(FIELD_TO_KEY.get(m.group(1))) or {}).get("customAvailability") or []
+        rule = says(body_of(own[0]), "isAvailable") if len(own) == 1 else None
+        return "(%s)" % rule if rule else m.group(0)
+    text = re.sub(r'\bSettings\.([A-Z0-9_]+)\.isAvailable\(\)', asked, text)
+    style = "(SharedYouTubeSettings.GLASS_STYLE.get() %s \"OFF\")"
+    text = re.sub(r'\bGlassStyle\.isShown\((Settings\.\w+)\)', lambda m: "(%s && %s.get())" % (style % "!=", m.group(1)), text).replace("GlassStyle.isOff()", style % "==")
     return re.sub(r'\b[A-Z]\w+\.[A-Z][A-Z0-9_]+\b(?!\s*\()', lambda m: "(%s)" % consts[m.group(0)] if m.group(0) in consts else m.group(0), text)
 
 def load_availability():
@@ -427,6 +453,9 @@ def lambda_rule(expr):
         loaded = dict(re.findall(r'\b(\w+) = (Settings\.[A-Z0-9_]+\.get\(\));', text))
         return "(" + re.sub(r'\b[a-z]\w*\b(?!\()', lambda w: loaded.get(w.group(0), w.group(0)), body) + ")"
     e = re.sub(r'\b([A-Z]\w+)\.(is\w+)\(\)', method, expr)
+    # (a method that asks another: LiquidGlass.isBending() is `LiquidGlassEngine.SUPPORTED && isActive()`, and SUPPORTED is Android 13)
+    e = re.sub(r'\bisActive\(\)', lambda _: method(re.match(r'(LiquidGlass)\.(isActive)', "LiquidGlass.isActive")), e)
+    e = re.sub(r'\bGlassStyle\.getCurrent\(\)', "SharedYouTubeSettings.GLASS_STYLE.get()", e).replace("LiquidGlassEngine.SUPPORTED", "(SDK_INT >= TIRAMISU)")
     e = re.sub(r'(!?)("[^"]*")\.equals\(((?:\w+\.)*[A-Z0-9_]+\.get\(\))\)', lambda m: "%s %s %s" % (m.group(3), "!=" if m.group(1) else "==", m.group(2)), e)
     unknown = []
     js = _java_expr_to_js(e, {}, {}, unknown)
@@ -651,7 +680,7 @@ def _paren_end(text, open_idx):
             if d == 0: return i
         i += 1
     return n - 1
-def helper_defs(text):
+def helper_defs(text, makes=r'\w*Preference'):
     """The small functions of a file that make one row: name -> (widget, its arguments, its parameters)."""
     # one that picks a name first (iconStylePreference: `val prefix = if (hasCustomIcons) "${key}_custom" else key`, then
     # `return ListPreference(...)`) is read with the name an ordinary build has, the else
@@ -661,7 +690,7 @@ def helper_defs(text):
         return "fun %s(%s) = %s\n}" % (m.group(1), m.group(2), body[body.rindex("return ") + 7:])
     text = re.sub(r'\bfun (\w+)\(([^()]*)\): \w*Preference \{\n((?:(?!\n\}).)*?\n    return \w*Preference\((?:(?!\n\}).)*)\n\}', plain, text, flags=re.S)
     defs = {}
-    for m in re.finditer(r'\bfun\s+(\w+)\s*\(([^()]*)\)\s*=\s*(\w*Preference)\s*\(', text):
+    for m in re.finditer(r'\bfun\s+(\w+)\s*\(([^()]*)\)\s*=\s*(%s)\s*\(' % makes, text):
         params = []
         for prm in split_top(m.group(2)):
             pm = re.match(r'(?:vararg\s+)?(\w+)\s*:\s*[\w.<>?, ]+?(?:\s*=\s*(.+))?$', prm.strip(), re.S)
@@ -705,7 +734,8 @@ def expand_helpers(text, shared={}):
             parts.append(re.sub(r'(?<![\w$.])%s\b(?!\s*=(?!=))' % p, lambda _m, v=v: v, b[last:])); b = "".join(parts)
         b = re.sub(r'\bif\s*\(\s*true\s*\)\s*("(?:[^"\\]|\\.)*"|\w+)\s*else\s*("(?:[^"\\]|\\.)*"|\w+)', r'\1', b)
         b = re.sub(r'\bif\s*\(\s*false\s*\)\s*("(?:[^"\\]|\\.)*"|\w+)\s*else\s*("(?:[^"\\]|\\.)*"|\w+)', r'\2', b)
-        out.append(text[pos:st]); out.append("%s(%s)" % (widget, b)); pos = c + 1
+        of, dot, kind = widget.partition(".")  # (`glass.Category(...)`, on the screen handed over)
+        out.append(text[pos:st]); out.append("%s(%s)" % (vals.get(of, of) + dot + kind, b)); pos = c + 1
     out.append(text[pos:])
     return "".join(out)
 
@@ -716,6 +746,17 @@ def load_prefs():
     files = [f for d in ("youtube", "shared") for f in sorted((kt_root / d).rglob("*.kt"), key=lambda f: (f.parent.name == "dearrow", f))]
     raw = {f: expand_ranges(f.read_text(encoding="utf-8")) for f in files}
     helpers = {k: v for x in raw.values() for k, v in helper_defs(x).items() if re.search(r'\binternal fun %s\(' % k, x)}
+    # a patch both apps share is handed its screen and its words by name (`baseLiquidGlassPatch(glassScreen =
+    # PreferenceScreen.GLASS, tintTitleKey = "...")`, Morphe 2.9): written in, as YouTube hands them over
+    for f, x in raw.items():
+        fn = re.search(r'\binternal fun (\w+Patch)\(([^()]*(?:\([^()]*\)[^()]*)*)\)', x) if "/shared/" in f.as_posix() else None
+        screens = re.findall(r'(\w+):\s*(?:BasePreferenceScreen\.)?Screen\b', fn.group(2)) if fn else []
+        if not any(re.search(r'\b%s\.addPreferences\(' % s, x) for s in screens): continue
+        call = next((y[m.end() - 1:_paren_end(y, m.end() - 1)] for g, y in raw.items() if "/youtube/" in g.as_posix() for m in [re.search(r'=\s*%s\(' % fn.group(1), y)] if m), None)
+        if not call: continue
+        for p, v in re.findall(r'\b(\w+)\s*=\s*("[^"$]*"|PreferenceScreen\.[A-Z_]+)\s*,', call):
+            x = re.sub(r'(=\s*)%s\b|(?<![\w.])%s(?=\.addPreferences)' % (p, p), lambda m, v=v: (m.group(1) or "") + v, x)
+        raw[f] = x
     texts = {f: expand_version_vals(expand_helpers(x, helpers)) for f, x in raw.items()}
     # Morphe 2.7 opens a group of switches in a dialog (switchesDialogPreference(key, preferences = ...), a helper in
     # another file) where 2.6 opened a sub-screen: its row and its switches are read as that sub-screen. Unread, the row
@@ -1077,17 +1118,23 @@ def load_screen_defs():
     t = f.read_text(encoding="utf-8", errors="ignore")
     m = re.search(r'object\s+PreferenceScreen\b', t)
     if not m: return {}
-    t = t[m.end():]
+    # Morphe 2.9 declares the screens YouTube shares with YT Music through functions (`val ADS = adsScreen(...)`,
+    # `val GLASS_PLACES = glassPlacesCategory(GLASS)`): each is read as the screen it makes
+    shared = ROOT / "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/preference/YouTubePreferenceScreen.kt"
+    made = helper_defs(shared.read_text(encoding="utf-8"), r'rootScreen|Screen|\w+\.Category') if shared.exists() else {}
+    t = expand_helpers(t[m.end():], made)
     defs = {}
     for d in re.finditer(r'\bval\s+([A-Z][A-Z_]*)\s*=\s*(?:(rootScreen|Screen)|([A-Z][A-Z_]*)\.Category)\s*\(', t):
         o = d.end() - 1; body = t[o + 1:o + 1 + len(_block(t.replace("(", "{").replace(")", "}"), o))]
         key = re.search(r'key\s*=\s*"([^"]+)"', body)
         tk = re.search(r'titleKey\s*=\s*"([^"]+)"', body)
-        par = re.search(r'parent\s*=\s*([A-Z][A-Z_]*)', body)
+        par = re.search(r'parent(?:Category)?\s*=\s*([A-Z][A-Z_]*)', body)
         key = key.group(1) if key else None
         title = STRINGS.get(tk.group(1) if tk else (key or "") + "_title")
         if d.group(3): defs[d.group(1)] = {"key": key, "title": title, "parent": d.group(3), "category": key}
-        else: defs[d.group(1)] = {"key": key, "title": title, "parent": par.group(1) if par else None}
+        else:
+            on = par.group(1) if par else None
+            defs[d.group(1)] = {"key": key, "title": title, "parent": defs[on]["parent"] if defs.get(on, {}).get("category") else on}
     return defs
 SCREEN_DEFS = load_screen_defs()
 
@@ -1452,8 +1499,14 @@ if SINCE:
             days = r.stdout.split(); return days[0] if days else None
         except Exception: return None
     # (approved ones keep their day: a release still lists them until their week is over, core.js newSince)
-    added = {k: had_k[k] for k in reviewed if k in had_k} | {k: had_k.get(k) or first_day('"%s"' % k) or first_day('"%s"' % k[len("morphe_"):]) or first_day('name="%s_' % k) or today for k in sorted(new_keys)}
-    added_vals = {k: {v: (had_v.get(k) or {}).get(v) or first_day(v) or today for v in vs} for k, vs in sorted(new_vals.items())}
+    def key_day(k): return had_k.get(k) or first_day('"%s"' % k) or first_day('"%s"' % k[len("morphe_"):]) or first_day('name="%s_' % k) or today
+    # (each search reads the history on its own and takes seconds: a few side by side, or a beta with 40 new settings took 15 minutes)
+    with ThreadPoolExecutor(6) as pool:
+        keys, vals = sorted(new_keys), [(k, v) for k, vs in sorted(new_vals.items()) for v in vs]
+        days = pool.map(key_day, keys); val_days = pool.map(lambda kv: (had_v.get(kv[0]) or {}).get(kv[1]) or first_day(kv[1]) or today, vals)
+        added = {k: had_k[k] for k in reviewed if k in had_k} | dict(zip(keys, days))
+        added_vals = {k: {} for k in sorted(new_vals)}
+        for (k, v), d in zip(vals, val_days): added_vals[k][v] = d
     out["newSince"] = {"source": base_src, "keys": sorted(new_keys), "values": dict(sorted(new_vals.items())), "reviewed": reviewed,
                        "added": added, "addedValues": added_vals}
 # (whole or not at all: a run that failed while writing left an empty catalogue behind)

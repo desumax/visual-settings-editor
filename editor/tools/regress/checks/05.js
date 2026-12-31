@@ -210,9 +210,10 @@ module.exports = [
       const { p, ctx, errors } = await open("app/index.html");
       const find = q => p.evaluate(async q => { setSearch(true); $("q").value = q; $("q").dispatchEvent(new Event("input", { bubbles: true })); await new Promise(r => setTimeout(r, 50)); return [...document.querySelectorAll("#list .sres")].map(e => e.dataset.res); }, q);
       const swap = await find("wap thumbnail queue actions");
-      ok(swap[0] === "morphe_native_queue_thumbnail_swap_actions", `"wap thumbnail queue actions" did not bring Swap thumbnail queue actions first: ${swap.slice(0, 3)}`);
+      // (one list since Morphe 2.9, "Show queue button on thumbnails", found by the words of the switch it took in)
+      ok(swap[0] === "morphe_native_queue_thumbnail", `"wap thumbnail queue actions" did not bring the queue button's list first: ${swap.slice(0, 3)}`);
       const typo = await find("swap thumbnial queue");
-      ok(typo.includes("morphe_native_queue_thumbnail_swap_actions"), `a typo ("thumbnial") found nothing: ${typo.slice(0, 3)}`);
+      ok(typo.includes("morphe_native_queue_thumbnail"), `a typo ("thumbnial") found nothing: ${typo.slice(0, 3)}`);
       const sound = await find("sound"), volume = await find("volume");
       ok(volume.some(k => sound.includes(k) && /volume/.test(k)), `"sound" does not find the volume settings: ${sound.slice(0, 5)}`);
       ok(!errors.length, errors.join("; "));

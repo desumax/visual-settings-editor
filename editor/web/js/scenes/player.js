@@ -6,6 +6,7 @@ import {
   ART,
   C,
   I,
+  MERGED,
   PLAYER_BUTTONS,
   PREF,
   V,
@@ -14,6 +15,7 @@ import {
   esc,
   mode,
   pb,
+  rowOf,
   selected,
   shown,
   slid,
@@ -74,7 +76,7 @@ SCENES.player = () => {
   // (a button whose feature is off, as Ghost mode or SponsorBlock, is not there: not offered in the tray without it)
   const needs = new Map(BTNS[LAYOUT_KEY]().map(b => [b[3], b[4]]));
   const can = k => { const main = needs.get("morphe_" + k); return !main || !!V(main); }, has = k => can(k) && shown("morphe_" + k);
-  const on = list.filter(([k]) => has(k) || can(k) && (mode === "mod" && (selected === "morphe_" + k || PARENT_OF[selected] === "morphe_" + k) && !trayOpen));
+  const on = list.filter(([k]) => has(k) || can(k) && (mode === "mod" && (selected === rowOf("morphe_" + k) || PARENT_OF[selected] === rowOf("morphe_" + k)) && !trayOpen));
   // (Button positions with no button on: a few in their rows, outlined as off, so its places are seen)
   if (selected === LAYOUT_KEY && mode === "mod" && !on.length) on.push(...list.filter(([k]) => /^(pip|loop|copy|mute)_/.test(k)));
   const off = list.filter(([k, , b]) => can(k) && !has(k) && !b.away);
@@ -112,7 +114,7 @@ SCENES.player = () => {
     ${tray}
   </div>`;
 };
-const CUSTOM_KEYS = new Set(PLAYER_BUTTONS.map(b => "morphe_" + b.key));
+const CUSTOM_KEYS = new Set(PLAYER_BUTTONS.flatMap(({ key }) => ["morphe_" + key, ...(MERGED["morphe_" + key] || []).slice(0, 1)])); // (and the lists Morphe 2.9 made of them)
 // a selected button that is off, or a sub-option of one (Swap Save and Queue, Show resolution), is drawn in place
 // (the scene's selected and PARENT_OF[selected] above)
 {

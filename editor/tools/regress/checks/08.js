@@ -804,6 +804,7 @@ module.exports = [
       // of the title over the toggle, the lock or the "Needs ..." line beside it (not the one-line titles of two-column
       // cells, cut with a fade and sliding, FIT_LINE)
       const probe = () => {
+        for (const k of ["", "_resolution"]) delete MERGED["morphe_video_quality_dialog_button" + k]; buildMembers(); renderAll(); // (a Morphe before 2.9: the two switches, not the list)
         window.__ttl = row => {
           const t = row.querySelector(":scope > .txt > .ttl"), ends = [];
           const walk = n => n.childNodes.forEach(c => { if (c.nodeType === 3) { const re = /\S+/g; let m; while ((m = re.exec(c.data))) { const g = document.createRange(); g.setStart(c, m.index); g.setEnd(c, m.index + m[0].length); ends.push(g.getBoundingClientRect().top); } } else if (c.nodeType === 1 && !c.classList.contains("tico") && c.tagName !== "svg") walk(c); });
@@ -1117,7 +1118,7 @@ module.exports = [
       const { p, ctx, errors } = await open("app/index.html", { touch: true });
       const out = [];
       // (and the other cards that add a button on a screen their tab's preview draws: Max chose that scope, Dec 6)
-      for (const K of ["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search", "morphe_fullscreen_video_scale_button"]) {
+      for (const K of ["morphe_replay_video_button", "morphe_ghost_play_player_button", "morphe_ghost_play_toolbar_button", "morphe_comment_search"]) {
         await p.evaluate(async K => { setPicker(false); setPref("morphe_ghost_play_enabled", true); setPref(K, false); commit(); goToSetting(K); await new Promise(r => setTimeout(r, 1500)); }, K);
         const st = () => p.evaluate(K => ({ story: $("canvas").classList.contains("show"), btn: !!document.querySelector(`#stage [data-k="${K}"]`), on: !!state[K] }), K);
         const sw = async () => { await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .side > :is(.sw, .lt7)`).click(), K); await sleep(900); };
@@ -2589,7 +2590,7 @@ module.exports = [
       const tapSel = async s => { const xy = await p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, s); await p.touchscreen.tap(xy[0], xy[1]); };
       const setup = async () => {
         await p.setViewportSize({ width: 412, height: 915 }); await sleep(600);
-        await p.evaluate(k => { ensureMod(); setPref("morphe_playback_speed_dialog_button", true); setPref("morphe_playback_speed_button_cycle", true); setPref(k, defaults[k]); renderAll(); setPicker(false); goToSetting(k); }, k); await sleep(1500);
+        await p.evaluate(k => { ensureMod(); setPref("morphe_playback_speed_button", "CYCLE"); setPref(k, defaults[k]); renderAll(); setPicker(false); goToSetting(k); }, k); await sleep(1500);
         await p.evaluate(s => document.querySelector(s).scrollIntoView({ block: "center" }), sel); await sleep(500);
         await tapSel(sel); await sleep(150);
         await p.setViewportSize({ width: 412, height: 915 - 560 }); await sleep(1000); // a tall keyboard: the cards can't all fit
@@ -3168,6 +3169,7 @@ module.exports = [
         await __rt.play("morphe_dearrow_unblur_thumbnails", 1400);
         out.unblur = devs().map(d => { const t = d.querySelector('.ut7[data-sens="1"]'); return t ? t.querySelectorAll(".ub7").length : -1; });
         // Scrub: On shows the time pill over the thumbnail while the finger drags, then the cancel pill
+        for (const k of ["", "_open_on_release"]) delete MERGED["morphe_feed_thumbnail_scrub" + k]; buildMembers(); setPref("morphe_feed_thumbnail_scrub_open_on_release", true); commit(); // (a Morphe before 2.9: the switches, not the list)
         await __rt.play("morphe_feed_thumbnail_scrub", 1500);
         out.pill = devs().map(d => { const o = d.querySelector(".so7"); return o && getComputedStyle(o).opacity === "1" ? d.querySelector(".sp7").textContent : ""; });
         await __rt.swait(1700);

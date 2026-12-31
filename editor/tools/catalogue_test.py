@@ -18,6 +18,10 @@ FILES = {
     public static final IntegerSetting MAX_LENGTH = new IntegerSetting("morphe_max_length", 100);
     public static final IntegerSetting MAX_AGE = new IntegerSetting("morphe_max_age", 0);
     public static final BooleanSetting CAST_CLEAN = new BooleanSetting("morphe_cast_clean", FALSE);
+    public static final EnumSetting<GlassStyle> GLASS_STYLE = new EnumSetting<>("morphe_glass_style", GlassStyle.FROSTED);
+    public static final BooleanSetting BAR_GLASS = new BooleanSetting("morphe_bar_glass", FALSE, new GlassStyleAvailability());
+    public static final IntegerSetting BAR_GLASS_BLUR = new IntegerSetting("morphe_bar_glass_blur", 20, parentGlass(BAR_GLASS));
+    public static final BooleanSetting NARROW_BAR = new BooleanSetting("morphe_narrow_bar", FALSE, parentGlassNot(BAR_GLASS));
     static {
         SeekBarPreference.register(new SeekBarConfig(MAX_LENGTH, 10, 100, 10, "", 1, StringRef.sf("morphe_no_limit")));
         SeekBarPreference.register(new SeekBarConfig(MAX_AGE, 0, 30, 1, " d", 1, StringRef.sf("morphe_off"), null));
@@ -42,10 +46,33 @@ val testPatch = bytecodePatch(name = "Test", description = "Test") {
             TextPreference("morphe_max_length"),
             TextPreference("morphe_max_age"),
         )
+        PreferenceScreen.GLASS.addPreferences(
+            ListPreference("morphe_glass_style"),
+            SwitchPreference("morphe_bar_glass"),
+            TextPreference("morphe_bar_glass_blur"),
+            SwitchPreference("morphe_narrow_bar"),
+        )
         if (castClean) {
             PreferenceScreen.PLAYER.addPreferences(SwitchPreference("morphe_cast_clean"))
         }
     }
+}
+""",
+    # the screens YouTube shares with YT Music, made by functions (Morphe 2.9)
+    KOTLIN + "misc/settings/SettingsPatch.kt": """
+object PreferenceScreen : YouTubePreferenceScreen() {
+    val PLAYER = rootScreen(
+        key = "morphe_player_screen"
+    )
+    val GLASS = glassScreen(parent = PLAYER)
+}
+""",
+    "patches/src/main/kotlin/app/morphe/patches/shared/misc/settings/preference/YouTubePreferenceScreen.kt": """
+abstract class YouTubePreferenceScreen {
+    protected fun glassScreen(parent: Screen) = Screen(
+        key = "morphe_glass_screen",
+        parent = parent
+    )
 }
 """,
     KOTLIN + "shared/Constants.kt": 'AppTarget(version = "21.51.370")\n',
@@ -53,6 +80,7 @@ val testPatch = bytecodePatch(name = "Test", description = "Test") {
     <string name="morphe_download_mode_title">Download mode \u2014 caf\u00e9</string>
     <string name="morphe_no_limit">No limit</string>
     <string name="morphe_off">Off</string>
+    <string name="morphe_glass_screen_title">Glass</string>
 </resources>""",
 }
 def arrays(*modes):
@@ -88,6 +116,12 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     check("the label at a slider's bottom", [rows["morphe_max_age"]["range"].get(x) for x in ("minLabel", "maxLabel")], ["Off", None])
     check("a rule kept in a field, and isPatchIncluded()", rows["morphe_shorts_download"].get("availability"),
           '(true && true && (S("morphe_download_mode") === "EXTERNAL" || S("morphe_download_mode") === "IN_APP"))')
+    check("a screen made by a shared function", [rows["morphe_bar_glass"].get(x) for x in ("screen", "screenTitle")], ["GLASS", "Glass"])
+    glass = {k: rows[k].get("availability") for k in ("morphe_bar_glass", "morphe_bar_glass_blur", "morphe_narrow_bar")}
+    check("Glass style locks a place, its settings, and frees what glass takes away", glass, {
+          "morphe_bar_glass": '(S("morphe_glass_style") !== "OFF")', "morphe_bar_glass_blur": '(S("morphe_glass_style") !== "OFF")',
+          "morphe_narrow_bar": '(!(S("morphe_glass_style") !== "OFF" && S("morphe_bar_glass")))'})
+    check("a glass setting's place is its parent", rows["morphe_bar_glass_blur"].get("parents"), [{"key": "morphe_bar_glass", "mode": "all"}])
     check("a version check given a name first", "V(21,23)" in (rows["morphe_cast_clean"].get("when") or ""), True)
     check("a row without a version check", rows["morphe_shorts_download"].get("when"), None)
 

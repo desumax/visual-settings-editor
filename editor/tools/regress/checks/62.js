@@ -84,6 +84,22 @@ module.exports = [{
     } finally { await ctx.close(); }
   },
 }, {
+  name: "dec31-glass-opacity-is-locked-where-liquid-glass-ignores-it",
+  report: "Dec 31 (review of Max's \"still doesn't do anything visible\"): Glass opacity of the top bar and of the menus changes nothing on Liquid, which is drawn with its own Tint; the navigation bar's own Glass opacity does count there",
+  async run() {
+    const { p, ctx, errors } = await open("index.html", { latest: true });
+    try {
+      const r = await p.evaluate(() => { ensureMod(); setPicker(false); const G = "morphe_glass_style", was = ext.device, out = [];
+        for (const x of ["morphe_top_bar_glass", "morphe_glass_menus", "morphe_navigation_bar_glass"]) setPref(x, true);
+        for (const sdk of [36, 32]) { ext.device = { ...was, sdk }; for (const v of ["FROSTED", "LIQUID"]) { setPref(G, v);
+          for (const k of ["morphe_top_bar_glass_opacity", "morphe_glass_menus_opacity", "morphe_navigation_bar_glass_opacity"]) { const open = parentsOk(k); out.push([sdk, v, k, open, open ? "" : blockerOf(k), open ? "" : shortNeed(k)]); } } }
+        ext.device = was; return out; });
+      for (const [sdk, v, k, open, lead, said] of r) { const locked = sdk >= 33 && v === "LIQUID" && !/navigation/.test(k);
+        ok(open === !locked, `${k} on ${v}, Android SDK ${sdk}: ${open ? "open" : "locked"}`); if (locked) ok(lead === "morphe_glass_style" && said === "Needs “Frosted” in “Glass style”", `${k}: ${lead}, ${said}`); }
+      ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  },
+}, {
   // every setting with a rule or parents, in every state its settings can be in (a sample where they are too many): the
   // lock's text is read, what it names is set, and so on until the setting opens
   name: "dec31-what-a-lock-names-unlocks-it",

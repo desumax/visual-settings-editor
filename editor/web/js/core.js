@@ -637,6 +637,11 @@ const SHOWS_NOTHING_UNLESS = {
   // (Max, Dec 31: "still doesn't do anything visible, this was reported before")
   morphe_glass_player_control_buttons_edge: { rule: 'S("morphe_glass_style") === "FROSTED"',
     need: "Needs “Glass style” on Frosted (liquid glass has an edge of its own)", lead: "morphe_glass_style" },
+  // Glass opacity of the top bar and of the menus: from Android 13 liquid glass is drawn with its own Tint, before or in place of
+  // the layer these set (GlassTopBarDrawable.draw returns after drawLiquidGlass; GlassMenusPatch.GlassDrawable draws nothing once
+  // LiquidGlassMenus has). The navigation bar's own Glass opacity does count there (LiquidGlassCapsule.setLook, opacityScale)
+  ...Object.fromEntries(["morphe_top_bar_glass_opacity", "morphe_glass_menus_opacity"].map(k => [k, { rule: '!(U("sdkInt") >= 33 && S("morphe_glass_style") === "LIQUID")',
+    need: "Needs “Glass style” on Frosted (liquid glass has a tint of its own)", lead: "morphe_glass_style" }])),
 };
 // A Morphe setting that works only with one of YouTube's own settings (its description: "only works if <thing> is turned
 // off. You can change it in YouTube: Settings → … → <setting>") is locked the same way while YouTube's setting has its

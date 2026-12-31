@@ -245,9 +245,11 @@ if (INAPP) {
     markPartPatches(cat, exists);
     const catalogueRows = cat.preferences;
     // (a setting out of a row's pop-up, "via", or a part of Liquid glass, that dresses a part this build lacks the patch for has nothing to act on)
+    // (the parts a row out of a pop-up dresses are its parents. A list its rule names too is none: without the Liquid glass
+    // patch Morphe has no Glass style, its bar is frosted, and Maximum width and Button spacing work)
     // (a switch only a newer Morphe has, under one this build has, "Player buttons" of Glass player controls, does not count)
     const lacks = k => !exists(k) && !catalogueRows.some(p => p.key === k && p.parents.some(x => x.mode === "all" && exists(x.key)));
-    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(dresses(p) && [...p.parents.filter(x => x.mode === "all").map(x => x.key), ...(p.availabilityParents || [])].some(lacks)));
+    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(dresses(p) && [...p.parents.filter(x => x.mode === "all").map(x => x.key), ...(p.via ? [] : p.availabilityParents || [])].some(lacks)));
     // the SponsorBlock scene draws only the categories this build has
     for (let i = SB_CATS.length - 1; i >= 0; i--) if (!exists("morphe_sb_" + SB_CATS[i][0])) SB_CATS.splice(i, 1);
     applyLive(cat, catalogueRows);
@@ -272,7 +274,7 @@ if (INAPP) {
   // (a value of code or JSON is never "words" here, whatever its key says: Morphe's own editor opens it)
   const codeLike = v => /^\s*[[{]/.test(v) || String(v).split("\n").some(t => t.length > 80 || /[{}<>;=\\`]|":/.test(t)) || String(v).split("\n").length > 60;
   // (a short pick list is toggles in its own card, list-controls.js pickRows: Launcher actions)
-  const togglesHere = p => !!p.pick && !p.pick.single && p.type === "string" && p.pick.choices.length <= 8;
+  const togglesHere = p => !!p.pick && !p.pick.single && p.type === "string" && p.pick.choices.length > 0 && p.pick.choices.length <= 8;
   const dresses = p => !!p.via || p.patch === "Liquid glass";
   // (a choice drawn by a row of its own that sends no choices, like the voice of Voice over translation, opens in Morphe too)
   // (Navigation and Toolbar buttons order have the editor's own dialog of drag handles: list-dialogs.js orderDialog;

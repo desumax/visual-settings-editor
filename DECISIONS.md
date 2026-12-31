@@ -4,6 +4,7 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 31 | The patch names no YouTube versions; `scripts/sync_compatibility.py` is gone. Known price: with an APK of another version than the one picked in Morphe Manager, its warning about the version may not show. | Max: the versions shown in Manager "make no sense because the patch is specifically designed to support any version". Manager shows one list per source, and ours was an old copy of Morphe's. |
 | Dec 30 | The light under a tap is "Bloom", menu cards 20% stronger, Morphe and Original at 60%. A part gets it only when Max names it. | Max: "I like the bloom", "add only if work overhead is negligible". |
 | Dec 29 | A release waits for the editor checks of its own commit (`.github/scripts/wait_for_editor_checks.sh`). | A release could go out while its checks were still running or had failed. |
 | Dec 29 | The installed patch carries the editor's files without their comments; the sources keep them. | A quarter of the packed files was comments. |

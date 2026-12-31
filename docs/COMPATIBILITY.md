@@ -108,11 +108,10 @@ looks like.
 
 **Which settings exist.** This is handled entirely by Morphe's own code:
 
-- **Patch level:** the editor declares `compatibleWith(COMPATIBILITY_YOUTUBE)`, the same list of
-  supported YouTube versions (and minimum Android per version) as every other YouTube patch. The
-  standalone builder keeps upstream's `youtube/shared/Constants.kt` from the tag it builds
-  against, so the declaration always matches that release. Morphe Manager only offers it where the
-  rest of Morphe works.
+- **Patch level:** the editor declares YouTube without naming versions
+  (`compatibleWith(COMPATIBILITY_YOUTUBE)`), so it is offered on every version. Morphe Manager lists
+  versions per patch source, so the only list it shows is that of Morphe Patches. Where those add no
+  Morphe settings, the editor logs a warning and leaves the app unchanged.
 - **Settings not added on this version:** Morphe only adds a version-gated setting when that
   version needs it (for example `if (!is_21_30_or_greater) ...` in the patches). A setting that
   isn't added isn't in `morphe_prefs.xml`, so the editor never shows it and skips its hint.
@@ -169,6 +168,6 @@ developer.
   XML.
 - Renaming, adding or removing settings needs no change for the editor. The worst case is a
   missing animation until its maintainer updates the map.
-- It follows the same supported YouTube versions, version gates and availability rules as the rest
-  of Morphe, because it asks Morphe's own code.
+- It names no YouTube versions of its own, and follows the same version gates and availability rules
+  as the rest of Morphe, because it asks Morphe's own code.
 - A failure inside the editor is contained, and the regular settings stay available.

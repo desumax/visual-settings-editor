@@ -108,7 +108,7 @@ One section per thread. Update it before a thread ends or nears its context limi
 - **Trap:** the page is drawn before it grows in, small and unseen, and stands still like that: a tap then misses its button or lands on Morphe's list underneath. `editor()` waits for the growth to end.
 - **A YouTube file:** the desktop jar of Morphe Helper (github.com/rushiranpise/helper-for-morphe) with `--morphe-request <request.json>` (`packageName`, `versionName`,
   `compatibleVersionNames`, `fileType` "apk", `outputDir`) downloads it without a window. Check the signature with `apksigner` against `Constants.kt`. 21.50.524 was not to be had that way (captcha).
-- **Next action:** merge `claude/youtube-versions-2.8`; run `scripts/sync_compatibility.py` after each Morphe Patches release, nothing does it by itself.
+- **Next action:** none.
 
 ## Tabs with one main switch (Dec 26)
 - **State and files:** STATUS.md, first section. Branch `claude/main-switch-designs`, pushed, no pull request, no release asked.

@@ -64,6 +64,23 @@ module.exports = [
     await p.evaluate(() => $("btnBack").click()); await sleep(900);
     const c = await p.evaluate(() => __e); ok(c.closes === 1 && c.looks.at(-1) === "", "left with another look: " + JSON.stringify([c.closes, c.looks.length, c.looks.at(-1).slice(0, 80)]));
   }),
+  // (Dec 31, Max, in light mode: "in some instances it feels like the image is not saved". A screen opened and left put the
+  // page's classes back in another order, "ytlite" among them; that read as another menu, and leaving it deleted the picture)
+  check("a-screen-opened-and-left-keeps-the-picture", "true, ytDark: false", () => setTimeout(() => morpheEnter(), 300), async p => {
+    const [first] = await until(p, 1), order = () => p.evaluate(() => document.documentElement.className), was = await order();
+    ok(/ytlite/.test(was), "not a light page: " + was);
+    const [x, y] = await p.evaluate(() => { const r = document.querySelector("#picker .pick, #picker [data-group], #picker button").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await p.touchscreen.tap(x, y); await sleep(1500); ok(!/menupage/.test(await order()), "no screen opened");
+    await p.evaluate(() => morpheBack()); await sleep(1500);
+    ok(await order() !== was, "the classes are in the same order: this check sees nothing");
+    await p.evaluate(() => $("btnBack").click()); await sleep(900);
+    const e = await p.evaluate(() => __e); ok(e.closes === 1 && e.looks.every(l => l === first), "the same menu reads as another: " + JSON.stringify(e.looks.map(l => l.slice(0, 90))));
+  }),
+  check("the-look-is-told-once-the-last-screen-is-put-away", false, () => { document.documentElement.classList.add("peekreset"); morpheEnter(); }, async p => {
+    await sleep(1800); ok(!(await looks(p)).length, "told while the page still puts a screen away");
+    await p.evaluate(() => document.documentElement.classList.remove("peekreset"));
+    const [a] = await until(p, 1); ok(a && !/peekreset/.test(a), "the look: " + String(a).slice(0, 90));
+  }),
   // (Dec 30, Max on 0.1.57: "it sometimes happens anyway": a phone kept busy, by an accessibility service say, gives the page no idle moment)
   check("a-busy-phone-still-tells-the-menus-look", false, () => {
     window.requestIdleCallback = (f, o) => o?.timeout ? setTimeout(() => f({ didTimeout: true, timeRemaining: () => 0 }), o.timeout) : 0; morpheEnter();
@@ -87,13 +104,16 @@ module.exports = [
   javaCheck("the-menus-picture-has-the-menus-own-height", "Dec 30 (Max, 0.1.58): the picture stood 17 px higher than the menu that took its place, at every opening on his phone", java => {
     const d = java("WebEditorDialog");
     ok(/lookTold \+ "\|" \+ room/.test(d) && /String room = [^;]*getPaddingTop\(\)/.test(d), "a picture made with another room around the page is kept for good");
-    ok((d.match(/MenuPicture\.take\(/g) || []).length === 2, "a picture is taken without its room");
-    ok(/held\.equals\(bars\(now\)\)\) return;\s*MenuPicture\.take\([^;]*"", /.test(d), "a first guess of the room that was wrong leaves its picture behind");
+    ok((d.match(/MenuPicture\.take\(/g) || []).length === 1, "a picture is taken without its room");
+    ok(/held\.equals\(bars\(now\)\)\) return;\s*MenuPicture\.drop\(activity\);/.test(d), "a first guess of the room that was wrong leaves its picture behind");
+    ok(/static void drop\([^}]*deleteAll\(folder\(activity\), screen\(activity\), null\)/.test(java("MenuPicture")), "a first visit in dark throws the light picture away");
   }),
   javaCheck("the-menus-picture-is-there-each-time", "Dec 30 (Max, 0.1.57): \"The loading delay on first open until UI shows up is mostly fixed but...it sometimes happens anyway\"", java => {
     const m = java("MenuPicture");
     ok(/else if \(!read\.isDone\(\)\)[^]*?read\.get\(\)[^]*?setBackground\(new BitmapDrawable/.test(m), "a picture read late is thrown away");
     ok(/getNoBackupFilesDir/.test(m), "Android empties the cache when room is short");
-    ok(/deleteAll\(folder, only\)/.test(m) && /look\.equals\(was\) \? screen : null/.test(m), "dark throws the light picture away, and light the dark one");
+    ok(/deleteAll\(folder, only, file\)/.test(m) && /design\(look\)\.equals\(design\(was\)\) \? screen : null/.test(m), "dark throws the light picture away, and light the dark one");
+    ok(m.indexOf("half.renameTo(file)") < m.indexOf("deleteAll(folder, only, file)"), "for a moment there is no picture at all");
+    ok(/if \(mine\.equals\(asked\)\) return;/.test(m), "a short visit throws away the picture the one before it is still writing");
   }),
 ];

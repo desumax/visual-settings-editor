@@ -504,7 +504,9 @@ final class WebEditorDialog extends Dialog {
         web.evaluateJavascript("window.morpheEnter && window.morpheEnter()", null);
         if (MenuPicture.shown()) {
             MenuPicture.passTap(web);
-            root.postDelayed(() -> MenuPicture.takeOff(backdrop), PICTURE_OFF_MS); // (under the editor by then: two windows, two clocks)
+            root.postDelayed(() -> {
+                if (!destroyed) MenuPicture.takeOff(backdrop); // (closed since: the next opening may wear one already)
+            }, PICTURE_OFF_MS); // (under the editor by then: two windows, two clocks)
         }
         // The page tells when its motion has ended (Bridge.entered); this timer is the fallback, whichever comes first runs.
         root.postDelayed(this::settleAfterEnter, ENTER_MS + 30);
@@ -574,7 +576,7 @@ final class WebEditorDialog extends Dialog {
         activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(BARS + MenuPicture.screen(activity), bars(now).flattenToString()).apply();
         if (held == null || held.equals(bars(now))) return;
-        MenuPicture.take(activity, getWindow(), "", () -> true); // a picture made meanwhile has the menu at another height
+        MenuPicture.drop(activity); // a picture made meanwhile has the menu at another height
         long touched = touchedAt;
         root.postDelayed(() -> {
             if (!destroyed) keepPicture(touched);
@@ -912,7 +914,7 @@ final class WebEditorDialog extends Dialog {
             return LiveSettings.available().toString();
         }
 
-        /** The menu rests, and what it looks like; "": the menu left does not look like its kept picture ({@link MenuPicture#take}). */
+        /** The menu rests, and what it looks like; "": the menu was left with another design than its kept picture ({@link MenuPicture#take}). */
         @JavascriptInterface
         public void menuLook(String look) {
             long now = touchedAt;

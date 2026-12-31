@@ -13,6 +13,14 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Merged for test 0.1.59** (Max, Dec 30: "the bloom animation is nowhere to be seen...did you merge everything?"). Found on the way: the light carried into an opening screen was painted twice (checks/24.js); once now (motion.css, `#scroller > .bloom > i`).
 - **Not tried:** a phone.
 
+## The menu's picture is there every time (branch `claude/hidden-status-bar`, Dec 31, on 0.1.59, checks/57.js)
+- **Request (Max, Dec 31):** "in some instances it feels like the image is not saved ... sometimes it shows the fade in/reload", in light mode; make it hold for several configurations and display types.
+- **Found on the emulator, two causes.** (1) A screen opened and left puts the page's classes back in another order when `ytlite` (the light theme) is among them. That read as another menu, and leaving the editor then deleted every picture. Dark does not have that class. (2) The first visit in a new theme, screen size or text size guesses the bars' room; a wrong guess deleted the pictures of all other themes and sizes too.
+- **Built:** the classes are sorted in the look; leaving deletes pictures only if the design (Original, Morphe, Glass) changed; a wrong guess deletes this screen's picture only (`MenuPicture.drop`); a new picture replaces the old one after it is written, not before; one stopped by a finger is asked for again; a short visit no longer throws away the picture the visit before it is still writing; it is taken about 0.15 s after the menu rests (was 0.5 s and an idle moment).
+- **Tried** (emulator, 3 to 5 visits each, a card opened in one of them, some left after 0.4 s): Max's phone's size in light and dark, 360x640, 800x1280 and 690x829 dp, text at 1.0 to 1.5, "Hide status bar" on and off. A picture was there at every opening but the first of a new theme, screen or text size; back in the first setting its picture was still there.
+- **Seen by the user:** a switch in the menu flipped just before leaving (sooner than 0.15 s) stands the old way in the next opening's picture until the page takes over. The first opening after the design changed right before leaving has no picture.
+- **Not tried:** a phone, with these two fixes in.
+
 ## The status bar stays hidden in the editor (branch `claude/hidden-status-bar`, Dec 30, on 0.1.59, checks/57.js)
 - **Request (Max, Dec 30, on 0.1.58):** "the stutter is not fixed", read as the jump up and down when the editor opens.
 - **Found in his phone's log:** Morphe's "Hide status bar" is on. The settings screen opens without the bar, and 0.4 s later, as the editor's window takes over, the bar is back; it goes again when the editor closes.

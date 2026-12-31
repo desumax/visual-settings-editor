@@ -2,7 +2,7 @@
 // Stories: Customize portrait buttons and the other settings around a video that are new in Morphe 2.9.
 import "./playback-video.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { ART, AV, V } from "../core.js";
+import { ART, AV, P, V } from "../core.js";
 import { PARTS } from "../parts.js";
 import { KEEP, SCN_HOLD, at, cropCut, device, miniSeek, part7, scStretch, scen, situation, tapF } from "./kit.js";
 import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
@@ -27,12 +27,15 @@ function abVars(g) {
   return { "--rr7": r(g("portrait_rating_shape")), "--sr7": r(g("portrait_subscribe_shape")), "--br7": r(shape), "--bp7": icons && shape !== "ORIGINAL" ? "2px" : "4px",
     "--lw7": icons ? "0px" : "30px", "--lg7": icons ? "0px" : "2px", "--bg7": tight || g("compact_action_button_spacing") ? ".7px" : "3px", "--cg7": tight ? "1.2px" : "5px" };
 }
+// CompactBellIcons: the bell and YouTube's own chevron under it, each cut to its ink (artworkBounds), the chevron stretched into a
+// wide, shallow box; sizes and the gap from ActionButtonGeometry, the pair centred in the button, so neither is cut
+const abBell = () => [[P.bell, "4 2.5 16 19.5", .75, .75], [P.down, "6 8.59 12 7.41", .6, .2]].map(([d, ink, w, h], i) => `<svg class="abi7" viewBox="${ink}" ${i ? 'preserveAspectRatio="none" ' : ""}style="display:block;flex:none;fill:#fff;width:${AB_H * w}px;height:${AB_H * h}px;margin-top:${i * AB_H * .025}px"><path d="${d}"/></svg>`).join("");
 function abHtml(g, bell) {
   const one = g("portrait_single_row"), subs = g("show_action_bar_subscribers"), compact = g("compact_portrait_bell"), pos = one ? "" : g("portrait_subscriber_count_position");
   const box = (css, html) => `<span class="abb7" style="flex:none;height:${AB_H}px;box-sizing:border-box;display:flex;align-items:center;white-space:nowrap;font-size:5.5px;background:#272727;${css}">${html}</span>`;
   const btn = (n, icon, label) => part7(PARTS.watch[n] || "", box("padding:0 var(--bp7);gap:var(--lg7);border-radius:var(--br7)", `${ico7(icon, 7)}<span class="abl7" style="max-width:var(--lw7);overflow:hidden">${label}</span>`));
   const rating = part7(PARTS.watch.like, box("padding:0 4px;gap:3px;border-radius:var(--rr7)", `${ico7("like", 7)}<span>48K</span><i class="abs7" style="width:.5px;height:6px;background:#555"></i>${ico7("dislike", 7)}`));
-  const subBtn = bell ? box(`justify-content:center;border-radius:var(--sr7);width:${compact ? AB_H * 1.15 : 20}px;${compact ? "flex-direction:column" : "gap:1px"}`, compact ? `${ico7("bell", AB_H * .75)}<svg viewBox="0 0 10 4" style="width:6.6px;height:2.2px"><path d="M0 0h10L5 4z" fill="#fff"/></svg>` : ico7("bell", 6.5) + ico7("down", 6))
+  const subBtn = bell ? box(`justify-content:center;border-radius:var(--sr7);width:${compact ? AB_H * 1.15 : 20}px;${compact ? "flex-direction:column" : "gap:1px"}`, compact ? abBell() : ico7("bell", 6.5) + ico7("down", 6))
     : box("padding:0 4px;border-radius:var(--sr7);background:#f1f1f1;color:#0f0f0f;font-weight:500", "Subscribe");
   const under = one || !/^BESIDE/.test(pos);
   const words = !one && g("portrait_subscribers_suffix") ? "1.25M subscribers" : "1.25M";
@@ -49,8 +52,11 @@ function abHtml(g, bell) {
 // setting is about them. bell: the channel is subscribed (always with the count beside something: the bell leaves it room).
 // zoom: how much larger than the page around them the channel and the buttons are drawn (what is small and is the point: the gaps)
 function abStory(box, before, after, { bell, scroll, zoom = AB_ZOOM, beside } = {}) {
-  // (the same on both phones, so asked of the settings, not of what one side draws)
-  if (beside || !("portrait_subscriber_count_position" in before) && /^BESIDE/.test(V("morphe_portrait_subscriber_count_position")) && (V("morphe_show_action_bar_subscribers") || "show_action_bar_subscribers" in before)) { bell = true; zoom = V("morphe_portrait_subscribers_suffix") ? 1 : 1.15; }
+  // (the same on both phones, so asked of the settings, not of what one side draws. The channel's name is never cut: Morphe's
+  // count takes no room from it under the button, and beside it only on a screen as narrow as a story's)
+  const count = V("morphe_show_action_bar_subscribers") || "show_action_bar_subscribers" in before, long = V("morphe_portrait_subscribers_suffix") || "portrait_subscribers_suffix" in before;
+  if (beside || count && !("portrait_subscriber_count_position" in before) && /^BESIDE/.test(V("morphe_portrait_subscriber_count_position"))) { bell = true; zoom = long ? .9 : 1.15; }
+  else if (count && long) zoom = Math.min(zoom, 1.1);
   const draw = own => abHtml(abGet(own), bell), vars = own => Object.entries(abVars(abGet(own)));
   const under = part7(PARTS.watch.comments, `<div style="padding:4px;border-radius:4px;background:#272727;font-size:6px">Comments <span style="color:#aaa">1.2K</span></div>`);
   box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7.5px;line-height:1">Building a tiny cabin</b><div class="abw7" style="--z7:${zoom};zoom:${zoom};margin:-1px calc(-6px / var(--z7)) 0;padding-left:calc(6px / var(--z7));overflow:hidden"></div>` + under + next7(2, "Night train") + next7(4, "Lo-fi beats")));
@@ -231,6 +237,7 @@ expose({
   AB_ZOOM: () => AB_ZOOM,
   CAST_MIN: () => CAST_MIN,
   CM_VIDS: () => CM_VIDS,
+  abBell: () => abBell,
   abChoice: () => abChoice,
   abClassic: () => abClassic,
   abGet: () => abGet,

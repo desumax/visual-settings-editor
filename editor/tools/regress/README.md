@@ -23,7 +23,8 @@ from regress.js; run it again on a branch that still added checks to regress.js'
 `previews.txt` names every setting with a preview. A setting that loses its preview, and a new preview that is
 not listed, fail `dec31-no-setting-loses-its-preview` (15 stories went missing unnoticed on Nov 29).
 After adding previews, or after merging branches that did: `node tools/regress/previews.js --add` (from
-`editor`). It never takes one out: that is done by hand, as a `- morphe_key the reason` line.
+`editor`). It never takes one out: that is done by hand, as a `- morphe_key the reason` line. A `shown` setting is tried:
+when its values all give the same picture it needs a story, or the reason after the word `shown`.
 
 ## Adding a check
 

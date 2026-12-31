@@ -1,6 +1,6 @@
 // Regression checks, part 67 (the choices of a list setting each show their own picture, and the player's scale and speed buttons, Dec 31). Run them with tools/regress/regress.js.
 "use strict";
-const { open, ok } = require("../harness.js");
+const { open, ok } = require("../harness.js"), FILM = require("../film.js");
 const REPORT = "Dec 31 (Max): \"Show video scale button\" this setting appears incomplete based on the description. check the code and design. adapt the code so it doesn't happen again";
 // Values that look alike for a reason, or have no picture of their own yet: [pairs (true: any), why]. A pair that is not here fails.
 const ALIKE = {
@@ -10,7 +10,6 @@ const ALIKE = {
   force_animations: [["DEFAULT = ALWAYS_ON"], "YouTube plays the animations on most phones"],
   header_logo: [["DEFAULT = REGULAR"], "without Premium YouTube's own logo is the regular one"],
   theme_color_light: [["APP_DEFAULT = WHITE"], "YouTube's light theme is white"],
-  autoplay_mode: [true, "the End screen tab has no picture of it; only the Autoplay button's text on the Player tab says the mode"],
   exit_fullscreen: [["LANDSCAPE = PORTRAIT_LANDSCAPE"], "the demo's video is a wide one, where both leave fullscreen"],
   video_action_bar_layout: [["DEFAULT = CLASSIC"], "YouTube's own layout is the classic one in the preview"],
   cast_ad_free_codecs: [["VP9 = AV1"], "both reach 2160p on the TV; only H.264 stops at 1080p"],
@@ -26,39 +25,6 @@ const CYCLES = { fullscreen_video_scale_button_mode: [".vsb7 svg", ".vsv7"] };
 // What a list needs to act, over its parents
 const USE = { swipe_speed_step: { swipe_left_zone: "SPEED" }, glass_player_control_buttons_tint: { glass_player_control_buttons: true, glass_style: "FROSTED" } };
 
-// In the page: __story(key, value, other) and __live(key) play a preview at once, each step in the order it is due, and give every
-// picture it showed (its markup, and the motions started from code). Time stands still but for the steps: a tenth of a
-// second for a whole story, so every value of every list is played.
-function FILM() {
-  ensureMod(); setPicker(false); stopDemo(); stopScenario();
-  const after = clock.after, every = clock.every, raf = window.requestAnimationFrame, now = performance.now, animate = Element.prototype.animate;
-  let q = null, moves = null; const push = (ms, fn) => { q.push([q.now + Math.max(0, ms), q.n = (q.n || 0) + 1, fn]); return 0; };
-  clock.after = (name, ms, fn) => (q ? push(ms, fn) : after(name, ms, fn));
-  clock.every = (name, ms, fn) => { if (!q) return every(name, ms, fn); const go = () => { fn(); push(ms, go); }; return push(ms, go); };
-  window.requestAnimationFrame = fn => (q ? push(16, () => fn(performance.now())) : raf.call(window, fn));
-  performance.now = () => (q ? 1e6 + q.now : now.call(performance));
-  Element.prototype.animate = function (f, o) { if (moves) moves.push(JSON.stringify([f, typeof o === "object" ? o.duration : o])); return animate.call(this, f, o); };
-  document.head.insertAdjacentHTML("beforeend", "<style>#stage * { transition: none !important; }</style>"); // (a hand is where it is sent: its place is read)
-  const film = (look, L, draw) => {
-    const seen = [], see = () => { const h = look().replace(/ (id|for)="[^"]*"/g, ""); if (seen.at(-1) !== h) seen.push(h); };
-    q = []; q.now = 0; moves = [];
-    try { draw(); see(); while (q.length) { q.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const [ms, , f] = q.shift(); if (ms > L) break; q.now = ms; f(); see(); } return [...seen, ...moves]; } finally { q = moves = null; }
-  };
-  window.__story = (k, v, other) => {
-    const c = $("canvas"), list = []; c.innerHTML = `<div class="duo7 gen"><div class="dl7"><span></span><div class="side"></div><div class="sf7"></div></div></div>`; c.classList.add("show");
-    const side = c.querySelector(".side"), sc = { i: 1, foot: c.querySelector(".sf7") };
-    return film(() => side.innerHTML, (SCN_HOLD[k] || SC_HOLD) + 600, () => {
-      setScKey(k); setScStretch(1); setScCollect(list); setScSide(sc);
-      try { SCN[k](side, v, other); } finally { setScCollect(null); setScSide(null); setScKey(null); }
-      list.forEach(([ms, f]) => push(ms, () => { setScSide(sc); try { f(); } finally { setScSide(null); } }));
-    });
-  };
-  window.__live = k => film(() => $("stage").innerHTML + document.documentElement.style.cssText, 7000, () => {
-    const st = $("stage"); applyAppColors(); st.dataset.sec = A[k].section; st.innerHTML = SCENES[A[k].section]();
-    if (DEMOS[k]) for (const n of [0, 1]) push(n * 3500, () => { setDemoStep(n); DEMOS[k](V(k)); });
-  });
-}
-
 module.exports = [{
   name: "dec31-every-choice-of-a-list-setting-shows-its-own-picture", report: REPORT + " (In fullscreen and Always played the same story; so did the two ways of the Playback speed button)",
   async run() {
@@ -67,11 +33,10 @@ module.exports = [{
       await p.evaluate(FILM);
       const { bad, n } = await p.evaluate(({ ALIKE, CYCLES, USE }) => {
         const bad = [], base = { ...state }, put = (k, v) => setPref("morphe_" + k, v); let n = 0;
-        const parents = (k, seen = new Set()) => { for (const x of PREF[k].parents || []) if (x.mode === "not") setPref(x.key, false); else if (PREF[x.key] && !seen.has(x.key)) { seen.add(x.key); parents(x.key, seen); const e = PREF[x.key]; if (e.type === "boolean") setPref(x.key, true); else if (/^(OFF|NONE)$/.test(String(state[x.key]))) setPref(x.key, e.entries.find(o => !sameVal(o.value, state[x.key])).value); } };
         for (const k of Object.keys(PREF)) {
           const s = k.slice(7), story = !!SCN[k], live = !story && A[k] && A[k].kind !== "list" && SCENES[A[k].section];
           if (PREF[k].type === "boolean" || !(PREF[k].entries || []).length || replaced(k) || !story && !live) continue;
-          n++; parents(k); for (const x in USE[s] || {}) put(x, USE[s][x]);
+          n++; __parents(k); for (const x in USE[s] || {}) put(x, USE[s][x]);
           const d = defaults[k], had = {}, vs = entriesFor(k).map(e => e.value).filter(v => !story || hintOk(k, v)).slice(0, 12);
           const see = (v, other) => { const id = v + "|" + other; if (!had[id]) { setPref(k, v); setSelected(k); had[id] = (story ? __story(k, v, other) : __live(k)).join("\n"); } return had[id]; };
           try {
@@ -116,13 +81,48 @@ module.exports = [{
         const is = (what, got, want) => { if (got !== want) bad.push(`${what}: ${got}, not ${want}`); };
         is("speed Off", speed("OFF"), "no button"); is("speed menu", speed("MENU"), "1.0 1.0+menu 1.5+menu 1.5 1.0"); is("speed cycle", speed("CYCLE"), "1.0 1.5 2.0 1.0 1.0+menu");
         setPref("morphe_playback_speed_button_cycle_speeds", "1.0\n1,25"); is("a list of one's own", speed("CYCLE"), "1.0 1.25 1.0 1.25 1.25+menu");
+        // Remember playback speed: the picked speed is the default by the time of the hold, and at the default a hold goes to 1.0
+        setPref("morphe_remember_playback_speed_last_selected", true); setPref("morphe_playback_speed_default", 1.25); is("a hold with Remember on", speed("MENU"), "1.25 1.25+menu 1.5+menu 1.5 1.0"); setPref("morphe_playback_speed_default", defaults.morphe_playback_speed_default);
         // the large player's button says the speed, and the scale button the scale
         setPref(S, "MENU"); setPref(K, "ALWAYS"); const big = k => { t.innerHTML = SCENES.player(); return t.content.querySelector(`[data-k="${k}"]`); }, b = big("morphe_playback_speed_dialog_button") || big(S), z = big("morphe_fullscreen_video_scale_button") || big(K);
         if (b?.textContent.trim() !== "1.0") bad.push(`the player's speed button shows ${JSON.stringify(b?.textContent)}`);
         if (!z || !z.innerHTML.includes(P.vszoom)) bad.push("the player's scale button does not show the scale that is set");
+        // (it stands upright: In fullscreen has no scale button there, unless the setting itself is looked at)
+        const place = (v, at) => { setPref(K, v); setSelected(at); const has = !!(big("morphe_fullscreen_video_scale_button") || big(K)); setSelected(null); return has; };
+        const at = [place("OFF"), place("FULLSCREEN"), place("ALWAYS"), place("FULLSCREEN", K)].join(); if (at !== "false,false,true,true") bad.push(`the scale button in the upright player with Off, In fullscreen, Always, and In fullscreen selected: ${at}`);
         return bad;
       });
       ok(!bad.length, bad.join("; ")); ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  },
+}, {
+  name: "dec31-button-positions-draws-the-scale-and-speed-buttons-as-the-player-does", report: REPORT + " (Button positions kept a crop icon and a gauge for them, and left them out as if they were off)",
+  async run() {
+    const { p, ctx, errors } = await open("index.html", { latest: true });
+    try {
+      const got = await p.evaluate(async () => {
+        ensureMod(); setPicker(false); const M = "morphe_", k = M + "player_buttons_layout";
+        for (const [x, v] of [["playback_speed_button", "MENU"], ["playback_speed_default", 1.25], ["fullscreen_video_scale_button_mode", "ALWAYS"], ["fullscreen_video_scale", "ZOOM"]]) setPref(M + x, v);
+        commit(); goToSetting(k); await __rt.wait(700); const b = document.querySelector(`#list [data-ordbtn="${k}"]`), row = b.querySelector(".ordic"), out = { row: [row.innerHTML.includes(P.vszoom), row.textContent.trim()] };
+        b.click(); await __rt.wait(500); const of = id => document.querySelector(`#ordList [data-id="${id}"]`), s = of("FULLSCREEN_VIDEO_SCALE"), t = of("PLAYBACK_SPEED"), tx = t.querySelector(".ordtx");
+        return { ...out, scale: [s.innerHTML.includes(P.vszoom), s.classList.contains("dim")], speed: [tx?.textContent, t.classList.contains("dim"), !!tx && tx.offsetHeight < 20] };
+      });
+      const want = { row: [true, "1.25"], scale: [true, false], speed: ["1.25", false, true] };
+      ok(JSON.stringify(got) === JSON.stringify(want), `${JSON.stringify(got)}, not ${JSON.stringify(want)}`); ok(!errors.length, errors.join("; "));
+    } finally { await ctx.close(); }
+  },
+}, {
+  name: "dec31-bilingual-captions-are-switched-in-the-gear-s-menu", report: REPORT + " (the story opened the Captions menu with a tap on CC, which only turns the captions on or off)",
+  async run() {
+    const { p, ctx, errors } = await open("index.html", { latest: true });
+    try {
+      await p.evaluate(FILM);
+      const got = await p.evaluate(() => {
+        const t = document.createElement("template"), k = "morphe_bilingual_caption_channel_memory";
+        return __story(k, true, false).map(h => { t.innerHTML = h[0] === "<" ? h : ""; const d = t.content.querySelector(".dev"), s = d?.querySelector(".sh7"); return !d ? "" : s ? s.textContent.replace(/\s+/g, " ").trim() : "page"; }).filter((x, i, a) => x && x !== a[i - 1]);
+      });
+      // the gear's menu, then Captions in its place (the page does not flash between them)
+      ok(got[0] === "page" && /^Captions/.test(got[1]) && /^Bilingual captions/.test(got[2]), "the story goes: " + got.join(" > ")); ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }
   },
 }];

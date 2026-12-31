@@ -114,7 +114,7 @@ module.exports = [
       }, {}, "string");
       ok(n > 6 && !bad.length, `${n} texts and colours with a comparison; ${bad.join("; ")}`);
     } },
-  { name: "dec31-r2-a-number-never-resizes-its-phones", report: "Optional 16:9 offset (looked over after \"it stops updating in the preview\"): both phones got smaller with every digit of the number, and the note of where it ends lay on the lower one",
+  { name: "dec31-r2-a-number-never-resizes-its-phones", report: "Optional 16:9 offset (looked over after \"it stops updating in the preview\"): both phones got smaller with every digit of the number, and the note of where it ends lay on the lower one; (review) Fastest speed's labels were wider than its phones, Slowest speed left a third of the preview black",
     async run() {
       for (const [page, w] of [["index.html", 360], ["appview.html", 360], ["index.html", 412]]) {
         const share = async i => { const { ctx, f, errors } = await open(page, { latest: true, viewport: { width: w, height: 740 } });
@@ -130,7 +130,12 @@ module.exports = [
                 setPref(k, v); stopScenario(); playScenario(k); endNote(k, v); await wait(240);
                 const p = [...document.querySelectorAll("#canvas .dl7 .dev")].map(e => e.getBoundingClientRect()), e = document.getElementById("endNote"), q = e?.classList.contains("show") && e.getBoundingClientRect(); if (!p.length) continue;
                 sizes.push([v, Math.max(p[0].width, p[0].height)]);
+                // (its label: one line at a label's own text size, no wider than its widest value; a note's room is kept under the pair only where it cannot stand beside it)
+                for (const l of document.querySelectorAll("#canvas .duo7.gen > .dl7 > span[data-room]")) { const cs = getComputedStyle(l), own = l.cloneNode(false); own.removeAttribute("data-room"); own.textContent = l.dataset.room; own.style.cssText = "position:absolute;width:max-content"; l.parentElement.append(own); if (l.offsetWidth > own.offsetWidth + 2 || l.offsetHeight > own.offsetHeight + 2 || parseFloat(cs.fontSize) < parseFloat(getComputedStyle(own).fontSize) - .2) bad.push(`${k.slice(7)}: a label of ${l.offsetWidth} x ${l.offsetHeight} for "${l.dataset.room}", ${own.offsetWidth} x ${own.offsetHeight}`); own.remove(); }
+                if (ENDS[k] && noteRoom(k, 0) && !document.querySelector("#canvas .duo7.gen > .dl7 > span[data-room]")) bad.push(`${k.slice(7)}: its label is not drawn as a number's`);
+                if (ENDS[k] && document.querySelector("#canvas .duo7.gen").dataset.lay !== "column" && Math.max(...p.map(r => r.width)) < Math.max(...p.map(r => r.height)) * 2) { const c = $("canvas").getBoundingClientRect(), under = c.bottom - Math.max(...p.map(r => r.bottom)); if (under > c.height * .3) bad.push(`${k.slice(7)}: ${Math.round(under)} of ${Math.round(c.height)} px black under the phones, kept for a note`); }
                 if (q && p.some(r => r.bottom > q.top && r.top < q.bottom && r.left < q.right && r.right > q.left)) bad.push(`${k.slice(7)}: the note at ${v} lies on a phone`);
+                { const b = q && document.querySelector(".stagebox").getBoundingClientRect(); if (q && (q.left < b.left || q.right > b.right || q.top < b.top || q.bottom > b.bottom)) bad.push(`${k.slice(7)}: the note at ${v} stands out of the preview`); }
               }
               const s = sizes.map(x => x[1]); if (Math.max(...s) - Math.min(...s) > 1.5) bad.push(`${k.slice(7)}: phones of ${sizes.map(([v, x]) => `${Math.round(x)} px at ${v}`).join(", ")}`);
               stopScenario(); endNote(); setPrefs(keep); commit();

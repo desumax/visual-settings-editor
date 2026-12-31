@@ -62,12 +62,26 @@ function paint(el, html, ...marks) {
 // has a picture that stands still, so the preview says so there. ENDS: a setting's own words for such a value ("" while the
 // value counts), or [words, how far up in px] where they would lie on the part itself. A number whose picture stops and that is not in here fails a check (checks/72.js)
 const ENDS = {};
-const noteRoom = k => ENDS[k] ? 31 : 0; // (the px a pair of phones leaves free for it: kit.js fitScale)
+// The px a pair of phones, w wide, leaves free under it for the note (kit.js fitScale): none where the note has room beside the pair
+// (Slowest speed: the line kept under its two small phones left a third of the preview black, for a note that hardly ever shows)
+const NOTE_SIDE = 60;
+const noteRoom = (k, w) => ENDS[k] && ($("canvas").clientWidth - w) / 2 < NOTE_SIDE ? 31 : 0;
+// Where the note stands: at the bottom, or beside the pair where it would lie on a phone there
+function placeNote() {
+  const e = document.getElementById("endNote"); if (!e || !e.classList.contains("show") || e._up) return;
+  e.classList.remove("beside"); e.style.left = e.style.maxWidth = ""; e.style.bottom = "5px";
+  const gen = document.querySelector("#canvas .duo7.gen"), box = e.parentElement.getBoundingClientRect(), n = e.getBoundingClientRect(); if (!gen) return;
+  const own = [...gen.querySelectorAll(".dl7 > .side > .dev")].map(d => d.getBoundingClientRect()); if (!own.some(r => r.bottom > n.top && r.left < n.right && r.right > n.left)) return;
+  const all = [...own, ...[...gen.querySelectorAll(".dl7 > span")].map(s => s.getBoundingClientRect())], from = Math.max(...all.map(r => r.right)), room = box.right - from, left = Math.min(...all.map(r => r.left)) - box.left, right = room >= left;
+  if (Math.max(room, left) < NOTE_SIDE - 6) return;
+  const z = box.width / e.parentElement.offsetWidth || 1; // (the web page scales its phone)
+  e.classList.add("beside"); e.style.bottom = "50%"; e.style.maxWidth = (Math.max(room, left) / z - 4) + "px"; e.style.left = (right ? from - box.left + room / 2 : left / 2) / z + "px";
+}
 function endNote(k, v) {
   const box = document.querySelector(".stagebox"), [say, up = 5] = [k && ENDS[k] && ENDS[k](Number(v) || 0) || ""].flat(); let e = document.getElementById("endNote");
   if (!e) { if (!say || !box) return; e = document.createElement("div"); e.id = "endNote"; e.className = "endnote7"; e.setAttribute("role", "status"); box.append(e); }
   if (say) { if (e.textContent !== say) e.textContent = say; e.style.bottom = up + "px"; }
-  e.classList.toggle("show", !!say);
+  e._up = up !== 5; e.classList.toggle("show", !!say); placeNote();
 }
 // ---------- A picture that changes while it is on the page: a wheel, slider or colour being turned (Max, Dec 31, Control
 // buttons background opacity: "scrolling this wheel shows intermittent solid black square boxes on top of the UI elements
@@ -197,6 +211,7 @@ export {
   ownPlace,
   paint,
   patchParts,
+  placeNote,
   rowTexts,
   stageSel,
   swapRowTexts,
@@ -206,6 +221,7 @@ export {
 expose({
   $: () => $,
   ENDS: () => ENDS,
+  NOTE_SIDE: () => NOTE_SIDE,
   cssOf: () => cssOf,
   dropPart: () => dropPart,
   endNote: () => endNote,
@@ -223,6 +239,7 @@ expose({
   parted: () => parted,
   patchCss: () => patchCss,
   patchParts: () => patchParts,
+  placeNote: () => placeNote,
   remold: () => remold,
   remoldKids: () => remoldKids,
   remoldPart: () => remoldPart,

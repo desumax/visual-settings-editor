@@ -157,6 +157,7 @@
 .canvas .sit { font-size: calc(11px * var(--tx, 1)); color: var(--m-primary); letter-spacing: .3px; min-height: 14px; transition: opacity 160ms var(--ease); }
 .endnote7 { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 45; max-width: calc(100% - 24px); box-sizing: border-box; padding: 4px 10px; border-radius: 14px; background: #000; border: 1px solid rgba(255,255,255,.35); color: #fff; font-size: 12px; line-height: 1.3; width: max-content; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0; transition: opacity 160ms var(--ease); } /* (dom.js endNote) */
 .endnote7.show { opacity: 1; }
+.endnote7.beside { transform: translate(-50%, 50%); padding: 4px; } /* (dom.js placeNote) */
 .canvas .sit:empty { display: none; } /* no situation line: its room goes to the phones */
 .dev .dv-video { position: absolute; left: 0; right: 0; top: 0; height: 34%; transition: height .5s var(--ease); overflow: hidden; }
 .dev.land .dv-video { height: 100%; }
@@ -258,6 +259,9 @@
    whatever choice is compared */
 /* (the unseen longest choice is the span's own content, so the span wraps and sizes as with that label in every layout;
    the label shown lies over it, centred, with the span's padding) */
+.duo7.gen .dl7 > span[data-room] { position: relative; } /* (a number's label: as wide as its widest value, unseen, with its own value over it; section-order.js duoSizer) */
+.duo7.gen .dl7 > span[data-room]::before { content: attr(data-room); visibility: hidden; }
+.duo7.gen .dl7 > span[data-room] > span { position: absolute; inset: 0; padding: inherit; text-box: inherit; text-align: center; white-space: nowrap; }
 .duo7.gen .dl7 > span[data-sz] { position: relative; }
 .duo7.gen .dl7 > span[data-sz]::before { content: attr(data-sz); visibility: hidden; }
 .duo7.gen .dl7 > span[data-sz] > .dlx7 { position: absolute; inset: 0; padding: inherit; display: flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance; font-size: calc(100% * var(--fit7, 1)); overflow-wrap: normal; }

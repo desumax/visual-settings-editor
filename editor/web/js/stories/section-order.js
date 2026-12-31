@@ -309,8 +309,9 @@ function playScenario(k, prevValue) {
       const foot = fn(box, V(k), prevValue);
       if (foot && !scTold) canvas.querySelector(".foot").textContent = foot;
     } else {
-      const sz = duoSizer(k), len = l => sz ? sz.length : String(l).length; // (every label the size class of the room it keeps)
-      box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span ${labAttr(l, `${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${len(l) > 14 ? "xlong" : len(l) > 8 ? "long" : ""}`)}${sz ? ` data-sz="${esc(sz)}"><span class="dlx7">${esc(l)}</span>` : `>${esc(l)}`}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
+      // (a list's label takes all the free width and fits its words in, data-sz; a number's only keeps the width of its widest value, data-room)
+      const ents = entriesFor(k), sz = duoSizer(k), len = l => sz ? sz.length : String(l).length; // (every label the size class of the room it keeps)
+      box.innerHTML = `<div class="duo7 gen">${vals.map(([, l], i) => `<div class="dl7"><span ${labAttr(l, `${NEG_WORD.has(String(l)) ? "neg" : i ? "on" : ""} ${len(l) > 14 ? "xlong" : len(l) > 8 ? "long" : ""}`)}${sz ? ents.length ? ` data-sz="${esc(sz)}"><span class="dlx7">${esc(l)}</span>` : ` data-room="${esc(sz)}"><span>${esc(l)}</span>` : `>${esc(l)}`}</span><div class="side"></div><div class="sf7"></div></div>`).join("")}</div>`;
       box.querySelectorAll(".dl7").forEach((cell, i) => {
         if (i && askOnly) return askSide(cell); // waiting for a choice: an outline instead of the right phone (see below)
         const side = { i, foot: cell.querySelector(".sf7") };

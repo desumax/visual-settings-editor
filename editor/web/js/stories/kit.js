@@ -2,7 +2,7 @@
 // Off / On comparison animations: the kit (scen, the canvas, phones, finger, captions helpers).
 import "./plan-framing.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $, keepParts, makePart, noteRoom } from "../dom.js";
+import { $, keepParts, makePart, noteRoom, placeNote } from "../dom.js";
 import { cssNum } from "../motion.js";
 import { A, ART, I, NEEDS, NEG_WORD, PREF, V, clock, esc, selected, shown } from "../core.js";
 import { PARTS } from "../parts.js";
@@ -417,15 +417,15 @@ function fitScale(w, h, pair) {
   // only a few px of black stay above, below and beside the phones (the phones take the room);
   // a story where a phone turns keeps a little more, for the corners of the phone while it is mid-turn
   const t = scTurns ? 6 : 0;
-  // (a number that has a note of where it stops counting, dom.js ENDS, keeps the note's line free under the pair at every
-  // value, so the note lies on no phone and nothing changes its size as it comes)
-  const note = pair ? noteRoom(selected) : 0;
   // (the situation line's room only while it shows: an empty one is not drawn, and its 4 px left a black strip under every
   // pair; Copy comments / Auto captions style: "you can still utilize more of the bottom bar/margin")
   // a pair reaches as close to the bottom as the labels sit to the top (4 px; the canvas padding), nothing more under it
   // (a phone on its own keeps its old room: its box is drawn 6 px taller than the phone, and reached the progress line)
-  const availW = canvas.clientWidth - 6 - t, availH = canvas.clientHeight - (canvas.querySelector(".cap") ? 30 : 6) - (foot && foot.textContent.trim() ? foot.querySelector(".fp7") ? 36 : 24 : 0) - (sit && (sit.offsetHeight || !pair) ? sit.offsetHeight + 4 : 0) - note - 2 - t;
-  return Math.max(.35, Math.min(3, availW / (w + 2 + t), availH / (h + (pair ? 0 : 2) + t)));
+  const availW = canvas.clientWidth - 6 - t, availH = canvas.clientHeight - (canvas.querySelector(".cap") ? 30 : 6) - (foot && foot.textContent.trim() ? foot.querySelector(".fp7") ? 36 : 24 : 0) - (sit && (sit.offsetHeight || !pair) ? sit.offsetHeight + 4 : 0) - 2 - t;
+  const at = free => Math.max(.35, Math.min(3, availW / (w + 2 + t), (availH - free) / (h + (pair ? 0 : 2) + t))), sc = at(0);
+  // (a number that has a note of where it stops counting, dom.js ENDS, keeps the note's line free under the pair at every
+  // value, so the note lies on no phone and nothing changes its size as it comes)
+  return pair ? at(noteRoom(selected, w * sc)) : sc;
 }
 // The pair is measured, not estimated: an invisible copy with every transition switched off shows
 // the final size of everything in it (a phone that is still turning, a caption that wraps to more
@@ -806,6 +806,7 @@ function fitDev(orient) {
       // evened out by what is drawn (the labels stand a little above the pair's box, the captions end a little inside it)
       if (spare > 2 && first) { const c = canvas.getBoundingClientRect(), k = c.height / canvas.offsetHeight || 1, els = [...gen.querySelectorAll(".dev, .dl7 > span, .dl7 > .sf7")].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect());
         if (els.length) { const up = Math.min(...els.map(e => e.top)) - c.top, down = c.top + (gen._mtH - parseFloat(getComputedStyle(canvas).paddingBottom)) * k - Math.max(...els.map(e => e.bottom)); const fix = (down - up) / 2 / k; gen._mtFix = fix; mt = Math.max(0, mt + fix); box.style.marginTop = mt.toFixed(1) + "px"; } } }
+    placeNote();
     if (first) { box.style.transition = "none"; void gen.offsetWidth; gen.style.transition = ""; box.style.transition = ""; }
     footUnder(canvas, box, gen, sc, h);
     return;

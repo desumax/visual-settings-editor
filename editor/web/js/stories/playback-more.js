@@ -162,10 +162,12 @@ function scaleStory(box, mode) {
   let v = String(V("morphe_fullscreen_video_scale") || "DEFAULT"); if (!VS_ICO[v]) v = "DEFAULT";
   const btn = s => `<span class="vsb7 new7" style="display:grid;place-items:center">${ico7(VS_ICO[v], s)}</span>`;
   const row = (on, s, css) => `<span style="position:absolute;${css};display:flex;gap:6px;align-items:center">${on ? btn(s) : ""}${pb7("full", s)}</span>`;
-  box.innerHTML = device("port", playerArea(0, row(mode === "ALWAYS", 11, "right:5px;bottom:5px")));
+  // (the same film in the upright player, so the turn carries it into fullscreen as one picture)
+  const film = (top, h, more = "") => `position:absolute;left:0;right:0;top:${top}%;height:${h}%;background:${VS_MOON},${ART[0]}${more}`;
+  box.innerHTML = device("port", playerArea(0, `<i style="position:absolute;inset:0;background:#000"></i><i style="${film(23, 54)}"></i>${row(mode === "ALWAYS", 11, "right:5px;bottom:5px")}`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vid = () => dev.querySelector(".vsv7"), b = () => dev.querySelector(".vsf7 .vsb7");
   at(0, KEEP); // (upright long enough to see where the button is)
-  at(1300, () => turnTo(dev, "land", `<div class="vsf7" style="position:absolute;inset:0;background:#000"><div class="vsv7" style="position:absolute;left:0;right:0;top:${(100 - AL_H) / 2}%;height:${AL_H}%;background:${VS_MOON},${ART[0]};transform:${vsScale(v)};transition:transform .35s var(--ease)"></div>
+  at(1300, () => turnTo(dev, "land", `<div class="vsf7" style="position:absolute;inset:0;background:#000"><div class="vsv7" style="${film((100 - AL_H) / 2, AL_H, `;transform:${vsScale(v)};transition:transform .35s var(--ease)`)}"></div>
       <div style="position:absolute;inset:0;background:rgba(0,0,0,.25)"></div>${row(mode !== "OFF", 16, "right:6%;bottom:calc(16% + 6px)")}${miniTime("21:40 / 1:52:05")}${miniSeek(19)}</div>`));
   if (mode !== "OFF") [2300, 3150, 4000].forEach(t => {
     at(t, () => fingerOn(dev, f, b()));
@@ -360,7 +362,7 @@ scen("behaviour", "external_downloader_quick_menu", (box, on) => {
   // the downloader app opens over YouTube with the video, its formats and its own Download button
   at(750, () => {
     f.classList.remove("show");
-    const opt = (t, hi) => `<div style="display:flex;justify-content:space-between;padding:3px 4px;border-radius:4px;background:${hi ? "#2f3a4a" : "#232323"}"><span>${t}</span>${hi ? ico7("toggle", 7) : ""}</div>`;
+    const opt = (t, hi) => `<div style="display:flex;justify-content:space-between;padding:3px 4px;border-radius:4px;background:${hi ? "#2f3a4a" : "#232323"}"><span>${t}</span>${hi ? ico7("check", 7) : ""}</div>`;
     dev.insertAdjacentHTML("beforeend", `<div class="dla7" style="position:absolute;inset:0;z-index:5;background:#17181c;padding:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:5px;font-size:6.5px;color:#ddd">${top7("Downloader", ["more"])}${row7(3, "Building a tiny cabin")}<div style="display:flex;gap:3px">${chip7("Video", true)}${chip7("Audio")}</div>${opt("1080p · mp4", true)}${opt("720p · mp4")}${opt("480p · mp4")}<div style="justify-self:end;padding:3px 8px;border-radius:8px;background:#a8c7fa;color:#0f0f0f;font-weight:600">Download</div></div>`);
     dev.lastElementChild.animate([{ transform: "translateY(12%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
   });

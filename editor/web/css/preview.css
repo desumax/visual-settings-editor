@@ -164,6 +164,11 @@
 .dev .dv-below i { display: block; height: 8px; border-radius: 3px; background: #2a2a2a; }
 .dev .dv-below i:nth-child(2) { width: 70%; }
 .dev.land .dv-below { opacity: 0; }
+/* (the screens of a turning phone are laid out for their own orientation, not the frame's: fullscreen.js turn) */
+.dev .scr7t.port .dv-video { height: 34%; }
+.dev .scr7t.land .dv-video { height: 100%; }
+.dev .scr7t.port .dv-below { opacity: 1; }
+.dev .scr7t.land .dv-below { opacity: 0; }
 /* The faded half phone (device() with a crop, CROP7 in stories/kit.js): the phone keeps its whole drawing,
    and --cut7 of it at one end takes no room (a negative margin) and is faded out (a mask, which covers the
    frame too). Turned on its side the phone is whole again: the cut slides to 0 with the turn.

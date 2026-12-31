@@ -98,7 +98,7 @@ scen("look", "live_stream_calendar", (box, on) => {
   });
   if (!on) return "";
   at(2200, () => fingerOn(dev, f, dev.querySelector(".add7"))); at(2550, () => tapF(f));
-  at(2750, () => { f.classList.remove("show"); dev.querySelectorAll(".scr7, .cal7").forEach(e => e.remove()); toast7(dev, `${ico7("toggle", 7, "#4caf50")} Added to Calendar`); });
+  at(2750, () => { f.classList.remove("show"); dev.querySelectorAll(".scr7, .cal7").forEach(e => e.remove()); toast7(dev, `${ico7("check", 7, "#4caf50")} Added to Calendar`); });
   return "";
 });
 

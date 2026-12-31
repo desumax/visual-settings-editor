@@ -7,7 +7,7 @@ Current work per thread, verified results and blockers. Replace a thread's entry
 - **Done:** the catalogue is dev.7's (69c00cf63). Glass style and the lists that replaced pairs of switches drive the live preview (`MERGED`, `GLASS_PLACES` in `core.js`); on Morphe 2.8 the Liquid glass settings still work.
   Every new setting has a story, a live part or a `NO_PREVIEW` entry; the last 29 are in `stories/new-watch.js`, `new-glass.js`, `new-feed.js`, `playback-more.js`. The large watch page follows Customize portrait buttons.
 - **Preview:** v312, same link. No pull request, merge or release asked for.
-- **Checked** (headless): two new checks, 19 existing ones run one by one, `convert.js`, `xref.js` and `waits.js` with `--check`. `story-pills-stay-off-dialogs-and-sheets` ran out of its two minutes with the added stories; four pages share them now.
+- **Checked** (headless): two new checks, 18 existing ones, each run alone, `convert.js`, `xref.js` and `waits.js` with `--check`. `story-pills-stay-off-dialogs-and-sheets` ran out of its two minutes with the added stories; four pages share them now.
 - **Not checked:** the full regression suite, the Java side, a phone, Morphe's moved Liquid glass shader against `stage-glass.js`.
 - **Pull requests 66 and 71** (automatic catalogue updates) are superseded by this branch.
 - **Thread:** compacted several times (Dec 31). A new piece of work belongs in a fresh thread.

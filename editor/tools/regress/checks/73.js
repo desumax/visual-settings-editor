@@ -58,7 +58,9 @@ async function walkPopups({ all }) {
   const add = (what, id) => { if (!bad.has(what)) bad.set(what, new Set()); bad.get(what).add(id); };
   const st0 = { ...state }, put = s => { for (const x of Object.keys(state)) if (state[x] !== s[x]) setPref(x, s[x]); };
   const values = x => PREF[x].type === "boolean" ? [true, false] : (entriesFor(x) || []).map(e => coerce(x, String(e.value)));
-  const depends = k => [...new Set([...(PREF[k].parents || []).map(p => p.key), ...availKeys(k)])].filter(x => PREF[x] && PREF[x].type && inVersion(x) && x !== k);
+  // (never one the rule reads and nobody is to change for it: "Reduce button spacing" offered to turn off YouTube's own layout updates)
+  const aside = k => SHOWS_NOTHING_UNLESS[k]?.aside || [], names = (k, keys) => { if (typeof kin !== "function") return shownTitle; const all = [...kin(k), ...keys]; return x => nameAmong(x, all).replace(/\s+/g, " ").trim(); };
+  const depends = k => [...new Set([...(PREF[k].parents || []).map(p => p.key), ...availKeys(k).filter(x => !aside(k).includes(x))])].filter(x => PREF[x] && PREF[x].type && inVersion(x) && x !== k);
   const openWith = (k, x, v) => { const o = state[x]; setPref(x, v); const r = parentsOk(k); setPref(x, o); return r; };
   const holds = k => depends(k).filter(x => borrowed[section]?.has(x) && !sectionKeys().includes(x) && values(x).some(v => !openWith(k, x, v)));
   const look = (k, more, how) => {
@@ -66,11 +68,14 @@ async function walkPopups({ all }) {
     const rows = [...box.querySelectorAll("[data-row]")], keys = rows.map(r => r.dataset.row);
     if (!keys.length) add("nothing to choose", id); if (new Set(keys).size !== keys.length) add("a setting twice", id); if (keys.includes(k)) add("the setting itself", id);
     if (box.querySelector("[data-goto],[data-more],[data-ytgo],.lk7,.kidbtn")?.offsetWidth) add("a lock or a way elsewhere", id);
+    const name = names(k, keys); for (const x of keys) if (aside(k).includes(x)) add("a setting nobody is to change for it", `${id}: ${x.slice(7)}`);
+    if (new Set(keys.map(x => name(x).toLowerCase())).size !== keys.length) add("two settings under the same words", `${id}: ${keys.map(name).join(", ")}`);
     if (/undefined|null|NaN/.test(say)) add("a broken text", id + ": " + say);
     for (const r of rows) {
-      const x = r.dataset.row, t = r.querySelector(".ttl").cloneNode(true); t.querySelectorAll(".tico, .newtag, button, svg").forEach(e => e.remove()); const name = t.textContent.replace(/\s+/g, " ").trim(), full = shownTitle(x).replace(/\s+/g, " ").trim();
-      if (name.replace(/\s*NEW$/, "") !== full) add("a setting under another name", `${x.slice(7)}: "${name}" is "${full}"`);
-      if (!say.includes(shownTitle(x)) && !/any (one )?of/i.test(say)) add("a setting its text does not name", id + ": " + x.slice(7));
+      const x = r.dataset.row, t = r.querySelector(".ttl").cloneNode(true); t.querySelectorAll(".tico, .newtag, button, svg").forEach(e => e.remove()); const words = t.textContent.replace(/\s+/g, " ").trim(), full = name(x);
+      if (words.replace(/\s*NEW$/, "") !== full) add("a setting under another name", `${x.slice(7)}: "${words}" is "${full}"`);
+      if (!say.replace(/\s+/g, " ").includes(full) && !/any (one )?of/i.test(say)) add("a setting its text does not name", id + ": " + x.slice(7));
+      const over = r.querySelector(".over")?.textContent; if (over && words.startsWith(over + " ›")) add("a place said twice", `${id}: ${over}, ${words}`);
       if (r.matches(".sel, .dis, .hide, .under, .peek")) add("a row drawn as in the list", `${x.slice(7)}: ${r.className}`);
       const ops = [...r.querySelectorAll("button.opt[data-set]")], vals = ops.map(o => o.dataset.val), labels = ops.map(o => o.textContent.trim());
       if (new Set(vals).size !== vals.length || new Set(labels).size !== labels.length) add("a choice twice", `${id}: ${x.slice(7)} ${labels}`);
@@ -91,11 +96,20 @@ async function walkPopups({ all }) {
     const row = box.querySelector(`[data-row="${r}"]`), b = row?.querySelector("[data-sw], [data-one], button.opt[data-set]"); if (!b || state[r] !== from[r] || row.querySelector("button.opt[aria-pressed=true]")) continue;
     b.click(); const v = state[r]; if (!box.querySelector(".dlglist")) { closeDialog(); setPref(r, v); borrowPopup(k, blockerOf(k) || r); } } }; // (one that asks first: answered yes)
   setPicker(false);
+  // The lines and the hint: no two settings of one sentence under the same words ("Change Show Settings button or Show Settings
+  // button, and you'll be brought back"), and the hint names the settings the pop-up does
+  const lines = (k, how) => {
+    const id = `${k.slice(7)} (${how})`, plainText = h => { const d = document.createElement("div"); d.innerHTML = h; return d.textContent; };
+    for (const t of [needText(k), blockerOf(k) && shortNeed(k)]) { if (!t) continue; const said = [...plainText(t).matchAll(/“([^”]+)”/g)].map(m => m[1].toLowerCase());
+      const twice = [...new Set(kin(k))].filter(x => x !== k && PREF[x]).filter((x, i, a) => a.some(y => y !== x && shownTitle(y).toLowerCase() === shownTitle(x).toLowerCase()) && said.filter(s => s === shownTitle(x).toLowerCase()).length > 1);
+      if (twice.length) add("a line that says two settings with the same words", `${id}: ${plainText(t)}`);
+      for (const x of aside(k)) if (said.includes(shownTitle(x).toLowerCase())) add("a line that names what nobody is to change", `${id}: ${plainText(t)}`); }
+  };
   for (const s of SECTIONS.map(x => x.id)) {
     if (!SECTIONS.some(x => x.id === s)) continue; quickSection(s); await wait(0);
     for (const k of [...new Set(sectionKeys(s))]) {
       if (!PREF[k]?.type || isNote(k) || (all ? false : !/subscriber_count_position|launcher_actions|glass_menus|download_flyout|snackbar/.test(k))) continue; const ds = depends(k); if (!ds.length) continue;
-      delete borrowed[s]; put(st0);
+      delete borrowed[s]; put(st0); lines(k, "as it comes");
       if (!parentsOk(k)) { if (!take(k, "as it comes")) continue; press(k); closeDialog(); if (!parentsOk(k)) { add("its own choices do not unlock it", `${s} ${k.slice(7)}`); continue; } }
       borrowed[s] = new Set(ds); more(k, "unlocked");
       // then each thing it depends on another way, and any two of them
@@ -103,7 +117,7 @@ async function walkPopups({ all }) {
       for (let m = 1; m < 1 << five.length; m++) {
         const now = five.filter((x, i) => m >> i & 1); if (now.length > 2) continue;
         for (const x of now) { const v = values(x).find(v => v !== was[x]); if (v !== undefined) setPref(x, v); }
-        const how = now.map(x => `${x.slice(7)} ${state[x]}`).join(", "); if (parentsOk(k)) more(k, how); else if (take(k, how)) closeDialog();
+        const how = now.map(x => `${x.slice(7)} ${state[x]}`).join(", "); lines(k, how); if (parentsOk(k)) more(k, how); else if (take(k, how)) closeDialog();
         now.forEach(x => setPref(x, was[x]));
       }
     }

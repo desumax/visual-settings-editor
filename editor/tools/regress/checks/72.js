@@ -1,17 +1,17 @@
 "use strict";
 // Pictures while a value wheel or slider is turned (Max, Dec 31): the comparison goes on from the moment it had reached,
-// a value past the last one that counts says so, and no part that blurs what is behind it is made again. All three walk
-// every number setting there is, so a new one is covered as it comes.
+// a value past the last one that counts says so, and no part that blurs what is behind it is made again. All of them walk
+// every number setting there is (a text or a colour goes the same way while it is typed or picked), so a new one is covered as it comes.
 const { open, ok } = require("../harness.js");
 const FILM = require("../film.js");
 const PAGES = 4; // the walks play stories in real time: shared among this many pages
-// fn(k) for every number setting that when(k) takes, in the page; what it returns is a complaint
-async function walk(when, fn, opts = {}) {
+// fn(k) for every number setting (or of the types given) that when(k) takes, in the page; what it returns is a complaint
+async function walk(when, fn, opts = {}, types = "integer|long|float") {
   const run = async n => {
     const { ctx, p, errors } = await open("index.html", { latest: true, ...opts });
     try {
       await p.evaluate(FILM);
-      const bad = await p.evaluate(async ([when, fn, n, PAGES]) => {
+      const bad = await p.evaluate(async ([when, fn, n, PAGES, types]) => {
         ensureMod(); setPicker(false); const out = []; when = eval(when); fn = eval(fn);
         // the parts that a browser gives a layer of their own to work on what is behind or in them
         window.__layer = e => { const c = getComputedStyle(e); return (c.backdropFilter !== "none" ? "backdrop " : "") + (c.filter !== "none" ? "filter " : "") + (e.nodeName === "CANVAS" ? "canvas " : "") + (c.willChange !== "auto" ? "will-change " : ""); };
@@ -21,14 +21,18 @@ async function walk(when, fn, opts = {}) {
         window.__frame = () => new Promise(requestAnimationFrame);
         // values around the default, a few steps apart, inside what the wheel has
         window.__near = (k, steps) => { const w = wheelOf(__src(k).parentElement.querySelector(".wheel")), d = Number(V(k)); return steps.map(s => { let v = d + s * w.step; if (v > w.max) v = d - s * w.step; return +Math.max(w.min, v).toFixed(4); }); };
-        const all = Object.keys(PREF).filter(k => /^(integer|long|float)$/.test(PREF[k].type) && inVersion(k) && when(k)).filter((k, i) => i % PAGES === n);
+        // every part of both phones, measured in its own phone: the pair keeps its layout while the wheel turns, a new one may be
+        // laid out otherwise. t: the words it shows itself, and how clearly (with all it lies in)
+        window.__look = () => [...document.querySelectorAll("#canvas .dl7")].flatMap((c, side) => { const d = c.querySelector(".dev"), r = d.getBoundingClientRect(), z = r.width / d.offsetWidth || 1; return [...d.querySelectorAll("*")].map(e => { const b = e.getBoundingClientRect(), t = [...e.childNodes].filter(x => x.nodeType === 3).map(x => x.data.trim()).join(""); let q = 1; if (t) for (let x = e; x !== d; x = x.parentElement) q *= +getComputedStyle(x).opacity; return { side, n: e.nodeName + "." + (e.classList[0] || ""), t, q, x: (b.left - r.left) / z, y: (b.top - r.top) / z, w: b.width / z, h: b.height / z, o: +getComputedStyle(e).opacity }; }); });
+        window.__off = (a, b, px = 6) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h)) > px || Math.abs(a.o - b.o) > .4;
+        const all = Object.keys(PREF).filter(k => new RegExp(`^(${types})$`).test(PREF[k].type) && inVersion(k) && when(k)).filter((k, i) => i % PAGES === n);
         for (const k of all) {
           const keep = { ...state }; stopScenario(); __parents(k); if (/snackbar/.test(k)) setPref("morphe_custom_snackbar_theme", true); commit(); goToSetting(k); await __rt.wait(450);
-          try { if (__src(k)) { out.push(...(await fn(k) || []).map(x => `${k}: ${x}`)); } } catch (e) { out.push(`${k}: ${e.message}`); }
+          try { if (__src(k) || !/integer/.test(types)) { out.push(...(await fn(k) || []).map(x => `${k}: ${x}`)); } } catch (e) { out.push(`${k}: ${e.message}`); }
           stopScenario(); setPrefs(keep); commit();
         }
         return [all.length, out];
-      }, [`(${when})`, `(${fn})`, n, PAGES]);
+      }, [`(${when})`, `(${fn})`, n, PAGES, types]);
       return [bad[0], [...bad[1], ...errors]];
     } finally { await ctx.close(); }
   };
@@ -41,8 +45,6 @@ module.exports = [
     async run() {
       const [n, bad] = await walk(k => !!SCN[k], async k => {
         const bad = [], parts = () => [...document.querySelectorAll("#canvas .scbox *")], round = () => document.querySelector("#canvas .prog")?._round;
-        // (measured in its own phone: the pair keeps its layout while the wheel turns, a new one may be laid out otherwise)
-        const look = () => [...document.querySelectorAll("#canvas .dl7")].flatMap(c => { const d = c.querySelector(".dev"), r = d.getBoundingClientRect(), z = r.width / d.offsetWidth || 1; return [...d.querySelectorAll("*")].map(e => { const b = e.getBoundingClientRect(); return { n: e.nodeName + "." + (e.classList[0] || ""), x: (b.left - r.left) / z, y: (b.top - r.top) / z, w: b.width / z, h: b.height / z, o: +getComputedStyle(e).opacity }; }); });
         select(k, "list"); const t0 = performance.now(), at = async ms => { while (performance.now() - t0 < ms) await __frame(); };
         await at(900);
         const w = __src(k).parentElement.querySelector(".wheel"), r = round(), was = parts(); if (!r) return ["no comparison plays"];
@@ -68,18 +70,78 @@ module.exports = [
         const v = vals.at(-1), lab = document.querySelector("#canvas .dl7:nth-child(2) > span")?.textContent || "";
         const follows = stood; // (it follows the finger by itself, and stands at the value)
         // what it shows is what a comparison of that value, played from its start, shows at the same moment
-        const T = performance.now() - t0, A = look();
+        const T = performance.now() - t0, A = __look();
+        // Such a one has no moment to compare, so it is held to the finger itself: at the two ends of what counts (past them
+        // dom.js ENDS speaks) its parts stand elsewhere. A story that always drew the first value passed here
+        if (follows) {
+          const wh = wheelOf(w), ends = [wh.min, isFinite(wh.max) ? wh.max : Number(V(k)) + 60 * wh.step].map(e => { const d = Number(defaults[k]); let x = e; for (let i = 0; i < 40 && typeof ENDS === "object" && [ENDS[k]?.(x)].flat()[0]; i++) x = d + (x - d) * .8; return +(Math.round((x - wh.min) / wh.step) * wh.step + wh.min).toFixed(4); }), see = [];
+          for (const x of ends) { __send(k, x); await __rt.wait(420); see.push(__look()); } // (LIVE_GLIDE_MS, and some)
+          if (round() !== r1) bad.push(`turning from ${ends[0]} to ${ends[1]} starts the comparison over`);
+          const words = a => a.t.replace(/[-\d.,]/g, ""); // (the number written beside it follows the wheel in any case)
+          if (!see[0].some((a, i) => see[1][i] && (words(a) !== words(see[1][i]) || a.t === see[1][i].t && __off(a, see[1][i], 2)))) bad.push(`shows the same at ${ends[0]} and at ${ends[1]}: it does not follow the wheel`);
+          __send(k, v); await __rt.wait(420);
+        }
         __src(k).dispatchEvent(new Event("change", { bubbles: true })); await __frame(); await __frame();
         if (round() !== r1) bad.push("letting the wheel go starts the comparison over");
         stopScenario(); await __rt.wait(40); playScenario(k); const t1 = performance.now(), L = document.querySelector("#canvas .dl7:nth-child(2) > span")?.textContent || "";
         if (lab !== L) bad.push(`shows "${lab}", not "${L}", at ${v}`);
         while (performance.now() - t1 < T) await __frame();
-        const B = look(), off = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h)) > 6 || Math.abs(a.o - b.o) > .4;
-        const far = A.length - A.filter((a, i) => B[i] && a.n === B[i].n && !off(a, B[i])).length;
+        const B = __look(), far = A.length - A.filter((a, i) => B[i] && a.n === B[i].n && !__off(a, B[i])).length;
         if (!follows && far > Math.max(6, A.length * .1)) bad.push(`${far} of ${A.length} parts stand elsewhere than ${(T / 1000).toFixed(1)} s into a comparison of ${v}`);
         return bad;
       });
       ok(n > 20 && !bad.length, `${n} number settings with a comparison; ${bad.join("; ")}`);
+    } },
+  { name: "dec31-r2-typing-and-picking-go-on-too", report: "Tint: \"needs to update live as the preview animation is running\" (a text as it is typed and a colour as it is picked: Discord's names went blank and faded in again with every letter)",
+    async run() {
+      const [n, bad] = await walk(k => !!SCN[k] && !entriesFor(k).length, async k => {
+        const was = [String(defaults[k] || ""), ...new Set(JSON.stringify(PREF[k]).match(/\{[a-z]+[\w.]*\}/g) || [])].join(" ").trim(), bad = [] /* (with the placeholders its description names: they turn into names as it plays) */, round = () => document.querySelector("#canvas .prog")?._round;
+        // ten steps, as a finger types or moves a knob: a colour, an order of the same things, or a text that grows by a letter
+        const steps = [...Array(10).keys()].map(i => /^#[0-9a-f]{6,8}$/i.test(was) ? "#" + [255 - i * 20, 40 + i * 20, 90].map(x => x.toString(16).padStart(2, "0")).join("") : /^[A-Z_]+(,[A-Z_]+)+$/.test(was) ? was.split(",").map((x, j, a) => a[(j + i + 1) % a.length]).join() : was + "Night train".slice(0, i + 1));
+        const from = state[k]; setPref(k, was); select(k, "list"); const t0 = performance.now(), at = async (t, ms) => { while (performance.now() - t < ms) await __frame(); };
+        await at(t0, 3000); const r = round(); if (!r) return ["no comparison plays"]; let p = r.currentTime, seen = []; const read = (l, q) => { const n = {}; return new Set(l.filter(a => a.t).map(a => [a.q, `${a.t}" (${a.side ? "right" : "left"} phone, no. ${n[a.side + a.t] = (n[a.side + a.t] || 0) + 1}`]).filter(x => x[0] > q).map(x => x[1])); }, there = read(__look(), .9); // (a message that comes and goes by itself is not in there)
+        for (const v of steps) {
+          colorLive(k, v, from); await __frame(); await __frame(); await __frame();
+          if (round() !== r || r.currentTime < p) return [`"${v}" starts the comparison over`]; p = r.currentTime; seen.push(__look()); await __rt.wait(50);
+        }
+        // what it shows then is what a comparison of that value, played from its start, shows at the same moment
+        const T = performance.now() - t0, A = __look(); stopScenario(); await __rt.wait(40); playScenario(k); await at(performance.now(), T);
+        const B = __look(), far = A.filter((a, i) => !B[i] || a.n !== B[i].n || __off(a, B[i])).length;
+        if (Math.abs(A.length - B.length) + far > Math.max(6, A.length * .1)) bad.push(`${far} of ${A.length} parts stand elsewhere than ${(T / 1000).toFixed(1)} s into a comparison of it`);
+        // and no words of it went away for a moment with a letter (of those that are there after it)
+        const stays = [...read(B, .9)].filter(t => there.has(t)), gone = new Set(seen.flatMap(s => { const now = read(s, .6); return stays.filter(t => !now.has(t)); })); if (gone.size) bad.push(`"${[...gone].slice(0, 3).join('), "')}) goes blank while it changes`);
+        return bad;
+      }, {}, "string");
+      ok(n > 6 && !bad.length, `${n} texts and colours with a comparison; ${bad.join("; ")}`);
+    } },
+  { name: "dec31-r2-a-number-never-resizes-its-phones", report: "Optional 16:9 offset (looked over after \"it stops updating in the preview\"): both phones got smaller with every digit of the number, and the note of where it ends lay on the lower one",
+    async run() {
+      for (const [page, w] of [["index.html", 360], ["appview.html", 360], ["index.html", 412]]) {
+        const share = async i => { const { ctx, f, errors } = await open(page, { latest: true, viewport: { width: w, height: 740 } });
+        try {
+          await f.evaluate(FILM);
+          const [n, bad] = await f.evaluate(async ([i, PAGES]) => {
+            ensureMod(); setPicker(false); const bad = []; let n = 0; const wait = __rt.wait;
+            for (const k of Object.keys(PREF).filter(k => /^(integer|long|float)$/.test(PREF[k].type) && SCN[k] && inVersion(k) && !entriesFor(k).length).filter((k, j) => j % PAGES === i)) {
+              const keep = { ...state }; stopScenario(); __parents(k); commit(); goToSetting(k); await wait(450);
+              const src = document.querySelector(`#list input.wsrc[data-set="${k}"]`), wh = src && wheelOf(src.parentElement.querySelector(".wheel")); if (!wh) { setPrefs(keep); commit(); continue; } n++;
+              const d = Number(defaults[k]), max = isFinite(wh.max) ? wh.max : 100, sizes = [];
+              for (const v of new Set([wh.min, d, Math.round((wh.min + max) / 2), max])) {
+                setPref(k, v); stopScenario(); playScenario(k); endNote(k, v); await wait(240);
+                const p = [...document.querySelectorAll("#canvas .dl7 .dev")].map(e => e.getBoundingClientRect()), e = document.getElementById("endNote"), q = e?.classList.contains("show") && e.getBoundingClientRect(); if (!p.length) continue;
+                sizes.push([v, Math.max(p[0].width, p[0].height)]);
+                if (q && p.some(r => r.bottom > q.top && r.top < q.bottom && r.left < q.right && r.right > q.left)) bad.push(`${k.slice(7)}: the note at ${v} lies on a phone`);
+              }
+              const s = sizes.map(x => x[1]); if (Math.max(...s) - Math.min(...s) > 1.5) bad.push(`${k.slice(7)}: phones of ${sizes.map(([v, x]) => `${Math.round(x)} px at ${v}`).join(", ")}`);
+              stopScenario(); endNote(); setPrefs(keep); commit();
+            }
+            return [n, bad];
+          }, [i, PAGES]);
+          return [n, bad.concat(errors)];
+        } finally { await ctx.close(); } };
+        const all = await Promise.all([...Array(PAGES).keys()].map(share)), n = all.reduce((s, a) => s + a[0], 0), bad = all.flatMap(a => a[1]);
+        ok(n > 20 && !bad.length, `${page} ${w}, ${n} number settings; ${bad.join("; ")}`);
+      }
     } },
   { name: "dec31-r2-number-says-where-it-ends", report: "Optional 16:9 offset: \"lower than -182 or higher than 182 it stops updating in the preview.\"",
     async run() {

@@ -2,7 +2,7 @@
 // The section order with the sections the stories add.
 import "./misc.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $ } from "../dom.js";
+import { $, endNote, ownPlace } from "../dom.js";
 import {
   NEG_WORD,
   PREF,
@@ -32,6 +32,11 @@ import {
   cropOf,
   fitDev,
   labAttr,
+  live7,
+  liveRedraw,
+  pairKeep,
+  replayPass,
+  replaying,
   scCollect,
   scSide,
   scTold,
@@ -176,14 +181,22 @@ function liveGlide(k, v) {
   const id = k + "|" + (scSide ? scSide.i : 0), g = liveGlides[id], now = performance.now();
   const at = g ? g.from + (g.to - g.from) * liveEase(Math.max(0, Math.min(1, (now - g.t0) / LIVE_GLIDE_MS))) : v;
   liveGlides[id] = { from: scLive ? at : v, to: v, t0: now };
-  return scLive && g ? [at, v] : undefined;
+  return live7() && g ? [at, v] : undefined;
 }
 const glideFresh = k => { for (const i of [0, 1]) delete liveGlides[k + "|" + i]; }; // (a story just opened has not moved yet: nothing to glide back from)
 const glides = k => k + "|0" in liveGlides || k + "|1" in liveGlides; // (its picture follows the finger from where it stands)
 function liveScenario(k, before) {
   cancelAnimationFrame(liveRaf);
-  liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (selected !== k || !SCN[k]) return; scLive = true; setLiveRedraw(true); try { playScenario(k, before === undefined || sameVal(before, V(k)) ? undefined : before); } finally { scLive = false; setLiveRedraw(false); } });
+  liveRaf = requestAnimationFrame(() => {
+    liveRaf = 0; if (selected !== k || !SCN[k]) return;
+    const prev = before === undefined || sameVal(before, V(k)) ? undefined : before;
+    scLive = true; try { if (scRun && scRun.k === k && scRun.turn(prev)) return; setLiveRedraw(true); playScenario(k, prev); } finally { scLive = false; setLiveRedraw(false); }
+  });
 }
+// The comparison that is playing. turn(prev): it goes on with the value the setting has now, at the moment it had reached
+// (false: it can't, it is played from its start). A pass that begins this soon after a value was turned shows it standing.
+let scRun = null;
+const TURN_REST = 1200;
 // How many times a story plays in one comparison round. A round fits as many as leave each its body at least
 // 1.45 times; a story too long for two that way still plays twice when two fit at its own pace (Dec 11, Max:
 // Save and restore brightness "should be looping, instead it's shown only once with a long cooldown at the end":
@@ -209,7 +222,7 @@ const middleIcons = box => box.querySelectorAll('svg.ico[viewBox="0 0 24 24"]').
 function playScenario(k, prevValue) {
   const fn = SCN[k]; if (!fn) return;
   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
-  clock.start("scenario"); clock.stop("steps");
+  const run = clock.start("scenario"); clock.stop("steps"); scRun = null;
   const canvas = $("canvas"); const stick = $("stick");
   // a tab with no preview opens the preview area for the comparison; stopping it closes the area again
   // (the comparison loops now, so there is no end of story to do it)
@@ -243,14 +256,23 @@ function playScenario(k, prevValue) {
   const d = defaults[k], choices = entriesFor(k).filter(e => !sameVal(e.value, d));
   const ask = !self && PREF[k].type !== "boolean" && choices.length > 1 && sameVal(V(k), d);
   let drawn = 0; // draws since this call: only the first one, opened by selecting the card, is not scAgain
+  let t0 = 0, turned = -TURN_REST, again = false, lead = false; // when this pass began, when the value was last turned, what scAgain and liveRedraw were for it
+  ownPlace(box, replaying);
   const draw = () => {
-    setScAgain((drawn++ > 0 && !ENGINE.film) || prevValue !== undefined || scLive);
-    clock.start("steps"); setScKey(k, look); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(code) || FOOT_OFF.has(look)); setScTurns(turnsPhone(code) || SCN_TURNS.has(look)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
+    t0 = performance.now(); again = (drawn++ > 0 && !ENGINE.film) || prevValue !== undefined || scLive; lead = liveRedraw;
+    if (scLive || t0 - turned > TURN_REST) return pass();
+    scLive = true; try { return pass(); } finally { scLive = false; }
+  };
+  const pass = () => {
+    setScAgain(again); clock.start("steps"); setScKey(k, look); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(code) || FOOT_OFF.has(look)); setScTurns(turnsPhone(code) || SCN_TURNS.has(look)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
     setScDrawing(true);
-    let failed = null;
-    try { drawOver(box, () => { drawSides(); middleIcons(box); }); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
+    let failed = null; const sized = replaying() && box.firstElementChild?.style.getPropertyValue("--dsc"); // (the pair's scale is worked out from the one it has)
+    try { drawOver(box, () => { drawSides(); middleIcons(box); }); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); setLiveRedraw(lead); if (!failed) startCollected(list); }
     if (failed) { hintFailed(k, failed); stopScenario(); return false; } // the story broke on this build's data: the comparison closes, the editor goes on (false: and no round after it is booked)
     if (!scTurns) autoCrop(box);
+    if (!self) endNote(k, vals[1][0]);
+    if (sized) box.firstElementChild.style.setProperty("--dsc", sized);
+    if (replaying()) pairKeep();
     fitDev();
     if (!self && !SCN_NO_FLASH.has(look) && !scLive) diffFlash(box); // a slider step redraws without a flash (it read as starting over)
   };
@@ -274,7 +296,7 @@ function playScenario(k, prevValue) {
       box.querySelectorAll(".dl7").forEach((cell, i) => {
         if (i && askOnly) return askSide(cell); // waiting for a choice: an outline instead of the right phone (see below)
         const side = { i, foot: cell.querySelector(".sf7") };
-        setScSide(side);
+        setScSide(side); ownPlace(cell.querySelector(".side"), replaying);
         try { const ft = fn(cell.querySelector(".side"), vals[i][0], vals[1 - i][0]); if (ft && !scTold && !side.foot.textContent) side.foot.textContent = ft; }
         finally { setScSide(null); }
       });
@@ -291,7 +313,13 @@ function playScenario(k, prevValue) {
     clock.after("scenario", (first ? SC_FADE : 0) + SC_TOTAL, () => round(false));
   };
   const start = () => { if (draw() !== false) round(true); };
-  if (!ask) { start(); easeOpen(); return; }
+  const turn = prev => {
+    if (ask || !clock.alive("scenario", run) || !box.isConnected || !canvas.classList.contains("show")) return false;
+    const to = duoValues(k, prev); if (JSON.stringify(to) === JSON.stringify(vals)) return true; // (only pressed)
+    if (storyOf(k, to[0][0], to[1][0]) !== look || !hintOk(k, V(k), prev === undefined ? V(k) : prev, ...to.map(s => s[0]))) return false;
+    vals = to; turned = performance.now(); replayPass(box, turned - t0, pass); return true;
+  };
+  if (!ask) { start(); if (clock.alive("scenario", run)) scRun = { k, turn }; easeOpen(); return; }
   // the default side is drawn as its first frame and held; the other side waits, empty, until a
   // choice is picked on the setting's pills in the list (which plays the comparison)
   // the default side plays its whole story and stays on its last frame (it used to freeze on its first
@@ -306,7 +334,7 @@ function playScenario(k, prevValue) {
 }
 let scClose = null;
 function stopScenario() {
-  clock.stop("scenario"); clock.stop("steps"); cancelAnimationFrame(liveRaf); $("canvas").classList.remove("show");
+  clock.stop("scenario"); clock.stop("steps"); scRun = null; cancelAnimationFrame(liveRaf); endNote(); $("canvas").classList.remove("show");
   clock.after("scenario", 500, () => drawOver($("canvas"), () => $("canvas").replaceChildren())); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
   if (scClose) { const c = scClose; scClose = null; c(); }
   if (stageStale) renderStage(); // the redraw skipped while the comparison covered the preview
@@ -340,6 +368,7 @@ expose({
   SCN_RUNS: () => SCN_RUNS,
   SCN_SELF_DUO: () => SCN_SELF_DUO,
   SC_TOTAL: () => SC_TOTAL,
+  TURN_REST: () => TURN_REST,
   askOnly: () => askOnly,
   drawOver: () => drawOver,
   duoLabel: () => duoLabel,
@@ -358,5 +387,12 @@ expose({
   playScenario: () => playScenario,
   scClose: () => scClose,
   scLive: () => scLive,
+  scRun: () => scRun,
   stopScenario: () => stopScenario,
-}, { askOnly: v => (askOnly = v), liveRaf: v => (liveRaf = v), scClose: v => (scClose = v), scLive: v => (scLive = v) });
+}, {
+  askOnly: v => (askOnly = v),
+  liveRaf: v => (liveRaf = v),
+  scClose: v => (scClose = v),
+  scLive: v => (scLive = v),
+  scRun: v => (scRun = v),
+});

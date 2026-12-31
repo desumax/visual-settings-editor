@@ -5,9 +5,9 @@ import { expose } from "../env.js";
 import { ART, AV, V } from "../core.js";
 import { PARTS } from "../parts.js";
 import { AMB_ART } from "../scenes/ambient.js";
-import { KEEP, SCN, SCN_HOLD, STORY_OF, at, device, pairPill, part7, scStretch, scen, tapF } from "./kit.js";
+import { KEEP, SCN, SCN_HOLD, STORY_OF, at, device, live7, pairPill, part7, scStretch, scen, tapF } from "./kit.js";
 import { turnTo } from "./fullscreen.js";
-import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
+import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide } from "./section-order.js";
 import { pageRows, sheet7 } from "../demos/more.js";
 import { fingerOn, ico7, markGone, pb7, row7, tgt7, top7 } from "./kit-more.js";
 import { queueStory, scrubStory } from "./feed.js";
@@ -90,11 +90,11 @@ for (const [key, dir] of [[REWIND7, -1], [FORWARD7, 1]]) {
   SCN_HOLD[key] = 2900;
   scen("miniplayer", key.slice(7), (box, v) => {
     const n = Math.max(0, Number(v) || 0), from = dir > 0 ? 20 : 80, to = Math.max(0, Math.min(100, from + dir * n)), g = liveGlide(key, to);
-    box.innerHTML = mediaNote7("SEEK", dir < 0 ? n : V(REWIND7), dir > 0 ? n : V(FORWARD7), scLive ? to : from);
+    box.innerHTML = mediaNote7("SEEK", dir < 0 ? n : V(REWIND7), dir > 0 ? n : V(FORWARD7), live7() ? to : from);
     const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), bar = dev.querySelector(".nsk7");
     // (the stretch the press skips)
-    bar.insertAdjacentHTML("afterend", `<i class="nsp7" style="position:absolute;top:0;height:2px;left:${Math.min(from, to)}%;width:${Math.abs(to - from)}%;background:#3ea6ff;opacity:${scLive ? 1 : 0}"></i>`);
-    if (scLive) { if (g) bar.animate([{ width: g[0] + "%" }, { width: to + "%" }], { duration: LIVE_GLIDE_MS, easing: LIVE_GLIDE_EASE }); return ""; }
+    bar.insertAdjacentHTML("afterend", `<i class="nsp7" style="position:absolute;top:0;height:2px;left:${Math.min(from, to)}%;width:${Math.abs(to - from)}%;background:#3ea6ff;opacity:${live7() ? 1 : 0}"></i>`);
+    if (live7()) { if (g) bar.animate([{ width: g[0] + "%" }, { width: to + "%" }], { duration: LIVE_GLIDE_MS, easing: LIVE_GLIDE_EASE }); return ""; }
     at(0, KEEP);
     at(900, () => fingerOn(dev, f, dev.querySelector(dir > 0 ? ".next8" : ".prev8").firstElementChild));
     at(1250, () => tapF(f));

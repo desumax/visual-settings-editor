@@ -60,6 +60,8 @@
 /* paint() (dom.js): the box itself does not ease while it is drawn anew. Its parts are all new and have nothing to ease
    from; named here too, each was styled twice at every redraw */
 .painting { transition: none !important; }
+/* a comparison drawn again for a wheel's new value takes its first look at once (kit.js replayPass) */
+.still7 *, .still7 *::before, .still7 *::after { transition: none !important; animation: none !important; }
 /* round 9 scenario kit */
 .pg7 * { min-width: 0; }
 /* Every caption pill inside a scenario phone ("Nothing happens", "Locked", "🔊 100%", "Loop 2", ...) is

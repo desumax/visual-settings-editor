@@ -90,6 +90,7 @@ function lifetime() {
   });
   const life = {
     get over() { return over; },
+    get busy() { return !!(timers.size + intervals.size + frames.size); }, // something of it is still to come
     // fn after ms, unless the lifetime has ended by then
     timeout(fn, ms) { const id = setTimeout(() => { timers.delete(id); if (!over) fn(); }, ms); timers.add(id); return id; },
     interval(fn, ms) { const id = setInterval(() => { if (!over) fn(); }, ms); intervals.add(id); return id; },

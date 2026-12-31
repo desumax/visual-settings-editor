@@ -4,7 +4,7 @@ import "./nav.js"; // runs first: the files keep their old order (tools/esm/conv
 import { expose } from "../env.js";
 import { ART, AV } from "../core.js";
 import { PARTS } from "../parts.js";
-import { at, device, fingerTo, part7, playerArea, scAgain, scStretch, scen, situation, tapF } from "./kit.js";
+import { at, device, fingerTo, frame7, part7, playerArea, scAgain, scStretch, scen, situation, tapF } from "./kit.js";
 import { VE } from "./version.js";
 import { pageRows, toast7 } from "../demos/more.js";
 import { acts7, big7, feed7, ico7, nav7, next7, row7 } from "./kit-more.js";
@@ -77,7 +77,7 @@ const miniTuck = (box, situationText) => {
   m.style.overflow = "hidden";
   m.innerHTML = part7(PARTS.miniplayer.buttons, `<span class="mpi chg7" style="position:absolute;left:50%;top:50%;translate:-50% -50%;transition:left .55s var(--ease),translate .55s var(--ease);display:grid;place-items:center;width:11px;height:11px;border-radius:50%;background:rgba(0,0,0,.5)">${ico7("pause", 7)}</span>`, false, true) + `<div class="mpp" style="position:absolute;left:0;bottom:0;height:1.5px;width:22%;background:#f03"></div>`;
   const prog = m.querySelector(".mpp");
-  requestAnimationFrame(() => { prog.style.transition = `width ${9000 * scStretch}ms linear`; prog.style.width = "100%"; }); // playing
+  frame7(() => { prog.style.transition = `width ${9000 * scStretch}ms linear`; prog.style.width = "100%"; }); // playing
   const pause = () => { prog.style.width = getComputedStyle(prog).width; prog.style.transition = "none"; m.querySelector(".mpi").innerHTML = ico7("play", 7); };
   at(150, () => { fingerTo(f, W - 26, H - 31); f.classList.add("hold"); });
   // tucked: a strip stays at the edge, its pause / play mark moved onto the strip so the state still shows

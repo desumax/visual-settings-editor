@@ -3,7 +3,7 @@
 import "./screens-series.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, AV, V, defaults, esc } from "../core.js";
-import { at, device, fingerTo, scStretch, scen, tapF } from "./kit.js";
+import { at, device, fingerTo, frame7, scStretch, scen, tapF } from "./kit.js";
 import { entriesFor } from "./version.js";
 import { DLG7_BOX, midOf, pageRows } from "../demos/more.js";
 import { big7, feed7, ico7, next7, player7, top7 } from "./kit-more.js";
@@ -188,7 +188,7 @@ scen("look", "ungroup_notifications", (box, on) => {
   at(620, () => {
     f.classList.remove("show");
     const n = dev.querySelector(".ntf7"); n.animate([{ opacity: 0, transform: "translateX(14px)" }, { opacity: 1, transform: "none" }], { duration: 300 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
-    requestAnimationFrame(() => requestAnimationFrame(() => n.querySelectorAll(".nr7").forEach(r => { r.style.opacity = "1"; r.style.transform = "none"; })));
+    frame7(() => frame7(() => n.querySelectorAll(".nr7").forEach(r => { r.style.opacity = "1"; r.style.transform = "none"; })));
   });
   return "";
 });

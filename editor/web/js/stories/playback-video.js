@@ -6,7 +6,7 @@ import "./playback-more.js"; // runs first: the files keep their old order (tool
 import { expose } from "../env.js";
 import { ART, V, entryLabel } from "../core.js";
 import { PARTS } from "../parts.js";
-import { KEEP, SCN_HOLD, at, device, fingerTo, miniVideo, part7, scStretch, scen } from "./kit.js";
+import { KEEP, SCN_HOLD, at, device, fingerTo, frame7, miniVideo, now7, part7, scStretch, scen } from "./kit.js";
 import { pageRows, sheet7, toast7 } from "../demos/more.js";
 import {
   big7,
@@ -296,8 +296,8 @@ function silenceScen(box, min, pauses = SIL_PAUSES) {
   const clockText = sim => `0:${String(Math.floor(sim)).padStart(2, "0")}`;
   let got = 0;
   at(0, () => { // the audio clock follows the playhead, from the first frame
-    const t0 = performance.now(), K = SIL_MS * scStretch;
-    const tick = () => { if (!tm.isConnected) return; const sim = Math.min(total, (performance.now() - t0) / K); const tx = clockText(sim); if (tm.textContent !== tx) tm.textContent = tx; /* only when the shown time changes */ if (sim < total) requestAnimationFrame(tick); };
+    const t0 = now7(), K = SIL_MS * scStretch;
+    const tick = () => { if (!tm.isConnected) return; const sim = Math.min(total, (now7() - t0) / K); const tx = clockText(sim); if (tm.textContent !== tx) tm.textContent = tx; /* only when the shown time changes */ if (sim < total) frame7(tick); };
     tick();
   });
   segs.forEach(([k, i, start, len, w, x0]) => at(start * SIL_MS, () => {

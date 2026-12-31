@@ -6,7 +6,7 @@ import { ART, C, I, P, SECTIONS, V, def, mode } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCENES, SCENE_SEL, playerWith } from "../scenes/shared.js";
 import { glassCss, playerGlass } from "../scenes/nav.js";
-import { KEEP, SCN_HOLD, at, device, miniVideo, part7, scStretch, scen } from "./kit.js";
+import { KEEP, SCN_HOLD, at, device, frame7, miniVideo, now7, part7, scStretch, scen } from "./kit.js";
 import { pageRows } from "../demos/more.js";
 import { pageTurn7 } from "./kit-more.js";
 
@@ -117,9 +117,9 @@ scen("sponsorblock", "sb_chapters", (box, v) => {
     list.innerHTML = `<b style="font-size:6px">Chapters</b>` + (named.length ? named.map(c => { const s = Math.round(c[0] / 100 * len); return `<div class="sbc7" data-a="${c[0]}" style="display:flex;gap:3px;align-items:center;font-size:5.5px;padding:1px 2px;border-radius:2px;transition:background .2s"><span style="color:#3ea6ff;width:12px">${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</span><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c[2]}</span>${fromSb(vid, c) ? mark : ""}</div>`; }).join("") : `<span style="font-size:5.5px;color:#888">No chapters</span>`);
   };
   const play = (from, to, ms, len) => {
-    const p = bar.querySelector(".sbp7"), t0 = performance.now();
-    const step = () => { if (!p.isConnected) return; const k = Math.min(1, (performance.now() - t0) / (ms * scStretch)), x = from + (to - from) * k; p.style.width = x + "%"; const c = chs.find(c => c[0] <= x && x < c[1]); const s = Math.round(x / 100 * len); tm.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; ch.textContent = c && c[2].trim() ? ` · ${c[2]}` : "";
-      list.querySelectorAll(".sbc7").forEach(r => { r.style.background = c && +r.dataset.a === c[0] && c[2].trim() ? "#333" : ""; }); if (k < 1) requestAnimationFrame(step); };
+    const p = bar.querySelector(".sbp7"), t0 = now7();
+    const step = () => { if (!p.isConnected) return; const k = Math.min(1, (now7() - t0) / (ms * scStretch)), x = from + (to - from) * k; p.style.width = x + "%"; const c = chs.find(c => c[0] <= x && x < c[1]); const s = Math.round(x / 100 * len); tm.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; ch.textContent = c && c[2].trim() ? ` · ${c[2]}` : "";
+      list.querySelectorAll(".sbc7").forEach(r => { r.style.background = c && +r.dataset.a === c[0] && c[2].trim() ? "#333" : ""; }); if (k < 1) frame7(step); };
     step();
   };
   draw(SBCH_A, 2, "Building a tiny cabin", 1122); at(0, KEEP); at(300, () => play(5, 95, 2000, 1122));

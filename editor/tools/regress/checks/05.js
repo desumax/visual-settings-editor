@@ -246,7 +246,8 @@ module.exports = [
       const k = "morphe_shorts_disable_background_playback";
       await p.evaluate(k => { setPicker(false); goToSetting(k); select(k, "list"); }, k); await sleep(500);
       const r = await p.evaluate(async () => {
-        await new Promise(r => setTimeout(r, 2600));
+        const left = () => { const d = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].slice(0, 2); return d.length === 2 && d.every(x => x.querySelector(".sv7")?.getAnimations()[0]) && d.some(x => x.querySelector(".np7")); }; // (looked for, not at a set moment: a busy PC is later)
+        for (let i = 0; i < 160 && !left(); i++) await new Promise(r => setTimeout(r, 50));
         const devs = [...document.querySelectorAll("#canvas .dev:not(.pt7)")].slice(0, 2);
         const leave = devs.map(d => { const sv = d.querySelector(".sv7"), a = sv && sv.getAnimations()[0]; return a ? a.effect.getTiming().duration : null; });
         return { leave, pills: devs.map(d => !!d.querySelector(".np7")), bars: devs.map(d => d.querySelectorAll(".np7 .eq7 i").length) };

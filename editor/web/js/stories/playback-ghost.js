@@ -244,7 +244,7 @@ function holdg7(box, c) {
   const L0 = o.plan === "launcher" ? 250 : 0; // (the launcher stories hold the player 0.9 s first: the engine's opening rule)
   if (!hold) { pairPill("Tap and hold speed is 0: the hold gesture is off"); at(150, () => fingerTo(f, x0, y0)); at(400, () => f.classList.add("hold")); at(2000, () => f.classList.remove("hold", "show")); return ""; }
   at(150 + L0, () => fingerTo(f, x0, y0));
-  at(400 + L0, () => { f.classList.add("hold"); pill(o.on ? hgFmt(hold) : `${hold}x ▶▶`); });
+  at(400 + L0, () => { f.classList.add("hold"); pill(o.on ? hgFmt(hold) : `${hold}x ▶▶`); if (o.press) buzz(dev, o.haptic); });
   let speed = hold;
   if (!o.on) { at(700, () => fingerTo(f, x0 + 60, y0, 900)); at(2000, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
   // a sideways drag: one step per sensitivity distance, clamped to the range; the pill follows, haptics buzz
@@ -395,7 +395,8 @@ const hgNow = () => ({ swipe: !!V("morphe_hold_gesture_speed_swipe"), lock: !!V(
 scen("seekbar", "hold_gesture", (box, on) => (situation("Holding the video, then dragging right"), holdg7(box, { ...hgNow(), on: !!on, plan: "swipe" })));
 SCN_HOLD.morphe_hold_gesture_speed_swipe = 5300;
 scen("seekbar", "hold_gesture_speed_swipe", (box, on) => (situation("Holding, then dragging right and back left"), holdg7(box, { ...hgNow(), swipe: !!on, plan: "full" })));
-scen("seekbar", "hold_gesture_haptic_feedback", (box, on) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), haptic: !!on, plan: "swipe", drag: .6 })));
+// press: the hold itself vibrates too (HoldGestureController.onSpeedChanged, not stepped), all there is with “Drag sideways to change the speed” off
+scen("seekbar", "hold_gesture_haptic_feedback", (box, on) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), haptic: !!on, press: true, plan: "swipe", drag: .6 })));
 scen("seekbar", "hold_gesture_speed_max", (box, v) => (situation("Holding, then dragging far right"), holdg7(box, { ...hgNow(), max: +v || 4, step: .5, plan: "swipe", drag: 1.6 })));
 scen("seekbar", "hold_gesture_speed_min", (box, v) => (situation("Holding, then dragging far left"), holdg7(box, { ...hgNow(), min: +v || .25, step: .5, plan: "left", drag: 1.6 })));
 scen("seekbar", "hold_gesture_speed_sensitivity", (box, v) => (situation("The same drag right"), holdg7(box, { ...hgNow(), dist: HG_SENS[v] || 18, plan: "swipe" })));

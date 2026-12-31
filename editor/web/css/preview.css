@@ -95,6 +95,8 @@
 /* the round backgrounds behind the player's control buttons and its time pill (Control buttons background opacity) */
 /* (--pbf, --pbs: the blur and the edge of Glass player controls; .tops: the top row, bare unless Top buttons background is on) */
 .ctrls .pbtn:not(.nobg), .ctrls .time { background: var(--pbg, transparent); -webkit-backdrop-filter: var(--pbf, none); backdrop-filter: var(--pbf, none); box-shadow: var(--pbs, none); }
+/* (liquid glass: the app's background, the light stage-glass.js draws for each size, the tint) */
+.ctrls.lq .pbtn:not(.nobg), .ctrls.lq .time { background: var(--pbo), var(--shine, var(--pbl)), var(--pbg); box-shadow: var(--shade, var(--pbs)); }
 .ctrls.bare .tops .pbtn { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .ctrls.bare .tops .ico { filter: drop-shadow(0 0 1.5px rgba(0,0,0,.55)); }
 .ctrls .ico { fill: var(--pic, #fff); }

@@ -355,7 +355,7 @@ const PLAYER_BUTTONS = [
 ];
 def("player", "vis", PLAYER_BUTTONS.filter(b => b.inDef !== false).map(b => b.key).join(" "));
 def("player", "style", "hide_player_control_buttons_background player_control_buttons_background_opacity player_overlay_opacity "
-  + "player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity glass_player_control_buttons_edge");
+  + "player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity");
 def("player", "style", "playback_speed_button video_quality_button"); // (the lists Morphe 2.9 made of two of the buttons)
 def("player", "layout", "player_buttons_layout");
 
@@ -632,6 +632,11 @@ function addCoveredParents(prefs) {
 const SHOWS_NOTHING_UNLESS = {
   morphe_swipe_text_overlay_size: { rule: 'S("morphe_swipe_overlay_style") !== "CIRCULAR_MINIMAL" || (S("morphe_replay_video_button") && S("morphe_replay_video_swipe"))',
     need: "Needs a “Swipe overlay style” that shows text (the minimal circle shows none)", lead: "morphe_swipe_overlay_style" },
+  // Glass player controls edge: GlassFinish draws it on frosted glass alone; liquid glass has its own rim and returns before it
+  // (GlassBackground.draw, QuickActionsGlass.draw), so with Liquid the switch did nothing, in the app and in the preview
+  // (Max, Dec 31: "still doesn't do anything visible, this was reported before")
+  morphe_glass_player_control_buttons_edge: { rule: 'S("morphe_glass_style") === "FROSTED"',
+    need: "Needs “Glass style” on Frosted (liquid glass has an edge of its own)", lead: "morphe_glass_style" },
 };
 // A Morphe setting that works only with one of YouTube's own settings (its description: "only works if <thing> is turned
 // off. You can change it in YouTube: Settings → … → <setting>") is locked the same way while YouTube's setting has its
@@ -652,8 +657,8 @@ function ytAppRules(prefs) {
 function addEditorRules(prefs) {
   ytAppRules(prefs);
   const by = Object.fromEntries(prefs.map(p => [p.key, p]));
-  for (const [k, { rule }] of Object.entries(SHOWS_NOTHING_UNLESS)) {
-    const p = by[k]; if (!p || String(p.availability || "").includes(rule)) continue;
+  for (const [k, { rule, lead, yt }] of Object.entries(SHOWS_NOTHING_UNLESS)) { // (lead: an older Morphe may not have it yet)
+    const p = by[k]; if (!p || !by[lead] && !yt || String(p.availability || "").includes(rule)) continue;
     p.availability = p.availability ? `(${p.availability}) && (${rule})` : `(${rule})`;
   }
 }

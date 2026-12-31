@@ -91,9 +91,10 @@ function bendContrast(c, w, h, ind) {
 // below and its edge, brightest at the top left and the bottom right
 const LIGHTS = new Map(), DARKNESS = .87, GLOSS = .874, TINT = [26, 28, 34], WHITE = [255, 255, 255], SHEEN = [250, 252, 255];
 const mixed = (a, b) => a + (b - a) * DARKNESS, unit = v => Math.min(1, Math.max(0, v)), smooth = (a, b, x) => { x = unit((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-function bendLight(w, h, r, k, tint, rim, ind, slot, moving) {
-  const key = [w, h, r, k, tint, rim, moving, ...(ind || [])].join(); if (LIGHTS.has(key)) return LIGHTS.get(key);
-  const D = (k < 1 ? 4 : 2) / (moving ? 2 : 1), W = Math.round(w * D), H = Math.round(h * D), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+function bendLight(w, h, r, k, tint, rim, ind, slot, moving, near) {
+  const key = [w, h, r, k, tint, rim, moving, near, ...(ind || [])].join(); if (LIGHTS.has(key)) return LIGHTS.get(key);
+  const D = (k < 1 ? near ? 10 : 4 : 2) / (moving ? 2 : 1), // (near: a story that comes close, zoom7 in stories/new-glass.js)
+     W = Math.round(w * D), H = Math.round(h * D), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d"), im = cx.createImageData(W, H), hw = w / 2, hh = h / 2; let p;
   const lay = (c, a) => { for (let i = 0; i < 3; i++) p[i] += (c[i] - p[i]) * a; p[3] += (1 - p[3]) * a; }; // (colour times cover, and cover)
   // the bright line along an edge: how wide, how deep inside, and how strong all round, from above, from below and at the ends
@@ -150,7 +151,7 @@ const bendBox = document.querySelector(".stagebox"), bendWas = new Map(); // the
 let bendRest = 0;
 function bendOne(e, now) {
   const cs = getComputedStyle(e), [kind, contrast, blur, tint, rim] = cs.getPropertyValue("--bend").trim().split(/\s+/), w = e.offsetWidth, h = e.offsetHeight; if (!BENDS[kind] || w < 4 || h < 4 || cs.backdropFilter === "none") return;
-  const k = e.closest(".dev") ? GLASS_DP : 1, r = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2), ind = kind === "bar" ? bubbleOf(e, w, h, r, k) : null, same = kind + k + !!ind, was = bendWas.get(same);
+  const k = e.closest(".dev") ? GLASS_DP : 1, near = !!e.closest(".zm7"), r = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2), ind = kind === "bar" ? bubbleOf(e, w, h, r, k) : null, same = kind + k + !!ind + near, was = bendWas.get(same);
   // (a size on its way somewhere, a slider dragged: its map is made once it stands still)
   const known = bendMaps.get(bendKey(kind, w, h, r, ind)); if (!known && was && !now) { clearTimeout(bendRest); bendRest = setTimeout(bendAll, 90, true); }
   const m = known || (was && !now ? null : bendMap(kind, w, h, r, k, ind)), use = m && m.ready ? m : was;
@@ -161,7 +162,9 @@ function bendOne(e, now) {
   // (until its picture is read a bar keeps the plain look its style gives it, or the picture before; while its size changes it
   // gets a coarser one each frame, so the bubble moves with its button. The shadow falls off as the shader's cube does: full
   // at the edge, half of it 3 dp out)
-  const slot = "light" + same, l = bendLight(w, h, r, k, +tint, +rim, ind, slot, !known && !!was && !now), light = l.ready ? l : bendWas.get(slot); if (!light) return;
+  const slot = "light" + same, l = bendLight(w, h, r, k, +tint, +rim, ind, slot, !known && !!was && !now, near), light = l.ready ? l : kind === "button" ? null : bendWas.get(slot); if (!light) return;
+  // (a button's tint and the app's background are its own, so choosing a colour draws nothing anew: only the light is a picture)
+  if (kind === "button") { if (e._light !== light || !e.style.getPropertyValue("--shine")) { e._light = light; e.style.setProperty("--shine", `url("${light.url}") 0 0 / 100% 100% no-repeat`); e.style.setProperty("--shade", `0 ${k}px ${4 * k}px rgba(0,0,0,.18)`); } return; }
   bendWas.set(slot, light); if (e._light === light && e.style.background.includes("data:")) return;
   e._light = light; e.style.setProperty("--bub", "none"); e.style.background = `url("${light.url}") 0 0 / 100% 100% no-repeat`; e.style.boxShadow = `0 ${3 * k}px ${4 * k}px ${2.8 * k}px rgba(0,0,0,${+blur ? .16 : .22})`;
 }

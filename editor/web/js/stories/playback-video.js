@@ -94,7 +94,7 @@ scen("endscreen", "autoplay_mode", (box, v) => {
     if (last(mix) > 1) { at(t0 + 1250, () => runLine(dev, 100, 800)); ends(t0 + 2100, 2); if (last(mix) > 2) at(t0 + 2500, () => runLine(dev, 40, 700)); }
   };
   act(true, 300);
-  at(3400, () => pageTurn7(pg, () => { pg.innerHTML = page(false, 1); }, "fade"));
+  at(3400, () => pageTurn7(pg, () => { pg.innerHTML = page(false, 1); }));
   act(false, 3900);
   return "";
 });

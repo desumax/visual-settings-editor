@@ -25,9 +25,11 @@ def losses(a, b):
     gone = [k for k in A if not A[k].get("removedIn") and (k not in B or B[k].get("removedIn")) and k not in renames]
     kept = [k for k in A if k in B and not B[k].get("removedIn")]
     choices = lambda p: sum(not e.get("removedIn") for e in p.get("entries") or []) + sum(len(v["entries"]) for v in p.get("entryVariants") or [])
+    picks = lambda p: len((p.get("pick") or {}).get("choices") or [])
     signs = [
         ("Rows gone, but Morphe still declares the setting", [k for k in gone if k in declared]),
         ("Pick lists gone", [k for k in kept if A[k].get("pick") and not B[k].get("pick")]),
+        ("Pick lists that lost most of their choices", [k for k in kept if B[k].get("pick") and picks(B[k]) * 2 < picks(A[k])]), # (Morphe 2.9 moved the languages: 156 became none, unsaid)
         ("Lists left with no choices", [k for k in kept if choices(A[k]) and not choices(B[k])]),
         ("Rows that lost their type", [k for k in kept if A[k].get("type") and not B[k].get("type")]),
     ]
@@ -56,6 +58,7 @@ def self_test():
     # the Dec 19 misreads, one at a time: each is flagged and named
     for new, word in ((cat([row("a", removedIn="x")] + old["preferences"][1:], internalSettings=["a"]), "still declares"),
                       (cat([row("a"), row("lang"), row("logo", entries=[{"value": 1}]), row("b"), row("c")]), "Pick lists gone"),
+                      (cat([row("a"), row("lang", pick={"choices": []}), row("logo", entries=[{"value": 1}]), row("b"), row("c")]), "most of their choices"),
                       (cat([row("a"), row("lang", pick={"choices": [1]}), row("logo"), row("b"), row("c")]), "no choices"),
                       (cat([row("a", type=None)] + old["preferences"][1:]), "lost their type")):
         flagged, text = losses(old, new)

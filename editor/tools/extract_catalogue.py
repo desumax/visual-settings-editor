@@ -1006,9 +1006,10 @@ def _jstr(expr, local):
 def _caption_languages(t, concrete):
     """The languages CaptionLanguagePreference.choices lists: App language and the video's language unless only real
     languages are asked for, then every language YouTube translates to (AutoTranslateCaptionsPatch), by name."""
-    # (an array in AutoTranslateCaptionsPatch up to Morphe 2.6, a List.of(...) in CaptionLanguage from 2.7)
-    m = next((m for jf in _JAVA_ALL if jf.stem in ("AutoTranslateCaptionsPatch", "CaptionLanguage")
-              for m in [re.search(r'TRANSLATION_LANGUAGES\s*=\s*(?:\{|List\.of\()([^})]*)[})]', _jtext(jf))] if m), None)
+    # (an array in AutoTranslateCaptionsPatch up to Morphe 2.6, a List.of(...) in CaptionLanguage from 2.7, and
+    # TranslationLanguages.CODES from 2.9, where all four pick lists lost their 156 languages, Dec 31)
+    m = next((m for jf in _JAVA_ALL if jf.stem in ("AutoTranslateCaptionsPatch", "CaptionLanguage", "TranslationLanguages")
+              for m in [re.search(r'(?:TRANSLATION_LANGUAGES|\bCODES)\s*=\s*(?:\{|List\.of\()([^})]*)[})]', _jtext(jf))] if m), None)
     out = [] if concrete else [{"value": "default", "label": STRINGS.get("morphe_caption_language_app") or "App language"},
                                {"value": STRING_CONSTS.get("VIDEO_LANGUAGE", "video"), "label": STRINGS.get("morphe_caption_original_language") or "Video language"}]
     return out + [{"value": c, "lang": True} for c in re.findall(r'"([\w-]+)"', m.group(1) if m else "")]

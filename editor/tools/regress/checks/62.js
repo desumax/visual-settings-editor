@@ -110,8 +110,8 @@ module.exports = [{
       const r = await p.evaluate(() => { ensureMod(); setPicker(false); const bad = new Set(), done = new Set(); let states = 0, all = 0;
         const plainText = t => { const d = document.createElement("div"); d.innerHTML = t; return d.textContent; }, isB = x => PREF[x].type === "boolean";
         const vals = x => { const e = isB(x) ? [false, true] : (entriesFor(x) || []).map(e => coerce(x, e.value)); return e.length ? e : [state[x], "#3EA6FF"]; };
-        // what a card's line names: [setting, the values it may have]
-        const named = (t, keys) => { const out = [], byTitle = n => keys.filter(x => shownTitle(x) === n), toks = [];
+        // what a card's line names, in the words it is said with (two of one title are told apart: nameAmong): [setting, the values it may have]
+        const named = (t, keys, nm) => { const out = [], byTitle = n => keys.filter(x => nm(x) === n), toks = [], done = /^Already done by “([^”]+)”$/.exec(t); if (done) return byTitle(done[1]).filter(isB).map(x => [x, [false]]); // (that one off, and it has something to do)
           for (const m of t.replace(/^Needs /, "").replace(/ or \d+ other settings/, "").matchAll(/“([^”]+)”|one of the marked settings|other than|\bin\b|\bor\b|\band\b|[A-Z]\w+|\S+/g)) toks.push(m[1] ? byTitle(m[1]).length ? { k: byTitle(m[1]) } : { v: m[1] } : m[0] === "one of the marked settings" ? { k: keys, any: true } : { w: m[0] });
           let ks = [], vs = [], mode = "";
           const has = (x, ls, not) => { const v = vals(x).filter(v => ls.includes(entryLabelOf(x, String(v))) !== not); if (v.length && (!not || v.length < vals(x).length)) out.push([x, v]); };
@@ -127,16 +127,16 @@ module.exports = [{
         for (const k of Object.keys(PREF)) { if (!inVersion(k) || needsTablet(k)) continue; const av = ruleText(k) || "", id = av + JSON.stringify(PREF[k].parents);
           const keys = [...new Set([...ruleKeys(av), ...PREF[k].parents.map(x => x.key)])].filter(x => PREF[x] && x !== k && inVersion(x)); if (!keys.length) continue;
           all++; if (done.has(id)) continue; done.add(id);
-          const was = Object.fromEntries(keys.map(x => [x, prefValues[x]])), n = keys.reduce((a, x) => a * vals(x).length, 1), runs = Math.min(n, 160), locked = []; let opens = false;
+          const nm = nameFor(k), was = Object.fromEntries(keys.map(x => [x, prefValues[x]])), n = keys.reduce((a, x) => a * vals(x).length, 1), runs = Math.min(n, 160), locked = []; let opens = false;
           const put = i => { let j = n > runs ? i * 7919 % n : i; for (const x of keys) { const v = vals(x); prefValues[x] = v[j % v.length]; j = Math.floor(j / v.length); } };
           const say = t => bad.add(`${k}: ${t} | ${keys.map(x => `${x}=${state[x]}`).join(" ").replace(/morphe_/g, "")}`);
-          const follow = left => { if (parentsOk(k)) return true; const t = shortNeed(k), ns = named(t, keys); if (!ns.length || !left) { say(`leads nowhere: ${t}`); return false; }
+          const follow = left => { if (parentsOk(k)) return true; const t = shortNeed(k), ns = named(t, keys, nm); if (!ns.length || !left) { say(`leads nowhere: ${t}`); return false; }
             return ns.every(([x, vs]) => { if (vs.some(v => String(v) === String(state[x]))) { say(`names what it already has: ${t}`); return false; }
               const old = prefValues[x]; return vs.slice(0, 3).every(v => { prefValues[x] = v; const fine = follow(left - 1); prefValues[x] = old; return fine; }); }); };
           for (let i = 0; i < runs; i++) { put(i); if (parentsOk(k)) opens = true; else locked.push(i); }
           if (opens) for (const i of locked) { put(i); states++; follow(6); if (parentsOk(k)) continue;
-            const long = plainText(needText(k)); const lead = blockerOf(k); if (!/others/.test(long) && !long.includes(`“${shownTitle(lead)}”`)) say(`leads to “${shownTitle(lead)}”, which is not what is missing: ${long}`); for (const x of keys) { const now = isB(x) ? stateWord(x, !!state[x]) : entryLabelOf(x, String(state[x])); if (!now) continue;
-              const m = long.split(`“${shownTitle(x)}” `).slice(1).find(t => [`${now}`, `set to ${now}`].includes(t.split(/ \(|,| and | or /)[0].trim()) || t.startsWith("set to anything but ") && !isB(x) && !t.split(" (")[0].split(/ but | or /).includes(now)); if (m && !keys.some(y => y !== x && shownTitle(y) === shownTitle(x))) say(`the long text names what it already has: ${long}`); } }
+            const long = plainText(needText(k)); const lead = blockerOf(k); if (!/others/.test(long) && !long.includes(`“${nm(lead)}”`)) say(`leads to “${nm(lead)}”, which is not what is missing: ${long}`); for (const x of keys) { const now = isB(x) ? stateWord(x, !!state[x]) : entryLabelOf(x, String(state[x])); if (!now) continue;
+              const m = long.split(`“${nm(x)}” `).slice(1).find(t => [`${now}`, `set to ${now}`].includes(t.split(/ \(|,| and | or /)[0].trim()) || t.startsWith("set to anything but ") && !isB(x) && !t.split(" (")[0].split(/ but | or /).includes(now)); if (m && !keys.some(y => y !== x && nm(y) === nm(x))) say(`the long text names what it already has: ${long}`); } }
           for (const x of keys) if (was[x] === undefined) delete prefValues[x]; else prefValues[x] = was[x];
         } return { bad: [...bad], states, all, rules: done.size }; });
       ok(r.all > 300 && r.states > 1000, `looked at ${r.all} settings, ${r.rules} rules, ${r.states} locked states`);

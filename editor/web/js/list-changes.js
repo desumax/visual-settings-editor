@@ -28,7 +28,16 @@ import { buildMembers, sectionKeys, sectionOf } from "./stories/members.js";
 import { renderBar } from "./list.js";
 import { setPicker } from "./list-menu.js";
 import { entryLabelOf, sameVal } from "./list-controls.js";
-import { blockerOf, liveNeeds, moreKeys, openSides, toldOtherwise, unmetClauses } from "./list-needs.js";
+import {
+  blockerOf,
+  kin,
+  liveNeeds,
+  moreKeys,
+  nameAmong,
+  openSides,
+  toldOtherwise,
+  unmetClauses,
+} from "./list-needs.js";
 import { renderList, rowHTML } from "./list-render.js";
 import {
   fillPaint,
@@ -213,6 +222,7 @@ function borrowPopup(k, target) {
   const keys = held.length ? [...held] : [...new Set([...classic.map(x => x.key), ...un.flatMap(inRule), ...live.map(n => n[0]), target])];
   // (what locks one of these comes first, in the same pop-up)
   for (let i = 0; !held.length && i < keys.length && keys.length < 9; i++) { const b = parentsOk(keys[i]) ? null : blockerOf(keys[i]); if (b && b !== k && !keys.includes(b)) keys.splice(i--, 0, b); }
+  const all = [...kin(k), ...keys], name = x => nameAmong(x, all); // (two of the same title told apart, in the rows as in the words)
   // The choices of x that unlock k. Only these are offered (Max, Dec 27, Custom activity name: "the feature only enables if
   // "custom" is selected so why are the other options presented?"); all of them where the rule doesn't tell them apart
   const fits = Object.fromEntries(keys.map(x => { const cs = un.filter(c => inRule(c).includes(x)), all = (entriesFor(x) || []).map(e => String(e.value));
@@ -238,18 +248,18 @@ function borrowPopup(k, target) {
   const first = Object.fromEntries(keys.map(x => { const f = fits[x]; if (!f || f.length !== 1 || String(state[x]) !== f[0]) return [x, state[x]];
     const others = (entriesFor(x) || []).map(e => String(e.value)).filter(v => v !== f[0]); return [x, coerce(x, others.find(v => sameVal(v, defaults[x])) ?? others[0] ?? f[0])]; }));
   const oneHTML = x => { const on = String(state[x]) === fits[x][0], [l0, l1] = [first[x], fits[x][0]].map(v => esc(entryLabelOf(x, v)));
-    return `<button class="lt7" role="switch" data-one="${x}" aria-checked="${on}" data-at="${on ? "r" : "l"}" data-tone="pos" aria-label="${esc(shownTitle(x))}: ${on ? l1 : l0}"><i></i><span>${l0}</span><span>${l1}</span></button>`; };
-  const rows = () => { const d = document.createElement("div"), pop = new Set(keys); d.innerHTML = keys.map(x => rowHTML(x, false, pop).replace('class="row', 'class="row inpop')).join("");
+    return `<button class="lt7" role="switch" data-one="${x}" aria-checked="${on}" data-at="${on ? "r" : "l"}" data-tone="pos" aria-label="${esc(name(x))}: ${on ? l1 : l0}"><i></i><span>${l0}</span><span>${l1}</span></button>`; };
+  const rows = () => { const d = document.createElement("div"), pop = Object.assign(new Set(keys), { name }); d.innerHTML = keys.map(x => rowHTML(x, false, pop).replace('class="row', 'class="row inpop')).join("");
     d.querySelectorAll(".opt[data-set]").forEach(o => { const f = fits[o.dataset.set]; if (f && !f.includes(o.dataset.val)) o.remove(); });
     keys.forEach(x => { const c = fits[x] && fits[x].length === 1 && d.querySelector(`[data-row="${x}"] .ctl`); if (c) { c.className = "ctl onelt"; c.innerHTML = oneHTML(x); } });
     return d.innerHTML; };
   // Several of which one is enough are in the list below, not named again (Max, Dec 28, Unblurred thumbnails: "description of
   // this pop up is gigantic")
-  const either = un.length === 1 && un[0].includes("||") || live.length > 1 && live.every(n => n[1] == null), say = x => `<b>${esc(shownTitle(x))}</b> ${wants(x)}`.trim();
+  const either = un.length === 1 && un[0].includes("||") || live.length > 1 && live.every(n => n[1] == null), say = x => `<b>${esc(name(x))}</b> ${wants(x)}`.trim();
   const must = either ? keys.filter(x => classic.some(q => q.key === x)) : keys, any = keys.filter(x => !must.includes(x)), how = [...new Set(any.map(x => wants(x).replace(/^set to (?=anything but).*|^set to /, "")))];
   const one = how.length === 1 && how[0] ? ` to <b>${how[0]}</b>` : "", few = any.length < 3 && any.map(say).join(" or ");
   const back = held.filter(x => !fits[x] || fits[x].length === 1), places = [...new Set(held.map(sectionOf))].map(s => SECTIONS.find(z => z.id === s)?.title).filter(Boolean);
-  const heldSay = () => parentsOk(k) ? `Available with ${held.map(say).join(" and ")}, on the ${places.map(t => `<b>${esc(t)}</b>`).join(" and ")} screen${places.length > 1 ? "s" : ""}.${back.length ? ` ${back.length > 1 ? "Changing one" : held.length > 1 ? `Changing <b>${esc(shownTitle(back[0]))}</b>` : "Changing it"} locks this setting again.` : ""}`
+  const heldSay = () => parentsOk(k) ? `Available with ${held.map(say).join(" and ")}, on the ${places.map(t => `<b>${esc(t)}</b>`).join(" and ")} screen${places.length > 1 ? "s" : ""}.${back.length ? ` ${back.length > 1 ? "Changing one" : held.length > 1 ? `Changing <b>${esc(name(back[0]))}</b>` : "Changing it"} locks this setting again.` : ""}`
     : `Locked: needs ${held.filter(x => PREF[x].type === "boolean" ? !!state[x] !== needOn[x] : !fits[x].includes(String(state[x]))).map(say).join(" and ")}.`;
   const needs = few === false && !must.length ? (one ? `Set any one of these${one}` : "Change any one of these") : "Needs " + [...must.map(say), few === false ? `any one of the others${one && " set" + one}` : few].filter(Boolean).join(" and ");
   // (where it lives is said only when that is another screen than k's own)

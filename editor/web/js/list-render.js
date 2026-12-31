@@ -67,7 +67,16 @@ import {
   pickControl,
   wwToggle,
 } from "./list-controls.js";
-import { availKeys, blockerOf, editorRuleUnmet, moreKeys, needText, partLine, shortNeed } from "./list-needs.js";
+import {
+  availKeys,
+  blockerOf,
+  editorRuleUnmet,
+  moreKeys,
+  nameFor,
+  needText,
+  partLine,
+  shortNeed,
+} from "./list-needs.js";
 import { ACTION_ROWS, LINK_PAGES, NOTE_CARD, TAP_LINK, actionFor, isNote, linkFor, pickable } from "./list-dialogs.js";
 import {
   AREA_BOX,
@@ -127,7 +136,7 @@ import { SIZE_MS, sizeAnim, sizeSnap } from "./select.js";
 
 // the title a row shows in the list: shortened in a two-column family, the family's word added to its parent
 function rowTitle(k, pop) {
-  if (pop) return shownTitle(k); // (in a pop-up nothing round it says the word its group left out: "Customize portrait")
+  if (pop) return pop.name ? pop.name(k) : shownTitle(k); // (in a pop-up nothing round it says the word its group left out: "Customize portrait")
   if (underMain(k)) return shownTitle(k);
   if (FAMILY[k]) return AREA_OVER[k] || areaRowTitle(k);
   if (AREA_WIDE[k] && areaWordOf(k)) return areaRowTitle(k); // (a box's full-width card: only the box's part word goes)
@@ -197,7 +206,7 @@ function rowHTML(k, live, pop) {
   const goto = quiet ? "" : more && more.away ? `<button class="goto" data-goto="${k}">Take me ${I("arrow")}</button>` : ytLock && ytLock.yt ? `<button class="goto" data-ytgo="${k}" title="${esc(ytLock.need)}">Take me ${I("arrow")}</button>`
     // ("Take me" wherever the setting that unlocks it is: Dec 11, Max: "I like take me better because it's shorter")
     : blk && !groupLocked(k) ? `<button class="goto" data-goto="${k}">Take me ${I("arrow")}</button>`
-    : bp ? `<button class="goto more" data-more="${k}" data-target="${bp}" title="${esc(shownTitle(bp))}">More ${I("arrow")}</button>` : "";
+    : bp ? `<button class="goto more" data-more="${k}" data-target="${bp}" title="${esc(nameFor(k)(bp))}">More ${I("arrow")}</button>` : "";
   // locked: a short line under the title and description (the full reason is its tooltip). It sat between the locked
   // control and Take me and made the card tall (Dec 11, Max: "moving the orange/yellow sentence to under the
   // title/description ... to recover excessive vertical space on the setting pill"). None on a sub-setting that its
@@ -208,7 +217,7 @@ function rowHTML(k, live, pop) {
   const kidbtn = kids ? `<button class="kidbtn" data-kidtoggle="${k}" aria-expanded="${!collapsed.has(k)}" aria-label="${kids} sub-options">${kids}${I("expand")}</button>`
     : ownKids ? kidLock(k, ownKids.length)
     : under || k === mainSwitch() ? "" : deepKidPill(k); // same footprint as the open/close button, so the card never changes width
-  const over = overOf(k) ? `<div class="over">${esc(overOf(k))}</div>` : "";
+  const over = overOf(k) && !(pop && rowTitle(k, pop) !== shownTitle(k)) ? `<div class="over">${esc(overOf(k))}</div>` : "";
   // (a locked card shows its lock once, on its control's cover; only a card with no control to cover keeps it beside
   // the title. two locks on Resolution on Quality button were redundant)
   // "More" stands right of the title: on a card with no control on its right the title's line holds it (.ttlgo: beside the
@@ -217,7 +226,7 @@ function rowHTML(k, live, pop) {
   // such a card while it is locked. Under a toggle: fitMore.
   // (--below: the gap what comes under the title keeps to it, 8 px of choices, 3 of the "Needs ..." line: the link may fill it, less a pixel for rounding)
   const beside = goto && !right, below = sum ? "" : ` style="--below:${need ? 2 : 7}px"`;
-  const ttl = `<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k, !!pop), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>`;
+  const ttl = `<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k, pop), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>`;
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
     <div class="txt">${over}${beside ? `<div class="ttlgo"${below}>${ttl}${lreset}${goto}</div>` : lreset ? `<div class="ttlrow">${ttl}${lreset}</div>` : ttl}

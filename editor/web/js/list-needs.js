@@ -5,6 +5,7 @@ import { expose, ext } from "./env.js";
 import {
   I,
   PREF,
+  SECTIONS,
   SHOWS_NOTHING_UNLESS,
   classicParentsOk,
   defaults,
@@ -26,40 +27,53 @@ import { coerce } from "./select.js";
 // a row whose own summary says why Morphe has it locked ("No channel caption choices saved")
 const saysWhy = k => !!(ACTION_ROWS[k] && ACTION_ROWS[k].saysWhy && PREF[k].summary);
 const namedKeys = c => [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x));
+// A setting's name where others are named with it. Two of them can have the same title (Show Settings button in the navigation
+// bar and in the toolbar; Snackbar and the glass of the snackbar): "Change Show Settings button or Show Settings button" (Dec 31).
+// Such a one is said with where it is, "Toolbar › Show Settings button": its page or heading in Morphe, its screen here, or
+// what it belongs to, the first the other one does not have. Every line, hint and pop-up about a locked setting names by this
+const placesOf = x => [PREF[x].subScreenTitle, PREF[x].categoryTitle, SECTIONS.find(z => z.id === sectionOf(x))?.title, ...[...ruleKeys(ruleText(x) || ""), ...(PREF[x].parents || []).map(q => q.key)].filter(y => PREF[y]).map(shownTitle)];
+function nameAmong(x, xs) {
+  const t = shownTitle(x), low = s => String(s || "").toLowerCase(), twins = [...new Set(xs)].filter(y => y !== x && PREF[y] && low(shownTitle(y)) === low(t)); if (!twins.length) return t;
+  const taken = new Set([t, ...twins.flatMap(placesOf)].map(low)), at = placesOf(x).find(p => p && !taken.has(low(p)));
+  return at ? `${at} › ${t}` : t;
+}
+// (k itself, and every setting it depends on)
+const kin = k => [k, ...(PREF[k].parents || []).map(x => x.key), ...ruleKeys(ruleText(k) || ""), ...availKeys(k)], nameFor = k => { const xs = kin(k); return x => nameAmong(x, xs); };
 // what a part of a rule that reads one setting needs of it ("“Frosted” in “Glass style”")
-function shortClause(c) {
+function shortClause(c, name = shownTitle) {
   const x = namedKeys(c)[0]; if (!x) return "another setting";
-  const names = vs => vs.map(v => entryLabelOf(x, v)).filter(Boolean).map(l => `“${l}”`).join(" or "), is = names(isVals(c, x)), not = names(notVals(c, x)), t = `“${shownTitle(x)}”`;
+  const names = vs => vs.map(v => entryLabelOf(x, v)).filter(Boolean).map(l => `“${l}”`).join(" or "), is = names(isVals(c, x)), not = names(notVals(c, x)), t = `“${name(x)}”`;
   return is ? `${is} in ${t}` : not ? `${t} other than ${not}` : PREF[x].type === "boolean" ? `${t} ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}` : `a change in ${t}`;
 }
 function shortNeed(k) {
+  const name = nameFor(k);
   if (parentsSay(k)) {
     // Morphe's "any of these" parents are all named (Use on any external display named only Automotive
     // layout, though Auto-hide navigation bar on car displays unlocks it too), when none of them is on
     const anyPs = PREF[k].parents.filter(x => x.mode === "any" && PREF[x.key]), offAll = PREF[k].parents.filter(x => x.mode !== "any").every(x => x.mode === "not" ? !state[x.key] : !!state[x.key]);
     // (their word is said once where they share it: a hide switch is on at Hide, a button's at Show)
-    if (anyPs.length > 1 && offAll) { const w = anyPs.map(x => stateWord(x.key, true)); return `Needs ${anyPs.map((x, i) => `“${shownTitle(x.key)}”${w[i] === w[i + 1] ? "" : ` ${w[i]}`}`).join(" or ")}`; }
-    const b = unmetParents(k)[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; // the setting named, not "Parent setting"
+    if (anyPs.length > 1 && offAll) { const w = anyPs.map(x => stateWord(x.key, true)); return `Needs ${anyPs.map((x, i) => `“${name(x.key)}”${w[i] === w[i + 1] ? "" : ` ${w[i]}`}`).join(" or ")}`; }
+    const b = unmetParents(k)[0]; return `Needs “${name(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; // the setting named, not "Parent setting"
   }
   if (needsTablet(k)) return "Only on tablets and large screens";
   { const er = editorRuleUnmet(k); if (er && er.short) return er.short; } // (one of YouTube's own settings: core.js ytAppRules)
   // what unlocks it, named ("Parent setting must be enabled" under a theme whose custom colour
   // needs the choice Custom read as a switch somewhere else)
   const c = unmetClauses(k)[0], keys = c ? namedKeys(c) : [], ways = c ? splitAnd(c, "|").filter(w => namedKeys(w).length) : [];
-  if (keys.length === 1) return `Needs ${shortClause(c)}`;
+  if (keys.length === 1) return `Needs ${shortClause(c, name)}`;
   if (keys.length > 1) {
     // one value in any of several settings (a Speed swipe zone on the left, right or top), any choice but one of theirs, or any
     // of several switches on (a DeArrow title place): they are marked. Ways of different kinds are each said as they are
-    const kinds = [...new Set(ways.map(w => namedKeys(w).length === 1 ? shortClause(w).replace(`“${shownTitle(namedKeys(w)[0])}”`, "…") : ""))];
+    const kinds = [...new Set(ways.map(w => namedKeys(w).length === 1 ? shortClause(w, name).replace(`“${name(namedKeys(w)[0])}”`, "…") : ""))];
     if (ways.length > 1 && kinds.length === 1 && kinds[0]) { const here = keys.some(x => sectionOf(x) === section), it = kinds[0];
       if (it.endsWith(" in …")) return `Needs ${it.slice(0, -1)}one of the marked settings`;
-      return `Needs ${here ? "one of the marked settings" : fewNames(keys)}${it.slice(1)}`; }
-    const said = ways.map(w => splitAnd(w).map(shortClause).join(" and "));
+      return `Needs ${here ? "one of the marked settings" : fewNames(keys, name)}${it.slice(1)}`; }
+    const said = ways.map(w => splitAnd(w).map(x => shortClause(x, name)).join(" and "));
     return `Needs ${said.length > 2 ? `${said[0]} or ${said.length - 1} other settings` : said.join(" or ")}`;
   }
-  { const ln = liveNeeds(k); if (!keys.length && ln.length === 1 && typeof ln[0][1] === "boolean") return `Needs “${shownTitle(ln[0][0])}” ${stateWord(ln[0][0], ln[0][1])}`; }
+  { const ln = liveNeeds(k); if (!keys.length && ln.length === 1 && typeof ln[0][1] === "boolean") return `Needs “${name(ln[0][0])}” ${stateWord(ln[0][0], ln[0][1])}`; }
   // the setting to change, named, never "Parent setting must be enabled" (the lock with no named setting)
-  const b = blockerOf(k); if (b) return `Needs a change in “${shownTitle(b)}”`;
+  const b = blockerOf(k); if (b) return `Needs a change in “${name(b)}”`;
   if (saysWhy(k)) return "";
   return "Not available with the current settings";
 }
@@ -68,18 +82,19 @@ function shortNeed(k) {
 // so the switch doesn't promise more than it does. Only in the app, where Morphe says which rows exist.
 const partLine = k => { const m = PREF[k] && PREF[k].partMissing; return m && m.length ? `<div class="sum need part">${I("info")}<span>Works only in part: needs the ${m.map(n => `“${esc(n)}”`).join(" and ")} patch${m.length > 1 ? "es" : ""}, which this build doesn't have</span></div>` : ""; };
 function needText(k) {
-  if (parentsSay(k)) { const un = unmetParents(k), any = un.filter(x => x.mode === "any"), all = un.filter(x => x.mode !== "any"), say = x => `“${esc(shownTitle(x.key))}” set to ${stateWord(x.key, x.mode !== "not")}${whereOf(x.key)}`;
+  const name = nameFor(k);
+  if (parentsSay(k)) { const un = unmetParents(k), any = un.filter(x => x.mode === "any"), all = un.filter(x => x.mode !== "any"), say = x => `“${esc(name(x.key))}” set to ${stateWord(x.key, x.mode !== "not")}${whereOf(x.key)}`;
     return "Needs " + [...all.map(say), ...(any.length ? [any.map(say).join(" or ")] : [])].join(", "); } // Morphe's "any of these": one of them is enough
   if (needsTablet(k)) return deviceWhy(k); // one wording for every device lock
   const er = editorRuleUnmet(k); if (er) return er.need;
-  const un = unmetClauses(k).map(clauseText).filter(Boolean);
+  const un = unmetClauses(k).map(c => clauseText(c, name)).filter(Boolean);
   if (un.length) return "Needs " + un.join(" and ");
-  const ln = liveNeeds(k), say = ([x, want]) => `“${esc(shownTitle(x))}”${typeof want === "boolean" ? ` set to ${stateWord(x, want)}` : ""}${whereOf(x)}`;
+  const ln = liveNeeds(k), say = ([x, want]) => `“${esc(name(x))}”${typeof want === "boolean" ? ` set to ${stateWord(x, want)}` : ""}${whereOf(x)}`;
   if (ln.length) { const sure = ln.filter(n => typeof n[1] === "boolean"), open = ln.filter(n => typeof n[1] !== "boolean");
     return "Needs " + [...sure.map(say), ...(open.length ? ["a change in " + open.map(say).join(" or ")] : [])].join(" and "); }
   if (saysWhy(k)) return esc(PREF[k].summary);
   const ap = (PREF[k].availabilityParents || []).filter(x => PREF[x]);
-  return ap.length ? `Not available with the current ${ap.map(x => `“${esc(shownTitle(x))}”`).join(", ")}` : "Not available here";
+  return ap.length ? `Not available with the current ${ap.map(x => `“${esc(name(x))}”`).join(", ")}` : "Not available here";
 }
 // What Morphe itself says holds k locked now, in the app (LiveSettings.blockedBy, sent with every availability answer):
 // the settings of the parts of its rule that are not met, each with the value it needs, or null where only Morphe's
@@ -140,8 +155,17 @@ function toldOtherwise(k) {
 const parentsSay = k => !classicParentsOk(k) && !toldOtherwise(k); // the catalogue's parents name the lock
 function catClauses(k) {
   const av = ruleText(k); if (!av) return [];
-  const rule = plain(av);
+  const whole = plain(av), aside = asideOf(k), rule = aside.length && isUnmet(whole) ? without(whole, aside) : whole;
   return [...new Set(unmetIn(rule).map(c => offered(c, rule)))];
+}
+// What k's rule reads and nobody is told to change for it (core.js SHOWS_NOTHING_UNLESS, aside): it counts for the lock, and
+// no lock line, pop-up, hint or More names it. without: the rule with such ways out of its "or"s left out
+const asideOf = k => SHOWS_NOTHING_UNLESS[k]?.aside || [];
+function without(c, aside) {
+  for (const op of ["|", "&"]) { const parts = splitAnd(c, op); if (parts.length < 2) continue;
+    const kept = op === "|" ? parts.filter(p => { const xs = ruleKeys(p); return !xs.length || xs.some(x => !aside.includes(x)); }) : parts;
+    return `(${(kept.length ? kept : parts).map(p => without(p, aside)).join(op === "|" ? " || " : " && ")})`; }
+  return c;
 }
 // A rule with every "not" taken inside, to the comparisons themselves: Morphe writes most glass rules as "not (Glass style is
 // Off)", and the lock named the value it must not have, the very one that was set (Dec 31: Needs “Off” in “Glass style”)
@@ -185,22 +209,22 @@ function easiest(c) {
 // the values a rule names for a setting, and those it says the setting must NOT have (S("x") != "OFF")
 const isVals = (c, x) => [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
 const notVals = (c, x) => [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*!==?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
-function clauseText(c) {
+function clauseText(c, name = shownTitle) {
   const keys = namedKeys(c);
   if (!keys.length) return "";
   const label = (x, v) => entryLabelOf(x, v);
   const one = x => {
     const vals = isVals(c, x);
-    if (vals.length) { const ls = vals.map(v => label(x, v)).filter(Boolean); return `“${esc(shownTitle(x))}” set to ${ls.length ? ls.join(" or ") : vals.join(" or ")}${whereOf(x)}`; }
-    const nv = notVals(c, x); if (nv.length) { const ls = nv.map(v => label(x, v) || v); return `“${esc(shownTitle(x))}” set to anything but ${ls.join(" or ")}${whereOf(x)}`; }
-    if (PREF[x].type === "boolean") return `“${esc(shownTitle(x))}” ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}${whereOf(x)}`;
-    return `a different “${esc(shownTitle(x))}”${whereOf(x)}`;
+    if (vals.length) { const ls = vals.map(v => label(x, v)).filter(Boolean); return `“${esc(name(x))}” set to ${ls.length ? ls.join(" or ") : vals.join(" or ")}${whereOf(x)}`; }
+    const nv = notVals(c, x); if (nv.length) { const ls = nv.map(v => label(x, v) || v); return `“${esc(name(x))}” set to anything but ${ls.join(" or ")}${whereOf(x)}`; }
+    if (PREF[x].type === "boolean") return `“${esc(name(x))}” ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}${whereOf(x)}`;
+    return `a different “${esc(name(x))}”${whereOf(x)}`;
   };
   // several settings, one of which is enough: what they share is said once, and of many only the first are named (Max, Dec 28)
   if (keys.length === 1 || !c.includes("||")) return keys.map(one).join(" and ");
-  const name = x => `“${esc(shownTitle(x))}”`, rest = keys.map(x => one(x).replace(name(x), "").trimEnd()), same = rest.every(r => r === rest[0]), few = keys.length < 4;
+  const said = x => `“${esc(name(x))}”`, rest = keys.map(x => one(x).replace(said(x), "").trimEnd()), same = rest.every(r => r === rest[0]), few = keys.length < 4;
   if (!same) return "one of " + (few ? keys.map(one).join(" or ") : `${one(keys[0])} or ${keys.length - 1} others`);
-  return `one of ${few ? keys.map(name).join(", ").replace(/, ([^,]*)$/, " or $1") : `${keys.slice(0, 2).map(name).join(", ")} or ${keys.length - 2} others`}${rest[0]}`;
+  return `one of ${few ? keys.map(said).join(", ").replace(/, ([^,]*)$/, " or $1") : `${keys.slice(0, 2).map(said).join(", ")} or ${keys.length - 2} others`}${rest[0]}`;
 }
 // The setting to visit so that k becomes available.
 function blockerOf(k) {
@@ -212,7 +236,7 @@ function blockerOf(k) {
   // the one to change whether its rule wants all or any of several)
   // (liveNeeds has them in that order; a switch that is on is led to only where nothing else is named)
   const named = first.length ? [] : liveNeeds(k), ons = named.filter(([x, want]) => want == null && isSwitch(x) && !!state[x]), live = (ons.length < named.length ? named.filter(n => !ons.includes(n)) : named).map(n => n[0]);
-  const cands = [...new Set(live.length ? live : first.length ? un.flatMap(ruleKeys) : availKeys(k))].filter(x => PREF[x] && inVersion(x));
+  const cands = [...new Set(live.length ? live : first.length ? un.flatMap(ruleKeys) : mayChange(k))].filter(x => PREF[x] && inVersion(x));
   // the setting Morphe's own description names first ("Requires the glass navigation bar": Glass
   // miniplayer took him to Miniplayer type), then one on this screen (e.g. a DeArrow title place) over one on
   // another screen
@@ -226,6 +250,7 @@ const namedIn = (k, x) => { const t = plainT(PREF[x]?.title), said = plainT((Str
 // the settings a rule reads: S("key") their values, D("key") whether they are at their default
 const ruleKeys = expr => [...String(expr).matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]);
 const availKeys = k => [...new Set([...(PREF[k].availabilityParents || []), ...ruleKeys(PREF[k].availability || ""), ...liveNeeds(k).map(n => n[0])])].filter(x => x !== k);
+const mayChange = k => availKeys(k).filter(x => !asideOf(k).includes(x)); // (of those, the ones that may be named as a way to open k)
 const dependsOn = (k, parent) => PREF[k].parents.some(x => x.key === parent) || availKeys(k).includes(parent);
 // Would k be open with x on v and the other settings as they are (by the catalogue: Morphe's own answer is about now only)
 function opensWith(k, x, v) {
@@ -242,7 +267,7 @@ const openSides = (k, x) => sidesOf(x).filter(v => opensWith(k, x, v));
 // some instances shows strange options": Customize portrait buttons, a card of the same list, and not Subscriber count)
 function moreKeys(k) {
   const lent = borrowed[section]; if (!lent || !lent.size) return [];
-  const xs = [...new Set([...PREF[k].parents.map(x => x.key), ...ruleKeys(ruleText(k) || ""), ...availKeys(k)])].filter(x => x !== k && lent.has(x) && PREF[x] && inVersion(x)); if (!xs.length) return [];
+  const xs = [...new Set([...PREF[k].parents.map(x => x.key), ...ruleKeys(ruleText(k) || ""), ...availKeys(k)])].filter(x => x !== k && !asideOf(k).includes(x) && lent.has(x) && PREF[x] && inVersion(x)); if (!xs.length) return [];
   const here = new Set(sectionKeys());
   return xs.filter(x => !here.has(x) && opensWith(k, x, state[x]) && openSides(k, x).length < sidesOf(x).length);
 }
@@ -253,8 +278,12 @@ export {
   blockerOf,
   dependsOn,
   editorRuleUnmet,
+  kin,
   liveNeeds,
+  mayChange,
   moreKeys,
+  nameAmong,
+  nameFor,
   needText,
   openSides,
   partLine,
@@ -266,6 +295,7 @@ export {
 expose({
   NEEDS_SAID: () => NEEDS_SAID,
   SET_BY: () => SET_BY,
+  asideOf: () => asideOf,
   availKeys: () => availKeys,
   badParents: () => badParents,
   blockerOf: () => blockerOf,
@@ -280,9 +310,13 @@ expose({
   isSwitch: () => isSwitch,
   isUnmet: () => isUnmet,
   isVals: () => isVals,
+  kin: () => kin,
   liveNeeds: () => liveNeeds,
+  mayChange: () => mayChange,
   met: () => met,
   moreKeys: () => moreKeys,
+  nameAmong: () => nameAmong,
+  nameFor: () => nameFor,
   namedIn: () => namedIn,
   namedKeys: () => namedKeys,
   needText: () => needText,
@@ -292,6 +326,7 @@ expose({
   opensWith: () => opensWith,
   parentsSay: () => parentsSay,
   partLine: () => partLine,
+  placesOf: () => placesOf,
   plain: () => plain,
   plainT: () => plainT,
   ruleKeys: () => ruleKeys,
@@ -305,4 +340,5 @@ expose({
   unmetClauses: () => unmetClauses,
   unmetIn: () => unmetIn,
   unmetParents: () => unmetParents,
+  without: () => without,
 });

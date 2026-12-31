@@ -67,7 +67,7 @@ import {
   sameVal,
   setLchPeek,
 } from "./list-controls.js";
-import { availKeys, blockerOf, needText } from "./list-needs.js";
+import { blockerOf, mayChange, nameFor, needText } from "./list-needs.js";
 import { choiceDialog, colorPop, orderDialog, pickDialog, runActionRow, textDialog } from "./list-dialogs.js";
 import { FILE_PICK, slideLine } from "./list-fit.js";
 import {
@@ -362,16 +362,16 @@ $("list").addEventListener("click", e => {
     takeMeHigh(); // lands in the upper middle (interactions.js TAKE_ME_Y); the way back centres the unlocked card
     // "any of these" (brightness colour needs the left, right or top swipe on Brightness): every one
     // of them on this screen flashes and the note names them all, not just the first
-    const av = String(PREF[k].availability || ""), any = av.includes("||") ? availKeys(k).filter(x => PREF[x] && inVersion(x) && sectionOf(x) === section) : [];
+    const av = String(PREF[k].availability || ""), name = nameFor(k), any = av.includes("||") ? mayChange(k).filter(x => PREF[x] && inVersion(x) && sectionOf(x) === section) : [];
     if (any.length > 1) {
       goToSetting(target, () => any.forEach(x => document.querySelectorAll(`#list [data-row="${x}"]`).forEach(flashRow)));
-      const val = (av.match(/===\s*"([^"]+)"/) || [])[1], names = any.map(x => `<b>${esc(shownTitle(x))}</b>`);
+      const val = (av.match(/===\s*"([^"]+)"/) || [])[1], names = any.map(x => `<b>${esc(name(x))}</b>`);
       const list = names.slice(0, -1).join(", ") + " or " + names[names.length - 1];
       snack(val ? `Set ${list} to <b>${esc(entryLabel(any[0], val) || val)}</b>, and you'll be brought back` : `Change ${list}, and you'll be brought back`);
       return;
     }
     goToSetting(target);
-    snack(PREF[target].type === "boolean" ? `Switch <b>${esc(shownTitle(target))}</b> by holding it, and you'll be brought back` : `Change <b>${esc(shownTitle(target))}</b>, and you'll be brought back`);
+    snack(PREF[target].type === "boolean" ? `Switch <b>${esc(name(target))}</b> by holding it, and you'll be brought back` : `Change <b>${esc(name(target))}</b>, and you'll be brought back`);
     return;
   }
   const sw = e.target.closest("[data-sw]");

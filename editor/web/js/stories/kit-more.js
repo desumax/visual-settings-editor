@@ -26,6 +26,8 @@ import { MEMBERS, bar7, pageRows } from "../demos/more.js";
 const ico7 = (n, s = 8, c = "") => I(n, "ico", `style="width:${s}px;height:${s}px;flex:none;${c ? "fill:" + c : ""}"`);
 // The top half of an upright phone's screen, drawn twice as large (the frame ends in a fade): for a story whose whole
 // action is small and happens up there (Max, Dec 27: "should have half the screen shown, for the animation to be clearer")
+// Not for a setting that only acts upright, or on what lies under the video: the frame is wide, so it reads as a phone on
+// its side (Max, Dec 31, Reduce button spacing). Each story using it is listed with its reason in regress/checks/68.js.
 const topHalf7 = inner => device("land", `<div style="position:absolute;left:0;top:0;width:92px;height:172px;transform:scale(2);transform-origin:0 0">${inner}</div>`, "height:124px;", "top");
 // The buttons of the top bar or the navigation bar as the user's settings leave them (part7, kit.js), from the list a
 // story asks for: icon names, [name, markup] for a bar's button drawn the story's way (with its label, say), or a

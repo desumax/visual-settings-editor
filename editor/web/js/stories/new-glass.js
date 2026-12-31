@@ -18,7 +18,21 @@ import {
   topGlass,
   withTint,
 } from "../scenes/nav.js";
-import { KEEP, SCN_HOLD, at, devScale, device, fingerTo, later, part7, scSide, scStretch, scen } from "./kit.js";
+import {
+  KEEP,
+  SCN_HOLD,
+  at,
+  devScale,
+  device,
+  fingerTo,
+  goNear7,
+  later,
+  part7,
+  scSide,
+  scStretch,
+  scen,
+  zoom7,
+} from "./kit.js";
 import { pageRows } from "../demos/more.js";
 import { NAV7, NAV_ORDER, barNow, big7, chips7, feed7, fingerOn, ico7, nav7, top7, topHalf7 } from "./kit-more.js";
 import { sbar7 } from "./screens.js";
@@ -98,13 +112,7 @@ const glassNav7 = (tabs = NAV7, liq = liquid("navigation_bar"), least) => part7(
 // ---------- Close up (Max, Dec 31, Glass style: "the liquid is not bend-y enough so the difference is too subtle compared to
 // frosted"; Glass player controls edge: "still doesn't do anything visible"). The bend and the edges are drawn at Morphe's own
 // measures, but a story's phone is a third of a real one: a bend of 19 dp was 6 px there and the edge of 0.7 dp a fifth of one.
-// A story about the glass itself shows the whole phone first and then goes near, to about a real phone's size
-const zoom7 = inner => `<div class="zm7" style="position:absolute;inset:0;transform-origin:0 0">${inner}</div>`;
-// near: how many times larger, and which point of the screen comes to the middle (kept inside the screen)
-function goNear7(box, t, near, x, y, ms = 750) {
-  const dev = box.querySelector(".dev"), z = dev.querySelector(".zm7"), W = dev.clientWidth, H = dev.clientHeight, into = (v, size) => Math.min(0, Math.max(size * (1 - near), size / 2 - v * near));
-  at(t, () => { z.style.transition = `transform ${ms * scStretch}ms cubic-bezier(.4,0,.2,1)`; z.style.transform = `translate(${into(x, W)}px,${into(y, H)}px) scale(${near})`; });
-}
+// A story about the glass itself shows the whole phone first and then goes near, to about a real phone's size (goNear7, kit.js)
 // The glass navigation bar from near, the feed moving under it: town pictures and titles, whose straight lines show a bend
 const townFeed7 = day => ["Above the rooftops", "A walk in the old town", "Windows of the world", "Round the market square", "Above the rooftops", "A walk in the old town"]
   .map((t, i) => big7(i, t, `<i style="position:absolute;inset:0;border-radius:inherit;background:${!!(i % 2) === day ? TOWN_DAY : ART_TOWN}"></i>`, "height:44px")).join("");
@@ -375,7 +383,6 @@ expose({
   flick7: () => flick7,
   glassNav7: () => glassNav7,
   glassPage7: () => glassPage7,
-  goNear7: () => goNear7,
   heat7: () => heat7,
   heatGlass7: () => heatGlass7,
   heatStory7: () => heatStory7,
@@ -394,5 +401,4 @@ expose({
   townFeed7: () => townFeed7,
   townPage7: () => townPage7,
   turnGlass7: () => turnGlass7,
-  zoom7: () => zoom7,
 });

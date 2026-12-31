@@ -62,6 +62,7 @@ function paint(el, html, ...marks) {
 // has a picture that stands still, so the preview says so there. ENDS: a setting's own words for such a value ("" while the
 // value counts), or [words, how far up in px] where they would lie on the part itself. A number whose picture stops and that is not in here fails a check (checks/72.js)
 const ENDS = {};
+const noteRoom = k => ENDS[k] ? 31 : 0; // (the px a pair of phones leaves free for it: kit.js fitScale)
 function endNote(k, v) {
   const box = document.querySelector(".stagebox"), [say, up = 5] = [k && ENDS[k] && ENDS[k](Number(v) || 0) || ""].flat(); let e = document.getElementById("endNote");
   if (!e) { if (!say || !box) return; e = document.createElement("div"); e.id = "endNote"; e.className = "endnote7"; e.setAttribute("role", "status"); box.append(e); }
@@ -192,6 +193,7 @@ export {
   keepParts,
   makePart,
   noteParts,
+  noteRoom,
   ownPlace,
   paint,
   patchParts,
@@ -214,6 +216,7 @@ expose({
   markupOf: () => markupOf,
   nativeHTML: () => nativeHTML,
   noteParts: () => noteParts,
+  noteRoom: () => noteRoom,
   ownPlace: () => ownPlace,
   paint: () => paint,
   partSign: () => partSign,

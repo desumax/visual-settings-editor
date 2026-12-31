@@ -62,7 +62,7 @@ import { TEMPLATE_CUSTOM, entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
 import { hgListed } from "./playback-ghost.js";
 import { renderStage, stageStale } from "../list-menu.js";
-import { rangeLabel, sameVal } from "../list-controls.js";
+import { rangeLabel, sameVal, wheelRange } from "../list-controls.js";
 import { stageEase, stageShut } from "../select.js";
 
 // ------------------------------------------------------------------ section order with the new ones
@@ -139,9 +139,17 @@ const duoLabel = (k, v, ents = entriesFor(k)) => { const short = l => l && /^\d[
 // inside the pill"; the longest choice's room had drawn every pair 15 % smaller). A list of 3 to 12 choices; an
 // on/off setting has its two words and needs none.
 const DUO_SIZER_MAX = 12;
+// A number keeps the room of the widest value its wheel turns to, sign and unit with it: the labels got wider with every digit
+// and both phones smaller under the finger (Dec 31, Optional 16:9 offset: 100 px, -1000 px). (An open-ended wheel: of the
+// values it starts at, and three digits of whole ones)
 function duoSizer(k) {
   const p = PREF[k]; if (!p || p.type === "boolean") return "";
-  const ents = entriesFor(k); if (ents.length < 3 || ents.length > DUO_SIZER_MAX) return "";
+  const ents = entriesFor(k);
+  if (!ents.length && typeof defaults[k] === "number") {
+    const { min, max, step } = wheelRange(k), top = isFinite(max) ? [max, max - step] : step < 1 ? [] : [100];
+    return [defaults[k], DUO_OTHER[k] ?? defaults[k], min, min + step, ...top].map(v => String(duoLabel(k, Math.round(v * 100) / 100))).reduce((a, b) => b.length > a.length ? b : a).replace(/ /g, "\u00a0"); // (the number and its unit on one line)
+  }
+  if (ents.length < 3 || ents.length > DUO_SIZER_MAX) return "";
   const labs = ents.map(e => String(duoLabel(k, e.value, ents))), d = String(duoLabel(k, defaults[k], ents));
   // beside the phones the room is as narrow as its longest word (preview.css): the longest word of any choice, so no
   // choice has a word wider than the room

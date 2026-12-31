@@ -109,6 +109,25 @@ function swatchGrid(k, ents, v, dis) {
 }
 const SB_ORDER = ["skip", "skip-once", "manual-skip", "seekbar-only", "ignore"];
 const sbAt = v => { const i = SB_ORDER.indexOf(String(v)); return i < 0 ? 2.5 : i; };
+// What a number's wheel turns through: { min, max (Infinity: open-ended), step, open: Morphe states no range }
+function wheelRange(k) {
+  const p = PREF[k], r = Object.entries(RANGES).find(([n]) => k.includes(n));
+  // a range Morphe states in the description ("0-5000 ms", "(5-75)") makes a slider too, so a new
+  // setting with one needs no entry here
+  const sr = /\(?(\d+)\s*[-–]\s*(\d+)\s*(ms|dp|sp|%)?\)/.exec(String(p.summary || ""));
+  // Morphe's own range and step (its SeekBarConfig, catalogue "range") win; the guesses below are for a
+  // slider the catalogue does not know yet (correctness pass, caption size went to 300% here
+  // while Morphe stops at 150%)
+  const sb = p.range;
+  if (sb || r || sr || /opacity|scale|strength|display_area/.test(k)) {
+    const [min, max] = sb ? [sb.min, sb.max] : r ? r[1] : sr ? [Number(sr[1]), Number(sr[2])] : [0, 100];
+    return { min, max, step: sb && sb.step > 0 ? sb.step : 1, open: false };
+  }
+  // a number without a stated range: the same wheel, open-ended or up to Morphe's own limit (LIMITS); a value
+  // already outside stays on the wheel
+  const n = Number(state[k]) || 0, [lo, top] = LIMITS[k] || (signed(p) ? [-2000, 2000] : [0, Infinity]), hi = typeof top === "function" ? top() : top;
+  return { min: Math.min(lo, n), max: Math.max(hi, n), step: p.type === "float" ? .05 : 1, open: true };
+}
 function controlFor(k) {
   const p = PREF[k]; const v = state[k]; const dis = !parentsOk(k) && !underMain(k) ? "disabled" : ""; // (greyed on the card: markUnder)
   let ents = entriesFor(k).filter(e => !(OFF_LIST.has(k) && e.value === "off"));
@@ -138,22 +157,9 @@ function controlFor(k) {
   // dropdown was plain white in every design and had no pop-in), growing out of the button (openDialog)
   if (ents.length) { SEL_ENTS[k] = ents; const cur = ents.find(e => sameVal(e.value, v)); return `<div class="ctl"><button class="selbtn" data-selbtn="${k}" ${dis} aria-haspopup="listbox" aria-label="${esc(shownTitle(k))}"><span>${esc(cur ? cur.label : String(v ?? ""))}</span>${I("expand")}</button></div>`; }
   if (p.type === "integer" || p.type === "float" || p.type === "long") {
-    const r = Object.entries(RANGES).find(([n]) => k.includes(n));
-    // a range Morphe states in the description ("0-5000 ms", "(5-75)") makes a slider too, so a new
-    // setting with one needs no entry here
-    const sr = /\(?(\d+)\s*[-–]\s*(\d+)\s*(ms|dp|sp|%)?\)/.exec(String(p.summary || ""));
-    // Morphe's own range and step (its SeekBarConfig, catalogue "range") win; the guesses below are for a
-    // slider the catalogue does not know yet (correctness pass, caption size went to 300% here
-    // while Morphe stops at 150%)
-    const sb = p.range;
-    if (sb || r || sr || /opacity|scale|strength|display_area/.test(k)) {
-      const [min, max] = sb ? [sb.min, sb.max] : r ? r[1] : sr ? [Number(sr[1]), Number(sr[2])] : [0, 100], step = sb && sb.step > 0 ? sb.step : 1;
-      return `<div class="ctl side whl">${wheelHTML(k, min, max, step, v, dis)}<input class="wsrc" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-set="${k}" style="--pct:${max > min ? Math.round((v - min) / (max - min) * 1000) / 10 : 0}%;--pf:${max > min ? Math.round((v - min) / (max - min) * 1000) / 1000 : 0}" ${dis} tabindex="-1" aria-hidden="true"><span class="val" data-val-of="${k}">${v}</span></div>`;
-    }
-    // a number without a stated range: the same wheel, open-ended or up to Morphe's own limit (LIMITS); a value
-    // already outside stays on the wheel
-    const st = p.type === "float" ? .05 : 1, n = Number(v) || 0, [lo, top] = LIMITS[k] || (signed(p) ? [-2000, 2000] : [0, Infinity]), hi = typeof top === "function" ? top() : top;
-    return `<div class="ctl side whl">${wheelHTML(k, Math.min(lo, n), Math.max(hi, n), st, n, dis)}<input class="wsrc" type="number" value="${v}" data-set="${k}" ${dis} tabindex="-1" aria-hidden="true" step="${st}"></div>`;
+    const { min, max, step, open } = wheelRange(k);
+    if (!open) return `<div class="ctl side whl">${wheelHTML(k, min, max, step, v, dis)}<input class="wsrc" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-set="${k}" style="--pct:${max > min ? Math.round((v - min) / (max - min) * 1000) / 10 : 0}%;--pf:${max > min ? Math.round((v - min) / (max - min) * 1000) / 1000 : 0}" ${dis} tabindex="-1" aria-hidden="true"><span class="val" data-val-of="${k}">${v}</span></div>`;
+    return `<div class="ctl side whl">${wheelHTML(k, min, max, step, Number(v) || 0, dis)}<input class="wsrc" type="number" value="${v}" data-set="${k}" ${dis} tabindex="-1" aria-hidden="true" step="${step}"></div>`;
   }
   if (p.type === "string") {
     // Morphe opens the system file picker for these; the preview does the same (FILE_PICK: what each one takes)
@@ -403,6 +409,7 @@ export {
   rangeLabel,
   sameVal,
   setLchPeek,
+  wheelRange,
   whereOf,
   wwToggle,
 };
@@ -465,6 +472,7 @@ expose({
   signed: () => signed,
   swatchGrid: () => swatchGrid,
   swatchName: () => swatchName,
+  wheelRange: () => wheelRange,
   whereOf: () => whereOf,
   wholeWordsOn: () => wholeWordsOn,
   wordLine: () => wordLine,

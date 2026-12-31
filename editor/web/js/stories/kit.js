@@ -2,7 +2,7 @@
 // Off / On comparison animations: the kit (scen, the canvas, phones, finger, captions helpers).
 import "./plan-framing.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $, keepParts, makePart } from "../dom.js";
+import { $, keepParts, makePart, noteRoom } from "../dom.js";
 import { cssNum } from "../motion.js";
 import { A, ART, I, NEEDS, NEG_WORD, PREF, V, clock, esc, selected, shown } from "../core.js";
 import { PARTS } from "../parts.js";
@@ -417,11 +417,14 @@ function fitScale(w, h, pair) {
   // only a few px of black stay above, below and beside the phones (the phones take the room);
   // a story where a phone turns keeps a little more, for the corners of the phone while it is mid-turn
   const t = scTurns ? 6 : 0;
+  // (a number that has a note of where it stops counting, dom.js ENDS, keeps the note's line free under the pair at every
+  // value, so the note lies on no phone and nothing changes its size as it comes)
+  const note = pair ? noteRoom(selected) : 0;
   // (the situation line's room only while it shows: an empty one is not drawn, and its 4 px left a black strip under every
   // pair; Copy comments / Auto captions style: "you can still utilize more of the bottom bar/margin")
   // a pair reaches as close to the bottom as the labels sit to the top (4 px; the canvas padding), nothing more under it
   // (a phone on its own keeps its old room: its box is drawn 6 px taller than the phone, and reached the progress line)
-  const availW = canvas.clientWidth - 6 - t, availH = canvas.clientHeight - (canvas.querySelector(".cap") ? 30 : 6) - (foot && foot.textContent.trim() ? foot.querySelector(".fp7") ? 36 : 24 : 0) - (sit && (sit.offsetHeight || !pair) ? sit.offsetHeight + 4 : 0) - 2 - t;
+  const availW = canvas.clientWidth - 6 - t, availH = canvas.clientHeight - (canvas.querySelector(".cap") ? 30 : 6) - (foot && foot.textContent.trim() ? foot.querySelector(".fp7") ? 36 : 24 : 0) - (sit && (sit.offsetHeight || !pair) ? sit.offsetHeight + 4 : 0) - note - 2 - t;
   return Math.max(.35, Math.min(3, availW / (w + 2 + t), availH / (h + (pair ? 0 : 2) + t)));
 }
 // The pair is measured, not estimated: an invisible copy with every transition switched off shows
@@ -675,6 +678,10 @@ function growLabels(gen, sc, canvas) {
 function layPick(gen, S) {
   let pick = S.side >= Math.max(S.row, S.column) * 1.04 ? "side" : S.row >= S.column || scTurns ? "row" : "column";
   if (S.top >= S[pick] * 1.06) pick = "top";
+  // A story that turns its phones has its labels on top from its start unless that costs the phones more than the 10 % a
+  // running story changes its layout for (fitDev): on their side two phones have room for labels nowhere else, so labels that
+  // began beside them went up in the middle of the turn, in the first round alone (Show video scale button, Dec 31)
+  if (scTurns && S.top * 1.1 >= S[pick]) pick = "top";
   // with the engine on, labels beside two phones side by side give way to labels on top, and the pair pays
   // for it in size (the verdicts, Dec 2: Restore original titles and Search comments looked awkward)
   if (pick !== "column" && pick !== "top" && [...gen.querySelectorAll(".dev[data-plan], .dev.pu7")].some(d => framed(d.dataset.plan || d.dataset.pills)) && S.top >= S[pick] * TOP_COST) pick = "top";
@@ -705,9 +712,11 @@ function fitDev(orient) {
     // a new round of the same comparison starts in the layout the last round ended in (see below): the
     // labels are then sized for that layout, not for the best one (Nov 24 round 4: sized for the best,
     // they stuck out of the preview for the first moment of a round in six comparisons)
+    // (not for a story that turns its phones: it ends with them on their side, in a layout that made them a third smaller at the
+    // start of the next round, Niconico comments in portrait; layPick gives every round of it the same one)
     // (only a layout from an earlier round's pair: a pair's own first calls, made while it is still being
     // drawn, used to fix its layout for good: Nov 24, eight comparisons began with labels beside the phones)
-    const memoLay = first && !resized && pairMemo && pairMemo.gen !== gen && pairMemo.k === scPlaying && pairMemo.size === canvas.clientWidth + "x" + canvas.clientHeight ? pairMemo.lay : null;
+    const memoLay = first && !resized && !scTurns && pairMemo && pairMemo.gen !== gen && pairMemo.k === scPlaying && pairMemo.size === canvas.clientWidth + "x" + canvas.clientHeight ? pairMemo.lay : null;
     const LAY_WH = { side: "sideWH", row: "rowWH", column: "colWH", top: "topWH" };
     let settledLay = null;
     if (first || resized) {
@@ -1070,6 +1079,7 @@ function nearBox(dev, part) {
 // The way back to the whole phone before the next round is nearStory's
 function goNear7(box, t, near, x, y, ms) {
   const dev = box.querySelector(".dev"), part = typeof x === "number" ? null : x, d = (part ? y : ms) || NEAR_MS;
+  dev._camera = true;
   at(t, () => {
     let n = near;
     if (part) {
@@ -1090,7 +1100,6 @@ function goTo(dev, near, x, y, ms) {
   hands._near = near;
   hands.querySelectorAll(".finger").forEach(f => { f.style.scale = 1 / near; if (ms) f.animate(steps, { duration: ms, easing: NEAR_EASE }); });
 }
-  dev._camera = true;
 // A phone of any story made ready for the camera: what it draws goes into .zm7, its hands into .zf7 over it, and its pills,
 // vibration marks and edge waves stay the phone's own (enlarged, a pill was a banner across it). The story goes on
 // talking to its phone as if nothing was between: what it adds later lands in the right layer, and while one of its steps

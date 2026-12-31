@@ -137,8 +137,10 @@ const contentW = labels => Math.ceil(Math.max(24, ...labels.map(t => t ? textW(t
 // getCapsuleHeight: Glass navigation bar size % of the bar's 52 dp, never less than the content + 4 dp each side. Glass
 // navigation bar edge (getRimScale): the light edge drawn, or none. BOTTOM_MARGIN: room added under the capsule (0 to 48 dp)
 const glassRim = () => V("morphe_navigation_bar_glass_edge") === false ? 0 : 1;
+const glassLeast = anyLabel => (anyLabel ? 38 : 24) + 8;
+const lowestHeight = anyLabel => { const m = glassLeast(anyLabel), s = PREF[HEIGHT]?.range?.step || 5; return Math.floor((m + .499) / Math.max(52, m) * 100 / s) * s; }; // the last percentage that makes the bar no lower
 function glassShape(anyLabel, dark = false) {
-  const minH = (anyLabel ? 38 : 24) + 8, h = Math.max(minH, Math.round(Math.max(52, minH) * glassNum("height", 100) / 100));
+  const minH = glassLeast(anyLabel), h = Math.max(minH, Math.round(Math.max(52, minH) * glassNum("height", 100) / 100));
   const r = (V("morphe_navigation_bar_glass_round") ? .5 : .3) * h, lift = Math.max(0, glassNum("bottom_margin", 0));
   return { h, r, under: 10 + lift, css: `height:${h}px;border-radius:${r}px;margin-bottom:${10 + lift}px;${liquid("navigation_bar") ? liquidPaint(glassRim(), { dark }) : glassPaint(glassAlpha(), glassRim(), glassEven())}` };
 }
@@ -156,7 +158,8 @@ function glassButton(labels, W) {
 // stands still there in the app too, so the preview says which number is the last that counts
 const SPACING = "morphe_navigation_bar_glass_button_spacing";
 const EDGE = "morphe_navigation_bar_glass_edge_match_player";
-SCENE_SEL.nav = (k, prev) => glassNavOn() && [k, prev].some(x => x === SPACING || x === EDGE);
+const HEIGHT = "morphe_navigation_bar_glass_height"; // (its bar is never lower than its buttons: glassShape)
+SCENE_SEL.nav = (k, prev) => glassNavOn() && [k, prev].some(x => x === SPACING || x === EDGE || x === HEIGHT);
 // Match glass player controls edge pressed (Max, Dec 27: "doesn't seem to change anything"): the edges are about 1 dp thin, so
 // the bar's end and a button of the player are shown side by side five times as large, each with the edge it has now
 function edgeNote() {
@@ -164,9 +167,9 @@ function edgeNote() {
   const tile = (t, r, css) => `<div style="display:grid;gap:4px;justify-items:center"><div style="position:relative;width:104px;height:60px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#1f4037,#5fb592)"><i class="ed7" style="position:absolute;left:2.6px;top:2.4px;width:80px;height:52px;box-sizing:border-box;border-radius:${r}px;zoom:5;${css}"></i></div><span>${t}</span></div>`;
   return `<div class="edgenote" style="position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:3;display:flex;gap:10px;padding:8px 10px 6px;border-radius:16px;background:#000;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:12px;line-height:1.3;white-space:nowrap;pointer-events:none">${tile("Navigation bar", 10, glassPaint(glassAlpha(), glassRim(), glassEven()))}${tile("Player controls", 10, glassPaint(glassAlpha(), 1, true))}</div>`;
 }
-function spacingNote({ least, most }) {
-  if (selected !== SPACING) return edgeNote();
-  const n = glassNum("button_spacing", 48), say = n > most ? most <= least ? "No room for more spacing" : `Full width from ${most} dp` : n < least ? `Narrowest from ${least} dp` : "";
+function spacingNote({ least, most }, anyLabel) {
+  if (selected !== SPACING && selected !== HEIGHT) return edgeNote();
+  const n = glassNum("button_spacing", 48), low = lowestHeight(anyLabel), say = selected === HEIGHT ? glassNum("height", 100) < low ? `Lowest from ${low}%` : "" : n > most ? most <= least ? "No room for more spacing" : `Full width from ${most} dp` : n < least ? `Narrowest from ${least} dp` : "";
   return say && `<span class="spnote" style="position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:3;padding:4px 10px;border-radius:999px;background:#000;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:12px;line-height:1.3;white-space:nowrap;pointer-events:none">${say}</span>`;
 }
 
@@ -274,6 +277,7 @@ export {
 };
 expose({
   EDGE: () => EDGE,
+  HEIGHT: () => HEIGHT,
   SEARCH_GAP: () => SEARCH_GAP,
   SPACING: () => SPACING,
   SWAP: () => SWAP,
@@ -290,6 +294,7 @@ expose({
   glassButton: () => glassButton,
   glassCss: () => glassCss,
   glassEven: () => glassEven,
+  glassLeast: () => glassLeast,
   glassNavOn: () => glassNavOn,
   glassNum: () => glassNum,
   glassPaint: () => glassPaint,
@@ -299,6 +304,7 @@ expose({
   liquid: () => liquid,
   liquidPaint: () => liquidPaint,
   liquidTint: () => liquidTint,
+  lowestHeight: () => lowestHeight,
   measure: () => measure,
   navBar: () => navBar,
   navSwapWas: () => navSwapWas,

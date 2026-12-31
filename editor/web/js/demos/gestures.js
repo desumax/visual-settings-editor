@@ -2,7 +2,7 @@
 // Demos: gestures and behaviours.
 import "./engine.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $ } from "../dom.js";
+import { $, ENDS } from "../dom.js";
 import { motion } from "../motion.js";
 import {
   A,
@@ -47,6 +47,8 @@ import {
 } from "./engine.js";
 import { stageHold } from "../list-menu.js";
 
+const OVERLAY_MOST = 5000; // the longest an overlay is left standing here
+ENDS.morphe_swipe_overlay_timeout = v => v > OVERLAY_MOST ? `The preview shows ${OVERLAY_MOST / 1000} s at most` : "";
 const DEMOS = {
   morphe_tap_to_seek(on) {
     const seek = $("seek"); if (!seek) return;
@@ -101,12 +103,12 @@ const DEMOS = {
   // the overlay shows the way it is set up, and stays for the timeout after the finger lifts; the loop
   // waits for it, so a long timeout plays out in full
   morphe_swipe_overlay_timeout() {
-    const ms = Math.max(0, Math.min(5000, Number(V("morphe_swipe_overlay_timeout")) || 0)), every = Math.ceil((1300 + ms) / LOOP_MS);
+    const ms = Math.max(0, Math.min(OVERLAY_MOST, Number(V("morphe_swipe_overlay_timeout")) || 0)), every = Math.ceil((1300 + ms) / LOOP_MS);
     if (demoStep % every) return;
     const side = ["left", "right", "top"].find(x => { const v = V("morphe_swipe_" + x + "_zone"); return v && v !== "OFF"; }) || "left";
     const v = V("morphe_swipe_" + side + "_zone");
     swipeDemo(side, v && v !== "OFF" ? v : "BRIGHTNESS", "", false, ms);
-    dT(() => label(`Finger lifted: the overlay stays ${ms} ms`, false, ms + 200), 1050);
+    dT(() => label(`Finger lifted: the overlay stays ${Math.max(0, Number(V("morphe_swipe_overlay_timeout")) || 0)} ms`, false, ms + 200), 1050);
   },
   morphe_swipe_speed_step() { swipeDemo(speedSide(), "SPEED", "", false, 100, true); dT(() => label(`Speed changes in ${(SPEED_STEPS[V("morphe_swipe_speed_step")] || .05).toFixed(2)}x steps`), 1000); },
   morphe_swipe_speed_sensitivity() { swipeDemo(speedSide(), "SPEED", "", false, 100, true); dT(() => label(`Sensitivity ${V("morphe_swipe_speed_sensitivity")}: this swipe reaches ${speedAt(1)}x`), 1000); },
@@ -354,6 +356,7 @@ export { DEMOS, LIVE_HUD, isAnimated, startDemo, swipeZones, volAt, volSteps, vo
 expose({
   DEMOS: () => DEMOS,
   LIVE_HUD: () => LIVE_HUD,
+  OVERLAY_MOST: () => OVERLAY_MOST,
   SPEED_STEPS: () => SPEED_STEPS,
   SPEED_SWIPE_DP: () => SPEED_SWIPE_DP,
   VOL_STEPS: () => VOL_STEPS,

@@ -45,7 +45,7 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   `GLIDE_HANDOFF` / `GLIDE_LAND` hand the real fill back. The glide layer is never a `span`/`b`/`i` (label selectors hit it).
 - `popFrom(el, src, open)` opens popups from the tapped control; `setPicker(open, src)` for the menu.
 - No delays: an animation starts the moment its button is pressed (`kit.js LEAD_MS`, first `at()` step about 60 ms after
-  the phones appear; hold with `at(0, KEEP)`).
+  the phones appear; hold with `at(0, KEEP)`, up to `STILL_MAX_MS` while the two phones look alike and nothing moves).
 - A scroller's inner child must not be transformed for overscroll (Chrome loses about 200 px of max scroll); move the
   direct child.
 

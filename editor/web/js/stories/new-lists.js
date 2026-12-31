@@ -33,10 +33,10 @@ scen("feed", "subscribed_channels_bar", (box, v, other) => {
 // Disable Ambient mode (AmbientModePatch): Always turns the glow around the player off on the video page too, In
 // fullscreen only the light in the bars beside a fullscreen video
 SCN_HOLD.morphe_disable_ambient_mode_where = 3800;
-scen("ambient", "disable_ambient_mode_where", (box, v) => {
+scen("ambient", "disable_ambient_mode_where", (box, v, other) => {
   box.innerHTML = device("port", ambPage(false));
   const dev = box.querySelector(".dev"), fade = "linear-gradient(90deg,rgba(0,0,0,.35),#000 10%,#000 90%,rgba(0,0,0,.35))";
-  at(700, () => { if (v === "ALWAYS") dev.querySelector(".amg7").style.opacity = 0; });
+  if ([v, other].includes("ALWAYS")) at(700, () => { if (v === "ALWAYS") dev.querySelector(".amg7").style.opacity = 0; }); // (no step where neither phone changes: it was 2 s of nothing)
   at(1900, () => turnTo(dev, "land", `<div style="position:absolute;inset:0;background:#000"></div>`
     + (v === "NEVER" ? `<div class="am7" style="position:absolute;inset:0;background:linear-gradient(180deg,#ff8a3d 0%,#e2456f 45%,#3b2a7a 100%);filter:blur(2px) saturate(1.3);opacity:.8;-webkit-mask-image:${fade};mask-image:${fade}"></div>` : "")
     + `<div class="fsv7" style="position:absolute;top:0;bottom:0;left:10%;right:10%;background:${AMB_ART}"></div>`));

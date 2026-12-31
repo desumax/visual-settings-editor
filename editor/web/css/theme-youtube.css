@@ -90,7 +90,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .theme-yt .dlg ul { background: transparent; padding: 0 0 0 2px; color: #f1f1f1; }
 .theme-yt .dlg .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin: 8px -10px 0 0; }
 .theme-yt .dlg .acts.eqrow { display: grid; margin-right: 0; } /* the colour picker's three: one size each */
-.theme-yt .dlg .dbtn, .theme-yt .dlg .acts.cpacts > .dbtn { --bh: 36px; padding-block: 4px; max-width: 100%; }
+.theme-yt .dlg .dbtn.dbtn { height: auto; } .theme-yt .dlg .dbtn, .theme-yt .dlg .acts.cpacts > .dbtn { --bh: 36px; padding-block: 4px; max-width: 100%; }
 .theme-yt .dbtn.neg, .theme-yt .dbtn.primary.neg { color: #ff6b6b; background: transparent; }
 .theme-yt .dbtn, .theme-yt .dbtn.primary, .theme-yt .dbtn.tonal { height: 36px; padding: 0 14px; border-radius: 18px; background: transparent; color: #3ea6ff; font-weight: 500; font-size: calc(14px * var(--tx, 1)); }
 .theme-yt .dbtn:hover { background: rgba(62,166,255,.12); }
@@ -99,9 +99,12 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .dlglist .kidbtn { display: none; }
 /* (its two halves are choices' own names, of any length: they wrap and the toggle grows with them. "Automatic (avoid camera)"
    ran out of Optional 16:9 offset's pop-up, Dec 31) */
-.dlglist .ctl.onelt .lt7 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; height: auto; min-height: 34px; margin-top: 8px; border-radius: 17px; }
-.dlglist .ctl.onelt .lt7 > i { border-radius: 15px; }
-.dlglist .ctl.onelt .lt7 > span { min-width: 0; padding: 4px 8px; line-height: 1.2; white-space: normal; text-wrap: balance; overflow-wrap: anywhere; text-align: center; }
+/* (.wide: a card's own toggle whose names do not fit a line of the pop-up, list-popups.js popWords) */
+.dlglist :is(.ctl.onelt .lt7, .lt7.wide) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; height: auto; min-height: 34px; margin-top: 8px; border-radius: 17px; }
+.dlglist :is(.ctl.onelt .lt7, .lt7.wide) > i { border-radius: 15px; }
+.dlglist :is(.ctl.onelt .lt7, .lt7.wide) > span { min-width: 0; padding: 4px; line-height: 1.2; white-space: normal; text-wrap: balance; overflow-wrap: break-word; text-align: center; }
+.row.inpop > .side:has(> .lt7.wide) { flex: 1 1 100%; margin: 0; }
+@media (max-width: 359px) { html .phone:not(.theme-yt) .dlglist { margin-inline: -12px; } } /* (the narrowest phones: a card's words have the dialog's own margin, not one more inside it) */
 .stage.measure .c.off, .stage.measure .c.off:not(.ghost):not(.charging):not(.intray):not(.leaving) { display: revert !important; }
 .subhead { padding: 14px 16px 2px; font-size: calc(12px * var(--tx, 1)); font-weight: 500; color: #aaa; letter-spacing: .02em; }
 .sechead .nolive { font-weight: 400; color: var(--m-on-var); opacity: .75; font-size: calc(12px * var(--tx, 1)); }

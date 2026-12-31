@@ -71,7 +71,7 @@ const sameVal = (a, b) => String(a) === String(b) || (a !== "" && b !== "" && a 
 const PICK_ROWS_MAX = 8, PICK_NEEDS = { LOOP: "morphe_loop_video", WATCH_LATER: "morphe_save_to_watch_later_button", TRANSCRIPT_SEARCH: "morphe_transcript_search" };
 // (Search transcript is there only while Search transcripts is on: TranscriptSearchPatch.isEnabled)
 const pickHas = (k, v) => k !== "morphe_hold_gesture_launcher_actions" || !PICK_NEEDS[v] || inVersion(PICK_NEEDS[v]) && (v !== "TRANSCRIPT_SEARCH" || !!state[PICK_NEEDS[v]]);
-const pickRows = k => { const pk = PREF[k]?.pick; return !!pk && !pk.single && PREF[k].type === "string" && pk.choices.length <= PICK_ROWS_MAX; };
+const pickRows = k => { const pk = PREF[k]?.pick; return !!pk && !pk.single && PREF[k].type === "string" && pk.choices.length > 0 && pk.choices.length <= PICK_ROWS_MAX; };
 const pickOn = k => String(state[k] ?? "").split(PREF[k].pick.join || ",").map(x => x.trim()).filter(Boolean);
 function pickToggles(k, dis) {
   const on = pickOn(k).filter(v => pickHas(k, v)), list = PREF[k].pick.choices.filter(c => pickHas(k, c.value));

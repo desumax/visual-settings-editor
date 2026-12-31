@@ -208,6 +208,12 @@ const middleIcons = box => box.querySelectorAll('svg.ico[viewBox="0 0 24 24"]').
   if (!(w > n && h > n && n === parseFloat(i.style.height)) || !/^[\d.]+px$/.test(s.width) || !/^[\d.]+px$/.test(s.height) || s.padding || s.border || !MIDDLE.test(s.cssText) || p.textContent.trim() || [...p.children].some(e => e !== i && !e.classList.contains("gb7"))) return;
   const u = 24 / n; i.setAttribute("viewBox", `${12 - w * u / 2} ${12 - h * u / 2} ${w * u} ${h * u}`); i.style.width = w + "px"; i.style.height = h + "px";
 });
+// (what a story draws alike on both phones, with nothing moving on them yet: startCollected, kit.js)
+function standsStill(box) {
+  const [a, b] = box.querySelectorAll(".side"); if (!b || b.querySelector(".ask7")) return false;
+  const look = e => e.innerHTML.replace(/ (id|for)="[^"]*"/g, "");
+  return look(a) === look(b) && !box.getAnimations({ subtree: true }).some(x => x.playState === "running");
+}
 function playScenario(k, prevValue) {
   const fn = SCN[k]; if (!fn) return;
   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
@@ -252,8 +258,9 @@ function playScenario(k, prevValue) {
     let failed = null, list;
     try { drawOver(box, () => { drawSides(); middleIcons(box); }); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); list = scCollect; setScCollect(null); }
     if (failed) { hintFailed(k, failed); stopScenario(); return false; } // the story broke on this build's data: the comparison closes, the editor goes on (false: and no round after it is booked)
+    const still = !scLive && standsStill(box);
     if (!scTurns) autoCrop(box);
-    startCollected(list, nearStory(box, look, slot)); // (a close-up the plan names wraps the phones as they are drawn and cut: kit.js)
+    startCollected(list, still, nearStory(box, look, slot)); // (a close-up the plan names wraps the phones as they are drawn and cut: kit.js)
     fitDev();
     if (!self && !SCN_NO_FLASH.has(look) && !scLive) diffFlash(box); // a slider step redraws without a flash (it read as starting over)
   };
@@ -321,6 +328,7 @@ export {
   DUO_UNIT,
   LIVE_GLIDE_EASE,
   LIVE_GLIDE_MS,
+  SCN_RUNS,
   duoValues,
   glideFresh,
   glides,
@@ -361,5 +369,6 @@ expose({
   playScenario: () => playScenario,
   scClose: () => scClose,
   scLive: () => scLive,
+  standsStill: () => standsStill,
   stopScenario: () => stopScenario,
 }, { askOnly: v => (askOnly = v), liveRaf: v => (liveRaf = v), scClose: v => (scClose = v), scLive: v => (scLive = v) });

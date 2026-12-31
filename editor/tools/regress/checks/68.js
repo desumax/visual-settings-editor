@@ -64,9 +64,10 @@ module.exports = [{
           if (d[1].left < d[0].right) bad.push(`${name}: the phones are not side by side`);
           const rows = devs.map(e => e.querySelector(".abw7")); if (rows.some(e => !e)) { bad.push(`${name}: no action row`); return []; }
           rows.forEach((r, i) => {
+            const near = devs[i].querySelector(".zm7")?.style.transform; // (the camera has gone near one part: checks/71.js sees that it is all in the picture)
             const v7 = devs[i].querySelector(".art, .p7, [style*='background']"), b = [...r.querySelectorAll(".abb7")], s = [...r.querySelectorAll("span")].find(e => !e.children.length && /^(Subscribe|1\.25M.*)$/.test(e.textContent));
             if (!v7) bad.push(`${name}: no video above`); if (box(b[0]).height < 9) bad.push(`${name}: buttons ${box(b[0]).height.toFixed(1)} px high`);
-            if (s && box(s).right > d[i].right - 2) bad.push(`${name}: "${s.textContent}" is cut off`);
+            if (s && !near && box(s).right > d[i].right - 2) bad.push(`${name}: "${s.textContent}" is cut off`);
             const n = r.querySelector(".abn7"); if (n && [...r.querySelectorAll(".abr7 .abb7")].some(e => { const a = box(e), c = box(n); return a.left < c.right - .5 && a.right > c.left + .5 && a.top < c.bottom - 1 && a.bottom > c.top + 1; })) bad.push(`${name}: the count lies on a button`);
             const who = [...r.querySelectorAll("*")].find(e => !e.children.length && e.textContent === "Fjord"); if (who && who.scrollWidth > who.clientWidth) bad.push(`${name}: the channel's name is cut`);
           });

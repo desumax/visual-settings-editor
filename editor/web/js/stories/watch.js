@@ -25,8 +25,10 @@ SCENES.watch = () => {
   const round = (k, h) => { const v = String(port(k) || ""); return /RECTANGLE$|SQUARE$/.test(v) ? `border-radius:${/^ROUNDED/.test(v) ? h / 4 : 0}px;` : ""; };
   const icons = port("hide_action_button_labels"), square = icons && !/^(|ORIGINAL)$/.test(String(port("portrait_button_shape") || "")) ? "padding:0 6px;" + round("portrait_button_shape", 32) : "";
   const act = (k, icon, label) => C(k, `<div class="chip"${square ? ` style="${square}"` : ""}>${I(icon)}${icons && !/\d/.test(label) ? "" : label}</div>`);
+  // (Reduce single-row spacing closes the buttons' gaps as Reduce button spacing does, and those round Subscribe with them)
+  const tight = port("portrait_single_row") && port("compact_portrait_single_row");
   const subs = port("show_action_bar_subscribers"), subsAt = layout === "CLASSIC" ? "UNDER_SUBSCRIBE" : String(port("portrait_subscriber_count_position") || "UNDER_SUBSCRIBE");
-  const count = `<span class="subs7" style="font-size:11px;line-height:1;color:#aaa;white-space:nowrap">${port("portrait_subscribers_suffix") && layout !== "CLASSIC" ? "412K subscribers" : "412K"}</span>`;
+  const count = `<span class="subs7" style="font-size:${layout === "CLASSIC" && port("portrait_subscribers_suffix") ? 8.8 : 11}px;line-height:1;color:#aaa;white-space:nowrap">${port("portrait_subscribers_suffix") ? "412K subscribers" : "412K"}</span>`;
   const withCount = btn => !subs || !/^UNDER/.test(subsAt) ? btn : `<span style="display:inline-grid;justify-items:center;gap:2px">${btn}${count}</span>`;
   // Hide like count: only the number goes, the Like button stays (VideoActionButtonsFilter)
   const LIKES = C("hide_like_count", `<span class="rollnum" data-n="48">48K</span>`, { tag: "span" });
@@ -38,10 +40,10 @@ SCENES.watch = () => {
   // and Subscribe button removes it in the action bar or in the channel row above it, Hide Subscribe button
   // its Join and Subscribe buttons (VideoActionButtonsFilter), Hide Join button its Join button
   // (compact_channel_bar_inner with "sponsorships"). Join is part of this element, never an action button.
-  const subGroup = (join, sub) => C(PARTS.watch.subscribe, C("hide_join_membership_button", join, { tag: "span", style: "display:inline-flex" }) + sub, { tag: "span", style: "display:inline-flex;align-items:center;gap:6px;flex:none" });
+  const subGroup = (join, sub) => C(PARTS.watch.subscribe, C("hide_join_membership_button", join, { tag: "span", style: "display:inline-flex" }) + sub, { tag: "span", style: `display:inline-flex;align-items:center;gap:${tight ? 2 : 6}px;flex:none` });
   const [chBar, chProfile] = PARTS.watch.channel.split(" ");
   const channelEl = (inner, o = {}) => C(chBar, C(chProfile, inner, { style: o.inner || "" }), { blk: o.blk, style: o.outer || "" });
-  const channelChip = channelEl(`<div class="chip" style="padding:0 4px 0 4px;gap:6px">${av(0, 26)}<span style="font-size:12.5px">Fjord & Timber</span>${subGroup(`<span class="chip" style="height:26px;background:transparent;border:1px solid #555;font-size:12px;padding:0 10px">Join</span>`, withCount(`<span class="chip subbtn" style="height:${subs ? 20 : 26}px;background:#f1f1f1;color:#0f0f0f;font-size:12px;padding:0 10px;${round("portrait_subscribe_shape", 26)}">Subscribe</span>`))}</div>`, { outer: "display:flex;flex:none", inner: "display:flex" });
+  const channelChip = channelEl(`<div class="chip" style="padding:0 ${tight ? 0 : 4}px 0 4px;gap:${tight ? 2 : 6}px">${av(0, 26)}<span style="font-size:12.5px">Fjord & Timber</span>${subGroup(`<span class="chip" style="height:26px;background:transparent;border:1px solid #555;font-size:12px;padding:0 10px">Join</span>`, withCount(`<span class="chip subbtn" style="height:${subs ? 20 : 26}px;background:#f1f1f1;color:#0f0f0f;font-size:12px;padding:0 10px;${round("portrait_subscribe_shape", 26)}">Subscribe</span>`))}</div>`, { outer: "display:flex;flex:none", inner: "display:flex" });
   const rest = [act(PARTS.watch.comment, "comment", "1.2K"), act(PARTS.watch.share, "share", "Share"), act(PARTS.watch.save, "save", "Save"), act("hide_remix_button", "remix", "Remix"), act("hide_thanks_button", "dollar", "Thanks"),
     act("hide_download_button", "dl", "Download"), act(PARTS.watch.clip, "clip", "Clip"), act("hide_ask_button", "spark", "Ask"),
     act("hide_hype_button", "fire", "Hype"), act("hide_shop_button", "shop", "Shop"), act("hide_connect_button", "link", "Connect"), act("hide_promote_button", "speed", "Promote"), act("hide_stop_ads_button", "close", "Stop ads"),
@@ -55,7 +57,7 @@ SCENES.watch = () => {
   // save in the server's order, then every item of the minimal layout's menu. One row has no channel row
   // above it; two rows moves that first item into its own row (name beside the avatar, Subscribe at the end).
   const actions = modern || classic ? channelChip + likeChip + rest : likeChip + rest;
-  const rowStyle = `display:flex;gap:${port("compact_action_button_spacing") || port("portrait_single_row") && port("compact_portrait_single_row") ? 2 : 8}px;overflow-x:auto;scrollbar-width:none`;
+  const rowStyle = `display:flex;gap:${port("compact_action_button_spacing") || tight ? 2 : 8}px;overflow-x:auto;scrollbar-width:none`;
   // the channel row above the buttons: with the subscribe button at its end (two rows, minimal), without it
   // when the button leads the row of pills (classic)
   const classicBar = channelEl(`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px">${av(0, 32)}<div style="flex:1;min-width:0"><span class="t1">${VIDEOS[0].c}</span> ${subs ? (subsAt === "BESIDE_CHANNEL_NAME" ? count : "") : `<span class="t2">412K</span>`}</div>${subs && subsAt === "BESIDE_SUBSCRIBE" ? count : ""}

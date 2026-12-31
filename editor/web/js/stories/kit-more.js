@@ -156,6 +156,38 @@ function pageTurn7(el, change, how = "slide", ms = PAGE_TURN_MS) {
   a.onfinish = () => ghost.remove();
   return ghost;
 }
+// The same parts in other places: each part that is there before and after (data-gl, its name) goes from where it was to where
+// it is, at its old size and corner first, so no word is ever drawn twice over another (a crossfade of a row whose parts move
+// showed two Subscribe buttons and two counts, Max, Dec 31: "Customize portrait buttons animation broken"). A part that is new
+// fades in, one that is gone fades out where it was. el must clip (overflow: hidden): what is under it follows its height.
+const GLIDE7 = ["width", "height", "marginRight", "marginBottom", "paddingLeft", "paddingRight", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius", "maxWidth", "columnGap", "fontSize"];
+function glide7(el, change, ms = 420) {
+  const parts = () => new Map([...el.querySelectorAll("[data-gl]")].map(e => [e.dataset.gl, e])), px = v => parseFloat(v) || 0;
+  const see = e => { const cs = getComputedStyle(e), o = {}; GLIDE7.forEach(p => { o[p] = cs[p]; }); return { e, r: e.getBoundingClientRect(), o }; };
+  const o0 = el.getBoundingClientRect(), k0 = px(getComputedStyle(el).height) / o0.height || 1, h0 = px(getComputedStyle(el).height), was = new Map([...parts()].map(([n, e]) => [n, see(e)]));
+  const gone = [...was].map(([n, s]) => [n, s.e.cloneNode(true), s]);
+  change();
+  const t = { duration: ms * scStretch, easing: "cubic-bezier(.4, 0, .2, 1)" }, now = parts(), is = new Map([...now].map(([n, e]) => [n, see(e)]));
+  const h1 = px(getComputedStyle(el).height); if (Math.abs(h1 - h0) > .1) el.animate([{ height: h0 + "px" }, { height: h1 + "px" }], t);
+  // its size first (what it gives up or takes is made up for by its margin, so the parts beside it stand still for their own
+  // way), then where that leaves it: the parts are read in the order they are drawn, one inside another too
+  now.forEach((e, n) => {
+    const a = was.get(n), b = is.get(n); if (!a) { e.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], t); return; }
+    const k = px(b.o.width) / b.r.width || 1, from = {}, to = {}, w0 = a.r.width * k, h = a.r.height * k, w1 = px(b.o.width), h1 = px(b.o.height);
+    for (const p of GLIDE7) if (!/^(width|height|margin)/.test(p) && a.o[p] !== b.o[p] && px(b.o[p]) + px(a.o[p])) { from[p] = a.o[p]; to[p] = b.o[p]; }
+    if (Math.abs(w0 - w1) > .1) { from.width = w0 + "px"; to.width = w1 + "px"; from.marginRight = px(b.o.marginRight) + w1 - w0 + "px"; to.marginRight = b.o.marginRight; }
+    if (Math.abs(h - h1) > .1) { from.height = h + "px"; to.height = h1 + "px"; from.marginBottom = px(b.o.marginBottom) + h1 - h + "px"; to.marginBottom = b.o.marginBottom; }
+    if (Object.keys(from).length) e.animate([from, to], t);
+    const r = e.getBoundingClientRect(), x = (a.r.left - r.left) * k, y = (a.r.top - r.top) * k;
+    if (Math.abs(x) + Math.abs(y) > .1) e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }], t);
+  });
+  const k = k0; if (getComputedStyle(el).position === "static") el.style.position = "relative";
+  gone.forEach(([n, g, s]) => {
+    if (now.has(n) || s.e.parentElement?.closest("[data-gl]") && !now.has(s.e.parentElement.closest("[data-gl]").dataset.gl)) return;
+    g.classList.add("gone8"); Object.assign(g.style, { position: "absolute", left: (s.r.left - o0.left) * k + "px", top: (s.r.top - o0.top) * k + "px", width: s.o.width, margin: 0, pointerEvents: "none" });
+    el.append(g); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: t.duration * .35, fill: "forwards" }).onfinish = () => g.remove();
+  });
+}
 // A Short filling the phone: video, its channel line at the bottom and the action column on the right.
 // Messages on it go in the free middle, never over the channel line at the bottom.
 // A swipe to the next Short (shared): the one on screen slides up while the next slides in under the
@@ -330,6 +362,7 @@ export {
   feed7,
   fingerOn,
   flashX7,
+  glide7,
   hidePage,
   ico7,
   item7,
@@ -362,6 +395,7 @@ export {
   ytSettings7,
 };
 expose({
+  GLIDE7: () => GLIDE7,
   MARK_T: () => MARK_T,
   MOVE_YOU: () => MOVE_YOU,
   NAV7: () => NAV7,
@@ -385,6 +419,7 @@ expose({
   feed7: () => feed7,
   fingerOn: () => fingerOn,
   flashX7: () => flashX7,
+  glide7: () => glide7,
   hidePage: () => hidePage,
   ico7: () => ico7,
   item7: () => item7,

@@ -138,11 +138,11 @@ const queueStory = (box, on, shown = true) => {
   // Morphe's snackbar says "Added to queue" for both (NativePlaylistQueuePatch.addToQueue, morphe_queue_added): only
   // the queue shows the difference ("check morphe code"; the old pills said "Video will play next" and
   // "Playing next", words Morphe never shows)
-  at(600, () => { f.classList.remove("show"); join(3, "Building a tiny cabin", on); toast7(dev, `${ico7("queue", 7)} Added to queue`, "20%"); });
+  at(600, () => { f.classList.remove("show"); join(3, "Building a tiny cabin", on); toast7(dev, "Added to queue", "20%"); });
   // the hold: FeedVideoActionsPatch BADGE_LONG_PRESS_TIMEOUT_MS, 300 ms on the button, then the action runs while the
   // finger is still down
   at(1700, () => fingerOn(dev, f, b2)); at(2000, () => { f.classList.add("hold"); squeeze(b2, 350); });
-  at(2300, () => { join(4, "Night train to Bodø", !on); toast7(dev, `${ico7("queue", 7)} Added to queue`, "20%"); });
+  at(2300, () => { join(4, "Night train to Bodø", !on); toast7(dev, "Added to queue", "20%"); });
   at(2700, () => f.classList.remove("hold", "show"));
   return "";
 };

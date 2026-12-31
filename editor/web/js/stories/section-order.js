@@ -47,6 +47,7 @@ import {
   setScTold,
   setScTurns,
   startCollected,
+  storyOf,
   toldInside,
   turnsPhone,
 } from "./kit.js";
@@ -107,14 +108,14 @@ const DUO_LABEL = {
   morphe_live_chat_translate_text_color: { none: "As the message" }, morphe_playback_buffer_size: { MAXIMUM: "Max" }, // (the whole word ran over its pill)
   // (two rows that open a studio of Morphe's and hold no value: the picture without it and one made with it)
   morphe_shorts_like_photo: { "": "Red heart", null: "Red heart", undefined: "Red heart", PHOTO: "Your photo" }, morphe_shorts_seekbar_position: { "": "Bottom", null: "Bottom", undefined: "Bottom", MOVED: "Moved up" },
-  morphe_hold_gesture_launcher_actions: { "SCREEN_LOCK,LOOP,SCREENSHOT,WATCH_LATER": "Default" },
+  morphe_hold_gesture_launcher_actions: { "SCREEN_LOCK,LOOP,SCREENSHOT,WATCH_LATER": "Default: 4 actions" },
   morphe_music_playlist_words: { "": "No words" }, morphe_dearrow_icon: { TITLES: "Titles", THUMBNAILS: "Thumbnails", TITLES_AND_THUMBNAILS: "Both" },
   morphe_continue_watching_prompt: { DEFAULT: "Asks to continue", DISABLED: "Never asks", ALWAYS_COUNTDOWN: "Countdown only" },
   // (Morphe's names say the tap and the long press, three lines in a pill; the story shows both)
   morphe_settings_button: { MORPHE_SETTINGS: "Tap: Morphe", APP_SETTINGS: "Tap: YouTube" }, morphe_toolbar_settings_button: { MORPHE_SETTINGS: "Tap: Morphe", APP_SETTINGS: "Tap: YouTube" },
   morphe_playback_speed_button: { MENU: "Tap: speed menu", CYCLE: "Tap: next speed" },
-  morphe_native_queue_thumbnail: { PLAY_LAST: "Tap: plays last", PLAY_NEXT: "Tap: plays next" }, morphe_feed_post_text: { EXPAND: "Tap expands", FULL: "Full text" },
-  morphe_feed_thumbnail_scrub_mode: { PREVIEW: "Preview", PREVIEW_AND_OPEN: "Preview and open" }, morphe_niconico_comments_timed: { WITHOUT_CHAT: "Without a chat", WITHOUT_CHAT_AND_REPLAY: "Also on replays" },
+  morphe_native_queue_thumbnail: { PLAY_LAST: "Plays last", PLAY_NEXT: "Plays next" }, morphe_feed_post_text: { EXPAND: "Tap expands", FULL: "Full text" },
+  morphe_feed_thumbnail_scrub_mode: { PREVIEW: "Preview", PREVIEW_AND_OPEN: "Opens video" }, morphe_niconico_comments_timed: { WITHOUT_CHAT: "Without a chat", WITHOUT_CHAT_AND_REPLAY: "Also on replays" },
   morphe_niconico_comments_max_length: { 100: "No limit" }, // Settings.NICONICO_COMMENTS_MAX_LENGTH_NO_LIMIT
 };
 // a choice's label under its phone (a choice named "version - what it brings back" is labelled by its version, as its phone
@@ -230,9 +231,10 @@ function playScenario(k, prevValue) {
   // the phones that no other comparison has (Player popup panels)
   canvas.querySelector(".cap").remove();
   canvas.classList.add("nocap");
-  const L = SCN_HOLD[k] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : loopRuns(L));
-  const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   let vals = duoValues(k, prevValue);
+  const look = storyOf(k, vals[0][0], vals[1][0]), code = look === k ? fn : `${fn}${SCN[look]}`; // (a list that plays the story of a switch: kit.js STORY_OF)
+  const L = SCN_HOLD[k] || SCN_HOLD[look] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : loopRuns(L));
+  const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   // A list setting with several choices, on its default (tapping the card or its value, or picking the
   // default again after another choice): instead of guessing which choice to compare, the right side
   // asks. The story starts once another one is picked. Picking a choice in the list itself compares
@@ -243,14 +245,14 @@ function playScenario(k, prevValue) {
   let drawn = 0; // draws since this call: only the first one, opened by selecting the card, is not scAgain
   const draw = () => {
     setScAgain((drawn++ > 0 && !ENGINE.film) || prevValue !== undefined || scLive);
-    clock.start("steps"); setScKey(k); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(fn) || FOOT_OFF.has(k)); setScTurns(turnsPhone(fn) || SCN_TURNS.has(k)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
+    clock.start("steps"); setScKey(k, look); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(code) || FOOT_OFF.has(look)); setScTurns(turnsPhone(code) || SCN_TURNS.has(look)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
     setScDrawing(true);
     let failed = null;
     try { drawOver(box, () => { drawSides(); middleIcons(box); }); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
     if (failed) { hintFailed(k, failed); stopScenario(); return false; } // the story broke on this build's data: the comparison closes, the editor goes on (false: and no round after it is booked)
     if (!scTurns) autoCrop(box);
     fitDev();
-    if (!self && !SCN_NO_FLASH.has(k) && !scLive) diffFlash(box); // a slider step redraws without a flash (it read as starting over)
+    if (!self && !SCN_NO_FLASH.has(look) && !scLive) diffFlash(box); // a slider step redraws without a flash (it read as starting over)
   };
   // The waiting side, drawn with the pair (before it is laid out, so the pair is laid out once with it:
   // Nov 24, the second report: it was added after, and the layout picked without it, labels beside

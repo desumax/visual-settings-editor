@@ -64,7 +64,7 @@ module.exports = [
   check("launcher-actions-are-toggles", "\"Launcher actions\" has a text fill ... is it possible to make it toggles here based on what the code accepts?", async p => {
     const r = await p.evaluate(async () => { const k = "morphe_hold_gesture_launcher_actions"; setPref("morphe_hold_gesture", true); commit(); setPicker(false); goToSetting(k); await __rt.wait(1200); const row = () => document.querySelector(`#list [data-row="${k}"]`), out = { text: !!row().querySelector("input, textarea"), n: row().querySelectorAll("[data-lch]").length, v: [] };
       for (const a of ["LOOP", "TIMESTAMP_URL", "LOOP"]) { row().querySelector(`[data-lch="${a}"]`).click(); await __rt.wait(500); out.v.push(state[k]); } return out; });
-    ok(!r.text && r.n === 6 && r.v.join("|") === "SCREEN_LOCK,SCREENSHOT,WATCH_LATER|SCREEN_LOCK,SCREENSHOT,WATCH_LATER,TIMESTAMP_URL|SCREEN_LOCK,SCREENSHOT,WATCH_LATER,TIMESTAMP_URL,LOOP", JSON.stringify(r));
+    ok(!r.text && r.n === 5 && r.v.join("|") === "SCREEN_LOCK,SCREENSHOT,WATCH_LATER|SCREEN_LOCK,SCREENSHOT,WATCH_LATER,TIMESTAMP_URL|SCREEN_LOCK,SCREENSHOT,WATCH_LATER,TIMESTAMP_URL,LOOP", JSON.stringify(r));
   }),
   check("the-yandex-account-has-its-button-and-its-lock", "\"Yandex account\" ensure this and related yandex settings work", async p => {
     await p.evaluate(() => { setPref("morphe_vot_enabled", true); setPref("morphe_vot_yandex_voice", "LIVE"); commit(); });

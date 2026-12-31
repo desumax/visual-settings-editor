@@ -82,7 +82,7 @@ const DEEP_GAIN = 1.15; // how much larger a fade deeper than today's must draw 
 // phones are never the price (Show in picture-in-picture and Show connection error alerts: "this reduces
 // the size of the preview phones, forbidden"; it was .88, from the Dec 2 verdicts on labels beside the phones)
 const TOP_COST = 1;
-const planOf = orient => scKey && framed(scKey) && orient === "port" && PLAN_FRAMING[scKey] || null;
+const planOf = orient => scLook && framed(scLook) && orient === "port" && PLAN_FRAMING[scLook] || null;
 const CROP7 = {};
 ("hide_artist_cards hide_channel_buttons hide_get_premium_button hide_handle hide_help_feedback_menu "
   + "hide_history_shelf hide_image_shelf hide_invite_to_message_card hide_latest_videos_button "
@@ -146,7 +146,15 @@ function autoCrop(root) {
   cut7.forEach(dev => { dev.style.transition = ""; });
 }
 let scKey = null; // the setting whose comparison is being drawn (playScenario), for its phones' crop
-function setScKey(v) { return (scKey = v); } // set from another file
+// A list that Morphe made of a few switches plays the stories of those switches. What a phone, its pills, its hand and its
+// length are looked up by (the lists by setting here, plan-framing.js, SCN_HOLD, and the story's own code: toldInside,
+// turnsPhone) belongs to the story that plays, so it is found under that switch: found under the list's own name there was
+// nothing, and Show timed comments drew its sentences and its black pills over each other (Max, Dec 31: "animations are
+// broken"). STORY_OF: the list, and which switch's story its pair plays, from the left and the right value.
+const STORY_OF = {};
+const storyOf = (k, left, right) => (STORY_OF[k] ? "morphe_" + STORY_OF[k](left, right) : k);
+let scLook = null; // the setting whose story draws the comparison: the list's own name, or the switch's (storyOf)
+function setScKey(v, look = v) { scLook = look; return (scKey = v); } // set from another file
 // ------------------------------------------------------------------ parts that follow the user's settings
 // A part of YouTube's screen that one of Morphe's settings hides, drawn in a story's phone (a toolbar button, the
 // navigation bar, a Short's Share button, the seekbar). It follows the settings the user has already changed, as the
@@ -188,22 +196,22 @@ function devBand(dev) {
 // FINGER_SCALE: a story whose hand still reads too big next to what it touches (Rolling
 // number animations 20% smaller, Open system share sheet 10% smaller); every phone of that story uses it.
 const FINGER_K = .3, FINGER_SCALE = { morphe_disable_rolling_number_animations: .8, morphe_open_system_share_sheet: .9, morphe_playlist_wide_drag_handles: .8, morphe_channel_search: .8, morphe_feed_thumbnail_scrub: .8 }; // (Widen playlist drag handles, Search within channel and Scrub thumbnails to preview 20% smaller)
-const fingerSize = (w, h, k = FINGER_SCALE[scKey] || 1) => (Math.min(40, Math.min(w, h) * FINGER_K) * k).toFixed(1) + "px";
+const fingerSize = (w, h, k = FINGER_SCALE[scLook] || 1) => (Math.min(40, Math.min(w, h) * FINGER_K) * k).toFixed(1) + "px";
 function device(orient, inner, extra = "", crop) {
   // a story that names its phone's crop keeps it; otherwise the engine's plan (when on) or the lists above
   const pf = crop === undefined ? planOf(orient) : null;
-  if (crop === undefined) crop = pf ? (pf.max >= MIN_CUT ? pf.end : "") : scKey && CROP7[scKey];
-  const [w, h] = DEV_SIZE[orient], c = crop === true ? "top" : crop || "", cut = c && (pf ? pf.max : CROP_CUT_OF[scKey]);
+  if (crop === undefined) crop = pf ? (pf.max >= MIN_CUT ? pf.end : "") : scLook && CROP7[scLook];
+  const [w, h] = DEV_SIZE[orient], c = crop === true ? "top" : crop || "", cut = c && (pf ? pf.max : CROP_CUT_OF[scLook]);
   // (room for two lines when a planned pill is long: it wraps inside its phone's width)
   // (ENGINE.pillsAll, for review sheets only: every pill of every story goes under its phone, whole and upright phones too)
-  const pu = ENGINE.pillsAll && scKey ? " pu7 pa7 pu72" : scKey && piled(scKey) && PLAN_PILLS[scKey] ? " pu7" + (PLAN_PILLS[scKey].some(t => t.length > PILL_LINE) ? " pu72" : "") : scKey && piled(scKey) && PLAN_FADE[scKey] ? " pf7d" : "";
+  const pu = ENGINE.pillsAll && scLook ? " pu7 pa7 pu72" : scLook && piled(scLook) && PLAN_PILLS[scLook] ? " pu7" + (PLAN_PILLS[scLook].some(t => t.length > PILL_LINE) ? " pu72" : "") : scLook && piled(scLook) && PLAN_FADE[scLook] ? " pf7d" : "";
   // a story that shows its own pill under its phone (toast7) has that room from the first frame, so the words under the
   // phone never sit behind the pill (Disable pinch-to-zoom gesture: "cannot happen")
-  const pr = scKey && PLAN_UNDER[scKey] ? " pr7" + (PLAN_UNDER[scKey].some(t => t.length > PILL_LINE) ? " pr72" : "") : "";
+  const pr = scLook && PLAN_UNDER[scLook] ? " pr7" + (PLAN_UNDER[scLook].some(t => t.length > PILL_LINE) ? " pr72" : "") : "";
   // with the engine's pills on, every info pill inside a phone is black with the edge, like the ones under it
   // (Copy video title: "title copied" should have an outline)
-  const pe = scKey && piled(scKey) ? " pe7" : "";
-  return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}${pu}${pr}${pe}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scKey] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf ? ` data-plan="${scKey}"` : ""}${pu || pr ? ` data-pills="${scKey}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
+  const pe = scLook && piled(scLook) ? " pe7" : "";
+  return `<div class="dev ${orient}${c ? ` crop7 c${c}7` : ""}${pu}${pr}${pe}" style="width:${w}px;height:${h}px;--fz7:${fingerSize(w, h)};${cut ? `--cut7:${cut}px;` : ""}${extra}" data-fk="${FINGER_SCALE[scLook] || 1}"${cut ? ` data-cut="${cut}"` : ""}${pf ? ` data-plan="${scLook}"` : ""}${pu || pr ? ` data-pills="${scLook}"` : ""}><div class="waves l"></div><div class="waves r"></div>${inner}<div class="finger" id="scFinger">${I("gesture")}</div></div>`;
 }
 // Engine pills (ENGINE.pills): a phone drawn with .pu7 has room under it (the CSS reserves it while the phone
 // is faded or landscape, so the pair's layout counts it), and a pill the plan names that appears in it is shown
@@ -968,6 +976,8 @@ function haptic(eventLabel, script) {
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export {
   AWAY,
+  CROP7,
+  CROP_CUT_OF,
   DEV_SIZE,
   ENGINE,
   KEEP,
@@ -978,6 +988,7 @@ export {
   SCN_TURNS,
   SC_FADE,
   SC_HOLD,
+  STORY_OF,
   at,
   autoCrop,
   buzz,
@@ -1028,6 +1039,7 @@ export {
   situation,
   startCollected,
   storyKey,
+  storyOf,
   tapF,
   toldInside,
   turnsPhone,
@@ -1067,6 +1079,7 @@ expose({
   SC_HOLD: () => SC_HOLD,
   SEEK_ZOOM_CUT: () => SEEK_ZOOM_CUT,
   SLACK_PX: () => SLACK_PX,
+  STORY_OF: () => STORY_OF,
   TITLE_PX: () => TITLE_PX,
   TOP_COST: () => TOP_COST,
   absOff: () => absOff,
@@ -1138,6 +1151,7 @@ expose({
   scCollect: () => scCollect,
   scDrawing: () => scDrawing,
   scKey: () => scKey,
+  scLook: () => scLook,
   scPlaying: () => scPlaying,
   scSide: () => scSide,
   scStretch: () => scStretch,
@@ -1159,6 +1173,7 @@ expose({
   situation: () => situation,
   startCollected: () => startCollected,
   storyKey: () => storyKey,
+  storyOf: () => storyOf,
   tapF: () => tapF,
   toldInside: () => toldInside,
   turnsPhone: () => turnsPhone,
@@ -1176,6 +1191,7 @@ expose({
   scCollect: v => (scCollect = v),
   scDrawing: v => (scDrawing = v),
   scKey: v => (scKey = v),
+  scLook: v => (scLook = v),
   scPlaying: v => (scPlaying = v),
   scSide: v => (scSide = v),
   scStretch: v => (scStretch = v),

@@ -25,7 +25,7 @@ import { LAYOUT_KEY, ORDER_KEYS, defaultOrderList, orderList, orderValue } from 
 import { SCN } from "./stories/kit.js";
 import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
 import { renderBar } from "./list.js";
-import { sameVal } from "./list-controls.js";
+import { pickHas, sameVal } from "./list-controls.js";
 import { pickedFiles, renderList } from "./list-render.js";
 import { optGlide, optSnap, toggleGlide } from "./list-glide.js";
 import { commit } from "./list-search.js";
@@ -222,7 +222,7 @@ function pickModel(k) {
   const langs = pk.choices.filter(c => c.lang).map(c => ({ value: c.value, label: langName(c.value) })).sort((a, b) => a.label.localeCompare(b.label, "en"));
   const raw = pickVal(key, key === k ? defaults[k] : pk.saveDefault);
   const picked = pk.single ? [String(raw ?? "")] : String(raw ?? "").split(pk.join || ",").map(x => x.trim()).filter(Boolean);
-  return { ...pk, title: shownTitle(k), choices: [...pk.choices.filter(c => !c.lang), ...langs], picked,
+  return { ...pk, title: shownTitle(k), choices: [...pk.choices.filter(c => !c.lang && pickHas(k, c.value)), ...langs], picked,
     extras: (pk.extras || []).map(e => ({ label: e.label, checked: !!pickVal(e.key, e.default) })) };
 }
 function pickSummary(k) {

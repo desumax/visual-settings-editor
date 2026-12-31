@@ -112,7 +112,7 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 | Nov 20 | White lines are never blanket-removed; the explicit list `FOOT_OFF` decides. | Earlier blanket removal went wrong. |
 | Nov 19 | Build and release only on request; releases go through the release thread. | Releases are deliberate. |
 | Nov 19 | Double-tap is banned everywhere (code and tutorial). | Reported rule R26. |
-| Nov 19 | Pair animation (turnInPair / pairGlide) is fixed; do not redesign. | Approved. |
+| Nov 19 | Pair animation (turn / pairGlide) is fixed; do not redesign. Dec 31: the phone's own turn keeps its picture upright, in one motion (`turnTo`, every turning story). | Approved; the turn: "after the rotation in the animation the picture snaps 90º, smooth it out". |
 | Nov 19 | Four coverage kinds: animated, shown, approved (no preview but approved), no preview. Do not add previews for approved ones. | Avoids pointless previews. |
 | Nov 18 | The in-app editor is a separate one-patch bundle on top of the official patches, reading settings live. | Never breaks on upstream changes. |
 | Nov 18 | The editor reads titles, entries and availability live from the app; the catalogue is only animation hints; never fall back to snapshot data. | Never breaks on upstream changes. |

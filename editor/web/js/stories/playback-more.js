@@ -161,10 +161,12 @@ function scaleStory(box, mode) {
   let v = String(V("morphe_fullscreen_video_scale") || "DEFAULT"); if (!VS_ICO[v]) v = "DEFAULT";
   const btn = s => `<span class="vsb7 new7" style="display:grid;place-items:center">${ico7(VS_ICO[v], s)}</span>`;
   const row = (on, s, css) => `<span style="position:absolute;${css};display:flex;gap:6px;align-items:center">${on ? btn(s) : ""}${pb7("full", s)}</span>`;
-  box.innerHTML = device("port", playerArea(0, row(mode === "ALWAYS", 11, "right:5px;bottom:5px")));
+  // (the same film in the upright player, so the turn carries it into fullscreen as one picture)
+  const film = (top, h, more = "") => `position:absolute;left:0;right:0;top:${top}%;height:${h}%;background:${VS_MOON},${ART[0]}${more}`;
+  box.innerHTML = device("port", playerArea(0, `<i style="position:absolute;inset:0;background:#000"></i><i style="${film(23, 54)}"></i>${row(mode === "ALWAYS", 11, "right:5px;bottom:5px")}`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vid = () => dev.querySelector(".vsv7"), b = () => dev.querySelector(".vsf7 .vsb7");
   at(0, KEEP); // (upright long enough to see where the button is)
-  at(1300, () => turnTo(dev, "land", `<div class="vsf7" style="position:absolute;inset:0;background:#000"><div class="vsv7" style="position:absolute;left:0;right:0;top:${(100 - AL_H) / 2}%;height:${AL_H}%;background:${VS_MOON},${ART[0]};transform:${vsScale(v)};transition:transform .35s var(--ease)"></div>
+  at(1300, () => turnTo(dev, "land", `<div class="vsf7" style="position:absolute;inset:0;background:#000"><div class="vsv7" style="${film((100 - AL_H) / 2, AL_H, `;transform:${vsScale(v)};transition:transform .35s var(--ease)`)}"></div>
       <div style="position:absolute;inset:0;background:rgba(0,0,0,.25)"></div>${row(mode !== "OFF", 16, "right:6%;bottom:calc(16% + 6px)")}${miniTime("21:40 / 1:52:05")}${miniSeek(19)}</div>`));
   if (mode !== "OFF") [2300, 3150, 4000].forEach(t => {
     at(t, () => fingerOn(dev, f, b()));

@@ -47,7 +47,7 @@ function keys8(box, keys, page) {
   k.acted = () => k.controls(!V("morphe_keyboard_shortcuts_hide_controls"));
   k.seek = t => { k.t = Math.max(0, Math.min(119, t)); q(".sp8").style.width = k.t / 1.2 + "%"; q(".tm8").textContent = time8(k.t) + " / 2:00"; k.acted(); }; // (VideoInformation.seekTo stops a second before the end)
   k.play = is => { k.on = is; k.film[is ? "play" : "pause"](); q(".pp8").innerHTML = ico7(is ? "pause" : "play", 14); k.acted(); };
-  k.full = () => { const from = k.film.currentTime; turnTo(dev, "land", `<div style="position:absolute;inset:0;background:#000">${film8()}</div>`); later(() => k.roll(from), 190); };
+  k.full = () => { const from = k.film.currentTime; turnTo(dev, "land", `<div style="position:absolute;inset:0;background:#000">${film8()}</div>`); k.roll(from); };
   at(0, KEEP);
   return k;
 }

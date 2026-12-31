@@ -25,7 +25,7 @@ const SCN_KNOWS = {};
 const scen = (section, keys, fn) => keys.split(/\s+/).forEach(k => { A["morphe_" + k] = { section, kind: "scenario" }; SCN["morphe_" + k] = fn; });
 // Device illustration. Content that depends on orientation goes in .dv-video (the player area)
 // and .dv-below (the page under the player); CSS lays both out for .port and .land, so a
-// scenario can rotate the phone with rotate() and nothing ends up covering anything else.
+// scenario can turn the phone with turnTo() (fullscreen.js) and nothing ends up covering anything else.
 const DEV_SIZE = { port: [92, 172], land: [190, 108], duo: [206, 186] };
 // Two phones side by side (stock on the left, the setting on the right), scaled together as one.
 // sides: [[value, label], [value, label]] from duoValues, so the words and sides match the card's toggle
@@ -57,8 +57,6 @@ const duo7 = (left, right, sides = [[false, "Off"], [true, "On"]]) => `<div clas
 // with the turn. Message pills stay in the part that is shown (devBand, keepPillIn, pillOffText).
 // The stories are listed here, by setting, not at each story: one list, one place to add or take out.
 // Never a story that swipes whole Shorts (.sv7): the swipe is the story, top to bottom.
-// Not for stories that turn the phone with turn() / turnTo() (their slot is sized for the whole phone);
-// rotate() is fine.
 const CROP_CUT = cssNum("--crop-cut"), CROP_FADE = cssNum("--crop-fade"); // --cut7 and --fade7 of a portrait phone (preview.css take them from base.css)
 // a story whose phone keeps more of its lower half: a shorter cut (Remove viewer discretion
 // dialog, its messages even lower, under the dialog)
@@ -395,8 +393,6 @@ new MutationObserver(ms => {
 }).observe(document.getElementById("canvas") || document.body, { childList: true, subtree: true });
 const playerArea = (i, overlay = "") => `<div class="dv-video" style="background:${ART[i]}">${overlay}</div><div class="dv-below"><i></i><i></i><i></i></div>`;
 function setOrient(dev, orient) { const [w, h] = DEV_SIZE[orient]; dev.classList.remove("port", "land"); dev.classList.add(orient); dev.style.width = w + "px"; dev.style.height = h + "px"; dev.style.setProperty("--fz7", fingerSize(w, h, +dev.dataset.fk || 1)); }
-// in a pair, a phone changing shape re-lays out the pair, and everything glides there (see fitDev)
-function rotate(dev, orient) { const g = dev.closest(".duo7.gen"); if (g) { g._turn = true; g._was = g._was || pairSnap(g); } setOrient(dev, orient); fitDevSoon(orient); }
 // Performance: a phone turning and its caption changing in the same step, or both phones
 // changing at the same moment, re-lay out the pair once, at the end of that step and before it is drawn,
 // instead of once per change (each one measured the whole pair again). While a comparison is being
@@ -441,7 +437,7 @@ function measurePair(gen) {
   // (a phone's classes too: a cropped phone, crop7, is shorter; a story after one with the same labels took
   // its size and cut its phones, found by the animation check in CI, Nov 30)
   // and its cut: the same classes with a deeper cut are shorter again (engine sheet, Dec 2)
-  // While turnInPair rotates the old drawing, its slot already occupies the destination size.
+  // While turn() (fullscreen.js) rotates the phone, its slot already occupies the destination size.
   const slots = [...gen.querySelectorAll(".side")].map(s => [s.style.width, s.style.height, s.style.paddingBottom].join("/"));
   const key = [devs.map(d => d.style.width + "x" + d.style.height + " " + d.className + " " + (d.dataset.cut || "")).join(), [...gen.querySelectorAll(":scope > .dl7 > span")].map(cap).join("|"),
     [...gen.querySelectorAll(":scope > .dl7 > .sf7")].map(cap).join("|"), gen.style.getPropertyValue("--dsc"), gen.querySelectorAll(".ask7").length, gen.parentElement.clientWidth, slots.join(), fontRound].join("#");
@@ -986,6 +982,7 @@ export {
   AWAY,
   CROP7,
   CROP_CUT_OF,
+  CROP_FADE,
   DEV_SIZE,
   ENGINE,
   KEEP,
@@ -1009,7 +1006,6 @@ export {
   fingerShow,
   fingerTo,
   fitDev,
-  fitScale,
   footPill,
   goNear7,
   haptic,
@@ -1024,7 +1020,6 @@ export {
   pairSnap,
   part7,
   playerArea,
-  rotate,
   scAgain,
   scCollect,
   scKey,
@@ -1157,7 +1152,6 @@ expose({
   planCut: () => planCut,
   planOf: () => planOf,
   playerArea: () => playerArea,
-  rotate: () => rotate,
   scAgain: () => scAgain,
   scCollect: () => scCollect,
   scDrawing: () => scDrawing,

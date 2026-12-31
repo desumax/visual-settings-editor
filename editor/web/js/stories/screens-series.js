@@ -15,7 +15,6 @@ import {
   fingerTo,
   later,
   part7,
-  rotate,
   scKey,
   scSide,
   scStretch,
@@ -24,7 +23,7 @@ import {
   tapF,
 } from "./kit.js";
 import { VE } from "./version.js";
-import { flash7 } from "./fullscreen.js";
+import { flash7, turnTo } from "./fullscreen.js";
 import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
 import { volSwipe } from "../demos/gestures.js";
 import { cmt7, pageRows, sheet7, toast7 } from "../demos/more.js";
@@ -645,8 +644,8 @@ scen("fullscreen", "swipe_save_and_restore_brightness", (box, on) => {
   box.innerHTML = device("land", fs(true));
   const dev = box.querySelector(".dev");
   at(0, KEEP);
-  at(1000, () => { rotate(dev, "port"); dev.innerHTML = pageRows(player7(3) + next7(2, "") + next7(4, "")); });
-  at(2400, () => { rotate(dev, "land"); dev.innerHTML = fs(on); });
+  at(1000, () => turnTo(dev, "port", pageRows(player7(3) + next7(2, "") + next7(4, ""))));
+  at(2400, () => turnTo(dev, "land", fs(on)));
   return "";
 });
 // Show light in (AmbientLightPolicy.allowsPlacement): Enhanced Ambient mode lights the watch page
@@ -656,11 +655,11 @@ const AMB_FS = op => `<div style="position:absolute;inset:0;background:#000"></d
 SCN_HOLD.morphe_enhanced_ambient_mode_placement = 5200;
 scen("ambient", "enhanced_ambient_mode_placement", (box, v) => {
   const watch = v !== "FULLSCREEN_ONLY", full = v !== "WATCH_PAGE_ONLY";
-  box.innerHTML = device("port", ambPage(true));
+  const page = watch ? ambPage(true) : ambPage(true).replace("opacity:.8", "opacity:0");
+  box.innerHTML = device("port", page);
   const dev = box.querySelector(".dev");
-  if (!watch) dev.querySelector(".aml7").style.opacity = 0;
-  at(1700, () => { rotate(dev, "land"); dev.innerHTML = AMB_FS(full ? ".8" : "0"); });
-  at(3700, () => { rotate(dev, "port"); dev.innerHTML = ambPage(true); if (!watch) dev.querySelector(".aml7").style.opacity = 0; });
+  at(1700, () => turnTo(dev, "land", AMB_FS(full ? ".8" : "0")));
+  at(3700, () => turnTo(dev, "port", page));
   return "";
 });
 // Battery saving (AmbientLightController.BatterySaving): the video is read every 66 ms (Off), 132 ms (Balanced)

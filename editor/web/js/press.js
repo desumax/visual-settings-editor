@@ -66,7 +66,7 @@ import {
   sameVal,
   setLchPeek,
 } from "./list-controls.js";
-import { availKeys, blockerOf } from "./list-needs.js";
+import { availKeys, blockerOf, needText } from "./list-needs.js";
 import { choiceDialog, colorPop, orderDialog, pickDialog, runActionRow, textDialog } from "./list-dialogs.js";
 import { FILE_PICK, slideLine } from "./list-fit.js";
 import {
@@ -96,6 +96,7 @@ import {
   goToSetting,
   menuCovers,
   openFor,
+  pointToParents,
   quickSection,
   select,
   selectQuiet,
@@ -222,7 +223,9 @@ window.addEventListener("click", e => {
 // a section band folds and unfolds what it heads (list-glide.js toggleBand)
 $("list").addEventListener("click", e => { const h = e.target.closest(".band"); if (h && !e.target.closest("button")) { e.stopPropagation(); toggleBand(h); } });
 $("list").addEventListener("keydown", e => { const h = e.target.closest && e.target.closest(".band"); if (h && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleBand(h); } });
-$("list").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) { e.stopPropagation(); const k = b.dataset.act; askFirst(k, () => { select(k, "list"); runActionRow(k); }); } });
+$("list").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b && !b.disabled) { e.stopPropagation(); const k = b.dataset.act;
+  if (!parentsOk(k)) { tapFeel("lock"); pointToParents(k); snack(needText(k)); return; } // (locked: what it needs, as a locked switch says; in the app it said to update the patch)
+  askFirst(k, () => { select(k, "list"); runActionRow(k); }); } });
 $("list").addEventListener("change", e => {
   const inp = e.target.closest("input[data-file]"); if (!inp || !inp.files || !inp.files[0]) return;
   const k = inp.dataset.file, file = inp.files[0], fp = FILE_PICK[k];

@@ -17,8 +17,11 @@ import {
 import { deviceWhy, evalRule, inVersion, needsTablet, ruleVal } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
 import { entryLabelOf, fewNames, whereOf } from "./list-controls.js";
+import { ACTION_ROWS } from "./list-dialogs.js";
 import { borrowed } from "./list-changes.js";
 
+// a row whose own summary says why Morphe has it locked ("No channel caption choices saved")
+const saysWhy = k => !!(ACTION_ROWS[k] && ACTION_ROWS[k].saysWhy && PREF[k].summary);
 function shortNeed(k) {
   if (parentsSay(k)) {
     // Morphe's "any of these" parents are all named (Use on any external display named only Automotive
@@ -53,6 +56,7 @@ function shortNeed(k) {
   { const ln = liveNeeds(k); if (!keys.length && ln.length === 1 && typeof ln[0][1] === "boolean") return `Needs “${shownTitle(ln[0][0])}” ${stateWord(ln[0][0], ln[0][1])}`; }
   // the setting to change, named, never "Parent setting must be enabled" (the lock with no named setting)
   const b = blockerOf(k); if (b) return `Needs a change in “${shownTitle(b)}”`;
+  if (saysWhy(k)) return "";
   return "Not available with the current settings";
 }
 // Part of what the setting does is done by a patch this build doesn't have (app-pre.js markPartPatches:
@@ -69,6 +73,7 @@ function needText(k) {
   const ln = liveNeeds(k), say = ([x, want]) => `“${esc(shownTitle(x))}”${typeof want === "boolean" ? ` set to ${stateWord(x, want)}` : ""}${whereOf(x)}`;
   if (ln.length) { const sure = ln.filter(n => typeof n[1] === "boolean"), open = ln.filter(n => typeof n[1] !== "boolean");
     return "Needs " + [...sure.map(say), ...(open.length ? ["a change in " + open.map(say).join(" or ")] : [])].join(" and "); }
+  if (saysWhy(k)) return esc(PREF[k].summary);
   const ap = (PREF[k].availabilityParents || []).filter(x => PREF[x]);
   return ap.length ? `Not available with the current ${ap.map(x => `“${esc(shownTitle(x))}”`).join(", ")}` : "Not available here";
 }
@@ -225,6 +230,7 @@ expose({
   plainT: () => plainT,
   ruleKeys: () => ruleKeys,
   ruleText: () => ruleText,
+  saysWhy: () => saysWhy,
   shortNeed: () => shortNeed,
   splitAnd: () => splitAnd,
   toldOtherwise: () => toldOtherwise,

@@ -618,6 +618,7 @@ export {
   goToSetting,
   menuCovers,
   openFor,
+  pointToParents,
   previewResize,
   quickSection,
   select,

@@ -121,6 +121,7 @@ SCN_HOLD.morphe_native_queue_thumbnail_swap_actions = 3600;
 // FeedVideoActionsPatch.runThumbnailAction: the queue button's tap adds the video to the end of the queue and a hold
 // plays it next; the setting swaps them (playLast = longPress == swap). The queue is drawn under the feed, so where
 // each video lands shows (the engine's weak check, only the pills told the sides apart).
+const QUEUED_AT = "32%"; // (over the lower half of the first video: clear of both queue buttons, of the titles and of the queue)
 const queueStory = (box, on, shown = true) => {
   const qb = !shown ? "" : part7(PARTS.feed.queue, `<span class="qb7" style="position:absolute;right:4px;top:4px;width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.65);display:grid;place-items:center">${ico7("queue", 7)}</span>`, false, true);
   const qrow = (art, t, now) => `<div class="qr7" style="display:flex;gap:3px;align-items:center;overflow:hidden;font-size:5px;color:${now ? "#fff" : "#ccc"}"><i style="width:14px;height:8px;border-radius:1.5px;background:${ART[art]};flex:none"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${now ? "▶ " : ""}${t}</span></div>`;
@@ -138,11 +139,11 @@ const queueStory = (box, on, shown = true) => {
   // Morphe's snackbar says "Added to queue" for both (NativePlaylistQueuePatch.addToQueue, morphe_queue_added): only
   // the queue shows the difference ("check morphe code"; the old pills said "Video will play next" and
   // "Playing next", words Morphe never shows)
-  at(600, () => { f.classList.remove("show"); join(3, "Building a tiny cabin", on); toast7(dev, "Added to queue", "20%"); });
+  at(600, () => { f.classList.remove("show"); join(3, "Building a tiny cabin", on); toast7(dev, "Added to queue", QUEUED_AT); });
   // the hold: FeedVideoActionsPatch BADGE_LONG_PRESS_TIMEOUT_MS, 300 ms on the button, then the action runs while the
   // finger is still down
   at(1700, () => fingerOn(dev, f, b2)); at(2000, () => { f.classList.add("hold"); squeeze(b2, 350); });
-  at(2300, () => { join(4, "Night train to Bodø", !on); toast7(dev, "Added to queue", "20%"); });
+  at(2300, () => { join(4, "Night train to Bodø", !on); toast7(dev, "Added to queue", QUEUED_AT); });
   at(2700, () => f.classList.remove("hold", "show"));
   return "";
 };
@@ -1010,6 +1011,7 @@ expose({
   KW_PHRASES: () => KW_PHRASES,
   LC_ALL: () => LC_ALL,
   POSTIMG7: () => POSTIMG7,
+  QUEUED_AT: () => QUEUED_AT,
   RYU: () => RYU,
   SCRUB_LEN: () => SCRUB_LEN,
   SCRUB_PICS: () => SCRUB_PICS,

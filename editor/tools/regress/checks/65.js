@@ -29,7 +29,7 @@ module.exports = [
             const pills = [...document.querySelectorAll("#canvas .t7u:not([data-probe])")].filter(seen), foots = [...document.querySelectorAll("#canvas .sf7")].filter(e => e.textContent.trim() && e.closest(".dl7") && !e.closest(".dev") && seen(e));
             for (const a of pills) { if (foots.some(b => hit(box(a), box(b)))) said.add(`"${a.textContent}" lies over the sentence under the phone`); if (box(a).bottom > st.bottom + 1) said.add(`"${a.textContent}" is cut off`); }
             document.querySelectorAll("#canvas .dlx7").forEach(e => { const f = parseFloat(e.style.getPropertyValue("--fit7") || 1); if (f < .7 || e.classList.contains("brk7")) said.add(`label "${e.textContent}" is tiny (${f})`); });
-            document.querySelectorAll("#canvas .dev .t7").forEach(e => { if (!e.hidden && seen(e) && !e.closest(".dev").parentElement.querySelector(".t7u")) { const a = box(e), b = box(e.closest(".dev")); if (a.left < b.left - 1 || a.right > b.right + 1) said.add(`"${e.textContent}" is wider than its phone`); } }); }
+            document.querySelectorAll("#canvas .dev .t7").forEach(e => { if (!e.hidden && seen(e) && !e.closest(".dev").parentElement.querySelector(".t7u")) { const a = box(e), b = box(e.closest(".dev")); if (a.left < b.left - 1 || a.right > b.right + 1) said.add(`"${e.textContent}" is wider than its phone`); if ([...e.closest(".dev").querySelectorAll(".qb7")].some(q => hit(a, box(q)))) said.add(`"${e.textContent}" lies over the queue button`); } }); }
           if (!differ) said.add("both phones are the same all along"); said.forEach(x => bad.push(`${s} ${v}: ${x}`));
         }
         setPref(k, d); commit();

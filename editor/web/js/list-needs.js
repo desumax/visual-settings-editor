@@ -14,7 +14,7 @@ import {
   state,
   stateWord,
 } from "./core.js";
-import { deviceWhy, evalRule, inVersion, needsTablet, ruleVal } from "./stories/version.js";
+import { deviceWhy, entriesFor, evalRule, inVersion, needsTablet, ruleVal } from "./stories/version.js";
 import { sectionOf } from "./stories/members.js";
 import { entryLabelOf, fewNames, whereOf } from "./list-controls.js";
 import { ACTION_ROWS } from "./list-dialogs.js";
@@ -22,36 +22,37 @@ import { borrowed } from "./list-changes.js";
 
 // a row whose own summary says why Morphe has it locked ("No channel caption choices saved")
 const saysWhy = k => !!(ACTION_ROWS[k] && ACTION_ROWS[k].saysWhy && PREF[k].summary);
+const namedKeys = c => [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x));
+// what a part of a rule that reads one setting needs of it ("“Frosted” in “Glass style”")
+function shortClause(c) {
+  const x = namedKeys(c)[0]; if (!x) return "another setting";
+  const names = vs => vs.map(v => entryLabelOf(x, v)).filter(Boolean).map(l => `“${l}”`).join(" or "), is = names(isVals(c, x)), not = names(notVals(c, x)), t = `“${shownTitle(x)}”`;
+  return is ? `${is} in ${t}` : not ? `${t} other than ${not}` : PREF[x].type === "boolean" ? `${t} ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}` : `a change in ${t}`;
+}
 function shortNeed(k) {
   if (parentsSay(k)) {
     // Morphe's "any of these" parents are all named (Use on any external display named only Automotive
     // layout, though Auto-hide navigation bar on car displays unlocks it too), when none of them is on
     const anyPs = PREF[k].parents.filter(x => x.mode === "any" && PREF[x.key]), offAll = PREF[k].parents.filter(x => x.mode !== "any").every(x => x.mode === "not" ? !state[x.key] : !!state[x.key]);
-    if (anyPs.length > 1 && offAll) return `Needs ${anyPs.map(x => `“${shownTitle(x.key)}”`).join(" or ")} ${stateWord(anyPs[0].key, true)}`;
-    const b = PREF[k].parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || PREF[k].parents[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; // the setting named, not "Parent setting"
+    // (their word is said once where they share it: a hide switch is on at Hide, a button's at Show)
+    if (anyPs.length > 1 && offAll) { const w = anyPs.map(x => stateWord(x.key, true)); return `Needs ${anyPs.map((x, i) => `“${shownTitle(x.key)}”${w[i] === w[i + 1] ? "" : ` ${w[i]}`}`).join(" or ")}`; }
+    const b = unmetParents(k)[0]; return `Needs “${shownTitle(b.key)}” ${stateWord(b.key, b.mode !== "not")}`; // the setting named, not "Parent setting"
   }
   if (needsTablet(k)) return "Only on tablets and large screens";
   { const er = editorRuleUnmet(k); if (er && er.short) return er.short; } // (one of YouTube's own settings: core.js ytAppRules)
   // what unlocks it, named ("Parent setting must be enabled" under a theme whose custom colour
   // needs the choice Custom read as a switch somewhere else)
-  const c = unmetClauses(k)[0], keys = c ? [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x)) : [];
-  if (keys.length === 1) {
-    const x = keys[0], vals = [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
-    const ls = vals.map(v => entryLabelOf(x, v)).filter(Boolean);
-    if (ls.length) return `Needs ${ls.map(l => `“${l}”`).join(" or ")} in “${shownTitle(x)}”`;
-    const nl = notVals(c, x).map(v => entryLabelOf(x, v)).filter(Boolean);
-    if (nl.length) return `Needs “${shownTitle(x)}” other than ${nl.map(l => `“${l}”`).join(" or ")}`;
-    if (PREF[x].type === "boolean") return `Needs “${shownTitle(x)}” ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}`;
-  } else if (keys.length > 1 && c.includes("||")) {
-    // one value in any of several settings (a Speed swipe zone on the left, right or top): they are marked
-    const ls = [...new Set(keys.flatMap(x => [...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => entryLabelOf(x, m[1]))))];
-    if (ls.length === 1 && ls[0]) return `Needs “${ls[0]}” in one of the marked settings`;
-    // any choice but one in any of several settings (a swipe gesture other than Off on the left, right or top)
-    const nl = [...new Set(keys.flatMap(x => notVals(c, x).map(v => entryLabelOf(x, v))))];
-    // any of several switches on (a DeArrow title place)
-    if (!ls.length && !nl.length && keys.every(x => PREF[x].type === "boolean") && !/!\s*\(?S\(/.test(c)) { const on = stateWord(keys[0], true);
-      return keys.some(x => sectionOf(x) === section) ? `Needs one of the marked settings ${on}` : `Needs ${fewNames(keys)} ${on}`; }
-    if (!ls.length && nl.length === 1 && nl[0]) return keys.some(x => sectionOf(x) === section) ? `Needs one of the marked settings other than “${nl[0]}”` : `Needs ${fewNames(keys)} other than “${nl[0]}”`;
+  const c = unmetClauses(k)[0], keys = c ? namedKeys(c) : [], ways = c ? splitAnd(c, "|").filter(w => namedKeys(w).length) : [];
+  if (keys.length === 1) return `Needs ${shortClause(c)}`;
+  if (keys.length > 1) {
+    // one value in any of several settings (a Speed swipe zone on the left, right or top), any choice but one of theirs, or any
+    // of several switches on (a DeArrow title place): they are marked. Ways of different kinds are each said as they are
+    const kinds = [...new Set(ways.map(w => namedKeys(w).length === 1 ? shortClause(w).replace(`“${shownTitle(namedKeys(w)[0])}”`, "…") : ""))];
+    if (ways.length > 1 && kinds.length === 1 && kinds[0]) { const here = keys.some(x => sectionOf(x) === section), it = kinds[0];
+      if (it.endsWith(" in …")) return `Needs ${it.slice(0, -1)}one of the marked settings`;
+      return `Needs ${here ? "one of the marked settings" : fewNames(keys)}${it.slice(1)}`; }
+    const said = ways.map(w => splitAnd(w).map(shortClause).join(" and "));
+    return `Needs ${said.length > 2 ? `${said[0]} or ${said.length - 1} other settings` : said.join(" or ")}`;
   }
   { const ln = liveNeeds(k); if (!keys.length && ln.length === 1 && typeof ln[0][1] === "boolean") return `Needs “${shownTitle(ln[0][0])}” ${stateWord(ln[0][0], ln[0][1])}`; }
   // the setting to change, named, never "Parent setting must be enabled" (the lock with no named setting)
@@ -64,7 +65,7 @@ function shortNeed(k) {
 // so the switch doesn't promise more than it does. Only in the app, where Morphe says which rows exist.
 const partLine = k => { const m = PREF[k] && PREF[k].partMissing; return m && m.length ? `<div class="sum need part">${I("info")}<span>Works only in part: needs the ${m.map(n => `“${esc(n)}”`).join(" and ")} patch${m.length > 1 ? "es" : ""}, which this build doesn't have</span></div>` : ""; };
 function needText(k) {
-  if (parentsSay(k)) { const any = PREF[k].parents.filter(x => x.mode === "any"), all = PREF[k].parents.filter(x => x.mode !== "any"), say = x => `“${esc(shownTitle(x.key))}” set to ${stateWord(x.key, x.mode !== "not")}${whereOf(x.key)}`;
+  if (parentsSay(k)) { const un = unmetParents(k), any = un.filter(x => x.mode === "any"), all = un.filter(x => x.mode !== "any"), say = x => `“${esc(shownTitle(x.key))}” set to ${stateWord(x.key, x.mode !== "not")}${whereOf(x.key)}`;
     return "Needs " + [...all.map(say), ...(any.length ? [any.map(say).join(" or ")] : [])].join(", "); } // Morphe's "any of these": one of them is enough
   if (needsTablet(k)) return deviceWhy(k); // one wording for every device lock
   const er = editorRuleUnmet(k); if (er) return er.need;
@@ -121,9 +122,11 @@ function splitAnd(rule, op = "&") {
 // a lock that needs two settings said only "Parent setting must be enabled": the wrapper hid the rule's "and"s)
 const ruleText = k => { const c = ext.catRules; return c && k in c ? c[k] : PREF[k] && PREF[k].availability; };
 const unmetClauses = k => toldOtherwise(k) ? [] : catClauses(k);
+// (the parents that are not as they must be; of Morphe's "any of these" one is enough)
+const unmetParents = k => { const ps = PREF[k].parents || [], off = x => (x.mode === "not") === !!state[x.key], any = ps.filter(x => x.mode === "any"); return ps.filter(x => off(x) && (x.mode !== "any" || any.every(off))); };
+const badParents = k => unmetParents(k).filter(x => PREF[x.key]).map(x => x.key);
 // The catalogue's rule or parents are of another Morphe than the app's: what they miss is none of what Morphe names. Then
 // Morphe's answer is what is said and led to (a later release may give a setting it has long had another condition).
-const badParents = k => (PREF[k].parents || []).filter(x => PREF[x.key] && (x.mode === "not") === !!state[x.key]).map(x => x.key);
 function toldOtherwise(k) {
   const live = liveNeeds(k); if (!live.length) return false;
   const cat = [...(classicParentsOk(k) ? [] : badParents(k)), ...catClauses(k).flatMap(ruleKeys)];
@@ -132,7 +135,31 @@ function toldOtherwise(k) {
 const parentsSay = k => !classicParentsOk(k) && !toldOtherwise(k); // the catalogue's parents name the lock
 function catClauses(k) {
   const av = ruleText(k); if (!av) return [];
-  return unmetIn(av);
+  const rule = plain(av);
+  return [...new Set(unmetIn(rule).map(c => offered(c, rule)))];
+}
+// A rule with every "not" taken inside, to the comparisons themselves: Morphe writes most glass rules as "not (Glass style is
+// Off)", and the lock named the value it must not have, the very one that was set (Dec 31: Needs “Off” in “Glass style”)
+function plain(c, no = false) {
+  for (const op of ["|", "&"]) { const parts = splitAnd(c, op); if (parts.length > 1) return `(${parts.map(p => plain(p, no)).join((op === "|") !== no ? " || " : " && ")})`; }
+  const r = splitAnd(c)[0] || "true", call = /^\w+\("[^"]*"\)$/;
+  if (r[0] === "!") { const t = r.slice(1).trim(); if (t[0] === "!" || splitAnd(t)[0] !== t || call.test(t) || /^\w+$/.test(t)) return plain(t, !no); } // (a "not" of all that follows it)
+  if (!no) return r;
+  const m = /^(.*?[^\s!=])\s*([!=]==?)\s*("[^"]*")$/.exec(r);
+  return m ? `${m[1]} ${(m[2][0] === "!" ? "=" : "!") + m[2].slice(1)} ${m[3]}` : call.test(r) ? `!${r}` : `!(${r})`;
+}
+// A part that asks for a choice of one list, with only the choices that are in the list and that no other part of the rule
+// shuts out: Fade out glass top bar asked for any Glass style but Off, and stayed locked with Liquid (== : a number is one too)
+const choicesOf = x => PREF[x] && PREF[x].type !== "boolean" ? (entriesFor(x) || []).map(e => String(e.value)) : [];
+// (can this rule of plain() hold with x on v, whatever the other settings are)
+const canWith = (c, x, v) => { const ways = splitAnd(c, "|"), parts = splitAnd(c); return ways.length > 1 ? ways.some(w => canWith(w, x, v)) : parts.length > 1 ? parts.every(p => canWith(p, x, v)) : ruleKeys(c).some(y => y !== x) || doesWith(c, x, v); };
+const doesWith = (c, x, v) => { try { return evalRule(c, y => y === x ? v : ruleVal(y)); } catch { return true; } };
+function offered(c, rule) {
+  const xs = [...new Set(ruleKeys(c))], x = xs[0], all = xs.length === 1 ? choicesOf(x) : [], own = all.filter(v => doesWith(c, x, v));
+  const good = own.filter(v => canWith(rule, x, v));
+  if (!good.length || good.length === own.length && !isVals(c, x).length && notVals(c, x).length) return c;
+  const bad = all.filter(v => !good.includes(v)), few = isVals(c, x).length || good.length <= bad.length;
+  return (few ? good : bad).map(v => `S("${x}") ${few ? "==" : "!="} "${v}"`).join(few ? " || " : " && ");
 }
 // (an "and" can stand inside another: Miniplayer of the glass, "a bar miniplayer and (glass on and the glass bar on)", asked
 // for a Glass style that was already on)
@@ -143,18 +170,20 @@ const isUnmet = c => { try { return !evalRule(c, ruleVal); } catch { return true
 // needed, and the first one touched opened it (Max, Dec 28: "while all the other settings listed were not touched")
 function easiest(c) {
   const ways = splitAnd(c, "|"); if (ways.length < 2) return c;
-  const todo = ways.map(w => unmetIn(w)), cost = todo.map(t => t.every(x => /S\("/.test(x)) ? t.length : Infinity), least = Math.min(...cost);
+  const todo = ways.map(w => unmetIn(w)), can = w => { const xs = [...new Set(ruleKeys(w))], all = xs.length === 1 ? choicesOf(xs[0]) : []; return !all.length || all.some(v => doesWith(w, xs[0], v)); }, // (a choice this version doesn't have)
+    cost = todo.map(t => t.every(x => /S\("/.test(x) && can(x)) ? t.length : Infinity), least = Math.min(...cost);
   const kept = [...new Set(todo.filter((t, i) => cost[i] === least).map(t => t.join(" && ")))];
   return least === Infinity ? c : kept.length > 1 && least > 1 ? kept.map(t => `(${t})`).join(" || ") : kept.join(" || ");
 }
-// the values a rule says a setting must NOT have (S("x") != "OFF")
+// the values a rule names for a setting, and those it says the setting must NOT have (S("x") != "OFF")
+const isVals = (c, x) => [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
 const notVals = (c, x) => [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*!==?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
 function clauseText(c) {
-  const keys = [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x));
+  const keys = namedKeys(c);
   if (!keys.length) return "";
   const label = (x, v) => entryLabelOf(x, v);
   const one = x => {
-    const vals = [...new Set([...c.matchAll(new RegExp(`S\\("${x}"\\)\\)?\\s*===?\\s*"([^"]*)"`, "g"))].map(m => m[1]))];
+    const vals = isVals(c, x);
     if (vals.length) { const ls = vals.map(v => label(x, v)).filter(Boolean); return `“${esc(shownTitle(x))}” set to ${ls.length ? ls.join(" or ") : vals.join(" or ")}${whereOf(x)}`; }
     const nv = notVals(c, x); if (nv.length) { const ls = nv.map(v => label(x, v) || v); return `“${esc(shownTitle(x))}” set to anything but ${ls.join(" or ")}${whereOf(x)}`; }
     if (PREF[x].type === "boolean") return `“${esc(shownTitle(x))}” ${stateWord(x, !new RegExp(`!\\s*\\(?S\\("${x}"`).test(c))}${whereOf(x)}`;
@@ -169,14 +198,14 @@ function clauseText(c) {
 // The setting to visit so that k becomes available.
 function blockerOf(k) {
   const p = PREF[k];
-  if (parentsSay(k)) return (p.parents.find(x => x.mode === "not" ? !!state[x.key] : !state[x.key]) || p.parents[0]).key;
+  if (parentsSay(k)) return unmetParents(k)[0].key;
   const er = editorRuleUnmet(k); if (er && PREF[er.lead]) return er.lead;
   const un = unmetClauses(k), first = un.length ? ruleKeys(un[0]) : [];
   // (where the catalogue's rule has nothing unmet, Morphe's own answer leads: a switch that is off first, which is
   // the one to change whether its rule wants all or any of several)
   // (liveNeeds has them in that order; a switch that is on is led to only where nothing else is named)
   const named = first.length ? [] : liveNeeds(k), ons = named.filter(([x, want]) => want == null && isSwitch(x) && !!state[x]), live = (ons.length < named.length ? named.filter(n => !ons.includes(n)) : named).map(n => n[0]);
-  const cands = [...new Set(live.length ? live : [...first, ...availKeys(k)])].filter(x => PREF[x] && inVersion(x));
+  const cands = [...new Set(live.length ? live : first.length ? un.flatMap(ruleKeys) : availKeys(k))].filter(x => PREF[x] && inVersion(x));
   // the setting Morphe's own description names first ("Requires the glass navigation bar": Glass
   // miniplayer took him to Miniplayer type), then one on this screen (e.g. a DeArrow title place) over one on
   // another screen
@@ -216,27 +245,36 @@ expose({
   badParents: () => badParents,
   blockerOf: () => blockerOf,
   borrowedParent: () => borrowedParent,
+  canWith: () => canWith,
   catClauses: () => catClauses,
+  choicesOf: () => choicesOf,
   clauseText: () => clauseText,
   dependsOn: () => dependsOn,
+  doesWith: () => doesWith,
   easiest: () => easiest,
   editorRuleUnmet: () => editorRuleUnmet,
   isSwitch: () => isSwitch,
   isUnmet: () => isUnmet,
+  isVals: () => isVals,
   liveNeeds: () => liveNeeds,
   met: () => met,
   namedIn: () => namedIn,
+  namedKeys: () => namedKeys,
   needText: () => needText,
   notVals: () => notVals,
+  offered: () => offered,
   parentsSay: () => parentsSay,
   partLine: () => partLine,
+  plain: () => plain,
   plainT: () => plainT,
   ruleKeys: () => ruleKeys,
   ruleText: () => ruleText,
   saysWhy: () => saysWhy,
+  shortClause: () => shortClause,
   shortNeed: () => shortNeed,
   splitAnd: () => splitAnd,
   toldOtherwise: () => toldOtherwise,
   unmetClauses: () => unmetClauses,
   unmetIn: () => unmetIn,
+  unmetParents: () => unmetParents,
 });

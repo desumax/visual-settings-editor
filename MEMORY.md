@@ -24,6 +24,10 @@ Morphe build; the editor only adds preview hints.
 | [docs/GLASS.md](docs/GLASS.md), [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | Glass design; Morphe/YouTube version support |
 
 ## Working rules in one place
+- **Permanent (Max, Dec 31):** "Every criticism or correction of the animation/live preview engine, decision algorithm/engine on the settings
+  (like how they are shown, pop up look, etc) must lead to patching of the code to improve robustness in future generations
+  iteratively until perfection. Increasing code and/or logic complexity for best automation is the goal." So: fix the item, then put
+  the rule in the shared code or a guard that fails on the next setting that breaks it.
 - Every reported bug gets a regression check that fails on the old code and passes on the fix (`editor/CLAUDE.md`).
 - A story draws YouTube's bars and buttons through the kit (`part7`, `barNow`, `pb7`, `sb7`), so they follow the
   settings already changed; a part and its settings are named once in `editor/web/js/parts.js` (`PARTS`); the engine's

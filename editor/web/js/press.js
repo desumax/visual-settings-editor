@@ -782,7 +782,7 @@ function valueEdit(el) {
   const app = $("app"), hadBar = app.classList.contains("barhidden");
   const pill = document.createElement("div"); pill.className = "vpill"; pill.setAttribute("role", "dialog"); pill.setAttribute("aria-label", shownTitle(w.k));
   const div = wheelDiv(w.k), range = isFinite(w.max) ? `${wheelShown(w, w.min)} to ${wheelShown(w, w.max)}` : `${wheelShown(w, w.min)} or more`;
-  pill.innerHTML = `<div class="vpt"><b>${esc(shownTitle(w.k))}</b><span>${esc(range)}</span></div><span class="vpf${w.min < 0 ? " signed" : ""}"><input class="vpin" type="text" inputmode="${w.step < 1 || div > 1 ? "decimal" : "numeric"}" enterkeyhint="done" value="${esc(div > 1 ? wheelShown(w, src.value) : src.value)}" aria-label="${esc(shownTitle(w.k))}">${w.min < 0 ? `<button class="vpsg" tabindex="-1" aria-label="Change the sign">±</button>` : ""}</span><button class="vpok" aria-label="Done">${I("check")}</button>`;
+  pill.innerHTML = `<div class="vpt"><b>${esc(shownTitle(w.k))}</b><span>${esc(range)}</span></div><div class="vpe"><span class="vpf${w.min < 0 ? " signed" : ""}"><input class="vpin" type="text" inputmode="${w.step < 1 || div > 1 ? "decimal" : "numeric"}" enterkeyhint="done" value="${esc(div > 1 ? wheelShown(w, src.value) : src.value)}" aria-label="${esc(shownTitle(w.k))}">${w.min < 0 ? `<button class="vpsg" tabindex="-1" aria-label="Change the sign">±</button>` : ""}</span><button class="vpok" aria-label="Done">${I("check")}</button></div>`;
   app.appendChild(pill);
   vEdit = { el, src, pill, k: w.k, hadBar, before: src.value };
   window.vEditing = true; app.classList.add("barhidden", "vediting"); document.body.classList.add("vediting"); // the preview stays in view above the keyboard
@@ -790,7 +790,8 @@ function valueEdit(el) {
   // (held from the top, so it glides up with the keyboard and stays when the page then ends at the keyboard's edge: it
   // stood behind the rising keyboard and jumped over it)
   const place = () => { const a = app.getBoundingClientRect(), k = a.height / (app.offsetHeight || 1) || 1, end = (Math.min(a.bottom, kbEdge()) - a.top) / k - 10;
-    pill.style.setProperty("--room", end - 10 + "px");
+    const [name, edit] = pill.children; pill.style.setProperty("--room", end - 10 + "px");
+    if (edit.offsetTop >= name.offsetTop + name.offsetHeight) pill.style.setProperty("--room", end - 20 - edit.offsetHeight + "px"); // (the field on a line of its own)
     const was = parseFloat(pill.style.top), y = Math.round(end - pill.offsetHeight); if (y === was) return;
     const from = isNaN(was) ? 0 : was + (parseFloat(String(getComputedStyle(pill).translate).split(/\s+/)[1]) || 0) - y;
     pill.style.top = y + "px"; if (from && !GLIDE_REDUCED.matches) pill.animate([{ translate: `0 ${from}px` }, { translate: "0 0" }], { duration: 460, easing: getComputedStyle(document.documentElement).getPropertyValue("--spring").trim() || "ease-out" }); };

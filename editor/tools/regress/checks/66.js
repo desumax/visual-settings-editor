@@ -24,12 +24,24 @@ function AUDIT() {
           r = A; e = a; }
       }
     };
+    // a word on two lines although a line of the pop-up has room for it whole (code and links may break anywhere; writing without
+    // spaces breaks between its letters). A line of the pop-up: its width less what stands beside the words in the widest layout.
+    const split = (n, e, cs, wide) => {
+      if (e.closest("code") || cs.wordBreak === "break-all" || cs.writingMode !== "horizontal-tb") return;
+      for (const m of n.data.matchAll(/[\p{L}\p{N}\p{M}'\u2019]+/gu)) {
+        if (m[0].length < 2 || /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u.test(m[0])) continue;
+        const g = document.createRange(); g.setStart(n, m.index); g.setEnd(n, m.index + m[0].length); const rs = [...g.getClientRects()].filter(q => q.width > .5);
+        if (rs.length < 2 || rs.every(q => Math.abs(q.top - rs[0].top) < 2)) continue;
+        const whole = rs.reduce((a, q) => a + q.width, 0); if (whole <= wide - 72 * z) bad.push(`"${m[0]}" is broken over ${rs.length} lines in ${name(e)}`);
+      }
+    };
     const w = document.createTreeWalker(pop, NodeFilter.SHOW_TEXT);
     for (let n; (n = w.nextNode());) {
       const e = n.parentElement; if (!n.data.trim() || e.closest("[aria-hidden=true], [inert], [hidden], textarea, script, style") || !vis(e)) continue;
       const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (!r.width) continue;
       const cs = getComputedStyle(e); if (cs.textOverflow === "ellipsis" && cs.overflowX !== "visible" && e.scrollWidth > e.clientWidth + 1 || cs.webkitLineClamp !== "none" && e.scrollHeight > e.clientHeight + 1) { bad.push(`${name(e)} ends in dots`); continue; }
       out(r, e, name(e));
+      split(n, e, cs, P.width);
       const b = e.closest("button"), B = b && b.getBoundingClientRect(); if (b && (r.top < B.top - 1 || r.bottom > B.bottom + 1 || r.left < B.left - 1 || r.right > B.right + 1)) bad.push(`${name(b)}: its words run over the button (${Math.round(r.width)} x ${Math.round(r.height)} in ${Math.round(B.width)} x ${Math.round(B.height)})`);
     }
     for (const e of pop.querySelectorAll("input, textarea, button, [role=slider], svg")) {
@@ -90,7 +102,7 @@ module.exports = [{
     // the smallest phone with the largest text, in each design; a keyboard that leaves less than half of it
     const jobs = ["yt", "m3", "glass"].flatMap(look => [0, 1].map(part => ({ look, tx: 1.5, kb: 280, part, parts: 2 }))), bad = [], seen = {};
     await Promise.all([0, 1, 2].map(async n => { for (let i = n; i < jobs.length; i += 3) {
-      const { p, ctx, errors } = await open("index.html", { viewport: { width: 360, height: 632 }, touch: true, light: i % 2 === 1 });
+      const { p, ctx, errors } = await open("index.html", { viewport: { width: 320, height: 632 }, touch: true, light: i % 2 === 1 });
       try {
         await p.evaluate(AUDIT);
         const r = await p.evaluate(OPEN_ALL, jobs[i]); bad.push(...r.bad.map(b => `${jobs[i].look}: ${b}`)); for (const k in r.seen) seen[k] = (seen[k] || 0) + r.seen[k]; bad.push(...errors);

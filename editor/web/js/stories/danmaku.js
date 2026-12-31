@@ -172,12 +172,14 @@ function timedStory(box, on, replay) {
     + part7(PARTS.watch.comments, `<div style="display:grid;gap:1px"><b style="font-size:6.5px">Comments</b>${TIMED7.map(([s, t], i) => cmt7([2, 5, 3][i], `<span style="color:#3ea6ff">1:${s}</span> ${t}`)).join("")}</div>`, false, true);
   const rows = dev.querySelectorAll(".cm7");
   if (replay) ["8888888", "wow", "lol", "8888"].forEach((t, i) => at(250 + i * 700, () => nico7(area(), t, 0, { k }))); // (the top line is the chat's, so no words cross)
+  // one row is lit at a time, from its second to the next (an at() inside a running step counts from that step: the rows stayed
+  // lit long after their second, two at once, Dec 31)
+  const lit = i => rows.forEach((r, j) => { r.style.background = on && j === i ? "rgba(62,166,255,.28)" : ""; });
   TIMED7.forEach(([s, t], i) => at(500 + i * 600, () => {
-    clock("1:" + s); if (!on) return;
+    clock("1:" + s); lit(i); if (!on) return;
     nico7(area(), t, i + 1, { k, css: replay ? "color:#9fd3ff" : "" });
-    const r = rows[i]; if (r) { r.style.background = "rgba(62,166,255,.28)"; at(500 + i * 600 + 700, () => { r.style.background = ""; }); }
   }));
-  at(2300, () => clock("1:24"));
+  at(2300, () => { clock("1:24"); lit(-1); });
   if (!on && !replay) at(1500, () => toast7(dev, "Nothing flies", "12%"));
   return ""; // no sentences under a redrawn animation (permanent)
 }

@@ -51,6 +51,7 @@ import {
   dlgOnClose,
   openDialog,
   pendingRestart,
+  popWords,
   restartDialog,
   setDlgOnClose,
   webLeave,
@@ -257,7 +258,7 @@ function borrowPopup(k, target) {
   const after = (x, sure) => {
     if (sure !== true && confirmChange(x, was[x], () => after(x, true))) return; // asks first (the question takes the popup's place)
     if (sectionOf(x) !== section) (borrowed[section] = borrowed[section] || new Set()).add(x);
-    const r = box.querySelector(".dlglist"), tgs = () => r ? [...r.querySelectorAll(".lt7")] : [], look = b => [b.dataset.at, b.dataset.tone].join(), old = tgs().map(look); if (r) r.innerHTML = rows();
+    const r = box.querySelector(".dlglist"), tgs = () => r ? [...r.querySelectorAll(".lt7")] : [], look = b => [b.dataset.at, b.dataset.tone].join(), old = tgs().map(look); if (r) { r.innerHTML = rows(); popWords(r); }
     tgs().forEach((b, i) => { if (old[i] && old[i] !== look(b)) toggleGlide(b, old[i], look(b), v => { [b.dataset.at, b.dataset.tone] = v.split(","); }); });
     // The list behind takes the change once the popup has gone: redrawn under it, every card it unlocked (all of
     // YouTube's entries for Settings button) opened behind the popup's frosted glass, which had to blur the moving

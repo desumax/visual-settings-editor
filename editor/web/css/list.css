@@ -451,16 +451,19 @@ html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
 .theme-glass .wheel .wlens { background: var(--g-knob-paint-top), var(--g-knob-tint); box-shadow: var(--g-thumb-edge); }
 .theme-glass .wheel .wi { filter: blur(var(--wb, 0px)); }
 /* the edit pill above the keyboard */
-.vpill { position: absolute; left: 12px; right: 12px; z-index: 80; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 28px;
+.vpill { position: absolute; left: 12px; right: 12px; z-index: 80; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 28px; flex-wrap: wrap;
   background: var(--m-c-highest); color: var(--m-on); box-shadow: 0 6px 24px rgba(0,0,0,.45); }
-/* (Dec 31: the name wraps, whatever its length and the text size, and scrolls only past the whole room above the keyboard: --room, valueEdit) */
-.vpill .vpt { flex: 1; min-width: 0; display: grid; max-height: calc(var(--room, 100vh) - 16px); overflow-y: auto; scrollbar-width: none; overflow-wrap: anywhere; line-height: 1.25; }
+/* (Dec 31: the name wraps, whatever its length and the text size, and scrolls only past the whole room above the keyboard: --room, valueEdit.
+   Its words stay whole: where the longest has no room beside the field, the field and Done take a line of their own) */
+.vpill .vpt { flex: 999 1 auto; width: min-content; min-width: 0; max-width: 100%; max-height: calc(var(--room, 100vh) - 16px); overflow-y: auto; scrollbar-width: none; overflow-wrap: break-word; line-height: 1.25; }
+.vpill .vpe { flex: 1 1 auto; min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 10px; }
+.vpill .vpt > * { display: block; }
 .vpill .vpt b { font-size: calc(13px * var(--tx, 1)); font-weight: 600; }
 .vpill .vpt span { font-size: calc(11px * var(--tx, 1)); color: var(--m-on-var); }
-.vpill .vpf { position: relative; flex: none; max-width: 60%; }
-.vpill .vpin { width: max(92px, calc(var(--n, 1) * 1ch + 28px)); max-width: 100%; height: 40px; box-sizing: border-box; border-radius: 20px; border: 1.5px solid var(--m-primary); background: transparent; color: inherit; font: inherit; font-size: calc(17px * var(--tx, 1)); text-align: center; font-variant-numeric: tabular-nums; outline: none; }
+.vpill .vpf { position: relative; flex: 1 1 auto; min-width: 0; font-size: calc(17px * var(--tx, 1)); font-variant-numeric: tabular-nums; width: max(92px, calc(var(--n, 1) * 1ch + 28px)); }
+.vpill .vpin { width: 100%; height: 40px; box-sizing: border-box; border-radius: 20px; border: 1.5px solid var(--m-primary); background: transparent; color: inherit; font: inherit; font-size: calc(17px * var(--tx, 1)); text-align: center; font-variant-numeric: tabular-nums; outline: none; }
 /* a number that may be negative has its sign in the field: a phone's number keyboard may have no minus key */
-.vpill .vpf.signed .vpin { width: max(116px, calc(var(--n, 1) * 1ch + 52px)); padding: 0 8px 0 34px; }
+.vpill .vpf.signed { width: max(116px, calc(var(--n, 1) * 1ch + 52px)); } .vpill .vpf.signed .vpin { padding: 0 8px 0 34px; }
 .vpill .vpsg { position: absolute; left: 0; top: 0; width: 38px; height: 40px; padding: 0 0 0 6px; border: 0; background: none; color: var(--m-on-var); font: inherit; font-size: calc(17px * var(--tx, 1)); cursor: pointer; }
 .vpill.bad .vpin { border-color: var(--m-error); color: var(--m-error); }
 .vpill .vpok { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--m-primary); display: grid; place-items: center; cursor: pointer; }
@@ -597,8 +600,12 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .ordh svg { width: 24px; height: 24px; }
 
 /* Settings menu filter (list-dialogs.js menuFilterDialog): YouTube's settings items with a Hide / Show switch each */
-.mfrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
-.mfrow .mfl { flex: 1; min-width: 0; }
+.mflist { grid-template-columns: minmax(0, 1fr); }
+/* (a name whose longest word has no room beside the switch gets the line, the switch the one below: the words of a pop-up stay whole) */
+:is(.mfrow, .caprow) { flex-wrap: wrap; row-gap: 4px; }
+:is(.mfrow, .caprow) > :is(.mfl, .capl) { flex: 1 1 auto; width: min-content; min-width: 0; max-width: 100%; }
+:is(.mfrow, .caprow) > .lt7 { margin-left: auto; }
+.mfrow { display: flex; align-items: center; justify-content: space-between; column-gap: 12px; min-height: 48px; box-sizing: border-box; padding-block: 5px; }
 .mfrow.cat .mfl { font-weight: 500; }
 .mfrow.kid { padding-left: 16px; }
 .mfrow.dim { opacity: .45; }
@@ -633,8 +640,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .capview.dual .capln.two { max-height: 6em; opacity: 1; }
 .capscroll { flex: 1 999 auto; /* (it gives way before the preview does) */ min-height: 80px; max-height: min(40 * var(--vh, 1vh), 340px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -12px; padding: 0 12px; } /* (room at the sides for a held slider pill at either end) */
 .capctl { padding-bottom: 4px; }
-.caprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; color: var(--m-on); font-size: calc(14px * var(--tx, 1)); }
-.caprow .capl { flex: 1; min-width: 0; }
+.caprow { display: flex; align-items: center; justify-content: space-between; column-gap: 12px; min-height: 40px; color: var(--m-on); font-size: calc(14px * var(--tx, 1)); }
 .capsl .capv { color: var(--m-on-var); font-size: calc(13px * var(--tx, 1)); white-space: nowrap; transition: color .2s var(--ease); }
 .capsl .caprow { min-height: 28px; }
 .capsl .ctl { display: flex; margin: 0 0 6px; }

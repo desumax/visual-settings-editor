@@ -68,11 +68,17 @@ module.exports = [{
             if (!v7) bad.push(`${name}: no video above`); if (box(b[0]).height < 9) bad.push(`${name}: buttons ${box(b[0]).height.toFixed(1)} px high`);
             if (s && box(s).right > d[i].right - 2) bad.push(`${name}: "${s.textContent}" is cut off`);
             const n = r.querySelector(".abn7"); if (n && [...r.querySelectorAll(".abr7 .abb7")].some(e => { const a = box(e), c = box(n); return a.left < c.right - .5 && a.right > c.left + .5 && a.top < c.bottom - 1 && a.bottom > c.top + 1; })) bad.push(`${name}: the count lies on a button`);
+            const who = [...r.querySelectorAll("*")].find(e => !e.children.length && e.textContent === "Fjord"); if (who && who.scrollWidth > who.clientWidth) bad.push(`${name}: the channel's name is cut`);
           });
           return rows;
         };
         for (const k of fam.filter((_, i) => i % 2 === n)) for (const v of PREF[k].entries?.length ? PREF[k].entries.map(o => o.value).filter(x => x !== PREF[k].default) : [true]) await at(k, v);
-        if (n) return bad;
+        if (n) { // the count's longest words beside something, and the compact bell: YouTube's own chevron, whole in its button
+          for (const v of ["BESIDE_CHANNEL_NAME", "BESIDE_SUBSCRIBE"]) await at(M("portrait_subscriber_count_position"), v, { portrait_subscribers_suffix: true });
+          const b = (await at(M("compact_portrait_bell"), true))[1]?.querySelectorAll(".abb7"), bell = [...b || []].find(e => e.querySelectorAll("svg").length === 2 && !e.textContent.trim()), s = bell ? [...bell.querySelectorAll("svg")] : [];
+          if (s.length !== 2) bad.push("Compact bell: no bell with a chevron"); else { const o = bell.getBoundingClientRect(), c = s[1].getBoundingClientRect(), a = s[0].getBoundingClientRect();
+            if (s[1].querySelector("path").getAttribute("d") !== P.down) bad.push("Compact bell: the chevron is not YouTube's"); if (c.bottom > o.bottom + .3 || a.top < o.top - .3) bad.push("Compact bell: it is cut off by its button"); if (c.top < a.bottom - .3) bad.push("Compact bell: the chevron lies on the bell"); }
+          return bad; }
         // the gap closes from 8 dp to 2 dp (ActionButtonSpacing)
         const rows = await at(M("compact_action_button_spacing"), true), gap = r => { const b = [...r.querySelectorAll(".abr7 .abb7")].map(e => e.getBoundingClientRect()); return b.at(-1).left - b.at(-2).right; };
         if (rows.length && !(gap(rows[1]) > 0 && gap(rows[0]) > gap(rows[1]) * 3)) bad.push(`Reduce button spacing: gaps ${rows.map(gap).map(x => x.toFixed(1))}`);

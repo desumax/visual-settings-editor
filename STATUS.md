@@ -2,6 +2,17 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Max's second list for the New tab (branch `claude/morphe-2.9-beta`, Dec 31, checks/70.js to 76.js)
+- **Request (Max, Dec 31):** 19 settings to their final place, twelve previews and pop-ups corrected, search and place remembered, and the zoom comparison built into the engine "for a review of animations where it might be more useful than current". Permanent rule: every correction also patches the shared code.
+- **Done:** all of it, preview v314. Built in six parts, joined, looked over twice (13 faults found and fixed).
+- **Classes that are closed now:** a turned wheel restarts a preview (`replayPass`, `keepParts`); a number whose picture stops without a word (`ENDS`); a preview that waits over a second (`STILL_MAX_MS`); two settings of a family that show the same or nothing (checks/71.js); a More pop-up with settings that change nothing, or choices that lock (checks/73.js); a switch drawn unlike Morphe's (`switch7`); a phone's turn that ends in a jump (`turnTo`).
+- **Zoom:** the engine can show any story from near (`PLAN_NEAR`, plan-framing.js, empty). 35 candidates are on a review page; Max picks, then they are switched on.
+- **Remembered place:** `place.js`, `LastPlace.java`: in memory only, gone with YouTube's process.
+- **Checked** (headless): the whole suite on the joined result.
+- **Not checked:** a phone (the black squares on Control buttons background opacity were never seen on the PC, the cause was read from the code), the Java side in a real app, a native build.
+- **Noticed, left:** Watched percentage can be set above 100 in the editor. Morphe 2.9.0-dev.8 is out, not loaded.
+- **Thread:** compacted nine times. New work belongs in a fresh thread.
+
 ## Morphe 2.9.0-dev.7's settings and Max's list for the New tab (branch `claude/morphe-2.9-beta`, Dec 31, on 0.1.60, checks/61.js to 69.js)
 - **Request (Max, Dec 31):** "load the latest beta morphe patches", then a list for the New tab: missing or broken animations, 11 settings to their final place, glass that shows nothing, cut off pop-ups, wrong orientation, each "so it doesn't happen again".
 - **Done:** all of it. The catalogue is dev.7's (69c00cf63); the lists that replaced pairs of switches drive the preview (`MERGED`, `GLASS_PLACES`, `core.js`). Preview v313, same link. No pull request, merge or release asked for.

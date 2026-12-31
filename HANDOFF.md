@@ -2,6 +2,12 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Max's second list for the New tab (Dec 31)
+- **Goal:** his corrections of v313, each closed for every setting, and the zoom as a part of the engine.
+- **Progress:** done on `claude/morphe-2.9-beta`, preview v314; see STATUS.md.
+- **Files:** `stories/kit.js` (camera, ring, turn, replay), `stories/kit-more.js`, `stories/new-watch.js`, `stories/section-order.js`, `dom.js` (`ENDS`, `keepParts`), `list-needs.js`, `place.js`, `LastPlace.java`, checks/70.js to 76.js.
+- **Next action:** what Max says about v314, and his picks from the zoom review page (the private engine's `near.js --promote <keys>` writes them into `PLAN_NEAR`). Then dev.8's settings. A release goes through the release thread.
+
 ## Morphe 2.9.0-dev.7 and the New tab list (Dec 31)
 - **Goal:** the latest beta's settings in the preview, then the bugs Max lists.
 - **Progress:** both done on `claude/morphe-2.9-beta`, preview v313; see STATUS.md.

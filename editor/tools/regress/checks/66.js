@@ -125,7 +125,7 @@ module.exports = [{
         const f = await put("25"); vEdit.pill.querySelector(".vpsg").click(); out.turned = f.value; vEdit.pill.querySelector(".vpok").click(); await __rt.wait(500); out.sign = state[k];
         await put("-"); vEditClose(true); await __rt.wait(300); out.lone = state[k]; return out;
       }, "morphe_fullscreen_video_alignment_offset");
-      ok(/-2000/.test(r.says.replace("\u2212", "-")) && r.typed === -40 && r.turned === "-25" && r.sign === -25 && r.lone === -25, "a negative offset: " + JSON.stringify(r)); ok(!errors.length, errors.join("; "));
+      ok(r.says === "Any whole number" && r.typed === -40 && r.turned === "-25" && r.sign === -25 && r.lone === -25, "a negative offset: " + JSON.stringify(r)); ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }
   },
 }];

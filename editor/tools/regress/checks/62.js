@@ -112,6 +112,7 @@ module.exports = [{
         const vals = x => { const e = isB(x) ? [false, true] : (entriesFor(x) || []).map(e => coerce(x, e.value)); return e.length ? e : [state[x], "#3EA6FF"]; };
         // what a card's line names: [setting, the values it may have]
         const named = (t, keys) => { const out = [], byTitle = n => keys.filter(x => shownTitle(x) === n), toks = [];
+          const did = /^Already done by “([^”]+)”$/.exec(t); if (did) return byTitle(did[1]).map(x => [x, [false]]); // (the switch that does it already is turned off)
           for (const m of t.replace(/^Needs /, "").replace(/ or \d+ other settings/, "").matchAll(/“([^”]+)”|one of the marked settings|other than|\bin\b|\bor\b|\band\b|[A-Z]\w+|\S+/g)) toks.push(m[1] ? byTitle(m[1]).length ? { k: byTitle(m[1]) } : { v: m[1] } : m[0] === "one of the marked settings" ? { k: keys, any: true } : { w: m[0] });
           let ks = [], vs = [], mode = "";
           const has = (x, ls, not) => { const v = vals(x).filter(v => ls.includes(entryLabelOf(x, String(v))) !== not); if (v.length && (!not || v.length < vals(x).length)) out.push([x, v]); };

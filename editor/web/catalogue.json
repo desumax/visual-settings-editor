@@ -21435,7 +21435,632 @@
    "patch": null,
    "patchDescription": null,
    "pick": {
-    "choices": [],
+    "choices": [
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
+     }
+    ],
     "searchHint": "Search languages",
     "noMatches": "No matching languages",
     "message": "Hide automatic captions when the audio is in a language you select here",
@@ -21480,6 +22105,630 @@
      {
       "value": "video",
       "label": "Original video language"
+     },
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
      }
     ],
     "searchHint": "Search languages",
@@ -21552,7 +22801,632 @@
    "patch": "Captions",
    "patchDescription": "Adds options to disable captions from being automatically enabled, select a preferred and a secondary caption language, add more auto-translate languages, show captions in stable blocks and in picture-in-picture, and copy or search the transcript. Stable blocks and bilingual captions work with YouTube 21.15 and newer, on Android 10 and newer.",
    "pick": {
-    "choices": [],
+    "choices": [
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
+     }
+    ],
     "searchHint": "Search languages",
     "noMatches": "No matching languages",
     "ordered": true,
@@ -21984,6 +23858,630 @@
      {
       "value": "video",
       "label": "Original video language"
+     },
+     {
+      "value": "aa",
+      "lang": true
+     },
+     {
+      "value": "ab",
+      "lang": true
+     },
+     {
+      "value": "af",
+      "lang": true
+     },
+     {
+      "value": "ak",
+      "lang": true
+     },
+     {
+      "value": "am",
+      "lang": true
+     },
+     {
+      "value": "ar",
+      "lang": true
+     },
+     {
+      "value": "as",
+      "lang": true
+     },
+     {
+      "value": "ay",
+      "lang": true
+     },
+     {
+      "value": "az",
+      "lang": true
+     },
+     {
+      "value": "ba",
+      "lang": true
+     },
+     {
+      "value": "be",
+      "lang": true
+     },
+     {
+      "value": "bg",
+      "lang": true
+     },
+     {
+      "value": "bho",
+      "lang": true
+     },
+     {
+      "value": "bn",
+      "lang": true
+     },
+     {
+      "value": "bo",
+      "lang": true
+     },
+     {
+      "value": "br",
+      "lang": true
+     },
+     {
+      "value": "bs",
+      "lang": true
+     },
+     {
+      "value": "ca",
+      "lang": true
+     },
+     {
+      "value": "ceb",
+      "lang": true
+     },
+     {
+      "value": "co",
+      "lang": true
+     },
+     {
+      "value": "crs",
+      "lang": true
+     },
+     {
+      "value": "cs",
+      "lang": true
+     },
+     {
+      "value": "cy",
+      "lang": true
+     },
+     {
+      "value": "da",
+      "lang": true
+     },
+     {
+      "value": "de",
+      "lang": true
+     },
+     {
+      "value": "dv",
+      "lang": true
+     },
+     {
+      "value": "dz",
+      "lang": true
+     },
+     {
+      "value": "ee",
+      "lang": true
+     },
+     {
+      "value": "el",
+      "lang": true
+     },
+     {
+      "value": "en",
+      "lang": true
+     },
+     {
+      "value": "eo",
+      "lang": true
+     },
+     {
+      "value": "es",
+      "lang": true
+     },
+     {
+      "value": "et",
+      "lang": true
+     },
+     {
+      "value": "eu",
+      "lang": true
+     },
+     {
+      "value": "fa",
+      "lang": true
+     },
+     {
+      "value": "fi",
+      "lang": true
+     },
+     {
+      "value": "fil",
+      "lang": true
+     },
+     {
+      "value": "fj",
+      "lang": true
+     },
+     {
+      "value": "fo",
+      "lang": true
+     },
+     {
+      "value": "fr",
+      "lang": true
+     },
+     {
+      "value": "fy",
+      "lang": true
+     },
+     {
+      "value": "ga",
+      "lang": true
+     },
+     {
+      "value": "gaa",
+      "lang": true
+     },
+     {
+      "value": "gd",
+      "lang": true
+     },
+     {
+      "value": "gl",
+      "lang": true
+     },
+     {
+      "value": "gn",
+      "lang": true
+     },
+     {
+      "value": "gu",
+      "lang": true
+     },
+     {
+      "value": "gv",
+      "lang": true
+     },
+     {
+      "value": "ha",
+      "lang": true
+     },
+     {
+      "value": "haw",
+      "lang": true
+     },
+     {
+      "value": "hi",
+      "lang": true
+     },
+     {
+      "value": "hmn",
+      "lang": true
+     },
+     {
+      "value": "hr",
+      "lang": true
+     },
+     {
+      "value": "ht",
+      "lang": true
+     },
+     {
+      "value": "hu",
+      "lang": true
+     },
+     {
+      "value": "hy",
+      "lang": true
+     },
+     {
+      "value": "id",
+      "lang": true
+     },
+     {
+      "value": "ig",
+      "lang": true
+     },
+     {
+      "value": "is",
+      "lang": true
+     },
+     {
+      "value": "it",
+      "lang": true
+     },
+     {
+      "value": "iu",
+      "lang": true
+     },
+     {
+      "value": "iw",
+      "lang": true
+     },
+     {
+      "value": "ja",
+      "lang": true
+     },
+     {
+      "value": "jv",
+      "lang": true
+     },
+     {
+      "value": "ka",
+      "lang": true
+     },
+     {
+      "value": "kha",
+      "lang": true
+     },
+     {
+      "value": "kk",
+      "lang": true
+     },
+     {
+      "value": "kl",
+      "lang": true
+     },
+     {
+      "value": "km",
+      "lang": true
+     },
+     {
+      "value": "kn",
+      "lang": true
+     },
+     {
+      "value": "ko",
+      "lang": true
+     },
+     {
+      "value": "kri",
+      "lang": true
+     },
+     {
+      "value": "ku",
+      "lang": true
+     },
+     {
+      "value": "ky",
+      "lang": true
+     },
+     {
+      "value": "la",
+      "lang": true
+     },
+     {
+      "value": "lb",
+      "lang": true
+     },
+     {
+      "value": "lg",
+      "lang": true
+     },
+     {
+      "value": "ln",
+      "lang": true
+     },
+     {
+      "value": "lo",
+      "lang": true
+     },
+     {
+      "value": "lt",
+      "lang": true
+     },
+     {
+      "value": "lua",
+      "lang": true
+     },
+     {
+      "value": "luo",
+      "lang": true
+     },
+     {
+      "value": "lv",
+      "lang": true
+     },
+     {
+      "value": "mfe",
+      "lang": true
+     },
+     {
+      "value": "mg",
+      "lang": true
+     },
+     {
+      "value": "mi",
+      "lang": true
+     },
+     {
+      "value": "mk",
+      "lang": true
+     },
+     {
+      "value": "ml",
+      "lang": true
+     },
+     {
+      "value": "mn",
+      "lang": true
+     },
+     {
+      "value": "mr",
+      "lang": true
+     },
+     {
+      "value": "ms",
+      "lang": true
+     },
+     {
+      "value": "mt",
+      "lang": true
+     },
+     {
+      "value": "my",
+      "lang": true
+     },
+     {
+      "value": "ne",
+      "lang": true
+     },
+     {
+      "value": "new",
+      "lang": true
+     },
+     {
+      "value": "nl",
+      "lang": true
+     },
+     {
+      "value": "no",
+      "lang": true
+     },
+     {
+      "value": "nso",
+      "lang": true
+     },
+     {
+      "value": "ny",
+      "lang": true
+     },
+     {
+      "value": "oc",
+      "lang": true
+     },
+     {
+      "value": "om",
+      "lang": true
+     },
+     {
+      "value": "or",
+      "lang": true
+     },
+     {
+      "value": "os",
+      "lang": true
+     },
+     {
+      "value": "pa",
+      "lang": true
+     },
+     {
+      "value": "pam",
+      "lang": true
+     },
+     {
+      "value": "pl",
+      "lang": true
+     },
+     {
+      "value": "ps",
+      "lang": true
+     },
+     {
+      "value": "pt",
+      "lang": true
+     },
+     {
+      "value": "pt-PT",
+      "lang": true
+     },
+     {
+      "value": "qu",
+      "lang": true
+     },
+     {
+      "value": "rn",
+      "lang": true
+     },
+     {
+      "value": "ro",
+      "lang": true
+     },
+     {
+      "value": "ru",
+      "lang": true
+     },
+     {
+      "value": "rw",
+      "lang": true
+     },
+     {
+      "value": "sa",
+      "lang": true
+     },
+     {
+      "value": "sd",
+      "lang": true
+     },
+     {
+      "value": "sg",
+      "lang": true
+     },
+     {
+      "value": "si",
+      "lang": true
+     },
+     {
+      "value": "sk",
+      "lang": true
+     },
+     {
+      "value": "sl",
+      "lang": true
+     },
+     {
+      "value": "sm",
+      "lang": true
+     },
+     {
+      "value": "sn",
+      "lang": true
+     },
+     {
+      "value": "so",
+      "lang": true
+     },
+     {
+      "value": "sq",
+      "lang": true
+     },
+     {
+      "value": "sr",
+      "lang": true
+     },
+     {
+      "value": "ss",
+      "lang": true
+     },
+     {
+      "value": "st",
+      "lang": true
+     },
+     {
+      "value": "su",
+      "lang": true
+     },
+     {
+      "value": "sv",
+      "lang": true
+     },
+     {
+      "value": "sw",
+      "lang": true
+     },
+     {
+      "value": "ta",
+      "lang": true
+     },
+     {
+      "value": "te",
+      "lang": true
+     },
+     {
+      "value": "tg",
+      "lang": true
+     },
+     {
+      "value": "th",
+      "lang": true
+     },
+     {
+      "value": "ti",
+      "lang": true
+     },
+     {
+      "value": "tk",
+      "lang": true
+     },
+     {
+      "value": "tn",
+      "lang": true
+     },
+     {
+      "value": "to",
+      "lang": true
+     },
+     {
+      "value": "tr",
+      "lang": true
+     },
+     {
+      "value": "ts",
+      "lang": true
+     },
+     {
+      "value": "tt",
+      "lang": true
+     },
+     {
+      "value": "tum",
+      "lang": true
+     },
+     {
+      "value": "ug",
+      "lang": true
+     },
+     {
+      "value": "uk",
+      "lang": true
+     },
+     {
+      "value": "ur",
+      "lang": true
+     },
+     {
+      "value": "uz",
+      "lang": true
+     },
+     {
+      "value": "ve",
+      "lang": true
+     },
+     {
+      "value": "vi",
+      "lang": true
+     },
+     {
+      "value": "war",
+      "lang": true
+     },
+     {
+      "value": "wo",
+      "lang": true
+     },
+     {
+      "value": "xh",
+      "lang": true
+     },
+     {
+      "value": "yi",
+      "lang": true
+     },
+     {
+      "value": "yo",
+      "lang": true
+     },
+     {
+      "value": "zh-Hans",
+      "lang": true
+     },
+     {
+      "value": "zh-Hant",
+      "lang": true
+     },
+     {
+      "value": "zu",
+      "lang": true
      }
     ],
     "single": true,

@@ -86,6 +86,7 @@ html .goto:active:not(.touchwait) { transform: scale(.96); }
 .row .txt:has(> .ctl.side) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
 .row .txt > :not(.ctl) { grid-column: 1; } /* (no :has here: ending in "any part", it had every part of a card styled again at each change in it, Dec 24) */
 .row .ctl.side { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; flex-direction: column; flex-wrap: nowrap; gap: 1px; align-self: center; }
+.row .over ~ .ctl.side { grid-row: 1 / span 3; } /* (the small line above the title is a row too: Glass opacity's wheel was half its card high) */
 /* the card is only as tall as its text: the side box takes no line of its own */
 .row:has(> .txt > .ctl.side) { min-height: 0; }
 /* no spinner arrows in number boxes: the value stays centred (type a number instead) */

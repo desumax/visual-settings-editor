@@ -7,18 +7,21 @@ import {
   PREF,
   SHOWS_NOTHING_UNLESS,
   classicParentsOk,
+  defaults,
   esc,
   noteRead,
+  prefValues,
   section,
   shownTitle,
   state,
   stateWord,
 } from "./core.js";
-import { deviceWhy, entriesFor, evalRule, inVersion, needsTablet, ruleVal } from "./stories/version.js";
-import { sectionOf } from "./stories/members.js";
+import { availOk, deviceWhy, entriesFor, evalRule, inVersion, needsTablet, ruleVal } from "./stories/version.js";
+import { sectionKeys, sectionOf } from "./stories/members.js";
 import { entryLabelOf, fewNames, whereOf } from "./list-controls.js";
 import { ACTION_ROWS } from "./list-dialogs.js";
 import { borrowed } from "./list-changes.js";
+import { coerce } from "./select.js";
 
 // a row whose own summary says why Morphe has it locked ("No channel caption choices saved")
 const saysWhy = k => !!(ACTION_ROWS[k] && ACTION_ROWS[k].saysWhy && PREF[k].summary);
@@ -120,7 +123,9 @@ function splitAnd(rule, op = "&") {
 // In the app the row's rule is Morphe's live answer wrapped around the catalogue's (app-pre.js applyLive and
 // simulateAvailability); the words come from the catalogue's own rule, kept in ext.catRules (on the phone
 // a lock that needs two settings said only "Parent setting must be enabled": the wrapper hid the rule's "and"s)
-const ruleText = k => { const c = ext.catRules; return c && k in c ? c[k] : PREF[k] && PREF[k].availability; };
+// (with what this editor adds to it, core.js SHOWS_NOTHING_UNLESS, as the web page's has: the pop-up of Glass menu opacity offered
+// Liquid, which locks it)
+const ruleText = k => { const c = ext.catRules, r0 = SHOWS_NOTHING_UNLESS[k], own = r0 && (PREF[r0.lead] || r0.yt) ? r0 : null; return c && k in c ? own ? [c[k], own.rule].filter(Boolean).map(r => `(${r})`).join(" && ") : c[k] : PREF[k] && PREF[k].availability; };
 const unmetClauses = k => toldOtherwise(k) ? [] : catClauses(k);
 // (the parents that are not as they must be; of Morphe's "any of these" one is enough)
 const unmetParents = k => { const ps = PREF[k].parents || [], off = x => (x.mode === "not") === !!state[x.key], any = ps.filter(x => x.mode === "any"); return ps.filter(x => off(x) && (x.mode !== "any" || any.every(off))); };
@@ -144,6 +149,8 @@ function plain(c, no = false) {
   for (const op of ["|", "&"]) { const parts = splitAnd(c, op); if (parts.length > 1) return `(${parts.map(p => plain(p, no)).join((op === "|") !== no ? " || " : " && ")})`; }
   const r = splitAnd(c)[0] || "true", call = /^\w+\("[^"]*"\)$/;
   if (r[0] === "!") { const t = r.slice(1).trim(); if (t[0] === "!" || splitAnd(t)[0] !== t || call.test(t) || /^\w+$/.test(t)) return plain(t, !no); } // (a "not" of all that follows it)
+  // ("still as it comes" is a comparison too: Change foreground color offered Dark theme background's own default as a way to unlock it)
+  const own = /^D\("([^"]+)"\)$/.exec(r); if (own && choicesOf(own[1]).length) return `S("${own[1]}") ${no ? "!=" : "=="} "${defaults[own[1]]}"`;
   if (!no) return r;
   const m = /^(.*?[^\s!=])\s*([!=]==?)\s*("[^"]*")$/.exec(r);
   return m ? `${m[1]} ${(m[2][0] === "!" ? "=" : "!") + m[2].slice(1)} ${m[3]}` : call.test(r) ? `!${r}` : `!(${r})`;
@@ -220,18 +227,36 @@ const namedIn = (k, x) => { const t = plainT(PREF[x]?.title), said = plainT((Str
 const ruleKeys = expr => [...String(expr).matchAll(/[SD]\("([^"]+)"\)/g)].map(m => m[1]);
 const availKeys = k => [...new Set([...(PREF[k].availabilityParents || []), ...ruleKeys(PREF[k].availability || ""), ...liveNeeds(k).map(n => n[0])])].filter(x => x !== k);
 const dependsOn = (k, parent) => PREF[k].parents.some(x => x.key === parent) || availKeys(k).includes(parent);
-// The setting on another screen that k was unlocked through (via the popup): k then offers "More" to reach it again.
-const borrowedParent = k => [...PREF[k].parents.map(x => x.key), ...availKeys(k)].find(x => borrowed[section] && borrowed[section].has(x) && sectionOf(x) !== section);
+// Would k be open with x on v and the other settings as they are (by the catalogue: Morphe's own answer is about now only)
+function opensWith(k, x, v) {
+  const had = x in prefValues, was = prefValues[x], live = ext.liveAvail, said = live && live[k]; prefValues[x] = v;
+  if (live) delete live[k]; // (the rule then speaks for itself, with what this editor adds to it)
+  try { return classicParentsOk(k) && availOk(k) && evalRule(ruleText(k), ruleVal); }
+  finally { if (had) prefValues[x] = was; else delete prefValues[x]; if (live && said !== undefined) live[k] = said; }
+}
+// the values of x that keep k open, of all it can have
+const sidesOf = x => isSwitch(x) ? [true, false] : choicesOf(x).map(v => coerce(x, v));
+const openSides = (k, x) => sidesOf(x).filter(v => opensWith(k, x, v));
+// The settings k was unlocked through in a pop-up here, that this list does not have: k then offers "More" to reach them again.
+// All of them, and only those k depends on as things are now (Max, Dec 31, Subscriber count position: "the pop up for more in
+// some instances shows strange options": Customize portrait buttons, a card of the same list, and not Subscriber count)
+function moreKeys(k) {
+  const lent = borrowed[section]; if (!lent || !lent.size) return [];
+  const xs = [...new Set([...PREF[k].parents.map(x => x.key), ...ruleKeys(ruleText(k) || ""), ...availKeys(k)])].filter(x => x !== k && lent.has(x) && PREF[x] && inVersion(x)); if (!xs.length) return [];
+  const here = new Set(sectionKeys());
+  return xs.filter(x => !here.has(x) && opensWith(k, x, state[x]) && openSides(k, x).length < sidesOf(x).length);
+}
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export {
   availKeys,
   blockerOf,
-  borrowedParent,
   dependsOn,
   editorRuleUnmet,
   liveNeeds,
+  moreKeys,
   needText,
+  openSides,
   partLine,
   ruleKeys,
   shortNeed,
@@ -244,7 +269,6 @@ expose({
   availKeys: () => availKeys,
   badParents: () => badParents,
   blockerOf: () => blockerOf,
-  borrowedParent: () => borrowedParent,
   canWith: () => canWith,
   catClauses: () => catClauses,
   choicesOf: () => choicesOf,
@@ -258,11 +282,14 @@ expose({
   isVals: () => isVals,
   liveNeeds: () => liveNeeds,
   met: () => met,
+  moreKeys: () => moreKeys,
   namedIn: () => namedIn,
   namedKeys: () => namedKeys,
   needText: () => needText,
   notVals: () => notVals,
   offered: () => offered,
+  openSides: () => openSides,
+  opensWith: () => opensWith,
   parentsSay: () => parentsSay,
   partLine: () => partLine,
   plain: () => plain,
@@ -272,6 +299,7 @@ expose({
   saysWhy: () => saysWhy,
   shortClause: () => shortClause,
   shortNeed: () => shortNeed,
+  sidesOf: () => sidesOf,
   splitAnd: () => splitAnd,
   toldOtherwise: () => toldOtherwise,
   unmetClauses: () => unmetClauses,

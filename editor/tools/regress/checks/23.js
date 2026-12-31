@@ -75,13 +75,16 @@ module.exports = [{
         await p.waitForTimeout(1200);
         const cdp = await ctx.newCDPSession(p); await cdp.send("LayerTree.enable");
         const seen = []; cdp.on("LayerTree.layerTreeDidChange", e => { if (e.layers) seen.push(new Map(e.layers.filter(l => l.drawsContent && l.width > 200).map(l => [l.layerId, `${Math.round(l.width)}x${Math.round(l.height)}`]))); });
-        const bad = [];
+        const bad = []; await p.addStyleTag({ content: ".nolens7 .ctl.optgrid .opt { backdrop-filter: none !important; }" });
         // (pressed from the script: a finger's glass lens over the pill is a layer of its own)
         const arrows = { "Bottom area": () => [...document.querySelectorAll("#list .band")].find(x => x.textContent.trim() === "Bottom area").querySelector(".bandbtn"),
           "Top area": () => [...document.querySelectorAll("#list .band")].find(x => x.textContent.trim() === "Top area").querySelector(".bandbtn"),
           "sub-settings": () => [...document.querySelectorAll("#list .unit .kidbtn")].find(x => x.offsetHeight && !x.closest(".band")) };
         for (const [name, find] of Object.entries(arrows)) {
-          await p.evaluate(f => { window.__arrow = eval(f); $("scroller").scrollTop += __arrow().getBoundingClientRect().top - 330; }, `(${find})`); await p.waitForTimeout(500);
+          // (without the lens of a picked pill in the card that folds: it puts the pill's words and the card's back on layers, and they change
+          // places as the fold cuts the pill off, with nothing changed on the screen. Bottom area has such pills since Morphe 2.9, Show Quality button)
+          await p.evaluate(f => { window.__arrow = eval(f); const a = __arrow(); a.closest(".shared, .unit").classList.add("nolens7");
+            $("scroller").scrollTop += a.getBoundingClientRect().top - 330; }, `(${find})`); await p.waitForTimeout(500);
           for (const way of ["first", "second"]) {
             seen.length = 0; await p.evaluate(() => {
               window.__fit = 0; const own = __arrow().closest(".shared, .unit"), rows = [...document.querySelectorAll("#list .row, #list .kin")].filter(e => !own.contains(e));

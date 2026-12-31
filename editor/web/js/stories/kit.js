@@ -65,7 +65,7 @@ const CROP_CUT = cssNum("--crop-cut"), CROP_FADE = cssNum("--crop-fade"); // --c
 // the same for parts that reached into the fade (Nov 29 17:11, found by the faded rule once it allowed 2 px)
 // (Download post images: its messages in the black part under the post)
 // (Search within channel: less of its bottom faded)
-const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_animate_search_cursor: 16, morphe_hide_status_bar_avoid_cutout: 16, morphe_custom_branding_icon: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38 };
+const CROP_CUT_OF = { morphe_post_image_download: 16, morphe_animate_search_cursor: 16, morphe_hide_status_bar_avoid_cutout: 16, morphe_custom_branding_icon: 16, morphe_channel_search: 20, morphe_remove_viewer_discretion_dialog: 20, morphe_dearrow_connection_toast: 24, morphe_hide_comments_none_yet: 24, morphe_custom_filter: 38, morphe_override_youtube_music_buttons: 38, morphe_caption_channel_memory: 66, morphe_bilingual_caption_channel_memory: 66, morphe_ignore_audio_focus: 26 };
 const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 // The animation engine's decisions (an experimental engine, not in this repo: docs/ARCHITECTURE.md), each
 // switched on only once it is approved side by side with today. framing: an upright pair's fade comes
@@ -101,7 +101,7 @@ const CROP7 = {};
   + "vot_enabled dearrow_connection_toast "
   + "restore_original_titles playlist_wide_drag_handles post_image_download open_channel_of_live_avatar "
   + "fullscreen_video_scale_button_fullscreen_only disable_rolling_number_animations "
-  + "caption_channel_memory ignore_audio_focus feed_shorts_duration "
+  + "caption_channel_memory bilingual_caption_channel_memory ignore_audio_focus feed_shorts_duration "
   + "comment_search copy_select_text remove_viewer_discretion_dialog channel_search custom_branding_icon custom_branding_name").split(" ").forEach(k => CROP7["morphe_" + k] = "top");
 ("queue_type hide_ask_gemini_button hide_sync_button download_force_4k auto_translate_additional_languages "
   + "live_chat_translate "
@@ -117,7 +117,7 @@ const CROP7 = {};
 // are drawn larger and the black above and below them is used (New tab review)
 CROP7.morphe_ghost_play_player_button = "top"; CROP_CUT_OF.morphe_ghost_play_player_button = 20;
 const SEEK_ZOOM_CUT = 50;
-("replay_video_button replay_video_seconds replay_video_slow_seconds replay_video_speed replay_video_swipe hide_in_this_video_button "
+("cast_ad_free_read_ahead replay_video_button replay_video_seconds replay_video_slow_seconds replay_video_speed replay_video_swipe hide_in_this_video_button "
   + "hide_auto_generated_chapters disable_haptic_feedback_chapters smooth_seekbar").split(" ").forEach(k => { CROP7["morphe_" + k] = "bot"; CROP_CUT_OF["morphe_" + k] = SEEK_ZOOM_CUT; });
 // A portrait phone that shows only its player (under it, nothing but the plain grey rows of playerArea) has nothing
 // to show below the video: it is cut under the player and fades out there, as the hand-picked crops above are

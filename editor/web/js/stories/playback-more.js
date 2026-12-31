@@ -678,9 +678,12 @@ scen("discord", "discord_rpc_hide_when_paused", (box, on) => {
 export {
   AL_H,
   CAMERA7,
+  CAST_H,
   CAST_TV,
   GLASS_DP,
   alPage7,
+  castBlur,
+  castCap,
   castTv7,
   drPhone,
   drPlay,

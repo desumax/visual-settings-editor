@@ -134,7 +134,9 @@ const ytSettings7 = (cls = "") => `<div data-part="" class="yts7 ${cls}" style="
 const PAGE_TURN_MS = 320;
 function pageTurn7(el, change, how = "slide", ms = PAGE_TURN_MS) {
   // the copy sits over el, beside it in its parent (never inside it: the story's own look-ups in el must not find the copy)
-  const host = el.parentElement; if (getComputedStyle(host).position === "static") host.style.position = "relative";
+  // (a page that fills the phone, .pg7, is placed by the phone itself: its bare wrapper made the frame of reference had
+  // no height, and the old page went out as a black screen with three icons)
+  const host = el.parentElement; if (getComputedStyle(el).position !== "absolute" && getComputedStyle(host).position === "static") host.style.position = "relative";
   const ghost = el.cloneNode(true); ghost.classList.add("pt7"); ghost.removeAttribute("id");
   ghost.querySelectorAll(".finger, .waves").forEach(e => e.remove()); ghost.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
   Object.assign(ghost.style, { position: "absolute", left: el.offsetLeft + "px", top: el.offsetTop + "px", width: el.offsetWidth + "px", height: el.offsetHeight + "px",

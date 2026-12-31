@@ -973,7 +973,18 @@ function replayOn(box, ms, draw) {
   const me = replay = { t0: performance.now() - ms, at: 0, due: [], frames: [], stands: false };
   hushed = true;
   // everything moving is brought to moment t; what began since the last call began at the moment the replay is at
-  const move = t => { for (const a of box.getAnimations({ subtree: true })) { if (before.has(a) || a.id === OWN_CLOCK || me.stands && !(a instanceof CSSAnimation)) continue; if (!born.has(a)) born.set(a, me.at); a.currentTime = (t - born.get(a)) * a.playbackRate; } me.at = t; };
+  // (what a motion does as it ends, a word fading out and its successor in, is done as the replay passes that end, and what it
+  // begins began then: left to the browser it came a frame after the replay, and a name being typed went blank at every letter)
+  const move = t => {
+    for (const a of box.getAnimations({ subtree: true })) {
+      if (before.has(a) || a.id === OWN_CLOCK || me.stands && !(a instanceof CSSAnimation)) continue;
+      if (!born.has(a)) born.set(a, me.at); a.currentTime = (t - born.get(a)) * a.playbackRate;
+      const then = a.onfinish, end = born.get(a) + a.effect.getComputedTiming().endTime / a.playbackRate; if (!then || t < end) continue;
+      a.onfinish = null; then.call(a); box.getAnimations({ subtree: true }).forEach(n => { if (!before.has(n) && !born.has(n)) born.set(n, end); });
+      return move(t); // (what is moving is another list now)
+    }
+    me.at = t;
+  };
   const frames = () => { const l = me.frames; me.frames = []; l.forEach(f => f(now7())); };
   try {
     if (draw() === false) return;

@@ -198,6 +198,8 @@ final class EarlyPage {
         @JavascriptInterface public void imported() { to.imported(); }
         @JavascriptInterface public void backdrop(String hex) { to.backdrop(hex); }
         @JavascriptInterface public String available() { return to.available(); }
+        @JavascriptInterface public String place() { return to.place(); }
+        @JavascriptInterface public void keepPlace(String json, boolean atMenu) { to.keepPlace(json, atMenu); }
         @JavascriptInterface public void menuLook(String look) { to.menuLook(look); }
         @JavascriptInterface public void entered() { to.entered(); }
         @JavascriptInterface public void ready() { to.ready(); }

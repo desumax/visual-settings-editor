@@ -49,6 +49,8 @@ import { applyAppColors, applyLayout } from "./layout.js";
 // ------------------------------------------------------------------ search
 let searching = false, query = "";
 function setQuery(v) { return (query = v); } // set from another file
+function setSearchFromMenu(v) { return (searchFromMenu = v); } // set from another file
+function setSearchAll(v) { return (searchAll = v); } // set from another file
 // A search started on the screen menu and closed without opening a result goes back to the menu
 // (it opened the screen of the last card used); search closes the menu while it is open.
 let searchFromMenu = false;
@@ -224,7 +226,8 @@ function renderSearch() {
     : `<div class="shint">No settings match “${esc(query)}”.</div>`);
 }
 $("btnSearch").onclick = () => setSearch(true);
-$("qClose").onclick = () => { query = ""; setSearch(false); };
+// (the X alone empties the search: left with Back, its words are there again until YouTube restarts, place.js)
+$("qClose").onclick = () => { query = ""; searchAll = false; setSearch(false); };
 $("q").addEventListener("input", e => { query = e.target.value; searchAll = false; renderSearch(); });
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") { const f = $("list").querySelector("[data-res]"); if (f) openResult(f.dataset.res); } });
 // a setting this device leaves out has no row to open: its result stays, and its reason pulses
@@ -318,16 +321,22 @@ export {
   commit,
   commitAnswer,
   forgetResults,
+  fromResults,
   openResult,
+  query,
   renderAll,
   renderInspector,
   renderSearch,
   resultsBack,
+  searchAll,
+  searchFromMenu,
   searchable,
   searching,
   setFromResults,
   setQuery,
   setSearch,
+  setSearchAll,
+  setSearchFromMenu,
 };
 expose({
   NO_SPACES: () => NO_SPACES,
@@ -364,6 +373,8 @@ expose({
   setFromResults: () => setFromResults,
   setQuery: () => setQuery,
   setSearch: () => setSearch,
+  setSearchAll: () => setSearchAll,
+  setSearchFromMenu: () => setSearchFromMenu,
   stageDiffers: () => stageDiffers,
   stemMemo: () => stemMemo,
 }, {

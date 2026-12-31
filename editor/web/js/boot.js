@@ -54,6 +54,7 @@ import {
   setTheme,
   theme,
 } from "./layout.js";
+import { placeBack, placeShow } from "./place.js";
 import { runTutorial, tick } from "./tutorial.js";
 
 // ------------------------------------------------------------------ boot
@@ -108,6 +109,7 @@ async function boot() {
   else if (["toggles", "clean"].includes(saved.design)) setDesign(saved.design);
   if (saved.borrowed && typeof saved.borrowed === "object") for (const [sec, ks] of Object.entries(saved.borrowed)) if (Array.isArray(ks)) borrowed[sec] = new Set(ks.filter(x => PREF[x]));
   applyOrder();
+  placeBack(!!ext.askedScreen); // where the last visit was left (place.js)
   // In the app the editor opens on its screen menu, with the screen behind it hidden: only the menu is
   // drawn before the app is told the page is ready (app-post.js), and the hidden screen's list and
   // preview follow once the page is shown (ext.drawBehind), so the editor appears sooner.
@@ -116,6 +118,7 @@ async function boot() {
     renderBar(); renderInspector(); applyLayout(); store.save();
     ext.drawBehind = () => { ext.drawBehind = null; renderStage(); renderList(); };
   } else renderAll();
+  placeShow();
   tick(); setInterval(tick, 30000);
   if (!seenTut) runTutorial();
   // changes saved for later on the last visit that still wait for a restart: ask what to do with them

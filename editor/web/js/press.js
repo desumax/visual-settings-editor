@@ -80,7 +80,7 @@ import {
   setPeekPar,
 } from "./list-render.js";
 import { GLIDE_REDUCED, bandBody, modeButtons, optGlide, optSnap, toggleBand, toggleGlide } from "./list-glide.js";
-import { commit, openResult, searching, setFromResults, setQuery, setSearch } from "./list-search.js";
+import { commit, openResult, searching, setFromResults, setSearch } from "./list-search.js";
 import { closeDialog, openDialog, popFrom, setCardTap } from "./list-popups.js";
 import { askFirst, borrowPopup, designPopup, seg3Snap } from "./list-changes.js";
 import { flashRow, highlight, scrollRowIntoView, snack, takeMeHigh, touchSel } from "./interactions.js";
@@ -546,7 +546,7 @@ function askOrderReset() {
 document.addEventListener("keydown", e => { 
   // Escape leaves what is on top, one layer at a time: the dialog, then the search, then the screen menu
   if (e.key !== "Escape" || e.defaultPrevented) return;
-  if ($("dlg").classList.contains("open")) closeDialog(); else if (searching) { setQuery(""); setSearch(false); } else setPicker(false);
+  if ($("dlg").classList.contains("open")) closeDialog(); else if (searching) setSearch(false); else setPicker(false);
 });
 function setMode(m) {
   const was = mode; setModeValue(m);

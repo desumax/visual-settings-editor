@@ -386,8 +386,10 @@ module.exports = [
       await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1500)); });
       const samp = () => p.evaluate(() => { const s = [...liquidSessions][0]; return s ? { tx: s.tx, cx: s.cx, held: s.held, cancel: !!s.cancel } : null; });
       const out = {};
-      for (const [name, sel, extra] of [["toggle", "#list .lt7", 0], ["pills", "#list .ctl.optgrid", 0], ["button", "#btnSearch", 30]]) {
-        const r = await p.evaluate(async sel => { const e = [...document.querySelectorAll(sel)].find(x => x.offsetWidth && !x.closest(".dis")); if (!e) return null; if (e.closest("#list")) { $("scroller").scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); } const q = e.getBoundingClientRect(); return [q.left + 12, q.y + q.height / 2, q.right - 12]; }, sel);
+      // (pills side by side, from the first to the last of their line; pills with long names stand under each other, a column: there a
+      // sideways finger has no other pill to go to, and the glass only stays held. Morphe 2.9 put such a column first, Show Speed button)
+      for (const [name, sel, extra] of [["toggle", "#list .lt7", 0], ["pills", "#list .ctl.optgrid", 0], ["column", "#list .ctl.optgrid", 0], ["button", "#btnSearch", 30]]) {
+        const r = await p.evaluate(async ([sel, name]) => { const line = x => [...x.children].filter(o => Math.abs(o.offsetTop - x.children[0].offsetTop) < 12), e = [...document.querySelectorAll(sel)].find(x => x.offsetWidth && !x.closest(".dis") && (name !== "pills" || line(x).length > 1) && (name !== "column" || line(x).length === 1 && x.children.length > 1)); if (!e) return null; if (e.closest("#list")) { $("scroller").scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); } if (e.matches(".optgrid")) { const l = line(e), a = l[0].getBoundingClientRect(); return [a.left + 12, a.y + a.height / 2, l.at(-1).getBoundingClientRect().right - 12]; } const q = e.getBoundingClientRect(); return [q.left + 12, q.y + q.height / 2, q.right - 12]; }, [sel, name]);
         ok(r, `setup: no ${name} (${sel})`);
         const x1 = r[2] + extra;
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r[0], y: r[1] }] }); await sleep(250);
@@ -399,6 +401,7 @@ module.exports = [
         if (name === "button") await p.evaluate(async () => { if ($("searchBar").classList.contains("open") || document.body.classList.contains("searching")) $("qClose").click(); await new Promise(r => setTimeout(r, 600)); });
       }
       for (const n of ["toggle", "pills"]) ok(out[n].b && out[n].b.held && !out[n].b.cancel && out[n].b.cx - out[n].a.cx > 30, `a finger dragging the held ${n} glass let it go or it did not follow: ${JSON.stringify(out[n])}`);
+      ok(out.column.a?.held && out.column.b?.held && !out.column.b.cancel, `a finger moving sideways on a column of pills let the glass go: ${JSON.stringify(out.column)}`);
       ok(out.button.b && out.button.b.held && out.button.b.cx - out.button.a.cx > 6, `a button's held glass does not lean after a dragging finger: ${JSON.stringify(out.button)}`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();

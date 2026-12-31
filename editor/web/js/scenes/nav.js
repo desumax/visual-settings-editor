@@ -80,12 +80,23 @@ const badgeTint = () => Math.min(.54, .18 * readTint() + liquidTint() * .42); //
 // Over a Short (dark) the tint is darker and nothing is bent. The lens that bends the page at the edges, and darkens only what is
 // too bright behind the icons (contrastTint), is put over it by stage-glass.js, as bendAs says
 const bendAs = (kind, tint = 0, contrast = 0, blur = 0, more = "") => `--bend:${kind} ${Math.max(0, (contrast * readTint() - tint) / (1 - tint)).toFixed(3)} ${blur}${more};`;
-const liquidPaint = (rim = 1, { dark = false, blur = 0 } = {}) => {
+// (scale: how opaque the glass is, 1 the default of a part without a slider; the bars take Glass opacity of the navigation bar)
+const liquidPaint = (rim = 1, { dark = false, blur = 0, scale = glassAlpha() * 2 } = {}) => {
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), w = a => `rgba(255,255,255,${+(a * rim).toFixed(3)})`;
-  const strength = clamp(.65 + glassAlpha() * 2 * .45, .35, 1.85), t = liquidTint();
+  const strength = clamp(.65 + scale * .45, .35, 1.85), t = liquidTint();
   const a = dark ? clamp(Math.max(.28, t) * strength, .16, .65) : clamp(t * strength, .04 * readTint(), .78), see = `${blur ? `blur(${blur}px) ` : ""}saturate(1.24) brightness(.8)`;
   return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};${dark ? "" : bendAs("bar", a, .55, blur, ` ${a.toFixed(3)} ${rim}`)}box-shadow:inset 0 0 0 1px ${w(.16)},inset 0 1.2px .8px ${w(.42)},inset 0 -1px .8px ${w(.22)},inset 0 1px 4px ${w(.16)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
 };
+// Glass top bar (GlassTopBarPatch), a layer behind the top bar: the feed that scrolls behind the bar, blurred 20 dp, with the
+// page's background laid over it as its Glass opacity says. It ends with an edge, or goes on 16 dp below the bar and fades out
+// over its last 28 dp (FADE_COLORS). Liquid glass is clear, bent at the bar's lower edge (LiquidGlassNavBar.drawTopBar: the
+// other edges are outside the screen), as strong as Liquid glass's own tint, and never fades
+const TOP_FADE = [[28, 1], [23.3, .96], [18.7, .84], [14, .65], [9.3, .42], [4.7, .17], [0, 0]].map(([up, a]) => `rgba(0,0,0,${a}) calc(100% - ${up}px)`).join();
+const topGlass = ({ fade = !!V("morphe_top_bar_glass_fade"), tint = slid("morphe_top_bar_glass_opacity") / 100, liq = V("morphe_glass_style") === "LIQUID" } = {}) =>
+  liq ? `inset:-60px -40px 0;${liquidPaint(1, { scale: 7 / 9 })}`
+    : `inset:0 0 ${fade ? -16 : 0}px;background:color-mix(in srgb, var(--yt-bg, #0f0f0f) ${Math.round(tint * 100)}%, transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);${fade ? `-webkit-mask-image:linear-gradient(${TOP_FADE});mask-image:linear-gradient(${TOP_FADE});` : ""}`;
+// (at the top of the feed the app takes the glass away: GlassTopBarPatch.setGlassBackground, null)
+document.addEventListener("scroll", e => { const g = e.target.parentElement?.querySelector(":scope > .topbar > .topglass"); if (g) g.style.opacity = e.target.scrollTop > 0 ? 1 : 0; }, true);
 // Glass player controls (GlassPlayerControlsPatch): the glass behind the player's buttons, time, quick actions and
 // SponsorBlock's skip button, null while it is off. bg is the background it is drawn over (Control buttons background
 // opacity still darkens it). Frosted: the video behind blurred 12 dp, the tint, a sheen over the top half, a thin even edge.
@@ -215,13 +226,16 @@ SCENES.nav = () => {
   const glassBar = glassNavOn();
   // the page goes on under the navigation bar unless the Opaque style ends it above the bar (also under the glass capsule)
   const under = glassBar || (V("morphe_navigation_bar_style") !== "OPAQUE" && !V("morphe_hide_navigation_bar"));
+  // Glass top bar: the videos scroll behind the top bar, seen through it once they do
+  const topOn = !!V("morphe_top_bar_glass");
   return `<div style="background:#0f0f0f;height:330px;position:relative;overflow:hidden">
-    <div class="fitrow" style="display:flex;align-items:center;padding:6px 6px 6px 12px;gap:2px" data-proxy="morphe_toolbar_buttons_order">
+    <div class="topbar" style="position:relative;z-index:1${topOn ? "" : ";background:#0f0f0f"}">${topOn ? `<i class="topglass" style="position:absolute;opacity:0;${topGlass()}"></i>` : ""}
+    <div class="fitrow" style="position:relative;display:flex;align-items:center;padding:6px 6px 6px 12px;gap:2px" data-proxy="morphe_toolbar_buttons_order">
       ${C("header_logo", `<div style="display:flex;align-items:center;gap:4px"><div style="width:28px;height:20px;border-radius:6px;background:${logoTile};display:grid;place-items:center">${I("play", "ico", 'style="width:14px;height:14px"')}</div><b style="font-size:17px;letter-spacing:-.4px">${logoTxt}</b></div>`)}
       <div style="flex:1"></div>
       ${toolbarButtons(true)}
-    </div>
-    <div class="inner-scroll" style="position:absolute;left:0;right:0;top:52px;bottom:${under || V("morphe_hide_navigation_bar") ? 0 : 52}px;overflow-y:auto;scrollbar-width:none">
+    </div></div>
+    <div class="inner-scroll" style="position:absolute;left:0;right:0;top:0;padding-top:52px;bottom:${under || V("morphe_hide_navigation_bar") ? 0 : 52}px;overflow-y:auto;scrollbar-width:none">
     <div style="display:flex;gap:8px;padding:4px 12px 10px">${["All", "New to you", "Music"].map((t, i) => `<span class="chip" style="${i === 0 ? "background:#f1f1f1;color:#0f0f0f" : ""}">${t}</span>`).join("")}</div>
     ${under ? meta(1) : ""}${[7, 0, 3, 5, 2, 4].map(i => thumb(i, "border-radius:0") + meta(i % VIDEOS.length)).join("")}<div style="height:72px"></div></div>
     ${C(PARTS.app.navBar, navBar(false), { also: "disable_icon_only_navigation_buttons", style: "position:absolute;left:0;right:0;bottom:0" + (glassBar ? ";width:fit-content;margin:0 auto" : "") })}
@@ -252,6 +266,7 @@ export {
   setNavBar,
   spacingNote,
   toolbarButtons,
+  topGlass,
   withTint,
   youIcon,
   youMoved,
@@ -261,6 +276,7 @@ expose({
   SEARCH_GAP: () => SEARCH_GAP,
   SPACING: () => SPACING,
   SWAP: () => SWAP,
+  TOP_FADE: () => TOP_FADE,
   YOU_ALSO: () => YOU_ALSO,
   badgeTint: () => badgeTint,
   barPaint: () => barPaint,
@@ -294,6 +310,7 @@ expose({
   textW: () => textW,
   tintNow: () => tintNow,
   toolbarButtons: () => toolbarButtons,
+  topGlass: () => topGlass,
   withTint: () => withTint,
   youIcon: () => youIcon,
   youMoved: () => youMoved,

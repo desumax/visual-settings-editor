@@ -100,7 +100,7 @@ const CROP7 = {};
   + "seek_notification_media_prev_next notification_media_prev_next "
   + "vot_enabled dearrow_connection_toast "
   + "restore_original_titles playlist_wide_drag_handles post_image_download open_channel_of_live_avatar "
-  + "fullscreen_video_scale_button_fullscreen_only disable_rolling_number_animations "
+  + "fullscreen_video_scale_button fullscreen_video_scale_button_mode fullscreen_video_scale_button_fullscreen_only disable_rolling_number_animations "
   + "caption_channel_memory ignore_audio_focus feed_shorts_duration "
   + "remember_live_stream_position disable_playback_speed_music "
   + "comment_search copy_select_text remove_viewer_discretion_dialog channel_search custom_branding_icon custom_branding_name").split(" ").forEach(k => CROP7["morphe_" + k] = "top");
@@ -117,6 +117,9 @@ const CROP7 = {};
 // Show Ghost mode button: the player and its quick controls are at the top; the lower half (Up next) fades, so the phones
 // are drawn larger and the black above and below them is used (New tab review)
 CROP7.morphe_ghost_play_player_button = "top"; CROP_CUT_OF.morphe_ghost_play_player_button = 20;
+// Show Playback speed button: the button is at the player's bottom and the speed menu under it: the top half of the picture fades
+CROP7.morphe_playback_speed_button = CROP7.morphe_playback_speed_dialog_button = CROP7.morphe_playback_speed_button_cycle = "bot";
+CROP_CUT_OF.morphe_playback_speed_button = CROP_CUT_OF.morphe_playback_speed_dialog_button = CROP_CUT_OF.morphe_playback_speed_button_cycle = 20;
 const SEEK_ZOOM_CUT = 50;
 ("replay_video_button replay_video_seconds replay_video_slow_seconds replay_video_speed replay_video_swipe hide_in_this_video_button "
   + "hide_auto_generated_chapters disable_haptic_feedback_chapters smooth_seekbar").split(" ").forEach(k => { CROP7["morphe_" + k] = "bot"; CROP_CUT_OF["morphe_" + k] = SEEK_ZOOM_CUT; });

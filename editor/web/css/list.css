@@ -132,6 +132,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .txtbtn svg { width: 16px; height: 16px; }
 .chlist { max-height: min(52 * var(--vh, 1vh), 420px); overflow-y: auto; margin: 4px -8px 12px; overscroll-behavior: contain; }
 .chopt { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 14px; background: transparent; color: var(--m-on); font: inherit; font-size: calc(15px * var(--tx, 1)); text-align: left; cursor: pointer; }
+.chopt > span { min-width: 0; overflow-wrap: anywhere; padding-block: 6px; }
 .chopt .rad { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--m-on-var); box-sizing: border-box; position: relative; transition: border-color .15s; }
 .chopt[aria-selected="true"] .rad { border-color: var(--m-primary); }
 .chopt[aria-selected="true"] .rad::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--m-primary); animation: pop .22s var(--spring, ease-out); }
@@ -232,7 +233,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlgscrim.closing { visibility: visible; }
 .dlgscrim.closing::before { transition: opacity 200ms cubic-bezier(.35, 0, .65, 1); }
 .dlgscrim > .dlg { position: relative; will-change: transform, opacity; }
-.dlg { width: 100%; max-width: 380px; background: var(--m-c-high); border-radius: var(--r-xl); padding: 24px; opacity: 0; transform: scale(.95); transition: transform calc(var(--spring-dur) / 1.5) var(--spring), opacity calc(var(--dur) / 1.5) var(--ease); } /* 1.5x as fast */
+.dlg { overflow-wrap: break-word; width: 100%; max-width: 380px; background: var(--m-c-high); border-radius: var(--r-xl); padding: 24px; opacity: 0; transform: scale(.95); transition: transform calc(var(--spring-dur) / 1.5) var(--spring), opacity calc(var(--dur) / 1.5) var(--ease); } /* 1.5x as fast */
 .dlgscrim.open .dlg { opacity: 1; transform: none; }
 .dlg .di { width: 40px; height: 40px; margin: 0 auto 12px; display: grid; place-items: center; }
 .dlg .di svg { width: 28px; height: 28px; fill: var(--m-warning); }
@@ -246,6 +247,14 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlg .dbody .ndin { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: inherit; font-size: calc(15px * var(--tx, 1)); }
 .dlg .dbody textarea.ndin { min-height: 120px; resize: vertical; }
 .dlg .acts { display: grid; gap: 8px; }
+/* Buttons side by side: one size, on as many lines as their words need (.eqrow, dlgFit actsFit: a large text or a long
+   translation ran out of its button, Dec 31). A button on a line of its own may still wrap, and grows with its words. */
+.dlg .eqrow { display: grid; grid-auto-flow: row; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-auto-columns: auto; }
+.dlg .eqrow > .dbtn { min-width: 0; margin: 0; }
+.dlg .eqrow > .dbtn.alone { grid-column: 1 / -1; }
+.dlg .dbtn { height: auto; min-height: var(--bh, 52px); padding-block: 6px; border-radius: calc(var(--bh, 52px) / 2); line-height: 1.25; overflow-wrap: anywhere; }
+.dlg .dbtn.text { --bh: 44px; }
+.dlg .eqrow:not([style*="--cols: 1;"]) > .dbtn { white-space: nowrap; }
 /* the buttons never touch what is above them (a setting's pill in a popup sat right on Done); a text's own
    margin below (12 to 16 px) collapses with this one, so dialogs that had their room keep it */
 .dlgscrim:not(.low) > .dlg > .acts { margin-top: 12px; }
@@ -388,7 +397,7 @@ html .dbtn:active:not(.touchwait) { transform: scale(.98); }
 .dlg .dtext { display: block; resize: none; overflow: hidden; max-height: calc(40 * var(--vh, 1vh)); word-break: break-all; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
 .dlg .dtext:focus { outline-color: var(--m-primary); }
 .dlg textarea.iex { display: block; width: 100%; box-sizing: border-box; min-height: min(180px, 46 * var(--vh, 1vh)); max-height: calc(46 * var(--vh, 1vh)); margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: calc(12px * var(--tx, 1))/1.45 "Roboto Mono", ui-monospace, monospace; resize: vertical; white-space: pre; overflow: auto; }
-.dlg .iex + p { margin: 8px 0 0; } .dlg .iexrow { display: flex; gap: 8px; margin: 10px 0 2px; } .dlg .iexrow .dbtn { flex: 1 1 0; }
+.dlg .iex + p { margin: 8px 0 0; } .dlg .iexrow { gap: 8px; margin: 10px 0 2px; }
 
 /* a row that runs something in Morphe (Clear saved loop counts, Import / Export): a compact pill on the
    right of its card, where the toggles sit */
@@ -443,12 +452,17 @@ html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
 /* the edit pill above the keyboard */
 .vpill { position: absolute; left: 12px; right: 12px; z-index: 80; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 28px;
   background: var(--m-c-highest); color: var(--m-on); box-shadow: 0 6px 24px rgba(0,0,0,.45); }
-.vpill .vpt { flex: 1; min-width: 0; display: grid; }
-.vpill .vpt b { font-size: calc(13px * var(--tx, 1)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (Dec 31: the name wraps, whatever its length and the text size, and scrolls only past the whole room above the keyboard: --room, valueEdit) */
+.vpill .vpt { flex: 1; min-width: 0; display: grid; max-height: calc(var(--room, 100vh) - 16px); overflow-y: auto; scrollbar-width: none; overflow-wrap: anywhere; line-height: 1.25; }
+.vpill .vpt b { font-size: calc(13px * var(--tx, 1)); font-weight: 600; }
 .vpill .vpt span { font-size: calc(11px * var(--tx, 1)); color: var(--m-on-var); }
-.vpill .vpin { width: 92px; height: 40px; box-sizing: border-box; border-radius: 20px; border: 1.5px solid var(--m-primary); background: transparent; color: inherit; font: inherit; font-size: calc(17px * var(--tx, 1)); text-align: center; font-variant-numeric: tabular-nums; outline: none; }
+.vpill .vpf { position: relative; flex: none; max-width: 60%; }
+.vpill .vpin { width: max(92px, calc(var(--n, 1) * 1ch + 28px)); max-width: 100%; height: 40px; box-sizing: border-box; border-radius: 20px; border: 1.5px solid var(--m-primary); background: transparent; color: inherit; font: inherit; font-size: calc(17px * var(--tx, 1)); text-align: center; font-variant-numeric: tabular-nums; outline: none; }
+/* a number that may be negative has its sign in the field: a phone's number keyboard may have no minus key */
+.vpill .vpf.signed .vpin { width: max(116px, calc(var(--n, 1) * 1ch + 52px)); padding: 0 8px 0 34px; }
+.vpill .vpsg { position: absolute; left: 0; top: 0; width: 38px; height: 40px; padding: 0 0 0 6px; border: 0; background: none; color: var(--m-on-var); font: inherit; font-size: calc(17px * var(--tx, 1)); cursor: pointer; }
 .vpill.bad .vpin { border-color: var(--m-error); color: var(--m-error); }
-.vpill .vpok { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--m-primary); display: grid; place-items: center; cursor: pointer; }
+.vpill .vpok { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--m-primary); display: grid; place-items: center; cursor: pointer; }
 .vpill .vpok svg { width: 22px; height: 22px; fill: var(--m-on-primary); }
 .theme-yt .vpill { background: #282828; }
 .theme-yt .vpill .vpin { border-color: #3ea6ff; }
@@ -465,7 +479,6 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .dlgscrim > .dlg { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 /* too tall even with its list at its least (a phone on its side, dlgFit): its buttons side by side, and the rest scrolls under them */
 .dlgover > .dlg > .acts { --plate: var(--m-c-high); position: sticky; bottom: 0; z-index: 2; background: var(--plate); box-shadow: 0 0 0 100vmax var(--plate); clip-path: inset(-8px -100vmax -100vmax); }
-.dlgrow > .dlg > .acts { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .dlgrow > .dlg > .acts > .dbtn { padding-inline: 6px; }
 .theme-yt .dlgover > .dlg > .acts { --plate: #212121; } .phone.theme-yt.lite .dlgover > .dlg > .acts { --plate: #fff; }
 .theme-glass .dlgover > .dlg > .acts { --plate: rgb(24,22,36); } .phone.theme-glass.lite .dlgover > .dlg > .acts { --plate: rgb(250,250,253); }
@@ -504,9 +517,8 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .dlg .cpsw { width: 36px; height: 36px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); background: linear-gradient(var(--c), var(--c)), var(--chk); }
 .dlg .cpsw.now { --c: var(--now); margin-left: -18px; box-shadow: 0 0 0 3px var(--m-c-high), inset 0 0 0 1px rgba(255,255,255,.25); }
 .dlg .cphex { flex: 1 1 auto; min-width: 0; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: calc(15px * var(--tx, 1))/1.2 "Roboto Mono", ui-monospace, monospace; text-transform: uppercase; }
-.dlg .acts.cpacts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* buttons side by side in one row are one size (OK, Cancel and Default differed) */
-.dlg :is(.acts.cpacts, .iexrow) > .dbtn { height: 44px; padding: 0 6px; min-width: 0; }
+.dlg :is(.acts.cpacts, .iexrow) > .dbtn { --bh: 44px; padding-inline: 6px; }
 
 /* typing in the list (keyboard.js typingLift): the card of the box being typed in glides up to just under
    the top bar, over the preview, opaque and raised in its own colours, and glides back when the keyboard goes */
@@ -602,8 +614,9 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .capsegrow { display: flex; margin: 0 0 10px; }
 .capseg { display: flex; width: 100%; }
 .capseg > button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg3.capseg > button { font-size: min(calc(12.5px * var(--tx, 1)), 3.9vw); } /* (as large as its longest four names have room for) */
 .caplang .capseg { margin: 0 0 8px; }
-.captabs .capseg > button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; } /* the tabs share the room by their names (Background is the longest) */
+.captabs .capseg > button { flex: 1 1 auto; padding-left: min(8px, 1.1vw); padding-right: min(8px, 1.1vw); } /* the tabs share the room by their names (Background is the longest) */
 .capview { --capfs: 12.5px; position: relative; flex: 0 1 auto; min-height: 80px; aspect-ratio: 16 / 9; margin: 0 0 12px; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, #3b5361, #202d37); }
 .ytlite .capview { background: linear-gradient(160deg, #c3d6de, #678894); }
 .capgrp { position: absolute; left: 50%; bottom: var(--pb, 7%); width: var(--cw, 92%); transform: translate(-50%, calc(var(--py, 0) * 100%)); display: flex; justify-content: center; border-radius: 6px; outline: 1px dashed transparent; outline-offset: 2px;
@@ -649,7 +662,7 @@ html :is(.capsw, .captile):active:not(.touchwait) { transform: scale(.96); }
 .capaskl, .capaskb { display: grid; gap: 8px; }
 .capaskl { margin-bottom: 8px; }
 .capaskb { grid-template-columns: 1fr 1fr; }
-.dlg .acts.capacts { grid-template-columns: 1fr 1fr; margin-top: 12px; }
+.dlg .acts.capacts { margin-top: 12px; }
 
 /* Bound layout and style work to the card while its controls animate.
    Unlike paint containment this leaves shadows and focus outlines visible. */
@@ -673,7 +686,7 @@ html :is(.capsw, .captile):active:not(.touchwait) { transform: scale(.96); }
 .thdot > i { display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--t); background: radial-gradient(circle, var(--a) 27%, transparent 30%) var(--b); }
 .thdot[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--on-green); }
 .throles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px; }
-.throle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 4px 2px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(12px * var(--tx, 1)); line-height: 1.15; cursor: pointer; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .25s var(--ease), transform var(--spring-dur) var(--spring); }
+.throle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 4px 2px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: min(calc(12px * var(--tx, 1)), 3.7vw); line-height: 1.15; cursor: pointer; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .25s var(--ease), transform var(--spring-dur) var(--spring); }
 .throle > i { flex: none; width: 15px; height: 15px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(128,128,128,.6); }
 .throle[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--on-green); }
 html :is(.thdot, .throle):active:not(.touchwait) { transform: scale(.96); }

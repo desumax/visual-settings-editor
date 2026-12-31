@@ -141,6 +141,17 @@ function dlgRow() {
   const least = box.scrollHeight - (part ? partTall(part) - Math.min(PART_MIN, part.scrollHeight) : 0);
   dlg.classList.toggle("dlgrow", least > kbEdge() - kb - (dlg.classList.contains("low") ? 20 : typingTop() + 8));
 }
+// Buttons side by side share the line evenly while every label fits its button; else fewer to a line, down to one, where a
+// long label wraps (list.css .eqrow). Which rows: the dialogs' own, and any dialog's buttons once room is short (.dlgrow).
+function actsFit() {
+  const box = $("dlgBox"), row = $("dlg").classList.contains("dlgrow");
+  box.querySelectorAll(".acts, .iexrow, .capaskb").forEach(a => {
+    const b = [...a.children].filter(x => x.matches(".dbtn")), on = b.length > 1 && (a.matches(".cpacts, .capacts, .iexrow, .capaskb") || row && a.parentElement === box);
+    a.classList.toggle("eqrow", on); b.forEach(x => x.classList.remove("alone")); if (!on) { a.style.removeProperty("--cols"); return; }
+    let n = b.length; do a.style.setProperty("--cols", n); while (b.some(x => x.scrollWidth > x.clientWidth) && --n > 1); a.style.setProperty("--cols", n);
+    if (n > 1 && b.length % n === 1) b[b.length - 1].classList.add("alone");
+  });
+}
 function dlgFit() {
   const part = dlgPart(), seen = [$("dlgBox"), part].map(e => e?.scrollTop);
   $("dlg").style.setProperty("--dlg-kb", "0px"); // (the last keyboard's room held the scrim taller than a page just ended at that keyboard)
@@ -150,7 +161,7 @@ function dlgFit() {
   dlg.style.setProperty("--vh", (soon ? innerHeight - soon : kbUp ? kbEdge() : innerHeight) / 100 + "px");
   dlg.classList.toggle("typeup", up); dlg.classList.toggle("typetop", top);
   dlg.style.setProperty("--dlg-kb", (low || up ? kb : 0) + "px");
-  const over = () => box.scrollHeight - box.clientHeight; dlg.classList.remove("dlgover");
+  const over = () => box.scrollHeight - box.clientHeight; dlg.classList.remove("dlgover"); actsFit();
   const lay = low ? () => {
     const at = dlg._lowTop || 0;
     dlg.style.setProperty("--dlg-top", at + "px"); dlg.style.setProperty("--dlg-dim", at + "px");
@@ -180,7 +191,7 @@ function dlgFit() {
       if (more > 0) { const tall = partTall(part), least = Math.min(PART_MIN, tall); part.style.minHeight = least + "px"; part.style.maxHeight = Math.max(least, tall - more) + "px"; }
     }
   };
-  lay(); if (over() > 1 && !dlg.classList.contains("dlgrow")) { dlg.classList.add("dlgrow"); lay(); }
+  lay(); if (over() > 1 && !dlg.classList.contains("dlgrow")) { dlg.classList.add("dlgrow"); actsFit(); lay(); }
   dlg.classList.toggle("dlgover", over() > 1); dlgScrolled(seen);
   const acts = box.querySelector(":scope > .acts"); // (the browser brings a focused field into view above them, where dlgFieldSeen has it)
   box.style.scrollPaddingBottom = over() > 1 && acts ? acts.offsetHeight + parseFloat(getComputedStyle(box).paddingBottom) + 4 + "px" : "";
@@ -370,6 +381,7 @@ expose({
   SEG3_KEEP: () => SEG3_KEEP,
   SQ_LAST: () => SQ_LAST,
   SQ_MIN: () => SQ_MIN,
+  actsFit: () => actsFit,
   cardAnim: () => cardAnim,
   cardFrames: () => cardFrames,
   cardOrigin: () => cardOrigin,

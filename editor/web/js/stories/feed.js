@@ -635,7 +635,8 @@ scen("comments", "return_youtube_username_display_format", (box, v) => ryuPage7(
 hidePage("comments", "hide_comments_topics", "", () => `<style>.tch7 .pl7{font-size:5.3px!important;padding:2px 4px!important}</style>` + top7("Comments", ["sort", "close"]) + `` + part7(PARTS.comments.filter, `<div class="tch7" style="display:flex;gap:2px;overflow:hidden">${chip7("Top", true)}${chip7("Newest")}${tgt7(chip7("Topics"), 1)}</div>`, false, true) + cmt7(2, "Lovely build!") + cmt7(3, "Subscribed for part 2"));
 // Hide disabled Comments button: the action bar's Comments button when it is disabled (a video that cannot have
 // comments: BUTTON_STATE_DISABLED), drawn greyed; a working Comments button stays
-hidePage("watch", "hide_disabled_comments_button", "", () => player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>${acts7([["like", chip7(ico7("like", 6) + " 48K")], ["comment", tgt7(`<span style="opacity:.45">${chip7(ico7("comment", 6) + " Comments")}</span>`, 1)], ["share", chip7(ico7("share", 6) + " Share")], ["save", chip7(ico7("save", 6) + " Save")]], "comment")}` + next7(2, "Roof day!") + next7(4, "Night train to Bodø"));
+const act7 = (n, t) => chip7(`${ico7(n, 6)}<span>${t}</span>`).replace('style="', 'style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap;'); // (an action button: its icon beside its label; Minimal puts it above, .min7)
+hidePage("watch", "hide_disabled_comments_button", "", () => player7(3) + `<b style="font-size:7px">Building a tiny cabin</b>${acts7([["like", act7("like", "48K")], ["comment", tgt7(`<span style="opacity:.45">${act7("comment", "Comments")}</span>`, 1)], ["share", act7("share", "Share")], ["save", act7("save", "Save")]], "comment")}` + next7(2, "Roof day!") + next7(4, "Night train to Bodø"));
 // Disable collapsing of replies (CommentsElements.setRepliesCollapse / removeReplyShortening / removeRepliesPageCommands):
 // tapping a comment with its replies open folds them away (or opens them on their own page); On, the tap does nothing
 // and the replies stay below it, and a long reply is shown whole instead of cut to a few lines
@@ -704,10 +705,10 @@ scen("feed", "playback_in_feeds_seek_buttons", (box, on) => {
   return "";
 });
 // Show full video title (RestoreOldVideoActionBarPatch.setVideoMetadata > showFullTitle): a long title below the
-// player takes two lines instead of being cut to one.
+// player takes as many lines as it needs (getTextMaxLines: no limit) instead of being cut.
 scen("watch", "show_full_video_title", (box, on) => {
   const t = "I built a tiny cabin in the woods with only hand tools, from the first tree to the wood stove";
-  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber${views7("1.2M views")}</div>` + next7(2, "Roof day!") + next7(4, "Night train to Bodø")));
+  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7px;line-height:1.3;${on ? "" : "white-space:nowrap;overflow:hidden;text-overflow:ellipsis"}">${t}</b><div style="font-size:5.5px;color:#aaa">Fjord & Timber${views7("1.2M views")}</div>` + next7(2, "Roof day!") + next7(4, "Night train to Bodø")));
   return "";
 });
 // Disable Home button feed refresh (DisableAutoFeedRefreshPatch.refreshFeedWithHomeButton): stock, the first tap of
@@ -1018,6 +1019,7 @@ expose({
   WATCHED_PAGES: () => WATCHED_PAGES,
   YOU_MENU: () => YOU_MENU,
   YOU_MENU_25: () => YOU_MENU_25,
+  act7: () => act7,
   carouselNames: () => carouselNames,
   carouselScen: () => carouselScen,
   chanTop7: () => chanTop7,

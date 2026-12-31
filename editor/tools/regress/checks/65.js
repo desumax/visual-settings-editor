@@ -9,12 +9,12 @@ const check = (name, said, run) => ({ name, report: `Dec 31 (Max): ${said}`, asy
 module.exports = [
   check("dec31-a-list-plays-its-old-switch-story-whole", "\"Show timed comments\" animations are broken: a list that plays a switch's story lost what the phones look up by the switch's name", async p => {
     const bad = await p.evaluate(async () => {
-      const bad = [], w = ms => __rt.wait(ms), M = k => "morphe_" + k, own = [M("fullscreen_video_scale_button_mode")]; // (that list has its own check)
+      const bad = [], w = ms => __rt.wait(ms), M = k => "morphe_" + k;
       const OF = typeof STORY_OF === "undefined" ? {} : STORY_OF, as = typeof storyOf === "undefined" ? k => k : storyOf;
       // every list whose story calls another setting's names it, so its crop, pills and hand are found
-      for (const k in SCN) if (/\bSCN(\.morphe_|\[)/.test(String(SCN[k])) && !own.includes(k) && !OF[k]) bad.push(`${k}: plays another setting's story without STORY_OF`);
+      for (const k in SCN) if (/\bSCN(\.morphe_|\[)/.test(String(SCN[k])) && !OF[k]) bad.push(`${k}: plays another setting's story without STORY_OF`);
       const tables = { CROP7, CROP_CUT_OF, FINGER_SCALE, PLAN_PILLS, PLAN_UNDER, PLAN_FADE, PLAN_FRAMING };
-      for (const old in MERGED) { const [l, on] = MERGED[old]; if (!replaced(old) || own.includes(l) || !SCN[l] || !SCN[old]) continue;
+      for (const old in MERGED) { const [l, on] = MERGED[old]; if (!replaced(old) || !SCN[l] || !SCN[old]) continue;
         for (const [n, t] of Object.entries(tables)) if (t[old] !== undefined && ![...on].some(v => t[l] !== undefined || t[as(l, defaults[l], v)] !== undefined || t[as(l, v, defaults[l])] !== undefined)) bad.push(`${l}: ${n} of ${old} is not found`); }
       const box = e => e.getBoundingClientRect(), seen = e => e.isConnected && box(e).width > 0 && +getComputedStyle(e).opacity > .2 && getComputedStyle(e).visibility !== "hidden";
       const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;

@@ -52,7 +52,7 @@ module.exports = [{
         if (/Download</.test(h) || !/1\.2K</.test(h) || !/48K</.test(h)) bad.push("icons only: the wrong labels are gone");
         // each story ends on two different rows, and none of its buttons lie over each other
         for (const [k, v] of [...all, ["compact_portrait_bell", true]]) {
-          for (const x in stock) put(x, stock[x]); for (const x in (needs[k] || [0, {}])[1]) put(x, needs[k][1][x]); put(k, v); commit(); goToSetting(M(k)); await w(2300);
+          for (const x in stock) put(x, stock[x]); for (const x in (needs[k] || [0, {}])[1]) put(x, needs[k][1][x]); put(k, v); commit(); goToSetting(M(k)); await w(2700); // (the crossfade to the new pair ends at 2.3 s)
           const rows = [...st.parentElement.querySelectorAll(".duo7 .abw7:not(.pt7)")]; if (rows.length !== 2) { bad.push(`${k}: ${rows.length} rows drawn`); continue; }
           const look = e => e.innerHTML + e.getAttribute("style"); if (look(rows[0]) === look(rows[1])) bad.push(`${k}: both phones show the same row`);
           for (const r of rows) { const b = [...r.querySelectorAll(".abr7 .abb7")].map(e => e.getBoundingClientRect()); if (b.some((e, i) => i && e.left < b[i - 1].right - .5)) bad.push(`${k}: its buttons lie over each other`); }

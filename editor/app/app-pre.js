@@ -5,7 +5,7 @@
 //   - the starting values are the live values, not localStorage
 import "./tutorial.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose, ext, setInApp } from "./env.js";
-import { LS, LS_STATE, STALE_VALUES, dropHints, store } from "./core.js";
+import { LS, LS_STATE, MERGED, STALE_VALUES, dropHints, store } from "./core.js";
 import { RUNTIME_ENTRIES } from "./stories/version.js";
 import { SB_CATS } from "./stories/sponsorblock.js";
 import { hexHue } from "./stories/misc.js";

@@ -104,6 +104,62 @@ scen("nav", "glass_style", (box, v) => {
   return "";
 });
 
+// ---------- The parts Morphe 2.9 made glass: each frosted, or liquid with Glass style on Liquid
+const styled7 = (alpha, rim = 1) => small7(V("morphe_glass_style") === "LIQUID" ? liquidPaint(rim, { blur: 0 }) : glassPaint(alpha, rim));
+const glassRows7 = () => chips7(["All", "Music", "Live", "Gaming"]) + glassFeed7() + glassFeed7();
+// a finger moves the feed up by px
+function drag7(box, t, px, ms = 900) {
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pg = dev.querySelector(".gpg7"), W = dev.clientWidth, H = dev.clientHeight;
+  at(t, () => fingerTo(f, W * .5, H * .72));
+  at(t + 300, () => { f.classList.add("hold"); fingerTo(f, W * .5, H * .72 - px, ms); pg.style.transition = `transform ${ms * scStretch}ms var(--ease)`; pg.style.transform = `translateY(${-px}px)`; });
+  at(t + 350 + ms, () => f.classList.remove("hold", "show"));
+}
+// Glass top bar (GlassTopBarPatch), on Home: the feed scrolls behind the top bar, blurred through it. The glass ends with an
+// edge, or fades out a little below the bar (not with liquid glass), and is as dark as its opacity
+const TOP7 = 20;
+function topBar7(box, on, { fade = !!V("morphe_top_bar_glass_fade") && V("morphe_glass_style") !== "LIQUID", tint = slid("morphe_top_bar_glass_opacity") / 100, frosted, still } = {}) {
+  const h = fade ? TOP7 + 7 : TOP7, mask = `linear-gradient(#000 ${TOP7 - 3}px, transparent)`;
+  const glass = frosted || V("morphe_glass_style") !== "LIQUID" ? `background:rgba(15,15,15,${tint.toFixed(3)});-webkit-backdrop-filter:blur(3px) saturate(1.4);backdrop-filter:blur(3px) saturate(1.4);` : small7(liquidPaint(0, { blur: 0 }));
+  box.innerHTML = device("port", `<div class="gpg7" style="position:absolute;left:0;right:0;top:0">${pageRows(`<i style="height:${TOP7 - 9}px"></i>` + glassRows7())}</div>
+    <i class="gtb7" style="position:absolute;left:0;right:0;top:0;height:${on ? h : TOP7}px;z-index:2;${on ? glass + (fade ? `-webkit-mask-image:${mask};mask-image:${mask};` : "") : "background:#0f0f0f"}"></i>
+    <div style="position:absolute;left:6px;right:6px;top:5px;z-index:3">${top7()}</div>` + nav7());
+  if (still) box.querySelector(".gpg7").style.transform = "translateY(-36px)"; else drag7(box, 500, 70, 1300);
+  return "";
+}
+for (const k of ["top_bar_glass", "top_bar_glass_fade"]) SCN_HOLD["morphe_" + k] = 3400;
+scen("nav", "top_bar_glass", (box, on) => (at(0, KEEP), topBar7(box, on)));
+scen("nav", "top_bar_glass_fade", (box, on) => (at(0, KEEP), topBar7(box, true, { fade: !!on, frosted: true })));
+scen("nav", "top_bar_glass_opacity", (box, v) => topBar7(box, true, { tint: Number(v) / 100, frosted: true, still: true }));
+// Refresh indicator: the circle that comes with a pull down on a feed, as glass without its shadow
+SCN_HOLD.morphe_refresh_indicator_glass = 3400;
+scen("feed", "refresh_indicator_glass", (box, on) => {
+  box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk") + big7(7, "Meadow in June") + big7(5, "Roof day!"))) + nav7());
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
+  at(0, KEEP);
+  at(500, () => fingerTo(f, W * .7, H * .3));
+  at(800, () => {
+    f.classList.add("hold"); fingerTo(f, W * .7, H * .55, 600);
+    dev.insertAdjacentHTML("beforeend", `<div class="spin7" style="top:38px;${on ? styled7(.3) + ";border-width:.5px" + (V("morphe_glass_style") === "LIQUID" ? "" : ";box-shadow:none") : ""}"><i${on ? ' style="border-color:#fff;border-top-color:transparent"' : ""}></i></div>`);
+    dev.lastElementChild.animate([{ transform: "translateY(-40px)" }, { transform: "none" }], { duration: 600 * scStretch, easing: "ease-out" });
+  });
+  at(1500, () => f.classList.remove("hold", "show"));
+  return "";
+});
+// Hidden miniplayer tab: a miniplayer swiped to the side of the screen leaves a tab that brings it back
+SCN_HOLD.morphe_miniplayer_tab_glass = 4400;
+scen("snackbar", "miniplayer_tab_glass", (box, on) => {
+  box.innerHTML = device("port", glassPage7(top7() + glassRows7()) + nav7()
+    + `<div class="mpt7" style="position:absolute;right:4px;top:104px;width:48px;height:27px;border-radius:4px;background:${ART[4]};background-size:cover;box-shadow:0 1px 5px rgba(0,0,0,.6);z-index:3"></div>
+    <div class="mtb7" style="position:absolute;right:0;top:105px;width:12px;height:25px;border-radius:6px 0 0 6px;box-sizing:border-box;display:grid;place-items:center;z-index:3;opacity:0;${on ? styled7(.3) : "background:#212121"}"><span style="display:grid;transform:rotate(90deg)">${ico7("down", 9)}</span></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, mini = dev.querySelector(".mpt7"), tab = dev.querySelector(".mtb7");
+  at(0, KEEP);
+  at(400, () => fingerTo(f, W * .65, 118));
+  at(700, () => { f.classList.add("hold"); fingerTo(f, W * .95, 118, 350); mini.style.transition = `transform ${400 * scStretch}ms var(--ease)`; mini.style.transform = "translateX(56px)"; });
+  at(1050, () => { f.classList.remove("hold", "show"); tab.style.opacity = 1; tab.animate([{ transform: "translateX(100%)" }, { transform: "none" }], { duration: 250 * scStretch, easing: "ease-out" }); });
+  drag7(box, 1700, 70, 1100);
+  return "";
+});
+
 // Menus and popups (LiquidGlassMenus): the menus Glass menus draws, frosted and as liquid glass
 SCN_HOLD.morphe_liquid_glass_menus = 3600;
 scen("nav", "liquid_glass_menus", (box, on) => glassMenu7(box, true, {}, ["menu", "popup"], on));
@@ -257,16 +313,20 @@ scen("comments", "live_chat_translate_text_color", (box, v) => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { badgeGlass7 };
 expose({
   FONT7: () => FONT7,
   GLASS_CSS7: () => GLASS_CSS7,
   GLASS_PARTS7: () => GLASS_PARTS7,
   HEAT7: () => HEAT7,
   HEATLINE7: () => HEATLINE7,
+  TOP7: () => TOP7,
   back7: () => back7,
   badgeGlass7: () => badgeGlass7,
+  drag7: () => drag7,
   glassNav7: () => glassNav7,
   glassPage7: () => glassPage7,
+  glassRows7: () => glassRows7,
   heat7: () => heat7,
   heatGlass7: () => heatGlass7,
   heatStory7: () => heatStory7,
@@ -277,5 +337,7 @@ expose({
   playerLand7: () => playerLand7,
   seekLine7: () => seekLine7,
   small7: () => small7,
+  styled7: () => styled7,
+  topBar7: () => topBar7,
   turnGlass7: () => turnGlass7,
 });

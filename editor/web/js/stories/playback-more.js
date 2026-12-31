@@ -8,6 +8,7 @@ import { bendAs, liquidTint } from "../scenes/nav.js";
 import {
   KEEP,
   SCN_HOLD,
+  SCN_KNOWS,
   at,
   device,
   fingerTo,
@@ -97,8 +98,9 @@ hidePage("shorts", "copy_transcript_shorts_flyout", "A Short's menu", () => shor
 const AL_ICON = { TOP: "M200,200L200,160L760,160L760,200L200,200ZM460,800L460,384.31L336,508.31L307.69,480L480,307.69L652.31,480L624,508.31L500,384.31L500,800L460,800Z",
   CENTER: "M460,840L460,632L376,716L347.69,687.69L480,555.38L612.31,687.69L584,716L500,632L500,840L460,840ZM200,500L200,460L760,460L760,500L200,500ZM480,404.62L347.69,272.31L376,244L460,328L460,120L500,120L500,328L584,244L612.31,272.31L480,404.62Z",
   BOTTOM: "M200,800L200,760L760,760L760,800L200,800ZM480,652.31L307.69,480L336,451.69L460,575.69L460,160L500,160L500,575.69L624,451.69L652.31,480L480,652.31Z" };
-const alIco7 = (v, s = 10) => `<svg viewBox="0 0 960 960" width="${s}" height="${s}" style="display:block;fill:#fff"><path d="${AL_ICON[v] || AL_ICON.CENTER}"/></svg>`;
-const AL_NEXT = { TOP: "CENTER", CENTER: "BOTTOM", BOTTOM: "TOP" };
+const alIco7 = (v, s = 10) => v === "AUTOMATIC" ? `<svg viewBox="0 0 24 24" width="${s}" height="${s}" style="display:block"><path d="M5,4.5H19 M5,19.5H19 M8,17L12,8L16,17 M9.35,14H14.65" fill="none" stroke="#fff" stroke-width="1.4"/></svg>` : `<svg viewBox="0 0 960 960" width="${s}" height="${s}" style="display:block;fill:#fff"><path d="${AL_ICON[v] || AL_ICON.CENTER}"/></svg>`;
+const AL_NEXT = { TOP: "CENTER", CENTER: "BOTTOM", BOTTOM: "AUTOMATIC", AUTOMATIC: "TOP" }; // (VideoVerticalAlignment.next; Automatic since Morphe 2.9)
+const CAMERA7 = `<i class="cam7" style="position:absolute;left:86%;top:14%;width:9px;height:9px;border-radius:50%;background:#000;box-shadow:0 0 0 .6px #999;z-index:3"></i>`; // (a camera at the edge of the video)
 const AL_H = 66; // the film's height in % of the screen (cinema width on the wider phone screen)
 const alTop = v => (v === "TOP" ? 0 : v === "BOTTOM" ? 100 - AL_H : (100 - AL_H) / 2) + "%";
 function alPage7(v, btn) {
@@ -108,9 +110,14 @@ function alPage7(v, btn) {
       <span style="position:absolute;right:5%;bottom:calc(16% + 5px);display:flex;gap:5px;align-items:center">${btn ? `<span class="alb7 new7" style="display:grid;place-items:center;width:11px;height:11px">${alIco7(v)}</span>` : ""}${pb7("full", 9)}</span>
       ${miniTime("21:40 / 1:52:05")}${miniSeek(19)}</div>`;
 }
-scen("fullscreen", "fullscreen_video_alignment", (box, v) => {
-  situation("A film in cinema width, in fullscreen");
-  box.innerHTML = device("land", alPage7(String(v || "CENTER"), false));
+// Automatic (CutoutAlignment.getOffset, Morphe 2.9): the centered video moves just clear of the camera, or stays when it does
+// not cover the video
+SCN_KNOWS.morphe_fullscreen_video_alignment = new Set(["AUTOMATIC"]);
+scen("fullscreen", "fullscreen_video_alignment", (box, v, other) => {
+  const cam = [v, other].includes("AUTOMATIC");
+  situation(cam ? "The camera covers a video in landscape" : "A film in cinema width, in fullscreen");
+  box.innerHTML = device("land", alPage7(String(v || "CENTER"), false) + (cam ? CAMERA7 : ""));
+  if (v === "AUTOMATIC") at(900, () => { box.querySelector(".alv7").style.top = "25%"; });
   const dev = box.querySelector(".dev");
   // the controls hide as they do while a video plays, leaving the film and its black space
   at(1100, () => { dev.querySelector(".alc7").style.opacity = 0; });
@@ -130,7 +137,7 @@ scen("player", "fullscreen_video_alignment_button", (box, on) => {
   at(600, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
   [1000, 1900, 2800].forEach(t => {
     at(t, () => tapF(f));
-    at(t + 100, () => { v = AL_NEXT[v]; b.innerHTML = alIco7(v); dev.querySelector(".alv7").style.top = alTop(v); });
+    at(t + 100, () => { v = AL_NEXT[v]; if (!PREF.morphe_fullscreen_video_alignment.entries.some(e => e.value === v)) v = AL_NEXT[v]; b.innerHTML = alIco7(v); dev.querySelector(".alv7").style.top = alTop(v); });
   });
   at(3200, () => f.classList.remove("show"));
   return "";
@@ -343,7 +350,7 @@ scen("player", "restore_old_cast_behavior", (box, on) => {
 // device, but YouTube offers H.264 only up to 1080p; VP9 and AV1 reach higher qualities). The TV's picture, sharper at
 // higher qualities, with the quality it plays in its corner
 const CAST_H = { P2160: 2160, P1440: 1440, P1080: 1080, P720: 720, P480: 480 };
-const castBlur = h => ({ 2160: 0, 1440: .15, 1080: .35, 720: .7, 480: 1.2 })[h] ?? .35;
+const castBlur = h => ({ 2160: 0, 1440: .15, 1080: .35, 720: .7, 480: 1.2, 360: 1.9 })[h] ?? .35;
 function castTv7(box, h) {
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[0]};background-size:cover;filter:blur(${castBlur(h)}px);transform:scale(1.04)"></div>
     <b class="cq7 new7" style="position:absolute;right:5px;top:4px;font-size:6.5px;padding:1px 4px;border-radius:3px;background:rgba(0,0,0,.6)">${h >= 2160 ? "2160p (4K)" : h + "p"}</b>`);
@@ -668,11 +675,25 @@ scen("discord", "discord_rpc_hide_when_paused", (box, on) => {
 // AI search: a list picker, no animation (Max, Dec 10 20:52: "no animation needed, remove")
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { CAST_TV, GLASS_DP, drPhone, drPlay, fadeOut7, glassFeed7, glassMenu7, trPanel7 };
+export {
+  AL_H,
+  CAMERA7,
+  CAST_TV,
+  GLASS_DP,
+  alPage7,
+  castTv7,
+  drPhone,
+  drPlay,
+  fadeOut7,
+  glassFeed7,
+  glassMenu7,
+  trPanel7,
+};
 expose({
   AL_H: () => AL_H,
   AL_ICON: () => AL_ICON,
   AL_NEXT: () => AL_NEXT,
+  CAMERA7: () => CAMERA7,
   CAST_H: () => CAST_H,
   CAST_TV: () => CAST_TV,
   DR_HOLES: () => DR_HOLES,

@@ -4,6 +4,7 @@ import "./new-player.js"; // runs first: the files keep their old order (tools/e
 import { expose } from "../env.js";
 import { ART, AV, V } from "../core.js";
 import { PARTS } from "../parts.js";
+import { liquid } from "../scenes/nav.js";
 import { KEEP, SCN_HOLD, at, device, later, part7, scStretch, scen, tapF } from "./kit.js";
 import { pageRows, sheet7 } from "../demos/more.js";
 import {
@@ -27,6 +28,7 @@ import {
 } from "./kit-more.js";
 import { SCRUB_PICS, kwCap, kwIn, kwWords, scrubStory } from "./feed.js";
 import { drPhone, drPlay } from "./playback-more.js";
+import { badgeGlass7 } from "./new-glass.js";
 
 // ------------------------------------------------------------------ the Home feed
 // Scrubbing opens video (FeedThumbnailScrubPatch.openOnRelease): letting go of a scrubbed thumbnail opens the video at that
@@ -216,6 +218,35 @@ scen("discord", "discord_rpc_animated_artwork", (box, on) => {
     [2, 3, 4].forEach((n, i) => { art.insertAdjacentHTML("beforeend", `<i style="position:absolute;inset:0;background:${SCRUB_PICS[n]};opacity:0"></i>`);
       art.lastElementChild.animate([{ opacity: 0, scale: 1 }, { opacity: 1, scale: 1.1, offset: .12 }, { opacity: 1, scale: 1.35, offset: .4 }, { opacity: 0, scale: 1.4, offset: .52 }, { opacity: 0, scale: 1 }], { duration: 3000 * scStretch, delay: i * 1000 * scStretch, iterations: Infinity }); });
   });
+  return "";
+});
+// ---------- New in Morphe 2.9.0-dev.7
+// Show Open channel in feed video menu: an item in a video's ⋮ menu that opens its channel
+SCN_HOLD.morphe_feed_menu_open_channel = 4000;
+scen("feed", "feed_menu_open_channel", (box, on) => {
+  const more = `<span class="moc7" style="margin-left:auto;display:grid">${ico7("more", 7)}</span>`;
+  box.innerHTML = device("port", `<div class="ocp7">${pageRows(feed7(big7(3, "Building a tiny cabin", "", undefined, more) + big7(7, "Meadow in June", "", undefined, more)))}</div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  at(0, KEEP);
+  at(400, () => fingerOn(dev, f, dev.querySelector(".moc7")));
+  at(800, () => tapF(f));
+  at(950, () => { f.classList.remove("show"); sheet7(dev, item7("queue", "Play next in queue") + item7("clock", "Save to Watch later") + (on ? tgt7(item7("you", "Open channel", "och7")) : "") + item7("share", "Share")); });
+  if (!on) return "";
+  at(1900, () => fingerOn(dev, f, dev.querySelector(".och7")));
+  at(2300, () => tapF(f));
+  at(2450, () => {
+    f.classList.remove("show"); dev.querySelectorAll(".shs7, .sh7").forEach(e => e.remove());
+    const w = dev.querySelector(".ocp7"); pageTurn7(w.firstElementChild, () => {
+      w.firstElementChild.innerHTML = top7("Fjord Films", ["search"]) + `<div style="height:20px;border-radius:3px;background:${ART[0]};background-size:cover"></div><div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[3]}"></span><div><b style="font-size:7.5px">Fjord Films</b><div style="font-size:5.5px;color:#aaa">1.25M subscribers</div></div></div>` + row7(3, "Building a tiny cabin") + row7(2, "Roof day!");
+    });
+  });
+  return "";
+});
+// Show duration on Shorts thumbnails: a badge as the videos have it, on the Shorts in the feeds, once the duration is known
+scen("feed", "feed_shorts_duration", (box, on) => {
+  const glass = V("morphe_feed_glass_badges"), short = (art, t, d) => `<div style="min-width:0"><div style="aspect-ratio:9/14;border-radius:4px;background:${ART[art]};background-size:cover;position:relative"><span class="fsd7" style="position:absolute;right:3px;bottom:3px;padding:2px 3.5px;border-radius:9px;font-size:6.5px;line-height:1;font-weight:500;color:#fff;opacity:0;${glass ? badgeGlass7(liquid("badges")) : "background:rgba(0,0,0,.72)"}">${d}</span></div><div style="font-size:6.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</div></div>`;
+  box.innerHTML = device("port", pageRows(feed7(`<b style="font-size:7.5px">Shorts</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${short(2, "Tiny cabin tour", "0:45")}${short(5, "Why ice is slippery", "0:58")}</div>` + big7(7, "Meadow in June"))));
+  if (on) at(600, () => box.querySelectorAll(".fsd7").forEach(e => { e.style.opacity = 1; e.animate([{ opacity: 0 }, { opacity: 1 }], 300 * scStretch); }));
   return "";
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

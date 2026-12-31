@@ -45,6 +45,7 @@ const NO_PREVIEW = new Set(["morphe_about", "morphe_vot_yandex_account", "morphe
   "morphe_unwatched_videos_about", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type",
   "morphe_music_playlists_select", "morphe_dearrow_anonymize", "morphe_microg_remote_auth", "morphe_microg_stream_spoofing", "morphe_auto_export", "morphe_debug_render_next", "morphe_disable_litho_thread_limit",
   "morphe_force_rendernext",
+  "morphe_caption_channel_memory_reset", "morphe_bilingual_caption_channel_memory_reset", "morphe_vot_yandex_source_language",
   "morphe_vot_yandex_voice", "morphe_vot_yandex_server", "morphe_vot_yandex_custom_server"]); // (another renderer for the same picture)
 function unsupported(k, v = state[k]) {
   const p = PREF[k];

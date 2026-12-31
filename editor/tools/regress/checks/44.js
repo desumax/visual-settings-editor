@@ -21,7 +21,8 @@ module.exports = [
     ok(!r.length, "still in New, or nowhere: " + r);
   }),
   check("glass-and-theme-icons-show-in-new", "\"Glass player controls background\" the effect doesn't seem strong enough in the live preview ... \"edge\" doesn't change anything ... \"tint\" I don't see the selected tints", async p => {
-    for (const k of ["glass_player_control_buttons", "glass_player_control_buttons_tint", "tint_player_icons"]) {
+    const ks = ["glass_player_control_buttons", "glass_player_control_buttons_tint", "tint_player_icons"]; await p.evaluate(ks => __rt.fresh(...ks.map(k => "morphe_" + k)), ks);
+    for (const k of ks) {
       await inNew(p, k); const r = await p.evaluate(() => { const all = [...document.querySelectorAll("#stage .pbtn svg")]; return { n: all.length, grey: all.filter(e => e.closest(".fixed7")).length }; });
       ok(r.n > 3 && !r.grey, `${k}: ${r.grey} of ${r.n} buttons greyed`);
     }
@@ -74,8 +75,12 @@ module.exports = [
   }),
   check("a-picked-photo-fills-the-heart", "\"Pick photo or PNG\" (ensure it works first)", async p => {
     ok(/Choose/.test(await card(p, "shorts_like_photo_file")), "no button to choose a photo");
-    const chooser = p.waitForEvent("filechooser", { timeout: 5000 }); await p.locator('#list [data-row="morphe_shorts_like_photo_file"] button').first().click();
-    await (await chooser).setFiles({ name: "p.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64") });
+    // (pressed once the list stands still: on a busy PC it still glided after the wait, the press never landed, and the
+    // chooser that didn't come stopped the whole runner)
+    const b = '#list [data-row="morphe_shorts_like_photo_file"] button';
+    await p.evaluate(async b => { for (let top, still = 0; still < 15; ) { await new Promise(requestAnimationFrame); const y = document.querySelector(b).getBoundingClientRect().top; still = y === top ? still + 1 : 0; top = y; } }, b);
+    const [chooser] = await Promise.all([p.waitForEvent("filechooser", { timeout: 15000 }), p.locator(b).first().click({ timeout: 15000 })]);
+    await chooser.setFiles({ name: "p.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64") });
     const shown = await p.waitForFunction(() => [...document.querySelectorAll("#canvas .dev i")].some(e => /blob:|data:image\/(png|jpeg|webp)/.test(e.style.backgroundImage)), null, { timeout: 8000 }).then(() => true, () => false);
     const r = { on: await p.evaluate(() => state.morphe_shorts_like_photo_enabled), shown };
     ok(r.on === true && r.shown, JSON.stringify(r));

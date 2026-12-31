@@ -62,7 +62,7 @@ module.exports = [{
   report: SAID + ": Glass player controls tint (and others whose switch went off) grew by the \"Needs ...\" line in one frame",
   async run() {
     const r = await run({}, async () => {
-      const out = [];
+      const out = []; __rt.fresh("morphe_glass_player_control_buttons");
       for (const [sec, k, x] of [["new", "morphe_glass_player_control_buttons", "morphe_glass_player_control_buttons_tint"], ["feed", "morphe_hide_keyword_content_home", "morphe_hide_keyword_content_phrases"]]) {
         await tat(sec, k); if (!V(k)) { ttap(k); await twait(1500); }
         const h = tcard(x).offsetHeight; ttap(k); await tdrawn(); out.push({ x, h, now: tcard(x).offsetHeight, locked: tcard(x).classList.contains("dis") }); await twait(1500);

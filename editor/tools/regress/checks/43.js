@@ -30,7 +30,8 @@ module.exports = [
   })),
   check("a-double-tap-counts-when-the-preview-opens-over-the-card", "found while checking Back: the first tap opened the preview over the tapped card, and the second tap landed on it.", "app/index.html", APP, async (p, ctx) => {
     const c = await ctx.newCDPSession(p), out = []; const t = (type, x, y) => c.send("Input.dispatchTouchEvent", { type: "touch" + type, touchPoints: type === "End" ? [] : [{ x, y }] });
-    for (const k of ["morphe_media_notification_only_in_background", "morphe_tint_player_icons"]) {
+    const ks = ["morphe_media_notification_only_in_background", "morphe_tint_player_icons"]; await p.evaluate(ks => __rt.fresh(...ks), ks);
+    for (const k of ks) {
       const [x, y] = await p.evaluate(async k => { setPicker(false); quickSection("new"); await __rt.wait(900); const e = document.querySelector(`#list [data-row="${k}"] .ttl`); e.scrollIntoView({ block: "center" }); await __rt.wait(300); const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, k);
       for (let n = 0; n < 2; n++) { await t("Start", x, y); await p.waitForTimeout(40); await t("End"); await p.waitForTimeout(90); }
       await p.waitForTimeout(1000); out.push(await p.evaluate(k => section === sectionOf(k) && selected === k, k));
@@ -42,9 +43,13 @@ module.exports = [
   }),
   check("the-preview-lists-the-newest-morphes-settings", "update the live preview to latest patches then. (and what Morphe took out keeps its animation for when it comes back)", "index.html", {}, async p => {
     const r = await p.evaluate(ks => { const listed = new Set(SECTIONS.flatMap(s => [...MEMBERS[s.id].live, ...MEMBERS[s.id].misc])), full = ks.map(k => "morphe_" + k);
-      return { gone: Object.keys(PREF).filter(k => PREF[k].removedIn && listed.has(k)), away: full.filter(k => !listed.has(k)), undrawn: full.filter(k => !SCN[k]), wordless: [...listed].filter(k => /_preview$/.test(k) && /^About/.test(title(k))),
-        lost: ["morphe_shorts_like_photo", "morphe_shorts_seekbar_position", "morphe_dearrow_unblur_thumbnails"].filter(k => !PREF[k]?.removedIn || !SCN[k]), stray: full.filter(k => k.startsWith("morphe_liquid_glass_") && PARENT_OF[k] !== "morphe_liquid_glass") }; }, NEW4);
+      return { gone: Object.keys(PREF).filter(k => PREF[k].removedIn && listed.has(k)), away: full.filter(k => !listed.has(rowOf(k))), undrawn: full.filter(k => !SCN[k]), wordless: [...listed].filter(k => /_preview$/.test(k) && /^About/.test(title(k))),
+        lost: ["morphe_shorts_like_photo", "morphe_shorts_seekbar_position", "morphe_dearrow_unblur_thumbnails"].filter(k => !PREF[k]?.removedIn || !SCN[k]), stray: full.filter(k => k.startsWith("morphe_liquid_glass_") && replaced(k) && rowOf(k) !== "morphe_glass_style") }; }, NEW4);
     ok(Object.values(r).every(a => !a.length), JSON.stringify(r));
+    // (a Morphe before 2.9 has the switches of the lists 2.9 made: each has its row, the glass ones under Liquid glass)
+    const old = await p.evaluate(ks => { const was = ks.map(k => "morphe_" + k).filter(replaced); for (const k in MERGED) { if (!replaced(k)) continue; delete PREF[k].removedIn; delete MERGED[k]; } buildMembers();
+      const listed = new Set(SECTIONS.flatMap(s => [...MEMBERS[s.id].live, ...MEMBERS[s.id].misc])); return { n: was.length, away: was.filter(k => !listed.has(k)), stray: was.filter(k => k.startsWith("morphe_liquid_glass_") && PARENT_OF[k] !== "morphe_liquid_glass") }; }, NEW4);
+    ok(old.n > 8 && !old.away.length && !old.stray.length, "a Morphe before 2.9: " + JSON.stringify(old));
   }),
   check("a-choice-the-phone-sends-without-its-choices-opens-in-morphe", "found while checking: Voice (Yandex, Morphe 2.9) was a card that did nothing, and its pop-up a dead end", "app/index.html", { ...APP, ...fakeApp({ version: "21.47.483", values: { morphe_vot_enabled: true, morphe_vot_yandex_voice: "OFF" },
     meta: { morphe_vot_enabled: { type: "boolean", default: false, available: true, title: "Voice over translation", summary: "" }, morphe_vot_yandex_voice: { type: "enum", custom: true, default: "OFF", available: true, title: "Voice", summary: "System" } } }) }, async p => {

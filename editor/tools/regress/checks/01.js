@@ -882,7 +882,7 @@ module.exports = [
       await p.evaluate(async () => { setPicker(false); goToSetting("morphe_playback_speed_channel_whitelist"); await new Promise(r => setTimeout(r, 1200)); });
       // a text field in the list: focus it in view, then scroll it up under the pinned preview
       const r = await p.evaluate(async () => {
-        const f = [...document.querySelectorAll("#list input[type=text], #list input:not([type]), #list input[type=number], #list textarea")].find(x => x.offsetParent && !x.closest(".typing7"));
+        const f = [...document.querySelectorAll("#list input[type=text], #list input:not([type]), #list input[type=number], #list textarea")].find(x => x.offsetParent && !x.closest(".typing7") && !x.matches(".wsrc")); // (.wsrc: the unseen number behind a value wheel)
         if (!f) return { none: true };
         // (pressed on: since Dec 1 only a press on the box gives it the keyboard, and its card then rides under the top bar)
         const sc = $("scroller"); f.scrollIntoView({ block: "end" }); await new Promise(r => setTimeout(r, 200)); f.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); f.focus({ preventScroll: true });

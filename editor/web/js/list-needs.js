@@ -132,15 +132,18 @@ function toldOtherwise(k) {
 const parentsSay = k => !classicParentsOk(k) && !toldOtherwise(k); // the catalogue's parents name the lock
 function catClauses(k) {
   const av = ruleText(k); if (!av) return [];
-  return splitAnd(av).filter(isUnmet).flatMap(c => splitAnd(easiest(c)));
+  return unmetIn(av);
 }
+// (an "and" can stand inside another: Miniplayer of the glass, "a bar miniplayer and (glass on and the glass bar on)", asked
+// for a Glass style that was already on)
+const unmetIn = c => { const parts = splitAnd(c).filter(isUnmet); return parts.length === 1 && splitAnd(parts[0]).length === 1 ? splitAnd(easiest(parts[0])) : parts.flatMap(unmetIn); };
 const isUnmet = c => { try { return !evalRule(c, ruleVal); } catch { return true; } };
 // Of an "or", the ways that take the fewest changes, without what they already have: Icon to show original title & thumbnail
 // opens with one title place On, or with a thumbnail place changed and Restore original titles On; all eleven were named as
 // needed, and the first one touched opened it (Max, Dec 28: "while all the other settings listed were not touched")
 function easiest(c) {
   const ways = splitAnd(c, "|"); if (ways.length < 2) return c;
-  const todo = ways.map(w => splitAnd(w).filter(isUnmet).map(easiest)), cost = todo.map(t => t.every(x => /S\("/.test(x)) ? t.length : Infinity), least = Math.min(...cost);
+  const todo = ways.map(w => unmetIn(w)), cost = todo.map(t => t.every(x => /S\("/.test(x)) ? t.length : Infinity), least = Math.min(...cost);
   const kept = [...new Set(todo.filter((t, i) => cost[i] === least).map(t => t.join(" && ")))];
   return least === Infinity ? c : kept.length > 1 && least > 1 ? kept.map(t => `(${t})`).join(" || ") : kept.join(" || ");
 }
@@ -235,4 +238,5 @@ expose({
   splitAnd: () => splitAnd,
   toldOtherwise: () => toldOtherwise,
   unmetClauses: () => unmetClauses,
+  unmetIn: () => unmetIn,
 });

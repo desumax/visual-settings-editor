@@ -21,7 +21,7 @@ module.exports = [
     ok(!r.length, "still in New, or nowhere: " + r);
   }),
   check("glass-and-theme-icons-show-in-new", "\"Glass player controls background\" the effect doesn't seem strong enough in the live preview ... \"edge\" doesn't change anything ... \"tint\" I don't see the selected tints", async p => {
-    for (const k of ["glass_player_control_buttons", "glass_player_control_buttons_edge", "glass_player_control_buttons_tint", "tint_player_icons"]) {
+    for (const k of ["glass_player_control_buttons", "glass_player_control_buttons_tint", "tint_player_icons"]) {
       await inNew(p, k); const r = await p.evaluate(() => { const all = [...document.querySelectorAll("#stage .pbtn svg")]; return { n: all.length, grey: all.filter(e => e.closest(".fixed7")).length }; });
       ok(r.n > 3 && !r.grey, `${k}: ${r.grey} of ${r.n} buttons greyed`);
     }

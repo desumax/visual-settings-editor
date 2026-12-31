@@ -4,6 +4,7 @@ import "./new-shorts.js"; // runs first: the files keep their old order (tools/e
 import { expose } from "../env.js";
 import { ART, AV, PREF, V, slid } from "../core.js";
 import { PARTS } from "../parts.js";
+import { ART_TOWN, TOWN_DAY } from "../scenes/player.js";
 import {
   badgeTint,
   bendAs,
@@ -14,6 +15,7 @@ import {
   liquid,
   liquidPaint,
   playerGlass,
+  withTint,
 } from "../scenes/nav.js";
 import { KEEP, SCN_HOLD, at, devScale, device, fingerTo, part7, scSide, scStretch, scen } from "./kit.js";
 import { pageRows } from "../demos/more.js";
@@ -23,9 +25,10 @@ import { ambPage } from "./screens-series.js";
 import { lcChat, lcPage } from "./playback.js";
 import { GLASS_DP, glassFeed7, glassMenu7 } from "./playback-more.js";
 
-// A glass written for a phone in dp (scenes/nav.js), at the size of a story's phone. (hairlines stay visible)
-const small7 = css => css.replace(/([\d.]+)px/g, (m, n) => `${+n ? Math.max(.35, n * GLASS_DP).toFixed(2) : 0}px`);
-const liquidOr = (on, rim = 1) => small7(on ? liquidPaint(rim, { blur: 0 }) : glassPaint(glassAlpha(), rim));
+// A glass written for a phone in dp (scenes/nav.js), at the size of a story's phone. (hairlines stay visible: least px, less
+// in a story that goes near)
+const small7 = (css, least = .35) => css.replace(/([\d.]+)px/g, (m, n) => `${+n ? Math.max(least, n * GLASS_DP).toFixed(2) : 0}px`);
+const liquidOr = (on, rim = 1, least = .35) => small7(on ? liquidPaint(rim, { blur: 0 }) : glassPaint(glassAlpha(), rim), least);
 
 // ---------- Liquid glass, part by part (extension patches/liquidglass): the frosted glass of each part on the left, liquid
 // glass in its place on the right. Its other settings (Tint, Glass opacity) are followed.
@@ -89,18 +92,47 @@ scen("nav", "liquid_glass_miniplayer", (box, on) => {
 });
 const glassPage7 = rows => `<div class="gpg7" style="position:absolute;left:0;right:0;top:0">${pageRows(rows)}</div>`;
 // the glass navigation bar as a story's phone has it, in the settings' own glass (glassShape, scenes/nav.js)
-const glassNav7 = (tabs = NAV7, liq = liquid("navigation_bar")) => part7(PARTS.app.navBar, `<div class="gnv7" style="position:absolute;left:5px;right:5px;bottom:3px;height:12px;border-radius:${V("morphe_navigation_bar_glass_round") ? 6 : 3.6}px;box-sizing:border-box;display:flex;justify-content:space-around;align-items:center;${liquidOr(liq, glassRim())}">${barNow(NAV_ORDER, tabs).join("")}</div>`, true, true);
+const glassNav7 = (tabs = NAV7, liq = liquid("navigation_bar"), least) => part7(PARTS.app.navBar, `<div class="gnv7" style="position:absolute;left:5px;right:5px;bottom:3px;height:12px;border-radius:${V("morphe_navigation_bar_glass_round") ? 6 : 3.6}px;box-sizing:border-box;display:flex;justify-content:space-around;align-items:center;${liquidOr(liq, glassRim(), least)}">${barNow(NAV_ORDER, tabs).join("")}</div>`, true, true);
 
+// ---------- Close up (Max, Dec 31, Glass style: "the liquid is not bend-y enough so the difference is too subtle compared to
+// frosted"; Glass player controls edge: "still doesn't do anything visible"). The bend and the edges are drawn at Morphe's own
+// measures, but a story's phone is a third of a real one: a bend of 19 dp was 6 px there and the edge of 0.7 dp a fifth of one.
+// A story about the glass itself shows the whole phone first and then goes near, to about a real phone's size
+const zoom7 = inner => `<div class="zm7" style="position:absolute;inset:0;transform-origin:0 0">${inner}</div>`;
+// near: how many times larger, and which point of the screen comes to the middle (kept inside the screen)
+function goNear7(box, t, near, x, y, ms = 750) {
+  const dev = box.querySelector(".dev"), z = dev.querySelector(".zm7"), W = dev.clientWidth, H = dev.clientHeight, into = (v, size) => Math.min(0, Math.max(size * (1 - near), size / 2 - v * near));
+  at(t, () => { z.style.transition = `transform ${ms * scStretch}ms cubic-bezier(.4,0,.2,1)`; z.style.transform = `translate(${into(x, W)}px,${into(y, H)}px) scale(${near})`; });
+}
+// The glass navigation bar from near, the feed moving under it: town pictures and titles, whose straight lines show a bend
+const townFeed7 = day => ["Above the rooftops", "A walk in the old town", "Windows of the world", "Round the market square", "Above the rooftops", "A walk in the old town"]
+  .map((t, i) => big7(i, t, `<i style="position:absolute;inset:0;border-radius:inherit;background:${!!(i % 2) === day ? TOWN_DAY : ART_TOWN}"></i>`, "height:44px")).join("");
+function navNear7(box, bar, day) { // day: which picture it ends on
+  box.innerHTML = device("port", zoom7(glassPage7(top7() + chips7(["All", "Music", "Live", "Gaming"]) + townFeed7(day)) + bar));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pg = dev.querySelector(".gpg7"), W = dev.clientWidth, H = dev.clientHeight;
+  at(0, KEEP); goNear7(box, 500, 2.5, 0, H);
+  at(1200, () => fingerTo(f, W * .68, H * .6));
+  at(1500, () => { f.classList.add("hold"); fingerTo(f, W * .68, H * .12, 2200); pg.style.transition = `transform ${2200 * scStretch}ms cubic-bezier(.3,.1,.5,1)`; pg.style.transform = "translateY(-76px)"; });
+  at(3750, () => f.classList.remove("hold", "show"));
+  return "";
+}
 // Glass style (GlassStyle, Morphe 2.9): how the glass looks wherever there is one, seen on the navigation bar: Off is the
 // app's own bar, Frosted blurs the feed scrolled behind it, Liquid bends it
-SCN_HOLD.morphe_glass_style = 3600;
-scen("nav", "glass_style", (box, v) => {
-  box.innerHTML = device("port", glassPage7(top7() + chips7(["All", "Music", "Live", "Gaming"]) + glassFeed7() + glassFeed7()) + (v === "OFF" ? nav7() : glassNav7(NAV7, v === "LIQUID")));
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pg = dev.querySelector(".gpg7"), W = dev.clientWidth, H = dev.clientHeight;
-  at(0, KEEP);
-  at(800, () => fingerTo(f, W * .6, H * .66));
-  at(1100, () => { f.classList.add("hold"); fingerTo(f, W * .6, H * .28, 900); pg.style.transition = `transform ${900 * scStretch}ms var(--ease)`; pg.style.transform = "translateY(-80px)"; });
-  at(2100, () => f.classList.remove("hold", "show"));
+SCN_HOLD.morphe_glass_style = SCN_HOLD.morphe_liquid_glass_tint_opacity = 4800;
+scen("nav", "glass_style", (box, v) => navNear7(box, v === "OFF" ? nav7() : glassNav7(NAV7, v === "LIQUID", .1), false));
+// Tint, under it (LiquidGlassCapsule.setLook): the soft dark layer in every liquid glass, over the same feed. It
+// ends on the bright picture where less of it shows most, or on the dark one with more: over what is bright the glass is as dark
+// at 20 as at 60 (contrastTint)
+scen("nav", "liquid_glass_tint_opacity", (box, v) => navNear7(box, withTint(v, () => glassNav7(NAV7, true, .1)), slid("morphe_liquid_glass_tint_opacity") <= 20));
+// Glass player controls edge (GlassFinish, UNIFORM_RIM_WIDTH_DP and _COLOR): the thin light line around the frosted glass of the
+// player's controls. Liquid glass has a rim of its own and never this line, so the story is always drawn frosted
+SCN_HOLD.morphe_glass_player_control_buttons_edge = 5200;
+scen("player", "glass_player_control_buttons_edge", (box, on) => {
+  const g = playerGlass(`rgba(0,0,0,${slid("morphe_player_control_buttons_background_opacity") / 100})`, { on: true, lg: false, get: k => k === "morphe_glass_player_control_buttons_edge" ? !!on : V(k) });
+  box.innerHTML = device("land", zoom7(playerLand7(g ? small7(glassCss(g)) : "", ART_TOWN)));
+  const dev = box.querySelector(".dev");
+  const x = dev.clientWidth / 2, y = dev.clientHeight / 2;
+  at(0, KEEP); goNear7(box, 600, 3.2, x, y); goNear7(box, 1800, 9, x - 7, y - 8, 900); // (the whole button, then the edge itself)
   return "";
 });
 
@@ -197,11 +229,11 @@ scen("nav", "liquid_glass_hold_drag_tabs", (box, on) => {
 
 // The fullscreen player with its controls, large enough for their round backgrounds. css: the glass behind the buttons and
 // the time ("" for none)
-const playerLand7 = css => {
+const playerLand7 = (css, art = ART[0]) => {
   const round = (inner, d, bare) => `<span${bare ? "" : ` class="gl7"`} style="width:${d}px;height:${d}px;border-radius:50%;display:grid;place-items:center;${bare ? "" : css}">${inner}</span>`;
   const bare = !!PREF.morphe_player_top_buttons_background && !V("morphe_player_top_buttons_background"), i = (n, s = 8) => ico7(n, s);
   const top = (key, n) => part7(key, round(i(n), 13, bare)), ctl = (n, d, s) => round(i(n, s), d);
-  return `<div class="plv7" style="position:absolute;inset:0;background:${ART[0]};background-size:cover"><div style="position:absolute;inset:0;background:rgba(0,0,0,.22)"></div>
+  return `<div class="plv7" style="position:absolute;inset:0;background:${art};background-size:cover"><div style="position:absolute;inset:0;background:rgba(0,0,0,.22)"></div>
     <div style="position:absolute;left:5px;top:5px">${top(PARTS.player.down, "down")}</div>
     <div style="position:absolute;right:5px;top:5px;display:flex;gap:2px">${top(PARTS.player.cc, "cc")}${top(PARTS.player.cast, "cast")}${top(PARTS.player.gear, "gear")}</div>
     <div style="position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:14px">${part7(PARTS.player.prevNext, ctl("prev", 18, 11))}${ctl("pause", 25, 16)}${part7(PARTS.player.prevNext, ctl("next", 18, 11))}</div>
@@ -327,10 +359,12 @@ expose({
   glassNav7: () => glassNav7,
   glassPage7: () => glassPage7,
   glassRows7: () => glassRows7,
+  goNear7: () => goNear7,
   heat7: () => heat7,
   heatGlass7: () => heatGlass7,
   heatStory7: () => heatStory7,
   liquidOr: () => liquidOr,
+  navNear7: () => navNear7,
   over7: () => over7,
   partGlass7: () => partGlass7,
   partGlassOf7: () => partGlassOf7,
@@ -339,5 +373,7 @@ expose({
   small7: () => small7,
   styled7: () => styled7,
   topBar7: () => topBar7,
+  townFeed7: () => townFeed7,
   turnGlass7: () => turnGlass7,
+  zoom7: () => zoom7,
 });

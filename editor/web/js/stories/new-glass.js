@@ -26,6 +26,7 @@ import {
   device,
   fingerTo,
   goNear7,
+  keepPick,
   later,
   part7,
   scSide,
@@ -132,7 +133,7 @@ scen("nav", "glass_style", (box, v) => navNear7(box, v === "OFF" ? nav7() : glas
 // Tint, under it (LiquidGlassCapsule.setLook): the soft dark layer in every liquid glass, over the same feed. It
 // ends on the bright picture where less of it shows most, or on the dark one with more: over what is bright the glass is as dark
 // at 20 as at 60 (contrastTint)
-scen("nav", "liquid_glass_tint_opacity", (box, v) => navNear7(box, withTint(v, () => glassNav7(NAV7, true, .1)), slid("morphe_liquid_glass_tint_opacity") <= 20));
+scen("nav", "liquid_glass_tint_opacity", (box, v) => navNear7(box, withTint(v, () => glassNav7(NAV7, true, .1)), keepPick("tint", slid("morphe_liquid_glass_tint_opacity") < 20)));
 // Glass player controls edge (GlassFinish, UNIFORM_RIM_WIDTH_DP and _COLOR): the thin light line around the frosted glass of the
 // player's controls. Liquid glass has a rim of its own and never this line, so the story is always drawn frosted
 SCN_HOLD.morphe_glass_player_control_buttons_edge = 5200;
@@ -317,7 +318,7 @@ scen("nav", "liquid_glass_heatmap", (box, on) => { heatStory7(box, heat7(false),
 
 // Snackbar as liquid glass (LiquidGlassNavBar.drawSnackbar), over the frosted one of Glass snackbar
 scen("nav", "liquid_glass_snackbar", (box, on) => {
-  const r = V("morphe_custom_snackbar_theme") ? Number(V("morphe_custom_snackbar_corner_radius")) || 0 : 8;
+  const r = Number(V("morphe_custom_snackbar_corner_radius")) || 0; // (SnackbarPatch: any glass takes the custom corners)
   box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk") + big7(7, "Meadow in June") + big7(3, "City lights"))) + nav7()
     + part7("morphe_hide_snackbar", `<div class="gl7" style="position:absolute;left:4px;right:4px;bottom:19px;z-index:3;box-sizing:border-box;padding:5px 6px;border-radius:${r * GLASS_DP}px;white-space:nowrap;font-size:6px;line-height:1.2;display:flex;${liquidOr(false)}"><span style="flex:1">Added to queue</span><b style="color:#3ea6ff;font-weight:500">View</b></div>`, false, true));
   turnGlass7(box, on && small7(liquidPaint(1, { blur: 5 }))); // (blurred as the miniplayer's: small text over the page's)

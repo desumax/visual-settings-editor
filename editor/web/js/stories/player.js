@@ -12,11 +12,13 @@ import {
   device,
   fingerTo,
   footPill,
+  frame7,
   haptic,
   later,
   miniSeek,
   miniTime,
   miniVideo,
+  now7,
   part7,
   scStretch,
   scen,
@@ -46,7 +48,7 @@ scen("seekbar", "disable_haptic_feedback_precise_seeking", haptic("Entering prec
   const W = dev.clientWidth, H = dev.clientHeight, y0 = H * .84 - 2;
   at(100, () => { fingerTo(f, W * .4, y0); f.classList.add("hold"); });
   at(450, () => fingerTo(f, W * .4, H * .6, 500));
-  at(950, () => { b(); dev.insertAdjacentHTML("beforeend", `<div class="ps7" style="position:absolute;left:4%;right:4%;bottom:25%;height:28%;overflow:hidden;border-radius:2px;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s"><div class="ps7s" style="position:absolute;left:0;top:0;bottom:0;display:flex;gap:2px;transition:transform 1.2s var(--ease)">${[1, 2, 3, 4, 5, 6, 7, 0].map(i => `<div style="height:100%;aspect-ratio:16/9;background:${ART[i]}"></div>`).join("")}</div><i style="position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:#fff"></i></div>`); requestAnimationFrame(() => { const s = dev.querySelector(".ps7"); if (s) { s.style.opacity = 1; s.style.transform = "none"; } }); });
+  at(950, () => { b(); dev.insertAdjacentHTML("beforeend", `<div class="ps7" style="position:absolute;left:4%;right:4%;bottom:25%;height:28%;overflow:hidden;border-radius:2px;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s"><div class="ps7s" style="position:absolute;left:0;top:0;bottom:0;display:flex;gap:2px;transition:transform 1.2s var(--ease)">${[1, 2, 3, 4, 5, 6, 7, 0].map(i => `<div style="height:100%;aspect-ratio:16/9;background:${ART[i]}"></div>`).join("")}</div><i style="position:absolute;left:calc(50% - 1px);top:0;bottom:0;width:2px;background:#fff"></i></div>`); frame7(() => { const s = dev.querySelector(".ps7"); if (s) { s.style.opacity = 1; s.style.transform = "none"; } }); });
   at(1500, () => { fingerTo(f, W * .62, H * .6, 1200 * scStretch); const s = dev.querySelector(".ps7s"); if (s) { s.style.transitionDuration = 1200 * scStretch + "ms"; s.style.transform = "translateX(-30%)"; } });
   at(2900, () => f.classList.remove("hold"));
 } }));
@@ -126,7 +128,7 @@ SCN_HOLD.morphe_copy_video_link_with_timestamp_button = 4200;
 scen("player", "loop_video", (box, on) => {
   box.innerHTML = device("land", `${miniVideo(2)}${miniTime("0:00 / 0:42", "lv7")}${miniSeek(55)}`);
   const dev = box.querySelector(".dev"); const mp = dev.querySelector(".mp"), t = dev.querySelector(".lv7");
-  const runClock = (from, to, ms) => { const t0 = performance.now(); const tick = () => { const p = Math.min(1, (performance.now() - t0) / (ms * scStretch)); const s = Math.round(from + (to - from) * p); const tx = `0:${String(s).padStart(2, "0")} / 0:42`; if (t.isConnected && t.textContent !== tx) t.textContent = tx; /* only when the second changes */ if (p < 1 && t.isConnected) requestAnimationFrame(tick); }; tick(); };
+  const runClock = (from, to, ms) => { const t0 = now7(); const tick = () => { const p = Math.min(1, (now7() - t0) / (ms * scStretch)); const s = Math.round(from + (to - from) * p); const tx = `0:${String(s).padStart(2, "0")} / 0:42`; if (t.isConnected && t.textContent !== tx) t.textContent = tx; /* only when the second changes */ if (p < 1 && t.isConnected) frame7(tick); }; tick(); };
   situation("The video reaches its end");
   at(100, () => { mp.style.transition = `width ${1000 * scStretch}ms linear`; mp.style.width = "100%"; runClock(23, 42, 1000); });
   at(1150, () => {

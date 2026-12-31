@@ -6,6 +6,10 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-31 · drawing the live preview anew at every value of a wheel
+- **What happened:** on Max's phone black boxes flashed over the player's buttons while Control buttons background opacity was turned. Not seen on the computer; the cause is read from the code: each value made every part again, with its blur, bend and filter layers, and an Android WebView can show such a layer black until its first picture is ready.
+- **Rule:** parts that blur, bend or filter are never made again during a turn (checks/72.js walks every number setting).
+
 ## 2026-12-30 · hiding the status bar with the insets controller alone, before the editor's window is shown
 - **What happened:** the bar still came back for 1.2 s (filmed). What the controller is told counts only once the window is laid out, and the window is there before that.
 - **What works:** the window's flag `FLAG_FULLSCREEN`, which counts from the start; Morphe's own call after it keeps the bar away later on.

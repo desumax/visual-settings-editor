@@ -2,12 +2,13 @@
 // Off / On comparison animations: the kit (scen, the canvas, phones, finger, captions helpers).
 import "./plan-framing.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $ } from "../dom.js";
+import { $, keepParts, makePart } from "../dom.js";
 import { cssNum } from "../motion.js";
 import { A, ART, I, NEEDS, NEG_WORD, PREF, V, clock, esc, selected, shown } from "../core.js";
 import { PARTS } from "../parts.js";
 import { PLAN_FADE, PLAN_FADE_LOW, PLAN_FRAMING, PLAN_NEAR, PLAN_PILLS, PLAN_UNDER } from "./plan-framing.js";
 import { inVersion } from "./version.js";
+import { scLive } from "./section-order.js";
 
 // ------------------------------------------------------------------ scenario animations (standard canvas)
 // Every scenario uses the same frame: fade the preview to black (220 ms), caption top-left with the
@@ -404,9 +405,10 @@ function rotate(dev, orient) { const g = dev.closest(".duo7.gen"); if (g) { g._t
 // drawn nothing is laid out until both phones are there (draw lays them out once at its end).
 let fitQueue = null, scDrawing = false;
 function setScDrawing(v) { return (scDrawing = v); } // set from another file
+function fitQueued() { const q = fitQueue; if (!q) return; fitQueue = null; fitDev(q.orient); q.after.forEach(f => f()); }
 function fitDevSoon(orient, after) {
   if (scDrawing) return;
-  if (!fitQueue) { fitQueue = { orient, after: [] }; queueMicrotask(() => { const q = fitQueue; fitQueue = null; fitDev(q.orient); q.after.forEach(f => f()); }); }
+  if (!fitQueue) { fitQueue = { orient, after: [] }; queueMicrotask(fitQueued); }
   else if (orient) fitQueue.orient = orient;
   if (after) fitQueue.after.push(after);
 }
@@ -502,7 +504,7 @@ function finalCapPlaces(gen) {
 function glideCap(gen, cap, from, to) {
   if (cap._gliding) { cap._gliding.remove(); }
   const g = cap.cloneNode(true); g.className = "sf7 glide7"; cap._gliding = g; g._to = to;
-  const px = v => parseFloat(v) || 0, t0 = performance.now(), duration = pairMs;
+  const px = v => parseFloat(v) || 0, t0 = now7(), duration = pairMs;
   g.style.cssText = `position:absolute;margin:0;min-width:0;pointer-events:none;z-index:2;text-align:center;left:calc(50% + ${from.x}px);top:${from.y}px;width:${from.w}px;font-size:${from.fs};line-height:${from.lh}`;
   gen.appendChild(g); cap.style.opacity = "0";
   const lerp = (a, b, e) => a + (b - a) * e;
@@ -520,7 +522,7 @@ function glideCap(gen, cap, from, to) {
     // out of its old place and into the new one: it never crosses over (or hides behind) the phones
     // that are growing past it at mid-move
     g.style.opacity = String(e < .5 ? Math.max(0, 1 - 3 * e) : Math.max(0, (e - .65) / .35));
-    if (t < 1) requestAnimationFrame(step);
+    if (t < 1) frame7(step);
     else { g.remove(); cap.style.opacity = ""; cap._gliding = null; cap._pos = inPair(gen, cap); }
   };
   step(t0); // step queues its own next frame
@@ -695,8 +697,8 @@ function fitDev(orient) {
   const canvas = $("canvas"), box = canvas.querySelector(".scbox"), gen = box && box.querySelector(".duo7.gen");
   if (gen) { // the two phones sit side by side or stacked, whichever lets them be drawn larger
     // the pair's first moments (its own setup calls, the first caption) settle without animating
-    if (!gen.dataset.fit) gen.dataset.fit = String(performance.now());
-    const first = performance.now() - Number(gen.dataset.fit) < 250, resized = canvasResized && !first; canvasResized = false;
+    if (!gen.dataset.fit) gen.dataset.fit = String(now7());
+    const first = now7() - Number(gen.dataset.fit) < 250, resized = canvasResized && !first; canvasResized = false;
     // where everything was drawn before this change (a turning phone measures it before it reshapes)
     const turning = gen._turn, wasParts = first ? null : gen._was || pairSnap(gen); gen._turn = false; gen._was = null;
     if (first) gen.style.transition = "none"; // a new pair appears at its size; only later changes animate
@@ -892,12 +894,12 @@ function buzz(dev, on) {
   // the real vibration first, so it lands on the same frame as the tremble below
   // the phone itself vibrates only while haptics are on for the setting (its toggle on On); the
   // drawn tremble still shows on the side that vibrates
-  if (on && !(selected && /haptic/.test(selected) && V(selected))) try { navigator.vibrate && navigator.vibrate(BUZZ_MS); } catch { /* not supported */ }
+  if (on && !(selected && /haptic/.test(selected) && V(selected)) && !replay) try { navigator.vibrate && navigator.vibrate(BUZZ_MS); } catch { /* not supported */ }
   const host = dev;
   host.querySelectorAll(".vib7").forEach(e => e.remove());
   host.insertAdjacentHTML("beforeend", `<div class="vib7 ${on ? "on" : "off"}">${I(on ? "vibration" : "phone7")}</div>`);
   const ic = host.querySelector(".vib7");
-  clock.after("steps", on ? 650 : 750, () => ic.classList.add("out")); clock.after("steps", 1000, () => ic.remove());
+  later(() => ic.classList.add("out"), on ? 650 : 750); later(() => ic.remove(), 1000);
   if (!on) return;
   dev.classList.remove("buzz"); void dev.offsetWidth; dev.classList.add("buzz");
   dev.querySelectorAll(".waves").forEach(w => { w.classList.remove("go"); void w.offsetWidth; w.classList.add("go"); });
@@ -907,8 +909,12 @@ function buzz(dev, on) {
 // (stepping: a step is running, so what it measures is for the story's own drawing: nearScreen, below)
 let stepping = 0;
 const inStep = f => { stepping++; try { return f(); } finally { stepping--; } };
-const later = (fn, ms) => clock.after("steps", ms, () => inStep(fn));
-const atNow = (ms, f, side) => clock.after("steps", ms * scStretch, () => { const p = scSide; scSide = side; try { inStep(f); } finally { scSide = p; } });
+const later = (f, ms) => { const fn = () => inStep(f); return replay ? replay.due.push({ t: replay.at + ms, fn }) : clock.after("steps", ms, fn); };
+// The story's own time, and its next frame (a part it moves by hand). Never the page's own requestAnimationFrame and
+// performance.now: a pass that is drawn again for a wheel's new value goes on at the moment it had reached (replayPass)
+const now7 = () => replay ? replay.t0 + replay.at : performance.now();
+const frame7 = fn => replay ? replay.frames.push(fn) : clock.life("steps").frame(fn);
+const atNow = (ms, f, side) => later(() => { const p = scSide; scSide = side; try { f(); } finally { scSide = p; } }, ms * scStretch);
 // While a comparison is being drawn its steps are collected (scCollect) and then started together, with
 // any idle lead-in trimmed: the first thing that happens comes at most LEAD_MS after the phones appear,
 // in every story, whatever times it was written with (an 0.8 s wait with nothing moving read as lag).
@@ -940,11 +946,58 @@ function startCollected(list, still = false, wait = 0) {
   const lead = list.length ? Math.max(0, Math.min(...list.map(x => x[0])) - (scTurns ? Math.max(300, OPEN_LEAD_MS) : liveRedraw ? LEAD_MS : OPEN_LEAD_MS)) : 0, due = new Map();
   const real = list.filter(x => x[1] !== KEEP).map(x => x[0]), cut = still && real.length ? Math.max(0, Math.min(...real) - lead - STILL_MAX_MS / scStretch) : 0;
   list.forEach(([ms, f, side]) => { const t = Math.max(0, ms - lead - cut) + wait; if (!due.has(t)) due.set(t, []); due.get(t).push([f, side]); });
-  due.forEach((steps, t) => clock.after("steps", t * scStretch, () => steps.forEach(([f, side]) => {
+  due.forEach((steps, t) => later(() => steps.forEach(([f, side]) => {
     const p = scSide; scSide = side;
-    try { inStep(f); } catch (e) { setTimeout(() => { throw e; }); } finally { scSide = p; }
-  })));
+    try { f(); } catch (e) { setTimeout(() => { throw e; }); } finally { scSide = p; }
+  }), t * scStretch));
 }
+// ---------- A pass that goes on with another value (Max, Dec 31, Tint: "needs to update live as the preview animation is
+// running ... rotating the wheel or pressing it resets the animation to start"). A story draws its phones and books its
+// steps from the value it is given, so the pass is drawn again with the new value and brought, before anything is painted,
+// to the moment the old one had reached: the steps due by then run in their order, and what each of them set moving is
+// moved on by the time that has passed since. The steps still to come wait for the rest of their time. No story knows of it.
+// A story that follows the finger by itself asks live7(): true while its wheel turns, and it draws where its parts stand
+// (liveGlide, nicoFlow), so nothing of it is run through again. OWN_CLOCK: the id of a motion that is timed by a clock of
+// its story's own; filmNow: that clock.
+let replay = null; // { t0: when the pass began, at: how far into it the replay is, due: steps, frames: next frames, stands: live7 was asked }
+const OWN_CLOCK = "own7", filmNow = () => performance.now();
+const live7 = () => { if (!scLive) return false; if (replay) replay.stands = true; return true; };
+// a story that picks its picture by the value keeps the one it has while the wheel turns, and picks again on its next round
+const picks = {}, keepPick = (id, now) => (replay && id in picks ? picks[id] : (picks[id] = now));
+let stood = false; // whether the story last replayed was such a one
+let hushed = false; // (nothing flashes for the parts a replay changes: the page's observers hear of them right after it)
+const replaying = () => replay;
+const REPLAY_FRAME = 1000 / 60;
+// draw: draws the pass and books its steps; box: where; ms: how far the pass had come
+function replayPass(box, ms, draw) { box.querySelectorAll(".dev").forEach(d => d._whole && d._whole()); keepParts(box, () => replayOn(box, ms, draw)); }
+function replayOn(box, ms, draw) {
+  // (still7: what the parts were doing ends, and they take their first look without easing to it; a flash plays on)
+  box.classList.add("still7"); box.getAnimations({ subtree: true }).forEach(a => { if (a.id !== "flash7") a.cancel(); });
+  const born = new Map(), before = new Set(box.getAnimations({ subtree: true }));
+  const me = replay = { t0: performance.now() - ms, at: 0, due: [], frames: [], stands: false };
+  hushed = true;
+  // everything moving is brought to moment t; what began since the last call began at the moment the replay is at
+  const move = t => { for (const a of box.getAnimations({ subtree: true })) { if (before.has(a) || a.id === OWN_CLOCK || me.stands && !(a instanceof CSSAnimation)) continue; if (!born.has(a)) born.set(a, me.at); a.currentTime = (t - born.get(a)) * a.playbackRate; } me.at = t; };
+  const frames = () => { const l = me.frames; me.frames = []; l.forEach(f => f(now7())); };
+  try {
+    if (draw() === false) return;
+    void box.offsetWidth; box.classList.remove("still7");
+    if (me.stands) { move(ms); ms = 0; return; }
+    for (;;) {
+      let n = -1; me.due.forEach((d, i) => { if (d.t <= ms && (n < 0 || d.t < me.due[n].t)) n = i; }); if (n < 0) break;
+      const [d] = me.due.splice(n, 1);
+      if (me.frames.length && d.t - me.at > REPLAY_FRAME) { move(me.at + REPLAY_FRAME); frames(); } // (the frame after the last step, which often only starts something)
+      move(Math.max(me.at, d.t)); frames(); d.fn(); fitQueued();
+    }
+    if (me.frames.length && ms - me.at > REPLAY_FRAME) { move(me.at + REPLAY_FRAME); frames(); }
+    move(ms); frames(); fitQueued(); move(ms);
+  } finally {
+    box.classList.remove("still7"); stood = me.stands; replay = null; queueMicrotask(() => { hushed = false; });
+    me.due.sort((a, b) => a.t - b.t).forEach(d => clock.after("steps", Math.max(0, d.t - ms), d.fn)); me.frames.forEach(f => clock.life("steps").frame(f));
+  }
+}
+// (the new value's words must not send the pair to another layout under the finger)
+function pairKeep() { if (pairMemo) pairMemo = { ...pairMemo, k: scPlaying, gen: null }; }
 // One way for every finger to arrive (stage demos, phone stories, the tutorial): it fades in where
 // it lands ("a fade in, rather than a pop in", for every animation). A hidden finger
 // is first put in its place with transitions off: a finger just made or just reset had no drawn
@@ -1047,7 +1100,12 @@ function nearScreen(dev) {
   dev.insertAdjacentHTML = (where, html) => {
     if (!/^(beforeend|afterbegin)$/i.test(where)) return Element.prototype.insertAdjacentHTML.call(dev, where, html);
     const t = document.createElement("template"), first = /^afterbegin$/i.test(where); t.innerHTML = html;
-    const ns = [...t.content.childNodes]; (first ? ns.reverse() : ns).forEach(n => add(document.adoptNode(n), first));
+    const ns = [...t.content.childNodes].map(makePart); (first ? ns.reverse() : ns).forEach(n => add(n, first));
+  };
+  // (the phone as its story drew it, for a pass that goes on with another value: replayPass)
+  dev._whole = () => {
+    for (const p of ["append", "appendChild", "insertAdjacentHTML", "lastElementChild", "getBoundingClientRect", "_whole"]) delete dev[p];
+    [z, hands].forEach(e => e.replaceWith(...e.childNodes));
   };
   Object.defineProperty(dev, "lastElementChild", { configurable: true, get: () => last && last.isConnected ? last : z.lastElementChild });
   dev.getBoundingClientRect = () => {
@@ -1067,9 +1125,9 @@ function nearStory(box, k, slot) { // k: whose story it is (storyOf)
   if (!p || scTurns || !devs.length || box.querySelector(".zm7")) return 0;
   devs.forEach(nearScreen);
   const go = (near, ms) => devs.forEach(d => { if (d.isConnected) goTo(d, near, p.x * d.clientWidth, p.y * d.clientHeight, ms); });
-  if (liveRedraw) { go(p.near, 0); return 0; }
-  clock.after("steps", p.t * scStretch, () => go(p.near, (p.ms || NEAR_MS) * scStretch));
-  clock.after("steps", slot - NEAR_BACK - 100, () => go(1, NEAR_BACK));
+  if (liveRedraw || replay && replay.stands) { go(p.near, 0); return 0; }
+  later(() => go(p.near, (p.ms || NEAR_MS) * scStretch), p.t * scStretch);
+  later(() => go(1, NEAR_BACK), slot - NEAR_BACK - 100);
   return p.wait || 0;
 }
 // where parts are drawn in z, in z's own pixels, whatever their phone is scaled to (the box round them all)
@@ -1095,6 +1153,7 @@ export {
   ENGINE,
   KEEP,
   MOVE_MS,
+  OWN_CLOCK,
   SCN,
   SCN_HOLD,
   SCN_KNOWS,
@@ -1111,26 +1170,36 @@ export {
   devScale,
   device,
   duo7,
+  filmNow,
   fingerShow,
   fingerTo,
   fitDev,
   fitScale,
   footPill,
+  frame7,
   goNear7,
   haptic,
+  hushed,
   inPair,
+  keepPick,
   labAttr,
   later,
+  live7,
+  liveRedraw,
   miniSeek,
   miniTime,
   miniVideo,
   moveEase,
   nearStory,
   nearWait,
+  now7,
+  pairKeep,
   pairPill,
   pairSnap,
   part7,
   playerArea,
+  replayPass,
+  replaying,
   ring7,
   rotate,
   scAgain,
@@ -1192,10 +1261,12 @@ expose({
   NEAR_MS: () => NEAR_MS,
   NEAR_STAYS: () => NEAR_STAYS,
   OPEN_LEAD_MS: () => OPEN_LEAD_MS,
+  OWN_CLOCK: () => OWN_CLOCK,
   PAIR_MEMO: () => PAIR_MEMO,
   PILL_LINE: () => PILL_LINE,
   PILL_SEL: () => PILL_SEL,
   PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP,
+  REPLAY_FRAME: () => REPLAY_FRAME,
   SCN: () => SCN,
   SCN_HOLD: () => SCN_HOLD,
   SCN_KNOWS: () => SCN_KNOWS,
@@ -1220,6 +1291,7 @@ expose({
   devScale: () => devScale,
   device: () => device,
   duo7: () => duo7,
+  filmNow: () => filmNow,
   finalCapPlaces: () => finalCapPlaces,
   fingerShow: () => fingerShow,
   fingerSize: () => fingerSize,
@@ -1228,10 +1300,12 @@ expose({
   fitDevSoon: () => fitDevSoon,
   fitDuoText: () => fitDuoText,
   fitQueue: () => fitQueue,
+  fitQueued: () => fitQueued,
   fitScale: () => fitScale,
   fontRound: () => fontRound,
   footPill: () => footPill,
   footUnder: () => footUnder,
+  frame7: () => frame7,
   framed: () => framed,
   glideCap: () => glideCap,
   goNear7: () => goNear7,
@@ -1241,15 +1315,18 @@ expose({
   hapticGate: () => hapticGate,
   hapticGates: () => hapticGates,
   hidBehind: () => hidBehind,
+  hushed: () => hushed,
   in7: () => in7,
   inPair: () => inPair,
   inStep: () => inStep,
+  keepPick: () => keepPick,
   keepToday: () => keepToday,
   labAttr: () => labAttr,
   labLook: () => labLook,
   later: () => later,
   layPick: () => layPick,
   leaving: () => leaving,
+  live7: () => live7,
   liveRedraw: () => liveRedraw,
   measurePair: () => measurePair,
   miniSeek: () => miniSeek,
@@ -1262,7 +1339,9 @@ expose({
   nearScreen: () => nearScreen,
   nearStory: () => nearStory,
   nearWait: () => nearWait,
+  now7: () => now7,
   pairGlide: () => pairGlide,
+  pairKeep: () => pairKeep,
   pairMemo: () => pairMemo,
   pairMs: () => pairMs,
   pairParts: () => pairParts,
@@ -1272,6 +1351,7 @@ expose({
   part7: () => part7,
   partNow: () => partNow,
   pfPlace: () => pfPlace,
+  picks: () => picks,
   piled: () => piled,
   pillClear: () => pillClear,
   pillProbe: () => pillProbe,
@@ -1282,6 +1362,10 @@ expose({
   planCut: () => planCut,
   planOf: () => planOf,
   playerArea: () => playerArea,
+  replay: () => replay,
+  replayOn: () => replayOn,
+  replayPass: () => replayPass,
+  replaying: () => replaying,
   ring7: () => ring7,
   rotate: () => rotate,
   scAgain: () => scAgain,
@@ -1310,6 +1394,7 @@ expose({
   situation: () => situation,
   startCollected: () => startCollected,
   stepping: () => stepping,
+  stood: () => stood,
   storyKey: () => storyKey,
   storyOf: () => storyOf,
   tapF: () => tapF,
@@ -1322,11 +1407,13 @@ expose({
   fingerShow: v => (fingerShow = v),
   fitQueue: v => (fitQueue = v),
   fontRound: v => (fontRound = v),
+  hushed: v => (hushed = v),
   liveRedraw: v => (liveRedraw = v),
   pairMemo: v => (pairMemo = v),
   pairMs: v => (pairMs = v),
   pillProbe: v => (pillProbe = v),
   pillsMatch: v => (pillsMatch = v),
+  replay: v => (replay = v),
   scAgain: v => (scAgain = v),
   scCollect: v => (scCollect = v),
   scDrawing: v => (scDrawing = v),
@@ -1339,4 +1426,5 @@ expose({
   scTurns: v => (scTurns = v),
   startCollected: v => (startCollected = v),
   stepping: v => (stepping = v),
+  stood: v => (stood = v),
 });

@@ -7,14 +7,20 @@ import { PARTS } from "../parts.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
 import {
   KEEP,
+  OWN_CLOCK,
   SCN_HOLD,
   SCN_KNOWS,
   at,
   devScale,
   device,
+  filmNow,
   fingerTo,
+  frame7,
   later,
+  live7,
+  now7,
   part7,
+  replaying,
   rotate,
   scKey,
   scSide,
@@ -25,7 +31,7 @@ import {
 } from "./kit.js";
 import { VE } from "./version.js";
 import { flash7 } from "./fullscreen.js";
-import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
+import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide } from "./section-order.js";
 import { volSwipe } from "../demos/gestures.js";
 import { cmt7, pageRows, sheet7, toast7 } from "../demos/more.js";
 import {
@@ -236,7 +242,7 @@ scen("ambient", "enhanced_ambient_mode_dim_while_scrolling", (box, on) => {
 // left after that many seconds. The film runs on one clock for every phone, and each phone's light is remembered
 // between redraws, so moving the slider changes how the light follows without starting anything over.
 const AMB_FILM = [["#ff8a3d", "#e2456f", "#3b2a7a"], ["#8fdcff", "#2f7fd0", "#10305c"], ["#d8e86b", "#3f9a4a", "#0f3b2e"]].map(sh => sh.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))));
-const AMB_CUT = 1500, AMB_STEP = 33, AMB_T0 = performance.now(), ambLit = {};
+const AMB_CUT = 1500, AMB_STEP = 33, AMB_T0 = filmNow(), ambLit = {};
 const ambGrad = c => `linear-gradient(180deg,${c.map((x, i) => `rgb(${x.map(Math.round).join(",")}) ${[0, 45, 100][i]}%`).join(",")})`;
 function ambFilm(dev, tenths) {
   const vid = dev.querySelector(".apl7 > div"), lit = dev.querySelector(".aml7"), tau = Math.max(0, Number(tenths) || 0) * 100;
@@ -245,14 +251,13 @@ function ambFilm(dev, tenths) {
   vid.dataset.film7 = lit.dataset.film7 = ""; // a playing film and its light: their pictures change by themselves (animcheck)
   const tick = () => {
     if (!lit.isConnected) return;
-    const now = performance.now(), n = Math.floor((now - AMB_T0) / AMB_CUT) % AMB_FILM.length, to = AMB_FILM[n];
+    const now = filmNow(), n = Math.floor((now - AMB_T0) / AMB_CUT) % AMB_FILM.length, to = AMB_FILM[n];
     if (n !== shot) { shot = n; vid.style.background = `radial-gradient(circle at ${[72, 30, 55][n]}% 38%,rgba(255,255,255,.75) 0 7%,transparent 8%),${ambGrad(to)}`; }
-    if (!st.c || !tau) st.c = to.map(x => x.slice());
-    else if (now - st.t >= AMB_STEP) { const keep = Math.exp(-(now - st.t) / tau); st.c = st.c.map((x, i) => x.map((y, j) => to[i][j] + (y - to[i][j]) * keep)); }
-    else return void requestAnimationFrame(tick);
-    st.t = now;
+    if (!st.c || !tau) { st.c = to.map(x => x.slice()); st.t = now; }
+    else if (now - st.t >= AMB_STEP) { const keep = Math.exp(-(now - st.t) / tau); st.c = st.c.map((x, i) => x.map((y, j) => to[i][j] + (y - to[i][j]) * keep)); st.t = now; }
+    else if (drawn) return void frame7(tick); // (a phone just drawn gets the light as it is)
     const g = ambGrad(st.c); if (g !== drawn) { drawn = g; lit.style.backgroundImage = g; }
-    requestAnimationFrame(tick);
+    frame7(tick);
   };
   tick();
 }
@@ -267,12 +272,12 @@ scen("ambient", "enhanced_ambient_mode_smoothing", (box, v) => {
 // (DIMMED_STRENGTH 64 of 256) in 180 ms, and every further scroll starts the wait again; the light comes back, over
 // 1.6 s (RESTORE_DURATION_MS), once nothing has been touched for this many seconds. With 0 only the scroll itself
 // dims it (a touch does not) and it comes back 200 ms after the scroll ends (SCROLL_END_MS).
-// One clear round a change (turning the wheel set off no scroll, and the up-and-down loop that carried
-// on through a change was confusing): every new value starts the round over on both phones at once. The finger
+// One round of its own, the same on both phones; a new value goes on from the moment the round had reached (Max, Dec 31,
+// Tint: turning the wheel must not start a preview over). The finger
 // scrolls the page up straight away, the light dims, waits its time and comes back; the page then fades back to
 // its top and the round plays again. No sentences.
 SCN_HOLD.morphe_enhanced_ambient_mode_dim_duration = 9000;
-const ambDim = { t0: 0, key: "" };
+const ambDim = { t0: 0, key: "", C: 1 };
 scen("ambient", "enhanced_ambient_mode_dim_duration", (box, v, other) => {
   box.innerHTML = device("port", ambPage(true));
   const dev = box.querySelector(".dev"), lit = dev.querySelector(".aml7"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
@@ -283,9 +288,9 @@ scen("ambient", "enhanced_ambient_mode_dim_duration", (box, v, other) => {
   // the round: the finger down at 200, the drag 350 to 1100, a short fling to 1600; then the longer of the two
   // waits, the light's return, a rest, and the page fading back to its top
   const END = 1600, C = END + wait(Math.max(sec(v), sec(other))) + 1600 + 900 + 600;
-  const now = document.timeline.currentTime ?? performance.now(), key = [sec(v), sec(other)].sort((a, b) => a - b).join();
-  if (ambDim.key !== key) { ambDim.key = key; ambDim.t0 = now; } // a new value: from the start (both phones drawn in this frame share it)
-  const o = { duration: C, iterations: Infinity, delay: -((now - ambDim.t0) % C) }, at = t => Math.min(1, t / C);
+  const now = document.timeline.currentTime ?? filmNow(), key = [sec(v), sec(other)].sort((a, b) => a - b).join();
+  if (ambDim.key !== key) { ambDim.t0 = replaying() ? now - Math.min((now - ambDim.t0) % ambDim.C, C - 1) : now; ambDim.key = key; ambDim.C = C; } // (both phones drawn in this frame share it)
+  const o = { id: OWN_CLOCK, duration: C, iterations: Infinity, delay: -((now - ambDim.t0) % C) }, at = t => Math.min(1, t / C);
   const run = (el, frames) => el.animate(frames, o);
   const ease = "cubic-bezier(.3,0,.3,1)", coast = "cubic-bezier(.1,.6,.3,1)", R0 = C - 600, R1 = C - 350, R2 = C - 100;
   // the page: up 46 px under the finger and 12 more on the fling; it fades out, goes back to its top and fades in
@@ -586,7 +591,7 @@ const DEV_INNER = {};
 const devInnerH = dev => DEV_INNER[dev.style.height + "/" + dev.className] ??= dev.clientHeight;
 scen("watch", "quick_actions_top_margin", (box, v) => {
   // no blue or white lines: the drawing and the dp labels say it
-  const m = Number(v) || 0, live = scLive;
+  const m = Number(v) || 0, live = live7();
   const qa = ["like", "dislike", "comment", "save", "share", "plist"].map(n => part7(PARTS.quick[n], `<span style="flex:none;display:grid;place-items:center;width:15px;height:10px;border-radius:5px;background:rgba(255,255,255,.16)">${ico7(n, 6, "#fff")}</span>`)).join("");
   box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:${ART[3]}"></div><div style="position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(0,0,0,.55))"></div>
     <div class="up7" style="position:absolute;left:8px;right:8px;bottom:19px"><b style="display:block;font-size:5.5px;margin-bottom:2px">21:40 / 41:05</b><div style="height:2px;border-radius:1px;background:rgba(255,255,255,.35)"><div style="width:52%;height:100%;background:#f00;border-radius:1px"></div></div></div>
@@ -680,18 +685,18 @@ scen("ambient", "enhanced_ambient_mode_battery_saving", (box, v) => {
     <div style="position:relative;padding:5px 6px;display:grid;gap:4px;font-size:7px;color:#ddd"><b style="font-size:7px">Sunset timelapse</b>${next7(3, "Up next · Fjord drive")}${next7(5, "Up next · Coffee jazz")}</div></div>`);
   const dev = box.querySelector(".dev"), sun = dev.querySelector(".bss7"), lit = dev.querySelector(".bsl7"), strip = dev.querySelector(".bst7");
   lit.dataset.film7 = sun.dataset.film7 = strip.dataset.film7 = "";
-  const t0 = performance.now(), px = t => (Math.sin((t / SWEEP) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+  const t0 = now7(), px = t => (Math.sin((t / SWEEP) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
   let last = -1e9, from = 0, to = 0, n = 0, shownX = px(0), ticks = [];
   const draw = x => { lit.style.background = `radial-gradient(ellipse 35% 60% at ${(20 + x * 60).toFixed(1)}% 18%,#ffd36b 0%,#e2456f 45%,rgba(59,42,122,.6) 75%,transparent 100%)`; };
   const tick = () => {
     if (!lit.isConnected) return;
-    const t = performance.now() - t0, x = px(t);
+    const t = now7() - t0, x = px(t);
     sun.style.left = (8 + x * 84).toFixed(1) + "%";
     if (t - last >= every) { last = t; from = shownX; to = x; n = 0; ticks.push(t); } // a capture: the new light comes in over `steps` frames
     if (n < steps) { n += 1; shownX = from + (to - from) * n / steps; draw(shownX); }
     ticks = ticks.filter(s => t - s < 1500);
     strip.innerHTML = ticks.map(s => `<i style="position:absolute;top:0;bottom:0;width:2px;left:${(100 - (t - s) / 15).toFixed(1)}%;background:#ffd36b;opacity:${(1 - (t - s) / 1500).toFixed(2)}"></i>`).join("");
-    requestAnimationFrame(tick);
+    frame7(tick);
   };
   tick();
   return "";

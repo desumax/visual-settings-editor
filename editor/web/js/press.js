@@ -2,7 +2,7 @@
 // Pointer handling (tap, hold, drag), list controls, tabs and the menus.
 import "./keyboard.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $, textSwap } from "./dom.js";
+import { $, textSwap, whileInHand } from "./dom.js";
 import {
   A,
   DRAWS_NOTHING,
@@ -55,6 +55,7 @@ import {
   setStageStale,
 } from "./list-menu.js";
 import {
+  TYPED,
   inlineSwOf,
   listChoose,
   listItems,
@@ -380,7 +381,7 @@ $("list").addEventListener("click", e => {
   const opt = e.target.closest("button.opt[data-set]:not([data-txtbtn])"); // (Custom opens its text: the click below)
   if (opt) { ensureMod(); const k = opt.dataset.set; touchSel(k); const before = state[k]; optSnap(opt); setPref(k, coerce(k, opt.dataset.val)); afterChange(k, before); optGlide(); }
 });
-$("list").addEventListener("input", e => {
+$("list").addEventListener("input", e => whileInHand(() => {
   const t = e.target; const k = t.dataset && t.dataset.set; if (!k || t.tagName === "SELECT") return;
   if (t.type === "range") { tapFeel("tick"); /* each input is a step: a light tick under the finger */ const f = t.max > t.min ? (t.value - t.min) / (t.max - t.min) : 0; t.style.setProperty("--pct", f * 100 + "%"); t.style.setProperty("--pf", f); } // the filled part of a styled track (it ends under the knob's middle)
   // a number box applies each keystroke straight away (the box keeps focus), like a slider does
@@ -406,7 +407,7 @@ $("list").addEventListener("input", e => {
     else { if (selected !== k) stopScenario(); setSelected(k); renderStage(); highlight(k, false); if (LIVE_HUD[k]) LIVE_HUD[k](); }
     if (SCN[k] && slid) liveScenario(k, JSON.parse(t.dataset.before)); // its comparison follows the slider
   }
-});
+}));
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-color]"); if (b && !b.disabled) { e.stopPropagation(); const k = b.dataset.color; askFirst(k, () => { select(k, "list"); colorPop(k); }); } });
 // A colour while it is picked (colorPop, list-dialogs.js): saved and drawn at once, like a slider's steps; done: the
 // picker closed (OK, or the colour put back), which saves it for good and settles the preview.
@@ -419,15 +420,15 @@ function colorLive(k, v, before, done) {
   ensureMod(); setPref(k, v);
   const pill = document.querySelector(`#list [data-color="${CSS.escape(k)}"]`), lab = document.querySelector(`#list [data-val-of="${CSS.escape(k)}"]`);
   if (pill) pill.style.setProperty("--c", colCss(v)); if (lab) lab.textContent = v;
-  const run = () => {
+  const run = () => whileInHand(() => {
     colRaf = 0; const [kk, b] = colNext; colNext = null;
     // the setting's looping demo waits while the colour is picked, so the colour stays in view (it resumes on close)
     if (LIVE_HUD[kk] && selected === kk) { if (DEMOS[kk]) stopDemo(); LIVE_HUD[kk](); }
     else if (SCN[kk]) { setSelected(kk); liveScenario(kk, b); }
     else { if (selected !== kk) stopScenario(); setSelected(kk); renderStage(); highlight(kk, false); if (LIVE_HUD[kk]) LIVE_HUD[kk](); }
-  };
+  });
   colNext = [k, before];
-  if (done) { cancelAnimationFrame(colRaf); colRaf = 0; run(); commit(); if (selected === k && DEMOS[k]) startDemo(k); if (returnTo && !sameVal(before, v)) afterChange(k, before); return; }
+  if (done) { cancelAnimationFrame(colRaf); colRaf = 0; run(); whileInHand(commit); if (selected === k && DEMOS[k]) startDemo(k); if (returnTo && !sameVal(before, v)) afterChange(k, before); return; }
   if (!colRaf) colRaf = requestAnimationFrame(run); // one redraw a frame, however fast the knob moves
 }
 $("list").addEventListener("click", e => { const b = e.target.closest("[data-selbtn]"); if (b && !b.disabled) { const k = b.dataset.selbtn; askFirst(k, () => { select(k, "list"); choiceDialog(k); }); } });
@@ -439,11 +440,13 @@ $("list").addEventListener("change", e => {
   if (t.type === "text" && (typing?.f === t || t.closest(".typing7"))) { const v = t.value; afterTyping(() => { t.value = v; t.dispatchEvent(new Event("change", { bubbles: true })); }); return; }
   ensureMod();
   const before = "before" in t.dataset ? JSON.parse(t.dataset.before) : state[k]; delete t.dataset.before;
+  // a wheel pressed and let go again, or brought back to where it was: nothing to do, what plays goes on
+  if (t.type !== "text" && t.classList.contains("wsrc") && selected === k && !returnTo && sameVal(before ?? null, Number(t.value)) && sameVal(state[k] ?? null, before ?? null)) return;
   setPref(k, t.type === "range" || t.type === "number" ? Number(t.value) : t.type === "color" ? fromColor(k, t.value) : coerce(k, t.value));
   const slid = t.type === "range" || (t.type === "number" && t.classList.contains("wsrc") && !PREF[k].dialog); // (a wheel, input above; one Morphe asks about first keeps its question)
   // a wheel landing on a value Morphe's own row refuses (Time adjustment step at 0) is refused as a typed one is (afterChange)
   if (slid && !returnTo && changeRefused(k, before)) return;
-  if (slid || t.type === "color") { commit(); if (DRAWS_NOTHING.has(k)) { /* nothing to draw */ } else if (slid && selected === k) selectQuiet(k); else select(k); if (SCN[k] && slid) liveScenario(k, before); if (returnTo) afterChange(k, before); } else afterChange(k, before);
+  if (slid || t.type === "color") whileInHand(() => { commit(); if (DRAWS_NOTHING.has(k)) { /* nothing to draw */ } else if (slid && selected === k) selectQuiet(k); else select(k); if (SCN[k] && slid) liveScenario(k, before); if (returnTo) afterChange(k, before); }); else afterChange(k, before);
 });
 
 $("secPill").onclick = () => setPicker(!pickerOpen);
@@ -681,11 +684,14 @@ function wheelSet(el, idx, final) {
   if (src.value !== v) { src.value = v; el.setAttribute("aria-valuenow", v); el.setAttribute("aria-valuetext", wheelTxt(w, v)); tapFeel("tick"); src.dispatchEvent(new Event("input", { bubbles: true })); }
   if (final && "before" in src.dataset) src.dispatchEvent(new Event("change", { bubbles: true }));
 }
+// (a number typed past the wheel's end, where Morphe takes it: the wheel reaches as far)
+const wheelTakes = w => TYPED[w.k] || [w.min, w.max];
+function wheelReach(el, v) { if (!TYPED[el.dataset.wheel] || !isFinite(v)) return; if (v < el.dataset.min) el.dataset.min = v; if (v > el.dataset.max) el.dataset.max = v; }
 // a value set from elsewhere (a check, Reset, the edit pill) turns the wheel to it
 $("list").addEventListener("input", e => {
   const t = e.target; if (!t.classList || !t.classList.contains("wsrc")) return;
   const el = t.parentElement.querySelector(".wheel"); if (!el || el._turning) return;
-  const w = wheelOf(el), i = wheelIdx(w, t.value); if (isFinite(i)) wheelPaint(el, i);
+  wheelReach(el, Number(t.value)); const w = wheelOf(el), i = wheelIdx(w, t.value); if (isFinite(i)) wheelPaint(el, i);
 }, true);
 const wheelClamp = (w, p) => Math.max(0, Math.min(w.n, p));
 // over: how far (in values) a fling carries past the value it comes to rest on before it settles back
@@ -720,7 +726,7 @@ const wheelRest = el => { const p = Number(el.dataset.pos); if (p % 1) wheelGlid
     // the first press on a wheel selects its setting and flashes its part; later presses on it don't
     // (a later press is not a tap on the card either: the comparison playing for it carries on, as it does while the
     // wheel turns, instead of starting over each time the wheel is taken again: Max comment length)
-    const k = el.dataset.wheel, fresh = selected !== k; if (fresh) { select(k, "list"); glideFresh(k); } else selectQuiet(k);
+    const k = el.dataset.wheel, fresh = selected !== k; if (fresh) { select(k, "list"); glideFresh(k); } else whileInHand(() => selectQuiet(k));
     // (on its default the right phone shows an example, 50 % beside a wheel at 0: it goes to the wheel's own value as the
     // finger lands, or the picture ran back from the example while the wheel already turned away from 0, Max, Dec 28;
     // a story already playing goes on, unless its picture glides from value to value)
@@ -781,7 +787,7 @@ function valueEdit(el) {
   const w = wheelOf(el), src = el.parentElement.querySelector(".wsrc"); if (!src) return;
   const app = $("app"), hadBar = app.classList.contains("barhidden");
   const pill = document.createElement("div"); pill.className = "vpill"; pill.setAttribute("role", "dialog"); pill.setAttribute("aria-label", shownTitle(w.k));
-  const div = wheelDiv(w.k), range = isFinite(w.max) ? `${wheelShown(w, w.min)} to ${wheelShown(w, w.max)}` : `${wheelShown(w, w.min)} or more`;
+  const div = wheelDiv(w.k), range = TYPED[w.k] ? "Any whole number" : isFinite(w.max) ? `${wheelShown(w, w.min)} to ${wheelShown(w, w.max)}` : `${wheelShown(w, w.min)} or more`;
   pill.innerHTML = `<div class="vpt"><b>${esc(shownTitle(w.k))}</b><span>${esc(range)}</span></div><div class="vpe"><span class="vpf${w.min < 0 ? " signed" : ""}"><input class="vpin" type="text" inputmode="${w.step < 1 || div > 1 ? "decimal" : "numeric"}" enterkeyhint="done" value="${esc(div > 1 ? wheelShown(w, src.value) : src.value)}" aria-label="${esc(shownTitle(w.k))}">${w.min < 0 ? `<button class="vpsg" tabindex="-1" aria-label="Change the sign">±</button>` : ""}</span><button class="vpok" aria-label="Done">${I("check")}</button></div>`;
   app.appendChild(pill);
   vEdit = { el, src, pill, k: w.k, hadBar, before: src.value };
@@ -801,7 +807,7 @@ function valueEdit(el) {
   inp.focus({ preventScroll: true }); inp.select();
   inp.addEventListener("input", () => {
     wide(); place(); // (a longer number takes room from the name, which may take another line)
-    const v = wheelTyped(w, inp.value), some = !/^\s*[-−–]?$/.test(inp.value), ok = some && isFinite(v) && v >= w.min && v <= w.max;
+    const v = wheelTyped(w, inp.value), some = !/^\s*[-−–]?$/.test(inp.value), [lo, hi] = wheelTakes(w), ok = some && isFinite(v) && v >= lo && v <= hi;
     pill.classList.toggle("bad", some && !ok);
     if (ok) { src.value = String(v); src.dispatchEvent(new Event("input", { bubbles: true })); }
   });
@@ -820,7 +826,7 @@ function vEditClose(keep) {
   const w = wheelOf(v.el), inp = v.pill.querySelector(".vpin");
   let val = wheelTyped(w, inp.value);
   if (!keep || /^\s*[-−–]?$/.test(inp.value) || !isFinite(val)) val = Number(v.before);
-  val = Math.max(w.min, Math.min(w.max, Math.round((val - w.min) / w.step) * w.step + w.min));
+  const [lo, hi] = wheelTakes(w); val = Math.max(lo, Math.min(hi, Math.round((val - w.min) / w.step) * w.step + w.min));
   inp.blur();
   const app = $("app"); app.classList.remove("vediting"); document.body.classList.remove("vediting"); if (!v.hadBar) app.classList.remove("barhidden");
   const src = v.el.isConnected ? v.src : document.querySelector(`#list .wsrc[data-set="${CSS.escape(v.k)}"]`);
@@ -905,10 +911,12 @@ expose({
   wheelOf: () => wheelOf,
   wheelPaint: () => wheelPaint,
   wheelPx: () => wheelPx,
+  wheelReach: () => wheelReach,
   wheelRest: () => wheelRest,
   wheelRim: () => wheelRim,
   wheelSet: () => wheelSet,
   wheelShown: () => wheelShown,
+  wheelTakes: () => wheelTakes,
   wheelTxt: () => wheelTxt,
   wheelTyped: () => wheelTyped,
   wheelVal: () => wheelVal,

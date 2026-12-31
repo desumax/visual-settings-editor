@@ -3,7 +3,7 @@
 import "./list.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { hook } from "./hooks.js";
-import { $, paint } from "./dom.js";
+import { $, endNote, inHand, noteParts, paint, patchParts } from "./dom.js";
 import { motion } from "./motion.js";
 import {
   GROUPS,
@@ -25,6 +25,7 @@ import {
 import { SCENES } from "./scenes/shared.js";
 import { fading, pickerOpen, setPickerOpen } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
+import { SCN } from "./stories/kit.js";
 import { fitRows } from "./stories/nav.js";
 import { stageSection } from "./stories/misc.js";
 import { MEMBERS } from "./demos/more.js";
@@ -356,7 +357,7 @@ const stickFor = scene => { $("stick").hidden = !scene && !grouped; $("stick").c
 function stageTake(from) {
   if (!SCENES[section]) return renderStage();
   const st = $("stage"); stageStale = false; renderCount++; ghosts.clear(); fading.clear(); stickFor(true);
-  st.className = from.className; st.style.cssText = from.style.cssText; st._scene = from._scene;
+  st.className = from.className; st.style.cssText = from.style.cssText; st._scene = from._scene; st._html = from._html;
   for (const k in { ...st.dataset }) delete st.dataset[k];
   Object.assign(st.dataset, from.dataset); st.replaceChildren(...from.childNodes); wakeRings();
 }
@@ -375,21 +376,25 @@ function renderStage() {
   if (!same) { ghosts.clear(); fading.clear(); }
   const scrollers = same ? [...st.querySelectorAll(".inner-scroll")].map(e => e.scrollTop) : [];
   const hscroll = same ? [...st.querySelectorAll("[data-hs]")].map(e => e.scrollLeft) : [];
-  st.className = "stage" + (mode === "orig" ? " original" : "");
+  const cls = "stage" + (mode === "orig" ? " original" : "");
+  // a value being turned changes the picture that is there (patchParts, dom.js); everything else draws it anew
+  const turned = inHand && same && st._html !== undefined && st.classList.contains("original") === (mode === "orig") && !(stageSection() === "flyout" && st.dataset.flysub !== (flySub || ""));
+  if (!turned) st.className = cls;
   // a custom seekbar colour shows on every seekbar, not only on its own screen
   st.style.setProperty("--seek-1", V("morphe_seekbar_custom_color") ? String(V("morphe_seekbar_custom_color_primary") || "") : "");
   // the Player menu: switching between the menu and one of its sheets plays like a user opening it
   const flyFrom = same && stageSection() === "flyout" && st.dataset.flysub !== undefined ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
   // greying is a mark pass (see paint): set after a style read, .fixed7 played its opacity transition and
   // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style
-  const swapFrom = same ? slotParts(st) : null, moveFrom = same ? movable(st) : null;
-  const src = scene(); st._scene = src; // (what it was drawn from: commitAnswer compares)
-  paint(st, src.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers, stage => {
+  const swapFrom = same && !turned ? slotParts(st) : null, moveFrom = same && !turned ? movable(st) : null;
+  const src = scene(), html = src.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), was = st._html; st._scene = src; st._html = html; // (what it was drawn from: commitAnswer compares)
+  if (turned) { if (was !== html && patchParts(st, was, html).length) { markFixed(st); fillFingers(st); } }
+  else paint(st, html, noteParts, markFixed, fillFingers, stage => {
     // Set the final height before paint flushes styles for the transition.
     const root = stage.firstElementChild;
     if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
   });
-  fitRows(st, same);
+  fitRows(st, same); if (!SCN[selected]) endNote(selected, selected && V(selected));
   if (stageSection() === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
   else delete st.dataset.flysub; // (New draws several screens in one stage: no sheet slides out of another one)
   st.querySelectorAll(".inner-scroll").forEach((e, i) => { if (scrollers[i]) e.scrollTop = scrollers[i]; });

@@ -14,6 +14,7 @@ import {
   fingerTo,
   fitDev,
   fitScale,
+  hushed,
   inPair,
   later,
   miniVideo,
@@ -189,7 +190,7 @@ function flash7(el) {
     }
   }
   const off = ring.startsWith("inset") ? "inset 0 0 0 0" : "0 0 0 0";
-  const T = { duration: 900, easing: "ease-in-out" };
+  const T = { id: "flash7", duration: 900, easing: "ease-in-out" };
   el._flash7 = el.animate([{ boxShadow: `${off} rgba(62,166,255,0)` }, { boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .25 },
     { boxShadow: `${half} rgba(62,166,255,.5)`, offset: .5 }, { boxShadow: `${ring} rgba(62,166,255,.95)`, offset: .75 },
     { boxShadow: `${off} rgba(62,166,255,0)` }], T);
@@ -282,6 +283,7 @@ const listEntering = x => x.parentElement && x.parentElement.children.length > 1
 new MutationObserver(ms => {
   const hit = new Set(), devs = new Set(), PILLS = ".toastin, .badge7";
   ms.forEach(m => {
+    if (m.type === "attributes" && hushed) return; // (a wheel turned: kit.js replayPass)
     if (m.type === "attributes") { // style: faded up from opacity 0 (see revealFlash)
       const was = /(^|;)\s*opacity\s*:\s*0(\s*[;!]|\s*$)/.test(m.oldValue || ""), now = m.target.style.opacity;
       if (was && now !== "" && +now > 0) revealSoon(m.target);
@@ -295,10 +297,10 @@ new MutationObserver(ms => {
       [...(n.matches(".toastin, .check7") ? [n] : []), ...n.querySelectorAll(".toastin, .check7")].forEach(t => { pillOffText(t); if (t.matches(".toastin")) requestAnimationFrame(() => keepPillIn(t)); });
       if (n.matches(PILLS) || n.querySelector(PILLS)) [...(n.closest(".dev") ? [n.closest(".dev")] : n.querySelectorAll(".dev"))].forEach(d => devs.add(d));
       if (n.matches(CHG_SEL) && m.target.closest && m.target.closest(".dev")) hit.add(n); // a readout appearing later
-      [...(n.matches(NEW_SEL) ? [n] : []), ...n.querySelectorAll(NEW_SEL)].forEach(e => setTimeout(() => flash7(e), NEW_FLASH_MS));
+      if (!hushed) [...(n.matches(NEW_SEL) ? [n] : []), ...n.querySelectorAll(NEW_SEL)].forEach(e => setTimeout(() => flash7(e), NEW_FLASH_MS));
     });
   });
-  hit.forEach(flash7);
+  if (!hushed) hit.forEach(flash7);
   // at once (a pill added inside a frame callback is drawn in that frame), and again after keepPillIn
   if (devs.size) { devs.forEach(pillsApart); requestAnimationFrame(() => devs.forEach(pillsApart)); }
 }).observe(document.getElementById("canvas"), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["style"], attributeOldValue: true }); // $() is defined later, in list.js

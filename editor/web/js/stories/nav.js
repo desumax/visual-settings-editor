@@ -82,7 +82,7 @@ const fitRows = (st, same) => st.querySelectorAll(".fitrow").forEach((row, i) =>
     // (LiquidGlassCapsule.placeSearch: laid out as without the search button, then drawn as wide as there is room beside it)
     const wide = out ? Math.min(n * bw, W - 24 - parseFloat(orb.firstElementChild.style.height) - SEARCH_GAP) : n * bw, squeeze = wide / n / bw;
     setFit(bar, { "--gbw": wide / n + "px", "--nfit": Math.min(1, bw / min).toFixed(3), width: wide + "px", ...(liquid("navigation_bar") ? { "--bsx": Math.max(.78, squeeze).toFixed(3) } : {}) });
-    const note = spacingNote(ends), old = bar.querySelector(".spnote, .edgenote"); if (old ? old.outerHTML !== note : note) { if (old) old.remove(); bar.insertAdjacentHTML("beforeend", note); }
+    const note = spacingNote(ends, labels.some(t => t)), old = bar.querySelector(".spnote, .edgenote"); if (old ? old.outerHTML !== note : note) { if (old) old.remove(); bar.insertAdjacentHTML("beforeend", note); }
   };
   setNavBar(function (plain) {
     const html = base(plain);

@@ -13,9 +13,11 @@ import {
   at,
   device,
   fingerTo,
+  frame7,
   miniSeek,
   miniTime,
   miniVideo,
+  now7,
   part7,
   playerArea,
   scStretch,
@@ -25,7 +27,6 @@ import {
 } from "./kit.js";
 import { speedList, vfxEffects } from "./version.js";
 import { flash7, turnTo } from "./fullscreen.js";
-import { scLive } from "./section-order.js";
 import { DLG7_BOX, midOf, pageRows, sheet7, toast7 } from "../demos/more.js";
 import {
   acts7,
@@ -263,18 +264,18 @@ function vfxDraw(el, name) {
   el.replaceWith(cv);
   // the picture: the story's video art drawn to the canvas's shape (cover), bottom row first as GL reads it
   const img = new Image(), url = (/url\('([^']+)'\)/.exec(getComputedStyle(el).backgroundImage.replace(/"/g, "'")) || [])[1] || (/url\('([^']+)'\)/.exec(ART[0]) || [])[1];
-  const t0 = performance.now(); let last = 0;
+  const t0 = now7(); let last = 0;
   const frame = now => {
     if (!cv.isConnected) { const l = gl.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return; }
     if (now - last > 50) { last = now; gl.uniform1f(uT, (now - t0) / 1000); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
-    requestAnimationFrame(frame);
+    frame7(frame);
   };
   img.onload = () => {
     const c2 = document.createElement("canvas"); c2.width = cv.width; c2.height = cv.height; const x = c2.getContext("2d");
     const iw = img.naturalWidth || 160, ih = img.naturalHeight || 90, k = Math.max(c2.width / iw, c2.height / ih);
     x.fillStyle = "#1b1f3a"; x.fillRect(0, 0, c2.width, c2.height); x.drawImage(img, (c2.width - iw * k) / 2, (c2.height - ih * k) / 2, iw * k, ih * k);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c2);
-    requestAnimationFrame(frame);
+    frame7(frame);
   };
   img.src = url;
   return true;
@@ -457,7 +458,7 @@ function glassMenu7(box, glass, over = {}, kinds = ["menu"], liq = false) {
   const lens = `blur(${(3.3 * GLASS_DP).toFixed(2)}px) saturate(1.24)`;
   const glassCss = k => liq ? `backdrop-filter:${lens};-webkit-backdrop-filter:${lens};box-shadow:inset 0 0 0 .5px rgba(255,255,255,.32),inset 0 .8px .4px rgba(255,255,255,.45);${bendAs(k.sheet ? "sheet" : "menu", 0, 0, 3.3)}` : glass ? `backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);-webkit-backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.19);` : "";
   const draw = (kind, first) => {
-    const k = GLASS_KINDS[kind](), anim = scLive && first ? "" : `animation:${k.sheet ? "sheetup" : "ghostin"} .25s var(--ease)`;
+    const k = GLASS_KINDS[kind](), anim = `animation:${k.sheet ? "sheetup" : "ghostin"} .25s var(--ease)`;
     const menu = k.sheet
       ? `<div class="gsh7${glass ? " new7" : ""}" data-part="" data-kind="${kind}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss(k)}${anim}">
       <i style="width:14px;height:2px;border-radius:1px;background:#777;justify-self:center;margin-bottom:3px"></i>${k.rows}</div>`
@@ -575,12 +576,12 @@ scen("seekbar", "smooth_seekbar", (box, on) => {
     let x = on ? pct(s) : pct(Math.floor(s)); // (stock: the played part moves only when the second changes)
     if (glide && on) { const k = (now - glide.t) / (250 * scStretch); if (k < 1) x = x - (x - glide.from) * (1 - k) ** 2; else glide = null; }
     mp.style.width = x + "%"; th.style.left = x + "%"; tm.textContent = fmt(s);
-    requestAnimationFrame(tick);
+    frame7(tick);
   };
-  at(0, KEEP); at(800, () => { t0 = performance.now(); requestAnimationFrame(tick); });
+  at(0, KEEP); at(800, () => { t0 = now7(); frame7(tick); });
   // a double tap on the right side: ten seconds on
   at(3000, () => fingerTo(f, W * .8, H * .6)); at(3250, () => tapF(f)); at(3420, () => tapF(f));
-  at(3500, () => { const from = parseFloat(mp.style.width); base += 10; glide = { t: performance.now(), from };
+  at(3500, () => { const from = parseFloat(mp.style.width); base += 10; glide = { t: now7(), from };
     dev.insertAdjacentHTML("beforeend", `<div class="toastin" style="top:auto;bottom:calc(16% + 18px);left:70%;translate:-50% 0;font-size:11px;font-weight:700">+10 s</div>`); });
   at(4100, () => f.classList.remove("show"));
   return "";
@@ -602,10 +603,10 @@ function audio7(box, { drc, norm, mark }) {
   box.innerHTML = device("land", `${miniVideo(4)}<div style="position:absolute;inset:0;background:rgba(0,0,0,.6)"></div>${nerd}<div class="wv7" style="position:absolute;left:8%;right:8%;bottom:calc(16% + 8px);height:38%;display:flex;align-items:center;gap:1.5px">${bars}</div>${miniSeek(10)}`);
   const dev = box.querySelector(".dev"), mp = dev.querySelector(".mp"), bs = [...dev.querySelectorAll(".wv7 i")];
   at(0, KEEP);
-  at(200, () => { mp.style.transition = `width ${2600 * scStretch}ms linear`; mp.style.width = "100%"; const t0 = performance.now();
+  at(200, () => { mp.style.transition = `width ${2600 * scStretch}ms linear`; mp.style.width = "100%"; const t0 = now7();
     const step = now => { if (!mp.isConnected) return; const k = Math.min(1, (now - t0) / (2600 * scStretch)), cur = Math.floor(k * bs.length);
-      bs.forEach((b, i) => { b.style.opacity = i <= cur ? "1" : ".45"; }); if (k < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step); });
+      bs.forEach((b, i) => { b.style.opacity = i <= cur ? "1" : ".45"; }); if (k < 1) frame7(step); };
+    frame7(step); });
   return "";
 }
 SCN_HOLD.morphe_disable_drc_audio_stream = 3200;

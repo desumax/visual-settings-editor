@@ -69,7 +69,7 @@ function carAutoHide(box, hide, delayS, bezel = CAR_BEZEL, auto = !!V("morphe_ch
   // the finger swipes up from the bottom edge of the screen (the monitor's own screen when there is one)
   const x0 = sc ? sc.offsetLeft : 0, W = sc ? sc.offsetWidth : dev.clientWidth, H = sc ? sc.offsetTop + sc.offsetHeight - 3 : dev.clientHeight;
   if (!hide) return;
-  const wait = Math.min(1900, Math.max(500, delayS * 140)); // 0.14 s a second, capped so the swipe back still fits the round
+  const wait = 500 + 1400 * Math.log(Math.min(60, Math.max(1, delayS))) / Math.log(60); // longer for every value of 1 to 60 s, and the swipe back still fits the round
   const nav = dev.querySelector(".cn7"), pg = dev.querySelector(".cpg7"), T = ms => ({ duration: ms * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" });
   at(750, () => dev.querySelector(".cnt7").animate([{ width: "100%" }, { width: "0%" }], { duration: wait, easing: "linear", fill: "forwards" }));
   later(() => { nav.animate([{ height: "14px" }, { height: "0px" }], T(320)); pg.animate([{ bottom: "14px" }, { bottom: "0px" }], T(320)); }, (750 * scStretch) + wait);

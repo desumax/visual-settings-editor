@@ -4,9 +4,23 @@ import "./members.js"; // runs first: the files keep their old order (tools/esm/
 import { expose } from "../env.js";
 import { ART, V, slid } from "../core.js";
 import { PARTS } from "../parts.js";
-import { CROP7, CROP_CUT_OF, MOVE_MS, SCN_HOLD, at, device, later, part7, playerArea, scSide, scen } from "./kit.js";
+import {
+  CROP7,
+  CROP_CUT_OF,
+  MOVE_MS,
+  SCN_HOLD,
+  at,
+  device,
+  filmNow,
+  later,
+  live7,
+  part7,
+  playerArea,
+  scSide,
+  scen,
+} from "./kit.js";
 import { turn } from "./fullscreen.js";
-import { DUO_OTHER, DUO_UNIT, scLive } from "./section-order.js";
+import { DUO_OTHER, DUO_UNIT } from "./section-order.js";
 import { cmt7, pageRows, toast7 } from "../demos/more.js";
 import { acts7, feed7, ico7, row7 } from "./kit-more.js";
 
@@ -49,14 +63,14 @@ function nico7(area, text, lane, o = {}) {
 // are now (at the new size, pace and area) and only starts the ones still to come. each(e, text, i) dresses one.
 const nicoFlows = {};
 function nicoFlow(dev, list, key, { from = 60, gap = 300, lanes = 3 } = {}, each) {
-  const id = key + "|" + (scSide ? scSide.i : 0), now = performance.now();
-  if (!scLive || !nicoFlows[id]) nicoFlows[id] = { t0: now + from };
+  const id = key + "|" + (scSide ? scSide.i : 0), now = filmNow();
+  if (!live7() || !nicoFlows[id]) nicoFlows[id] = { t0: now + from };
   const t0 = nicoFlows[id].t0, area = () => dev.querySelector(".na7"), fly = Number(area()?.dataset.ms) || 2400, period = list.length * gap + fly;
   list.forEach((t, i) => {
     // the stream goes round while the slider is used: a comment whose flight is over comes again on its next round,
     // so a wheel taken again later still has comments flying (once they had all gone, the next turn of
     // the wheel had nothing to change)
-    let start = t0 + i * gap; if (scLive && now - start >= fly) start += Math.ceil((now - start - fly) / period) * period;
+    let start = t0 + i * gap; if (live7() && now - start >= fly) start += Math.ceil((now - start - fly) / period) * period;
     const wait = start - now, go = elapsed => { const a = area(); if (!a) return; const ms = Number(a.dataset.ms) || 2400; if (elapsed >= ms) return; const e = nico7(a, t, i % lanes, { elapsed }); if (e && each) each(e, t, i, elapsed); };
     if (wait > 0) later(() => go(0), wait); else go(-wait);
   });
@@ -110,7 +124,7 @@ scen("danmaku", "niconico_comments_max_length", (box, v) => {
     e.style.textDecoration = "line-through"; e.style.color = "#ff6b6b";
     if (el > 750) e.remove(); else e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: Math.max(0, 250 - el), fill: "forwards" });
   });
-  if (!scLive) at(1500, () => toast7(dev, none ? "Every comment flies" : `1 comment over ${max} characters hidden`, "72%"));
+  if (!live7()) at(1500, () => toast7(dev, none ? "Every comment flies" : `1 comment over ${max} characters hidden`, "72%"));
   else toast7(dev, none ? "Every comment flies" : `1 comment over ${max} characters hidden`, "72%");
   return none ? "Comments of any length fly" : `Comments over ${max} characters are hidden`;
 });

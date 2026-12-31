@@ -2,7 +2,8 @@
 // Stories: the Ghost mode tab (GhostPlayPatch and its dialogs).
 import "./playback.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { ART, AV, PREF, V, def } from "../core.js";
+import { ENDS } from "../dom.js";
+import { ART, AV, PREF, V, def, shownTitle } from "../core.js";
 import { PARTS } from "../parts.js";
 import {
   KEEP,
@@ -220,7 +221,7 @@ function replay7(box, { button = true, rewind = 4, slow = 3, speed = .5, swipe =
 scen("player", "replay_video_button", (box, on) => (situation(on ? "Tapping Replay slower" : "Watching a video"), replay7(box, { button: on, rewind: on ? +V("morphe_replay_video_seconds") || 4 : 0, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 })));
 scen("player", "replay_video_seconds", (box, v, o) => replay7(box, { rewind: +v || 4, other: { rewind: +o || 0 }, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 }));
 scen("player", "replay_video_slow_seconds", (box, v, o) => replay7(box, { other: { slow: +o || 0 }, rewind: +V("morphe_replay_video_seconds") || 4, slow: +v || 3, speed: +V("morphe_replay_video_speed") || .5 }));
-scen("player", "replay_video_speed", (box, v, o) => replay7(box, { other: { speed: Math.min(1, +o || 0) }, rewind: +V("morphe_replay_video_seconds") || 4, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: Math.min(1, +v || .5) }));
+scen("player", "replay_video_speed", (box, v, o) => replay7(box, { other: { speed: +o || 0 }, rewind: +V("morphe_replay_video_seconds") || 4, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +v || .5 }));
 // Off: the same swipe left on the video does nothing (the button still works)
 scen("player", "replay_video_swipe", (box, on) => { const r = replay7(box, { swipe: true, rewind: on ? 5 : 0, slow: +V("morphe_replay_video_slow_seconds") || 3, speed: +V("morphe_replay_video_speed") || .5 }); return r; });
 
@@ -398,6 +399,8 @@ scen("seekbar", "hold_gesture_speed_swipe", (box, on) => (situation("Holding, th
 // press: the hold itself vibrates too (HoldGestureController.onSpeedChanged, not stepped), all there is with “Drag sideways to change the speed” off
 scen("seekbar", "hold_gesture_haptic_feedback", (box, on) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), haptic: !!on, press: true, plan: "swipe", drag: .6 })));
 scen("seekbar", "hold_gesture_speed_max", (box, v) => (situation("Holding, then dragging far right"), holdg7(box, { ...hgNow(), max: +v || 4, step: .5, plan: "swipe", drag: 1.6 })));
+// (HoldGestureController: the slowest speed is never above the fastest)
+ENDS.morphe_hold_gesture_speed_min = v => { const max = +V("morphe_hold_gesture_speed_max") || 4; return v > max ? `Never above ${shownTitle("morphe_hold_gesture_speed_max")}, ${max}x` : ""; };
 scen("seekbar", "hold_gesture_speed_min", (box, v) => (situation("Holding, then dragging far left"), holdg7(box, { ...hgNow(), min: +v || .25, step: .5, plan: "left", drag: 1.6 })));
 scen("seekbar", "hold_gesture_speed_sensitivity", (box, v) => (situation("The same drag right"), holdg7(box, { ...hgNow(), dist: HG_SENS[v] || 18, plan: "swipe" })));
 scen("seekbar", "hold_gesture_speed_step", (box, v) => (situation("Holding, then dragging right"), holdg7(box, { ...hgNow(), step: HG_STEP[v] || .25, plan: "swipe", drag: .7 })));

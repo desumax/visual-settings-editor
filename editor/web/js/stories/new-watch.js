@@ -2,6 +2,7 @@
 // Stories: Customize portrait buttons and the other settings around a video that are new in Morphe 2.9.
 import "./playback-video.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
+import { ENDS } from "../dom.js";
 import { ART, AV, P, V } from "../core.js";
 import { PARTS } from "../parts.js";
 import {
@@ -11,6 +12,7 @@ import {
   cropCut,
   device,
   goNear7,
+  live7,
   miniSeek,
   part7,
   ring7,
@@ -20,7 +22,7 @@ import {
   tapF,
   zoom7,
 } from "./kit.js";
-import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, SCN_RUNS, liveGlide, scLive } from "./section-order.js";
+import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, SCN_RUNS, liveGlide } from "./section-order.js";
 import { cmt7, pageRows, sheet7 } from "../demos/more.js";
 import { fingerOn, glide7, ico7, item7, next7, pageTurn7, pb7, player7, tgt7, top7 } from "./kit-more.js";
 import { SCRUB_PICS } from "./feed.js";
@@ -193,13 +195,15 @@ scen("captions", "bilingual_caption_channel_memory", (box, on) => {
 });
 
 // Optional 16:9 offset (CutoutAlignment.getCustomOffset): the video moves down by this many pixels (up when negative), as
-// far as the black space allows. Drawn on a screen 1080 px high whose camera covers the video's edge.
+// far as the black space allows: never off the screen. Drawn on a screen 1080 px high whose camera covers the video's edge.
+const AL_ROOM = (100 - AL_H) / 2 * 10.8;
+ENDS.morphe_fullscreen_video_alignment_offset = v => Math.abs(v) > Math.ceil(AL_ROOM) ? `The video is at the screen's edge from ${v < 0 ? "-" : ""}${Math.ceil(AL_ROOM)} px` : "";
 scen("playback", "fullscreen_video_alignment_offset", (box, v) => {
   situation("The camera covers a video in landscape");
   const room = (100 - AL_H) / 2, top = n => `${room + Math.max(-room, Math.min(room, n / 10.8))}%`, g = liveGlide("morphe_fullscreen_video_alignment_offset", Number(v) || 0);
   box.innerHTML = device("land", alPage7("CENTER", false) + CAMERA7);
   const m = box.querySelector(".alv7"), to = top(Number(v) || 0);
-  if (scLive) { m.style.transition = "none"; m.style.top = to; box.querySelector(".alc7").style.opacity = 0; if (g) m.animate([{ top: top(g[0]) }, { top: to }], { duration: LIVE_GLIDE_MS, easing: LIVE_GLIDE_EASE }); return ""; }
+  if (live7()) { m.style.transition = "none"; m.style.top = to; box.querySelector(".alc7").style.opacity = 0; if (g) m.animate([{ top: top(g[0]) }, { top: to }], { duration: LIVE_GLIDE_MS, easing: LIVE_GLIDE_EASE }); return ""; }
   at(600, () => { box.querySelector(".alc7").style.opacity = 0; });
   at(1000, () => { m.style.top = to; });
   return "";
@@ -272,6 +276,7 @@ expose({
   AB_SUB: () => AB_SUB,
   AB_WHOLE: () => AB_WHOLE,
   AB_ZOOM: () => AB_ZOOM,
+  AL_ROOM: () => AL_ROOM,
   CAST_MIN: () => CAST_MIN,
   CM_VIDS: () => CM_VIDS,
   abAim: () => abAim,

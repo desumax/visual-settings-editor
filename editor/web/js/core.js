@@ -641,6 +641,11 @@ const SHOWS_NOTHING_UNLESS = {
   // LiquidGlassMenus has). The navigation bar's own Glass opacity does count there (LiquidGlassCapsule.setLook, opacityScale)
   ...Object.fromEntries(["morphe_top_bar_glass_opacity", "morphe_glass_menus_opacity"].map(k => [k, { rule: '!(U("sdkInt") >= 33 && S("morphe_glass_style") === "LIQUID")',
     need: "Needs “Glass style” on Frosted (liquid glass has a tint of its own)", lead: "morphe_glass_style" }])),
+  // Reduce button spacing: ActionButtonSpacing.compactList closes the same gaps to the same 2 dp for either switch (COMPACT ||
+  // SINGLE_ROW_COMPACT), so under Reduce single-row spacing it changes nothing (Max, Dec 31: "animation doesn't even do anything
+  // because there's nothing to do"). It stays in the list, with that said
+  morphe_compact_action_button_spacing: { rule: 'S("morphe_disable_layout_updates") || !(S("morphe_portrait_single_row") && S("morphe_compact_portrait_single_row"))',
+    need: "Does nothing while “Reduce single-row spacing” is on, which closes these gaps too", short: "Already done by “Reduce single-row spacing”", lead: "morphe_compact_portrait_single_row", keepShown: true },
 };
 // A Morphe setting that works only with one of YouTube's own settings (its description: "only works if <thing> is turned
 // off. You can change it in YouTube: Settings → … → <setting>") is locked the same way while YouTube's setting has its

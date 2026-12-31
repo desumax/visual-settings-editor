@@ -137,50 +137,55 @@ scen("player", "glass_player_control_buttons_edge", (box, on) => {
   return "";
 });
 
-// ---------- The parts Morphe 2.9 made glass: each frosted, or liquid with Glass style on Liquid. Drawn on the top half of
-// the screen at twice the size, over videos as wide as the screen that go on moving behind the part (a small dark tab, a bar
-// over the page's black edge or a still picture showed almost nothing of it, Max, Dec 31)
+// ---------- The parts Morphe 2.9 made glass: each frosted, or liquid with Glass style on Liquid. Drawn on whole upright
+// phones (Max, Dec 31: half a phone, cut to a wide one, read as a phone on its side), the glass large: the top bar on a phone
+// whose app is drawn larger, the two small parts from near. Behind it move town pictures as wide as the screen: their
+// straight lines show what is blurred and what is bent
 const isLiquid7 = () => V("morphe_glass_style") === "LIQUID";
 // the glass of a part without a slider of its own (GlassCapsuleDrawable, opacity 1), without a shadow around it (hasShadow)
 const styled7 = () => small7(isLiquid7() ? liquidPaint(1, { scale: 1 }) : glassPaint(.5)).replace(/,0 [\d.]+px [\d.]+px rgba\([^)]*\)$/, "");
 const WIDE7 = "height:52px;margin:0 -6px;border-radius:0";
-const bright7 = (mid = [0, "Lake at dusk"]) => [[7, "Meadow in June"], [5, "Roof day!"], mid, [7, "Morning in the hills"], [5, "Red rooftops"]].map(([i, t]) => big7(i, t, "", WIDE7)).join("");
-// a feed of them behind the part (gap: the room the top of the screen takes)
-const brightPage7 = (gap, mid) => `<div class="gpg7" style="position:absolute;inset:0">${pageRows(`<i style="height:${gap}px"></i>` + bright7(mid)).replace("inset:0", "left:0;right:0;top:0")}</div>`;
+// a feed of them behind the part (gap: the room the top of the screen takes; day: the pictures by day, by their number)
+const townPage7 = (gap, day = i => i % 2) => `<div class="gpg7" style="position:absolute;inset:0">${pageRows(`<i style="height:${gap}px"></i>` + ["Above the rooftops", "Windows of the world", "A walk in the old town", "Round the market square", "Up on the hill"]
+  .map((t, i) => big7(i, t, `<i style="position:absolute;inset:0;background:${day(i) ? TOWN_DAY : ART_TOWN}"></i>`, WIDE7)).join("")).replace("inset:0", "left:0;right:0;top:0")}</div>`;
 // how far the feed is moved for its video n to lie y px under the top of the screen
 const feedAt7 = (box, n, y) => y - box.querySelectorAll(".gpg7 .th7")[n].offsetTop;
 // the feed moved to y (its own px) by a flick from the finger, which stays low on the left, off the glass
 function flick7(box, t, y, ms = 1500) {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), pg = dev.querySelector(".gpg7"), x = dev.clientWidth * .2, H = dev.clientHeight;
-  at(t, () => { const down = y > (pg._y || 0), a = down ? .66 : .86, b = down ? .86 : .66; pg._y = y; fingerTo(f, x, H * a); later(() => { f.classList.add("hold"); fingerTo(f, x, H * b, 420 * scStretch); pg.style.transition = `transform ${ms * scStretch}ms cubic-bezier(.2,.6,.3,1)`; pg.style.transform = `translateY(${y}px)`; }, 200 * scStretch); });
+  at(t, () => { const down = y > (pg._y || 0), a = down ? .6 : .76, b = down ? .76 : .6; pg._y = y; fingerTo(f, x, H * a); later(() => { f.classList.add("hold"); fingerTo(f, x, H * b, 420 * scStretch); pg.style.transition = `transform ${ms * scStretch}ms cubic-bezier(.2,.6,.3,1)`; pg.style.transform = `translateY(${y}px)`; }, 200 * scStretch); });
   at(t + 700, () => f.classList.remove("hold", "show"));
 }
-// Glass top bar (GlassTopBarPatch), on Home: the feed scrolls behind the top bar and its chips, blurred through them
-// (topGlass, scenes/nav.js). fade: set by the story of the fade, whose videos are light where the bar ends. The bar is there while the feed is scrolled back up, as in the app
-function topBar7(box, on, { fade, tint, liq } = {}) {
-  const css = on ? small7(topGlass({ fade, tint, liq })) : "inset:0;background:#0f0f0f";
-  const chips = part7(PARTS.feed.chips, chips7(["All", "Music", "Live", "Gaming"]).replace(/background:#2[0-9a-f]+/g, "background:rgba(255,255,255,.1)")); // (see-through, as the app has them over glass)
-  box.innerHTML = topHalf7(brightPage7(26, fade === undefined ? undefined : [6, "Aurora timelapse"]) + `<div class="gtb7" style="position:absolute;left:0;right:0;top:0;padding:6px 6px 4px;z-index:2"><i class="gtg7" style="position:absolute;${css}"></i><div style="position:relative;display:grid;gap:4px">${top7()}${chips}</div></div>`);
-  const pg = box.querySelector(".gpg7"), y = n => feedAt7(box, n, 2); pg._y = y(3); pg.style.transform = `translateY(${pg._y}px)`;
+// Glass top bar (GlassTopBarPatch), on Home: the feed scrolls behind the status bar, the top bar and its chips, blurred
+// through them (topGlass, scenes/nav.js). The bar is there while the feed is scrolled back up, as in the app
+const TOP_NEAR = 1.3; // (as large as its title and buttons have room for side by side)
+function topBar7(box, on, { fade, tint, liq } = {}, day, top = 2) { // (top: where the videos stop, in px under the top of the screen)
+  // (a little wider than the screen, so its other edges are not seen; much further out the browser draws no glass at all)
+  const css = on ? small7(topGlass({ fade, tint, liq })).replace(/^inset:\S+ \S+ /, "inset:-2px -8px ") : "inset:0;background:#0f0f0f";
+  const chips = part7(PARTS.feed.chips, chips7(["All", "Podcasts"]).replace(/background:#2[0-9a-f]+/g, "background:rgba(255,255,255,.1)")); // (see-through, as the app has them over glass)
+  box.innerHTML = device("port", `<div style="position:absolute;left:0;top:0;width:${100 / TOP_NEAR}%;height:${100 / TOP_NEAR}%;transform:scale(${TOP_NEAR});transform-origin:0 0">${townPage7(34, day)}
+    <div class="gtb7" style="position:absolute;left:0;right:0;top:0;padding:11px 6px 5px;z-index:2"><i class="gtg7" style="position:absolute;${css}"></i>${sbar7("background:none")}<div style="position:relative;display:grid;gap:4px">${top7("YouTube", ["bell", "search"])}${chips}</div></div>${nav7()}</div>`, "mask:linear-gradient(#000 0 0);"); // (the mask keeps the glass inside the phone's round corners)
+  const pg = box.querySelector(".gpg7"), y = n => feedAt7(box, n, top); pg._y = y(3); pg.style.transform = `translateY(${pg._y}px)`;
   at(0, KEEP); flick7(box, 500, y(2)); flick7(box, 2500, y(1));
   return "";
 }
 for (const k of ["top_bar_glass", "top_bar_glass_fade", "top_bar_glass_opacity"]) SCN_HOLD["morphe_" + k] = 4400;
-scen("nav", "top_bar_glass", (box, on) => topBar7(box, on));
+scen("nav", "top_bar_glass", (box, on) => topBar7(box, on, {}, i => i === 2));
 // (both only act on frosted glass: liquid glass has the edge and Liquid glass's own tint, so they are drawn frosted)
-scen("nav", "top_bar_glass_fade", (box, on) => topBar7(box, true, { fade: !!on, liq: false }));
-scen("nav", "top_bar_glass_opacity", (box, v) => topBar7(box, true, { tint: Number(v) / 100, liq: false }));
+scen("nav", "top_bar_glass_fade", (box, on) => topBar7(box, true, { fade: !!on, liq: false }, () => true, 27)); // (the bar ends over a bright sky)
+scen("nav", "top_bar_glass_opacity", (box, v) => topBar7(box, true, { tint: Number(v) / 100, liq: false }, () => true));
+// Home with something over it (part), seen whole first and then from near (goNear7)
+const nearHome7 = part => device("port", zoom7(townPage7(12) + `<div style="position:absolute;left:0;right:0;top:0;padding:6px 6px 4px;background:#0f0f0f;z-index:32">${top7()}</div>${part}${nav7()}`));
 // Refresh indicator (GlassRefreshIndicatorPatch): the circle a pull down on a feed brings, its background as glass without
 // the shadow; the app's arrow in it stays as it is. It stays while the feed loads, and the feed can be moved under it
 SCN_HOLD.morphe_refresh_indicator_glass = 4400;
 scen("feed", "refresh_indicator_glass", (box, on) => {
-  box.innerHTML = topHalf7(brightPage7(12) + `
-    <div style="position:absolute;left:0;right:0;top:0;padding:6px 6px 4px;background:#0f0f0f;z-index:32">${top7()}</div>
-    <div class="spin7" style="top:29px;animation:none;transform:translateY(-32px);${on ? styled7() : ""}"><i></i></div>`);
+  box.innerHTML = nearHome7(`<div class="spin7" style="top:32px;animation:none;transform:translateY(-34px);${on ? styled7() : ""}"><i></i></div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, spin = dev.querySelector(".spin7");
   at(0, KEEP);
   at(300, () => fingerTo(f, W * .2, H * .42));
   at(500, () => { f.classList.add("hold"); fingerTo(f, W * .2, H * .72, 600 * scStretch); spin.style.transition = `transform ${600 * scStretch}ms var(--ease)`; spin.style.transform = "none"; });
+  goNear7(box, 700, 2.4, W / 2, 58, 700); // (down to where the top bar ends)
   at(1250, () => f.classList.remove("hold", "show"));
   flick7(box, 1700, feedAt7(box, 1, 23), 2200);
   return "";
@@ -189,15 +194,15 @@ scen("feed", "refresh_indicator_glass", (box, on) => {
 // brings it back; the feed goes on moving behind it
 SCN_HOLD.morphe_miniplayer_tab_glass = 4400;
 scen("snackbar", "miniplayer_tab_glass", (box, on) => {
-  box.innerHTML = topHalf7(brightPage7(12) + `
-    <div style="position:absolute;left:0;right:0;top:0;padding:6px 6px 4px;background:#0f0f0f;z-index:4">${top7()}</div>
-    <div class="mpt7" style="position:absolute;right:4px;top:26px;width:44px;height:25px;border-radius:4px;background:${ART[4]};background-size:cover;box-shadow:0 1px 5px rgba(0,0,0,.6);z-index:3"></div>
-    <div class="mtb7" style="position:absolute;right:0;top:25px;width:14px;height:27px;border-radius:5px 0 0 5px;box-sizing:border-box;display:grid;place-items:center;z-index:3;transform:translateX(110%);${on ? styled7() : "background:#212121"}"><span style="display:grid;rotate:90deg">${ico7("down", 10)}</span></div>`);
+  box.innerHTML = nearHome7(`
+    <div class="mpt7" style="position:absolute;right:4px;bottom:22px;width:52px;height:29px;border-radius:4px;background:${ART[4]};background-size:cover;box-shadow:0 1px 5px rgba(0,0,0,.6);z-index:3"></div>
+    <div class="mtb7" style="position:absolute;right:0;bottom:23px;width:14px;height:27px;border-radius:5px 0 0 5px;box-sizing:border-box;display:grid;place-items:center;z-index:3;transform:translateX(110%);${on ? styled7() : "background:#212121"}"><span style="display:grid;rotate:90deg">${ico7("down", 10)}</span></div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, mini = dev.querySelector(".mpt7"), tab = dev.querySelector(".mtb7");
   at(0, KEEP);
-  at(200, () => fingerTo(f, W * .6, H * .62));
-  at(400, () => { f.classList.add("hold"); fingerTo(f, W * .95, H * .62, 350 * scStretch); mini.style.transition = `transform ${400 * scStretch}ms var(--ease)`; mini.style.transform = "translateX(56px)"; });
+  at(200, () => fingerTo(f, W * .6, H - 34));
+  at(400, () => { f.classList.add("hold"); fingerTo(f, W * .95, H - 34, 350 * scStretch); mini.style.transition = `transform ${400 * scStretch}ms var(--ease)`; mini.style.transform = "translateX(64px)"; });
   at(800, () => { f.classList.remove("hold", "show"); tab.style.transition = `transform ${250 * scStretch}ms ease-out`; tab.style.transform = "none"; });
+  goNear7(box, 800, 2.4, W, H - 36, 700);
   flick7(box, 1300, feedAt7(box, 1, 23)); flick7(box, 2900, 0);
   return "";
 });
@@ -362,11 +367,10 @@ expose({
   GLASS_PARTS7: () => GLASS_PARTS7,
   HEAT7: () => HEAT7,
   HEATLINE7: () => HEATLINE7,
+  TOP_NEAR: () => TOP_NEAR,
   WIDE7: () => WIDE7,
   back7: () => back7,
   badgeGlass7: () => badgeGlass7,
-  bright7: () => bright7,
-  brightPage7: () => brightPage7,
   feedAt7: () => feedAt7,
   flick7: () => flick7,
   glassNav7: () => glassNav7,
@@ -378,6 +382,7 @@ expose({
   isLiquid7: () => isLiquid7,
   liquidOr: () => liquidOr,
   navNear7: () => navNear7,
+  nearHome7: () => nearHome7,
   over7: () => over7,
   partGlass7: () => partGlass7,
   partGlassOf7: () => partGlassOf7,
@@ -387,6 +392,7 @@ expose({
   styled7: () => styled7,
   topBar7: () => topBar7,
   townFeed7: () => townFeed7,
+  townPage7: () => townPage7,
   turnGlass7: () => turnGlass7,
   zoom7: () => zoom7,
 });

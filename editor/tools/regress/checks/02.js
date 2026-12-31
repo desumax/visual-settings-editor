@@ -215,7 +215,7 @@ module.exports = [
   },
   {
     name: "ambient-light-blur-and-dim-duration-nov30",
-    report: "Nov 30 (11:12): Light blur in Ambient mode didn't follow Morphe's light (the whole picture blurred top to bottom); Dim duration set off no scroll when the wheel turned, and its loop carried on through a change",
+    report: "Nov 30 (11:12): Light blur in Ambient mode didn't follow Morphe's light (the whole picture blurred top to bottom); Dim duration set off no scroll when the wheel turned, and its loop carried on through a change. Dec 31 (Max, Tint): turning a wheel must not start a preview over: the scroll goes on from where it was",
     async run() {
       const { p, ctx } = await open("app/index.html");
       const r = await p.evaluate(async () => {
@@ -230,12 +230,12 @@ module.exports = [
         const row = document.querySelector('[data-row="morphe_enhanced_ambient_mode_dim_duration"]'); row.click(); await W(2500);
         const y = () => { const c = document.querySelector("#canvas .acn7"); return c ? new DOMMatrix(getComputedStyle(c).transform).f : null; };
         const wh = row.querySelector(".wheel"), w = wheelOf(wh), cur = (V("morphe_enhanced_ambient_mode_dim_duration") - w.min) / w.step;
-        wheelSet(wh, cur + 3, false); await W(80); out.y0 = y(); await W(1500); out.y1 = y(); wheelSet(wh, cur + 3, true);
+        out.y = y(); wheelSet(wh, cur + 3, false); await W(80); out.y0 = y(); await W(20); out.moves = document.querySelector("#canvas .acn7").getAnimations().length; wheelSet(wh, cur + 3, true);
         return out;
       });
       ok(r.b0 && Math.abs(r.b0[0] - 360 / 32) < 2 && Math.abs(r.b0[1] - 36) < 5, `Light blur 0: next to the film W/32, far W/10 (${r.b0})`);
       ok(r.b100 && r.b100[0] > r.b0[0] * 3.5, `Light blur 100: next to the film four times W/32 (${r.b100})`);
-      ok(r.y0 !== null && Math.abs(r.y0) < 1 && r.y1 < -40, `a turn of the Dim duration wheel doesn't start one scroll (page at ${r.y0} then ${r.y1})`);
+      ok(r.y0 !== null && r.moves > 0 && Math.abs(r.y0 - r.y) < 12, `a turn of the Dim duration wheel moves the page (at ${r.y}, then ${r.y0})`);
       await ctx.close();
     },
   },

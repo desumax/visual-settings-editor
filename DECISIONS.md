@@ -4,6 +4,8 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 31 | Every setting's preview is listed in `tools/regress/previews.txt`. One that goes needs its line changed with a written reason, else the checks fail. | Max on Playback buffer size, which lost its animation in a clean-up: "make sure nothing like this happens again". |
+| Dec 31 | A preview is drawn the way round its setting applies: portrait settings in upright phones, never an upright page cut to a wide one. | Max: the animation "shows a landscape comparison even though the 'take me' button shows 'customize portrait'". |
 | Dec 30 | The light under a tap is "Bloom", menu cards 20% stronger, Morphe and Original at 60%. A part gets it only when Max names it. | Max: "I like the bloom", "add only if work overhead is negligible". |
 | Dec 29 | A release waits for the editor checks of its own commit (`.github/scripts/wait_for_editor_checks.sh`). | A release could go out while its checks were still running or had failed. |
 | Dec 29 | The installed patch carries the editor's files without their comments; the sources keep them. | A quarter of the packed files was comments. |

@@ -2,15 +2,21 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
-## Morphe 2.9.0-dev.7's settings (branch `claude/morphe-2.9-beta`, Dec 31, on 0.1.60, checks/61.js)
-- **Request (Max, Dec 31):** "load the latest beta morphe patches. I need the update preview to see." He then lists bugs in the same thread.
-- **Done:** the catalogue is dev.7's (69c00cf63). Glass style and the lists that replaced pairs of switches drive the live preview (`MERGED`, `GLASS_PLACES` in `core.js`); on Morphe 2.8 the Liquid glass settings still work.
-  Every new setting has a story, a live part or a `NO_PREVIEW` entry; the last 29 are in `stories/new-watch.js`, `new-glass.js`, `new-feed.js`, `playback-more.js`. The large watch page follows Customize portrait buttons.
-- **Preview:** v312, same link. No pull request, merge or release asked for.
-- **Checked** (headless): two new checks, 18 existing ones, each run alone, `convert.js`, `xref.js` and `waits.js` with `--check`. `story-pills-stay-off-dialogs-and-sheets` ran out of its two minutes with the added stories; four pages share them now.
-- **Not checked:** the full regression suite, the Java side, a phone, Morphe's moved Liquid glass shader against `stage-glass.js`.
+## Morphe 2.9.0-dev.7's settings and Max's list for the New tab (branch `claude/morphe-2.9-beta`, Dec 31, on 0.1.60, checks/61.js to 69.js)
+- **Request (Max, Dec 31):** "load the latest beta morphe patches", then a list for the New tab: missing or broken animations, 11 settings to their final place, glass that shows nothing, cut off pop-ups, wrong orientation, each "so it doesn't happen again".
+- **Done:** all of it. The catalogue is dev.7's (69c00cf63); the lists that replaced pairs of switches drive the preview (`MERGED`, `GLASS_PLACES`, `core.js`). Preview v313, same link. No pull request, merge or release asked for.
+- **Classes that are closed now:**
+  - *A preview that vanishes or never moves* (Playback buffer size and 15 others were lost by a clean-up of Nov 29 and a rename): `tools/regress/previews.txt` lists every setting's preview; `previews.js` fails when one goes, unless a reason is written.
+  - *A list that decides a story, looked up by name* (Show timed comments): `STORY_OF`.
+  - *Portrait settings shown wide* (Reduce button spacing): the orientation of 482 previews is measured.
+  - *Cut off pop-ups* (Optional 16:9 offset): every pop-up is opened at 320 px.
+  - *Lock texts that name a value that does not unlock*: every lock is tried.
+- **Found on the way:** the catalogue of v311 and v312 had emptied four caption language lists (Morphe moved them to `TranslationLanguages`); the extractor follows them now. The Liquid top bar had no bend in the large preview: a glass that reaches far out of the screen loses its lens in the browser, so it stays inside and `BENDS.top` bends the bottom edge only.
+- **Checked** (headless): the whole suite on the merged result, 850 checks; the two that failed pass (one timing in a new check, one under load). The glass checks again after the last fix.
+- **Not checked:** a phone, the Java side, a native build. Reset channel caption choices was tried in a simulated app only.
+- **Known, left:** Autoplay, quality, delay and alignment have general icons in Button positions; YouTube's own speed menu is not drawn in Custom speed menu; 218 settings never had a preview; two settings are both titled "Snackbar".
 - **Pull requests 66 and 71** (automatic catalogue updates) are superseded by this branch.
-- **Thread:** compacted several times (Dec 31). A new piece of work belongs in a fresh thread.
+- **Thread:** compacted eight times. New work belongs in a fresh thread.
 
 ## A light from the finger (branch `claude/bloom-tap`, Dec 30, on 0.1.57, checks/60.js)
 - **Request (Max, Dec 30):** "I like the bloom. for the main menu cards make it 20% more intense", and five more parts "only if work overhead is negligible".

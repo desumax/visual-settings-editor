@@ -19,6 +19,10 @@ const BENDS = {
   badge: { amount: 7.3, band: 11.6, part: .44, split: 0, pull: .022 }, menu: { amount: 15.6, band: 30.8, part: .3, split: 0, pull: .002 },
   sheet: { amount: 15.6, band: 30.8, part: .3, split: 0, pull: .002, docked: true }, // (goes on below the screen: its bottom edge does not bend)
 };
+// the top bar (LiquidGlassNavBar.drawTopBar): the glass goes on as far again above the screen and past its sides, so only the
+// bottom edge is bent and lit. The part itself stays inside the screen: one that reaches far out loses its lens in the browser
+BENDS.top = { ...BENDS.bar, open: true };
+const openBox = (kind, w, h, k) => (BENDS[kind].open ? [w / 2 + BENDS[kind].band * k, h, 0] : [w / 2, h / 2, h / 2]); // half its width and height, and where its middle is
 const BEND_TABLE = Float32Array.from({ length: 256 }, (_, i) => glassBend(i / 255));
 const bendMaps = new Map(), bendLenses = new Map(), BEND_KEEP = 24; let bendN = 0; // oldest first; a lens in use is never dropped
 const bendTrim = (m, keep) => { for (const k of m.keys()) { if (m.size <= BEND_KEEP) return; if (!keep(k, m.get(k))) m.delete(k); } };
@@ -34,11 +38,11 @@ function sideAt(x, y, hw, hh, r) {
 const BEND_PX = 1.5;
 function bendMap(kind, w, h, r, k, ind) {
   const key = bendKey(kind, w, h, r, ind); if (bendMaps.has(key)) return bendMaps.get(key);
-  const B = BENDS[kind], D = BEND_PX * (k < 1 ? 2 : 1), W = Math.round(w * D), H = Math.round(h * D), hw = w / 2, hh = (B.docked ? h + 2 * r + B.band * k : h) / 2;
+  const B = BENDS[kind], D = BEND_PX * (k < 1 ? 2 : 1), W = Math.round(w * D), H = Math.round(h * D), [hw, half, mid] = openBox(kind, w, h, k), hh = B.docked ? half + r + B.band * k / 2 : half;
   const band = Math.min(h * B.part, B.band * k), A = B.amount * k, S = 2 * (A + B.pull * hh + 1), px = B.pull * Math.min(1, hh * 1.45 / hw);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const cx = cv.getContext("2d"), im = cx.createImageData(W, H), P = new Uint32Array(im.data.buffer);
   for (let Y = 0; Y < H; Y++) for (let X = 0; X < W / 2; X++) { // (the right half is the left one mirrored)
-    const x = (X + .5) / D - hw, y = (Y + .5) / D - hh, qx = hw - r + x < 0 ? r - hw - x : 0, qy = Math.abs(y) - hh + r; let dx = -x * px, dy = -y * B.pull;
+    const x = (X + .5) / D - w / 2, y = (Y + .5) / D - (B.open ? mid : hh), qx = hw - r + x < 0 ? r - hw - x : 0, qy = Math.abs(y) - hh + r; let dx = -x * px, dy = -y * B.pull;
     // how deep inside the edge the point is, and the way out from there: round a corner, else to the nearest side
     const round = qx > 0 && qy > 0 ? Math.hypot(qx, qy) : 0, side = hh - Math.abs(y) > hw + x, deep = round ? r - round : side ? hw + x : hh - Math.abs(y);
     if (deep < band) {
@@ -91,11 +95,11 @@ function bendContrast(c, w, h, ind) {
 // below and its edge, brightest at the top left and the bottom right
 const LIGHTS = new Map(), DARKNESS = .87, GLOSS = .874, TINT = [26, 28, 34], WHITE = [255, 255, 255], SHEEN = [250, 252, 255];
 const mixed = (a, b) => a + (b - a) * DARKNESS, unit = v => Math.min(1, Math.max(0, v)), smooth = (a, b, x) => { x = unit((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-function bendLight(w, h, r, k, tint, rim, ind, slot, moving, near) {
-  const key = [w, h, r, k, tint, rim, moving, near, ...(ind || [])].join(); if (LIGHTS.has(key)) return LIGHTS.get(key);
+function bendLight(kind, w, h, r, k, tint, rim, ind, slot, moving, near) {
+  const key = [!!BENDS[kind].open, w, h, r, k, tint, rim, moving, near, ...(ind || [])].join(); if (LIGHTS.has(key)) return LIGHTS.get(key);
   const D = (k < 1 ? near ? 10 : 4 : 2) / (moving ? 2 : 1), // (near: a story that comes close, zoom7 in stories/new-glass.js)
      W = Math.round(w * D), H = Math.round(h * D), cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const cx = cv.getContext("2d"), im = cx.createImageData(W, H), hw = w / 2, hh = h / 2; let p;
+  const cx = cv.getContext("2d"), im = cx.createImageData(W, H), [hw, hh, mid] = openBox(kind, w, h, k); let p;
   const lay = (c, a) => { for (let i = 0; i < 3; i++) p[i] += (c[i] - p[i]) * a; p[3] += (1 - p[3]) * a; }; // (colour times cover, and cover)
   // the bright line along an edge: how wide, how deep inside, and how strong all round, from above, from below and at the ends
   const line = (deep, nx, ny, wide, at, base, top, bottom, end) => (1 - smooth(0, wide * k, Math.abs(at * k - deep))) * (base + top * unit(-.34 * nx - .94 * ny) ** 2 + bottom * unit(.32 * nx + .95 * ny) ** 2 + end * nx * nx);
@@ -103,7 +107,7 @@ function bendLight(w, h, r, k, tint, rim, ind, slot, moving, near) {
   for (let Y = 0; Y < H; Y++) {
     let row = null;
     for (let X = 0; X < W; X++) {
-      const x = (X + .5) / D - hw, y = (Y + .5) / D - hh, [deep, nx, ny] = sideAt(x, y, hw, hh, r), i = (Y * W + X) * 4, rel = (Y + .5) / H;
+      const x = (X + .5) / D - w / 2, y = (Y + .5) / D - mid, [deep, nx, ny] = sideAt(x, y, hw, hh, r), i = (Y * W + X) * 4, rel = (y + hh) / (2 * hh);
       const bx = ind && x + hw - ind[0] - ind[2] / 2, near = ind && Math.abs(bx) < ind[2] / 2 + 12 * k, flat = deep > 6 * k && !near;
       if (flat && row) { im.data.set(row, i); continue; } // (between the edges a row is one colour)
       p = [0, 0, 0, 0]; lay(TINT, tint);
@@ -162,7 +166,7 @@ function bendOne(e, now) {
   // (until its picture is read a bar keeps the plain look its style gives it, or the picture before; while its size changes it
   // gets a coarser one each frame, so the bubble moves with its button. The shadow falls off as the shader's cube does: full
   // at the edge, half of it 3 dp out)
-  const slot = "light" + same, l = bendLight(w, h, r, k, +tint, +rim, ind, slot, !known && !!was && !now, near), light = l.ready ? l : kind === "button" ? null : bendWas.get(slot); if (!light) return;
+  const slot = "light" + same, l = bendLight(kind, w, h, r, k, +tint, +rim, ind, slot, !known && !!was && !now, near), light = l.ready ? l : kind === "button" ? null : bendWas.get(slot); if (!light) return;
   // (a button's tint and the app's background are its own, so choosing a colour draws nothing anew: only the light is a picture)
   if (kind === "button") { if (e._light !== light || !e.style.getPropertyValue("--shine")) { e._light = light; e.style.setProperty("--shine", `url("${light.url}") 0 0 / 100% 100% no-repeat`); e.style.setProperty("--shade", `0 ${k}px ${4 * k}px rgba(0,0,0,.18)`); } return; }
   bendWas.set(slot, light); if (e._light === light && e.style.background.includes("data:")) return;
@@ -205,6 +209,7 @@ expose({
   bendWas: () => bendWas,
   bubbleOf: () => bubbleOf,
   mixed: () => mixed,
+  openBox: () => openBox,
   sideAt: () => sideAt,
   smooth: () => smooth,
   unit: () => unit,

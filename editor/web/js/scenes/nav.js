@@ -81,11 +81,11 @@ const badgeTint = () => Math.min(.54, .18 * readTint() + liquidTint() * .42); //
 // too bright behind the icons (contrastTint), is put over it by stage-glass.js, as bendAs says
 const bendAs = (kind, tint = 0, contrast = 0, blur = 0, more = "") => `--bend:${kind} ${Math.max(0, (contrast * readTint() - tint) / (1 - tint)).toFixed(3)} ${blur}${more};`;
 // (scale: how opaque the glass is, 1 the default of a part without a slider; the bars take Glass opacity of the navigation bar)
-const liquidPaint = (rim = 1, { dark = false, blur = 0, scale = glassAlpha() * 2 } = {}) => {
+const liquidPaint = (rim = 1, { dark = false, blur = 0, scale = glassAlpha() * 2, kind = "bar" } = {}) => {
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), w = a => `rgba(255,255,255,${+(a * rim).toFixed(3)})`;
   const strength = clamp(.65 + scale * .45, .35, 1.85), t = liquidTint();
   const a = dark ? clamp(Math.max(.28, t) * strength, .16, .65) : clamp(t * strength, .04 * readTint(), .78), see = `${blur ? `blur(${blur}px) ` : ""}saturate(1.24) brightness(.8)`;
-  return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};${dark ? "" : bendAs("bar", a, .55, blur, ` ${a.toFixed(3)} ${rim}`)}box-shadow:inset 0 0 0 1px ${w(.16)},inset 0 1.2px .8px ${w(.42)},inset 0 -1px .8px ${w(.22)},inset 0 1px 4px ${w(.16)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
+  return `background:linear-gradient(rgba(255,255,255,.11), rgba(255,255,255,0) 42%) rgba(${dark ? "18,20,26" : "26,28,34"},${a.toFixed(3)});backdrop-filter:${see};-webkit-backdrop-filter:${see};${dark ? "" : bendAs(kind, a, .55, blur, ` ${a.toFixed(3)} ${rim}`)}box-shadow:inset 0 0 0 1px ${w(.16)},inset 0 1.2px .8px ${w(.42)},inset 0 -1px .8px ${w(.22)},inset 0 1px 4px ${w(.16)},0 3px 10px rgba(0,0,0,${blur ? .16 : .22})`;
 };
 // Glass top bar (GlassTopBarPatch), a layer behind the top bar: the feed that scrolls behind the bar, blurred 20 dp, with the
 // page's background laid over it as its Glass opacity says. It ends with an edge, or goes on 16 dp below the bar and fades out
@@ -93,7 +93,7 @@ const liquidPaint = (rim = 1, { dark = false, blur = 0, scale = glassAlpha() * 2
 // other edges are outside the screen), as strong as Liquid glass's own tint, and never fades
 const TOP_FADE = [[28, 1], [23.3, .96], [18.7, .84], [14, .65], [9.3, .42], [4.7, .17], [0, 0]].map(([up, a]) => `rgba(0,0,0,${a}) calc(100% - ${up}px)`).join();
 const topGlass = ({ fade = !!V("morphe_top_bar_glass_fade"), tint = slid("morphe_top_bar_glass_opacity") / 100, liq = V("morphe_glass_style") === "LIQUID" } = {}) =>
-  liq ? `inset:-60px -40px 0;${liquidPaint(1, { scale: 7 / 9 })}`
+  liq ? `inset:0;${liquidPaint(1, { scale: 7 / 9, kind: "top" })}`
     : `inset:0 0 ${fade ? -16 : 0}px;background:color-mix(in srgb, var(--yt-bg, #0f0f0f) ${Math.round(tint * 100)}%, transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);${fade ? `-webkit-mask-image:linear-gradient(${TOP_FADE});mask-image:linear-gradient(${TOP_FADE});` : ""}`;
 // (at the top of the feed the app takes the glass away: GlassTopBarPatch.setGlassBackground, null)
 document.addEventListener("scroll", e => { const g = e.target.parentElement?.querySelector(":scope > .topbar > .topglass"); if (g) g.style.opacity = e.target.scrollTop > 0 ? 1 : 0; }, true);

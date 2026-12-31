@@ -160,8 +160,8 @@ function flick7(box, t, y, ms = 1500) {
 // through them (topGlass, scenes/nav.js). The bar is there while the feed is scrolled back up, as in the app
 const TOP_NEAR = 1.3; // (as large as its title and buttons have room for side by side)
 function topBar7(box, on, { fade, tint, liq } = {}, day, top = 2) { // (top: where the videos stop, in px under the top of the screen)
-  // (a little wider than the screen, so its other edges are not seen; much further out the browser draws no glass at all)
-  const css = on ? small7(topGlass({ fade, tint, liq })).replace(/^inset:\S+ \S+ /, "inset:-2px -8px ") : "inset:0;background:#0f0f0f";
+  // (frosted, a little wider than the screen: a blur is weaker at its own edges)
+  const css = on ? small7(topGlass({ fade, tint, liq })).replace(/^inset:0 0 /, "inset:-2px -8px ") : "inset:0;background:#0f0f0f";
   const chips = part7(PARTS.feed.chips, chips7(["All", "Podcasts"]).replace(/background:#2[0-9a-f]+/g, "background:rgba(255,255,255,.1)")); // (see-through, as the app has them over glass)
   box.innerHTML = device("port", `<div style="position:absolute;left:0;top:0;width:${100 / TOP_NEAR}%;height:${100 / TOP_NEAR}%;transform:scale(${TOP_NEAR});transform-origin:0 0">${townPage7(34, day)}
     <div class="gtb7" style="position:absolute;left:0;right:0;top:0;padding:11px 6px 5px;z-index:2"><i class="gtg7" style="position:absolute;${css}"></i>${sbar7("background:none")}<div style="position:relative;display:grid;gap:4px">${top7("YouTube", ["bell", "search"])}${chips}</div></div>${nav7()}</div>`, "mask:linear-gradient(#000 0 0);"); // (the mask keeps the glass inside the phone's round corners)

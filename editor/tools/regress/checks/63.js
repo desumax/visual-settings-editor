@@ -48,6 +48,9 @@ module.exports = [{
         const edge = await look({ top_bar_glass_fade: false }, 150); if (Math.abs(edge.below) > 1) bad.push("Fade out off: the glass does not end at the bar");
         if ((await look({ top_bar_glass_opacity: 80 }, 150)).css === edge.css) bad.push("Glass opacity changes nothing");
         if (!/--bend:/.test((await look({ glass_style: "LIQUID" }, 150)).css)) bad.push("Liquid: the bar is not bent glass");
+        await w(600); { const g = document.querySelector("#stage .topglass"), G = g.getBoundingClientRect(), P = g.closest(".topbar").parentElement.getBoundingClientRect();
+          if (!g.style.backdropFilter.includes("#bend")) bad.push("Liquid: the bar has no lens"); // (one that reaches far out of the screen has it in its style, but the browser does not draw it)
+          if (P.top - G.top > 8 || P.left - G.left > 8 || G.right - P.right > 8) bad.push(`Liquid: the glass reaches ${Math.round(P.top - G.top)} px above the screen, where the browser drops its lens`); }
         for (const set of [{ glass_style: "OFF" }, { glass_style: "FROSTED", top_bar_glass: false }]) { const o = await look(set, 150); if (o.glass || !o.solid) bad.push(`${JSON.stringify(set)}: the bar is not the app's own`); }
         return bad;
       });

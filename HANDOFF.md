@@ -2,11 +2,11 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
-## Morphe 2.9.0-dev.7 in the editor (Dec 31)
+## Morphe 2.9.0-dev.7 and the New tab list (Dec 31)
 - **Goal:** the latest beta's settings in the preview, then the bugs Max lists.
-- **Progress:** done on `claude/morphe-2.9-beta`, preview v312; see STATUS.md.
-- **Files:** `editor/web/catalogue.json`, `core.js` (`MERGED`, `GLASS_PLACES`), `stories/new-watch.js` (portrait buttons), `stories/new-glass.js`, checks/61.js.
-- **Next action:** Max's bugs, on this branch. Then compare `extension/shared/ui/glass/liquid` in Morphe with `stage-glass.js`.
+- **Progress:** both done on `claude/morphe-2.9-beta`, preview v313; see STATUS.md.
+- **Files:** `catalogue.json`, `core.js`, `stage-glass.js` (`BENDS`, `openBox`), `scenes/nav.js` (glass and tints), `stories/new-*.js`, `stories/playback-video.js`, `tools/regress/previews.txt`, checks/61.js to 69.js.
+- **Next action:** what Max says about v313. A release goes through the release thread.
 
 ## A light from the finger (Dec 30)
 - **Goal:** the tap light Max chose ("Bloom"), on the parts he named.

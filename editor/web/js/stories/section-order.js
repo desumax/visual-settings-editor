@@ -32,6 +32,8 @@ import {
   cropOf,
   fitDev,
   labAttr,
+  nearStory,
+  nearWait,
   scCollect,
   scSide,
   scTold,
@@ -233,7 +235,7 @@ function playScenario(k, prevValue) {
   canvas.classList.add("nocap");
   let vals = duoValues(k, prevValue);
   const look = storyOf(k, vals[0][0], vals[1][0]), code = look === k ? fn : `${fn}${SCN[look]}`; // (a list that plays the story of a switch: kit.js STORY_OF)
-  const L = SCN_HOLD[k] || SCN_HOLD[look] || SC_HOLD, runs = SCN_RUNS[k] || (self ? 1 : loopRuns(L));
+  const L = (SCN_HOLD[k] || SCN_HOLD[look] || SC_HOLD) + nearWait(look), runs = SCN_RUNS[k] || (self ? 1 : loopRuns(L));
   const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   // A list setting with several choices, on its default (tapping the card or its value, or picking the
   // default again after another choice): instead of guessing which choice to compare, the right side
@@ -247,10 +249,11 @@ function playScenario(k, prevValue) {
     setScAgain((drawn++ > 0 && !ENGINE.film) || prevValue !== undefined || scLive);
     clock.start("steps"); setScKey(k, look); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(code) || FOOT_OFF.has(look)); setScTurns(turnsPhone(code) || SCN_TURNS.has(look)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
     setScDrawing(true);
-    let failed = null;
-    try { drawOver(box, () => { drawSides(); middleIcons(box); }); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
+    let failed = null, list;
+    try { drawOver(box, () => { drawSides(); middleIcons(box); }); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); list = scCollect; setScCollect(null); }
     if (failed) { hintFailed(k, failed); stopScenario(); return false; } // the story broke on this build's data: the comparison closes, the editor goes on (false: and no round after it is booked)
     if (!scTurns) autoCrop(box);
+    startCollected(list, nearStory(box, look, slot)); // (a close-up the plan names wraps the phones as they are drawn and cut: kit.js)
     fitDev();
     if (!self && !SCN_NO_FLASH.has(look) && !scLive) diffFlash(box); // a slider step redraws without a flash (it read as starting over)
   };

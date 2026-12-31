@@ -6,7 +6,7 @@ import { $ } from "../dom.js";
 import { cssNum } from "../motion.js";
 import { A, ART, I, NEEDS, NEG_WORD, PREF, V, clock, esc, selected, shown } from "../core.js";
 import { PARTS } from "../parts.js";
-import { PLAN_FADE, PLAN_FADE_LOW, PLAN_FRAMING, PLAN_PILLS, PLAN_UNDER } from "./plan-framing.js";
+import { PLAN_FADE, PLAN_FADE_LOW, PLAN_FRAMING, PLAN_NEAR, PLAN_PILLS, PLAN_UNDER } from "./plan-framing.js";
 import { inVersion } from "./version.js";
 
 // ------------------------------------------------------------------ scenario animations (standard canvas)
@@ -72,7 +72,8 @@ const cropCut = dev => (dev && +dev.dataset.cut) || CROP_CUT;
 // from PLAN_FRAMING (generated from what each story draws) instead of CROP7 and CROP_CUT_OF; its depth is
 // picked at the preview's own size (planCut, in fitDev). pills: in a pair of faded or landscape phones, the
 // outcome pills PLAN_PILLS names go under their phone, one per phone (pillsUnder, below).
-const ENGINE = { framing: false, pills: false, pillsAll: false, film: false }; // film: every round plays as the first (the review films show one later round)
+// near: the stories PLAN_NEAR names are seen from near (nearStory, below).
+const ENGINE = { framing: false, pills: false, pillsAll: false, near: true, film: false }; // film: every round plays as the first (the review films show one later round)
 // The stories whose engine framing and pills are approved and drawn that way for good (review of Dec 12, step enginedec12).
 const ENGINE_ON = new Set(["morphe_copy_select_text", "morphe_live_chat_translate_copy_button"]);
 const framed = k => ENGINE.framing || ENGINE_ON.has(k), piled = k => ENGINE.pills || ENGINE_ON.has(k);
@@ -185,8 +186,8 @@ function part7(keys, html, keep, lend) {
 const cropOf = dev => !dev || !dev.classList.contains("crop7") ? "" : dev.classList.contains("cbot7") ? "bot" : "top";
 // the part of a phone that is shown, top to bottom in its own px: all of it, or the part a crop keeps
 // (without the fade, so a message there reads in full)
-function devBand(dev) {
-  const H = dev.clientHeight, c = dev.classList.contains("port") ? cropOf(dev) : "";
+function devBand(dev, wide = false) { // (wide: a phone on its side counts too, for the camera)
+  const H = dev.clientHeight, c = wide || dev.classList.contains("port") ? cropOf(dev) : "";
   const cut = cropCut(dev);
   return c === "top" ? [0, H - cut - CROP_FADE] : c === "bot" ? [cut + CROP_FADE, H] : [0, H];
 }
@@ -903,8 +904,11 @@ function buzz(dev, on) {
 }
 // steps belong to the scenario that scheduled them; a replaced scenario never runs its leftover steps
 // a sub-step inside a comparison step (not slowed down again); it belongs to the same pass
-const later = (fn, ms) => clock.after("steps", ms, fn);
-const atNow = (ms, f, side) => clock.after("steps", ms * scStretch, () => { const p = scSide; scSide = side; try { f(); } finally { scSide = p; } });
+// (stepping: a step is running, so what it measures is for the story's own drawing: nearScreen, below)
+let stepping = 0;
+const inStep = f => { stepping++; try { return f(); } finally { stepping--; } };
+const later = (fn, ms) => clock.after("steps", ms, () => inStep(fn));
+const atNow = (ms, f, side) => clock.after("steps", ms * scStretch, () => { const p = scSide; scSide = side; try { inStep(f); } finally { scSide = p; } });
 // While a comparison is being drawn its steps are collected (scCollect) and then started together, with
 // any idle lead-in trimmed: the first thing that happens comes at most LEAD_MS after the phones appear,
 // in every story, whatever times it was written with (an 0.8 s wait with nothing moving read as lag).
@@ -925,14 +929,15 @@ const at = (ms, f) => { if (scCollect) { scCollect.push([ms, f, scSide]); return
 const KEEP = () => {};
 // steps due at the same moment (the two phones' turns, say) run in one timer, in the order they were
 // written, so their layout work is done once for both (see fitDevSoon)
-function startCollected(list) {
+// wait: ms the whole story starts later (a close-up that has to be there before the change: nearStory)
+function startCollected(list, wait = 0) {
   // a story that turns its phone keeps a 300 ms lead: a turn started while the pair is still settling into
   // place left a phone cut by the edge of the preview (animcheck phone-clipped, round 137)
   const lead = list.length ? Math.max(0, Math.min(...list.map(x => x[0])) - (scTurns ? Math.max(300, OPEN_LEAD_MS) : liveRedraw ? LEAD_MS : OPEN_LEAD_MS)) : 0, due = new Map();
-  list.forEach(([ms, f, side]) => { const t = ms - lead; if (!due.has(t)) due.set(t, []); due.get(t).push([f, side]); });
+  list.forEach(([ms, f, side]) => { const t = ms - lead + wait; if (!due.has(t)) due.set(t, []); due.get(t).push([f, side]); });
   due.forEach((steps, t) => clock.after("steps", t * scStretch, () => steps.forEach(([f, side]) => {
     const p = scSide; scSide = side;
-    try { f(); } catch (e) { setTimeout(() => { throw e; }); } finally { scSide = p; }
+    try { inStep(f); } catch (e) { setTimeout(() => { throw e; }); } finally { scSide = p; }
   })));
 }
 // One way for every finger to arrive (stage demos, phone stories, the tutorial): it fades in where
@@ -973,12 +978,94 @@ function haptic(eventLabel, script) {
   };
 }
 // ---------- Close up: the whole phone first, then the camera goes near what the setting changes (Max, Dec 31: "this kind of new
-// zoom animation for comparisons is REALLY nice"). The story draws its phone's content through zoom7 and calls goNear7
+// zoom animation for comparisons is REALLY nice. Plant that inside our animation engine"). Two ways in: a story draws its
+// phone's content through zoom7 and calls goNear7 itself, or PLAN_NEAR (plan-framing.js, generated) names it and nearStory
+// does both for it, whatever the story draws and however it was written
 const zoom7 = inner => `<div class="zm7" style="position:absolute;inset:0;transform-origin:0 0">${inner}</div>`;
-// near: how many times larger; x, y: the point of the screen that comes to the middle (kept inside the screen)
-function goNear7(box, t, near, x, y, ms = 750) {
-  const dev = box.querySelector(".dev"), z = dev.querySelector(".zm7"), W = dev.clientWidth, H = dev.clientHeight, into = (v, size) => Math.min(0, Math.max(size * (1 - near), size / 2 - v * near));
-  at(t, () => { z.style.transition = `transform ${ms * scStretch}ms cubic-bezier(.4,0,.2,1)`; z.style.transform = `translate(${into(x, W)}px,${into(y, H)}px) scale(${near})`; });
+const NEAR_EASE = "cubic-bezier(.4,0,.2,1)", NEAR_MS = 750, NEAR_MAX = 3, NEAR_FILL = .5; // (at most this near, the part filling this share of the phone)
+// where the drawing goes for its point x, y to be in the middle of what the phone shows (a faded end left out), never past its edges
+function nearPlace(dev, near, x, y) {
+  const W = dev.clientWidth, H = dev.clientHeight, [y0, y1] = devBand(dev, true), into = (v, size, mid) => Math.min(0, Math.max(size * (1 - near), mid - v * near));
+  return `translate(${into(x, W, W / 2)}px,${into(y, H, (y0 + y1) / 2)}px) scale(${near})`;
+}
+// a part's box in the phone's own px, whatever the camera does now; on both phones of a pair together, so they show the same place
+function nearBox(dev, part) {
+  const devs = typeof part === "string" ? [...(dev.closest(".duo7") || dev).querySelectorAll(".dev")] : [], b = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+  (devs.length ? devs : [dev]).forEach(d => {
+    const z = d.querySelector(".zm7"), e = typeof part === "string" ? z && z.querySelector(part) : part, r = e && e.getBoundingClientRect(); if (!r || !z || !(r.width || r.height)) return;
+    const o = z.getBoundingClientRect(), k = o.width / z.offsetWidth || 1;
+    b.l = Math.min(b.l, (r.left - o.left) / k); b.r = Math.max(b.r, (r.right - o.left) / k); b.t = Math.min(b.t, (r.top - o.top) / k); b.b = Math.max(b.b, (r.bottom - o.top) / k);
+  });
+  return b.r < b.l ? null : b;
+}
+// goNear7(box, t, near, x, y, ms): near is how many times larger; x, y the point of the screen that comes to the middle.
+// goNear7(box, t, near, part, ms): the part itself, an element or its selector (then where it is on both phones); near 0 is as
+// near as makes it fill half of the phone
+function goNear7(box, t, near, x, y, ms) {
+  const dev = box.querySelector(".dev"), part = typeof x === "number" ? null : x, d = (part ? y : ms) || NEAR_MS;
+  at(t, () => {
+    let n = near;
+    if (part) {
+      const b = nearBox(dev, part); if (!b) return; // (not on this screen: the phone stays whole)
+      const [y0, y1] = devBand(dev, true);
+      n = n || Math.max(1, Math.min(NEAR_MAX, NEAR_FILL * dev.clientWidth / (b.r - b.l || 1), NEAR_FILL * (y1 - y0) / (b.b - b.t || 1))); x = (b.l + b.r) / 2; y = (b.t + b.b) / 2;
+    }
+    goTo(dev, n, x, y, d * scStretch);
+  });
+}
+// the camera itself. The hand's layer (.zf7, nearScreen) goes with the drawing and the hand gets smaller by as much, so it stays
+// its own size on the part it points at, at every moment on the way
+function goTo(dev, near, x, y, ms) {
+  const z = dev.querySelector(".zm7"), hands = dev.querySelector(":scope > .zf7"), to = near === 1 ? "none" : nearPlace(dev, near, x, y);
+  for (const e of [z, hands]) if (e) { e.style.transition = ms ? `transform ${ms}ms ${NEAR_EASE}` : "none"; e.style.transform = to; }
+  if (!hands) return;
+  const from = hands._near || 1, n = 12, steps = Array.from({ length: n + 1 }, (_, i) => ({ scale: 1 / (from + (near - from) * i / n) }));
+  hands._near = near;
+  hands.querySelectorAll(".finger").forEach(f => { f.style.scale = 1 / near; if (ms) f.animate(steps, { duration: ms, easing: NEAR_EASE }); });
+}
+// A phone of any story made ready for the camera: what it draws goes into .zm7, its hands into .zf7 over it, and its pills,
+// vibration marks and edge waves stay the phone's own (enlarged, a pill was a banner across it). The story goes on
+// talking to its phone as if nothing was between: what it adds later lands in the right layer, and while one of its steps
+// runs the phone measures as the enlarged drawing, so a place worked out from two boxes is in the phone's own px as before
+const NEAR_STAYS = ".waves, .vib7, .t7, " + CLEAR_SEL, trueRect = e => Element.prototype.getBoundingClientRect.call(e);
+function nearScreen(dev) {
+  const own = [...dev.childNodes], z = document.createElement("div"), hands = document.createElement("div");
+  z.className = "zm7"; z.style.cssText = "position:absolute;inset:0;transform-origin:0 0";
+  hands.className = "zf7"; hands.style.cssText = "position:absolute;inset:0;transform-origin:0 0;pointer-events:none;z-index:30";
+  const homeOf = n => n.nodeType !== 1 ? z : n.matches(".finger") ? hands : n.matches(NEAR_STAYS) ? dev : z;
+  let last = null; // what the story added last (it asks its phone for it)
+  dev.append(z, hands);
+  own.forEach(n => { const h = homeOf(n); if (h !== dev) h.append(n); });
+  const add = (n, first) => { const h = homeOf(n); if (h === hands) n.style.scale = 1 / (hands._near || 1); Element.prototype[first ? "prepend" : "append"].call(h, n); if (!first) last = n; return n; };
+  dev.append = (...ns) => ns.forEach(n => add(typeof n === "string" ? document.createTextNode(n) : n));
+  dev.appendChild = n => add(n);
+  dev.insertAdjacentHTML = (where, html) => {
+    if (!/^(beforeend|afterbegin)$/i.test(where)) return Element.prototype.insertAdjacentHTML.call(dev, where, html);
+    const t = document.createElement("template"), first = /^afterbegin$/i.test(where); t.innerHTML = html;
+    const ns = [...t.content.childNodes]; (first ? ns.reverse() : ns).forEach(n => add(document.adoptNode(n), first));
+  };
+  Object.defineProperty(dev, "lastElementChild", { configurable: true, get: () => last && last.isConnected ? last : z.lastElementChild });
+  dev.getBoundingClientRect = () => {
+    const d = trueRect(dev); if (!stepping || !hands._near || hands._near === 1 && !z.getAnimations().length) return d;
+    const o = trueRect(z), k = o.width / z.offsetWidth || 1;
+    return new DOMRect(o.left - dev.clientLeft * k, o.top - dev.clientTop * k, dev.offsetWidth * k, dev.offsetHeight * k);
+  };
+}
+// The story being drawn as PLAN_NEAR has it: { t, near, x, y, ms, wait }. t: when the camera goes (ms after the phones appear);
+// x, y: shares of the phone's screen; wait: how much later the story itself starts, so its change is not over before the
+// camera is there. Both phones and every choice go to the same place; before the next round (slot, real ms) the whole
+// phone is back, so a round starts as it ended. A slider being turned redraws the pair at every step: it stays near.
+// Not for a story that has its own camera, or that turns the phone. Returns the wait
+const nearPlan = k => ENGINE.near && PLAN_NEAR[k] || null, nearWait = k => (nearPlan(k) || {}).wait || 0, NEAR_BACK = 600;
+function nearStory(box, k, slot) { // k: whose story it is (storyOf)
+  const p = nearPlan(k), devs = [...box.querySelectorAll(".dev")];
+  if (!p || scTurns || !devs.length || box.querySelector(".zm7")) return 0;
+  devs.forEach(nearScreen);
+  const go = (near, ms) => devs.forEach(d => { if (d.isConnected) goTo(d, near, p.x * d.clientWidth, p.y * d.clientHeight, ms); });
+  if (liveRedraw) { go(p.near, 0); return 0; }
+  clock.after("steps", p.t * scStretch, () => go(p.near, (p.ms || NEAR_MS) * scStretch));
+  clock.after("steps", slot - NEAR_BACK - 100, () => go(1, NEAR_BACK));
+  return p.wait || 0;
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
@@ -1020,6 +1107,8 @@ export {
   miniTime,
   miniVideo,
   moveEase,
+  nearStory,
+  nearWait,
   pairPill,
   pairSnap,
   part7,
@@ -1051,6 +1140,7 @@ export {
   storyOf,
   tapF,
   toldInside,
+  trueRect,
   turnsPhone,
   zoom7,
 };
@@ -1076,6 +1166,12 @@ expose({
   LEAD_MS: () => LEAD_MS,
   MIN_CUT: () => MIN_CUT,
   MOVE_MS: () => MOVE_MS,
+  NEAR_BACK: () => NEAR_BACK,
+  NEAR_EASE: () => NEAR_EASE,
+  NEAR_FILL: () => NEAR_FILL,
+  NEAR_MAX: () => NEAR_MAX,
+  NEAR_MS: () => NEAR_MS,
+  NEAR_STAYS: () => NEAR_STAYS,
   OPEN_LEAD_MS: () => OPEN_LEAD_MS,
   PAIR_MEMO: () => PAIR_MEMO,
   PILL_LINE: () => PILL_LINE,
@@ -1119,12 +1215,14 @@ expose({
   framed: () => framed,
   glideCap: () => glideCap,
   goNear7: () => goNear7,
+  goTo: () => goTo,
   growLabels: () => growLabels,
   haptic: () => haptic,
   hapticGate: () => hapticGate,
   hapticGates: () => hapticGates,
   hidBehind: () => hidBehind,
   inPair: () => inPair,
+  inStep: () => inStep,
   keepToday: () => keepToday,
   labAttr: () => labAttr,
   labLook: () => labLook,
@@ -1137,6 +1235,12 @@ expose({
   miniTime: () => miniTime,
   miniVideo: () => miniVideo,
   moveEase: () => moveEase,
+  nearBox: () => nearBox,
+  nearPlace: () => nearPlace,
+  nearPlan: () => nearPlan,
+  nearScreen: () => nearScreen,
+  nearStory: () => nearStory,
+  nearWait: () => nearWait,
   pairGlide: () => pairGlide,
   pairMemo: () => pairMemo,
   pairMs: () => pairMs,
@@ -1183,10 +1287,12 @@ expose({
   setScTurns: () => setScTurns,
   situation: () => situation,
   startCollected: () => startCollected,
+  stepping: () => stepping,
   storyKey: () => storyKey,
   storyOf: () => storyOf,
   tapF: () => tapF,
   toldInside: () => toldInside,
+  trueRect: () => trueRect,
   turnsPhone: () => turnsPhone,
   zoom7: () => zoom7,
 }, {
@@ -1210,4 +1316,5 @@ expose({
   scTold: v => (scTold = v),
   scTurns: v => (scTurns = v),
   startCollected: v => (startCollected = v),
+  stepping: v => (stepping = v),
 });

@@ -19,6 +19,7 @@ import {
   scen,
   situation,
   tapF,
+  trueRect,
 } from "../stories/kit.js";
 import { speedList } from "../stories/version.js";
 import { keepPillIn } from "../stories/fullscreen.js";
@@ -86,7 +87,7 @@ const cmt7 = (i, txt) => `<div class="cm7" style="display:flex;gap:4px;align-ite
 const UNDER_MIN = 24; // px of room under the phone that a message needs
 function underSide(dev) {
   const side = dev.parentElement; if (!side || !side.classList.contains("side") || !dev.classList.contains("land") || !dev.closest(".duo7.gen")) return null;
-  const st = $("stage"), d = dev.getBoundingClientRect(); if (!st || !d.height) return side; // (drawn before layout: a landscape pair always has room)
+  const st = $("stage"), d = trueRect(dev); if (!st || !d.height) return side; // (drawn before layout: a landscape pair always has room)
   return st.getBoundingClientRect().bottom - d.bottom >= UNDER_MIN ? side : null;
 }
 function toast7(dev, text, top = "78%") {

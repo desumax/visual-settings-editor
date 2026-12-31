@@ -9,6 +9,7 @@ import {
   KEEP,
   SCN_HOLD,
   SCN_KNOWS,
+  SCN_TURNS,
   at,
   device,
   fingerTo,
@@ -16,13 +17,14 @@ import {
   miniTime,
   miniVideo,
   part7,
+  playerArea,
   scStretch,
   scen,
   situation,
   tapF,
 } from "./kit.js";
-import { vfxEffects } from "./version.js";
-import { flash7 } from "./fullscreen.js";
+import { speedList, vfxEffects } from "./version.js";
+import { flash7, turnTo } from "./fullscreen.js";
 import { scLive } from "./section-order.js";
 import { DLG7_BOX, midOf, pageRows, sheet7, toast7 } from "../demos/more.js";
 import {
@@ -143,41 +145,91 @@ scen("player", "fullscreen_video_alignment_button", (box, on) => {
   return "";
 });
 
-// Show video scale button (FullscreenVideoScaleButton, PlayerOverlayButton.addButton; "make an animation using
-// our engine"): a button in the player's bottom row, left of fullscreen (with "Show only in fullscreen" off it also shows
-// in the portrait player). Its icon is the current Video scale mode (VideoScaleMode.iconBaseName) and each tap cycles
-// Default → Stretch → Zoom → Default (cycleScaleMode), saving the setting and applying it at once
-// (FullscreenVideoScalePatch.applyScale): Default leaves the picture letterboxed as YouTube draws it, Stretch fills the
-// screen for any shape by distorting the picture, Zoom covers the screen uniformly and crops it. Off: no button. (A film
-// in cinema width on a phone on its side, as the alignment button's story, so the three modes differ; Morphe's icons.)
-const VS_ICON = { DEFAULT: "M800,360L800,264.62Q800,255.38 792.31,247.69Q784.62,240 775.38,240L680,240L680,200L775.38,200Q803,200 821.5,218.5Q840,237 840,264.62L840,360L800,360ZM120,360L120,264.62Q120,237 138.5,218.5Q157,200 184.62,200L280,200L280,240L184.62,240Q175.38,240 167.69,247.69Q160,255.38 160,264.62L160,360L120,360ZM680,760L680,720L775.38,720Q784.62,720 792.31,712.31Q800,704.62 800,695.38L800,600L840,600L840,695.38Q840,723 821.5,741.5Q803,760 775.38,760L680,760ZM184.62,760Q157,760 138.5,741.5Q120,723 120,695.38L120,600L160,600L160,695.38Q160,704.62 167.69,712.31Q175.38,720 184.62,720L280,720L280,760L184.62,760ZM273.85,606.15L273.85,353.85L686.15,353.85L686.15,606.15L273.85,606.15ZM313.85,566.15L646.15,566.15L646.15,393.85L313.85,393.85L313.85,566.15Z",
-  STRETCH: "M160,800L160,520L200,520L200,732.46L732.46,200L520,200L520,160L800,160L800,440L760,440L760,227.54L227.54,760L440,760L440,800L160,800Z",
-  ZOOM: "M160,800L160,600L200,600L200,731.69L344,587.69L372.31,616L228.31,760L360,760L360,800L160,800ZM600,800L600,760L731.69,760L587.69,616L616,587.69L760,731.69L760,600L800,600L800,800L600,800ZM344,372.31L200,228.31L200,360L160,360L160,160L360,160L360,200L228.31,200L372.31,344L344,372.31ZM616,372.31L587.69,344L731.69,200L600,200L600,160L800,160L800,360L760,360L760,228.31L616,372.31Z" };
-const vsIco7 = (v, s = 10) => `<svg viewBox="0 0 960 960" width="${s}" height="${s}" style="display:block;fill:#fff"><path d="${VS_ICON[v] || VS_ICON.DEFAULT}"/></svg>`;
+// Show video scale button (FullscreenVideoScaleButton, PlayerOverlayButton.addButton): a button in the player's bottom row,
+// left of fullscreen. Its icon is the current Video scale mode (VideoScaleMode.iconBaseName) and each tap goes Default →
+// Stretch → Zoom → Default (cycleScaleMode), saving the setting and applying it at once (applyScale; Morphe shows no message):
+// Default leaves the picture letterboxed as YouTube draws it, Stretch fills the screen by distorting it, Zoom covers the
+// screen uniformly and crops it. mode OFF: no button; FULLSCREEN: only in fullscreen (updateVisibility); ALWAYS: in the
+// upright player too. The story opens upright, where that shows, then turns to fullscreen for the three taps. One story for
+// Morphe 2.9's list and the two switches it was made of. (A film in cinema width; its moon turns oval when it is stretched)
+const VS_ICO = { DEFAULT: "crop", STRETCH: "vsstretch", ZOOM: "vszoom" };
 const VS_NEXT = { DEFAULT: "STRETCH", STRETCH: "ZOOM", ZOOM: "DEFAULT" };
 // the cinema-width film (AL_H % of the screen's height): Default as it is, Stretch only taller, Zoom taller and wider
 const vsScale = v => { const k = (100 / AL_H).toFixed(3); return v === "STRETCH" ? `scale(1, ${k})` : v === "ZOOM" ? `scale(${k})` : "scale(1)"; };
-SCN_HOLD.morphe_fullscreen_video_scale_button = 4200;
-scen("player", "fullscreen_video_scale_button", (box, on) => {
-  let v = String(V("morphe_fullscreen_video_scale") || "DEFAULT"); if (!VS_ICON[v]) v = "DEFAULT";
-  box.innerHTML = device("land", `<div style="position:absolute;inset:0;background:#000"></div><div class="vsv7" style="position:absolute;left:0;right:0;top:${(100 - AL_H) / 2}%;height:${AL_H}%;background:${ART[0]};background-size:cover;transition:transform .45s var(--ease)"></div>
-    <div style="position:absolute;inset:0;background:rgba(0,0,0,.35)">
-      <b style="position:absolute;left:6%;top:7%;font-size:7px;font-weight:500">Night train to Bodø</b>
-      <span style="position:absolute;right:5%;bottom:calc(16% + 5px);display:flex;gap:5px;align-items:center">${on ? `<span class="vsb7 new7" style="display:grid;place-items:center;width:11px;height:11px">${vsIco7(v)}</span>` : ""}${pb7("full", 9)}</span>
-      ${miniTime("21:40 / 1:52:05")}${miniSeek(19)}</div>`);
-  const dev = box.querySelector(".dev"), vid = dev.querySelector(".vsv7");
-  vid.style.transform = vsScale(v);
-  if (!on) return "";
-  const f = box.querySelector("#scFinger"), b = dev.querySelector(".vsb7");
-  at(0, KEEP);
-  at(600, () => { const [x, y] = midOf(dev, b); fingerTo(f, x, y); });
-  [1000, 1900, 2800].forEach(t => {
-    at(t, () => tapF(f));
-    at(t + 100, () => { v = VS_NEXT[v]; b.innerHTML = vsIco7(v); vid.style.transform = vsScale(v); });
+const VS_MOON = "radial-gradient(circle at 36% 40%,#fff6df 0 15%,transparent 16%)";
+function scaleStory(box, mode) {
+  let v = String(V("morphe_fullscreen_video_scale") || "DEFAULT"); if (!VS_ICO[v]) v = "DEFAULT";
+  const btn = s => `<span class="vsb7 new7" style="display:grid;place-items:center">${ico7(VS_ICO[v], s)}</span>`;
+  const row = (on, s, css) => `<span style="position:absolute;${css};display:flex;gap:6px;align-items:center">${on ? btn(s) : ""}${pb7("full", s)}</span>`;
+  box.innerHTML = device("port", playerArea(0, row(mode === "ALWAYS", 11, "right:5px;bottom:5px")));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vid = () => dev.querySelector(".vsv7"), b = () => dev.querySelector(".vsf7 .vsb7");
+  at(0, KEEP); // (upright long enough to see where the button is)
+  at(1300, () => turnTo(dev, "land", `<div class="vsf7" style="position:absolute;inset:0;background:#000"><div class="vsv7" style="position:absolute;left:0;right:0;top:${(100 - AL_H) / 2}%;height:${AL_H}%;background:${VS_MOON},${ART[0]};transform:${vsScale(v)};transition:transform .35s var(--ease)"></div>
+      <div style="position:absolute;inset:0;background:rgba(0,0,0,.25)"></div>${row(mode !== "OFF", 16, "right:6%;bottom:calc(16% + 6px)")}${miniTime("21:40 / 1:52:05")}${miniSeek(19)}</div>`));
+  if (mode !== "OFF") [2300, 3150, 4000].forEach(t => {
+    at(t, () => fingerOn(dev, f, b()));
+    at(t + 200, () => tapF(f));
+    // the hand leaves the button, so the icon of the new mode is seen
+    at(t + 300, () => { v = VS_NEXT[v]; b().innerHTML = ico7(VS_ICO[v], 16); vid().style.transform = vsScale(v); f.classList.remove("show"); });
   });
-  at(3200, () => f.classList.remove("show"));
   return "";
-});
+}
+SCN_HOLD.morphe_fullscreen_video_scale_button = SCN_HOLD.morphe_fullscreen_video_scale_button_fullscreen_only = SCN_HOLD.morphe_fullscreen_video_scale_button_mode = 5000;
+scen("player", "fullscreen_video_scale_button_mode", (box, v) => scaleStory(box, v));
+scen("player", "fullscreen_video_scale_button", (box, on) => scaleStory(box, !on ? "OFF" : V("morphe_fullscreen_video_scale_button_fullscreen_only") ? "FULLSCREEN" : "ALWAYS"));
+scen("player", "fullscreen_video_scale_button_fullscreen_only", (box, on) => scaleStory(box, on ? "FULLSCREEN" : "ALWAYS"));
+["_mode", "", "_fullscreen_only"].forEach(k => SCN_TURNS.add("morphe_fullscreen_video_scale_button" + k)); // (the turn is in the shared story)
+
+// Show Playback speed button (PlaybackSpeedDialogButton; the button of the Morphe before 2.9 and its Tap to cycle play the
+// same story): a text button in the player's bottom row that shows the current speed (speedDecimalFormatter: 1.0, 1.25).
+// MENU: a tap opens the speed menu, a hold puts the speed back (to 1.0, or to the default speed while Remember playback
+// speed is on). CYCLE: a tap goes to the next speed of "Playback speed button speeds" and after the last to the first, a
+// hold opens the menu. The menu is Morphe's sheet (showModernCustomPlaybackSpeedDialog: the speed, − slider +, the custom
+// speeds five in a row, Normal under 1.0x), or YouTube's old list with Restore old playback speed menu.
+const spdNum = n => { const s = String(+(+n).toFixed(2)); return s.includes(".") ? s : s + ".0"; };
+const spdStart = () => { const d = +V("morphe_playback_speed_default"); return d > 0 ? d : 1; };
+const spdCycle = () => { const l = String(V("morphe_playback_speed_button_cycle_speeds") || "").trim().split(/\s+/).map(s => +s.replace(",", ".")).filter(n => n > 0); return l.length ? l : [1, 1.5, 2]; };
+const spdText = n => `<b class="spt" style="font:700 var(--spt,14px)/1 'Roboto Condensed','Arial Narrow',sans-serif;font-stretch:condensed;color:var(--pic,#fff);text-shadow:0 0 3px rgba(0,0,0,.6)">${spdNum(n)}</b>`;
+function spdMenu(dev, now) {
+  const all = speedList();
+  if (V("morphe_restore_old_speed_menu") && V("morphe_custom_speed_menu")) {
+    const i = Math.max(0, Math.min(all.length - 7, all.indexOf(1) - 2));
+    return sheet7(dev, all.slice(i, i + 7).map(n => `<div class="spi7" data-v="${n}" style="display:flex;gap:5px;line-height:1.35"><i style="width:7px;font-style:normal">${n === now ? "✓" : ""}</i>${n === 1 ? "Normal" : n + "x"}</div>`).join(""));
+  }
+  const pc = n => Math.max(0, Math.min(100, (n - all[0]) / (all.at(-1) - all[0] || 1) * 100)), step = t => `<span style="width:11px;height:11px;border-radius:50%;background:#3a3a3a;display:grid;place-items:center;line-height:1">${t}</span>`;
+  sheet7(dev, `<b class="spv7" style="text-align:center;font-size:10px">${now.toFixed(2)}x</b>
+    <div style="display:flex;gap:4px;align-items:center">${step("−")}<span style="flex:1;height:2px;background:#666;position:relative"><i class="sps7" style="position:absolute;left:${pc(now)}%;top:-2px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#fff;transition:left .2s"></i></span>${step("+")}</div>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px 1px;font-size:6px;text-align:center">${all.slice(0, 15).map(n => `<span><span class="spi7" data-v="${n}" data-pc="${pc(n)}" style="display:block;border-radius:6px;background:#3a3a3a;padding:2px 0;line-height:1.2">${spdNum(n)}x</span>${n === 1 ? `<span style="display:block;font-size:4.5px;line-height:1.2;color:#aaa">Normal</span>` : ""}</span>`).join("")}</div>`);
+}
+function speedStory(box, mode) {
+  let now = spdStart();
+  const list = spdCycle(), all = speedList(), want = all.find(n => n === 1.5 && n !== now) || all.find(n => n > now) || all[0];
+  box.innerHTML = device("port", watch7(`<div style="position:absolute;right:4px;bottom:4px;display:flex;gap:6px;align-items:center;--spt:12px">${mode === "OFF" ? "" : `<span class="spb7 new7">${spdText(now)}</span>`}${pb7("full", 11)}</div>`));
+  if (mode === "OFF") return "";
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = dev.querySelector(".spb7");
+  const set = n => { now = n; b.innerHTML = spdText(n); }, close = () => dev.querySelectorAll(".shs7,.sh7").forEach(e => e.remove());
+  const press = (t, el) => { at(t, () => fingerOn(dev, f, el())); at(t + 250, () => tapF(f)); }, lift = () => f.classList.remove("show");
+  const hold = (t, then) => { at(t, () => { fingerOn(dev, f, b); }); at(t + 250, () => f.classList.add("hold")); at(t + 800, then); at(t + 950, () => f.classList.remove("hold", "show")); };
+  if (mode === "MENU") {
+    press(500, () => b); at(880, () => { lift(); spdMenu(dev, now); });
+    press(1350, () => dev.querySelector(`.spi7[data-v="${want}"]`));
+    at(1700, () => {
+      set(want); const i = dev.querySelector(`.spi7[data-v="${want}"]`), v = dev.querySelector(".spv7");
+      if (v) { v.textContent = want.toFixed(2) + "x"; dev.querySelector(".sps7").style.left = i.dataset.pc + "%"; }
+      i.style.background = "#5a5a5a"; lift();
+    });
+    at(2300, close);
+    hold(2800, () => set(V("morphe_remember_playback_speed_last_selected") && now !== spdStart() ? spdStart() : 1));
+  } else {
+    [500, 1250, 2000].forEach(t => { press(t, () => b); at(t + 350, () => { const i = list.indexOf(now); set(list[(i + 1) % list.length]); lift(); }); });
+    hold(2750, () => spdMenu(dev, now));
+  }
+  return "";
+}
+SCN_HOLD.morphe_playback_speed_button = SCN_HOLD.morphe_playback_speed_dialog_button = SCN_HOLD.morphe_playback_speed_button_cycle = 4500;
+scen("player", "playback_speed_button", (box, v) => speedStory(box, v));
+scen("player", "playback_speed_dialog_button", (box, on) => speedStory(box, !on ? "OFF" : V("morphe_playback_speed_button_cycle") ? "CYCLE" : "MENU"));
+scen("player", "playback_speed_button_cycle", (box, on) => speedStory(box, on ? "CYCLE" : "MENU"));
 
 // Video effect (VideoEffectsPatch): the video is drawn through the chosen effect's shader; Off ("") draws it as it is. The story
 // runs Morphe's own shader code with WebGL ("Run Morphe's real shaders"): the shared functions and the effect's
@@ -680,6 +732,7 @@ export {
   CAMERA7,
   CAST_TV,
   GLASS_DP,
+  VS_ICO,
   alPage7,
   castTv7,
   drPhone,
@@ -687,6 +740,8 @@ export {
   fadeOut7,
   glassFeed7,
   glassMenu7,
+  spdStart,
+  spdText,
   trPanel7,
 };
 expose({
@@ -710,7 +765,8 @@ expose({
   VFX_ICO: () => VFX_ICO,
   VFX_LIST: () => VFX_LIST,
   VFX_RES: () => VFX_RES,
-  VS_ICON: () => VS_ICON,
+  VS_ICO: () => VS_ICO,
+  VS_MOON: () => VS_MOON,
   VS_NEXT: () => VS_NEXT,
   WAVE: () => WAVE,
   alIco7: () => alIco7,
@@ -737,10 +793,16 @@ expose({
   ncTrack7: () => ncTrack7,
   plAuto7: () => plAuto7,
   plList7: () => plList7,
+  scaleStory: () => scaleStory,
+  spdCycle: () => spdCycle,
+  spdMenu: () => spdMenu,
+  spdNum: () => spdNum,
+  spdStart: () => spdStart,
+  spdText: () => spdText,
+  speedStory: () => speedStory,
   trPanel7: () => trPanel7,
   trTime: () => trTime,
   vfxDraw: () => vfxDraw,
   vfxShader: () => vfxShader,
-  vsIco7: () => vsIco7,
   vsScale: () => vsScale,
 });

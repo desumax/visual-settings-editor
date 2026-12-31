@@ -40,6 +40,7 @@ import { glassCss, playerGlass } from "./nav.js";
 import { trayOpen } from "./sections.js";
 import { availOk, entriesFor } from "../stories/version.js";
 import { playerInk } from "../stories/misc.js";
+import { VS_ICO, spdStart, spdText } from "../stories/playback-more.js";
 import { PARENT_OF } from "../stories/members.js";
 
 // What frosted glass does shows only over a picture with fine, bright detail: over the lake's smooth hills the glass and the
@@ -67,10 +68,10 @@ SCENES.player = () => {
   // Morphe's overlay buttons (core.js PLAYER_BUTTONS), each with what it shows: its icon, or its text
   const mix = PREF.morphe_autoplay_mode && entriesFor("morphe_autoplay_mode").find(e => e.value === V("morphe_autoplay_mode"))?.label || "Auto"; // (a Morphe before Autoplay control has no modes)
   const text = { video_quality_dialog_button: qual, video_delay_button_overlay: `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>`,
-    autoplay_control: `<span class="badge-txt">${esc(mix)}</span>`, fullscreen_video_alignment_button: I("al" + String(V("morphe_fullscreen_video_alignment") || "CENTER").toLowerCase()) };
+    autoplay_control: `<span class="badge-txt">${esc(mix)}</span>`, playback_speed_dialog_button: spdText(spdStart()), fullscreen_video_scale_button: I(VS_ICO[V("morphe_fullscreen_video_scale")] || VS_ICO.DEFAULT), fullscreen_video_alignment_button: I("al" + String(V("morphe_fullscreen_video_alignment") || "CENTER").toLowerCase()) };
   // (Button positions: the rows and their order; a Morphe without it keeps the order of the table)
   const rows = PREF[LAYOUT_KEY] ? playerLayout().map(b => b[3]) : null, line = rows && rows.indexOf(null), place = b => rows.indexOf("morphe_" + b.key);
-  const list = (rows ? PLAYER_BUTTONS.toSorted((a, b) => place(a) - place(b)) : PLAYER_BUTTONS).map(b => [b.key, b.icon === null ? text[b.key] : I(b.icon), b]);
+  const list = (rows ? PLAYER_BUTTONS.toSorted((a, b) => place(a) - place(b)) : PLAYER_BUTTONS).map(b => [b.key, text[b.key] || I(b.icon), b]);
   const btn = ([k, ic, b], extra = "") => C(k, `<div class="pbtn" style="width:32px;height:32px">${ic}</div>`, { cls: extra, ...(b.also ? { also: b.also } : {}) });
   const top = ([, , b]) => rows ? place(b) < line : b.row === "top";
   // (a button whose feature is off, as Ghost mode or SponsorBlock, is not there: not offered in the tray without it)

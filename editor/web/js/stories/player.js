@@ -18,14 +18,12 @@ import {
   miniTime,
   miniVideo,
   part7,
-  playerArea,
-  rotate,
   scStretch,
   scen,
   situation,
   tapF,
 } from "./kit.js";
-import { flash7, keepPillIn } from "./fullscreen.js";
+import { keepPillIn } from "./fullscreen.js";
 import { ico7 } from "./kit-more.js";
 
 scen("seekbar", "disable_haptic_feedback_chapters", haptic("Crossing a chapter", { run(dev, f, b) {
@@ -100,19 +98,6 @@ function anchor(k, fx, fy) {
   return [(r.left + r.width / 2 - b.left) / b.width, (r.top + r.height / 2 - b.top) / b.height];
 }
 const at_ = (fx, fy, size) => `position:absolute;left:calc(${(fx * 100).toFixed(1)}% - ${size / 2}px);top:calc(${(fy * 100).toFixed(1)}% - ${size / 2}px);width:${size}px;height:${size}px`;
-scen("player", "fullscreen_video_scale_button_fullscreen_only", (box, on) => {
-  const [fx, fy] = anchor("morphe_fullscreen_video_scale_button", .78, .86);
-  const btn = `<div class="scb" style="${at_(fx, fy, 18)};border-radius:5px;background:rgba(0,0,0,.45);display:grid;place-items:center;transition:opacity .4s var(--ease)">${I("crop", "ico", 'style="width:13px;height:13px"')}</div>`;
-  box.innerHTML = device("port", playerArea(0, btn));
-  const dev = box.querySelector(".dev"), b = box.querySelector(".scb");
-  // Start in the new state: with the option on, the portrait player never shows the button.
-  // No sentences under the phones (FOOT_OFF): the phones get that room and the button says it.
-  b.style.opacity = on ? "0" : "1";
-  at(1300, () => { rotate(dev, "land"); b.style.opacity = "1"; flash7(b); });
-  // the loop ends as it began
-  at(2500, () => { rotate(dev, "port"); b.style.opacity = on ? "0" : "1"; });
-  return "";
-});
 scen("player", "copy_video_link_with_timestamp_button", (box, on) => {
   // The "Copy video link" button: a tap copies the plain link, or with this option the link with the
   // time it was paused at. Each side shows the button, the tap, and the link that was copied.

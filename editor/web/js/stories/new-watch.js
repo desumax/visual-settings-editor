@@ -2,13 +2,14 @@
 // Stories: Customize portrait buttons and the other settings around a video that are new in Morphe 2.9.
 import "./playback-video.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { AV, V } from "../core.js";
+import { ART, AV, V } from "../core.js";
 import { PARTS } from "../parts.js";
-import { KEEP, SCN_HOLD, at, device, miniSeek, miniTime, part7, scStretch, scen, situation, tapF } from "./kit.js";
+import { KEEP, SCN_HOLD, at, cropCut, device, miniSeek, part7, scStretch, scen, situation, tapF } from "./kit.js";
 import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
 import { cmt7, pageRows, sheet7 } from "../demos/more.js";
-import { fingerOn, ico7, item7, next7, pageTurn7, pb7, player7, row7, tgt7, top7 } from "./kit-more.js";
-import { AL_H, CAMERA7, alPage7, castTv7 } from "./playback-more.js";
+import { fingerOn, ico7, item7, next7, pageTurn7, pb7, player7, tgt7, top7 } from "./kit-more.js";
+import { SCRUB_PICS } from "./feed.js";
+import { AL_H, CAMERA7, CAST_H, alPage7, castBlur, castCap, castTv7, fadeOut7 } from "./playback-more.js";
 
 // ---------- Customize portrait buttons (PortraitActionButtonsPatch, ActionButtonSpacing, ChannelSubscriberCount,
 // CompactBellIcons, ActionButtonOutline): the watch page of an upright phone, the video on top and what is under it larger
@@ -105,29 +106,54 @@ scen("comments", "show_comments_menu_reply", (box, on) => {
   return "";
 });
 
-// ---------- Captions remembered by channel (CaptionChannelMemory): the choice made on one video is there again on the
-// channel's next video; without it, that video starts with its automatic settings
-function capMem7(box, on, two) {
-  const line = (own, both) => `<span class="cap7" style="position:absolute;left:50%;bottom:6px;translate:-50% 0;display:grid;justify-items:center;font-size:6px;line-height:1.3;white-space:nowrap;background:rgba(8,8,8,.85);padding:1px 4px;border-radius:2px">${own ? "<span>Hello again!</span>" : ""}${both ? `<span style="color:#ffe27a">¡Hola de nuevo!</span>` : ""}</span>`;
-  const vid = (art, title, cap) => player7(art, `<span class="cb7" style="position:absolute;right:4px;top:3px;display:flex;gap:4px">${pb7("cc", 8, cap ? "#3ea6ff" : "", true)}${pb7("gear", 8)}</span>${cap}`)
-    + `<b style="font-size:7px">${title}</b><div style="display:flex;gap:3px;align-items:center;font-size:6px;color:#aaa"><span style="width:9px;height:9px;border-radius:50%;background:${AV[0]}"></span>Fjord Films</div>`;
-  const start = two ? line(true, false) : "", chosen = line(true, two);
-  box.innerHTML = device("port", pageRows(`<div class="cpm7" style="display:grid;gap:4px">${vid(3, "Building a tiny cabin", start)}</div><div class="nx7">${row7(2, "Roof day!", "", "Fjord Films")}</div>${row7(4, "Night train", "", "Night Rails")}`));
+// ---------- Captions remembered by channel (CaptionChannelMemory, PreferredCaptionLanguagePatch.viewerChoice). The phone is
+// cut under the video, its channel and one next video, so the captions and whose video it is can be read (CROP7, kit.js).
+const CM_VIDS = { cabin: [() => SCRUB_PICS[3], "Tiny cabin", "Fjord Films", 0], sky: [() => SCRUB_PICS[6], "Arctic sky", "Fjord Films", 0], train: [() => ART[3], "Night train", "Night Rails", 5] };
+const cmBg = n => `background:${CM_VIDS[n][0]()};background-size:cover`;
+const cmWords = n => `<span style="min-width:0;display:grid;line-height:1.2"><b style="font-size:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${CM_VIDS[n][1]}</b><span style="font-size:6.5px;color:#aaa">${CM_VIDS[n][2]}</span></span>`;
+// lines: 0 no captions, 1 the first language, 2 both. next: the video under this one
+function cmPage(n, lines, next) {
+  const cap = lines ? `<span class="cap7" style="position:absolute;left:50%;bottom:4px;translate:-50% 0;display:grid;justify-items:center;font-size:8px;line-height:1.25;white-space:nowrap;background:rgba(8,8,8,.85);padding:1px 5px;border-radius:2px"><span>Good morning!</span>${lines > 1 ? `<span style="color:#ffe27a">¡Buenos días!</span>` : ""}</span>` : "";
+  return `<div class="plv7" style="height:52px;border-radius:2px;position:relative;margin:-6px -6px 0;${cmBg(n)}"><span class="cb7" style="position:absolute;right:4px;top:3px;display:flex;gap:4px">${pb7("cc", 9, lines ? "#3ea6ff" : "", true)}${pb7("gear", 9)}</span>${cap}</div>`
+    + `<div style="display:flex;gap:4px;align-items:center"><span style="width:13px;height:13px;border-radius:50%;background:${AV[CM_VIDS[n][3]]};flex:none"></span>${cmWords(n)}</div>`
+    + (next ? `<div class="nx7" style="display:flex;gap:4px;align-items:center"><div style="width:30px;height:17px;border-radius:2px;flex:none;${cmBg(next)}"></div>${cmWords(next)}</div>` : "");
+}
+function cmPhone(box, first, lines, next) {
+  box.innerHTML = device("port", pageRows(`<div class="cpm7" style="display:grid;grid-template-columns:minmax(0,1fr);gap:5px">${cmPage(first, lines, next)}</div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), w = dev.querySelector(".cpm7");
   const tap = (t, el, then) => { at(t, () => fingerOn(dev, f, el())); at(t + 400, () => tapF(f)); at(t + 550, () => { f.classList.remove("show"); then(); }); };
+  const open = (t, n, ls, nx) => tap(t, () => w.querySelector(".nx7"), () => pageTurn7(w, () => { w.innerHTML = cmPage(n, ls, nx); }, "fade"));
   at(0, KEEP);
-  if (two) { // the Bilingual captions switch is in the player's Captions menu
-    tap(300, () => w.querySelector(".cb7").firstElementChild, () => sheet7(dev, `<div style="display:flex;align-items:center;gap:5px"><span style="flex:1">Bilingual captions</span><span class="bsw7" style="display:grid">${ico7("toggle", 10, "#777")}</span></div>${item7("cc", "English")}`));
-    tap(1300, () => dev.querySelector(".bsw7"), () => { dev.querySelector(".bsw7").innerHTML = ico7("toggle", 10, "#3ea6ff"); w.innerHTML = vid(3, "Building a tiny cabin", chosen); });
-    at(2300, () => dev.querySelectorAll(".shs7, .sh7").forEach(e => e.remove()));
-  } else tap(400, () => w.querySelector(".cb7").firstElementChild, () => { w.innerHTML = vid(3, "Building a tiny cabin", chosen); });
-  tap(two ? 2600 : 1700, () => dev.querySelector(".nx7"), () => pageTurn7(w, () => { w.innerHTML = vid(2, "Roof day!", on ? chosen : start); }, "fade"));
-  return "";
+  return { dev, w, tap, open };
 }
-SCN_HOLD.morphe_caption_channel_memory = 3800;
-scen("captions", "caption_channel_memory", (box, on) => (situation("Captions turned on, then the channel's next video"), capMem7(box, on, false)));
-SCN_HOLD.morphe_bilingual_caption_channel_memory = 4800;
-scen("captions", "bilingual_caption_channel_memory", (box, on) => (situation("Bilingual captions turned on, then the channel's next video"), capMem7(box, on, true)));
+// Remember captions by channel: the CC button is pressed on a video. That choice belongs to that one playback, and every
+// other video starts as Automatic captions says; on, the channel's next video has it again and other channels don't.
+SCN_HOLD.morphe_caption_channel_memory = 5200;
+scen("captions", "caption_channel_memory", (box, on) => {
+  // (where captions already start on by themselves, the choice is to turn them off)
+  const auto = /^(BOTH_ENABLED|WITH_VOLUME_ONLY)$/.test(V("morphe_auto_captions_style")) ? 1 : 0, mine = 1 - auto;
+  situation(`Captions turned ${mine ? "on" : "off"} for one channel`);
+  const { w, tap, open } = cmPhone(box, "cabin", auto, "train");
+  tap(400, () => w.querySelector(".cb7").firstElementChild, () => { w.innerHTML = cmPage("cabin", mine, "train"); });
+  open(1700, "train", auto, "sky");
+  open(3200, "sky", on ? mine : auto, "");
+  return "";
+});
+// Remember bilingual captions by channel: the Bilingual captions switch in the player's Captions menu. Off, it is one switch
+// for every channel (Settings.DUAL_CAPTIONS_ENABLED); on, it is kept for the video's channel and the others keep the default.
+SCN_HOLD.morphe_bilingual_caption_channel_memory = 5000;
+scen("captions", "bilingual_caption_channel_memory", (box, on) => {
+  situation("Bilingual captions turned off on one channel");
+  const { dev, w, tap, open } = cmPhone(box, "cabin", 2, "train");
+  tap(400, () => w.querySelector(".cb7").firstElementChild, () => {
+    sheet7(dev, `<div style="display:flex;align-items:center;gap:3px;font-size:7px;white-space:nowrap"><span style="flex:1">Bilingual captions</span><span class="bsw7" style="display:grid">${ico7("toggle", 13, "#3ea6ff")}</span></div>${item7("cc", "English")}`);
+    dev.querySelector(".sh7").style.cssText += `;bottom:${cropCut(dev)}px;padding-bottom:12px`; // (up at the cut, its end in the fade)
+  });
+  tap(1500, () => dev.querySelector(".bsw7"), () => { dev.querySelector(".bsw7").innerHTML = ico7("toggle", 13, "#777"); w.innerHTML = cmPage("cabin", 1, "train"); });
+  at(2600, () => dev.querySelectorAll(".shs7, .sh7").forEach(e => fadeOut7(e)));
+  open(3000, "train", on ? 2 : 1, "");
+  return "";
+});
 
 // Optional 16:9 offset (CutoutAlignment.getCustomOffset): the video moves down by this many pixels (up when negative), as
 // far as the black space allows. Drawn on a screen 1080 px high whose camera covers the video's edge.
@@ -142,18 +168,28 @@ scen("playback", "fullscreen_video_alignment_offset", (box, v) => {
   return "";
 });
 
-// Ignore audio focus (IgnoreAudioFocusPatch): another app starts to play or record sound; YouTube pauses for it, or plays on
-SCN_HOLD.morphe_ignore_audio_focus = 3200;
+// Ignore audio focus (IgnoreAudioFocusPatch): Android tells YouTube when another app takes the sound, and YouTube pauses.
+// On, YouTube neither asks for the sound nor hears that it lost it, so both play. The two apps share the screen, so what
+// plays and what stops is seen: the music app's bars move, and the video moves or stands still behind its play button.
+SCN_HOLD.morphe_ignore_audio_focus = 4000;
 scen("playback", "ignore_audio_focus", (box, on) => {
-  const ctl = n => `<span class="iaf7" style="position:absolute;inset:0;display:grid;place-items:center">${ico7(n, 14)}</span>`;
-  box.innerHTML = device("port", pageRows(player7(3, ctl("pause") + `<i class="iap7" style="position:absolute;left:0;bottom:0;height:2px;width:20%;background:#f00"></i>`) + `<b style="font-size:7px">Building a tiny cabin</b>` + row7(2, "Roof day!") + row7(4, "Night train")));
-  const dev = box.querySelector(".dev"), bar = dev.querySelector(".iap7"), run = (to, ms) => { bar.style.transition = `width ${ms * scStretch}ms linear`; bar.style.width = to; };
-  at(0, () => run(on ? "80%" : "42%", on ? 3000 : 1100));
-  at(1000, () => {
-    dev.insertAdjacentHTML("beforeend", `<div data-part="" style="position:absolute;left:4px;right:4px;top:66px;z-index:5;display:flex;align-items:center;gap:4px;padding:5px;border-radius:7px;background:#2c2c30;font-size:6.5px">${ico7("music", 9, "#7ee0a0")}<span>Music app starts to play</span></div>`);
-    dev.lastElementChild.animate([{ transform: "translateY(8px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 250 * scStretch, easing: "ease-out" });
+  situation("A song is played in another app");
+  const bars = [.5, .9, .65, 1, .4].map(h => `<i style="width:2px;height:${h * 11}px;border-radius:1px;background:#7ee0a0;scale:1 .18;transform-origin:50% 100%"></i>`).join("");
+  box.innerHTML = device("port", pageRows(player7(3, `<div class="iav7" style="position:absolute;inset:0;overflow:hidden"><i style="position:absolute;inset:0 -34px 0 0;background:${ART[3]};background-size:cover"></i></div><i class="iap7" style="position:absolute;left:0;bottom:0;height:2.5px;width:20%;background:#f03"></i>`)
+    + `<b style="font-size:7px">Building a tiny cabin</b>`
+    + `<div data-part="" style="margin:0 -6px;height:70px;border-top:4px solid #000;background:#17201b;box-sizing:border-box;padding:7px 7px 0;display:grid;align-content:start;gap:6px"><div style="display:flex;gap:5px;align-items:center"><span style="width:20px;height:20px;border-radius:4px;background:linear-gradient(135deg,#2e8b62,#c8e6a0);display:grid;place-items:center">${ico7("music", 11, "#fff")}</span><span style="min-width:0;flex:1;line-height:1.25"><b style="font-size:7px;display:block">Evening walk</b><span style="font-size:6px;color:#9fb5a8">Music app</span></span></div>`
+    + `<div style="display:flex;align-items:center;justify-content:space-between"><span class="iab7" style="display:flex;gap:2px;align-items:flex-end;height:11px">${bars}</span><span class="iam7" style="width:17px;height:17px;border-radius:50%;background:#7ee0a0;display:grid;place-items:center">${ico7("play", 10, "#17201b")}</span></div></div>`));
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), bar = dev.querySelector(".iap7"), pic = dev.querySelector(".iav7 i"), btn = dev.querySelector(".iam7");
+  const START = 1500, END = 4000, ms = (on ? END : START) * scStretch;
+  at(0, () => { const o = { duration: ms, easing: "linear", fill: "forwards" }; // (the video plays: its picture and its bar move)
+    bar.animate([{ width: "20%" }, { width: on ? "88%" : "45%" }], o); pic.animate([{ transform: "none" }, { transform: `translateX(${on ? -34 : -13}px)` }], o); });
+  at(700, () => fingerOn(dev, f, btn));
+  at(1300, () => tapF(f));
+  at(START, () => {
+    f.classList.remove("show"); btn.innerHTML = ico7("pause", 10, "#17201b");
+    [...dev.querySelectorAll(".iab7 i")].forEach((b, i) => b.animate([{ scale: "1 .25" }, { scale: "1 1" }], { duration: (260 + i * 45) * scStretch, direction: "alternate", iterations: Infinity, easing: "ease-in-out" }));
+    if (!on) { const v = dev.querySelector(".iav7"); v.insertAdjacentHTML("beforeend", `<span class="iaf7" style="position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.55)">${ico7("play", 26)}</span>`); v.lastElementChild.animate([{ opacity: 0 }, { opacity: 1 }], 200 * scStretch); }
   });
-  if (!on) at(1100, () => { dev.querySelector(".iaf7").innerHTML = ico7("play", 14); });
   return "";
 });
 
@@ -161,16 +197,26 @@ scen("playback", "ignore_audio_focus", (box, on) => {
 // Prebuffer (CastStreamServer) loads 20 seconds ahead, so a short stall does not lower the quality
 const CAST_MIN = { P480: 480, P720: 720, P1080: 1080, P1440: 1440, P2160: 2160 };
 scen("player", "cast_ad_free_min_quality", (box, v) => (situation("Casting on a slow network"), castTv7(box, CAST_MIN[v] || 360)));
-SCN_HOLD.morphe_cast_ad_free_read_ahead = 3600;
+// The connection falters at STALL and is back at BACK. Off, the TV has a second or two in hand: it stops to load, then goes
+// on in a lower quality. On, the grey part of the seekbar is what is loaded already, and the video plays on over it.
+SCN_HOLD.morphe_cast_ad_free_read_ahead = 4600;
 scen("player", "cast_ad_free_read_ahead", (box, on) => {
-  situation("Casting, the connection stalls for a moment");
-  castTv7(box, 1080);
-  const dev = box.querySelector(".dev");
-  dev.insertAdjacentHTML("beforeend", miniTime("4:12 / 12:04") + miniSeek(34).replace('<div class="mp"', `<div class="cra7" style="position:absolute;left:34%;width:${on ? 24 : 4}%;top:0;bottom:0;background:rgba(255,255,255,.55)"></div><div class="mp"`));
-  const pic = dev.querySelector(".cq7").previousElementSibling, load = dev.querySelector(".cra7"), pos = dev.querySelector(".mp");
+  situation("Casting, the connection falters for a moment");
+  const STALL = 900, DRY = 1500, BACK = 2600, END = 4600;
+  const q = Math.min(CAST_H[String(V("morphe_cast_ad_free_quality") || "P1080")] || 1080, castCap(V("morphe_cast_ad_free_codecs"))), low = Math.min(q, Math.max(480, CAST_MIN[V("morphe_cast_ad_free_min_quality")] || 0));
+  castTv7(box, q);
+  const dev = box.querySelector(".dev"), tag = dev.querySelector(".cq7"), pic = tag.previousElementSibling;
+  pic.style.background = ART[3]; pic.style.backgroundSize = "cover"; pic.style.backgroundPosition = "50% 100%";
+  tag.classList.remove("new7"); tag.style.cssText += ";top:auto;bottom:calc(16% + 7px);right:8%;font-size:8.5px"; // (over the seekbar's end, in the zoomed lower half)
+  dev.insertAdjacentHTML("beforeend", miniSeek(14).replace('<div class="mp"', `<div class="cra7" style="position:absolute;left:0;top:0;bottom:0;width:${on ? 58 : 19}%;background:rgba(255,255,255,.75)"></div><div class="mp"`));
+  const load = dev.querySelector(".cra7"), pos = dev.querySelector(".mp"); dev.querySelector(".msk").style.height = "5px";
+  const run = (e, to, ms) => { e.style.transition = `width ${ms * scStretch}ms linear`; e.style.width = to + "%"; };
   at(0, KEEP);
-  at(600, () => { pos.style.transition = load.style.transition = `all ${2200 * scStretch}ms linear`; pos.style.width = "46%"; load.style.left = "46%"; load.style.width = on ? "12%" : "0%"; });
-  if (!on) at(1500, () => { pic.style.transition = `filter ${300 * scStretch}ms`; pic.style.filter = "blur(1.2px)"; dev.querySelector(".cq7").textContent = "480p"; });
+  at(50, () => { run(pos, on ? 60 : 24, on ? END : DRY - 50); run(load, on ? 64 : 24, STALL); });
+  at(BACK, () => { if (on) run(load, 94, 900); });
+  if (on) return "";
+  at(DRY, () => { dev.insertAdjacentHTML("beforeend", `<span class="crs7" style="position:absolute;left:50%;top:62%;width:17px;height:17px;margin-left:-8.5px;box-sizing:border-box;border-radius:50%;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:clock7 .8s linear infinite"></span>`); });
+  at(BACK, () => { dev.querySelector(".crs7").remove(); tag.textContent = low + "p"; if (low < q) pic.style.filter = `blur(${castBlur(low) * 1.5}px)`; run(pos, 40, END - BACK); run(load, 45, END - BACK); });
   return "";
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
@@ -184,6 +230,7 @@ expose({
   AB_STOCK: () => AB_STOCK,
   AB_ZOOM: () => AB_ZOOM,
   CAST_MIN: () => CAST_MIN,
+  CM_VIDS: () => CM_VIDS,
   abChoice: () => abChoice,
   abClassic: () => abClassic,
   abGet: () => abGet,
@@ -191,5 +238,8 @@ expose({
   abStory: () => abStory,
   abSwitch: () => abSwitch,
   abVars: () => abVars,
-  capMem7: () => capMem7,
+  cmBg: () => cmBg,
+  cmPage: () => cmPage,
+  cmPhone: () => cmPhone,
+  cmWords: () => cmWords,
 });

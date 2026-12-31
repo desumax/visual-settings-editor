@@ -732,6 +732,8 @@ if (INAPP) {
     let said = false; const sums = (live && live.summaries) || {};
     for (const mk in sums) { const p = PREF[ext.editorKey(mk)], t = ext.cleanText(String(sums[mk])); if (p && !p.type && p.summary !== t) { p.summary = t; said = true; } }
     if (any || said) commit(); else if (pendingRestart().length !== had) renderBar();
+    // what the row left Morphe able to do: a reset that has nothing left to forget is locked now, and stayed open here
+    try { window.morpheAvailability(JSON.parse(MorpheApp.available())); } catch (e) { /* older app, or the App view */ }
   };
   const backFromAction = () => { if (!actionRan || document.hidden) return; actionRan = false; setTimeout(window.morpheReloadValues, 60); setTimeout(window.morpheReloadValues, 900); }; // (again: Morphe saves a picked folder a moment after the picker closes)
   // what a row of Morphe's answered with instead of opening something (Select music playlists without any playlist)

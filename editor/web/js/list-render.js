@@ -201,7 +201,7 @@ function rowHTML(k, live, pop) {
   // control and Take me and made the card tall (Dec 11, Max: "moving the orange/yellow sentence to under the
   // title/description ... to recover excessive vertical space on the setting pill"). None on a sub-setting that its
   // group's notice already explains (groupLocked).
-  const need = more ? `<div class="need3" title="${esc(more.text.replace(/<[^>]*>/g, ""))}">${more.short}</div>` : dis && !quiet && !groupLocked(k) ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
+  const need = more ? `<div class="need3" title="${esc(more.text.replace(/<[^>]*>/g, ""))}">${more.short}</div>` : dis && !quiet && !groupLocked(k) && shortNeed(k) ? `<div class="need3" title="${esc(needText(k).replace(/<[^>]*>/g, ""))}">${shortNeed(k)}</div>` : "";
   const tags = isNewKey(k) ? NEW_TAG : "";
   const ownKids = !under && k !== mainSwitch() && KIDS[k], kids = ownKids ? ownKids.filter(x => kidVisible(x) || (x === peekKid && peekPar !== k)).length : 0;
   const kidbtn = kids ? `<button class="kidbtn" data-kidtoggle="${k}" aria-expanded="${!collapsed.has(k)}" aria-label="${kids} sub-options">${kids}${I("expand")}</button>`

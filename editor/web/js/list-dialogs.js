@@ -40,7 +40,20 @@ import { colorLive, liveDrop } from "./press.js";
 // Rows that are a button in Morphe (it runs something instead of storing a value) get a button here too.
 // In the app a tap runs Morphe's own row (app-post.js, MorpheApp.action), so its dialog opens exactly as
 // in the regular settings; the web preview shows the same dialog with Morphe's texts.
+// Reset channel caption choices and Reset channel bilingual choices (CaptionChannelMemoryResetPreference): Morphe asks
+// whose saved choices to forget. The row had no button and a press did nothing here (Max, Dec 31: "check this works
+// correctly"). Morphe leaves "Current channel" out when that channel has no saved choice; the preview shows every choice.
+// saysWhy: with nothing saved Morphe locks the row and its summary says so, so no lock line is added (list-needs.js).
+const forgetRow = (what, message, one, all) => ({ btn: "Reset", icon: "reset", saysWhy: true, run: () => {
+  openDialog(`<div class="di">${I("reset")}</div><h2 id="dlgTitle">Reset channel ${what} choices</h2><p>${message}</p>
+    <div class="acts"><button class="dbtn primary" id="dAll">All channels</button><button class="dbtn tonal" id="dCur">Current channel</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+  $("dAll").onclick = () => { closeDialog(); snack(all); };
+  $("dCur").onclick = () => { closeDialog(); snack(one); };
+  $("dBack").onclick = closeDialog;
+} });
 const ACTION_ROWS = {
+  morphe_caption_channel_memory_reset: forgetRow("caption", "Forget the saved caption choice for the current channel so it follows automatic settings again, or forget choices for all channels?", "Current channel caption choice cleared", "Channel caption choices cleared"),
+  morphe_bilingual_caption_channel_memory_reset: forgetRow("bilingual", "Forget the saved bilingual caption choice for the current channel so it follows the default switch again, or forget choices for all channels?", "Current channel bilingual choice cleared", "Channel bilingual choices cleared"),
   morphe_loop_count_clear: { btn: "Clear", icon: "reset", ask: "Clear saved loop counts?", msg: "The videos of your playlists forget their loop count, and Loop video no longer turns on when a playlist plays them", ok: "Clear", done: "Saved loop counts cleared" },
   morphe_pref_import_export: { btn: "Open", icon: "copy", own: true, run: () => importExportDialog() },
   // Settings menu filter (SettingsMenuFilterPickerPreference): the editor's own dialog, in the app too (own)
@@ -613,6 +626,7 @@ expose({
   dragSort: () => dragSort,
   drawsPicture: () => drawsPicture,
   exportText: () => exportText,
+  forgetRow: () => forgetRow,
   hex2: () => hex2,
   hsv2rgb: () => hsv2rgb,
   ieFull: () => ieFull,

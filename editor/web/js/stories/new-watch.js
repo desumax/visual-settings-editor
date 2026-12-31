@@ -4,26 +4,43 @@ import "./playback-video.js"; // runs first: the files keep their old order (too
 import { expose } from "../env.js";
 import { ART, AV, P, V } from "../core.js";
 import { PARTS } from "../parts.js";
-import { KEEP, SCN_HOLD, at, cropCut, device, miniSeek, part7, scStretch, scen, situation, tapF } from "./kit.js";
-import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
+import {
+  KEEP,
+  SCN_HOLD,
+  at,
+  cropCut,
+  device,
+  goNear7,
+  miniSeek,
+  part7,
+  ring7,
+  scStretch,
+  scen,
+  situation,
+  tapF,
+  zoom7,
+} from "./kit.js";
+import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, SCN_RUNS, liveGlide, scLive } from "./section-order.js";
 import { cmt7, pageRows, sheet7 } from "../demos/more.js";
-import { fingerOn, ico7, item7, next7, pageTurn7, pb7, player7, tgt7, top7 } from "./kit-more.js";
+import { fingerOn, glide7, ico7, item7, next7, pageTurn7, pb7, player7, tgt7, top7 } from "./kit-more.js";
 import { SCRUB_PICS } from "./feed.js";
 import { AL_H, CAMERA7, CAST_H, alPage7, castBlur, castCap, castTv7, fadeOut7 } from "./playback-more.js";
 
 // ---------- Customize portrait buttons (PortraitActionButtonsPatch, ActionButtonSpacing, ChannelSubscriberCount,
-// CompactBellIcons, ActionButtonOutline): the watch page of an upright phone, the video on top and what is under it larger
-// than on a real phone, as wide as the screen, so a gap or a corner is seen. Never a phone cropped flat: that reads as a
-// phone on its side (Max, Dec 31). Every setting of the group is followed; a story changes its own.
-const AB_ZOOM = 1.25, AB_CLOSE = 1.55, AB_H = 11, AB_ROUND = { ROUNDED_RECTANGLE: AB_H / 4, ROUNDED_SQUARE: AB_H / 4, RECTANGLE: 0, SQUARE: 0 };
+// CompactBellIcons, ActionButtonOutline): the watch page of an upright phone, whole and at its own scale, what the setting acts
+// on ringed in blue; then the camera goes near it (goNear7) and it changes there (Max, Dec 31: "reduce the UI scale it's gigantic
+// and then use the zoom animation to show the difference"). Never a phone cropped flat, never the row alone drawn larger than
+// the page. Every setting of the group is followed; a story changes its own.
+const AB_ZOOM = 8 / 11, AB_WHOLE = 10 / 11, AB_H = 11, AB_ROUND = { ROUNDED_RECTANGLE: AB_H / 4, ROUNDED_SQUARE: AB_H / 4, RECTANGLE: 0, SQUARE: 0 }; // (a button of 32 dp, 8 of the phone's pixels: a part of a pixel made the round avatar oval from near; WHOLE: a story without the camera)
+const AB_L = 2500, AB_NEAR = 450, AB_AT = 600, AB_MS = 420; // (its length plays it three times a round; the camera's way, the change and its length)
 const AB_STOCK = { show_action_bar_subscribers: false, portrait_single_row: false, portrait_rating_shape: "ORIGINAL", portrait_subscribe_shape: "ORIGINAL", compact_action_button_spacing: false, hide_action_button_labels: false, compact_portrait_bell: false };
 // (the one-row layout chosen in Video action bar layout, unless a subscriber count asks for the two rows)
 const abClassic = () => V("morphe_video_action_bar_layout") === "CLASSIC";
-const abGet = own => { const g = k => (k in own ? own[k] : k === "portrait_single_row" ? V("morphe_" + k) || abClassic() && !g("show_action_bar_subscribers") : V("morphe_" + k)); return g; };
+const abGet = own => { const g = k => (k in own ? own[k] : k === "portrait_single_row" ? V("morphe_" + k) || abClassic() && !g("show_action_bar_subscribers") && "classic" : V("morphe_" + k)); return g; };
 // what only changes a size or a corner is a variable of the row, so the change glides
 function abVars(g) {
   const icons = g("hide_action_button_labels"), shape = icons ? g("portrait_button_shape") : "ORIGINAL", r = v => (AB_ROUND[v] ?? AB_H / 2) + "px";
-  const tight = g("portrait_single_row") && g("compact_portrait_single_row");
+  const tight = g("portrait_single_row") === true && g("compact_portrait_single_row"); // (its own switch: a Classic layout is not Morphe's single row)
   return { "--rr7": r(g("portrait_rating_shape")), "--sr7": r(g("portrait_subscribe_shape")), "--br7": r(shape), "--bp7": icons && shape !== "ORIGINAL" ? "2px" : "4px",
     "--lw7": icons ? "0px" : "30px", "--lg7": icons ? "0px" : "2px", "--bg7": tight || g("compact_action_button_spacing") ? ".7px" : "3px", "--cg7": tight ? "1.2px" : "5px" };
 }
@@ -32,72 +49,86 @@ function abVars(g) {
 const abBell = () => [[P.bell, "4 2.5 16 19.5", .75, .75], [P.down, "6 8.59 12 7.41", .6, .2]].map(([d, ink, w, h], i) => `<svg class="abi7" viewBox="${ink}" ${i ? 'preserveAspectRatio="none" ' : ""}style="display:block;flex:none;fill:#fff;width:${AB_H * w}px;height:${AB_H * h}px;margin-top:${i * AB_H * .025}px"><path d="${d}"/></svg>`).join("");
 function abHtml(g, bell) {
   const one = g("portrait_single_row"), subs = g("show_action_bar_subscribers"), compact = g("compact_portrait_bell"), pos = one ? "" : g("portrait_subscriber_count_position");
-  const box = (css, html) => `<span class="abb7" style="flex:none;height:${AB_H}px;box-sizing:border-box;display:flex;align-items:center;white-space:nowrap;font-size:5.5px;background:#272727;${css}">${html}</span>`;
-  const btn = (n, icon, label) => part7(PARTS.watch[n] || "", box("padding:0 var(--bp7);gap:var(--lg7);border-radius:var(--br7)", `${ico7(icon, 7)}<span class="abl7" style="max-width:var(--lw7);overflow:hidden">${label}</span>`));
-  const rating = part7(PARTS.watch.like, box("padding:0 4px;gap:3px;border-radius:var(--rr7)", `${ico7("like", 7)}<span>48K</span><i class="abs7" style="width:.5px;height:6px;background:#555"></i>${ico7("dislike", 7)}`));
-  const subBtn = bell ? box(`justify-content:center;border-radius:var(--sr7);width:${compact ? AB_H * 1.15 : 20}px;${compact ? "flex-direction:column" : "gap:1px"}`, compact ? abBell() : ico7("bell", 6.5) + ico7("down", 6))
-    : box("padding:0 4px;border-radius:var(--sr7);background:#f1f1f1;color:#0f0f0f;font-weight:500", "Subscribe");
+  const box = (gl, css, html) => `<span class="abb7" data-gl="${gl}" style="flex:none;height:${AB_H}px;box-sizing:border-box;display:flex;align-items:center;white-space:nowrap;font-size:5.5px;background:#272727;${css}">${html}</span>`;
+  const btn = (n, icon, label) => part7(PARTS.watch[n] || "", box(icon, "padding:0 var(--bp7);gap:var(--lg7);border-radius:var(--br7)", `${ico7(icon, 7)}<span class="abl7" data-gl="l-${icon}" style="max-width:var(--lw7);overflow:hidden">${label}</span>`));
+  const rating = part7(PARTS.watch.like, box("like", "padding:0 4px;gap:3px;border-radius:var(--rr7)", `${ico7("like", 7)}<span>48K</span><i class="abs7" style="width:.5px;height:6px;background:#555"></i>${ico7("dislike", 7)}`));
+  const subBtn = bell ? box("sub", `justify-content:center;border-radius:var(--sr7);width:${compact ? AB_H * 1.15 : 20}px;${compact ? "flex-direction:column" : "gap:1px"}`, compact ? abBell() : ico7("bell", 6.5) + ico7("down", 6))
+    : box("sub", "padding:0 4px;border-radius:var(--sr7);background:#f1f1f1;color:#0f0f0f;font-weight:500", "Subscribe");
   const under = one || !/^BESIDE/.test(pos);
-  const words = !one && g("portrait_subscribers_suffix") ? "1.25M subscribers" : "1.25M";
-  const count = css => (subs ? `<span class="abn7" style="flex:none;font-size:${under || words.length < 9 ? 4.6 : 4}px;line-height:1;color:#aaa;white-space:nowrap;${css}">${words}</span>` : "");
+  // (in one row Morphe squeezes the longer words into the button's width, makeLabel)
+  const words = g("portrait_subscribers_suffix") ? "1.25M subscribers" : "1.25M", tiny = one && words.length > 9;
+  const count = css => (subs ? `<span class="abn7" data-gl="count" style="flex:none;overflow:hidden;font-size:${tiny ? 3.4 : under || words.length < 9 ? 4.6 : 4}px;line-height:1.3;margin:-.7px 0;color:#aaa;white-space:nowrap;${css}">${words}</span>` : "");
   const sub = part7(PARTS.watch.subscribe, `<span style="flex:none;display:grid;justify-items:center;gap:1px"><span style="${one && subs ? "zoom:.8" : ""}">${subBtn}</span>${under ? count("") : ""}</span>`);
-  const pic = `<span style="width:11px;height:11px;border-radius:50%;background:${AV[0]};flex:none"></span>`;
+  const pic = `<span data-gl="pic" style="width:11px;height:11px;border-radius:50%;background:${AV[0]};flex:none"></span>`;
   const btns = rating + btn("share", "share", "Share") + btn("", "dl", "Download") + btn("save", "save", "Save") + btn("", "flag", "Report");
   const row = "display:flex;align-items:center;";
   if (one) return `<div class="abr7" style="${row}height:17px;gap:var(--bg7)">${part7(PARTS.watch.channel, `<span style="display:flex;align-items:center;gap:var(--cg7);margin-right:calc(var(--cg7) - var(--bg7))">${pic}${sub}</span>`)}${btns}</div>`;
-  return part7(PARTS.watch.channel, `<div style="${row}height:18px;gap:2px;margin-right:calc(6px / var(--z7))">${pic}<span style="flex:1;min-width:0;display:flex;align-items:center;gap:2px;font-size:5.5px;white-space:nowrap"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:5px">Fjord</span>${pos === "BESIDE_CHANNEL_NAME" ? count("") : ""}</span>${pos === "BESIDE_SUBSCRIBE" ? count("") : ""}${sub}</div>`)
+  return part7(PARTS.watch.channel, `<div style="${row}height:18px;gap:2px;margin-right:calc(6px / var(--z7))">${pic}<span style="flex:1;min-width:0;display:flex;align-items:center;gap:2px;font-size:5.5px;white-space:nowrap"><span data-gl="who" style="min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:5px">Fjord</span>${pos === "BESIDE_CHANNEL_NAME" ? count("") : ""}</span>${pos === "BESIDE_SUBSCRIBE" ? count("") : ""}${sub}</div>`)
     + `<div class="abr7" style="${row}height:13px;gap:var(--bg7)">${btns}</div>`;
 }
-// before: what the picture starts with, after: what it turns into; the row is scrolled to its buttons (scroll) when the
-// setting is about them. bell: the channel is subscribed (always with the count beside something: the bell leaves it room).
-// zoom: how much larger than the page around them the channel and the buttons are drawn (what is small and is the point: the gaps)
-function abStory(box, before, after, { bell, scroll, zoom = AB_ZOOM, beside } = {}) {
+// before: what the picture starts with, after: what it turns into. bell: the channel is subscribed (always with the count beside
+// something: the bell leaves it room). mark: the parts ringed (their data-gl; none: the whole bar). near: how close the camera
+// goes to look (its data-gl; none: the marked ones), over: a second way, to that part, once the change is seen.
+// zoom: the bar's scale on the page
+function abStory(box, before, after, { bell, zoom = AB_ZOOM, beside, mark, near, look, over } = {}) {
   // (the same on both phones, so asked of the settings, not of what one side draws. The channel's name is never cut: Morphe's
   // count takes no room from it under the button, and beside it only on a screen as narrow as a story's)
   const count = V("morphe_show_action_bar_subscribers") || "show_action_bar_subscribers" in before, long = V("morphe_portrait_subscribers_suffix") || "portrait_subscribers_suffix" in before;
-  if (beside || count && !("portrait_subscriber_count_position" in before) && /^BESIDE/.test(V("morphe_portrait_subscriber_count_position"))) { bell = true; zoom = long ? .9 : 1.15; }
-  else if (count && long) zoom = Math.min(zoom, 1.1);
-  const draw = own => abHtml(abGet(own), bell), vars = own => Object.entries(abVars(abGet(own)));
+  if (beside || count && !("portrait_subscriber_count_position" in before) && /^BESIDE/.test(V("morphe_portrait_subscriber_count_position"))) { bell = true; if (beside) zoom = long ? AB_WHOLE : 12 / 11; }
+  const vars = own => Object.entries(abVars(abGet(own))), look7 = own => abHtml(abGet(own), bell) + JSON.stringify(vars(own));
   const under = part7(PARTS.watch.comments, `<div style="padding:4px;border-radius:4px;background:#272727;font-size:6px">Comments <span style="color:#aaa">1.2K</span></div>`);
-  box.innerHTML = device("port", pageRows(player7(3) + `<b style="font-size:7.5px;line-height:1">Building a tiny cabin</b><div class="abw7" style="--z7:${zoom};zoom:${zoom};margin:-1px calc(-6px / var(--z7)) 0;padding-left:calc(6px / var(--z7));overflow:hidden"></div>` + under + next7(2, "Night train") + next7(4, "Lo-fi beats")));
-  const w = box.querySelector(".abw7"), set = own => vars(own).forEach(([k, v]) => w.style.setProperty(k, v));
+  box.innerHTML = device("port", zoom7(pageRows(player7(3) + `<b style="font-size:7.5px;line-height:1">Building a tiny cabin</b><div class="abw7" style="--z7:${zoom};zoom:${zoom};margin:-1px calc(-6px / var(--z7)) 0;padding-left:calc(6px / var(--z7));overflow:hidden"></div>` + under + next7(2, "Night train") + next7(4, "Lo-fi beats"))));
+  const w = box.querySelector(".abw7"), part = n => w.querySelector(`[data-gl="${n}"]`);
   const put = own => {
-    w.innerHTML = draw(own); set(own);
-    const r = w.querySelector(".abr7"); [...r.children].forEach(e => { e.style.flex = "none"; });
-    if (scroll) r.style.transform = `translateX(-${r.querySelector(".abs7").offsetLeft - r.offsetLeft + 6 / zoom}px)`; // (scrolled on to its buttons, Dislike first)
+    w.innerHTML = abHtml(abGet(own), bell); vars(own).forEach(([k, v]) => w.style.setProperty(k, v));
+    [...w.querySelector(".abr7").children].forEach(e => { e.style.flex = "none"; });
   };
   put(before);
   at(0, KEEP);
-  if (draw(before) !== draw(after)) at(900, () => pageTurn7(w, () => put(after), "fade"));
-  else if (JSON.stringify(vars(before)) !== JSON.stringify(vars(after))) at(900, () => {
-    w.querySelectorAll(".abb7, .abl7, .abr7, .abr7 span").forEach(e => { e.style.transition = ["border-radius", "padding", "gap", "max-width", "margin"].map(p => `${p} ${450 * scStretch}ms var(--ease)`).join(","); });
-    void w.offsetWidth; set(after);
-  });
+  const marked = (mark || []).map(part).filter(Boolean); ring7(box, marked.length ? marked : [w.querySelector(".abr7")], AB_AT + 150);
+  if (near) goNear7(box, AB_NEAR - 300, near, () => part(look) || marked[0] || w, 0, 450);
+  if (look7(before) !== look7(after)) at(AB_AT, () => glide7(w, () => put(after), AB_MS));
+  if (over && part(over)) goNear7(box, AB_AT + AB_MS + 500, near, () => part(over), 0, 600); // (a button hidden in the app is not there to go to)
   return "";
 }
-const abSwitch = (key, own = {}, o) => { SCN_HOLD["morphe_" + key] = 3000; scen("watch", key, (box, on) => abStory(box, { ...own, [key]: false }, { ...own, [key]: !!on }, o)); };
-const abChoice = (key, own = {}, o, stock = "ORIGINAL") => { SCN_HOLD["morphe_" + key] = 3000; scen("watch", key, (box, v) => abStory(box, { ...own, [key]: stock }, { ...own, [key]: String(v || stock) }, o)); };
-const AB_BUTTONS = { bell: true, scroll: true, zoom: AB_CLOSE }; // (what is about the buttons alone)
-SCN_HOLD.morphe_customize_portrait_buttons = 3000;
+// where each setting's change is seen: what is ringed, how near the camera goes and to what
+const AB_SUB = { mark: ["sub"], look: "sub", near: 2.5 }, AB_ICONS = { bell: true, mark: ["share", "dl", "save", "flag"], look: "dl", near: 1.85 };
+const AB_AIM = {
+  portrait_rating_shape: { bell: true, mark: ["like"], look: "like", near: 2.7 }, compact_action_button_spacing: { bell: true, look: "share", near: 2.3 },
+  hide_action_button_labels: AB_ICONS, portrait_button_shape: AB_ICONS, compact_portrait_single_row: { bell: true, look: "sub", near: 2.2 },
+  show_action_bar_subscribers: AB_SUB, portrait_subscribe_shape: AB_SUB, portrait_subscribers_suffix: { ...AB_SUB, mark: ["count"] }, compact_portrait_bell: { ...AB_SUB, bell: true },
+  portrait_single_row: { bell: true, mark: ["pic", "sub", "like", "share", "dl"], zoom: AB_WHOLE }, // (the whole row moves: seen whole)
+};
+// (one row made of two, or two of one: every part moves, so the row is seen whole; near, a part went out of the picture)
+const abAim = (key, a, b) => AB_AIM[!abGet(a)("portrait_single_row") === !abGet(b)("portrait_single_row") ? key : "portrait_single_row"];
+const abSwitch = (key, own = {}) => { SCN_HOLD["morphe_" + key] = AB_L; scen("watch", key, (box, on) => { const v = x => ({ ...own, [key]: x }); return abStory(box, v(false), v(!!on), abAim(key, v(false), v(true))); }); };
+const abChoice = (key, own = {}, stock = "ORIGINAL") => { SCN_HOLD["morphe_" + key] = AB_L; scen("watch", key, (box, v) => abStory(box, { ...own, [key]: stock }, { ...own, [key]: String(v || stock) }, AB_AIM[key])); };
+SCN_HOLD.morphe_customize_portrait_buttons = 3000; SCN_RUNS.morphe_customize_portrait_buttons = 3;
 // (with nothing chosen below it the switch changes nothing: then an example of what it can do)
 const AB_EXAMPLE = { ...AB_STOCK, show_action_bar_subscribers: true, portrait_subscriber_count_position: "UNDER_SUBSCRIBE", hide_action_button_labels: true, portrait_button_shape: "ROUNDED_SQUARE", portrait_rating_shape: "ROUNDED_RECTANGLE", portrait_subscribe_shape: "ROUNDED_RECTANGLE" };
+// The camera goes where what is chosen below is seen, and on to a second place where there is one: never to a part that stays
+// as it was. A bar that becomes one row or two is seen whole
 scen("watch", "customize_portrait_buttons", (box, on) => {
-  const off = { ...AB_STOCK, portrait_single_row: abClassic() };
-  return abStory(box, off, !on ? off : Object.keys(AB_STOCK).every(k => V("morphe_" + k) === AB_STOCK[k]) ? AB_EXAMPLE : {});
+  const off = { ...AB_STOCK, portrait_single_row: abClassic() && "classic" }, stock = Object.keys(AB_STOCK).every(k => V("morphe_" + k) === AB_STOCK[k]), after = stock ? AB_EXAMPLE : {}, g = abGet(after);
+  const seen = Object.keys(AB_AIM).filter(k => k in AB_STOCK && g(k) !== AB_STOCK[k]).map(k => AB_AIM[k]), looks = [...new Set(seen.map(a => a.look))], bell = !!g("compact_portrait_bell");
+  const o = !seen.length || !!g("portrait_single_row") !== !!off.portrait_single_row ? { ...AB_AIM.portrait_single_row, bell }
+    : { bell, mark: seen.every(a => a.mark) ? [...new Set(seen.flatMap(a => a.mark))] : [], look: looks[0], over: looks.length > 1 ? looks.at(-1) : "", near: looks.length > 1 ? 2 : seen[0].near };
+  return abStory(box, off, on ? after : off, o);
 });
 abSwitch("show_action_bar_subscribers");
-abSwitch("portrait_subscribers_suffix", { show_action_bar_subscribers: true, portrait_single_row: false, portrait_subscriber_count_position: "UNDER_SUBSCRIBE" });
-abSwitch("portrait_single_row", {}, { bell: true });
-abSwitch("compact_portrait_single_row", { portrait_single_row: true, compact_action_button_spacing: false }, { bell: true, zoom: AB_CLOSE });
-abSwitch("compact_action_button_spacing", {}, AB_BUTTONS);
-abSwitch("hide_action_button_labels", {}, AB_BUTTONS);
-abSwitch("compact_portrait_bell", {}, { bell: true, zoom: AB_CLOSE });
-abChoice("portrait_rating_shape", {}, { bell: true, zoom: AB_CLOSE });
+abSwitch("portrait_subscribers_suffix", { show_action_bar_subscribers: true, portrait_subscriber_count_position: "UNDER_SUBSCRIBE" });
+abSwitch("portrait_single_row");
+abSwitch("compact_portrait_single_row", { portrait_single_row: true });
+// (locked while single-row spacing does its work, core.js SHOWS_NOTHING_UNLESS: like any locked setting it then shows what it does itself)
+abSwitch("compact_action_button_spacing", { compact_portrait_single_row: false });
+abSwitch("hide_action_button_labels");
+abSwitch("compact_portrait_bell");
+abChoice("portrait_rating_shape");
 abChoice("portrait_subscribe_shape");
-abChoice("portrait_button_shape", { hide_action_button_labels: true }, AB_BUTTONS);
+abChoice("portrait_button_shape", { hide_action_button_labels: true });
 // (its first picture has no count, so each phone shows where the count comes)
-SCN_HOLD.morphe_portrait_subscriber_count_position = 3000;
-scen("watch", "portrait_subscriber_count_position", (box, v) => { const own = { portrait_single_row: false, portrait_subscriber_count_position: String(v || "UNDER_SUBSCRIBE") }; return abStory(box, { ...own, show_action_bar_subscribers: false }, { ...own, show_action_bar_subscribers: true }, { beside: true }); });
+SCN_HOLD.morphe_portrait_subscriber_count_position = AB_L;
+scen("watch", "portrait_subscriber_count_position", (box, v) => { const own = { portrait_single_row: false, portrait_subscriber_count_position: String(v || "UNDER_SUBSCRIBE") }; return abStory(box, { ...own, show_action_bar_subscribers: false }, { ...own, show_action_bar_subscribers: true }, { beside: true, mark: ["pic", "who", "sub"] }); });
 
 // Show Reply in comment menu (CommentMenuReplyPatch): Reply, in the ⋮ menu of a comment
 SCN_HOLD.morphe_show_comments_menu_reply = 3200;
@@ -228,15 +259,22 @@ scen("player", "cast_ad_free_read_ahead", (box, on) => {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 expose({
-  AB_BUTTONS: () => AB_BUTTONS,
-  AB_CLOSE: () => AB_CLOSE,
+  AB_AIM: () => AB_AIM,
+  AB_AT: () => AB_AT,
   AB_EXAMPLE: () => AB_EXAMPLE,
   AB_H: () => AB_H,
+  AB_ICONS: () => AB_ICONS,
+  AB_L: () => AB_L,
+  AB_MS: () => AB_MS,
+  AB_NEAR: () => AB_NEAR,
   AB_ROUND: () => AB_ROUND,
   AB_STOCK: () => AB_STOCK,
+  AB_SUB: () => AB_SUB,
+  AB_WHOLE: () => AB_WHOLE,
   AB_ZOOM: () => AB_ZOOM,
   CAST_MIN: () => CAST_MIN,
   CM_VIDS: () => CM_VIDS,
+  abAim: () => abAim,
   abBell: () => abBell,
   abChoice: () => abChoice,
   abClassic: () => abClassic,

@@ -74,6 +74,7 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   (beside or above) and `layPick` / `settledLay` keep labels and layout in step; `diffFlash` / `revealFlash`, `SCN_NO_FLASH`,
   `AWAY`, `NO_NEST`; `SCN_RUNS`, `loopRuns`.
 - Story framing and pills come from the generated `plan-framing.js`; `kit.js ENGINE` hooks are off unless the plan sets them.
+- The close-up: an entry in `PLAN_NEAR` (`plan-framing.js`, `{t, ms, near, x, y, wait}`, the point in shares of the phone's screen) shows any story from near without touching its code: `nearStory` (`kit.js`) puts both phones' drawing under one camera (whole, near, whole again before the round ends); the hand keeps its size and stays on its part, pills stay on the phone. A story can hold its own camera instead: `zoom7` round the drawing and `goNear7(box, t, near, x, y, ms)`, or a selector or element for `x, y` (near 0: as near as fills half the phone). The plan stays off for those, and for stories that turn their phone.
 
 ### Parts that follow the settings (stories)
 - The parts are named once: `parts.js` `PARTS` (zone, name, the settings that hide it; "" is YouTube's own look-alike) and, for the two bars' buttons,

@@ -1,6 +1,7 @@
 // Regression checks, part 65 (Show timed comments, Text of community shelf posts, Launcher actions and the other lists that
 // play the stories of the switches they were, Dec 31). Run them with tools/regress/regress.js.
 "use strict";
+const fs = require("fs"), path = require("path");
 const { open, ok } = require("../harness.js");
 const check = (name, said, run) => ({ name, report: `Dec 31 (Max): ${said}`, async run() {
   const { p, ctx, errors } = await open("index.html", { latest: true, viewport: { width: 360, height: 800 } });
@@ -53,6 +54,24 @@ module.exports = [
       quickSection(NEW_TAB); await w(500); for (const v of ["OFF", "WITHOUT_CHAT_AND_REPLAY", "OFF", "WITHOUT_CHAT", "OFF", "WITHOUT_CHAT_AND_REPLAY"]) { const was = state[k]; setPref(k, v); commit(); select(k, "list"); playScenario(k, was); await w(160); }
       await watch("after quick taps", "0,3"); if (document.querySelectorAll("#canvas .duo7.gen").length !== 1) bad.push("more than one pair on screen");
       return bad; });
+    ok(!bad.length, bad.join("; "));
+  }),
+  check("dec31-a-timed-comment-is-lit-only-in-its-own-second", "\"Show timed comments\" animations are broken: a comment's row stayed lit after its second, two rows at once", async p => {
+    // an at() inside a running step counts from that step: written with the outer step's own time it comes that much too late
+    const acorn = require("acorn"), dir = path.join(__dirname, "../../../web/js"), late = [];
+    const isAt = n => n && n.type === "CallExpression" && n.callee.name === "at" && n.arguments.length === 2;
+    const names = (n, out = new Set()) => { if (n && n.type === "Identifier") out.add(n.name); for (const k in n) if (n[k] && typeof n[k] === "object") names(n[k], out); return out; };
+    const walk = (n, outer, f) => { if (!n || typeof n !== "object") return; if (isAt(n)) { const mine = names(n.arguments[0]); if (outer && [...mine].some(x => outer.has(x))) late.push(`${f}:${n.loc.start.line}`); return walk(n.arguments[1], mine, f); } for (const k in n) if (k !== "loc") walk(n[k], outer, f); };
+    for (const f of [...fs.readdirSync(path.join(dir, "stories")).map(f => "stories/" + f), "demos/more.js"]) if (/\.js$/.test(f)) walk(acorn.parse(fs.readFileSync(path.join(dir, f), "utf8"), { ecmaVersion: "latest", sourceType: "module", locations: true }), null, f);
+    ok(!late.length, `a step inside a step is timed from the start of the story: ${late.join(", ")}`);
+    const bad = await p.evaluate(async () => {
+      const bad = new Set(), k = "morphe_niconico_comments_timed", of = { "1:21": "the roof!", "1:22": "so cosy", "1:23": "stove is lit" };
+      for (const v of ["OFF", "WITHOUT_CHAT_AND_REPLAY"]) { setPref(k, v); commit(); goToSetting(k); const seen = new Set();
+        for (let i = 0; i < 60; i++) { await __rt.wait(50); document.querySelectorAll("#canvas .duo7.gen .dev").forEach(d => { const c = d.querySelector(".tc7"); if (!c) return;
+          const lit = [...d.querySelectorAll(".cm7")].filter(r => r.style.background).map(r => Object.values(of).find(t => r.textContent.includes(t))), want = of[c.textContent]; lit.forEach(t => seen.add(t));
+          if (lit.length > 1 || lit.length && lit[0] !== want) bad.add(`${v}: at ${c.textContent} lit: ${lit.join(", ") || "nothing"}`); }); }
+        if (seen.size !== 3) bad.add(`${v}: only ${seen.size} rows are lit`); }
+      return [...bad]; });
     ok(!bad.length, bad.join("; "));
   }),
   check("dec31-the-full-post-text-is-there-from-the-start", "\"Text of community shelf posts\" (the show full text should show completed on top, not animated on)", async p => {

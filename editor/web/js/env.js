@@ -22,6 +22,7 @@ const ext = {
   catRules: null, simRules: null, simSeed: null, simAnswer: null, snapCat: null, // availability rules (app view: simulated)
   morpheAction: null, // runs one of Morphe's action rows in the app (list-dialogs.js)
   everyRow: !!window.MORPHE_EVERY_ROW, // the checks look at the rows only older Morphes have, too (stories/members.js)
+  askedScreen: null, // a screen of Morphe's that a button in YouTube opened the editor at (place.js)
   drawBehind: null, // draws the screen behind the menu once the page is shown (boot.js)
 };
 // Window access to each file's top-level names. As classic scripts, the files' names were globals that

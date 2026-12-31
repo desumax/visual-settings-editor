@@ -118,6 +118,7 @@ if (INAPP) {
   // what the app knows about the phone, for the glass design's device check (glassclass.js): exact RAM, Android's
   // low-RAM flag, the media performance class, the chip. An older app sends none: the page judges by itself.
   if (LIVE && LIVE.device && typeof LIVE.device === "object") ext.device = LIVE.device;
+  if (LIVE && LIVE.screen) ext.askedScreen = LIVE.screen;
   // how much of Customize captions works with this YouTube and Android (list-captions.js capFull); what the app doesn't say is shown
   if (!MorpheApp.preview) ext.captions = (LIVE && LIVE.captions) || {};
   const toOldList = () => { try { MorpheApp.fallback(); } catch (e) { try { MorpheApp.close(); } catch (e2) { /* ignore */ } } };

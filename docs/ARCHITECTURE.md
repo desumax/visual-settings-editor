@@ -84,6 +84,7 @@ engine's choices have been compared with today's, story by story.
 | `extensions/visualeditor/.../VisualEditorEntry.java` | Adds the "Visual settings editor" switch above About, and opens the editor when settings open while the switch is on. |
 | `extensions/visualeditor/.../WebEditorDialog.java` | Hosts the editor (the web page, packed into `WebAssets.java` at build time) in a WebView, and the `MorpheApp` bridge it talks to. |
 | `extensions/visualeditor/.../MenuPicture.java` | Keeps the resting menu as one picture and puts it on the settings screen before that screen's first frame, so the menu is there while the page still loads. Taps on it go to the page afterwards. |
+| `extensions/visualeditor/.../LastPlace.java` | Where the user was in the editor (search, screen, scroll), in memory only, so it is gone once YouTube restarts. What it holds is one table in the page, `PLACE` in `editor/web/js/place.js`: a new part to remember is one line there. |
 | `extensions/visualeditor/.../LiveSettings.java` | The rows of the installed settings list, one entry per row, with types, defaults, availability and translated text. The only place that decides which rows the editor has. |
 | `extensions/visualeditor/.../PendingChanges.java` | Changes that wait for an app restart, kept across visits. |
 | `extensions/visualeditor/.../PreferenceTree.java` | Reads the live settings list from `morphe_prefs.xml`. |

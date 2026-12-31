@@ -99,6 +99,8 @@ const LISTED = [
   ["web/js/list-glide.js", "setTimeout(() => { lockClosed(host, u)", "motion", "the unlock animation's rest, then the lock closes"],
   ["web/js/list-glide.js", "setTimeout(once, 700)", "net", "the moving rows' finished promises are the signal"],
   ["web/js/list-search.js", "setTimeout(() => { $(\"q\").focus()", "pause", "focus once search shows"],
+  ["web/js/place.js", "placeT = setTimeout(placeKeep, 300)", "pause", "where the user is, kept once the page has stood a moment"],
+  ["web/js/place.js", "setTimeout(placeFree, 2500)", "pause", "the last place is held while late fonts and rows settle, a touch ends it sooner"],
   ["web/js/list-popups.js", "dlgFocusT = setTimeout(", "pause", "focus once the dialog shows"],
   ["web/js/list-popups.js", "setTimeout(() => { setBaseline({ ...state })", "pause", "the web demo's restart takes a moment"],
   ["web/js/list-popups.js", "(demo: the editor reopens)`), 350)", "pause", "the web demo's message after the dialog"],

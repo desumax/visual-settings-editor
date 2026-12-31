@@ -39,7 +39,7 @@ import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
 import { pin } from "./list-pin.js";
 import { readyNext, readyRoom } from "./ready.js";
 import { popIds, rehearseNext, rehearseStop, trial } from "./rehearse.js";
-import { backToResults, commit, commitAnswer, openResult, resultsBack, searching } from "./list-search.js";
+import { backToResults, commit, commitAnswer, openResult, resultsBack, searching, setSearch } from "./list-search.js";
 import {
   DLG_OPEN_MS,
   closeDialog,
@@ -58,6 +58,7 @@ import { kbComing } from "./keyboard.js";
 import { appBg, glassLowEnd, glassTier, layoutPos, liquidSync } from "./layout.js";
 import { stillMoving } from "./liquid.js";
 import { bloomCarry } from "./bloom.js";
+import { placeBackPressed, placeForget, placeLeave } from "./place.js";
 import { LIVE } from "./app-pre.js";
 import { nav } from "./nav.js";
 if (INAPP) {
@@ -185,9 +186,9 @@ if (INAPP) {
     })();
   }
   // The leave and reopen prompts (restartDialog, pendingDialog in list-popups.js) run Morphe's own actions here.
-  leaveHost.restart = () => { lookLeft(); try { MorpheApp.restart(); } catch (e) { /* ignore */ } };
-  leaveHost.saveForLater = () => { savePendingForLater(); try { MorpheApp.close(); } catch (e) { /* ignore */ } };
-  leaveHost.reset = leaving => { resetPendingChanges(); if (leaving) { try { MorpheApp.close(); } catch (e) { /* ignore */ } } else snack("Changes reset"); };
+  leaveHost.restart = () => { lookLeft(); placeForget(); try { MorpheApp.restart(); } catch (e) { /* ignore */ } };
+  leaveHost.saveForLater = () => { savePendingForLater(); placeLeave(); try { MorpheApp.close(); } catch (e) { /* ignore */ } };
+  leaveHost.reset = leaving => { resetPendingChanges(); if (leaving) { placeLeave(); try { MorpheApp.close(); } catch (e) { /* ignore */ } } else snack("Changes reset"); };
   // Navigation in the app: the editor opens on the screen menu, shown as a page of cards. A card
   // opens its live preview screen; Back (key, gesture or arrow) from a screen returns to the menu,
   // Back from the menu leaves the editor. The restart prompt only comes when leaving the editor.
@@ -540,7 +541,7 @@ if (INAPP) {
   const leaveOut = done => {
     if (closing) return;
     closing = true; // survives the handoff to native, including the 600 ms fallback below
-    lookLeft();
+    lookLeft(); placeLeave();
     nav.go("exiting", "the editor leaves");
     if (GLIDE_REDUCED.matches) { nav.go("menu", "the app closes it"); return done(); }
     const { transform, opacity, borderRadius } = getComputedStyle(phone);
@@ -651,13 +652,13 @@ if (INAPP) {
     if (pendingRestart().length) { leaveBack(); return restartDialog(); }
     leaveOut(() => { try { MorpheApp.close(); } catch (e) { /* ignore */ } });
   };
-  $("btnBack").onclick = () => (nav.menu ? leave() : backToResults() || setMenu(true, $("btnBack"))); // (a setting opened from the search results goes back to them, list-search.js)
+  $("btnBack").onclick = () => (placeBackPressed(), nav.menu ? leave() : backToResults() || setMenu(true, $("btnBack"))); // (a setting opened from the search results goes back to them, list-search.js)
   $("btnBack").setAttribute("aria-label", "Back");
   // The phone's Back key: close what is open first, then go back like the arrow.
   window.morpheBack = () => {
     if ($("dlg").classList.contains("open")) { closeDialog(); return; }
     if ($("tut") && $("tut").classList.contains("on")) { $("tut").closeTutorial ? $("tut").closeTutorial() : $("tutOk") && $("tutOk").click(); return; }
-    if (searching) { $("qClose").click(); return; }
+    if (searching) { setSearch(false); return; }
     $("btnBack").click();
   };
   // Action rows (import / export, export logs, links...): a tap runs Morphe's own row, so its
@@ -945,7 +946,7 @@ if (INAPP) {
   };
   const keyBack = window.morpheBack;
   window.morpheBack = () => {
-    const v = nav.verb("back");
+    const v = nav.verb("back"); placeBackPressed();
     if (v === "finish") finish(); // (the menu growing out of the arrow is in place, then Back goes on from the menu)
     else if (v !== "run") return;
     if (nav.is("exitPeek")) { lp = null; return leave(); }

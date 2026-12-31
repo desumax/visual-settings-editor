@@ -89,6 +89,7 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
   the button the story acts on (it always stays and its bar is lent).
 - Under a video: `next7(i, title)` for a video that comes next, `acts7([[name in PARTS.watch, markup], ...], lend)` for the action bar.
 - A menu row: `item7(icon, text, class, part, lend)`; a row of the player's settings menu, by its name in `PARTS.menu`: `menu7(name, text, class, lend)`.
+- A switch in a menu: `switch7(on)`, pressed with `flip7(el, on)`; a tick for "it worked" is `ico7("check")`. A phone that turns: `turnTo(dev, orient, html)`, never a new shape by hand.
   A video's view count after its channel: `views7(text, lend)`.
 - A setting that changes a part's look is read by the part's builder through `val7(key)` (`kit-more.js`): the drawn value, or the
   default when it is the story's own setting. `navBox7` (bar style, glass, narrow), `tab7` / `tabName7` (Library, labels), `top7`

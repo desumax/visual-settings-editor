@@ -157,6 +157,11 @@
 .spin7 i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #3ea6ff; border-top-color: transparent; animation: clock7 .7s linear infinite; }
 .spin7.dead { background: #777; }
 .spin7.dead i { animation: none; border-color: #444; border-top-color: transparent; }
+/* a switch in a story's menu (kit-more.js switch7), --sw its height: the 38 x 22 dp track and 18 dp knob of YouTube's */
+.sw7 { position: relative; display: block; flex: none; width: calc(var(--sw) * 38 / 22); height: var(--sw); border-radius: var(--sw); background: #717171; transition: background .2s var(--ease); }
+.sw7 i { position: absolute; left: calc(var(--sw) * 2.5 / 22); top: calc(var(--sw) * 2 / 22); width: calc(var(--sw) * 18 / 22); height: calc(var(--sw) * 18 / 22); border-radius: 50%; background: #272727; transition: translate .2s var(--ease); }
+.sw7[data-on] { background: #e6e6e6; }
+.sw7[data-on] i { translate: calc(var(--sw) * 15.5 / 22) 0; }
 .demo-label.dyn { transition: opacity .3s; }
 .knob[data-thumb] { background: transparent !important; box-shadow: none !important; }
 .knob[data-thumb]::after { content: "⭐"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: calc(15px * var(--tx, 1)); line-height: 1; }

@@ -7,7 +7,7 @@ import { PARTS } from "../parts.js";
 import { KEEP, SCN_HOLD, at, cropCut, device, miniSeek, part7, scStretch, scen, situation, tapF } from "./kit.js";
 import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
 import { cmt7, pageRows, sheet7 } from "../demos/more.js";
-import { fingerOn, ico7, item7, next7, pageTurn7, pb7, player7, tgt7, top7 } from "./kit-more.js";
+import { fingerOn, flip7, ico7, item7, next7, pageTurn7, pb7, player7, switch7, tgt7, top7 } from "./kit-more.js";
 import { SCRUB_PICS } from "./feed.js";
 import { AL_H, CAMERA7, CAST_H, alPage7, castBlur, castCap, castTv7, fadeOut7 } from "./playback-more.js";
 
@@ -119,7 +119,7 @@ const cmBg = n => `background:${CM_VIDS[n][0]()};background-size:cover`;
 const cmWords = n => `<span style="min-width:0;display:grid;line-height:1.2"><b style="font-size:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${CM_VIDS[n][1]}</b><span style="font-size:6.5px;color:#aaa">${CM_VIDS[n][2]}</span></span>`;
 // lines: 0 no captions, 1 the first language, 2 both. next: the video under this one
 function cmPage(n, lines, next) {
-  const cap = lines ? `<span class="cap7" style="position:absolute;left:50%;bottom:4px;translate:-50% 0;display:grid;justify-items:center;font-size:8px;line-height:1.25;white-space:nowrap;background:rgba(8,8,8,.85);padding:1px 5px;border-radius:2px"><span>Good morning!</span>${lines > 1 ? `<span style="color:#ffe27a">¡Buenos días!</span>` : ""}</span>` : "";
+  const cap = lines ? `<span class="cap7" style="position:absolute;left:50%;bottom:4px;translate:-50% 0;width:max-content;display:grid;justify-items:center;font-size:8px;line-height:1.25;white-space:nowrap;background:rgba(8,8,8,.85);padding:1px 5px;border-radius:2px"><span>Good morning!</span>${lines > 1 ? `<span style="color:#ffe27a">¡Buenos días!</span>` : ""}</span>` : "";
   return `<div class="plv7" style="height:52px;border-radius:2px;position:relative;margin:-6px -6px 0;${cmBg(n)}"><span class="cb7" style="position:absolute;right:4px;top:3px;display:flex;gap:4px">${pb7("cc", 9, lines ? "#3ea6ff" : "", true)}${pb7("gear", 9)}</span>${cap}</div>`
     + `<div style="display:flex;gap:4px;align-items:center"><span style="width:13px;height:13px;border-radius:50%;background:${AV[CM_VIDS[n][3]]};flex:none"></span>${cmWords(n)}</div>`
     + (next ? `<div class="nx7" style="display:flex;gap:4px;align-items:center"><div style="width:30px;height:17px;border-radius:2px;flex:none;${cmBg(next)}"></div>${cmWords(next)}</div>` : "");
@@ -145,7 +145,8 @@ scen("captions", "caption_channel_memory", (box, on) => {
   open(3200, "sky", on ? mine : auto, "");
   return "";
 });
-// Remember bilingual captions by channel: the Bilingual captions switch in the Captions menu, opened from the player's gear
+// Remember bilingual captions by channel: the Bilingual captions switch Morphe puts over the languages of the Captions menu
+// (CaptionMenu.createToggle: the CC icon, its name, a switch), opened from the player's gear
 // (a tap on CC only turns the captions on or off, as the story above has it). Off, it is one switch
 // for every channel (Settings.DUAL_CAPTIONS_ENABLED); on, it is kept for the video's channel and the others keep the default.
 SCN_HOLD.morphe_bilingual_caption_channel_memory = 5600;
@@ -154,8 +155,8 @@ scen("captions", "bilingual_caption_channel_memory", (box, on) => {
   const { dev, w, tap, open } = cmPhone(box, "cabin", 2, "train");
   const menu = rows => { const sh = dev.querySelector(".sh7"); if (sh) { sh.innerHTML = rows; return; } sheet7(dev, rows); dev.querySelector(".sh7").style.cssText += `;bottom:${cropCut(dev)}px;padding-bottom:12px`; }; // (up at the cut, its end in the fade; the next menu takes the sheet over)
   tap(300, () => w.querySelector(".cb7").lastElementChild, () => menu(`<div class="bcr7">${item7("cc", "Captions")}</div>${item7("speed", "Playback speed")}`));
-  tap(1150, () => dev.querySelector(".bcr7"), () => menu(`<div style="display:flex;align-items:center;gap:3px;font-size:7px;white-space:nowrap"><span style="flex:1">Bilingual captions</span><span class="bsw7" style="display:grid">${ico7("toggle", 13, "#3ea6ff")}</span></div>${item7("cc", "English")}`));
-  tap(2050, () => dev.querySelector(".bsw7"), () => { dev.querySelector(".bsw7").innerHTML = ico7("toggle", 13, "#777"); w.innerHTML = cmPage("cabin", 1, "train"); });
+  tap(1150, () => dev.querySelector(".bcr7"), () => menu(`<div style="display:flex;align-items:center;gap:3px;margin:0 -3px 2px -2px;font-size:6.5px;white-space:nowrap">${ico7("cc", 7)}<span style="flex:1">Bilingual captions</span>${switch7(true, 9)}</div><div style="display:flex;align-items:center;gap:3px;margin-left:-2px;font-size:6.5px">${ico7("check", 7)}<span>English</span></div>`));
+  tap(2050, () => dev.querySelector(".sw7"), () => { flip7(dev.querySelector(".sw7"), false); w.innerHTML = cmPage("cabin", 1, "train"); });
   at(3150, () => dev.querySelectorAll(".shs7, .sh7").forEach(e => fadeOut7(e)));
   open(3550, "train", on ? 2 : 1, "");
   return "";

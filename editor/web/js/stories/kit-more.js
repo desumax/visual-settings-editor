@@ -24,6 +24,12 @@ import { MEMBERS, bar7, pageRows } from "../demos/more.js";
 // Small phone pages for settings that have no place in the live preview. Most are "remove this
 // element" pages (hidePage), the rest are short stories with a finger, toasts and sheets.
 const ico7 = (n, s = 8, c = "") => I(n, "ico", `style="width:${s}px;height:${s}px;flex:none;${c ? "fill:" + c : ""}"`);
+// A switch in a menu, on or off, as YouTube's own and those Morphe adds to its menus look (CaptionMenu.applySwitchStyle: a
+// light track with the dark knob at its right end; off, a grey one with the knob at the left). flip7: it is pressed, and the
+// knob slides over. Every switch of a story is this one: an icon of a switch only knows on (Max, Dec 31, Remember bilingual
+// captions by channel: "the toggle shown is suspicious"), and what is no switch gets a tick ("check") instead.
+const switch7 = (on, h = 11) => `<span class="sw7" ${on ? "data-on" : ""} style="--sw:${h}px"><i></i></span>`;
+const flip7 = (el, on) => el.toggleAttribute("data-on", on);
 // The top half of an upright phone's screen, drawn twice as large (the frame ends in a fade): for a story whose whole
 // action is small and happens up there (Max, Dec 27: "should have half the screen shown, for the animation to be clearer")
 // Not for a setting that only acts upright, or on what lies under the video: the frame is wide, so it reads as a phone on
@@ -227,7 +233,7 @@ function clock7(dev, label) {
   dev.insertAdjacentHTML("beforeend", `<div class="clock7"><div class="face"><i class="h"></i><i class="m"></i></div><span>${label}</span></div>`);
   return dev.querySelector(".clock7");
 }
-function check7(dev, text, ok = true) { dev.insertAdjacentHTML("beforeend", `<div class="check7 ${ok ? "ok" : "no"}">${ico7(ok ? "toggle" : "close", 9, ok ? "#4caf50" : "#ff0033")}<span>${text}</span></div>`); }
+function check7(dev, text, ok = true) { dev.insertAdjacentHTML("beforeend", `<div class="check7 ${ok ? "ok" : "no"}">${ico7(ok ? "check" : "close", 9, ok ? "#4caf50" : "#ff0033")}<span>${text}</span></div>`); }
 // The finger goes to a part of the phone (its middle, or a point inside it given as fractions).
 // A part's flash (flash7: two pulses of a blue ring) settles as the finger is sent to it: the second pulse landed
 // with the tap and read as a double tap (Download post images).
@@ -330,6 +336,7 @@ export {
   feed7,
   fingerOn,
   flashX7,
+  flip7,
   hidePage,
   ico7,
   item7,
@@ -351,6 +358,7 @@ export {
   shortsNav7,
   sv7,
   swipeShort7,
+  switch7,
   tab7,
   tabName7,
   tgt7,
@@ -385,6 +393,7 @@ expose({
   feed7: () => feed7,
   fingerOn: () => fingerOn,
   flashX7: () => flashX7,
+  flip7: () => flip7,
   hidePage: () => hidePage,
   ico7: () => ico7,
   item7: () => item7,
@@ -408,6 +417,7 @@ expose({
   shortsNav7: () => shortsNav7,
   sv7: () => sv7,
   swipeShort7: () => swipeShort7,
+  switch7: () => switch7,
   tab7: () => tab7,
   tabName7: () => tabName7,
   tgt7: () => tgt7,

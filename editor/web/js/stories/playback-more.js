@@ -359,7 +359,7 @@ scen("behaviour", "external_downloader_quick_menu", (box, on) => {
   // the downloader app opens over YouTube with the video, its formats and its own Download button
   at(750, () => {
     f.classList.remove("show");
-    const opt = (t, hi) => `<div style="display:flex;justify-content:space-between;padding:3px 4px;border-radius:4px;background:${hi ? "#2f3a4a" : "#232323"}"><span>${t}</span>${hi ? ico7("toggle", 7) : ""}</div>`;
+    const opt = (t, hi) => `<div style="display:flex;justify-content:space-between;padding:3px 4px;border-radius:4px;background:${hi ? "#2f3a4a" : "#232323"}"><span>${t}</span>${hi ? ico7("check", 7) : ""}</div>`;
     dev.insertAdjacentHTML("beforeend", `<div class="dla7" style="position:absolute;inset:0;z-index:5;background:#17181c;padding:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;gap:5px;font-size:6.5px;color:#ddd">${top7("Downloader", ["more"])}${row7(3, "Building a tiny cabin")}<div style="display:flex;gap:3px">${chip7("Video", true)}${chip7("Audio")}</div>${opt("1080p · mp4", true)}${opt("720p · mp4")}${opt("480p · mp4")}<div style="justify-self:end;padding:3px 8px;border-radius:8px;background:#a8c7fa;color:#0f0f0f;font-weight:600">Download</div></div>`);
     dev.lastElementChild.animate([{ transform: "translateY(12%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 300 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
   });

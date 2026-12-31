@@ -105,14 +105,15 @@ document.addEventListener("scroll", e => { const g = e.target.parentElement?.que
 // light as the shader does (--shine, --shade); the plain one here stands in until then. The app's own dark background goes over
 // it all (GlassBackground.draw), but not on the quick actions (behind their glass) and the miniplayer (taken away)
 // The tint "Ambient": the vivid average of the picture behind, at least half as strong in colour and .8 bright
-// (VideoTint.colorOf): the lake, and the town drawn while one of the glass's own settings is open (player.js)
-const glassAmbient = () => (GLASS_KEY.test(selected) ? "#cc8766" : "#ae66cc");
+// (VideoTint.colorOf): the lake, the town drawn while one of the glass's own settings is open (player.js), and the meadow
+// behind the heatmap and the skip button in their stories
+const glassAmbient = part => (/^(heatmap|skip_buttons)$/.test(part) && selected.endsWith(part) ? "#66cc9e" : GLASS_KEY.test(selected) ? "#cc8766" : "#ae66cc");
 // part: which of its parts is drawn, each with a switch of its own under Glass player controls and under Liquid glass
 // (GlassPlayerControlsPatch.Surface: player_buttons, miniplayer_buttons, quick_actions, skip_buttons, swipe_overlay, heatmap)
 const playerGlass = (bg = "rgba(0,0,0,.3)", { part = "player_buttons", on = V("morphe_glass_player_control_buttons") && V("morphe_glass_player_controls_" + part) !== false, lg = liquid(part), get = V } = {}) => {
   if (!on || get("morphe_hide_player_control_buttons_background")) return null;
   // (the intensity colors nothing without a tint: pressed then, it is shown on the first of the list)
-  const none = String(get("morphe_glass_player_control_buttons_tint") || "none"), pick = none === "none" && selected === "morphe_glass_player_control_buttons_tint_intensity" ? "#3EA6FF" : none, own = pick === "custom" ? cssColor(get("morphe_glass_player_control_buttons_tint_custom_color") || "#3EA6FF") : pick === "ambient" ? glassAmbient() : pick;
+  const none = String(get("morphe_glass_player_control_buttons_tint") || "none"), pick = none === "none" && selected === "morphe_glass_player_control_buttons_tint_intensity" ? "#3EA6FF" : none, own = pick === "custom" ? cssColor(get("morphe_glass_player_control_buttons_tint_custom_color") || "#3EA6FF") : pick === "ambient" ? glassAmbient(part) : pick;
   const n = Number(get("morphe_glass_player_control_buttons_tint_intensity") ?? 30), veil = c => `linear-gradient(${c}, ${c})`;
   const tint = pick === "none" ? lg && part !== "heatmap" ? veil(`rgba(11,14,20,${(liquidTint() * .42).toFixed(3)})`) + "," : "" : veil(`color-mix(in srgb, ${own} ${n}%, transparent)`) + ",";
   if (lg) {

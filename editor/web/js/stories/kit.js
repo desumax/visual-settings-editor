@@ -1042,11 +1042,12 @@ function nearPlace(dev, near, x, y) {
   const W = dev.clientWidth, H = dev.clientHeight, [y0, y1] = devBand(dev, true), into = (v, size, mid) => Math.min(0, Math.max(size * (1 - near), mid - v * near));
   return `translate(${into(x, W, W / 2)}px,${into(y, H, (y0 + y1) / 2)}px) scale(${near})`;
 }
-// a part's box in the phone's own px, whatever the camera does now; on both phones of a pair together, so they show the same place
+// a part's box in the phone's own px, whatever the camera does now; on both phones of a pair together, so they show the same
+// place (a selector, or a function asked for each phone's own part; an element is on one phone only)
 function nearBox(dev, part) {
-  const devs = typeof part === "string" ? [...(dev.closest(".duo7") || dev).querySelectorAll(".dev")] : [], b = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
+  const one = part instanceof Element, devs = one ? [] : [...(dev.closest(".duo7") || dev).querySelectorAll(".dev")], b = { l: 1e9, t: 1e9, r: -1e9, b: -1e9 };
   (devs.length ? devs : [dev]).forEach(d => {
-    const z = d.querySelector(".zm7"), e = typeof part === "string" ? z && z.querySelector(part) : part, r = e && e.getBoundingClientRect(); if (!r || !z || !(r.width || r.height)) return;
+    const z = d.querySelector(".zm7"), e = one ? part : z && (typeof part === "string" ? z.querySelector(part) : part(d)), r = e && e.getBoundingClientRect(); if (!r || !z || !(r.width || r.height)) return;
     const o = z.getBoundingClientRect(), k = o.width / z.offsetWidth || 1;
     b.l = Math.min(b.l, (r.left - o.left) / k); b.r = Math.max(b.r, (r.right - o.left) / k); b.t = Math.min(b.t, (r.top - o.top) / k); b.b = Math.max(b.b, (r.bottom - o.top) / k);
   });
@@ -1054,13 +1055,14 @@ function nearBox(dev, part) {
 }
 // goNear7(box, t, near, x, y, ms): near is how many times larger; x, y the point of the screen that comes to the middle.
 // goNear7(box, t, near, part, ms): the part itself, an element or its selector (then where it is on both phones); near 0 is as
-// near as makes it fill half of the phone. Or a function giving the element, asked for when the camera goes
+// near as makes it fill half of the phone. Or a function giving the part on the phone it is asked for, when the camera goes.
+// The way back to the whole phone before the next round is nearStory's
 function goNear7(box, t, near, x, y, ms) {
   const dev = box.querySelector(".dev"), part = typeof x === "number" ? null : x, d = (part ? y : ms) || NEAR_MS;
   at(t, () => {
     let n = near;
     if (part) {
-      const b = nearBox(dev, typeof part === "function" ? part() : part); if (!b) return; // (not on this screen: the phone stays whole)
+      const b = nearBox(dev, part); if (!b) return; // (not on this screen: the phone stays whole)
       const [y0, y1] = devBand(dev, true);
       n = n || Math.max(1, Math.min(NEAR_MAX, NEAR_FILL * dev.clientWidth / (b.r - b.l || 1), NEAR_FILL * (y1 - y0) / (b.b - b.t || 1))); x = (b.l + b.r) / 2; y = (b.t + b.b) / 2;
     }
@@ -1077,6 +1079,7 @@ function goTo(dev, near, x, y, ms) {
   hands._near = near;
   hands.querySelectorAll(".finger").forEach(f => { f.style.scale = 1 / near; if (ms) f.animate(steps, { duration: ms, easing: NEAR_EASE }); });
 }
+  dev._camera = true;
 // A phone of any story made ready for the camera: what it draws goes into .zm7, its hands into .zf7 over it, and its pills,
 // vibration marks and edge waves stay the phone's own (enlarged, a pill was a banner across it). The story goes on
 // talking to its phone as if nothing was between: what it adds later lands in the right layer, and while one of its steps
@@ -1114,14 +1117,17 @@ function nearScreen(dev) {
 // x, y: shares of the phone's screen; wait: how much later the story itself starts, so its change is not over before the
 // camera is there. Both phones and every choice go to the same place; before the next round (slot, real ms) the whole
 // phone is back, so a round starts as it ended. A slider being turned redraws the pair at every step: it stays near.
-// Not for a story that has its own camera, or that turns the phone. Returns the wait
+// Not for a story that has its own camera, or that turns the phone. Returns the wait.
+// A story with its own camera (goNear7) only says when it goes near: its way back is booked here too, or its round ended in a
+// hard cut from the close-up to the whole page
 const nearPlan = k => ENGINE.near && PLAN_NEAR[k] || null, nearWait = k => (nearPlan(k) || {}).wait || 0, NEAR_BACK = 600;
 function nearStory(box, k, slot) { // k: whose story it is (storyOf)
-  const p = nearPlan(k), devs = [...box.querySelectorAll(".dev")];
+  const p = nearPlan(k), devs = [...box.querySelectorAll(".dev")], own = devs.filter(d => d._camera), stay = liveRedraw || replay && replay.stands;
+  if (own.length && !stay) later(() => own.forEach(d => { if (d.isConnected) goTo(d, 1, 0, 0, NEAR_BACK); }), slot - NEAR_BACK - 100);
   if (!p || scTurns || !devs.length || box.querySelector(".zm7")) return 0;
   devs.forEach(nearScreen);
   const go = (near, ms) => devs.forEach(d => { if (d.isConnected) goTo(d, near, p.x * d.clientWidth, p.y * d.clientHeight, ms); });
-  if (liveRedraw || replay && replay.stands) { go(p.near, 0); return 0; }
+  if (stay) { go(p.near, 0); return 0; }
   later(() => go(p.near, (p.ms || NEAR_MS) * scStretch), p.t * scStretch);
   later(() => go(1, NEAR_BACK), slot - NEAR_BACK - 100);
   return p.wait || 0;

@@ -148,7 +148,7 @@ function pageTurn7(el, change, how = "slide", ms = PAGE_TURN_MS) {
   const ghost = el.cloneNode(true); ghost.classList.add("pt7"); ghost.removeAttribute("id");
   ghost.querySelectorAll(".finger, .waves").forEach(e => e.remove()); ghost.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
   Object.assign(ghost.style, { position: "absolute", left: el.offsetLeft + "px", top: el.offsetTop + "px", width: el.offsetWidth + "px", height: el.offsetHeight + "px",
-    boxSizing: "border-box", margin: "0", zIndex: "7", pointerEvents: "none", transition: "none", overflow: "hidden" });
+    boxSizing: "border-box", margin: "0", zIndex: "7", pointerEvents: "none", transition: "none", overflow: how === "fade" ? getComputedStyle(el).overflow : "hidden" }); // (cut at el's edge only to slide past it: a picture that reaches out of el, a player as wide as its phone, went narrower for the fade)
   el.after(ghost);
   change();
   const d = Math.round(ms * scStretch), ease = "cubic-bezier(.4, 0, .2, 1)", moving = c => !c.matches(".waves, .finger");

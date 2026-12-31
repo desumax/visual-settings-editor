@@ -93,7 +93,7 @@ function abStory(box, before, after, { bell, zoom = AB_ZOOM, beside, mark, near,
   const vars = own => Object.entries(abVars(abGet(own))), look7 = own => abHtml(abGet(own), bell) + JSON.stringify(vars(own));
   const under = part7(PARTS.watch.comments, `<div style="padding:4px;border-radius:4px;background:#272727;font-size:6px">Comments <span style="color:#aaa">1.2K</span></div>`);
   box.innerHTML = device("port", zoom7(pageRows(player7(3) + `<b style="font-size:7.5px;line-height:1">Building a tiny cabin</b><div class="abw7" style="--z7:${zoom};zoom:${zoom};margin:-1px calc(-6px / var(--z7)) 0;padding-left:calc(6px / var(--z7));overflow:hidden"></div>` + under + next7(2, "Night train") + next7(4, "Lo-fi beats"))));
-  const w = box.querySelector(".abw7"), part = n => w.querySelector(`[data-gl="${n}"]`);
+  const w = box.querySelector(".abw7"), part = n => w.querySelector(`[data-gl="${n}"]`), on = n => d => d.querySelector(`.abw7 [data-gl="${n}"]`); // (on: the part on either phone, for the camera)
   const put = own => {
     w.innerHTML = abHtml(abGet(own), bell); vars(own).forEach(([k, v]) => w.style.setProperty(k, v));
     [...w.querySelector(".abr7").children].forEach(e => { e.style.flex = "none"; });
@@ -101,9 +101,9 @@ function abStory(box, before, after, { bell, zoom = AB_ZOOM, beside, mark, near,
   put(before);
   at(0, KEEP);
   const marked = (mark || []).map(part).filter(Boolean); ring7(box, marked.length ? marked : [w.querySelector(".abr7")], AB_AT + 150);
-  if (near) goNear7(box, AB_NEAR - 300, near, () => part(look) || marked[0] || w, 450);
+  if (near) goNear7(box, AB_NEAR - 300, near, d => [look, ...mark || []].map(n => on(n)(d)).find(Boolean) || d.querySelector(".abw7"), 450);
   if (look7(before) !== look7(after)) at(AB_AT, () => glide7(w, () => put(after), AB_MS));
-  if (over && part(over)) goNear7(box, AB_AT + AB_MS + 500, near, () => part(over), 600); // (a button hidden in the app is not there to go to)
+  if (over && part(over)) goNear7(box, AB_AT + AB_MS + 500, near, on(over), 600); // (a button hidden in the app is not there to go to)
   return "";
 }
 // where each setting's change is seen: what is ringed, how near the camera goes and to what

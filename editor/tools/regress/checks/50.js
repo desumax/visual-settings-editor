@@ -126,7 +126,8 @@ module.exports = [
   }, { theme: "m3", w: 320, h: 568 }),
   // The picked rows of Launcher actions were a frame of their own, cut off by the list around it: held at the edge, a row went no further.
   check("a-held-row-scrolls-a-pick-list-to-its-end", async (p, ctx) => {
-    await p.evaluate(async () => { choicesDialog({ ...pickModel("morphe_hold_gesture_launcher_actions"), picked: "SCREEN_LOCK,LOOP,SCREENSHOT,WATCH_LATER,TIMESTAMP_URL,TRANSCRIPT_SEARCH".split(",") }, () => {}); await __rt.wait(900); });
+    // (Search transcript is offered only while Search transcripts is on, as in Morphe: all six, so the list is longer than the screen)
+    await p.evaluate(async () => { setPref("morphe_transcript_search", true); commit(); choicesDialog({ ...pickModel("morphe_hold_gesture_launcher_actions"), picked: "SCREEN_LOCK,LOOP,SCREENSHOT,WATCH_LATER,TIMESTAMP_URL,TRANSCRIPT_SEARCH".split(",") }, () => {}); await __rt.wait(900); });
     const f = await fingers(p, ctx), [x, y] = await mid(p, "#chPicked .ordh"), end = await p.evaluate(() => $("chPicked").closest(".chlist").getBoundingClientRect().bottom - 18), id = await p.evaluate(() => $("chPicked").children[0].dataset.id);
     await f.down([x, y, 1]); for (let i = 1; i <= 10; i++) { await f.move([x, y + (end - y) * i / 10, 1]); await sleep(30); }
     await sleep(2500); await f.up(); const r = await p.evaluate(() => [...$("chPicked").children].map(e => e.dataset.id));

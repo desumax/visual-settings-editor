@@ -223,7 +223,9 @@ function clauseText(c, name = shownTitle) {
   // several settings, one of which is enough: what they share is said once, and of many only the first are named (Max, Dec 28)
   if (keys.length === 1 || !c.includes("||")) return keys.map(one).join(" and ");
   const said = x => `“${esc(name(x))}”`, rest = keys.map(x => one(x).replace(said(x), "").trimEnd()), same = rest.every(r => r === rest[0]), few = keys.length < 4;
-  if (!same) return "one of " + (few ? keys.map(one).join(" or ") : `${one(keys[0])} or ${keys.length - 1} others`);
+  // (the screen they are all on is said once, at the end)
+  const at = whereOf(keys[0]), once = at && rest.every(r => r.endsWith(at)) ? at : "", told = x => one(x).slice(0, once ? -once.length : undefined);
+  if (!same) return (few ? (keys.length > 2 ? "one of " : "") + keys.map(told).join(" or ") : `one of ${told(keys[0])} or ${keys.length - 1} others`) + once;
   return `one of ${few ? keys.map(said).join(", ").replace(/, ([^,]*)$/, " or $1") : `${keys.slice(0, 2).map(said).join(", ")} or ${keys.length - 2} others`}${rest[0]}`;
 }
 // The setting to visit so that k becomes available.

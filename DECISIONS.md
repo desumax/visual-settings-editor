@@ -4,6 +4,9 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Dec 31 | A small part is shown on its whole page first, ringed in blue (`ring7`), then near (`goNear7`); parts that move glide (`glide7`), no word is there twice. | Max on Reduce button spacing: "add a blue highlight to the bar, reduce the UI scale it's gigantic and then use the zoom animation to show the difference". |
+| Dec 31 | Where both phones start alike and nothing moves, the first step comes within a second as played (`STILL_MAX_MS`). | Max on Action button labels: "begining delay is too long". Nine in ten stories already did. |
+| Dec 31 | A setting shows a difference with each setting of its family on, or it is locked and names the one that does its work (`SHOWS_NOTHING_UNLESS`, checks/71.js). | Max on Reduce button spacing with Reduce single-row spacing on: "there's nothing to do". |
 | Dec 31 | Every setting's preview is listed in `tools/regress/previews.txt`. One that goes needs its line changed with a written reason, else the checks fail. | Max on Playback buffer size, which lost its animation in a clean-up: "make sure nothing like this happens again". |
 | Dec 31 | A preview is drawn the way round its setting applies: portrait settings in upright phones, never an upright page cut to a wide one. | Max: the animation "shows a landscape comparison even though the 'take me' button shows 'customize portrait'". |
 | Dec 30 | The light under a tap is "Bloom", menu cards 20% stronger, Morphe and Original at 60%. A part gets it only when Max names it. | Max: "I like the bloom", "add only if work overhead is negligible". |

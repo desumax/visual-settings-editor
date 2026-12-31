@@ -1,6 +1,6 @@
 "use strict";
 // Stories: Customize portrait buttons and the other settings around a video that are new in Morphe 2.9.
-import "./playback-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./playback-video.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { ART, AV, V } from "../core.js";
 import { PARTS } from "../parts.js";

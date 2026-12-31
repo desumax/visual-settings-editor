@@ -105,7 +105,7 @@ const duoShown = (k, v) => { if (k === "morphe_hold_gesture_launcher_actions") {
 // ("Default" next to "Disabled, always show the autoplay countdown"). Only the comparison
 // labels change; the list keeps Morphe's names.
 const DUO_LABEL = {
-  morphe_live_chat_translate_text_color: { none: "As the message" },
+  morphe_live_chat_translate_text_color: { none: "As the message" }, morphe_playback_buffer_size: { MAXIMUM: "Max" }, // (the whole word ran over its pill)
   // (two rows that open a studio of Morphe's and hold no value: the picture without it and one made with it)
   morphe_shorts_like_photo: { "": "Red heart", null: "Red heart", undefined: "Red heart", PHOTO: "Your photo" }, morphe_shorts_seekbar_position: { "": "Bottom", null: "Bottom", undefined: "Bottom", MOVED: "Moved up" },
   morphe_hold_gesture_launcher_actions: { "SCREEN_LOCK,LOOP,SCREENSHOT,WATCH_LATER": "Default" },

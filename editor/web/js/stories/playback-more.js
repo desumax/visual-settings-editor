@@ -681,6 +681,7 @@ export {
   CAST_TV,
   GLASS_DP,
   alPage7,
+  castBlur,
   castTv7,
   drPhone,
   drPlay,

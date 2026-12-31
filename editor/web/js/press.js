@@ -582,7 +582,7 @@ const COUNT_TXT = new Intl.NumberFormat("en-US"); // (toLocaleString makes one p
 // some sliders Morphe shows divided (15 is 1.5x: range.divisor); what is shown and typed is Morphe's figure
 const wheelDiv = k => PREF[k]?.range?.divisor || 1;
 const wheelShown = (w, v) => wheelDiv(w.k) > 1 ? (v / wheelDiv(w.k)).toFixed(1) : wheelFmt(v, w.step);
-const wheelTyped = (w, t) => { const d = wheelDiv(w.k), n = Number(String(t).replace(",", ".")); return d > 1 ? Math.round(n * d) : n; };
+const wheelTyped = (w, t) => { const d = wheelDiv(w.k), n = Number(String(t).replace(",", ".").replace(/^\s*[−–]/, "-")); return d > 1 ? Math.round(n * d) : n; };
 const wheelTxt = (w, v) => rangeLabel(w.k, v) || (w.scale ? COUNT_TXT.format(Number(v)) : wheelShown(w, v));
 // a typed count between two of the round ones: the wheel rests on the nearer one and shows the typed number there
 const offScale = (w, pos) => w.scale && Math.abs(pos - Math.round(pos)) > 1e-6;
@@ -779,15 +779,16 @@ function valueEdit(el) {
   const app = $("app"), hadBar = app.classList.contains("barhidden");
   const pill = document.createElement("div"); pill.className = "vpill"; pill.setAttribute("role", "dialog"); pill.setAttribute("aria-label", shownTitle(w.k));
   const div = wheelDiv(w.k), range = isFinite(w.max) ? `${wheelShown(w, w.min)} to ${wheelShown(w, w.max)}` : `${wheelShown(w, w.min)} or more`;
-  pill.innerHTML = `<div class="vpt"><b>${esc(shownTitle(w.k))}</b><span>${esc(range)}</span></div><input class="vpin" type="text" inputmode="${w.step < 1 || div > 1 ? "decimal" : "numeric"}" enterkeyhint="done" value="${esc(div > 1 ? wheelShown(w, src.value) : src.value)}" aria-label="${esc(shownTitle(w.k))}"><button class="vpok" aria-label="Done">${I("check")}</button>`;
+  pill.innerHTML = `<div class="vpt"><b>${esc(shownTitle(w.k))}</b><span>${esc(range)}</span></div><span class="vpf${w.min < 0 ? " signed" : ""}"><input class="vpin" type="text" inputmode="${w.step < 1 || div > 1 ? "decimal" : "numeric"}" enterkeyhint="done" value="${esc(div > 1 ? wheelShown(w, src.value) : src.value)}" aria-label="${esc(shownTitle(w.k))}">${w.min < 0 ? `<button class="vpsg" tabindex="-1" aria-label="Change the sign">±</button>` : ""}</span><button class="vpok" aria-label="Done">${I("check")}</button>`;
   app.appendChild(pill);
   vEdit = { el, src, pill, k: w.k, hadBar, before: src.value };
   window.vEditing = true; app.classList.add("barhidden", "vediting"); document.body.classList.add("vediting"); // the preview stays in view above the keyboard
-  const inp = pill.querySelector(".vpin");
+  const inp = pill.querySelector(".vpin"), wide = () => pill.style.setProperty("--n", inp.value.length); wide(); // the field is as wide as its number
   // (held from the top, so it glides up with the keyboard and stays when the page then ends at the keyboard's edge: it
   // stood behind the rising keyboard and jumped over it)
-  const place = () => { const a = app.getBoundingClientRect(), k = a.height / (app.offsetHeight || 1) || 1; 
-    const was = parseFloat(pill.style.top), y = Math.round((Math.min(a.bottom, kbEdge()) - a.top) / k - 10 - pill.offsetHeight); if (y === was) return;
+  const place = () => { const a = app.getBoundingClientRect(), k = a.height / (app.offsetHeight || 1) || 1, end = (Math.min(a.bottom, kbEdge()) - a.top) / k - 10;
+    pill.style.setProperty("--room", end - 10 + "px");
+    const was = parseFloat(pill.style.top), y = Math.round(end - pill.offsetHeight); if (y === was) return;
     const from = isNaN(was) ? 0 : was + (parseFloat(String(getComputedStyle(pill).translate).split(/\s+/)[1]) || 0) - y;
     pill.style.top = y + "px"; if (from && !GLIDE_REDUCED.matches) pill.animate([{ translate: `0 ${from}px` }, { translate: "0 0" }], { duration: 460, easing: getComputedStyle(document.documentElement).getPropertyValue("--spring").trim() || "ease-out" }); };
   place(); vEdit.place = place;
@@ -795,12 +796,16 @@ function valueEdit(el) {
   popFrom(pill, el, true);
   inp.focus({ preventScroll: true }); inp.select();
   inp.addEventListener("input", () => {
-    const v = wheelTyped(w, inp.value), ok = inp.value.trim() !== "" && isFinite(v) && v >= w.min && v <= w.max;
-    pill.classList.toggle("bad", inp.value.trim() !== "" && !ok);
+    wide(); place(); // (a longer number takes room from the name, which may take another line)
+    const v = wheelTyped(w, inp.value), some = !/^\s*[-−–]?$/.test(inp.value), ok = some && isFinite(v) && v >= w.min && v <= w.max;
+    pill.classList.toggle("bad", some && !ok);
     if (ok) { src.value = String(v); src.dispatchEvent(new Event("input", { bubbles: true })); }
   });
   inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); vEditClose(true); } else if (e.key === "Escape") { e.preventDefault(); vEditClose(false); } });
   pill.querySelector(".vpok").addEventListener("click", () => vEditClose(true));
+  const sg = pill.querySelector(".vpsg");
+  if (sg) { sg.addEventListener("mousedown", e => e.preventDefault()); // the field keeps the keyboard
+    sg.addEventListener("click", () => { const t = inp.value.trim().replace(/^0$/, ""); inp.value = /^[-−–]/.test(t) ? t.slice(1) : "-" + t; inp.dispatchEvent(new Event("input")); inp.setSelectionRange(inp.value.length, inp.value.length); tapFeel("tick"); }); }
   vEdit.outside = e => { if (vEdit && !pill.contains(e.target)) vEditClose(true); };
   setTimeout(() => document.addEventListener("pointerdown", vEdit && vEdit.outside, true), 0);
 }
@@ -810,7 +815,7 @@ function vEditClose(keep) {
   if (window.visualViewport) { visualViewport.removeEventListener("resize", v.place); visualViewport.removeEventListener("scroll", v.place); }
   const w = wheelOf(v.el), inp = v.pill.querySelector(".vpin");
   let val = wheelTyped(w, inp.value);
-  if (!keep || inp.value.trim() === "" || !isFinite(val)) val = Number(v.before);
+  if (!keep || /^\s*[-−–]?$/.test(inp.value) || !isFinite(val)) val = Number(v.before);
   val = Math.max(w.min, Math.min(w.max, Math.round((val - w.min) / w.step) * w.step + w.min));
   inp.blur();
   const app = $("app"); app.classList.remove("vediting"); document.body.classList.remove("vediting"); if (!v.hadBar) app.classList.remove("barhidden");

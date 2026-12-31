@@ -64,7 +64,7 @@ module.exports = [
     ok(r[3].every(x => +x.split(",")[2] > 100), `captions phones: ${r[3]}`);
     r = await film(p, K, { morphe_auto_captions_style: "BOTH_ENABLED" }, [200, 1300, 4900], read);
     ok(r.map((_, i) => say(r, i)).join("; ") === "1 Fjord Films | 1 Fjord Films; 0 Fjord Films | 0 Fjord Films; 1 Fjord Films | 0 Fjord Films", `captions that are always shown: ${r.map((_, i) => say(r, i)).join("; ")}`);
-    r = await film(p, B, {}, [200, 2300, 4600], read);
+    r = await film(p, B, {}, [200, 2800, 5000], read);
     ok(r.map((_, i) => say(r, i)).join("; ") === "2 Fjord Films | 2 Fjord Films; 1 Fjord Films | 1 Fjord Films; 1 Night Rails | 2 Night Rails", `bilingual, Off | On: ${r.map((_, i) => say(r, i)).join("; ")}`);
     ok(r[2].every(x => +x.split(",")[2] > 100), `bilingual phones: ${r[2]}`);
   }),

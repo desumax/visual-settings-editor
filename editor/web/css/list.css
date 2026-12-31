@@ -48,8 +48,8 @@
 .row .ttl { font-size: calc(15px * var(--tx, 1)); line-height: 1.3; color: var(--m-on); }
 /* a title measured on one line, and its words while they glide to new places (fitTitles, titleReflowAll in list-fit.js) */
 .row > .txt > .ttl.tone { white-space: nowrap; width: max-content; }
-.row > .txt > .ttl .twm { display: inline-block; }
-.row > .txt > .ttl .tghost { position: absolute; margin: 0; pointer-events: none; white-space: nowrap; }
+.row > .txt .ttl .twm { display: inline-block; }
+.row > .txt .ttl .tghost { position: absolute; margin: 0; pointer-events: none; white-space: nowrap; }
 .row.tmeas > .txt > .sum { max-height: 2.8em !important; } /* (over the height an unfolding description is given inline) */
 .row > .txt > .ttl.tsplit .tico { display: block; }
 .row > .txt > .ttl.tsplit .tico > :first-child { margin-left: 0; }
@@ -179,6 +179,22 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 /* a list card's Reset: the screen Reset's look (.resetbtn) in a pill, beside the title, never adding height */
 .ttlrow { display: flex; align-items: flex-start; gap: 8px; }
 .ttlrow > .ttl { flex: 1; min-width: 0; }
+/* "More" and "Take me" right of the title (rowHTML): after the title's last word, at the right edge, on the next line only where it does not
+   fit; it adds no height of its own. Lifted there from under a toggle: .mup (fitMore in list-fit.js) */
+.ttlgo { --tlh: 19.5px; line-height: 0; } /* (--tlh: a title's line. No box of its own: on the next line the description or "Needs ..." runs on beside it) */
+.kids .ttlgo { --tlh: 18.2px; } .theme-yt .ttlgo.ttlgo { --tlh: 20.8px; }
+.ttlgo ~ .ctl, .ttlgo ~ .sum ~ .need3 { clear: right; }
+.ttlgo > .ttl { display: inline; }
+.ttlgo > button { float: right; line-height: normal; }
+.ttlgo > .goto.goto { margin: calc((var(--tlh) * var(--tx, 1) - 24px) / 2) 0 calc((var(--tlh) * var(--tx, 1) - 24px) / 2 + var(--below, -1px)) 8px; }
+.ttlgo > .goto.goto, .side > .goto.mup.mup { height: 24px; } /* (no taller than its line has room for: clear of the title's other line and of the description) */
+.ttlgo > .lreset { margin-left: 8px; }
+.goto.more, .ttlgo > .goto { position: relative; }
+.row > .side > .goto.mup { position: absolute; left: var(--mx); top: var(--my); }
+.ttl.tsplit.tmore .tico { padding-bottom: 4px; }
+/* (a finger's height, 40 px, whatever it looks like: into the room over it, or under it when a toggle is over it) */
+.goto.more::before, .ttlgo > .goto::before { content: ""; position: absolute; inset: -10px -4px -6px; }
+.side > .goto.more:not(.mup)::before { inset: -5px -4px -9px; }
 .resetbtn.lreset { flex: none; height: 26px; margin: -3px 0; padding: 0 10px 0 7px; background: var(--m-c-highest); }
 .resetbtn.lreset:hover:not(:disabled) { background: var(--m-c-highest); filter: brightness(1.15); }
 .resetbtn.lreset:disabled { background: var(--m-c-highest); }
@@ -566,15 +582,15 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .theme-glass .app.barhidden #list :is(.held.row, .held > .row) { background-position: calc(-1 * var(--pin-x, 0px)) calc(-1 * (var(--g-art-top, 0px) + var(--pin-top, 0px))) !important; }
 .theme-glass #list .held.row { --pin-tint: linear-gradient(rgba(150,195,255,calc(.13 * var(--sel))) 0 0), linear-gradient(var(--g-card) 0 0); }
 .theme-glass.lite #list .held.row { --pin-tint: linear-gradient(rgba(60,120,230,calc(.09 * var(--sel))) 0 0), linear-gradient(var(--g-card) 0 0); }
-#list .pinned .row > .txt > :not(.ttl), #list .pinned.row > .txt > :not(.ttl) { opacity: calc(1 - 1.6 * var(--pp, 0)); }
-#list .pinned .row > .txt > .ttl, #list .pinned.row > .txt > .ttl { transform: translateY(calc(var(--pin-dt, 0px) * var(--pp, 0))); }
+#list .pinned .row > .txt > :not(.ttl, .ttlgo), #list .pinned.row > .txt > :not(.ttl, .ttlgo) { opacity: calc(1 - 1.6 * var(--pp, 0)); }
+#list .pinned .row > .txt > :is(.ttl, .ttlgo), #list .pinned.row > .txt > :is(.ttl, .ttlgo) { transform: translateY(calc(var(--pin-dt, 0px) * var(--pp, 0))); }
 #list .pinned .row > .side, #list .pinned.row > .side { transform: translateY(calc(var(--pd, 0px) * -.5)); }
 /* its flash: a ring and a tint of its own that only fade (the card's background is what hides the list) */
 #list .row:is(.mainsw, .pinned).attn { animation: none; }
 #list .row:is(.mainsw, .pinned).attn::after { content: ""; display: block; position: absolute; left: 4px; right: 4px; top: 3px; bottom: calc(var(--pd, 0px) + 4px); width: auto; height: auto; border-radius: 14px; background: rgba(62,166,255,.2);
   box-shadow: inset 0 0 0 2px rgba(62,166,255,.95); opacity: 0; pointer-events: none; animation: pinflash calc(2 * var(--flash-ms)) linear; }
 @keyframes pinflash { 0% { opacity: var(--fl0, 0); } 10%, 18% { opacity: 1; } 50% { opacity: .12; } 60%, 68% { opacity: 1; } 100% { opacity: 0; } }
-.row.asleep > .txt > :not(.need3), .row.asleep > .side > :not(.goto, .need3) { opacity: var(--disabled, .38); }
+.row.asleep > .txt > :not(.need3, .ttlgo), .row.asleep > .txt > .ttlgo > .ttl, .row.asleep > .side > :not(.goto, .need3) { opacity: var(--disabled, .38); }
 /* Navigation buttons order, Toolbar buttons order: the card's button shows the buttons in their order; the dialog
    lists them with Morphe's drag handles (list-dialogs.js orderDialog) */
 /* (as wide as what it shows, not the card's width: the empty space looked awkward) */

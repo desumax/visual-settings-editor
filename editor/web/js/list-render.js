@@ -211,9 +211,16 @@ function rowHTML(k, live, pop) {
   // (a locked card shows its lock once, on its control's cover; only a card with no control to cover keeps it beside
   // the title. two locks on Resolution on Quality button were redundant)
   const segCol = sbColor(k); if (segCol) cls.push("segcol");
+  // "More" stands right of the title: on a card with no control on its right the title's line holds it (.ttlgo: beside the
+  // title's end where it fits, else on the next line), so it takes no column from the choices under it (Dec 31, Max, Launcher
+  // actions: "'more ->' should be to the right of the title to save space as it looks awkward"), and so does the Take me of
+  // such a card while it is locked. Under a toggle: fitMore.
+  // (--below: the gap what comes under the title keeps to it, 8 px of choices, 3 of the "Needs ..." line: the link may fill it, less a pixel for rounding)
+  const beside = goto && !right, below = sum ? "" : ` style="--below:${need ? 2 : 7}px"`;
+  const ttl = `<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k, !!pop), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>`;
   return `<div class="${cls.join(" ")}" data-row="${k}" data-k="${k}" tabindex="0"${segCol ? ` style="--seg-col:${segCol};--seg-ink:${inkOn(segCol)}"` : ""}>
-    <div class="txt">${over}${lreset ? '<div class="ttlrow">' : ""}<div class="ttl">${note ? I("info", "noteico") : ""}${ttlHTML(rowTitle(k), (dis && !right && !ctl ? I("lock", "lk") : "") + tags + kidbtn)}</div>${lreset ? lreset + "</div>" : ""}
-      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${need}${partLine(k)}${ctl}</div>${right || goto ? `<div class="side">${right}${goto}</div>` : ""}</div>`;
+    <div class="txt">${over}${beside ? `<div class="ttlgo"${below}>${ttl}${lreset}${goto}</div>` : lreset ? `<div class="ttlrow">${ttl}${lreset}</div>` : ttl}
+      ${sum ? `<div class="sum">${sumHtml(sum)}</div>` : ""}${need}${partLine(k)}${ctl}</div>${right || goto && !beside ? `<div class="side">${right}${goto}</div>` : ""}</div>`;
 }
 // "Hide in comments" alone does not say what is hidden: the row carries its Morphe sub-screen's title
 // ("Filter bar") above its own. Rows of one such family that end up next to each other share one card
@@ -668,7 +675,7 @@ function readList(list, wantOpen) {
   const onesWere = new Set(); if (shownHere) list.querySelectorAll(".shared[data-area] > .kin.fit1").forEach(b => onesWere.add(b.parentElement.dataset.area));
   // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
   // height and the two fade where they were, instead of the card snapping shorter
-  const lockedWas = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
+  const lockedWas = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side, :scope > .txt > .ttlgo > .goto"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
   // and the reverse: an unlocked card that locks again eases to its locked height, its "needs ..." column fading in
   const quietWas = new Map(); relockWoke.forEach(k => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && r.offsetHeight) quietWas.set(k, r.offsetHeight); });
   const unlockedWas = new Map(); if (shownHere) list.querySelectorAll(".row[data-row]:not(.dis, .under)").forEach(r => { const k = r.dataset.row; if (PREF[k] && !parentsOk(k) && r.offsetHeight) unlockedWas.set(k, r.offsetHeight); });
@@ -950,7 +957,7 @@ function relockMorph(r, h0, h1 = r.offsetHeight, after = false) {
   const ease = "cubic-bezier(.4,0,.2,1)", wait = after ? 0 : 1;
   // (the line sits under the title now, .txt > .need3: Dec 11; it came in at once, mid-fold)
   const line = r.querySelector(":scope > .txt > .need3");
-  const parts = after ? [...r.querySelectorAll(":scope > .txt > .need3, :scope > .side > .need3, :scope > .side > .goto")] : [r.querySelector(":scope > .side.need, :scope > .side"), line].filter(sd => sd && sd.offsetParent);
+  const parts = after ? [...r.querySelectorAll(":scope > .txt > .need3, :scope > .side > .need3, :scope > .side > .goto, :scope > .txt > .ttlgo > .goto")] : [r.querySelector(":scope > .side.need, :scope > .side, :scope > .txt > .ttlgo > .goto"), line].filter(sd => sd && sd.offsetParent);
   if (r.classList.contains("dis")) parts.forEach(e => e.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: ULK_MS * .45, delay: ULK_MS * .55 * wait, easing: after ? "ease-out" : "ease-in", fill: "backwards" }));
   if (Math.abs(h1 - h0) > 1) r.animate([{ height: h0 + "px", minHeight: "0px", overflow: "hidden" }, { height: h1 + "px", minHeight: "0px", overflow: "hidden" }], { duration: ULK_MS * .6, delay: ULK_MS * .4 * wait, easing: ease, fill: "backwards" });
 }

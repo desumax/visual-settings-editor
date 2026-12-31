@@ -5,7 +5,7 @@ import { expose } from "../env.js";
 import { ART, AV, V } from "../core.js";
 import { PARTS } from "../parts.js";
 import { AMB_ART } from "../scenes/ambient.js";
-import { KEEP, SCN, SCN_HOLD, at, device, pairPill, part7, scStretch, scen, tapF } from "./kit.js";
+import { KEEP, SCN, SCN_HOLD, STORY_OF, at, device, pairPill, part7, scStretch, scen, tapF } from "./kit.js";
 import { turnTo } from "./fullscreen.js";
 import { LIVE_GLIDE_EASE, LIVE_GLIDE_MS, liveGlide, scLive } from "./section-order.js";
 import { pageRows, sheet7 } from "../demos/more.js";
@@ -18,6 +18,7 @@ import { watch7 } from "./playback.js";
 // phone shows a video. Each choice plays the story of the switch it was.
 scen("look", "hide_status_bar_mode", (box, v, other) => SCN["morphe_hide_status_bar" + ([v, other].includes("TABLETOP") ? "_tabletop" : "")](box, v !== "NEVER"));
 SCN_HOLD.morphe_hide_status_bar_mode = 4400;
+STORY_OF.morphe_hide_status_bar_mode = (a, b) => ([a, b].includes("TABLETOP") ? "hide_status_bar_tabletop" : "hide_status_bar");
 
 // Subscribed channels bar (LayoutComponentsFilter): the row of channels at the top of Subscriptions, whole or without names
 scen("feed", "subscribed_channels_bar", (box, v, other) => {
@@ -102,19 +103,24 @@ for (const [key, dir] of [[REWIND7, -1], [FORWARD7, 1]]) {
   });
 }
 
-// ---------- 2.9.0-dev.7: each choice plays the story of the switch it was
+// ---------- 2.9.0-dev.7: each choice plays the story of the switch it was (STORY_OF, kit.js: a new list of this kind names
+// the switch here too, or its phones lose that story's crop, pills and hand)
 // Show queue button on thumbnails (FeedVideoActionsPatch.QueueButtonMode): no button, or which of its two actions a tap does
 SCN_HOLD.morphe_native_queue_thumbnail = 3600;
 scen("feed", "native_queue_thumbnail", (box, v) => queueStory(box, v === "PLAY_NEXT", v !== "OFF"));
+STORY_OF.morphe_native_queue_thumbnail = () => "native_queue_thumbnail_swap_actions";
 // Scrub thumbnails to preview (FeedThumbnailScrubPatch.ScrubMode)
 SCN_HOLD.morphe_feed_thumbnail_scrub_mode = 5200;
 scen("feed", "feed_thumbnail_scrub_mode", (box, v) => scrubStory(box, v !== "OFF", v === "PREVIEW_AND_OPEN", v === "PREVIEW_AND_OPEN"));
+STORY_OF.morphe_feed_thumbnail_scrub_mode = () => "feed_thumbnail_scrub";
 // Text of community shelf posts (CommunityShelfPostsPatch.PostTextMode)
 SCN_HOLD.morphe_feed_post_text = 4000;
 scen("feed", "feed_post_text", (box, v) => (v === "FULL" ? SCN.morphe_show_full_feed_post_text(box, true) : SCN.morphe_expand_feed_post_text(box, v === "EXPAND")));
+STORY_OF.morphe_feed_post_text = () => "expand_feed_post_text";
 // Show timed comments (NiconicoCommentsController.TimedCommentsMode): on a video without a chat, or on a chat replay too
 scen("danmaku", "niconico_comments_timed", (box, v, other) => ([v, other].includes("WITHOUT_CHAT_AND_REPLAY")
   ? SCN.morphe_niconico_comments_timed_comments_with_replay(box, v === "WITHOUT_CHAT_AND_REPLAY") : SCN.morphe_niconico_comments_timed_comments(box, v !== "OFF")));
+STORY_OF.morphe_niconico_comments_timed = (a, b) => "niconico_comments_timed_comments" + ([a, b].includes("WITHOUT_CHAT_AND_REPLAY") ? "_with_replay" : "");
 // Show video scale button (FullscreenVideoScaleButton.ScaleButtonMode): what it does, or where it is
 SCN_HOLD.morphe_fullscreen_video_scale_button_mode = 4200;
 scen("player", "fullscreen_video_scale_button_mode", (box, v, other) => ([v, other].includes("OFF")

@@ -283,16 +283,27 @@ function holdg7(box, c) {
     // each action once, in slot order (HoldGestureController.launcherActions: a slot repeating an earlier slot's action
     // adds no place), and the finger lifts on the place of the picked slot's action
     const all = (o.acts || hgActs()).slice(0, o.slots), acts = all.filter((x, i) => all.indexOf(x) === i);
-    const pick = Math.min(o.pick != null && all[o.pick] != null ? acts.indexOf(all[o.pick]) : 1, acts.length - 1), ACTS = acts.map(a => HG_ACT[a] || HG_ACT.LOOP);
+    const pick = Math.min(o.pick != null && all[o.pick] != null ? acts.indexOf(all[o.pick]) : 1, acts.length - 1);
     // the fan as RadialLayout lays it out: the places spread over 70, 115, 145 or 170 degrees (2 to 5 places) above the
     // press, 104 dp out where there is room (a low player: 0.34 of its height, items smaller with it, at least 0.75),
     // items 44 dp across, 54 dp for the one the finger points at; the centre moves down from an edge so all fit
     const SPREAD = [0, 0, 70, 115, 145, 170, 190][acts.length] * Math.PI / 180, R = Math.min(104 * HG_PX, .34 * H), k = Math.max(.75, R / (104 * HG_PX));
-    const ir = 22 * HG_PX * k * 1.6, cx = x0, cy = Math.max(y0 - 18, R + ir + 6 * HG_PX); // (items drawn 1.6x: the phone is drawn small)
+    // (the fan opens around the press, not around the finger that has moved up since: HoldGestureController, RadialLayout.
+    // Items drawn 1.6x, the phone is drawn small, and never so large that two touch: six places)
+    const step = acts.length > 1 ? SPREAD / (acts.length - 1) : Math.PI;
+    const ir = Math.min(22 * HG_PX * k * 1.6, R * Math.sin(step / 2) - .4), cx = x0, cy = Math.max(y0, R + ir + 6 * HG_PX);
     const ang = i => acts.length === 1 ? -Math.PI / 2 : -Math.PI / 2 + SPREAD * (i / (acts.length - 1) - .5);
-    at(950 + L, () => { pill(""); dev.insertAdjacentHTML("beforeend", `<div class="hl7 new7" style="position:absolute;inset:0;z-index:3">${ACTS.map(([ic], i) => `<span class="hla7" data-part="" style="position:absolute;left:${(cx + R * Math.cos(ang(i)) - ir).toFixed(1)}px;top:${(cy + R * Math.sin(ang(i)) - ir).toFixed(1)}px;width:${(2 * ir).toFixed(1)}px;height:${(2 * ir).toFixed(1)}px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center;transition:scale .2s,background .2s;animation:ghostin .2s">${ico7(ic, Math.round(ir * 1.1))}</span>`).join("")}</div>`); });
-    // pointing at a place: it grows (27 / 22) and lights up, its caption beside it, outward from the centre (drawCaption)
-    at(1300 + L, () => { const a = dev.querySelectorAll(".hla7")[pick]; const [x, y] = midOf(dev, a); fingerTo(f, x, y, 300); a.style.scale = String(27 / 22); a.style.background = "#f1f1f1"; a.querySelector("svg").style.fill = "#0f0f0f"; });
+    // HoldLauncherView: the player behind it a little darker, a ring at the press and a dashed line from it to the finger;
+    // a running loop has a red place
+    const loops = a => a === "LOOP" && V("morphe_loop_video");
+    at(950 + L, () => { pill(""); dev.querySelector(".ctl7").style.opacity = 0; /* (or a place, the caption and the snackbar would each cover half of the time) */ dev.insertAdjacentHTML("beforeend", `<div class="hl7 new7" style="position:absolute;inset:0;z-index:3"><i style="position:absolute;inset:0;background:rgba(6,8,14,.35);animation:ghostin .2s"></i>
+      <i class="hgd7" style="position:absolute;left:${cx.toFixed(1)}px;top:${cy.toFixed(1)}px;width:18px;height:0;border-top:1px dashed rgba(255,255,255,.6);transform-origin:0 0;rotate:-90deg;transition:width .3s var(--ease),rotate .3s var(--ease)"></i>
+      <i style="position:absolute;left:${(cx - 4).toFixed(1)}px;top:${(cy - 4).toFixed(1)}px;width:8px;height:8px;box-sizing:border-box;border-radius:50%;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.75)"></i>
+      ${acts.map((a, i) => `<span class="hla7" data-part="" style="position:absolute;left:${(cx + R * Math.cos(ang(i)) - ir).toFixed(1)}px;top:${(cy + R * Math.sin(ang(i)) - ir).toFixed(1)}px;width:${(2 * ir).toFixed(1)}px;height:${(2 * ir).toFixed(1)}px;border-radius:50%;box-sizing:border-box;border:.7px solid ${loops(a) ? "#ff4e45" : "rgba(255,255,255,.22)"};background:rgba(22,24,32,.86);color:${loops(a) ? "#ff6b63" : "#fff"};display:grid;place-items:center;transition:scale .2s,background .2s,color .2s,opacity .2s;animation:ghostin .2s">${hgIcon(a, Math.round(ir * 1.15))}</span>`).join("")}</div>`); });
+    // pointing at a place: it grows (27 / 22) and lights up, the others dim, its caption beside it, outward from the centre (drawCaption)
+    at(1300 + L, () => { const all = dev.querySelectorAll(".hla7"), a = all[pick], [x, y] = midOf(dev, a), line = dev.querySelector(".hgd7"); fingerTo(f, x, y, 300);
+      all.forEach(e => { if (e !== a) e.style.opacity = .62; }); a.style.scale = String(27 / 22); a.style.background = a.style.borderColor = "#fff"; a.style.color = "#111318";
+      if (line) { line.style.width = (R - ir * 27 / 22).toFixed(1) + "px"; line.style.rotate = ang(pick) + "rad"; } });
     // its caption once the finger is on it: beside the place, clear of every place and of the hand (Max, Dec 9: "the top
     // pill that spawns during animation overlaps on top of a) finger icon/animation and b) action menu"). Morphe looks
     // outward first, then turns an eighth of a turn at a time (drawCaption); the phone here is small, so of all the
@@ -341,7 +352,15 @@ function holdg7(box, c) {
 // Loop video says "Loop video is on" ("Stop looping" and "off" while a loop is on); Save frame flashes and says where
 // the picture went (VideoFrameSaver, Pictures/YouTube); Save to Watch later and Copy link at current time say so in a
 // snackbar (SaveToWatchLaterPatch, CopyVideoLinkButton with the time).
-const HG_ACT = { SCREEN_LOCK: ["lock", "Lock screen"], LOOP: ["loop", "Loop video"], SCREENSHOT: ["image", "Save frame"], WATCH_LATER: ["clock", "Save to Watch later"], TIMESTAMP_URL: ["link", "Copy link at current time"], TRANSCRIPT_SEARCH: ["trsearch", "Search transcript"] };
+// (their pictures are Morphe's own line drawings, LauncherIcon.java, on its 24 grid: a screen with a padlock, a camera)
+const HG_ACT = {
+  SCREEN_LOCK: [`<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><rect x="9" y="11.5" width="6" height="4.5" rx="1" fill="currentColor" stroke="none"/><path stroke-width="1.6" d="M10.2 11.5V10a1.8 1.8 0 0 1 3.6 0v1.5"/>`, "Lock screen"],
+  LOOP: [`<path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6h12M16.5 3l3 3-3 3M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5h-12M7.5 15l-3 3 3 3"/>`, "Loop video"],
+  SCREENSHOT: [`<path d="M8.2 7l1.6-2.5h4.4L15.8 7"/><rect x="2.5" y="7" width="19" height="12.5" rx="2.5"/><circle cx="12" cy="13.2" r="3.3"/>`, "Save frame"],
+  WATCH_LATER: [`<circle cx="12" cy="12" r="8.8"/><path d="M12 7.2V12l3.2 2"/>`, "Save to Watch later"],
+  TIMESTAMP_URL: [`<path d="M10 8H7a4 4 0 0 0 0 8h3M14 8h3a4 4 0 0 1 0 8h-3M8.5 12h7"/>`, "Copy link at current time"],
+  TRANSCRIPT_SEARCH: [`<circle cx="10.2" cy="10.2" r="5.4"/><path d="M14.1 14.1l5.4 5.4M3.5 18.2h7M17.2 6.8h3.3M17.8 10.5h2.7"/>`, "Search transcript"] };
+const hgIcon = (a, px) => `<svg class="hgi7" data-act="${a}" viewBox="0 0 24 24" style="width:${px}px;height:${px}px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round">${(HG_ACT[a] || HG_ACT.LOOP)[0]}</svg>`;
 const HG_SLOTS = ["SCREEN_LOCK", "LOOP", "SCREENSHOT", "WATCH_LATER", "TIMESTAMP_URL"]; // Action 1 to 5 by default (Settings.java)
 const hgActs = () => HG_SLOTS.map((d, i) => V(`morphe_hold_gesture_launcher_slot_${i + 1}`) || d);
 const hgSlots = () => +V("morphe_hold_gesture_launcher_slot_count") || 4;
@@ -493,6 +512,7 @@ expose({
   ghWatch7: () => ghWatch7,
   hgActs: () => hgActs,
   hgFmt: () => hgFmt,
+  hgIcon: () => hgIcon,
   hgLabel: () => hgLabel,
   hgListed: () => hgListed,
   hgNow: () => hgNow,

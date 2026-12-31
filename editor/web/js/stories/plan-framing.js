@@ -19,8 +19,7 @@ const PLAN_UNDER = {
   "morphe_niconico_comments_hide_crowded":["2 comments not shown","2 comments drawn over others"],
   "morphe_niconico_comments_live_premieres":["No flying comments"],
   "morphe_niconico_comments_live_streams":["No flying comments"],
-  "morphe_niconico_comments_max_length":["Every comment flies","1 comment over 30 characters hidden"],
-  "morphe_niconico_comments_timed_comments_with_replay":["Chat replay only","Chat replay + timed comments"]
+  "morphe_niconico_comments_max_length":["Every comment flies","1 comment over 30 characters hidden"]
 };
 // Per story: the texts of the pills that stay in the empty faded bottom of their phone, black with an edge, while ENGINE.pills is on.
 const PLAN_FADE = {};

@@ -457,7 +457,7 @@ function fitMore(root) {
 }
 // "More" and "Take me" have two shapes, and the room at the card's upper right corner says which (Jan 1, Max: "'More ->'
 // should utilize more upper space", "'take me' can be in line 1 and '->' in line 2 and then the button is like a square"):
-// - a small line above the title ("Toolbar"): two short lines are there, so the square spans both;
+// - a small line above the title ("Toolbar"): two short lines are there, so the square spans both (beside a wheel its top is the wheel's);
 // - only the title: the flat one on the title's line, where it costs nothing;
 // - no room for that one beside the title (a New tag after it): the square, and the first line of what is under the title
 //   ends before it (.gby). The flat one went to a line of its own and left a hole beside itself;
@@ -484,7 +484,8 @@ function squareAt({ b, t, sw, sh }, over) {
   const row = b.closest(".row"), rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1, box = (t.closest(".ttlgo") || t).getBoundingClientRect(), pad = (b.offsetParent || row).clientTop;
   const split = t.matches(".tsplit") && t.querySelector(".tico"), pb = split && split.getBoundingClientRect(), ink = titleInk(t).filter(q => q.width > 0 && q.height > 0 && !(pb && q.left === pb.left && q.right === pb.right && q.top === pb.top)); if (!ink.length) return null;
   const low = Math.max(...ink.map(q => q.bottom)), left = box.right - sw * k, u = goUnder(b);
-  const top = over ? (over.getBoundingClientRect().top + low - sh * k) / 2 : Math.min(...ink.map(q => q.top)) - 3 * k, end = top + sh * k;
+  const wheel = row.querySelector(":scope > .txt > .whl"); // (the two tops on one line: Max, Jan 2)
+  const top = wheel ? wheel.getBoundingClientRect().top : over ? (over.getBoundingClientRect().top + low - sh * k) / 2 : Math.min(...ink.map(q => q.top)) - 3 * k, end = top + sh * k;
   const words = over ? [...ink, ...titleInk(over)] : ink;
   if (words.some(q => q.right > left - GO_GAP * k && q.bottom > top + 1 * k && q.top < end - 1 * k)) return null;
   const under = u ? u.getBoundingClientRect().top : 0, cut = u ? (end - under) / k : 0, line = u ? parseFloat(getComputedStyle(u).lineHeight) || 18 : 0;

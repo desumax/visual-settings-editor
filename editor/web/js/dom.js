@@ -9,7 +9,8 @@ const $ = id => document.getElementById(id);
 // in the px its parts are placed with. Whatever is measured to place, size or scroll something in the phone is read with
 // pxRect: with getBoundingClientRect alone it came out shrunk twice, off by more the lower it was (Max, Jan 1: the
 // green outline of Snackbar in a desktop browser). On a phone both are the same.
-const pageK = () => (parseFloat($("phone")?.style.transform.slice(6)) || 1) * (parseFloat($("app")?.style.zoom) || 1);
+// (the phone as it is drawn, measured, so right at every phone size; then the editor's own size, set inside it; a phone's own part of a px is none)
+const pageK = () => { const p = $("phone"), k = p?.offsetWidth ? p.getBoundingClientRect().width / p.offsetWidth : 1; return (Math.abs(k - 1) < .005 ? 1 : k) * (parseFloat($("app")?.style.zoom) || 1); };
 const toPx = r => { const k = pageK(); return k === 1 ? r : new DOMRect(r.left / k, r.top / k, r.width / k, r.height / k); };
 const pxRect = el => toPx(el.getBoundingClientRect());
 // a setting's parts in the preview: its own (data-k) and those it shares with another setting (data-also)

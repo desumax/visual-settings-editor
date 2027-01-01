@@ -30,7 +30,9 @@ async function moreCards({ large, looks, theme0 }) {
         if (bare) n.bare++; if (beside || sq) n.beside++; else n.below++; if (sq) n.sq++; if (ln) n.ln++;
         // (the upper corner is used: both lines there, never a line of its own over a hole)
         const words = row.querySelector(":scope > .txt > .sum"), sw = b.textContent.trim().startsWith("Take") ? 62 : 48, tx = large ? 1.3 : 1;
-        if (sq && over && Math.abs((q.top + q.bottom) / 2 - (over.getBoundingClientRect().top + low) / 2) > 3) bad.push(id + ": the square does not span the small line and the title");
+        const whl = row.querySelector(":scope > .txt > .whl"), wt = whl && whl.getBoundingClientRect().top;
+        if (sq && whl && Math.abs(q.top - wt) > .6) bad.push(`${id}: the square's top is ${(q.top - wt).toFixed(1)} px off the wheel's`);
+        if (sq && over && !whl && Math.abs((q.top + q.bottom) / 2 - (over.getBoundingClientRect().top + low) / 2) > 3) bad.push(id + ": the square does not span the small line and the title");
         if (over && !sq && !reset && ink.every(i => i.right < right - sw * tx - 12)) bad.push(id + ": the room beside the small line above the title is not used");
         if (bare && words && words.getBoundingClientRect().top - low > 7) bad.push(`${id}: ${Math.round(words.getBoundingClientRect().top - low)} px between its title and its description`);
         if (sq && !over && !t.matches(".tfit") && ink.every(i => i.right < right - q.width - 44 * tx)) bad.push(id + ": a square though the flat one fits beside the title");

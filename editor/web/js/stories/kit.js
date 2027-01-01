@@ -531,7 +531,29 @@ function glideCap(gen, cap, from, to) {
 const pairParts = gen => [...gen.querySelectorAll(":scope > .dl7 > span, :scope > .dl7 > .side")];
 function pairSnap(gen) {
   const G = gen.getBoundingClientRect(), k = G.width / (gen.offsetWidth || 1) || 1;
-  return pairParts(gen).map(el => { const r = el.getBoundingClientRect(); return [el, (r.left + r.width / 2 - (G.left + G.width / 2)) / k, (r.top + r.height / 2 - G.top) / k]; });
+  return pairParts(gen).map(el => { const r = el.getBoundingClientRect(); return [el, (r.left + r.width / 2 - (G.left + G.width / 2)) / k, (r.top + r.height / 2 - G.top) / k, textNow(el, k)]; });
+}
+// how large a text is drawn on screen (k: the pair's scale now)
+const textNow = (el, k) => { const c = getComputedStyle(el); return parseFloat(c.fontSize) * k * (parseFloat(c.scale) || 1); };
+// Words keep their size on screen when a phone turns, and are a little larger once the phones lie on their side (Max, Jan 2,
+// Show video scale button: "the font becomes even smaller as it transitions to landscape which makes no sense because
+// there's more space...if anything it should slightly scale up"). The pair is drawn smaller then, to hold two wide phones,
+// and its labels and pills, sized once for the scale it began at (--dsc), shrank with it, in every story that turns a phone.
+// Now --dsc follows the pair at each turn; only in a pair with both phones on their side is the text larger.
+const LAND_TEXT = 1.1;
+const landText = gen => { const d = scTurns ? [...gen.querySelectorAll(".side > .dev")] : []; return d.length && d.every(e => (e._to || (e.classList.contains("land") ? "land" : "port")) === "land") ? LAND_TEXT : 1; };
+// The text goes from the size it had on screen to its new one while the pair's scale moves: at each step what the pair's scale
+// does to it is taken out, on the scale's own clock and curve, so it goes straight from the one to the other.
+function textGlide(gen, was, sc) {
+  const lab = was.find(([el, , , f]) => f && el.matches(".dl7 > span") && el.isConnected); if (!lab) return;
+  const r = lab[3] / (parseFloat(getComputedStyle(lab[0]).fontSize) * sc); // (its old size, in new ones)
+  const run = gen.getAnimations().find(a => a.transitionProperty === "scale"), from = run ? parseFloat(run.effect.getKeyframes()[0].scale) || sc : sc, T = run ? run.effect.getTiming() : { duration: pairMs, delay: 0, easing: "cubic-bezier(.4,0,.2,1)" };
+  if (Math.abs(r - 1) < .01 && Math.abs(from / sc - 1) < .01) return;
+  const steps = [...Array(17).keys()].map(i => { const t = i / 16; return +((r + (1 - r) * t) * sc / (from + (sc - from) * t)).toFixed(4); });
+  const go = (el, frames) => { el.getAnimations().filter(a => a.id === "textglide").forEach(a => a.cancel()); el.animate(frames, { id: "textglide", duration: T.duration, delay: T.delay, easing: T.easing, fill: "backwards" }); };
+  gen.querySelectorAll(":scope > .dl7 > span").forEach(el => go(el, steps.map(k => ({ scale: String(k) }))));
+  // (a pill is placed by its own transform, so its words change size instead)
+  gen.querySelectorAll(".toastin, .badge7, .side > .t7u:not([data-probe])").forEach(el => { const fs = parseFloat(getComputedStyle(el).fontSize); go(el, steps.map(k => ({ fontSize: (fs * k).toFixed(3) + "px" }))); });
 }
 // Whenever the pair re-lays out (a phone turning, a caption growing), its final layout lands at once
 // and every label and phone glides from where it was drawn to its new place, on the pair's own curve
@@ -719,12 +741,12 @@ function fitDev(orient) {
     const memoLay = first && !resized && !scTurns && pairMemo && pairMemo.gen !== gen && pairMemo.k === scPlaying && pairMemo.size === canvas.clientWidth + "x" + canvas.clientHeight ? pairMemo.lay : null;
     const LAY_WH = { side: "sideWH", row: "rowWH", column: "colWH", top: "topWH" };
     let settledLay = null;
-    if (first || resized) {
+    if (first || resized || turning) {
       const f = (wh) => wh ? fitScale(wh[0], wh[1], true) : 0;
       // labels sized for one layout: the pair's dsc follows that layout's scale until it settles
       const conv = (m, L) => { for (let n = 0; n < 6; n++) {
         const best = L ? f(m[LAY_WH[L]]) : scTurns ? Math.max(f(m.rowWH), f(m.sideWH), f(m.topWH)) : Math.max(f(m.rowWH), f(m.colWH), f(m.sideWH), f(m.topWH)), was = parseFloat(gen.style.getPropertyValue("--dsc")) || 0;
-        gen.style.setProperty("--dsc", best.toFixed(3)); if (Math.abs(best - was) < .005) break;
+        const dsc = best / landText(gen); gen.style.setProperty("--dsc", dsc.toFixed(3)); if (Math.abs(dsc - was) < .005) break;
         m = measurePair(gen);
       } return m; };
       // the layout is chosen with the labels sized for the largest one, and the labels are then sized for the layout
@@ -739,13 +761,14 @@ function fitDev(orient) {
       // the cut is planned again once the labels have their real size: planned with the labels at the starting
       // scale, the pair measured taller than it is drawn, and the fade went deeper than the phones needed
       // (Play next in queue type: 9 px of black under the pair)
-      const cuts = () => [...gen.querySelectorAll(".side > .dev")].map(d => d.dataset.cut || "").join();
-      planCut(gen); settle(); const c1 = cuts(); if (!gen.querySelector(".dev.pu7, .dev.pr7")) { planCut(gen); if (cuts() !== c1) settle(); }
+      if (turning && !first && !resized) settle(); // (a turn keeps the cuts: fullscreen.js turn glides them)
+      else { const cuts = () => [...gen.querySelectorAll(".side > .dev")].map(d => d.dataset.cut || "").join();
+      planCut(gen); settle(); const c1 = cuts(); if (!gen.querySelector(".dev.pu7, .dev.pr7")) { planCut(gen); if (cuts() !== c1) settle(); } }
     }
     const { rowWH, colWH, sideWH, topWH } = measurePair(gen);
     const row = fitScale(rowWH[0], rowWH[1], true), col = fitScale(colWH[0], colWH[1], true), side = sideWH ? fitScale(sideWH[0], sideWH[1], true) : 0, top = fitScale(topWH[0], topWH[1], true);
     const S = { side, row, column: col, top }, WH = { side: sideWH, row: rowWH, column: colWH, top: topWH };
-    let pick = settledLay && S[settledLay] ? settledLay : layPick(gen, S);
+    let pick = settledLay && S[settledLay] && (first || resized) ? settledLay : layPick(gen, S);
     // a new round of the same comparison starts in the layout the last round ended in (Show
     // only in fullscreen flashed its labels beside the phones at each restart, before the turn put them
     // back on top): every round looks the same, and only a real change (another preview size) re-picks
@@ -781,10 +804,10 @@ function fitDev(orient) {
     // (the next layout of the pair goes back to the usual glide)
     if (gen._trTurn && gen.style.transition === gen._trTurn) gen.style.transition = ""; gen._trTurn = null;
     if (turning && !first && curSc && Math.abs(sc - curSc) / curSc > .15) gen.style.transition = gen._trTurn = sc < curSc ? "scale .3s var(--ease)" : "scale .3s var(--ease) .2s";
-    gen.style.scale = sc.toFixed(3); if (first || resized || !gen.style.getPropertyValue("--dsc")) gen.style.setProperty("--dsc", sc.toFixed(3));
+    gen.style.scale = sc.toFixed(3); if (first || resized || turning || !gen.style.getPropertyValue("--dsc")) gen.style.setProperty("--dsc", (sc / landText(gen)).toFixed(3));
     const grown = growLabels(gen, sc, canvas);
     fitDuoText(gen);
-    pairGlide(gen, wasParts);
+    pairGlide(gen, wasParts); if (turning && !first) textGlide(gen, wasParts, sc);
     if (before) { const ends = finalCapPlaces(gen); caps.forEach((c, i) => glideCap(gen, c, before[i], ends[i])); }
     // the other phone turning a moment later changes where the captions end: retarget them
     else if (caps.some(c => c._gliding)) { const ends = finalCapPlaces(gen); caps.forEach((c, i) => { if (c._gliding) c._gliding._to = ends[i]; }); }
@@ -1312,6 +1335,7 @@ expose({
   KEEP: () => KEEP,
   LAB_EDGE: () => LAB_EDGE,
   LAB_MAX: () => LAB_MAX,
+  LAND_TEXT: () => LAND_TEXT,
   LEAD_MS: () => LEAD_MS,
   MIN_CUT: () => MIN_CUT,
   MOVE_MS: () => MOVE_MS,
@@ -1386,6 +1410,7 @@ expose({
   keepToday: () => keepToday,
   labAttr: () => labAttr,
   labLook: () => labLook,
+  landText: () => landText,
   later: () => later,
   layPick: () => layPick,
   leaving: () => leaving,
@@ -1464,6 +1489,8 @@ expose({
   storyKey: () => storyKey,
   storyOf: () => storyOf,
   tapF: () => tapF,
+  textGlide: () => textGlide,
+  textNow: () => textNow,
   toldInside: () => toldInside,
   trueRect: () => trueRect,
   turnsPhone: () => turnsPhone,

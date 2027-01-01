@@ -66,9 +66,8 @@
 .pg7 * { min-width: 0; }
 /* Every caption pill inside a scenario phone ("Nothing happens", "Locked", "🔊 100%", "Loop 2", ...) is
    one class with one size: --pill7 is how big its text is on screen, so changing that one number
-   resizes the pills of every animation. --dsc is the scale the pair is first drawn at (fitDev); it stays
-   fixed for the whole story, so when the pair rescales (a phone turning) a pill scales with its phone
-   instead of growing or shrinking on its own. */
+   resizes the pills of every animation. --dsc is the scale the pair is drawn at (fitDev): set when the
+   pair appears and again when a phone turns, so its words never shrink with the pair (kit.js landText). */
 :root { --pill7: 12px; }
 .dev .toastin, .dev .badge7, .side > .t7u { font-size: calc(var(--pill7) / var(--dsc, 1.7)); line-height: 1.25; font-weight: 500; color: #fff; background: rgba(0,0,0,.72); border-radius: .75em; }
 /* a message under its landscape phone (toast7, more.js): centred under it, one line, icon before the text */

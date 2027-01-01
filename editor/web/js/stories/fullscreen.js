@@ -360,6 +360,7 @@ function turn(dev, orient, then, ms = MOVE_MS, html) {
   const gen = dev.closest(".duo7.gen"), slot = dev.parentElement, [w0, h0] = DEV_SIZE[cur], [w1, h1] = DEV_SIZE[orient], edge = dev.offsetWidth - dev.clientWidth;
   dev.querySelectorAll(".finger").forEach(f => f.classList.remove("show"));
   if (gen) { gen.querySelectorAll(":scope > .dl7 > .sf7").forEach(c => { if (!c._gliding) c._pos = inPair(gen, c); }); gen._was = pairSnap(gen); gen._turn = true; }
+  dev._to = orient; // (kit.js landText: its class changes only once it has turned)
   dev.getAnimations().filter(a => a.id === "turn").forEach(a => a.cancel());
   // the two screens (an earlier turn's screen gives up its layer)
   const shown = [...dev.children].filter(c => !c.matches(".waves, .finger")).flatMap(c => (c.matches(".scr7t") ? [...c.children] : [c]));
@@ -396,7 +397,7 @@ function turn(dev, orient, then, ms = MOVE_MS, html) {
     Object.assign(dev.style, { position: "", left: "", top: "", translate: "", margin: "" }); slot.style.width = slot.style.height = "";
     if (crop) { dev.style.setProperty("--cut7", c1 + "px"); dev.style.setProperty("--fade7", fade(c1) + "px"); }
     now.style.cssText = "position:absolute;inset:0";
-    setOrient(dev, orient); void dev.offsetWidth; dev.style.transition = "";
+    setOrient(dev, orient); dev._to = ""; void dev.offsetWidth; dev.style.transition = "";
   }, ms);
 }
 const r1 = dev => turnTo(dev, "port", playerArea(6)); r1.text = "leaves fullscreen";

@@ -411,6 +411,7 @@ function fitLines(root, togglesReady = false) {
   one.forEach(b => { b.classList.add("one", "fit1"); b.style.gridTemplateColumns = ""; for (const c of b.children) c.style.order = ""; }); // (one to a line: in the order the parts appear)
   const lines = [...root.querySelectorAll(FIT_LINE)], ovf = lines.map(overflows); // (all read, then all set)
   lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));
+  goWide(root);
   fitLocks(root);
   root.querySelectorAll(MORE_UP).forEach(b => { moreLift(b, false); b.parentElement.style.minWidth = ""; }); // (the titles are fitted with it under the toggle)
   root.querySelectorAll(GO_SQUARE).forEach(b => goSquare(b, null));
@@ -437,6 +438,16 @@ function fitLocks(root) {
     return items(sd).filter(e => e !== host).map(e => { const q = e.getBoundingClientRect(); return [e, Math.min(axis - (q.left + q.right) / 2, edge - q.right) / k]; });
   }).filter(Boolean).flat();
   set.forEach(([e, dx]) => { if (Math.abs(dx) > .5) e.style.setProperty("--lkx", dx.toFixed(1) + "px"); });
+}
+// "More" and "Take me" over or under toggles of their own card are as wide as those, edge on edge (Jan 2, Max: "if it's
+// aligned vertically with toggles, then at least match the length"); beside a title they keep their own width (.gow, list.css).
+function goWide(root) {
+  const all = [...root.querySelectorAll(".row > .side > .goto, .row > .txt > .ttlgo > .goto")].filter(b => b.offsetWidth).map(b => {
+    const end = b.parentElement.getBoundingClientRect().right;
+    const t = b.closest(".side") ? b.parentElement.querySelector(":scope > .lt7") : [...b.closest(".txt").querySelectorAll(":scope > .ctl .lt7")].find(t => Math.abs(t.getBoundingClientRect().right - end) < 2);
+    return [b, t ? t.offsetWidth : 0];
+  });
+  all.forEach(([b, w]) => { b.classList.toggle("gow", w > 0); if (w) b.style.setProperty("--gow", w + "px"); else b.style.removeProperty("--gow"); });
 }
 // "More" under a toggle goes up beside the end of the title wherever both fit on that line in the title's column, and
 // the card gets the line back (rowHTML, .ttlgo, for the cards with nothing on their right): first in the wider column the
@@ -810,6 +821,7 @@ expose({
   goSpot: () => goSpot,
   goSquare: () => goSquare,
   goUnder: () => goUnder,
+  goWide: () => goWide,
   kidBtnHTML: () => kidBtnHTML,
   kidLock: () => kidLock,
   kidTitle: () => kidTitle,

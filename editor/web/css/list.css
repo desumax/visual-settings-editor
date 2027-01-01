@@ -163,7 +163,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .ctl.lch2.one { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .lchc { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 34px; }
 .lchn { flex: 1; min-width: 0; font-size: calc(14px * var(--tx, 1)); color: var(--m-on); }
-.lchc .selbtn { width: auto; flex: none; gap: 14px; }
+.lchc .selbtn { width: auto; flex: none; gap: 10px; padding-inline: 12px; border-radius: 999px; } /* (round as the toggles it stands under: Max, Jan 2) */
 /* a list's name toggles keep the size of every other toggle */
 .ctl.lst, .fallback .ctl.lst { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; align-items: center; }
 /* every chip is as wide as the widest one (fitPills sets the columns); text centred, remove button at the end */
@@ -195,6 +195,9 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 /* (as tall as two lines, its arrow under its words, where there is no room for the flat one: goSpot in list-fit.js) */
 .row .goto.goto.goto.gsq { position: absolute; left: var(--mx); top: var(--my); float: none; margin: 0; height: auto; flex-direction: column; justify-content: center; gap: 0; padding: 4px 8px 3px; line-height: 1.2; border-radius: 14px; } /* (the wheel's corners) */
 .row .goto.goto.goto.gln { position: absolute; left: var(--mx); top: var(--my); float: none; margin: 0; height: 22px; } /* (at the end of the description's first line) */
+/* (over or under toggles: as wide as they are, goWide in list-fit.js. Not where it stands beside the title, away from their column) */
+.row > .side > .goto.goto.gow:not(.mup, .gsq), .row > .txt > .ttlgo > .goto.goto.gow { justify-content: center; width: var(--gow); min-width: max-content; padding-inline: 0; }
+.row > .side:not(:has(> .sreset)) > .goto.goto.gow:not(.mup, .gsq) { margin-right: -6px; } /* (the toggle's own) */
 .goto.gln.gln::before { inset: -10px -4px -8px; }
 .row > .txt > .gby::before { content: ""; float: right; width: var(--gw); height: var(--gh); }
 /* (a finger's height, 40 px, whatever it looks like: into the room over it, or under it when a toggle is over it) */

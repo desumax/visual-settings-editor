@@ -10,22 +10,23 @@ const TURN = "Dec 31 (Max): \"Show video scale button\" after the rotation in th
 const nearStories = fn => `(async () => { ensureMod(); setPicker(false); const out = [], fn = ${fn}, scale = t => new DOMMatrix(t && t !== "none" ? t : "").a, near = h => [...h.matchAll(/class="zm7"[^>]*?style="([^"]*)"/g)].map(m => (/transform: ([^;]*)/.exec(m[1]) || [, "none"])[1]); let n = 0;
   for (const k of Object.keys(SCN)) { if (!PREF[k] || !inVersion(k) || !/abStory|goNear7|navNear7|zoom7|nearHome7/.test(String(SCN[k])) && !PLAN_NEAR[k]) continue;
     const keep = { ...state }, vals = PREF[k].type === "boolean" ? [true] : entriesFor(k).map(e => e.value).filter(v => !sameVal(v, defaults[k])); __parents(k);
-    for (const v of vals.length ? vals : [defaults[k]]) { setPref(k, v); setSelected(k); const slot = SC_TOTAL / (SCN_RUNS[k] || loopRuns(SCN_HOLD[k] || SC_HOLD)), at = t => __opening(k, t).looks.map(near).map(x => x[0] || "none");
+    for (const v of vals.length ? vals : [defaults[k]]) { setPref(k, v); setSelected(k); const slot = SC_TOTAL / (SCN_RUNS[k] || loopRuns(SCN_HOLD[k] || SC_HOLD)), at = t => (forgetNear(), __opening(k, t)).looks.map(near).map(x => x[0] || "none");
       const r = fn(k, v, slot, at, scale); if (r.seen) n++; if (r.bad) out.push(k.slice(7) + " " + v + ": " + r.bad); }
     stopScenario(); setPrefs(keep); await new Promise(r => setTimeout(r)); }
   return [n, out]; })()`;
 
 module.exports = [{
-  name: "dec31-r2-every-close-up-goes-back-before-its-round-ends", report: NEAR + " (every close-up but one ended in a hard cut back to the whole page)",
+  name: "jan1-a-close-up-stays-near-until-its-round-ends", report: "Jan 1 (Max): continuous scrolling \"is much more important than a zoom in, scroll, zoom out, loop animation\" (Dec 31: every close-up but one ended in a hard cut back to the whole page)",
   async run() {
     const { p, ctx, errors } = await open("index.html", { latest: true });
     try {
       await p.evaluate(FILM);
       const [n, bad] = await p.evaluate(nearStories((k, v, slot, at, scale) => {
-        const mid = Math.max(...[.45, .6, .75].flatMap(x => at(slot * x)).map(scale)), end = at(slot - NEAR_BACK).map(scale); // (the way back takes NEAR_BACK, begun 100 ms sooner)
-        return { seen: mid > 1.15, bad: end.some(x => Math.abs(x - 1) > .01) && `still ${end.map(x => x.toFixed(2)).join(" and ")} times as near when the round has ${NEAR_BACK} ms left: it cuts to the whole page` };
+        if ((PLAN_NEAR[k] || {}).t > NEAR_LATE) return {}; // (it begins somewhere else on the screen: seen whole again first)
+        const mid = Math.max(...[.45, .6, .75].flatMap(x => at(slot * x)).map(scale)), end = at(slot - 60).map(scale);
+        return { seen: mid > 1.15, bad: mid > 1.15 && end.some(x => x < 1.15) && `back at ${end.map(x => x.toFixed(2)).join(" and ")} times before the round ends` };
       }));
-      ok(n >= 12, `only ${n} close-ups were seen`); ok(!bad.length, bad.join("; ")); ok(!errors.length, errors.join("; "));
+      ok(n >= 20, `only ${n} close-ups were seen`); ok(!bad.length, bad.join("; ")); ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }
   },
 }, {

@@ -2,10 +2,23 @@
 // Per story: which end of an upright phone stays ("top": its bottom fades; "bot": its top fades; "": whole),
 // the deepest cut its point allows, and the cuts at which the fade starts between parts.
 // Per story: the close-up it is seen from (kit.js nearStory). t: when the camera goes (ms); near: how many times larger; x, y: the
-// point that comes to the middle, in shares of the phone's screen; wait: how much later the story itself starts (ms).
+// point that comes to the middle, in shares of the phone's screen; wait: how much later the story itself starts (ms); not: the choices it is seen whole for.
 import "../scenes/extras.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-const PLAN_NEAR = {};
+const PLAN_NEAR = {
+  "morphe_cast_ad_free_min_quality":{"t":400,"ms":700,"near":2.5,"x":0.859,"y":0.088},
+  "morphe_cast_ad_free_quality":{"t":400,"ms":700,"near":2.5,"x":0.897,"y":0.088},
+  "morphe_discord_rpc_animated_artwork":{"t":400,"ms":700,"near":2.5,"x":0.215,"y":0.642,"wait":350},
+  "morphe_ghost_play_auto_search":{"t":1050,"ms":700,"near":2.5,"x":0.773,"y":0.256},
+  "morphe_ghost_play_external_links":{"t":1000,"ms":700,"near":2.5,"x":0.773,"y":0.256,"not":["ASK"]},
+  "morphe_ghost_play_persist_mode":{"t":1600,"ms":700,"near":2.5,"x":0.581,"y":0.072},
+  "morphe_glass_player_controls_skip_buttons":{"t":400,"ms":700,"near":2.2,"x":0.761,"y":0.76,"wait":800},
+  "morphe_glass_player_controls_swipe_overlay":{"t":400,"ms":700,"near":1.9,"x":0.5,"y":0.162,"wait":800},
+  "morphe_sanitize_comments_highlighted_search_links":{"t":400,"ms":700,"near":1.4,"x":0.587,"y":0.238,"wait":850},
+  "morphe_sb_auto_hide_skip_button":{"t":400,"ms":700,"near":2.1,"x":0.745,"y":0.696,"wait":400},
+  "morphe_uncensor_thumbnails":{"t":400,"ms":700,"near":1.8,"x":0.291,"y":0.349,"wait":850},
+  "morphe_vot_enabled":{"t":400,"ms":700,"near":2.5,"x":0.773,"y":0.25,"wait":750}
+};
 const PLAN_FRAMING = {
   "morphe_copy_select_text":{"end":"top","max":41,"stops":[[16,41]]},
   "morphe_live_chat_translate_copy_button":{"end":"bot","max":63,"stops":[[16,53],[58,63]]}

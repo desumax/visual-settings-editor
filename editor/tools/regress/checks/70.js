@@ -54,7 +54,7 @@ module.exports = [{
         const shoot = async entry => {
           delete PLAN_NEAR[k]; if (entry) PLAN_NEAR[k] = entry; SCN_HOLD[k] = 3000; const s = {}; playScenario(k, false);
           await wait(200); s.start = phones(); await wait(1100 * scStretch); s.mid = phones(); await wait(1100 * scStretch); s.tap = phones();
-          const d = document.querySelector("#canvas .dl7 .dev"); let last = phones(); const t0 = performance.now(); while (d.isConnected && performance.now() - t0 < 9000) { last = phones(); await wait(30); } s.last = last;
+          const d = document.querySelector("#canvas .dl7 .dev"); let last = phones(); const t0 = performance.now(); while (d.isConnected && performance.now() - t0 < 9000) { last = phones(); await wait(30); } s.last = last; s.next = phones();
           // a slider being turned: near from its first frame, no way there again
           setLiveRedraw(true); try { playScenario(k, false); } finally { setLiveRedraw(false); } s.live = phones(); stopScenario(); return s;
         };
@@ -68,7 +68,8 @@ module.exports = [{
         ok(near.tap[i].off < .02, `the hand is ${(near.tap[i].off * 100).toFixed(0)} % of the phone's width off the part it presses`);
         ok(close(r(near.tap[i].hand, plain.tap[i].hand), 1, .05), "the hand is enlarged");
         ok(near.tap[i].pill && close(r(near.tap[i].pill, plain.tap[i].pill), 1, .05), "the message is enlarged");
-        ok(close(r(near.last[i].size, plain.last[i].size), 1, .05), `the round ends ${r(near.last[i].size, plain.last[i].size).toFixed(2)} times enlarged and jumps`);
+        // (Jan 1, Max: it stays near for as long as the setting is open, a zoom that starts over each round is forbidden)
+        for (const w of ["last", "next"]) ok(close(r(near[w][i].size, plain[w][i].size), 2.5, .05), `the ${w === "last" ? "round ends" : "next round begins"} ${r(near[w][i].size, plain[w][i].size).toFixed(2)} times enlarged, not as near as it was`);
         ok(close(r(near.live[i].size, plain.live[i].size), 2.5, .05), "a slider step starts the camera over");
       }
       ok(close(near.mid[0].x, near.mid[1].x, .005) && close(near.mid[0].y, near.mid[1].y, .005), "the two phones show different places"); ok(!errors.length, errors.join("; "));

@@ -16,7 +16,21 @@ import {
   liquid,
   liquidPaint,
 } from "../scenes/nav.js";
-import { at, devScale, device, fingerTo, later, part7, scStretch, scen, situation, storyKey } from "./kit.js";
+import {
+  NEAR_EASE,
+  at,
+  devScale,
+  device,
+  fingerTo,
+  later,
+  lookOf,
+  part7,
+  samePicture,
+  scStretch,
+  scen,
+  situation,
+  storyKey,
+} from "./kit.js";
 import { inVersion } from "./version.js";
 import { MEMBERS, bar7, pageRows } from "../demos/more.js";
 
@@ -167,22 +181,24 @@ function pageTurn7(el, change, how = "slide", ms = PAGE_TURN_MS) {
 // showed two Subscribe buttons and two counts, Max, Dec 31: "Customize portrait buttons animation broken"). A part that is new
 // fades in, one that is gone fades out where it was. el must clip (overflow: hidden): what is under it follows its height.
 const GLIDE7 = ["width", "height", "marginRight", "marginBottom", "paddingLeft", "paddingRight", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius", "maxWidth", "columnGap", "fontSize"];
-function glide7(el, change, ms = 420) {
-  const parts = () => new Map([...el.querySelectorAll("[data-gl]")].map(e => [e.dataset.gl, e])), px = v => parseFloat(v) || 0;
-  const see = e => { const cs = getComputedStyle(e), o = {}; GLIDE7.forEach(p => { o[p] = cs[p]; }); return { e, r: e.getBoundingClientRect(), o }; };
-  const o0 = el.getBoundingClientRect(), k0 = px(getComputedStyle(el).height) / o0.height || 1, h0 = px(getComputedStyle(el).height), was = new Map([...parts()].map(([n, e]) => [n, see(e)]));
-  const gone = [...was].map(([n, s]) => [n, s.e.cloneNode(true), s]);
-  change();
-  const t = { duration: ms * scStretch, easing: "cubic-bezier(.4, 0, .2, 1)" }, now = parts(), is = new Map([...now].map(([n, e]) => [n, see(e)]));
-  const h1 = px(getComputedStyle(el).height); if (Math.abs(h1 - h0) > .1) el.animate([{ height: h0 + "px" }, { height: h1 + "px" }], t);
+function glide7(el, change, ms = 420) { const was = glideLook(el); change(); glideFrom(el, was, ms); }
+const glideParts = el => new Map([...el.querySelectorAll("[data-gl]")].map(e => [e.dataset.gl, e])), px7 = v => parseFloat(v) || 0;
+const glideOne = e => { const cs = getComputedStyle(e), o = {}; GLIDE7.forEach(p => { o[p] = cs[p]; }); return { e, r: e.getBoundingClientRect(), o }; };
+function glideLook(el) {
+  const o0 = el.getBoundingClientRect(), h0 = px7(getComputedStyle(el).height), was = new Map([...glideParts(el)].map(([n, e]) => [n, glideOne(e)]));
+  return { o0, k0: h0 / o0.height || 1, h0, was, gone: [...was].map(([n, s]) => [n, s.e.cloneNode(true), s]) };
+}
+function glideFrom(el, { o0, k0, h0, was, gone }, ms) {
+  const t = { duration: ms * scStretch, easing: "cubic-bezier(.4, 0, .2, 1)" }, now = glideParts(el), is = new Map([...now].map(([n, e]) => [n, glideOne(e)]));
+  const h1 = px7(getComputedStyle(el).height); if (Math.abs(h1 - h0) > .1) el.animate([{ height: h0 + "px" }, { height: h1 + "px" }], t);
   // its size first (what it gives up or takes is made up for by its margin, so the parts beside it stand still for their own
   // way), then where that leaves it: the parts are read in the order they are drawn, one inside another too
   now.forEach((e, n) => {
     const a = was.get(n), b = is.get(n); if (!a) { e.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], t); return; }
-    const k = px(b.o.width) / b.r.width || 1, from = {}, to = {}, w0 = a.r.width * k, h = a.r.height * k, w1 = px(b.o.width), h1 = px(b.o.height);
-    for (const p of GLIDE7) if (!/^(width|height|margin)/.test(p) && a.o[p] !== b.o[p] && px(b.o[p]) + px(a.o[p])) { from[p] = a.o[p]; to[p] = b.o[p]; }
-    if (Math.abs(w0 - w1) > .1) { from.width = w0 + "px"; to.width = w1 + "px"; from.marginRight = px(b.o.marginRight) + w1 - w0 + "px"; to.marginRight = b.o.marginRight; }
-    if (Math.abs(h - h1) > .1) { from.height = h + "px"; to.height = h1 + "px"; from.marginBottom = px(b.o.marginBottom) + h1 - h + "px"; to.marginBottom = b.o.marginBottom; }
+    const k = px7(b.o.width) / b.r.width || 1, from = {}, to = {}, w0 = a.r.width * k, h = a.r.height * k, w1 = px7(b.o.width), h1 = px7(b.o.height);
+    for (const p of GLIDE7) if (!/^(width|height|margin)/.test(p) && a.o[p] !== b.o[p] && px7(b.o[p]) + px7(a.o[p])) { from[p] = a.o[p]; to[p] = b.o[p]; }
+    if (Math.abs(w0 - w1) > .1) { from.width = w0 + "px"; to.width = w1 + "px"; from.marginRight = px7(b.o.marginRight) + w1 - w0 + "px"; to.marginRight = b.o.marginRight; }
+    if (Math.abs(h - h1) > .1) { from.height = h + "px"; to.height = h1 + "px"; from.marginBottom = px7(b.o.marginBottom) + h1 - h + "px"; to.marginBottom = b.o.marginBottom; }
     if (Object.keys(from).length) e.animate([from, to], t);
     const r = e.getBoundingClientRect(), x = (a.r.left - r.left) * k, y = (a.r.top - r.top) * k;
     if (Math.abs(x) + Math.abs(y) > .1) e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: "none" }], t);
@@ -192,6 +208,26 @@ function glide7(el, change, ms = 420) {
     if (now.has(n) || s.e.parentElement?.closest("[data-gl]") && !now.has(s.e.parentElement.closest("[data-gl]").dataset.gl)) return;
     g.classList.add("gone8"); Object.assign(g.style, { position: "absolute", left: (s.r.left - o0.left) * k + "px", top: (s.r.top - o0.top) * k + "px", width: s.o.width, margin: 0, pointerEvents: "none" });
     el.append(g); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: t.duration * .35, fill: "forwards" }).onfinish = () => g.remove();
+  });
+}
+// A pair drawn anew in a picture already seen from near (another option, a later round, a setting beside it: steady, kit.js) goes
+// on from what was there: the camera from where it stood, and every part with a name of its own (data-gl, in a [data-glw]) from
+// how it looked. carrySeen: the phones as they are now; carryOn: the same phones, drawn anew, take it over from there
+const CARRY_MS = 380;
+const carrySeen = box => [...box.querySelectorAll(".dev")].map(d => {
+  const z = d.querySelector(".zm7"), w = z && z.querySelector("[data-glw]");
+  return { look: lookOf(d), camera: z ? getComputedStyle(z).transform : "none", z: z && z.getBoundingClientRect(), parts: w && glideLook(w) };
+});
+function carryOn(box, had) {
+  [...box.querySelectorAll(".dev")].forEach((d, i) => {
+    const was = had[i] || had[0], z = d.querySelector(".zm7"); if (!was || !z || !samePicture(was.look, lookOf(d))) return;
+    const to = getComputedStyle(z).transform, w = z.querySelector("[data-glw]"), from = was.camera;
+    if (w && was.parts && had[i]) { // (its phone may stand elsewhere on the page now, and the camera too)
+      const o = z.getBoundingClientRect(), k = o.width / was.z.width || 1, at = r => new DOMRect(o.left + (r.left - was.z.left) * k, o.top + (r.top - was.z.top) * k, r.width * k, r.height * k), P = was.parts;
+      const was7 = new Map([...P.was].map(([n, s]) => [n, { ...s, r: at(s.r) }]));
+      glideFrom(w, { o0: at(P.o0), h0: P.h0, k0: P.h0 / at(P.o0).height || 1, was: was7, gone: P.gone.map(([n, g]) => [n, g, was7.get(n)]) }, CARRY_MS);
+    }
+    if (from !== to) for (const e of [z, d.querySelector(":scope > .zf7")]) if (e) e.animate([{ transform: from }, { transform: to }], { duration: CARRY_MS * scStretch, easing: NEAR_EASE });
   });
 }
 // A Short filling the phone: video, its channel line at the bottom and the action column on the right.
@@ -360,6 +396,8 @@ export {
   acts7,
   barNow,
   big7,
+  carryOn,
+  carrySeen,
   chat7,
   check7,
   chip7,
@@ -403,6 +441,7 @@ export {
   ytSettings7,
 };
 expose({
+  CARRY_MS: () => CARRY_MS,
   GLIDE7: () => GLIDE7,
   MARK_T: () => MARK_T,
   MOVE_YOU: () => MOVE_YOU,
@@ -418,6 +457,8 @@ expose({
   barNow: () => barNow,
   big7: () => big7,
   calmFlash: () => calmFlash,
+  carryOn: () => carryOn,
+  carrySeen: () => carrySeen,
   chan7: () => chan7,
   chat7: () => chat7,
   check7: () => check7,
@@ -429,6 +470,10 @@ expose({
   flashX7: () => flashX7,
   flip7: () => flip7,
   glide7: () => glide7,
+  glideFrom: () => glideFrom,
+  glideLook: () => glideLook,
+  glideOne: () => glideOne,
+  glideParts: () => glideParts,
   hidePage: () => hidePage,
   ico7: () => ico7,
   item7: () => item7,
@@ -442,6 +487,7 @@ expose({
   pageTurn7: () => pageTurn7,
   pb7: () => pb7,
   player7: () => player7,
+  px7: () => px7,
   row7: () => row7,
   sb7: () => sb7,
   search7: () => search7,

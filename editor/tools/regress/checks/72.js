@@ -19,11 +19,14 @@ async function walk(when, fn, opts = {}, types = "integer|long|float") {
         window.__src = k => document.querySelector(`#list input.wsrc[data-set="${k}"]`);
         window.__send = (k, v) => { const e = __src(k); e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); };
         window.__frame = () => new Promise(requestAnimationFrame);
+        // a feed that never ends (stream7): the same one as long as its element stays, and how far it has gone, over all its turns
+        const feeds = new WeakMap(); // (not on the element: a redraw takes its own marks off it)
+        window.__feed = () => { const f = document.querySelector("#canvas .endless7"); if (!f) return undefined; let last = 0, gone = 0; if (!feeds.has(f)) feeds.set(f, { get currentTime() { const y = -new DOMMatrix(getComputedStyle(f).transform).f; gone += y - last + (y < last - 50 ? 1e4 : 0); last = y; return gone; } }); return feeds.get(f); };
         // values around the default, a few steps apart, inside what the wheel has
         window.__near = (k, steps) => { const w = wheelOf(__src(k).parentElement.querySelector(".wheel")), d = Number(V(k)); return steps.map(s => { let v = d + s * w.step; if (v > w.max) v = d - s * w.step; return +Math.max(w.min, v).toFixed(4); }); };
         // every part of both phones, measured in its own phone: the pair keeps its layout while the wheel turns, a new one may be
         // laid out otherwise. t: the words it shows itself, and how clearly (with all it lies in)
-        window.__look = () => [...document.querySelectorAll("#canvas .dl7")].flatMap((c, side) => { const d = c.querySelector(".dev"), r = d.getBoundingClientRect(), z = r.width / d.offsetWidth || 1; return [...d.querySelectorAll("*")].map(e => { const b = e.getBoundingClientRect(), t = [...e.childNodes].filter(x => x.nodeType === 3).map(x => x.data.trim()).join(""); let q = 1; if (t) for (let x = e; x !== d; x = x.parentElement) q *= +getComputedStyle(x).opacity; return { side, n: e.nodeName + "." + (e.classList[0] || ""), t, q, x: (b.left - r.left) / z, y: (b.top - r.top) / z, w: b.width / z, h: b.height / z, o: +getComputedStyle(e).opacity }; }); });
+        window.__look = () => [...document.querySelectorAll("#canvas .dl7")].flatMap((c, side) => { const d = c.querySelector(".dev"), r = d.getBoundingClientRect(), z = r.width / d.offsetWidth || 1, feed = d.querySelector(".endless7"), gone = feed ? feed.getBoundingClientRect().top - r.top : 0; /* (what goes by in a feed without an end: where it is in the feed) */ return [...d.querySelectorAll("*")].map(e => { const b = e.getBoundingClientRect(), t = [...e.childNodes].filter(x => x.nodeType === 3).map(x => x.data.trim()).join(""); let q = 1; if (t) for (let x = e; x !== d; x = x.parentElement) q *= +getComputedStyle(x).opacity; return { side, n: e.nodeName + "." + (e.classList[0] || ""), t, q, x: (b.left - r.left) / z, y: (b.top - r.top - (feed && feed.contains(e) ? gone : 0)) / z, w: b.width / z, h: b.height / z, o: +getComputedStyle(e).opacity }; }); });
         window.__off = (a, b, px = 6) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h)) > px || Math.abs(a.o - b.o) > .4;
         const all = Object.keys(PREF).filter(k => new RegExp(`^(${types})$`).test(PREF[k].type) && inVersion(k) && when(k)).filter((k, i) => i % PAGES === n);
         for (const k of all) {
@@ -44,7 +47,7 @@ module.exports = [
   { name: "dec31-r2-wheel-goes-on", report: "Tint: \"needs to update live as the preview animation is running. it has the issue recorded before where rotating the wheel or pressing it resets the animation to start.\"",
     async run() {
       const [n, bad] = await walk(k => !!SCN[k], async k => {
-        const bad = [], parts = () => [...document.querySelectorAll("#canvas .scbox *")], round = () => document.querySelector("#canvas .prog")?._round;
+        const bad = [], parts = () => [...document.querySelectorAll("#canvas .scbox *")], round = () => document.querySelector("#canvas .prog")?._round || __feed(); /* (a feed that never ends has no rounds: it is itself what must go on) */
         select(k, "list"); const t0 = performance.now(), at = async ms => { while (performance.now() - t0 < ms) await __frame(); };
         await at(900);
         const w = __src(k).parentElement.querySelector(".wheel"), r = round(), was = parts(); if (!r) return ["no comparison plays"];

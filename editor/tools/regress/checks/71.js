@@ -93,7 +93,7 @@ module.exports = [{
         const under = (k, d = 0) => d < 4 && (PREF[k].parents || []).some(x => x.key === G || PREF[x.key] && under(x.key, d + 1)), fam = [G, ...Object.keys(PREF).filter(k => k !== G && under(k))], stock = Object.fromEntries([...fam, M("video_action_bar_layout")].map(k => [k, V(k)]));
         const needs = { portrait_subscribers_suffix: ["show_action_bar_subscribers"], portrait_subscriber_count_position: ["show_action_bar_subscribers"], compact_portrait_single_row: ["portrait_single_row"], portrait_button_shape: ["hide_action_button_labels"] };
         const at = async (k, v, extra = {}) => {
-          for (const x in stock) setPref(x, stock[x]); setPref(G, true); for (const x of needs[k.slice(7)] || []) setPref(M(x), true); for (const x in extra) setPref(M(x), extra[x]); setPref(k, v); commit(); goToSetting(k); await w(200); playScenario(k);
+          for (const x in stock) setPref(x, stock[x]); setPref(G, true); for (const x of needs[k.slice(7)] || []) setPref(M(x), true); for (const x in extra) setPref(M(x), extra[x]); setPref(k, v); commit(); goToSetting(k); await w(200); stopScenario(); playScenario(k);
           const name = shownTitle(k) + " " + v, devs = [...document.querySelectorAll("#canvas .duo7 .dev")]; if (devs.length !== 2) { bad.push(`${name}: ${devs.length} phones`); return; }
           // the first picture: the whole page, its buttons as small as they are in the app, and a blue ring round what will change
           for (const d of devs) {

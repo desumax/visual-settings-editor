@@ -2,6 +2,14 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Zoom choices, and a camera that stays (Jan 1)
+- **Goal:** Max's answers from the zoom review switched on, no zoom that starts over, and his corrections of Second line, Tint and Launcher actions.
+- **Progress:** done on `claude/morphe-2.9-beta`, preview v315; see STATUS.md.
+- **Files:** `stories/kit.js` (`steady`, `nearStory`), `stories/kit-more.js` (`carrySeen`, `carryOn`), `stories/section-order.js` (`playScenario`), `stories/new-glass.js` (`stream7`), `stories/plan-framing.js` (`PLAN_NEAR`, 12 stories), `list-needs.js` (`moreKeys`), checks/77.js.
+- **Waiting for the next test release, on Max's phone:** Control buttons background opacity (black squares while the wheel is turned), and the remembered search and place (`place.js`, `LastPlace.java`). Neither can be told on a PC. Max, Jan 1: "these need to move to device testing later, when I get the latest test release".
+- **New settings:** the private engine's `near.js --missing`, then `near.js --adopt`, puts the zoom on those the rule takes. What Max says about one goes into its `records/near-verdicts.json` and always wins.
+- **Next action:** what Max says about v315.
+
 ## Max's second list for the New tab (Dec 31)
 - **Goal:** his corrections of v313, each closed for every setting, and the zoom as a part of the engine.
 - **Progress:** done on `claude/morphe-2.9-beta`, preview v314; see STATUS.md.

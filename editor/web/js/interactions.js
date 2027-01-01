@@ -114,7 +114,7 @@ function proxyEls(k) {
 // Selecting by tapping a card's control (a switch, a value pill) ends the running comparison too: it used
 // to set the selection before select() ran, so select() saw no change and the last setting's comparison
 // kept playing (it happened only when the new setting was picked through its control)
-function touchSel(k) { if (selected === k) return; stopScenario(); if (ghosts.has(selected)) unghost(selected); setSelected(k); highlight(k, false); renderInspector(); }
+function touchSel(k) { if (selected === k) return; stopScenario(!!SCN[k]); if (ghosts.has(selected)) unghost(selected); setSelected(k); highlight(k, false); renderInspector(); }
 // Descriptions show two lines; a longer one is cut (with a fade) and unfolds when its setting is
 // selected, folding back when another one is. Every card keeps the same size whatever its state.
 // An unfold starts two frames later, after the work that selected the card (a redraw, the preview,

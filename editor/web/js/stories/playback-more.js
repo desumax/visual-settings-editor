@@ -644,7 +644,8 @@ scen("captions", "community_captions", (box, on) => {
 // the video (Show button; its Button label, blank = the default, cut at 32 characters). DiscordRpcManager: while paused
 // the activity is removed when Hide when paused is on, kept without times when it is off. Each phone: the video playing in
 // YouTube on top, your Discord profile under it. No sentences: the profile says it.
-const DR_TRACK = { "video.name": "Building a tiny cabin", "channel.name": "Cabin Crafts" };
+// (short: both fit on one line, or Title · Channel was cut to the same letters as Video title)
+const DR_TRACK = { "video.name": "Rooftops", "channel.name": "Fjord" };
 const DR_NAMES = { YOUTUBE: "YouTube", YOUTUBE_MORPHE: "YouTube Morphe", AUTHOR: DR_TRACK["channel.name"], TITLE: DR_TRACK["video.name"] };
 const DR_HOLES = /\{(video\.name|channel\.name)\}/g;
 const drRaw = (k, v) => (String(v ?? V(k) ?? "").trim() ? String(v ?? V(k)) : String(PREF[k] && PREF[k].default || ""));
@@ -746,7 +747,6 @@ export {
   drPhone,
   drPlay,
   fadeOut7,
-  glassFeed7,
   glassMenu7,
   spdNum,
   spdStart,

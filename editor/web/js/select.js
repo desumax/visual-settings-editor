@@ -167,7 +167,7 @@ function select(k, from, arrive = false) {
   if (from === "list" && mode === "mod" && A[k] && (A[k].kind === "vis" || A[k].kind === "overlay") && !shown(k) && document.querySelector(`#stage [data-k="${k}"]`)) ghost(k);
   // any move to another setting ends a running animation (also a change made through a value pill,
   // which selects without a "from"); stopped before a demo starts, as stopping may close the preview area
-  if (!(SCN[k] && from) && k !== prevSel) stopScenario();
+  if (!(SCN[k] && from) && k !== prevSel) stopScenario(!!SCN[k]);
   if (!DEMOS[k]) stopDemo(); else if (!inHand || k !== prevSel || !clock.life("demo").busy) startDemo(k); // (its wheel pressed or turned: the demo playing goes on)
   if (SCN[k] && from) playScenario(k);
   // Swap Create button with Notifications button: pressing its card draws the arrow between the two buttons that trade

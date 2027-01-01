@@ -4,6 +4,9 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Jan 1 | A preview's camera goes near once. An option, a related setting with the same picture or a new round never starts it over; leaving and coming back does. A page behind glass scrolls on without an end. | Max on Like and Dislike container shape: "this is to be globally forbidden"; "continuous scrolling is much more important than a zoom in, scroll, zoom out, loop animation". |
+| Jan 1 | Which stories are seen from near follows Max's 35 answers: small, hard to see and in one place, never a part that is only hidden. His word on a setting wins over the rule. | His zoom review: 12 taken, 23 left. |
+| Jan 1 | "More" is there whenever a changed setting of another screen keeps this one open, however it was changed. | Max on Launcher actions: "why was it here before and now not, something is wrong in the logic". |
 | Dec 31 | A small part is shown on its whole page first, ringed in blue (`ring7`), then near (`goNear7`); parts that move glide (`glide7`), no word is there twice. | Max on Reduce button spacing: "add a blue highlight to the bar, reduce the UI scale it's gigantic and then use the zoom animation to show the difference". |
 | Dec 31 | Where both phones start alike and nothing moves, the first step comes within a second as played (`STILL_MAX_MS`). | Max on Action button labels: "begining delay is too long". Nine in ten stories already did. |
 | Dec 31 | A setting shows a difference with each setting of its family on, or it is locked and names the one that does its work (`SHOWS_NOTHING_UNLESS`, checks/71.js). | Max on Reduce button spacing with Reduce single-row spacing on: "there's nothing to do". |

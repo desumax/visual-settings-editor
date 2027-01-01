@@ -2,6 +2,18 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Zoom choices, and a camera that stays (branch `claude/morphe-2.9-beta`, Jan 1, checks/77.js)
+- **Request (Max, Jan 1):** check Second line; take his zoom answers into the engine; a zoom that starts over when an option or a related setting is picked is "globally forbidden", a page that goes on scrolling matters more than a zoom loop; Tint looks the same at 20% and 60%; "More" of Launcher actions is gone.
+- **Done, preview v315:**
+  - *Zoom:* 12 of 35 are on (`PLAN_NEAR`), 23 stay as they were. A choice that plays elsewhere on the phone is seen whole (`not`).
+  - *Camera:* it goes near once and stays, over rounds, options and settings with the same picture (`steady`, `samePicture`). Leaving the setting for another picture, or closing it, ends that. Three stories that begin elsewhere on the screen are seen whole again each round (`NEAR_LATE`).
+  - *Feeds:* the glass settings have one page that never stops (`stream7`): Glass style, Tint, the three Glass top bar ones, Refresh indicator, Hidden miniplayer tab, Liquid glass miniplayer.
+  - *Tint:* Morphe makes the tint at least 55% over bright pages, so there 20% and 60% are the same in the real app too. The preview had only very bright and very dark pictures; it has mid-tone ones now, high enough that the bar is over one for about three quarters of the way; over the dark row of a title 20% and 60% still look alike.
+  - *Second line, First line:* Video title and Title and Channel were cut to the same letters. Short names now.
+  - *More:* it was there only for a setting unlocked in a pop-up of that same screen. It is read from the settings now.
+- **Checked** (headless): the whole suite, 878 passed and 10 failed; nine pass since (five were one fault of the camera, four were checks that expected a fresh zoom or rounds, `glide-end-no-pop` fails only beside other runs). After the last changes the 203 checks around them again, not the whole suite. **Still failing:** `glass-held-glass-follows-a-finger-on-toggles-pills-and-buttons` (06.js), the same without this work (3 of 3 on b6be8e4): the glass arrives under the finger, but its place at the start is measured while it still moves.
+- **Not checked:** a phone; the two phone checks in HANDOFF.md wait for the next test release. Morphe 2.9.0-dev.9 is out, dev.7 is loaded.
+
 ## Max's second list for the New tab (branch `claude/morphe-2.9-beta`, Dec 31, checks/70.js to 76.js)
 - **Request (Max, Dec 31):** 19 settings to their final place, twelve previews and pop-ups corrected, search and place remembered, and the zoom comparison built into the engine "for a review of animations where it might be more useful than current". Permanent rule: every correction also patches the shared code.
 - **Done:** all of it, preview v314. Built in six parts, joined, looked over twice (13 faults found and fixed).

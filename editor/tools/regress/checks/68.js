@@ -54,7 +54,7 @@ module.exports = [{
         const stock = Object.fromEntries([...fam, M("video_action_bar_layout")].map(k => [k, V(k)]));
         const needs = { [M("portrait_subscribers_suffix")]: ["show_action_bar_subscribers"], [M("portrait_subscriber_count_position")]: ["show_action_bar_subscribers"], [M("compact_portrait_single_row")]: ["portrait_single_row"], [M("portrait_button_shape")]: ["hide_action_button_labels"] };
         const at = async (k, v, extra = {}) => {
-          for (const x in stock) setPref(x, stock[x]); setPref(G, true); for (const x of needs[k] || []) setPref(M(x), true); for (const x in extra) setPref(M(x), extra[x]); setPref(k, v); const old = new Set(document.querySelectorAll("#canvas .abw7")); commit(); goToSetting(k);
+          for (const x in stock) setPref(x, stock[x]); setPref(G, true); for (const x of needs[k] || []) setPref(M(x), true); for (const x in extra) setPref(M(x), extra[x]); setPref(k, v); const old = new Set(document.querySelectorAll("#canvas .abw7")); commit(); forgetNear(); goToSetting(k);
           const name = PREF[k].title + " " + v, box = e => e.getBoundingClientRect(), look = e => e.innerHTML + e.getAttribute("style");
           let apart = false; for (let i = 0; i < 50 && !apart; i++) { await w(80); const r = String(scPlaying).startsWith(k + "=") ? [...document.querySelectorAll("#canvas .duo7 .abw7:not(.pt7)")] : []; apart = r.length === 2 && !old.has(r[0]) && look(r[0]) !== look(r[1]); }
           if (!apart) bad.push(`${name}: both phones show the same`); await w(700); // (the change glides)
@@ -99,7 +99,7 @@ module.exports = [{
     try {
       const bad = await p.evaluate(async () => {
         ensureMod(); setPicker(false); const bad = [], w = ms => __rt.wait(ms);
-        const go = async (k, v) => { setPref(k, v); commit(); goToSetting(k); await w(1500); return [...document.querySelectorAll("#canvas .duo7 .dev")]; };
+        const go = async (k, v) => { setPref(k, v); commit(); forgetNear(); goToSetting(k); await w(1500); return [...document.querySelectorAll("#canvas .duo7 .dev")]; };
         // RestoreOldVideoActionBarPatch.getTextMaxLines: no limit, so not one word is missing
         const t = (await go("morphe_show_full_video_title", true)).map(d => [...d.querySelectorAll("b")].find(e => /tiny cabin/.test(e.textContent)));
         if (t.length !== 2 || t[1].scrollHeight > t[1].clientHeight + 2) bad.push("Show full video title: the title is still cut"); else if (!(t[1].clientHeight > t[0].clientHeight * 2)) bad.push("Show full video title: both titles are as high");

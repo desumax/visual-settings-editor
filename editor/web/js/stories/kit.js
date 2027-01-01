@@ -968,19 +968,19 @@ function startCollected(list, still = false, wait = 0) {
 let replay = null; // { t0: when the pass began, at: how far into it the replay is, due: steps, frames: next frames, stands: live7 was asked }
 const OWN_CLOCK = "own7", filmNow = () => performance.now();
 const live7 = () => { if (!scLive) return false; if (replay) replay.stands = true; return true; };
-// a story that picks its picture by the value keeps the one it has while the wheel turns, and picks again on its next round
-const picks = {}, keepPick = (id, now) => (replay && id in picks ? picks[id] : (picks[id] = now));
 let stood = false; // whether the story last replayed was such a one
 let hushed = false; // (nothing flashes for the parts a replay changes: the page's observers hear of them right after it)
 const replaying = () => replay;
 const REPLAY_FRAME = 1000 / 60;
 // draw: draws the pass and books its steps; box: where; ms: how far the pass had come
-function replayPass(box, ms, draw) { box.querySelectorAll(".dev").forEach(d => d._whole && d._whole()); keepParts(box, () => replayOn(box, ms, draw)); }
+// ms Infinity: a pass of its own that is there at once as it ends (an option picked in a picture seen from near, playScenario)
+const REPLAY_END = 900; // (what its last step sets moving has arrived by then)
+function replayPass(box, ms, draw) { box.querySelectorAll(".dev").forEach(d => d._whole && d._whole()); return keepParts(box, () => replayOn(box, ms, draw)); }
 function replayOn(box, ms, draw) {
   // (still7: what the parts were doing ends, and they take their first look without easing to it; a flash plays on)
   box.classList.add("still7"); box.getAnimations({ subtree: true }).forEach(a => { if (a.id !== "flash7") a.cancel(); });
   const born = new Map(), before = new Set(box.getAnimations({ subtree: true }));
-  const me = replay = { t0: performance.now() - ms, at: 0, due: [], frames: [], stands: false };
+  const fresh = ms === Infinity, me = replay = { t0: fresh ? performance.now() : performance.now() - ms, at: 0, due: [], frames: [], stands: false, fresh };
   hushed = true;
   // everything moving is brought to moment t; what began since the last call began at the moment the replay is at
   // (what a motion does as it ends, a word fading out and its successor in, is done as the replay passes that end, and what it
@@ -997,9 +997,10 @@ function replayOn(box, ms, draw) {
   };
   const frames = () => { const l = me.frames; me.frames = []; l.forEach(f => f(now7())); };
   try {
-    if (draw() === false) return;
+    if (draw() === false) return false;
+    if (fresh) { ms = Math.max(0, ...me.due.map(d => d.t)) + REPLAY_END; me.t0 -= ms; }
     void box.offsetWidth; box.classList.remove("still7");
-    if (me.stands) { move(ms); ms = 0; return; }
+    if (me.stands) { move(ms); ms = 0; return true; }
     for (;;) {
       let n = -1; me.due.forEach((d, i) => { if (d.t <= ms && (n < 0 || d.t < me.due[n].t)) n = i; }); if (n < 0) break;
       const [d] = me.due.splice(n, 1);
@@ -1007,7 +1008,7 @@ function replayOn(box, ms, draw) {
       move(Math.max(me.at, d.t)); frames(); d.fn(); fitQueued();
     }
     if (me.frames.length && ms - me.at > REPLAY_FRAME) { move(me.at + REPLAY_FRAME); frames(); }
-    move(ms); frames(); fitQueued(); move(ms);
+    move(ms); frames(); fitQueued(); move(ms); return true;
   } finally {
     box.classList.remove("still7"); stood = me.stands; replay = null; queueMicrotask(() => { hushed = false; });
     me.due.sort((a, b) => a.t - b.t).forEach(d => clock.after("steps", Math.max(0, d.t - ms), d.fn)); me.frames.forEach(f => clock.life("steps").frame(f));
@@ -1074,20 +1075,40 @@ function nearBox(dev, part) {
   });
   return b.r < b.l ? null : b;
 }
+// ---------- The camera stays where it is (Max, Jan 1: "the zoom animation restarts when options are selected, this is to be globally
+// forbidden. in this scenario, the UI item changes in the zoomed in state without doing the animation again, unless the user leaves
+// and returns ... This applies to related settings too": Glass style, then Tint). It goes near once. Every pass after that, a later
+// round, another option or another setting with the same picture, starts where it stands (nearStory) and only moves on to what it
+// has to show elsewhere. Another picture, or none, and the next one is seen whole first again (forgetNear)
+// steady: { k: whose setting it went near for, near, x, y: shares of the phone, look: its picture as the pass began }
+let steady = null, passLook = null, passFrom = null; // (passFrom: what steady was as the pass being played began)
+const forgetNear = () => { steady = passFrom = null; };
+// what a phone shows: how many parts it has of each kind. ALIKE: this much the same is the same picture, whatever its values changed
+const ALIKE = .75;
+function lookOf(dev) {
+  const m = new Map(); dev.querySelectorAll(":not(.finger):not(.zm7):not(.zf7)").forEach(e => { if (e.ownerSVGElement) return; const n = e.nodeName + "." + (e.getAttribute("class") || "").replace(/ .*/, ""); m.set(n, (m.get(n) || 0) + 1); });
+  return { shape: dev.className.replace(/ ?(buzz|turned)/g, ""), m };
+}
+function samePicture(a, b) {
+  if (!a || !b || a.shape !== b.shape) return false; let same = 0, all = 0;
+  for (const n of new Set([...a.m.keys(), ...b.m.keys()])) { const x = a.m.get(n) || 0, y = b.m.get(n) || 0; same += Math.min(x, y); all += Math.max(x, y); }
+  return same / all >= ALIKE;
+}
 // goNear7(box, t, near, x, y, ms): near is how many times larger; x, y the point of the screen that comes to the middle.
 // goNear7(box, t, near, part, ms): the part itself, an element or its selector (then where it is on both phones); near 0 is as
-// near as makes it fill half of the phone. Or a function giving the part on the phone it is asked for, when the camera goes.
-// The way back to the whole phone before the next round is nearStory's
+// near as makes it fill half of the phone. Or a function giving the part on the phone it is asked for, when the camera goes
 function goNear7(box, t, near, x, y, ms) {
-  const dev = box.querySelector(".dev"), part = typeof x === "number" ? null : x, d = (part ? y : ms) || NEAR_MS;
-  dev._camera = true;
+  const dev = box.querySelector(".dev"), part = typeof x === "number" ? null : x, d = (part ? y : ms) || NEAR_MS, i = dev._camera = (dev._camera || 0) + 1;
   at(t, () => {
-    let n = near;
+    let n = near; const z = dev.querySelector(".zm7"), held = dev._held;
     if (part) {
-      const b = nearBox(dev, part); if (!b) return; // (not on this screen: the phone stays whole)
+      const b = nearBox(dev, part); if (!b) return; // (not on this screen: the phone stays as it is)
       const [y0, y1] = devBand(dev, true);
       n = n || Math.max(1, Math.min(NEAR_MAX, NEAR_FILL * dev.clientWidth / (b.r - b.l || 1), NEAR_FILL * (y1 - y0) / (b.b - b.t || 1))); x = (b.l + b.r) / 2; y = (b.t + b.b) / 2;
+      // (near already, and the part in the picture, whatever it has become: the camera does not follow it)
+      if (held && held.same) { const m = new DOMMatrix(z.style.transform), l = b.l * m.a + m.e, r = b.r * m.a + m.e, top = b.t * m.a + m.f, low = b.b * m.a + m.f; if (l > -1 && r < dev.clientWidth + 1 && top > y0 - 1 && low < y1 + 1) return; }
     }
+    if (held && i < dev._camera && z._near > n + .01) return; // (only on the way to a nearer place, where it stands already)
     goTo(dev, n, x, y, d * scStretch);
   });
 }
@@ -1096,6 +1117,7 @@ function goNear7(box, t, near, x, y, ms) {
 function goTo(dev, near, x, y, ms) {
   const z = dev.querySelector(".zm7"), hands = dev.querySelector(":scope > .zf7"), to = near === 1 ? "none" : nearPlace(dev, near, x, y);
   for (const e of [z, hands]) if (e) { e.style.transition = ms ? `transform ${ms}ms ${NEAR_EASE}` : "none"; e.style.transform = to; }
+  z._near = near; steady = near === 1 ? null : { k: (scPlaying || "").split("=")[0], near, x: x / dev.clientWidth, y: y / dev.clientHeight, look: passLook };
   if (!hands) return;
   const from = hands._near || 1, n = 12, steps = Array.from({ length: n + 1 }, (_, i) => ({ scale: 1 / (from + (near - from) * i / n) }));
   hands._near = near;
@@ -1136,22 +1158,26 @@ function nearScreen(dev) {
 }
 // The story being drawn as PLAN_NEAR has it: { t, near, x, y, ms, wait }. t: when the camera goes (ms after the phones appear);
 // x, y: shares of the phone's screen; wait: how much later the story itself starts, so its change is not over before the
-// camera is there. Both phones and every choice go to the same place; before the next round (slot, real ms) the whole
-// phone is back, so a round starts as it ended. A slider being turned redraws the pair at every step: it stays near.
+// camera is there. Both phones and every choice go to the same place, and it stays there (steady, above). Only a story that
+// begins somewhere else (NEAR_LATE) is seen whole again before its next round (slot, real ms).
 // Not for a story that has its own camera, or that turns the phone. Returns the wait.
-// A story with its own camera (goNear7) only says when it goes near: its way back is booked here too, or its round ended in a
-// hard cut from the close-up to the whole page
-const nearPlan = k => ENGINE.near && PLAN_NEAR[k] || null, nearWait = k => (nearPlan(k) || {}).wait || 0, NEAR_BACK = 600;
-function nearStory(box, k, slot) { // k: whose story it is (storyOf)
-  const p = nearPlan(k), devs = [...box.querySelectorAll(".dev")], own = devs.filter(d => d._camera), stay = liveRedraw || replay && replay.stands;
-  if (own.length && !stay) later(() => own.forEach(d => { if (d.isConnected) goTo(d, 1, 0, 0, NEAR_BACK); }), slot - NEAR_BACK - 100);
-  if (!p || scTurns || !devs.length || box.querySelector(".zm7")) return 0;
-  devs.forEach(nearScreen);
+// (not: the choices of a list that play somewhere else on the phone: v, the one on the right phone)
+const nearPlan = (k, v) => { const p = ENGINE.near && PLAN_NEAR[k]; return p && !(p.not || []).includes(String(v)) ? p : null; }, NEAR_BACK = 600, NEAR_LATE = 600;
+function nearStory(box, k, v, slot, mine = k) { // k: whose story it is (storyOf); v: the right phone's value; mine: the setting it is played for
+  const p = nearPlan(k, v), devs = [...box.querySelectorAll(".dev")], own = devs.filter(d => d._camera), late = !!p && p.t > NEAR_LATE;
+  if (!devs.length) return 0;
+  passLook = lookOf(devs[0]);
+  // (a pass that goes on with another value began where it began)
+  const from = replay && !replay.fresh && !replay.stands ? passFrom : (passFrom = liveRedraw || !late && steady && samePicture(steady.look, passLook) ? steady : null);
+  const hold = d => { if (!from) return; d._held = { same: from.k === mine }; goTo(d, from.near, from.x * d.clientWidth, from.y * d.clientHeight, 0); };
+  if (own.length) { own.forEach(hold); if (!from) steady = null; return 0; }
+  if (!p || scTurns || box.querySelector(".zm7")) { steady = null; return 0; }
+  devs.forEach(nearScreen); if (!from) steady = null; devs.forEach(hold);
   const go = (near, ms) => devs.forEach(d => { if (d.isConnected) goTo(d, near, p.x * d.clientWidth, p.y * d.clientHeight, ms); });
-  if (stay) { go(p.near, 0); return 0; }
+  if (liveRedraw || replay && replay.stands) { go(p.near, 0); return 0; }
   later(() => go(p.near, (p.ms || NEAR_MS) * scStretch), p.t * scStretch);
-  later(() => go(1, NEAR_BACK), slot - NEAR_BACK - 100);
-  return p.wait || 0;
+  if (late && !(replay && replay.fresh)) later(() => go(1, NEAR_BACK), slot - NEAR_BACK - 100);
+  return from ? 0 : p.wait || 0;
 }
 // where parts are drawn in z, in z's own pixels, whatever their phone is scaled to (the box round them all)
 function in7(z, ...els) {
@@ -1177,6 +1203,7 @@ export {
   ENGINE,
   KEEP,
   MOVE_MS,
+  NEAR_EASE,
   OWN_CLOCK,
   SCN,
   SCN_HOLD,
@@ -1199,22 +1226,23 @@ export {
   fingerTo,
   fitDev,
   footPill,
+  forgetNear,
   frame7,
   goNear7,
   haptic,
   hushed,
   inPair,
-  keepPick,
   labAttr,
   later,
   live7,
   liveRedraw,
+  lookOf,
   miniSeek,
   miniTime,
   miniVideo,
   moveEase,
+  nearPlan,
   nearStory,
-  nearWait,
   now7,
   pairKeep,
   pairPill,
@@ -1224,6 +1252,7 @@ export {
   replayPass,
   replaying,
   ring7,
+  samePicture,
   scAgain,
   scCollect,
   scKey,
@@ -1246,6 +1275,7 @@ export {
   setScTurns,
   situation,
   startCollected,
+  steady,
   storyKey,
   storyOf,
   tapF,
@@ -1255,6 +1285,7 @@ export {
   zoom7,
 };
 expose({
+  ALIKE: () => ALIKE,
   AWAY: () => AWAY,
   BUZZ_MS: () => BUZZ_MS,
   CLEAR_SEL: () => CLEAR_SEL,
@@ -1279,6 +1310,7 @@ expose({
   NEAR_BACK: () => NEAR_BACK,
   NEAR_EASE: () => NEAR_EASE,
   NEAR_FILL: () => NEAR_FILL,
+  NEAR_LATE: () => NEAR_LATE,
   NEAR_MAX: () => NEAR_MAX,
   NEAR_MS: () => NEAR_MS,
   NEAR_STAYS: () => NEAR_STAYS,
@@ -1288,6 +1320,7 @@ expose({
   PILL_LINE: () => PILL_LINE,
   PILL_SEL: () => PILL_SEL,
   PLAYER_ONLY_KEEP: () => PLAYER_ONLY_KEEP,
+  REPLAY_END: () => REPLAY_END,
   REPLAY_FRAME: () => REPLAY_FRAME,
   SCN: () => SCN,
   SCN_HOLD: () => SCN_HOLD,
@@ -1327,6 +1360,7 @@ expose({
   fontRound: () => fontRound,
   footPill: () => footPill,
   footUnder: () => footUnder,
+  forgetNear: () => forgetNear,
   frame7: () => frame7,
   framed: () => framed,
   glideCap: () => glideCap,
@@ -1341,7 +1375,6 @@ expose({
   in7: () => in7,
   inPair: () => inPair,
   inStep: () => inStep,
-  keepPick: () => keepPick,
   keepToday: () => keepToday,
   labAttr: () => labAttr,
   labLook: () => labLook,
@@ -1350,6 +1383,7 @@ expose({
   leaving: () => leaving,
   live7: () => live7,
   liveRedraw: () => liveRedraw,
+  lookOf: () => lookOf,
   measurePair: () => measurePair,
   miniSeek: () => miniSeek,
   miniTime: () => miniTime,
@@ -1360,7 +1394,6 @@ expose({
   nearPlan: () => nearPlan,
   nearScreen: () => nearScreen,
   nearStory: () => nearStory,
-  nearWait: () => nearWait,
   now7: () => now7,
   pairGlide: () => pairGlide,
   pairKeep: () => pairKeep,
@@ -1372,8 +1405,9 @@ expose({
   pairTargets: () => pairTargets,
   part7: () => part7,
   partNow: () => partNow,
+  passFrom: () => passFrom,
+  passLook: () => passLook,
   pfPlace: () => pfPlace,
-  picks: () => picks,
   piled: () => piled,
   pillClear: () => pillClear,
   pillProbe: () => pillProbe,
@@ -1389,6 +1423,7 @@ expose({
   replayPass: () => replayPass,
   replaying: () => replaying,
   ring7: () => ring7,
+  samePicture: () => samePicture,
   scAgain: () => scAgain,
   scCollect: () => scCollect,
   scDrawing: () => scDrawing,
@@ -1414,6 +1449,7 @@ expose({
   setScTurns: () => setScTurns,
   situation: () => situation,
   startCollected: () => startCollected,
+  steady: () => steady,
   stepping: () => stepping,
   stood: () => stood,
   storyKey: () => storyKey,
@@ -1432,6 +1468,8 @@ expose({
   liveRedraw: v => (liveRedraw = v),
   pairMemo: v => (pairMemo = v),
   pairMs: v => (pairMs = v),
+  passFrom: v => (passFrom = v),
+  passLook: v => (passLook = v),
   pillProbe: v => (pillProbe = v),
   pillsMatch: v => (pillsMatch = v),
   replay: v => (replay = v),
@@ -1446,6 +1484,7 @@ expose({
   scTold: v => (scTold = v),
   scTurns: v => (scTurns = v),
   startCollected: v => (startCollected = v),
+  steady: v => (steady = v),
   stepping: v => (stepping = v),
   stood: v => (stood = v),
 });

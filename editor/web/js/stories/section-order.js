@@ -31,11 +31,12 @@ import {
   cropCut,
   cropOf,
   fitDev,
+  forgetNear,
   labAttr,
   live7,
   liveRedraw,
+  nearPlan,
   nearStory,
-  nearWait,
   pairKeep,
   replayPass,
   replaying,
@@ -54,12 +55,14 @@ import {
   setScTold,
   setScTurns,
   startCollected,
+  steady,
   storyOf,
   toldInside,
   turnsPhone,
 } from "./kit.js";
 import { TEMPLATE_CUSTOM, entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
+import { carryOn, carrySeen } from "./kit-more.js";
 import { hgListed } from "./playback-ghost.js";
 import { renderStage, stageStale } from "../list-menu.js";
 import { rangeLabel, sameVal, wheelRange } from "../list-controls.js";
@@ -238,8 +241,13 @@ function standsStill(box) {
 function playScenario(k, prevValue) {
   const fn = SCN[k]; if (!fn) return;
   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
+  const canvas = $("canvas"), stick = $("stick"), showing = canvas.classList.contains("show") && scRun;
+  // (a switch turned in a picture that goes near or never ends: both its phones are there already, and go on)
+  if (showing && scRun.k === k && prevValue !== undefined && !liveRedraw && (steady || endless(canvas) || nearPlan(storyOf(k, ...duoValues(k, prevValue).map(v => v[0])), duoValues(k, prevValue)[1][0])) && JSON.stringify(duoValues(k, prevValue)) === scRun.vals()) return;
+  // (the picture of the setting or option before: carryOn. An option picked in such a picture is there at once, and nothing of the
+  // story is played for it: Max, Jan 1, "the UI item changes in the zoomed in state without doing the animation again")
+  const had = canvas.querySelector(".dev") && steady ? carrySeen(canvas) : null, settled = had && prevValue !== undefined && !liveRedraw;
   const run = clock.start("scenario"); clock.stop("steps"); scRun = null;
-  const canvas = $("canvas"); const stick = $("stick");
   // a tab with no preview opens the preview area for the comparison; stopping it closes the area again
   // (the comparison loops now, so there is no end of story to do it)
   // (it eases open and shut: stageEase, select.js)
@@ -262,7 +270,7 @@ function playScenario(k, prevValue) {
   canvas.classList.add("nocap");
   let vals = duoValues(k, prevValue);
   const look = storyOf(k, vals[0][0], vals[1][0]), code = look === k ? fn : `${fn}${SCN[look]}`; // (a list that plays the story of a switch: kit.js STORY_OF)
-  const L = (SCN_HOLD[k] || SCN_HOLD[look] || SC_HOLD) + nearWait(look), runs = SCN_RUNS[k] || (self ? 1 : loopRuns(L));
+  const L = (SCN_HOLD[k] || SCN_HOLD[look] || SC_HOLD), runs = SCN_RUNS[k] || (self ? 1 : loopRuns(L));
   const slot = SC_TOTAL / runs, stretch = Math.max(1, Math.min(1.6, (slot - 400) / L));
   // A list setting with several choices, on its default (tapping the card or its value, or picking the
   // default again after another choice): instead of guessing which choice to compare, the right side
@@ -272,12 +280,16 @@ function playScenario(k, prevValue) {
   const d = defaults[k], choices = entriesFor(k).filter(e => !sameVal(e.value, d));
   const ask = !self && PREF[k].type !== "boolean" && choices.length > 1 && sameVal(V(k), d);
   let drawn = 0; // draws since this call: only the first one, opened by selecting the card, is not scAgain
-  let t0 = 0, turned = -TURN_REST, again = false, lead = false, still = false; // when this pass began, when the value was last turned, what scAgain, liveRedraw and standsStill were for it
+  let t0 = 0, turned = -TURN_REST, again = false, lead = false, still = false, lag = 0; // when this pass began, when the value was last turned, what scAgain, liveRedraw and standsStill were for it
   ownPlace(box, replaying);
   const draw = () => {
+    // (a picture that goes on by itself has nothing to start over: stream7, new-glass.js)
+    if (drawn && endless(box)) return;
+    const from = drawn ? steady && carrySeen(box) : had, end = !drawn && settled;
     t0 = performance.now(); again = (drawn++ > 0 && !ENGINE.film) || prevValue !== undefined || scLive; lead = liveRedraw;
-    if (scLive || t0 - turned > TURN_REST) return pass();
-    scLive = true; try { return pass(); } finally { scLive = false; }
+    const play = () => { const r = end ? replayPass(box, Infinity, pass) : pass(); if (r !== false && from) carryOn(box, from); return r; };
+    if (scLive || t0 - turned > TURN_REST) return play();
+    scLive = true; try { return play(); } finally { scLive = false; }
   };
   const pass = () => {
     setScAgain(again); clock.start("steps"); setScKey(k, look); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(code) || FOOT_OFF.has(look)); setScTurns(turnsPhone(code) || SCN_TURNS.has(look)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
@@ -287,12 +299,12 @@ function playScenario(k, prevValue) {
     if (failed) { hintFailed(k, failed); stopScenario(); return false; } // the story broke on this build's data: the comparison closes, the editor goes on (false: and no round after it is booked)
     if (!replaying()) still = !scLive && standsStill(box); // (a pass that goes on keeps the times it began with)
     if (!scTurns) autoCrop(box);
-    startCollected(list, still, nearStory(box, look, slot)); // (a close-up the plan names wraps the phones as they are drawn and cut: kit.js)
+    lag = nearStory(box, look, vals[1][0], slot, k); startCollected(list, still, lag); // (a close-up the plan names wraps the phones as they are drawn and cut: kit.js)
     if (!self) endNote(k, vals[1][0]);
     if (sized) box.firstElementChild.style.setProperty("--dsc", sized);
     if (replaying()) pairKeep();
     fitDev();
-    if (!self && !SCN_NO_FLASH.has(look) && !scLive) diffFlash(box); // a slider step redraws without a flash (it read as starting over)
+    if (!self && !SCN_NO_FLASH.has(look) && !scLive && !replaying()) diffFlash(box); // a slider step redraws without a flash (it read as starting over)
   };
   // The waiting side, drawn with the pair (before it is laid out, so the pair is laid out once with it:
   // Nov 24, the second report: it was added after, and the layout picked without it, labels beside
@@ -323,13 +335,16 @@ function playScenario(k, prevValue) {
   };
   // The comparison plays over and over while its setting stays selected; selecting
   // another setting or leaving the tab stops it (stopScenario). The progress line shows each round.
+  // (the round that waits for the camera, the first, is longer by as much; the next ones start near and wait for nothing)
   const round = (first) => {
     if (!first && draw() === false) return;
-    for (let r = 1; r < runs; r++) clock.after("scenario", (first ? SC_FADE : 0) + r * slot, draw);
+    const late = (first ? SC_FADE : 0) + lag * stretch;
+    for (let r = 1; r < runs; r++) clock.after("scenario", late + r * slot, draw);
     // each round's line replaces the last one's (it ran on for a frame under the new one: tools/fuzz, Dec 1)
     const pg = canvas.querySelector(".prog"); if (pg._round) pg._round.cancel();
-    pg._round = pg.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: SC_TOTAL, delay: first ? SC_FADE : 0, fill: "forwards" });
-    clock.after("scenario", (first ? SC_FADE : 0) + SC_TOTAL, () => round(false));
+    if (box.querySelector(".gpg7")) return; // (a feed that never ends has no rounds)
+    pg._round = pg.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: SC_TOTAL + lag * stretch, delay: first ? SC_FADE : 0, fill: "forwards" });
+    clock.after("scenario", late + SC_TOTAL, () => round(false));
   };
   const start = () => { if (draw() !== false) round(true); };
   const turn = prev => {
@@ -338,7 +353,7 @@ function playScenario(k, prevValue) {
     if (storyOf(k, to[0][0], to[1][0]) !== look || !hintOk(k, V(k), prev === undefined ? V(k) : prev, ...to.map(s => s[0]))) return false;
     vals = to; turned = performance.now(); replayPass(box, turned - t0, pass); return true;
   };
-  if (!ask) { start(); if (clock.alive("scenario", run)) scRun = { k, turn }; easeOpen(); return; }
+  if (!ask) { start(); if (clock.alive("scenario", run)) scRun = { k, turn, vals: () => JSON.stringify(vals) }; easeOpen(); return; }
   // the default side is drawn as its first frame and held; the other side waits, empty, until a
   // choice is picked on the setting's pills in the list (which plays the comparison)
   // the default side plays its whole story and stays on its last frame (it used to freeze on its first
@@ -352,9 +367,13 @@ function playScenario(k, prevValue) {
   document.querySelectorAll(`#list [data-row="${k}"] .ctl .opt`).forEach(o => { o.classList.remove("nudge7"); void o.offsetWidth; o.classList.add("nudge7"); });
 }
 let scClose = null;
-function stopScenario() {
+const endless = box => !!box.querySelector(".dev .endless7");
+// stay: the next setting was touched, and its comparison may begin at once: what the camera stands near is kept for it until this
+// one has faded out (steady, kit.js). Anything else is leaving: the next one starts with the whole phone
+function stopScenario(stay) {
+  if (stay !== true) forgetNear();
   clock.stop("scenario"); clock.stop("steps"); scRun = null; cancelAnimationFrame(liveRaf); endNote(); $("canvas").classList.remove("show");
-  clock.after("scenario", 500, () => drawOver($("canvas"), () => $("canvas").replaceChildren())); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
+  clock.after("scenario", 500, () => { forgetNear(); drawOver($("canvas"), () => $("canvas").replaceChildren()); }); // faded out: its drawings, and the loops that run while they are on the page, go (a new comparison drops this)
   if (scClose) { const c = scClose; scClose = null; c(); }
   if (stageStale) renderStage(); // the redraw skipped while the comparison covered the preview
 }
@@ -395,6 +414,7 @@ expose({
   duoShown: () => duoShown,
   duoSizer: () => duoSizer,
   duoValues: () => duoValues,
+  endless: () => endless,
   glideFresh: () => glideFresh,
   glides: () => glides,
   liveEase: () => liveEase,

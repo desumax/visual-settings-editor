@@ -8,6 +8,6 @@
     "conventional-changelog-conventionalcommits": "^9.3.1",
     "css-tree": "^3.2.1",
     "gradle-semantic-release-plugin": "^1.10.3",
-    "semantic-release": "^25.0.9"
+    "semantic-release": "^26.0.3"
   }
 }

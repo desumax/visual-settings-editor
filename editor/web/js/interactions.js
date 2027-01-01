@@ -490,12 +490,17 @@ function syncRings() {
   const st = $("stage"); if (st && e.target instanceof Element && (st.contains(e.target) || e.target.contains(st)) && !e.target.closest("#canvas")) wakeRings();
 }, { capture: true, passive: true }));
 window.addEventListener("resize", wakeRings);
-// the pop grows away from a clipping edge the part sits against, so it is never cut off there
+// the pop grows away from a clipping edge the part sits against, so it is never cut off there, and no further than
+// what clips the part leaves room for it and its ring (the snackbars of the two themes, each in its half of the preview,
+// were cut off, and their rings crossed)
 function popOrigin(e) {
   const st = $("stage"); if (!st || !st.contains(e)) return;
   const r = e.getBoundingClientRect(), A = clipEdges(e, st.getBoundingClientRect()), gx = r.width * .06 + 1, gy = r.height * .06 + 1;
   const L = r.left - A.l < gx, R = A.r - r.right < gx, T = r.top - A.t < gy, B = A.b - r.bottom < gy;
   e.style.setProperty("--pop", `${L === R ? "center" : L ? "left" : "right"} ${T === B ? "center" : T ? "top" : "bottom"}`);
+  const grow = (a, b, both, size) => (both ? 2 * Math.min(a, b) : Math.max(a, b)) / size;
+  const s = Math.min(.12, grow(r.left - A.l - 4, A.r - r.right - 4, L === R, r.width), grow(r.top - A.t - 4, A.b - r.bottom - 4, T === B, r.height));
+  e.style.setProperty("--pop-s", Math.round((1 + Math.max(0, s)) * 1000) / 1000);
 }
 // A scroll that follows its target while it moves: the row's place is read again on every frame, so a
 // preview, top bar or description changing size mid-scroll bends the path instead of ending off target

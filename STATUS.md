@@ -2,6 +2,12 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## The green outline of Snackbar (branch `claude/morphe-2.9-beta`, Jan 1, checks/79.js)
+- **Request (Max, Jan 1):** "the green outline is missalligned. check that it's isolated".
+- **Done, preview v317:** at rest it was right; in the pop after a tap the two snackbars grew 12 % past their halves of the preview, were cut off and their outlines crossed. A part now grows no further than what clips it leaves room for it and its outline (`popOrigin`, `--pop-s`).
+- **Checked** (headless): 249 parts of every tab at rest and in the pop, only Snackbar was off; 59 related checks pass. Not the whole suite, not a phone.
+- **Noticed, left:** with Glass style Liquid the light half shows dark text on dark glass (`SCENES.snackbar`, misc.js: the swap to a light fill does not match the liquid paint).
+
 ## No flicker while a wheel turns, and pages that scroll without an end (branch `claude/morphe-2.9-beta`, Jan 1, checks/78.js)
 - **Request (Max, Jan 1):** "there's a flickering as you switch the wheel live" (Tint); are the other places that scroll fixed too; the scroll 30% faster.
 - **Done, preview v316:**

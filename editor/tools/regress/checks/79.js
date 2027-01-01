@@ -7,11 +7,12 @@ module.exports = [{
   async run() {
     const count = [], bad = [];
     // (Glass style on, so the glass parts are there; the parts of every tab, each picked and popped as a tap does)
-    await Promise.all([0, 1, 2].map(async n => {
-      const { p, ctx, errors } = await open("index.html", { latest: true, ...(n ? {} : { viewport: { width: 360, height: 632 } }) });
+    // (the last two: a desktop window, low, where the phone is drawn smaller to fit)
+    await Promise.all([0, 1, 2, 3, 4].map(async w => {
+      const n = w > 2 ? w - 2 : w, { p, ctx, errors } = await open("index.html", { latest: true, ...(w > 2 ? { viewport: { width: 1280, height: 620 } } : n ? {} : { viewport: { width: 360, height: 632 } }) });
       try {
-        const r = await p.evaluate(async n => {
-          ensureMod(); setPicker(false); const bad = [], frame = () => new Promise(r => requestAnimationFrame(() => r())); let parts = 0;
+        const r = await p.evaluate(async ([n, desk]) => {
+          ensureMod(); setPicker(false); const bad = [], K = document.querySelector("#phone").getBoundingClientRect().width / document.querySelector("#phone").offsetWidth, frame = () => new Promise(r => requestAnimationFrame(() => r())); let parts = 0;
           const secs = [...new Set(Object.keys(PREF).filter(inVersion).map(sectionOf))].filter(Boolean);
           const box = (q, e) => { const v = m => e.classList.contains("fit") ? (parseFloat(e.style.getPropertyValue(m)) || 0) * q.width / e.offsetWidth : 0; return [q.left + v("--fl"), q.top + v("--ft"), q.right - v("--fr"), q.bottom - v("--fb")]; };
           const S = [-1, -1, 1, 1], over = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
@@ -19,20 +20,21 @@ module.exports = [{
             quickSection(sec); await __rt.wait(450); const st = document.querySelector("#stage");
             if (document.querySelector("#canvas").classList.contains("show")) continue;
             st.querySelectorAll(".sel, .flash").forEach(e => e.classList.remove("sel", "flash"));
+            if (desk !== K < .9) { bad.push("the phone is drawn at " + K.toFixed(2)); break; }
             const byKey = {}; st.querySelectorAll(".c[data-k]:not(.ghost):not(.off)").forEach(e => { const q = e.getBoundingClientRect(); if (q.width > 2 && q.height > 2) (byKey[e.dataset.k] = byKey[e.dataset.k] || []).push(e); });
             for (const k in byKey) {
               const els = byKey[k].filter(e => e.isConnected), F = st.getBoundingClientRect(); parts++;
               els.forEach(e => { e.classList.add("sel"); fitRing(e); });
-              const clip = els.map(e => { const c = clipEdges(e, F); return [c.l, c.t, c.r, c.b]; }), rest = els.map(e => box(e.getBoundingClientRect(), e));
+              const clip = els.map(e => { const c = clipEdges(e, pxRect(st)); return [c.l * K, c.t * K, c.r * K, c.b * K]; }), rest = els.map(e => box(e.getBoundingClientRect(), e));
               wakeRings(); await frame(); await frame();
               const look = when => {
                 const now = els.map(e => box(e.getBoundingClientRect(), e)), rings = els.map(e => { const i = [...document.querySelector("#ringLayer").children].find(i => i._el === e); if (!i || !e.classList.contains("selx")) return null; const q = i.getBoundingClientRect(); return q.width ? [q.left, q.top, q.right, q.bottom] : null; });
                 els.forEach((e, i) => S.forEach((s, j) => {
-                  const room = s * (clip[i][j] - rest[i][j]); if (room < 3.9) return; // (against the edge: the outline has its own rule there)
+                  const room = s * (clip[i][j] - rest[i][j]); if (room < 3.9 * K) return; // (against the edge: the outline has its own rule there)
                   if (s * (now[i][j] - clip[i][j]) > .5) bad.push(`${k} (${sec}) ${when}: cut off at side ${j}`);
-                  else if (rings[i] && s * (rings[i][j] - now[i][j]) < 2) bad.push(`${k} (${sec}) ${when}: the outline lies on the part at side ${j}`);
+                  else if (rings[i] && (s * (rings[i][j] - now[i][j]) < 2 * K || s * (rings[i][j] - now[i][j]) > 6 * K)) bad.push(`${k} (${sec}) ${when}: the outline is ${(s * (rings[i][j] - now[i][j])).toFixed(1)} px from the part at side ${j}`);
                 }));
-                const R = els.map((e, i) => rings[i] || now[i].map((x, j) => x + 4 * S[j])), R0 = rest.map(b => b.map((x, j) => x + 4 * S[j]));
+                const R = els.map((e, i) => rings[i] || now[i].map((x, j) => x + 4 * K * S[j])), R0 = rest.map(b => b.map((x, j) => x + 4 * K * S[j]));
                 for (let a = 0; a < els.length; a++) for (let b = a + 1; b < els.length; b++) if (over(R[a], R[b]) && !over(R0[a], R0[b])) bad.push(`${k} (${sec}) ${when}: two outlines cross`);
               };
               look("at rest"); els.forEach(e => flashStage(e));
@@ -42,12 +44,41 @@ module.exports = [{
             }
           }
           return { bad: [...new Set(bad)], parts };
-        }, n);
-        count.push(r.parts); bad.push(...r.bad.map(b => (n ? "" : "360 px: ") + b)); ok(!errors.length, errors.join("; "));
+        }, [n, w > 2]);
+        count.push(r.parts); bad.push(...r.bad.map(b => (w > 2 ? "desktop: " : n ? "" : "360 px: ") + b)); ok(!errors.length, errors.join("; "));
       } finally { await ctx.close(); }
     }));
     if (process.env.SHOW) console.log(count, bad.join("\n"));
     const all = count.reduce((a, b) => a + b, 0);
     ok(all > 150, `only ${all} parts looked at`); ok(!bad.length, `${bad.length}: ${bad.slice(0, 12).join("; ")}`); return all + " parts";
+  },
+}, {
+  name: "jan1-r4-places-are-right-where-the-phone-is-drawn-smaller",
+  report: "Jan 1 (Max): the green outline of Snackbar in a desktop browser (\"it is not in webview\"): places were measured in the screen's px and set in the phone's, which is drawn smaller there; a demo's finger, the glide of a toggle and the tabs, and the chips had the same fault",
+  async run() {
+    const { p, ctx, errors } = await open("index.html", { latest: true, viewport: { width: 1280, height: 620 } });
+    try {
+      const bad = await p.evaluate(async () => {
+        const bad = [], q = s => document.querySelector(s), ph = q("#phone"), K = ph.getBoundingClientRect().width / ph.offsetWidth, near = (what, a, b, d = 2) => { if (!(Math.abs(a - b) <= d)) bad.push(`${what}: ${a.toFixed(1)}, not ${b.toFixed(1)}`); };
+        if (K > .9) bad.push("the phone is not drawn smaller: " + K);
+        near("pxRect", pxRect(ph).width, ph.offsetWidth, .5);
+        // a part's place in its box is the one it is laid out at
+        const tab = [...document.querySelectorAll("#tabs [role=tab]")].filter(t => t.offsetParent === q("#tabs")).pop(), g = tab && gRect(tab, q("#tabs"));
+        if (!tab) bad.push("no tab"); else { near("a tab's left", g.x, tab.offsetLeft, 1.5); near("a tab's width", g.w, tab.offsetWidth, 1.5); }
+        // a finger sent to a part is on it
+        ensureMod(); let fingers = 0;
+        for (const [k, t] of [["morphe_swap_save_and_queue_actions", '#stage [data-k="morphe_save_to_watch_later_button"]'], ["morphe_tap_to_seek", "#seek"]]) {
+          quickSection(sectionOf(k)); select(k); await __rt.wait(700); stopDemo(); setDemoStep(0); DEMOS[k](false); await __rt.wait(40);
+          const f = q("#stage .finger"), s = q(t); if (!f || !s) { bad.push(k + ": no finger or target"); continue; }
+          // (the finger is a point: its own left and top are where it touches)
+          const a = f.getBoundingClientRect(), b = s.getBoundingClientRect(), x = (b.left + b.width * (t === "#seek" ? .72 : .5)) / K, y = (b.top + b.height / 2) / K; fingers++;
+          if (window.__show) bad.push(`${k} ${[a.left / K - x, a.top / K - y].map(Math.round)}`);
+          near(k + ", the finger across", a.left / K, x, 3); near(k + ", the finger down", a.top / K, y, 3); stopDemo();
+        }
+        if (fingers < 2) bad.push("fingers: " + fingers);
+        stopDemo(); return bad;
+      });
+      ok(!errors.length, errors.join("; ")); ok(!bad.length, bad.join("; ")); return "right";
+    } finally { await ctx.close(); }
   },
 }];

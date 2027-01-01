@@ -2,7 +2,7 @@
 // Stories: the navigation bar (glass bar).
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $ } from "../dom.js";
+import { $, pxRect } from "../dom.js";
 import { ART, C, def } from "../core.js";
 import {
   SEARCH_GAP,
@@ -34,7 +34,7 @@ const fitRows = (st, same) => st.querySelectorAll(".fitrow").forEach((row, i) =>
   if (!btns.length || !row.clientWidth) return;
   const cs = getComputedStyle(row), gap = parseFloat(cs.columnGap) || 0, inner = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const rest = kids.filter(e => !btns.includes(e) && !e.querySelector(":scope > .pbtn") && e.getClientRects().length);
-  const fixed = rest.reduce((a, e) => { const s = getComputedStyle(e); return a + (s.flexGrow > 0 ? 0 : e.getBoundingClientRect().width + parseFloat(s.marginRight)); }, 0);
+  const fixed = rest.reduce((a, e) => { const s = getComputedStyle(e); return a + (s.flexGrow > 0 ? 0 : pxRect(e).width + parseFloat(s.marginRight)); }, 0);
   const room = inner - fixed - gap * (btns.length + rest.length - 1), wide = btns.reduce((a, e) => a + (parseFloat(e.querySelector(":scope > .pbtn").style.width) || 40), 0);
   const v = Math.max(.2, Math.min(1, room / wide)).toFixed(3);
   const key = stageSection() + i, was = same && rowFit[key] || v; rowFit[key] = v;

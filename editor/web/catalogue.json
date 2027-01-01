@@ -41793,9 +41793,7 @@
    "morphe_portrait_rating_shape",
    "morphe_portrait_subscriber_count_position",
    "morphe_settings_search_bar",
-   "morphe_shorts_seekbar_position",
-   "morphe_top_bar_glass_fade",
-   "morphe_top_bar_glass_opacity"
+   "morphe_shorts_seekbar_position"
   ],
   "values": {
    "morphe_auto_captions_style": [
@@ -42175,6 +42173,8 @@
    "morphe_miniplayer_tab_glass",
    "morphe_glass_style",
    "morphe_top_bar_glass",
+   "morphe_top_bar_glass_fade",
+   "morphe_top_bar_glass_opacity",
    "morphe_feed_menu_open_channel",
    "morphe_feed_shorts_duration",
    "morphe_refresh_indicator_glass",

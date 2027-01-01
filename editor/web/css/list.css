@@ -192,9 +192,14 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .goto.more, .ttlgo > .goto { position: relative; }
 .row > .side > .goto.mup { position: absolute; left: var(--mx); top: var(--my); }
 .ttl.tsplit.tmore .tico { padding-bottom: 4px; }
+/* (as tall as two lines, its arrow under its words, where there is no room for the flat one: goSpot in list-fit.js) */
+.row .goto.goto.goto.gsq { position: absolute; left: var(--mx); top: var(--my); float: none; margin: 0; height: auto; flex-direction: column; justify-content: center; gap: 0; padding: 4px 8px 3px; line-height: 1.2; border-radius: 12px; }
+.row .goto.goto.goto.gln { position: absolute; left: var(--mx); top: var(--my); float: none; margin: 0; height: 22px; } /* (at the end of the description's first line) */
+.goto.gln.gln::before { inset: -10px -4px -8px; }
+.row > .txt > .gby::before { content: ""; float: right; width: var(--gw); height: var(--gh); }
 /* (a finger's height, 40 px, whatever it looks like: into the room over it, or under it when a toggle is over it) */
 .goto.more::before, .ttlgo > .goto::before { content: ""; position: absolute; inset: -10px -4px -6px; }
-.side > .goto.more:not(.mup)::before { inset: -5px -4px -9px; }
+.side > .goto.more:not(.mup, .gsq)::before { inset: -5px -4px -9px; }
 .resetbtn.lreset { flex: none; height: 26px; margin: -3px 0; padding: 0 10px 0 7px; background: var(--m-c-highest); }
 .resetbtn.lreset:hover:not(:disabled) { background: var(--m-c-highest); filter: brightness(1.15); }
 .resetbtn.lreset:disabled { background: var(--m-c-highest); }

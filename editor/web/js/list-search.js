@@ -4,7 +4,7 @@ import "./rehearse.js"; // runs first: the files keep their old order (tools/esm
 import { expose, ext } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
-import { $, paint } from "./dom.js";
+import { $, paint, pxRect } from "./dom.js";
 import {
   A,
   CAT,
@@ -82,7 +82,7 @@ function setSearch(on, back = false) {
   }
   searching = on;
   // the bar grows out of the search button to both sides, and shrinks back into it
-  { const bar = $("searchBar"), b = bar.getBoundingClientRect(), r = $("btnSearch").getBoundingClientRect();
+  { const bar = $("searchBar"), b = pxRect(bar), r = pxRect($("btnSearch"));
     if (b.width && r.width) { bar.style.setProperty("--cl", Math.max(0, r.left - b.left) + "px"); bar.style.setProperty("--cr", Math.max(0, b.right - r.right) + "px"); } }
   $("app").classList.toggle("searching", on);
   $("btnSearch").setAttribute("aria-expanded", String(on));

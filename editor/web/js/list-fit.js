@@ -413,8 +413,10 @@ function fitLines(root, togglesReady = false) {
   lines.forEach((e, i) => e.classList.toggle("ovf", ovf[i]));
   fitLocks(root);
   root.querySelectorAll(MORE_UP).forEach(b => { moreLift(b, false); b.parentElement.style.minWidth = ""; }); // (the titles are fitted with it under the toggle)
+  root.querySelectorAll(GO_SQUARE).forEach(b => goSquare(b, null));
   fitTitles(root);
   fitMore(root);
+  fitBeside(root);
   resumeSlide();
 }
 // A locked card's column (its control under the gold lock, the "Needs ..." line, Take me) stands on one axis: the
@@ -447,11 +449,63 @@ function fitMore(root) {
     .map(b => ({ b, t: b.closest(".row").querySelector(":scope > .txt > .ttl") })).filter(m => m.t && !m.t.matches(".tfit, .tpill"));
   if (!all.length) return;
   all.forEach(m => { m.w = m.b.parentElement.offsetWidth; });
-  const put = ms => { ms.map(m => [m, moreAt(m)]).forEach(([{ b }, at]) => { moreLift(b, !!at); if (at) { b.style.setProperty("--mx", at[0].toFixed(1) + "px"); b.style.setProperty("--my", at[1].toFixed(1) + "px"); } }); return ms.filter(m => !m.b.matches(".mup")); };
-  all.forEach(m => moreLift(m.b, true));
+  const put = ms => { ms.map(m => [m, goSpot(m, moreAt)]).forEach(([{ b }, { sq, at }]) => { moreLift(b, !!at); if (sq) goSquare(b, sq); if (at) goMove(b, at); }); return ms.filter(m => !m.b.matches(".mup, .gsq")); };
+  all.forEach(m => moreLift(m.b, true)); goSizes(all);
   const left = put(all); if (!left.length) return;
   left.forEach(m => { moreLift(m.b, true); m.b.parentElement.style.minWidth = m.w + "px"; });
   put(left).forEach(m => { m.b.parentElement.style.minWidth = ""; });
+}
+// "More" and "Take me" have two shapes, and the room at the card's upper right corner says which (Jan 1, Max: "'More ->'
+// should utilize more upper space", "'take me' can be in line 1 and '->' in line 2 and then the button is like a square"):
+// - a small line above the title ("Toolbar"): two short lines are there, so the square spans both;
+// - only the title: the flat one on the title's line, where it costs nothing;
+// - no room for that one beside the title (a New tag after it): the square, and the first line of what is under the title
+//   ends before it (.gby). The flat one went to a line of its own and left a hole beside itself;
+// - no room for the square either: on a card with no toggle the flat one at the end of the description's first line
+//   (.gln), else as before, after the title or under the toggle.
+const GO_SQUARE = ".row .goto:is(.gsq, .gln)", GO_GAP = 8;
+const goMove = (b, at) => { b.style.setProperty("--mx", at[0].toFixed(1) + "px"); b.style.setProperty("--my", at[1].toFixed(1) + "px"); };
+const goUnder = b => b.closest(".row").querySelector(":scope > .txt > .sum, :scope > .txt > .need3");
+function goSquare(b, sq) {
+  b.classList.toggle("gsq", !!sq && !sq.line); b.classList.toggle("gln", !!sq && !!sq.line); const u = goUnder(b); if (sq) goMove(b, sq.at);
+  if (!u) return; u.classList.toggle("gby", !!sq && sq.cut > 0);
+  if (sq && sq.cut > 0) { u.style.setProperty("--gw", sq.w + GO_GAP + "px"); u.style.setProperty("--gh", sq.cut.toFixed(1) + "px"); }
+}
+// (each one's square size, all read in one layout)
+function goSizes(all) { all.forEach(m => m.b.classList.add("gsq")); all.forEach(m => { m.sw = m.b.offsetWidth; m.sh = m.b.offsetHeight; }); all.forEach(m => m.b.classList.remove("gsq")); }
+function goSpot(m, flat) {
+  const over = m.b.closest(".row").querySelector(":scope > .txt > .over");
+  if (over) { const sq = squareAt(m, over); if (sq) return { sq }; }
+  const at = flat(m); return at ? { at } : over ? {} : { sq: squareAt(m, null) };
+}
+// where the square stands in its card and how far it reaches into what is under the title, null when the title is in its way
+function squareAt({ b, t, sw, sh }, over) {
+  if (b.parentElement.querySelector(":scope > .lreset")) return null; // (a list's Reset is there)
+  const row = b.closest(".row"), rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1, box = (t.closest(".ttlgo") || t).getBoundingClientRect(), pad = (b.offsetParent || row).clientTop;
+  const split = t.matches(".tsplit") && t.querySelector(".tico"), pb = split && split.getBoundingClientRect(), ink = titleInk(t).filter(q => q.width > 0 && q.height > 0 && !(pb && q.left === pb.left && q.right === pb.right && q.top === pb.top)); if (!ink.length) return null;
+  const low = Math.max(...ink.map(q => q.bottom)), left = box.right - sw * k, u = goUnder(b);
+  const top = over ? (over.getBoundingClientRect().top + low - sh * k) / 2 : Math.min(...ink.map(q => q.top)) - 3 * k, end = top + sh * k;
+  const words = over ? [...ink, ...titleInk(over)] : ink;
+  if (words.some(q => q.right > left - GO_GAP * k && q.bottom > top + 1 * k && q.top < end - 1 * k)) return null;
+  const under = u ? u.getBoundingClientRect().top : 0, cut = u ? (end - under) / k : 0, line = u ? parseFloat(getComputedStyle(u).lineHeight) || 18 : 0;
+  if (cut > 3 && u.matches(".need3") && titleInk(u).some(q => q.right > left - GO_GAP * k)) return null; // (its few words stay on their line)
+  if (cut > line || !u && end > low + 7 * k) return null; // (one line gives way, never two; and never over choices)
+  return { at: [(left - rr.left) / k - row.clientLeft, (top - rr.top) / k - pad], cut: cut > 3 ? cut : 0, w: sw };
+}
+const LINE_H = 22; // (.gln's height, list.css)
+function lineAt({ b, t, w }) {
+  const u = goUnder(b); if (!u?.matches(".sum") || b.parentElement.querySelector(":scope > .lreset")) return null;
+  const row = b.closest(".row"), rr = row.getBoundingClientRect(), k = rr.width / row.offsetWidth || 1, box = t.closest(".ttlgo").getBoundingClientRect(), line = parseFloat(getComputedStyle(u).lineHeight) || 18;
+  return { line: true, at: [(box.right - rr.left) / k - w - row.clientLeft, (u.getBoundingClientRect().top - rr.top) / k + (line - LINE_H) / 2 - row.clientTop], cut: line - 1, w };
+}
+// the link on a card with nothing on the right of its words: the flat one floats where the title ends (list.css)
+function fitBeside(root) {
+  const all = [...root.querySelectorAll(".row > .txt > .ttlgo > .goto")].filter(b => b.offsetWidth).map(b => ({ b, t: b.parentElement.querySelector(":scope > .ttl") })).filter(m => m.t);
+  if (!all.length) return;
+  const flat = ({ b, t }) => { const q = b.getBoundingClientRect(), ink = titleInk(t).filter(i => i.width > 0 && i.height > 0), low = Math.max(...ink.map(i => i.bottom)); return (q.top + q.bottom) / 2 < low; };
+  all.forEach(m => { m.at = flat(m); m.w = m.b.offsetWidth; }); goSizes(all);
+  all.forEach(m => m.b.classList.add("gsq")); // (out of the line: what is under the title stands where it will)
+  all.map(m => [m, goSpot(m, x => x.at).sq || (m.at ? null : lineAt(m))]).forEach(([m, sq]) => goSquare(m.b, sq));
 }
 // where the lifted link stands in its card, null when it doesn't fit
 function moreAt({ b, t }) {
@@ -714,8 +768,11 @@ expose({
   FILE_PICK: () => FILE_PICK,
   FIT_LINE: () => FIT_LINE,
   FIT_TITLE: () => FIT_TITLE,
+  GO_GAP: () => GO_GAP,
+  GO_SQUARE: () => GO_SQUARE,
   KIDWORD_MIN: () => KIDWORD_MIN,
   LENS_NODES: () => LENS_NODES,
+  LINE_H: () => LINE_H,
   LOCK_EDGE: () => LOCK_EDGE,
   MORE_GAP: () => MORE_GAP,
   MORE_UP: () => MORE_UP,
@@ -741,16 +798,23 @@ expose({
   dropWord: () => dropWord,
   endWord: () => endWord,
   evenToggles: () => evenToggles,
+  fitBeside: () => fitBeside,
   fitLines: () => fitLines,
   fitLocks: () => fitLocks,
   fitMore: () => fitMore,
   fitTitles: () => fitTitles,
   gatherAreas: () => gatherAreas,
+  goMove: () => goMove,
+  goSizes: () => goSizes,
+  goSpot: () => goSpot,
+  goSquare: () => goSquare,
+  goUnder: () => goUnder,
   kidBtnHTML: () => kidBtnHTML,
   kidLock: () => kidLock,
   kidTitle: () => kidTitle,
   kidWord: () => kidWord,
   lastWord: () => lastWord,
+  lineAt: () => lineAt,
   moreAt: () => moreAt,
   moreLift: () => moreLift,
   mqLast: () => mqLast,
@@ -763,6 +827,7 @@ expose({
   resumeSlide: () => resumeSlide,
   roomOf: () => roomOf,
   slideLine: () => slideLine,
+  squareAt: () => squareAt,
   sumBoth: () => sumBoth,
   titleClear: () => titleClear,
   titleFits: () => titleFits,

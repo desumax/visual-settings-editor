@@ -2,7 +2,7 @@
 // Demos: the seekbar.
 import "./gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $ } from "../dom.js";
+import { $, pxRect } from "../dom.js";
 import { I, clock, def } from "../core.js";
 import { at, device, fingerTo, miniVideo, scen, situation } from "../stories/kit.js";
 import {
@@ -30,8 +30,8 @@ def("seekbar", "style", "custom_seekbar_thumb custom_seekbar_thumb_scale_type");
 Object.assign(DEMOS, {
   morphe_seekbar_thumbnail_preview(on) {
     const seek = $("seek"), f = finger(), bub = $("thumbBubble"); if (!seek || !f) return;
-    const st = $("stage").getBoundingClientRect(), r = seek.getBoundingClientRect();
-    const pr = bub && bub.offsetParent ? bub.offsetParent.getBoundingClientRect() : st;
+    const st = pxRect($("stage")), r = pxRect(seek);
+    const pr = bub && bub.offsetParent ? pxRect(bub.offsetParent) : st;
     const y = r.top - st.top + r.height / 2, p0 = 17, p1 = 70, total = 18 * 60 + 42;
     const xAt = pct => r.left + r.width * pct / 100;
     const played = $("played"), knob = $("knob"), ring = $("knobRing"), tl = bub && bub.querySelector(".time");
@@ -67,7 +67,7 @@ Object.assign(DEMOS, {
     // the player scene has no finger of its own: add one
     if (!finger()) { const v = $("stage").firstElementChild; if (!v) return; v.insertAdjacentHTML("beforeend", `<div class="finger">${I("gesture")}</div>`); }
     const f = finger();
-    const st = $("stage").getBoundingClientRect(), r = btn.getBoundingClientRect(), x = r.left - st.left + r.width / 2, y = r.top - st.top + r.height / 2;
+    const st = pxRect($("stage")), r = pxRect(btn), x = r.left - st.left + r.width / 2, y = r.top - st.top + r.height / 2;
     const hold = demoStep % 2 === 1, queue = hold !== swapped;
     if (hold) { place(f, x, y); f.classList.add("hold"); dT(() => f.classList.remove("hold"), 650); hideF(f, 900); } else tapAt(x, y);
     dT(() => showPill(queue ? "Queue: Play next · Add to queue" : "Saved to Watch later", 900), hold ? 600 : 150);

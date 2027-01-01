@@ -2,7 +2,7 @@
 // Pointer handling (tap, hold, drag), list controls, tabs and the menus.
 import "./keyboard.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $, textSwap, whileInHand } from "./dom.js";
+import { $, pxRect, textSwap, whileInHand } from "./dom.js";
 import {
   A,
   DRAWS_NOTHING,
@@ -510,12 +510,12 @@ $("pickGrid").addEventListener("click", e => {
   const ui = e.target.closest("[data-ui]");
   if (ui) { if (ui.dataset.ui === theme || uiNo(ui.dataset.ui)) return; seg3Snap(undefined, ui.closest(".seg3")); uiPick(ui.dataset.ui); return; }
   if (e.target.closest("[data-group-toggle]")) {
-    const y0 = e.target.closest("[data-group-toggle]").getBoundingClientRect().top;
+    const y0 = pxRect(e.target.closest("[data-group-toggle]")).top;
     const was = grouped;
     menuSwap(() => {
       setGrouped(!grouped); renderBar();
       const tog = document.querySelector("#pickGrid [data-group-toggle]"), sw = tog && tog.querySelector(".lt7"); // drawn again: it glides from the old state
-      if (tog) $("picker").scrollTop += tog.getBoundingClientRect().top - y0; // the list of screens above changed length: the toggle stays under the finger
+      if (tog) $("picker").scrollTop += pxRect(tog).top - y0; // the list of screens above changed length: the toggle stays under the finger
       if (sw) toggleGlide(sw, String(was), String(grouped), v => groupTogglePut(sw, v));
     });
     renderStage(); store.save(); if (grouped) tutOnce("groups"); return;

@@ -2,7 +2,7 @@
 // Demos and stories added later: comments, channel, description, watch page, Shorts, action bar.
 import "./seekbar.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $ } from "../dom.js";
+import { $, pxRect } from "../dom.js";
 import { ART, AV, C, I, P, V, VIDEOS, av, def, entryLabel, esc, selected, thumb } from "../core.js";
 import { ICON_STYLES } from "../iconstyles.js";
 import { SCENES, SCENE_SEL, videoFrame } from "../scenes/shared.js";
@@ -57,7 +57,7 @@ function sbPanel(k, on) {
       : `<span class="chip" data-s="minus">${ic("prev")} −${step} ms</span><span class="chip" data-s="start">Start <b class="sbt">1:30.000</b></span><span class="chip" data-s="end">End …</span><span class="chip" data-s="plus">+${step} ms ${ic("next")}</span><span class="chip" data-s="pub">${ic("arrow")} Publish</span>`;
     ed.style.visibility = "hidden"; st.appendChild(ed);
     const btn = st.querySelector(`[data-k="${btnKey}"] .pbtn`), f = finger();
-    if (btn && f) { const sr = $("stage").getBoundingClientRect(), r = btn.getBoundingClientRect(); tapAt(r.left - sr.left + r.width / 2, r.top - sr.top + r.height / 2); }
+    if (btn && f) { const sr = pxRect($("stage")), r = pxRect(btn); tapAt(r.left - sr.left + r.width / 2, r.top - sr.top + r.height / 2); }
     dT(() => { ed.style.visibility = ""; ed.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(.2,0,0,1)" }); }, 220);
     onDemoStop(() => ed.remove());
   }
@@ -571,7 +571,7 @@ function scrollTween(el, to, ms) {
 }
 DEMOS.morphe_video_action_bar_layout = v => {
   const root = $("stage").firstElementChild, f = finger(); if (!root || !f) return;
-  const st = $("stage").getBoundingClientRect(), at = (el, fx = .5) => { const r = el.getBoundingClientRect(); return [r.left - st.left + r.width * fx, r.top - st.top + r.height / 2]; };
+  const st = pxRect($("stage")), at = (el, fx = .5) => { const r = pxRect(el); return [r.left - st.left + r.width * fx, r.top - st.top + r.height / 2]; };
   if (String(v) === "MINIMAL") {
     const more = root.querySelector(".mtile[data-more]"); if (!more) return;
     let menu = root.querySelector(".abmenu");
@@ -580,7 +580,7 @@ DEMOS.morphe_video_action_bar_layout = v => {
       // a small menu that opens from the More button, as YouTube's overflow menus do
       root.insertAdjacentHTML("beforeend", `<div class="abmenu" style="position:absolute;right:10px;width:46%;z-index:20;background:#282828;border-radius:12px;padding:4px 0;box-shadow:0 6px 24px rgba(0,0,0,.6);opacity:0;scale:.92;transform-origin:85% 100%;transition:opacity .18s,scale .22s var(--ease)">${items.map(([i, t]) => `<div style="display:flex;align-items:center;gap:10px;padding:4px 12px;font-size:12px;color:#f1f1f1">${I(i, "ico", 'style="width:18px;height:18px"')}${t}</div>`).join("")}</div>`);
       menu = root.querySelector(".abmenu");
-      const rr = root.getBoundingClientRect(), mr = more.getBoundingClientRect();
+      const rr = pxRect(root), mr = pxRect(more);
       menu.style.top = Math.max(4, mr.top - rr.top + root.scrollTop - menu.offsetHeight - 2) + "px";
       onDemoStop(() => root.querySelectorAll(".abmenu").forEach(n => n.remove()));
     }

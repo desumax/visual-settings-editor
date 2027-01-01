@@ -2,7 +2,7 @@
 // Option pills' fitting, and the glide: one motion for every picked thumb.
 import "./list-render.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $ } from "./dom.js";
+import { $, pxRect } from "./dom.js";
 import { isMove } from "./motion.js";
 import { I, parentsOk, section, selected } from "./core.js";
 import { moveEase } from "./stories/kit.js";
@@ -169,7 +169,7 @@ function gooFilter([sd, a, b], rim) {
   return id;
 }
 // a part's place in a box, in the box's own coordinates (padding box, scrolled content included)
-function gRect(el, box) { const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - b.left - box.clientLeft + box.scrollLeft, y: r.top - b.top - box.clientTop + box.scrollTop, w: r.width, h: r.height }; }
+function gRect(el, box) { const b = pxRect(box), r = pxRect(el); return { x: r.left - b.left - box.clientLeft + box.scrollLeft, y: r.top - b.top - box.clientTop + box.scrollTop, w: r.width, h: r.height }; }
 // where a running glide's colour is now (the largest blob), or null
 function glideNow(box) {
   const g = box._glide; if (!g || !g.layer.isConnected) return null;
@@ -253,7 +253,7 @@ function inkPrep(box, frames, f) {
   // all the places are read first and every copy is written after (reads between writes made the browser lay the
   // row out again for each strip: about 100 style and layout passes on every tab tap on the phone, "card
   // opening ... continue optimizing"), and only the labels the fill passes over get strips (the others stay light)
-  const B = box.getBoundingClientRect(), at = el => { const r = el.getBoundingClientRect(); return { x: r.left - B.left - box.clientLeft + box.scrollLeft, w: r.width }; };
+  const B = pxRect(box), at = el => { const r = pxRect(el); return { x: r.left - B.left - box.clientLeft + box.scrollLeft, w: r.width }; };
   const plan = [];
   for (const b of tabs) {
     const tx = b.querySelector(".ol > .tx"); if (!tx) continue;

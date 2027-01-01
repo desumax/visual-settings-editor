@@ -2,7 +2,7 @@
 // The restart prompt, and popups that grow out of what was tapped.
 import "./list-search.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $, paint } from "./dom.js";
+import { $, paint, pxRect } from "./dom.js";
 import { motion } from "./motion.js";
 import { I, LS_STATE, PREF, esc, rowless, setPrefs, shownTitle, state } from "./core.js";
 import { baseline, setBaseline } from "./scenes/sections.js";
@@ -246,7 +246,7 @@ function dlgGlide(opening) {
 // list a search field narrows down (it was all under the buttons while its search was typed)
 function dlgFieldSeen() {
   const part = dlgPart(), f = dlgTyping, over = $("dlg").classList.contains("dlgover"); if (!f || part === f) return;
-  const see = (el, edge, e = f) => { const under = e.getBoundingClientRect().bottom + 4 - edge.getBoundingClientRect()[el === edge ? "bottom" : "top"]; if (under > 0) el.scrollTop += under; };
+  const see = (el, edge, e = f) => { const under = pxRect(e).bottom + 4 - pxRect(edge)[el === edge ? "bottom" : "top"]; if (under > 0) el.scrollTop += under; };
   if (part?.contains(f)) see(part, part);
   if (over) see($("dlgBox"), $("dlgBox").querySelector(":scope > .acts") || $("dlgBox"), part?.matches(".chlist") ? part : f);
 }

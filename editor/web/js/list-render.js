@@ -2,7 +2,7 @@
 // Drawing the list: rows, shared cards, order by place in the preview, renderList, unlocking.
 import "./list-fit.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $, rowTexts, swapRowTexts } from "./dom.js";
+import { $, pxRect, rowTexts, swapRowTexts } from "./dom.js";
 import { cssNum } from "./motion.js";
 import {
   A,
@@ -349,11 +349,11 @@ let posCache = { sec: null, pos: {} };
 function stagePositions() {
   const st = $("stage");
   if (posCache.sec === section || st.dataset.sec !== section) return posCache.pos;
-  const pos = {}, sr = st.getBoundingClientRect();
+  const pos = {}, sr = pxRect(st);
   st.classList.add("measure");
   const scroll = new Map();
   st.querySelectorAll("[data-k], [data-also]").forEach(e => {
-    const k = e.dataset.k || (e.dataset.also || "").split(" ")[0], r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
+    const k = e.dataset.k || (e.dataset.also || "").split(" ")[0], r = pxRect(e); if (!r.width && !r.height) return;
     let y = r.top - sr.top, x = r.left - sr.left;
     for (let q = e.parentElement; q && q !== st; q = q.parentElement) {
       if (!scroll.has(q)) scroll.set(q, [q.scrollTop, q.scrollLeft]);
@@ -670,7 +670,7 @@ function readList(list, wantOpen) {
   const shownHere = list.dataset.view === section;
   const swWas = new Map(); if (shownHere) list.querySelectorAll("[data-sw], [data-lch]").forEach(x => swWas.set(swKey(x), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]));
   // groups caught mid-fold by this render: their new box carries on from the height it had
-  const midFold = new Map(); if (foldingKids.size) list.querySelectorAll(".kids:not(.open)").forEach(b => { const h = b.getBoundingClientRect().height; if (h > .5 && foldingKids.has(b.dataset.kidsOf)) midFold.set(b.dataset.kidsOf, h); });
+  const midFold = new Map(); if (foldingKids.size) list.querySelectorAll(".kids:not(.open)").forEach(b => { const h = pxRect(b).height; if (h > .5 && foldingKids.has(b.dataset.kidsOf)) midFold.set(b.dataset.kidsOf, h); });
   // a locked card caught folding away (syncLocked, by the tap that also changed something) carries on from its height too
   const midGone = new Map(); if (shownHere && lastGone.sec === section) list.querySelectorAll(".gunit.going").forEach(b => { sizeSnap(b); if (!b._sizeFrom) return; const k = (b.dataset.row ? b : b.firstElementChild).dataset.row; midGone.set(k, b._sizeFrom); lastGone.keys.delete(k); });
   // descriptions that were unfolded stay unfolded through the redraw, without playing the unfold again
@@ -678,9 +678,9 @@ function readList(list, wantOpen) {
   // a sub-option that folds away inside a group that stays open keeps its old look while it folds:
   // drawn in its new state it showed a lock and its "Needs ..." line, grew, then shrank
   const oldKidRows = new Map(); if (shownHere) list.querySelectorAll(".kids .row:not(.hide)").forEach(r => oldKidRows.set(r.dataset.row, r.outerHTML));
-  const wasOpen = new Map([...list.querySelectorAll(".row > .txt > .sum.open")].map(e => [e.closest(".row").dataset.row, e.getBoundingClientRect().height]));
+  const wasOpen = new Map([...list.querySelectorAll(".row > .txt > .sum.open")].map(e => [e.closest(".row").dataset.row, pxRect(e).height]));
   // and one just let go (this tap selected another card) still folds: its card drawn new carries on from there (it was short at once)
-  const folding = new Map(); if (shownHere) list.querySelectorAll(".row > .txt > .sum.long:not(.open)").forEach(e => { if (e.getAnimations().length) folding.set(e.closest(".row").dataset.row, [e, e.getBoundingClientRect().height]); });
+  const folding = new Map(); if (shownHere) list.querySelectorAll(".row > .txt > .sum.long:not(.open)").forEach(e => { if (e.getAnimations().length) folding.set(e.closest(".row").dataset.row, [e, pxRect(e).height]); });
   const headsWere = shownHere ? shownHeads(list) : null;
   const onesWere = new Set(); if (shownHere) list.querySelectorAll(".shared[data-area] > .kin.fit1").forEach(b => onesWere.add(b.parentElement.dataset.area));
   // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
@@ -926,8 +926,8 @@ function renderList() {
 // old side, and what is under them moves along. Rows only pushed down by one unfolding are left to that.
 const DUO = ".kids.open > .kin.duo2, .shared[data-share] > .kin.duo2";
 const duoRead = b => {
-  const o = b.getBoundingClientRect();
-  return { h: b.offsetHeight + (parseFloat(getComputedStyle(b).marginBottom) || 0), rows: new Map([...b.children].filter(r => r.dataset.row && r.offsetHeight).map(r => { const q = r.getBoundingClientRect(); return [r.dataset.row, { r, x: q.left - o.left, y: q.top - o.top, w: q.width }]; })) };
+  const o = pxRect(b);
+  return { h: b.offsetHeight + (parseFloat(getComputedStyle(b).marginBottom) || 0), rows: new Map([...b.children].filter(r => r.dataset.row && r.offsetHeight).map(r => { const q = pxRect(r); return [r.dataset.row, { r, x: q.left - o.left, y: q.top - o.top, w: q.width }]; })) };
 };
 const duoGoing = b => b.getAnimations({ subtree: true }).filter(a => a.id === "duo");
 const duoId = b => b.parentElement.dataset.kidsOf || b.parentElement.dataset.share;

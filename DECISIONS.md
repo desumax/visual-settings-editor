@@ -4,6 +4,8 @@ Standing decisions by the maintainer, newest first, with the reason. Replace an 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| Jan 1 | "More" and "Take me" are flat or square by the room at the card's upper right corner (`goSpot`), and never take a line of their own beside a description. | Max: "should utilize more upper space", "like a square button". |
+| Jan 1 | Whatever is measured to place, size or scroll something inside the phone uses `pxRect` (dom.js), never screen pixels. Previews are looked at in a desktop window too. | A desktop browser draws the phone smaller: outlines and fingers were off there only. |
 | Jan 1 | A page that scrolls only as the background never stops or starts over (`stream7`, or `upAndDown7` where a bar leaves and returns with it), 26 px a second. Where the scroll is what the setting changes, the story keeps its rounds. Nothing of a glass or of a motion on its own clock is made anew while a wheel turns. | Max: "other such locations fixed too? also, speed the scroll by 30%"; "there's a flickering as you switch the wheel live". |
 | Jan 1 | A preview's camera goes near once. An option, a related setting with the same picture or a new round never starts it over; leaving and coming back does. A page behind glass scrolls on without an end. | Max on Like and Dislike container shape: "this is to be globally forbidden"; "continuous scrolling is much more important than a zoom in, scroll, zoom out, loop animation". |
 | Jan 1 | Which stories are seen from near follows Max's 35 answers: small, hard to see and in one place, never a part that is only hidden. His word on a setting wins over the rule. | His zoom review: 12 taken, 23 left. |

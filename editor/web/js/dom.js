@@ -5,6 +5,13 @@ import { expose } from "./env.js";
 import { GLIDE_REDUCED } from "./list-glide.js";
 
 const $ = id => document.getElementById(id);
+// On a computer the phone is drawn smaller to fit the window (applyDevice, layout.js), so a box read from the screen is not
+// in the px its parts are placed with. Whatever is measured to place, size or scroll something in the phone is read with
+// pxRect: with getBoundingClientRect alone it came out shrunk twice, off by more the lower it was (Max, Jan 1: the
+// green outline of Snackbar in a desktop browser). On a phone both are the same.
+const pageK = () => (parseFloat($("phone")?.style.transform.slice(6)) || 1) * (parseFloat($("app")?.style.zoom) || 1);
+const toPx = r => { const k = pageK(); return k === 1 ? r : new DOMRect(r.left / k, r.top / k, r.width / k, r.height / k); };
+const pxRect = el => toPx(el.getBoundingClientRect());
 // a setting's parts in the preview: its own (data-k) and those it shares with another setting (data-also)
 const stageSel = k => `#stage [data-k="${k}"], #stage [data-also~="${k}"]`;
 // Every redraw of the editor's own UI goes through paint(), always in the same order:
@@ -209,13 +216,16 @@ export {
   noteParts,
   noteRoom,
   ownPlace,
+  pageK,
   paint,
   patchParts,
   placeNote,
+  pxRect,
   rowTexts,
   stageSel,
   swapRowTexts,
   textSwap,
+  toPx,
   whileInHand,
 };
 expose({
@@ -234,12 +244,14 @@ expose({
   noteParts: () => noteParts,
   noteRoom: () => noteRoom,
   ownPlace: () => ownPlace,
+  pageK: () => pageK,
   paint: () => paint,
   partSign: () => partSign,
   parted: () => parted,
   patchCss: () => patchCss,
   patchParts: () => patchParts,
   placeNote: () => placeNote,
+  pxRect: () => pxRect,
   remold: () => remold,
   remoldKids: () => remoldKids,
   remoldPart: () => remoldPart,
@@ -247,5 +259,6 @@ expose({
   stageSel: () => stageSel,
   swapRowTexts: () => swapRowTexts,
   textSwap: () => textSwap,
+  toPx: () => toPx,
   whileInHand: () => whileInHand,
 }, { inHand: v => (inHand = v), parted: v => (parted = v) });

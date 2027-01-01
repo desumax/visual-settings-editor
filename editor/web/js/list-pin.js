@@ -7,7 +7,7 @@
 // it is on, it slides away under the preview (pin.k, 1 to 0).
 import "./list-lock.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
-import { $ } from "./dom.js";
+import { $, pxRect } from "./dom.js";
 import { isHideKey, section, state } from "./core.js";
 import { KIDS, mainSwitch } from "./stories/members.js";
 import { listQuiet } from "./list.js";
@@ -27,21 +27,21 @@ const pinTwoCols = () => $("content").offsetWidth >= 600 && !$("content").classL
 // how much of the list's top it covers, for what is scrolled to
 const pinRoom = () => pin && pin.k && !pin.off ? pin.C : 0;
 const pinSet = (p, vars) => listQuiet(() => { for (const n in vars) if (p[n] !== vars[n]) p.el.style.setProperty(n, p[n] = vars[n]); });
-const pinBox = p => (p.el === p.row ? p.row.parentElement : $("list")).getBoundingClientRect();
+const pinBox = p => pxRect(p.el === p.row ? p.row.parentElement : $("list"));
 function pinSize() {
   const p = pin; if (!p || !p.row.isConnected) return;
   const ttl = p.row.querySelector(".ttl"), side = p.row.querySelector(":scope > .side");
   // where it is in its box while nothing holds it
-  listQuiet(() => { p.el.style.position = "static"; p.y0 = p.el.getBoundingClientRect().top - (parseFloat(p["--py"]) || 0) - pinBox(p).top; p.el.style.position = ""; });
+  listQuiet(() => { p.el.style.position = "static"; p.y0 = pxRect(p.el).top - (parseFloat(p["--py"]) || 0) - pinBox(p).top; p.el.style.position = ""; });
   let y = 0; for (let e = ttl; e && e !== p.row; e = e.offsetParent) y += e.offsetTop;
-  p.S = pinTwoCols() ? 0 : $("stick").getBoundingClientRect().height; p.H = p.row.offsetHeight;
+  p.S = pinTwoCols() ? 0 : pxRect($("stick")).height; p.H = p.row.offsetHeight;
   p.C = Math.min(p.H, Math.max(ttl.offsetHeight + 24, (side?.offsetHeight || 0) + 12));
   pinSet(p, { "--pin-top": p.S.toFixed(2) + "px", "--pin-dt": ((p.C - ttl.offsetHeight) / 2 - y).toFixed(2) + "px", "--pin-x": (layoutPos(p.row, $("phone"))?.x || 0).toFixed(2) + "px" });
   pinPaint();
 }
 function pinPaint() {
   const p = pin; if (!p || !p.H || !p.el.isConnected) return;
-  const top = $("scroller").getBoundingClientRect().top, box = pinBox(p);
+  const top = pxRect($("scroller")).top, box = pinBox(p);
   const gone = Math.max(0, p.S - (box.top - top) - p.y0), room = p.H - p.C, end = box.bottom - top;
   if (p.near === null) p.near = gone < p.H; // on its way in or out: to its own place while that is in view, else just out of view
   const d = Math.min(gone, room) * (p.near ? p.k : 1), out = p.near ? Math.min(gone, p.H) : p.C;

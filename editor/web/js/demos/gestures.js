@@ -2,7 +2,7 @@
 // Demos: gestures and behaviours.
 import "./engine.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { $, ENDS } from "../dom.js";
+import { $, ENDS, pxRect } from "../dom.js";
 import { motion } from "../motion.js";
 import {
   A,
@@ -52,7 +52,7 @@ ENDS.morphe_swipe_overlay_timeout = v => v > OVERLAY_MOST ? `The preview shows $
 const DEMOS = {
   morphe_tap_to_seek(on) {
     const seek = $("seek"); if (!seek) return;
-    const st = $("stage").getBoundingClientRect(), r = seek.getBoundingClientRect();
+    const st = pxRect($("stage")), r = pxRect(seek);
     const pct = [72, 30, 55, 88, 12][demoStep % 5];
     tapAt(r.left - st.left + r.width * pct / 100, r.top - st.top + r.height / 2); onDemoStop(() => setSeek(17));
     if (on) { dT(() => setSeek(pct), 120); label(`Tap on seekbar: jumps to ${fmt(18 * 60 + 42, pct)}`); }

@@ -2,6 +2,7 @@
 // Each setting's control: switches, pills, wheels, text and list boxes.
 import "./list-words.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
+import { pxRect } from "./dom.js";
 import {
   I,
   NEG_WORD,
@@ -294,24 +295,24 @@ function listBox(k, dis) {
 function listFlip(k, fn, added, removed) {
   const sel = `[data-lst="${CSS.escape(k)}"]`, box0 = document.querySelector(sel);
   if (!box0 || GLIDE_REDUCED.matches) return fn();
-  const was = new Map(); box0.querySelectorAll(".lchip").forEach(c => was.set(c.dataset.t, c.getBoundingClientRect()));
-  const add0 = box0.querySelector(".ladd")?.getBoundingClientRect(), gone = removed != null ? [...box0.querySelectorAll(".lchip")].find(c => c.dataset.t === removed) : null;
-  const ghost = gone && (() => { const r = gone.getBoundingClientRect(), g = gone.cloneNode(true); g.removeAttribute("data-t"); g.classList.add("lghost"); g.querySelector("button")?.setAttribute("tabindex", "-1"); return { g, r }; })();
+  const was = new Map(); box0.querySelectorAll(".lchip").forEach(c => was.set(c.dataset.t, pxRect(c)));
+  const l0 = box0.querySelector(".ladd"), add0 = l0 && pxRect(l0), gone = removed != null ? [...box0.querySelectorAll(".lchip")].find(c => c.dataset.t === removed) : null;
+  const ghost = gone && (() => { const r = pxRect(gone), g = gone.cloneNode(true); g.removeAttribute("data-t"); g.classList.add("lghost"); g.querySelector("button")?.setAttribute("tabindex", "-1"); return { g, r }; })();
   const out = fn(); typingRebind(); // (a card lifted over the preview for typing stays up there, drawn again)
   const box = document.querySelector(sel); if (!box) return out;
   const spring = cssVar("--spring") || "ease-out", dur = 460;
   box.querySelectorAll(".lchip").forEach(c => {
-    const r = c.getBoundingClientRect(), o = was.get(c.dataset.t);
+    const r = pxRect(c), o = was.get(c.dataset.t);
     if (o) { const dx = o.left - r.left, dy = o.top - r.top; if (Math.abs(dx) + Math.abs(dy) > .5) c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: dur, easing: spring }); }
     else if (c.dataset.t === added && add0) { // out of the field
       const dx = add0.left + 11 - r.left, dy = add0.top + add0.height / 2 - (r.top + r.height / 2);
       c.animate([{ transform: `translate(${dx}px, ${dy}px) scale(.6)`, opacity: 0 }, { opacity: 1, offset: .35 }, { transform: "none", opacity: 1 }], { duration: dur + 80, easing: spring });
     }
   });
-  const add1 = box.querySelector(".ladd"), r1 = add1?.getBoundingClientRect();
+  const add1 = box.querySelector(".ladd"), r1 = add1 && pxRect(add1);
   if (add0 && r1) { const dx = add0.left - r1.left, dy = add0.top - r1.top; if (Math.abs(dx) + Math.abs(dy) > .5) add1.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: dur, easing: spring }); }
   if (ghost) { // the removed entry shrinks where it was, over the others gliding in
-    const br = box.getBoundingClientRect(), { g, r } = ghost;
+    const br = pxRect(box), { g, r } = ghost;
     Object.assign(g.style, { position: "absolute", left: `${r.left - br.left}px`, top: `${r.top - br.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: 0, pointerEvents: "none", zIndex: 1 });
     if (getComputedStyle(box).position === "static") box.style.position = "relative";
     box.appendChild(g);

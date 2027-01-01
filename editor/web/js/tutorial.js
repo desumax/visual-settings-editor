@@ -2,7 +2,7 @@
 // The first-run tutorial.
 import "./place.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
-import { $, paint } from "./dom.js";
+import { $, paint, pxRect } from "./dom.js";
 import {
   ART,
   AV,
@@ -100,11 +100,11 @@ function runTutorial(startAt) {
   const cast = $("tbCast"), f = $("tFinger"), ring = $("tring"), row = $("tlist"), stage = $("tStage"), demo = t.querySelector(".tdemo");
   let rowDesign = design, sw = $("tlSw");
   const setRowDesign = d => { if (d === rowDesign) return; const h = sw.getAttribute("aria-checked") === "true"; rowDesign = d; row.innerHTML = tutRowHTML(d); sw = $("tlSw"); setHidden(h, true); row.classList.remove("morph"); void row.offsetWidth; row.classList.add("morph"); const ts3 = $("tDes"), f3 = pickSnap(ts3, "b.on"); ts3.querySelectorAll("b").forEach(b => b.classList.toggle("on", b.dataset.d === d)); pickGlide(ts3, f3, "b.on"); };
-  const box = t.getBoundingClientRect.bind(t);
+  const box = () => pxRect(t);
   // the screens page and the search page play 30% slower (they were rushed); every step and move on them stretches evenly
   let tk = 1;
   const at2 = (ms, fn) => clock.after("tutPage", ms * tk, fn);
-  const centerOf = el => { const r = el.getBoundingClientRect(), b = box(); return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; };
+  const centerOf = el => { const r = pxRect(el), b = box(); return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; };
   const move = (el, ms, dx = 0, dy = 0) => { ms *= tk; const [x, y] = centerOf(el); fingerShow(f, x + dx, y + dy, ms); };
   const tap = () => { f.classList.remove("tap"); void f.offsetWidth; f.classList.add("tap"); };
   // a hold charges for as long as the app's (480 ms): the ring fills on the button, the bar on the card
@@ -215,7 +215,7 @@ function runTutorial(startAt) {
       at2(60, () => move($("tSearch"), 560));
       // as in the app: the search bar opens over the top bar, and the preview and the cards make way for results
       { // the bar grows out of the search icon to both sides, as in the app
-        const q = $("tQ").getBoundingClientRect(), r = $("tSearch").getBoundingClientRect();
+        const q = pxRect($("tQ")), r = pxRect($("tSearch"));
         $("tQ").style.setProperty("--cl", Math.max(0, r.left - q.left) + "px"); $("tQ").style.setProperty("--cr", Math.max(0, q.right - r.right) + "px"); }
       at2(700, () => { tap(); $("tQ").classList.add("show"); demoMorph(demo, () => demo.classList.add("searching")); });
       [...TUT_QUERY].forEach((c, i) => at2(1000 + i * 110, () => { $("tQt").textContent += c; if (i === 3) demoMorph(demo, () => demo.classList.add("found")); }));
@@ -301,10 +301,10 @@ function tick() { const d = new Date(); $("clock").textContent = `${d.getHours()
 const MORPH_SEL = ".tstage, .ttabs, .tlist, .tres";
 function demoMorph(demo, change, last = false, ms = 350) {
   const els = [...demo.querySelectorAll(MORPH_SEL)];
-  const snap = () => els.map(e => { const cs = getComputedStyle(e); return { height: e.getBoundingClientRect().height + "px", marginTop: cs.marginTop, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: cs.opacity }; });
+  const snap = () => els.map(e => { const cs = getComputedStyle(e); return { height: pxRect(e).height + "px", marginTop: cs.marginTop, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, opacity: cs.opacity }; });
   const from = snap(); // read mid-motion too, so a change during the last one carries on from where it is
   els.forEach(e => e.getAnimations().filter(a => a.id === "morph").forEach(a => a.cancel()));
-  if (!demo.style.minHeight) demo.style.minHeight = demo.getBoundingClientRect().height + "px";
+  if (!demo.style.minHeight) demo.style.minHeight = pxRect(demo).height + "px";
   change();
   els.forEach(e => { e.style.transition = "none"; });
   const to = snap();

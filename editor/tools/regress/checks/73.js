@@ -2,10 +2,11 @@
 "use strict";
 const { open, ok } = require("../harness.js");
 const SIDE = "Dec 31 (Max): \"Launcher actions\" here \"more ->\" should be to the right of the title to save space as it looks awkward.";
+const UP = "Jan 1 (Max): \"More ->\" should utilize more upper space (Glass opacity, Optional 16:9 offset); \"take me\" can be in line 1 and \"->\" in line 2 and then the button is like a square. decide on a good design considering combinations of space.";
 const ODD = "Dec 31 (Max): \"Subscriber count position (two rows)\" I think the pop up for \"more\" in some instances shows strange options. investigate.";
 // Every "More" on every screen: the settings of a screen unlocked as far as they go together, each through its own pop-up's choices.
 async function moreCards({ large, looks, theme0 }) {
-  const wait = ms => new Promise(r => setTimeout(r, ms)), bad = [], n = { cards: 0, beside: 0, bare: 0, below: 0 }; setPicker(false);
+  const wait = ms => new Promise(r => setTimeout(r, ms)), bad = [], n = { cards: 0, beside: 0, bare: 0, below: 0, sq: 0, ln: 0 }; setPicker(false);
   if (theme0) { theme = theme0; applyTheme(); renderAll(); }
   $("app").style.setProperty("--tx", large ? "1.43" : "1.1"); // (1.1: what base.css gives the editor's own text)
   for (const d of looks) {
@@ -24,17 +25,23 @@ async function moreCards({ large, looks, theme0 }) {
         const t = row.querySelector(".ttl"), id = `${d} ${s} ${row.dataset.row.slice(7)}`, q = b.getBoundingClientRect(), rr = row.getBoundingClientRect(), col0 = t.getBoundingClientRect();
         const ink = titleInk(t).filter(i => i.width && i.height && !(t.matches(".tsplit") && i.width > col0.width - 1)); if (!ink.length) continue;
         const low = Math.max(...ink.map(i => i.bottom)), last = ink.filter(i => i.bottom > low - 10), end = Math.max(...last.map(i => i.right)), top = Math.min(...last.map(i => i.top));
-        const beside = !!b.closest(".ttlgo, .mup") && q.top + q.height / 2 > top && q.top + q.height / 2 < low, col = row.querySelector(".txt").getBoundingClientRect(), bare = !row.querySelector(":scope > .side > :not(.goto)");
+        const sq = b.matches(".gsq"), ln = b.matches(".gln"), over = row.querySelector(":scope > .txt > .over"), beside = !sq && !ln && !!b.closest(".ttlgo, .mup") && q.top + q.height / 2 > top && q.top + q.height / 2 < low, col = row.querySelector(".txt").getBoundingClientRect(), bare = !row.querySelector(":scope > .side > :not(.goto)");
         const wheel = row.querySelector(".txt > .ctl.side"), right = wheel ? wheel.getBoundingClientRect().left - 12 : col.right, reset = row.querySelector(".lreset");
-        if (bare) n.bare++; if (beside) n.beside++; else n.below++;
+        if (bare) n.bare++; if (beside || sq) n.beside++; else n.below++; if (sq) n.sq++; if (ln) n.ln++;
+        // (the upper corner is used: both lines there, never a line of its own over a hole)
+        const words = row.querySelector(":scope > .txt > .sum"), sw = b.textContent.trim().startsWith("Take") ? 62 : 48, tx = large ? 1.3 : 1;
+        if (sq && over && Math.abs((q.top + q.bottom) / 2 - (over.getBoundingClientRect().top + low) / 2) > 3) bad.push(id + ": the square does not span the small line and the title");
+        if (over && !sq && !reset && ink.every(i => i.right < right - sw * tx - 12)) bad.push(id + ": the room beside the small line above the title is not used");
+        if (bare && words && words.getBoundingClientRect().top - low > 7) bad.push(`${id}: ${Math.round(words.getBoundingClientRect().top - low)} px between its title and its description`);
+        if (sq && !over && !t.matches(".tfit") && ink.every(i => i.right < right - q.width - 44 * tx)) bad.push(id + ": a square though the flat one fits beside the title");
         if (bare && row.querySelector(":scope > .side")) bad.push(id + ": it takes a column from what is under the title");
-        if (!beside && !t.matches(".tfit") && end + 10 + q.width < right - (reset ? reset.offsetWidth + 8 : 0)) bad.push(`${id}: not beside the title, though ${Math.round(right - end)} px are free there`);
-        if (beside && Math.abs(q.right - (reset && Math.abs(reset.getBoundingClientRect().top - q.top) < 12 ? reset.getBoundingClientRect().left - 8 : right)) > 1.5) bad.push(`${id}: not at the right edge of the title's line`);
+        if (!beside && !sq && !t.matches(".tfit") && end + 10 + q.width < right - (reset ? reset.offsetWidth + 8 : 0)) bad.push(`${id}: not beside the title, though ${Math.round(right - end)} px are free there`);
+        if ((beside || sq || ln) && Math.abs(q.right - (reset && Math.abs(reset.getBoundingClientRect().top - q.top) < 12 ? reset.getBoundingClientRect().left - 8 : right)) > 1.5) bad.push(`${id}: not at the right edge of the title's line`);
         if (beside && Math.abs((q.top + q.bottom) / 2 - (top + low) / 2) > 3) bad.push(`${id}: ${Math.round((q.top + q.bottom) / 2 - (top + low) / 2)} px off the title's line`);
         // (letters end 2 px and more inside their line's box)
         const hit = (a, c) => a.left < c.right - .5 && a.right > c.left + .5 && a.top < c.bottom - 2.5 && a.bottom > c.top + 2.5;
         const sum = row.querySelector(":scope > .txt > .sum"); if (sum && beside && !wheel && sum.offsetWidth < row.querySelector(".txt").clientWidth - 1) bad.push(id + ": its description is narrower for it");
-        if (bare && !beside && q.top - low > 6) bad.push(`${id}: ${Math.round(q.top - low)} px under the title`);
+        if (bare && !beside && !sq && q.top - low > (ln ? 9 : 6)) bad.push(`${id}: ${Math.round(q.top - low)} px under the title`);
         if (ink.some(i => hit(i, q))) bad.push(id + ": over the title");
         for (const c of row.querySelectorAll(".sum, .need3, .ctl > *, .side > :not(.goto), .lreset")) {
           const r = document.createRange(); r.selectNodeContents(c); // (words by their letters: they run on beside the link)
@@ -128,20 +135,21 @@ async function walkPopups({ all }) {
 }
 const PHONE = w => ({ viewport: { width: w, height: 800 }, touch: true });
 module.exports = [{
-  name: "dec31-r2-more-stands-right-of-the-title", report: SIDE,
+  name: "dec31-r2-more-stands-right-of-the-title", report: SIDE + " " + UP,
   async run() {
-    let bare = 0, beside = 0;
+    let bare = 0, beside = 0, sq = 0, ln = 0;
     const both = ["clean", "toggles"], clean = ["clean"];
-    for (const [page, w, large, looks, theme0] of [["index.html", 320, false, both], ["index.html", 360, false, clean], ["index.html", 412, false, both], ["index.html", 360, true, both], ["index.html", 360, false, clean, "glass"], ["app/index.html", 360, false, clean], ["app/index.html", 412, true, clean]]) {
+    for (const [page, w, large, looks, theme0] of [["index.html", 320, false, both], ["index.html", 360, false, clean], ["index.html", 412, false, both], ["index.html", 360, true, both], ["index.html", 390, false, clean, "glass"], ["app/index.html", 360, false, clean], ["app/index.html", 412, true, clean]]) {
       const { ctx, f, errors } = await open(page, PHONE(w));
       try {
-        const { bad, n } = await f.evaluate(moreCards, { large, looks, theme0 }); bare += n.bare; beside += n.beside;
+        const { bad, n } = await f.evaluate(moreCards, { large, looks, theme0 }); bare += n.bare; beside += n.beside; sq += n.sq; ln += n.ln;
         ok(n.cards > 30, `${page} ${w}: only ${n.cards} cards with More were seen`);
         ok(!bad.length, `${page} ${w}${large ? " large text" : ""}, ${bad.length} of ${n.cards}: ${bad.slice(0, 8).join("; ")}`);
         ok(!errors.length, errors.join("; "));
       } finally { await ctx.close(); }
     }
     ok(bare > 60 && beside > 60, `too few to judge: ${bare} without a control on the right, ${beside} beside their title`);
+    ok(sq > 20 && ln > 3, `setup: ${sq} squares and ${ln} at the end of the first line of a description`);
   },
 }, {
   name: "dec31-r2-subscriber-count-position-more-offers-what-it-depends-on", report: ODD,

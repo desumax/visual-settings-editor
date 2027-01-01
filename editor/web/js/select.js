@@ -2,7 +2,7 @@
 // Selecting a setting (focus path), ghosts, toggling and navigating to a setting.
 import "./interactions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose, ext } from "./env.js";
-import { $, inHand, stageSel } from "./dom.js";
+import { $, inHand, pxRect, stageSel } from "./dom.js";
 import {
   A,
   CAT,
@@ -277,7 +277,7 @@ function axisOf(el) {
 // painted over its neighbours (quick switching between Shorts settings).
 function sizeSnap(el) {
   const a = el._sizeA; if (!a || a.playState !== "running" || el._sizeFrom) return;
-  const r = el.getBoundingClientRect(); el._sizeFrom = { w: r.width, h: r.height, o: +getComputedStyle(el).opacity };
+  const r = pxRect(el); el._sizeFrom = { w: r.width, h: r.height, o: +getComputedStyle(el).opacity };
 }
 // (The open size stays measured, not auto: many stage parts have a set height of their own, and an
 // unfold to auto would end at their content's height and then jump to the set one.)
@@ -289,7 +289,7 @@ function noFlexGlide(el, change) { el.style.transition = "none"; change(); void 
 function sizeAnim(el, show, ms = SIZE_MS) {
   sizeSnap(el); const from = el._sizeFrom; el._sizeFrom = null;
   if (el._sizeA) { const p = el._sizeA; el._sizeA = null; p.cancel(); }
-  const ax = axisOf(el), r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  const ax = axisOf(el), r = pxRect(el), cs = getComputedStyle(el);
   let full, zero;
   if (ax === "w") {
     // in a flex row the gap would stay behind and jump away at the end, so pull it in with a negative margin
@@ -331,7 +331,7 @@ function holdRow(k) {
   // the user scrolling, or the hidden top bar slides back in and pushes the whole list down.
   setProgScrollUntil(Math.max(progScrollUntil, performance.now() + 950));
   const row = document.querySelector(`#list [data-row="${k}"]`), sc = $("scroller"); if (!row || !sc || searching) return () => {};
-  const top = row.getBoundingClientRect().top, h = row.offsetHeight, bar0 = $("stick").getBoundingClientRect().bottom;
+  const top = pxRect(row).top, h = row.offsetHeight, bar0 = pxRect($("stick")).bottom;
   return () => {
     const r0 = document.querySelector(`#list [data-row="${k}"]`); if (!r0) return;
     // the height it grows to is the one it ends at: a description the change made long unfolds two frames later
@@ -350,9 +350,9 @@ function holdRow(k) {
       if (stop) return;
       const r = document.querySelector(`#list [data-row="${k}"]`);
       // (a preview that opens over the card, as in the New tab, moves it down: covered, its switch was out of reach)
-      const bar = $("stick").getBoundingClientRect().bottom;
+      const bar = pxRect($("stick")).bottom;
       if (r) {
-        const opens = bar > bar0 + 1, d = r.getBoundingClientRect().top - (opens ? Math.max(top, bar) + slack : top), was = sc.scrollTop;
+        const opens = bar > bar0 + 1, d = pxRect(r).top - (opens ? Math.max(top, bar) + slack : top), was = sc.scrollTop;
         if (Math.abs(d) > .5) { setProgScrollUntil(Math.max(progScrollUntil, performance.now() + 100)); sc.scrollTop += d; const left = d - (sc.scrollTop - was); if (opens && left > 1) slack += left; }
       }
     };

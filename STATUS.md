@@ -2,6 +2,16 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## No flicker while a wheel turns, and pages that scroll without an end (branch `claude/morphe-2.9-beta`, Jan 1, checks/78.js)
+- **Request (Max, Jan 1):** "there's a flickering as you switch the wheel live" (Tint); are the other places that scroll fixed too; the scroll 30% faster.
+- **Done, preview v316:**
+  - *Flicker:* every value of the wheel made the glass's contrast filter anew, whose mask was not read yet (10 steps of light too bright for a frame), and began the feed's motion again; the changed phone wore the other one's light for a frame. Each glass now has one filter of its own that only changes its numbers (`bendContrast`), keeps its own light until the next is read (`bendWorn`), and a motion on its own clock goes on while a wheel turns (`ownMove`, kit.js). The same fault was in Glass bar height, width and opacity, and the feed's in Glass top bar opacity.
+  - *Scroll:* `STREAM7` 26 px a second, was 20. New without an end: Snackbar (liquid glass), Interface ambient colors (`stream7`), Auto-hiding navigation bar, Miniplayer moving on scroll (`upAndDown7`: down and back up, so the bars leave and return).
+  - *Seam:* in the three Glass top bar previews the black space above the first video came by once in every turn, seen through the glass. A feed begins at its first video now, so its end is its beginning.
+  - *Stay as they are:* where the scroll is the thing shown (Dim while scrolling, Load queue pages on scroll, Playback in feeds), and glass over a video or a menu, whose page does not scroll in the app.
+- **Checked** (headless): the whole suite, 885 passed and 5 failed. Three were from this work (the seam, and two that read one phone a frame after the other) and pass now; `glide-end-no-pop` passes by itself. After the last change the 209 checks around it again, not the whole suite: 208 passed. **Still failing beside other runs:** `glass-held-glass-follows-a-finger-on-toggles-pills-and-buttons` (06.js), as before this work; it passed once by itself.
+- **Not checked:** a phone.
+
 ## Zoom choices, and a camera that stays (branch `claude/morphe-2.9-beta`, Jan 1, checks/77.js)
 - **Request (Max, Jan 1):** check Second line; take his zoom answers into the engine; a zoom that starts over when an option or a related setting is picked is "globally forbidden", a page that goes on scrolling matters more than a zoom loop; Tint looks the same at 20% and 60%; "More" of Launcher actions is gone.
 - **Done, preview v315:**

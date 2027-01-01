@@ -7,7 +7,7 @@ import { PARTS } from "../parts.js";
 import { at, device, fingerTo, frame7, part7, playerArea, scAgain, scStretch, scen, situation, tapF } from "./kit.js";
 import { VE } from "./version.js";
 import { pageRows, toast7 } from "../demos/more.js";
-import { acts7, big7, feed7, ico7, nav7, next7, row7 } from "./kit-more.js";
+import { acts7, big7, feed7, ico7, nav7, next7, row7, upAndDown7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ miniplayer gestures (scenarios)
 const miniDev = () => `${playerArea(3)}<div class="mp2" style="position:absolute;right:6px;bottom:20px;width:40px;height:23px;border-radius:4px;background:${ART[0]};box-shadow:0 2px 6px #000;transition:all .55s var(--ease)"></div><div style="position:absolute;left:0;right:0;bottom:0;height:14px;background:#0f0f0f;border-top:1px solid #333"></div>`;
@@ -52,19 +52,11 @@ scen("miniplayer", "miniplayer_snap_to_sides", (box, on) => {
 // Disable miniplayer moving on scroll (MiniplayerPatch.keepPositionOnBottomBarChange / keepPositionOnLayout): scrolling
 // the page hides the navigation bar, and YouTube moves the miniplayer down with it; On, it stays where it is
 scen("miniplayer", "miniplayer_disable_auto_move_on_scroll", (box, on) => {
-  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Roof day!") + row7(4, "Night train to Bodø") + row7(1, "Rain on a tin roof") + row7(5, "Fjord timelapse")))
+  box.innerHTML = device("port", pageRows(feed7(big7(3, "Building a tiny cabin") + row7(2, "Roof day!") + row7(4, "Night train to Bodø") + row7(1, "Rain on a tin roof") + row7(5, "Fjord timelapse") + big7(7, "Meadow in June") + big7(0, "Lake at dusk") + big7(6, "Aurora timelapse")))
     + `<div class="mp2" style="position:absolute;right:6px;bottom:20px;width:40px;height:23px;border-radius:4px;background:${ART[0]};box-shadow:0 2px 6px #000;z-index:3"></div>${nav7()}`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), m = box.querySelector(".mp2"), pg = dev.querySelector(".pg7"), nav = dev.lastElementChild.previousElementSibling; const W = dev.clientWidth, H = dev.clientHeight;
+  const dev = box.querySelector(".dev"), m = box.querySelector(".mp2"), nav = dev.lastElementChild.previousElementSibling;
   const navBar = [...dev.children].find(e => e.style && e.style.bottom === "0px" && e.style.height === "16px") || nav;
-  at(300, () => fingerTo(f, W * .4, H * .7));
-  at(500, () => {
-    const o = { duration: 450 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" };
-    fingerTo(f, W * .4, H * .35, 450 * scStretch);
-    pg.animate([{ transform: "none" }, { transform: "translateY(-30px)" }], o);
-    navBar.animate([{ transform: "none" }, { transform: "translateY(100%)" }], o);
-    if (!on) m.animate([{ bottom: "20px" }, { bottom: "6px" }], o);
-  });
-  at(1100, () => f.classList.remove("show"));
+  upAndDown7(dev.querySelector(".pg7"), [[navBar, "translateY(100%)"], ...on ? [] : [[m, "translateY(14px)"]]]);
   return "";
 });
 // Dragging the miniplayer off the side tucks it into a thin tab at the edge (YouTube's horizontal drag).

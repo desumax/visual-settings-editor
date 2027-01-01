@@ -17,13 +17,13 @@ const TOOLS = `
   window.__feed = () => { const g = document.querySelector("#canvas .gpg7"); return g ? new DOMMatrix(getComputedStyle(g).transform).f : null; };
   ensureMod(); setPicker(false);`;
 // fn(key) in the page for each of the settings `want` names there, over a few pages at once
-async function each(want, fn, pages = 6, opt = { latest: true }) {
+async function each(want, fn, pages = 6, opt = { latest: true }, from = "SCN") {
   const bad = []; let n = 0, keys;
   const share = async i => {
     const { p, ctx, errors } = await open("index.html", opt);
     try {
       await p.evaluate(FILM); await p.evaluate(TOOLS);
-      keys ||= p.evaluate(`Object.keys(SCN).filter(k => PREF[k] && inVersion(k)).filter(${want})`);
+      keys ||= p.evaluate(`Object.keys(${from}).filter(k => PREF[k] && inVersion(k)).filter(${want})`);
       const all = await keys;
       for (let j = i; j < all.length; j += pages) { n++; const b = await p.evaluate(`(async k => { const keep = { ...state }; __parents(k); try { return await (${fn})(k); } finally { stopScenario(); setPrefs(keep); await __w(350); } })(${JSON.stringify(all[j])})`); if (b) bad.push(all[j].slice(7) + ": " + b); }
       if (errors.length) bad.push(errors.join("; "));
@@ -69,7 +69,7 @@ module.exports = [{
       const g = [...document.querySelectorAll("#canvas .gpg7")]; if (!g.length) return "no feed"; let was = __feed(), still = 0, far = 0;
       for (let i = 0; i < 24; i++) { await __w(450); const y = __feed(); if (y === was) still++; else if (y > was) far++; was = y; }
       if (still) return `it stood still ${still} times in 11 s`; if (far > 1) return "it went back"; if (!g.every(e => e.isConnected)) return "it was drawn anew";
-      const ys = g.map(e => new DOMMatrix(getComputedStyle(e).transform).f); if (ys.some(y => Math.abs(y - ys[0]) > 1)) return "the two phones show other places: " + ys.map(y => y.toFixed(0));
+      const ys = g.map(e => new DOMMatrix(getComputedStyle(e).transform).f); const ends = [0, 1].map(i => +g[0].getAnimations()[0].effect.getKeyframes()[i].transform.match(/-?([\d.]+)px/)[1]), len = ends[1] - ends[0], apart = y => Math.min(Math.abs(y - ys[0]), len - Math.abs(y - ys[0])); /* (one may begin again a frame before the other) */ if (ys.some(y => apart(y) > 1)) return "the two phones show other places: " + ys.map(y => y.toFixed(0));
       // the end joins the beginning
       const th = g[0].querySelectorAll(".th7"), N = +g[0].dataset.n, d = g[0].closest(".dev"); if (th.length < N + 3 || th[th.length - 1].offsetTop + th[0].offsetHeight - (th[N].offsetTop - th[0].offsetTop) < d.clientHeight) return `its end is seen: ${th.length} videos, ${N} of its own, ${th[th.length - 1].offsetTop + th[0].offsetHeight} px long, over after ${th[N] && th[N].offsetTop - th[0].offsetTop}, ${d.clientHeight} on the phone`;
     }, 8);
@@ -136,3 +136,4 @@ module.exports = [{
     ok(n >= 40, `only ${n} lists`); ok(!bad.length, bad.join("; "));
   },
 }];
+module.exports.each = each; // (78.js)

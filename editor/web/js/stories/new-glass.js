@@ -20,12 +20,10 @@ import {
 } from "../scenes/nav.js";
 import {
   KEEP,
-  OWN_CLOCK,
   SCN_HOLD,
   at,
   devScale,
   device,
-  filmNow,
   fingerTo,
   goNear7,
   part7,
@@ -35,7 +33,21 @@ import {
   zoom7,
 } from "./kit.js";
 import { pageRows } from "../demos/more.js";
-import { NAV7, NAV_ORDER, barNow, big7, chips7, feed7, fingerOn, ico7, nav7, top7, topHalf7 } from "./kit-more.js";
+import {
+  NAV7,
+  NAV_ORDER,
+  barNow,
+  big7,
+  chips7,
+  feed7,
+  fingerOn,
+  ico7,
+  nav7,
+  stream7,
+  streamPage7,
+  top7,
+  topHalf7,
+} from "./kit-more.js";
 import { sbar7 } from "./screens.js";
 import { ambPage } from "./screens-series.js";
 import { lcChat, lcPage } from "./playback.js";
@@ -102,17 +114,6 @@ scen("nav", "liquid_glass_miniplayer", (box, on) => {
   stream7(box);
   return "";
 });
-// ---------- A feed that goes by behind the glass and never ends (Max, Jan 1: "for these kinds of settings, continuous scrolling is
-// much more important than a zoom in, scroll, zoom out, loop animation"). streamPage7: its videos, the first of them once more at the
-// end; stream7 moves it by all of them, over and over. Every such feed is where the page's own clock has it (OWN_CLOCK, kit.js), so
-// another option or the setting beside it finds it there, and a pair with one has no rounds to draw anew (endless, section-order.js)
-const STREAM7 = 20, STREAM_MORE = 5; // (px a second, in the phone's own; the videos that fill the screen once more)
-const streamPage7 = (list, gap = 0) => `<div class="gpg7" data-n="${list.length}" style="position:absolute;left:0;right:0;top:0">${pageRows(`<i style="height:${gap}px"></i>` + [...list, ...list.slice(0, STREAM_MORE)].join(""))}</div>`;
-// clocked false: from where it stands (a feed that waits for something first: called in a step of the story)
-function stream7(box, clocked = true) {
-  const pg = box.querySelector(".gpg7"), th = pg.querySelectorAll(".th7"), y = th[+pg.dataset.n].offsetTop - th[0].offsetTop, ms = y / STREAM7 * 1000;
-  pg.classList.add("endless7"); pg.animate([{ transform: "none" }, { transform: `translateY(${-y}px)` }], { id: OWN_CLOCK, duration: ms, iterations: Infinity, delay: clocked ? -(filmNow() % ms) : 0 });
-}
 const header7 = (z = 2, chips = "") => `<div style="position:absolute;left:0;right:0;top:0;padding:6px 6px 4px;background:#0f0f0f;z-index:${z}">${top7()}${chips}</div>`;
 // the glass navigation bar as a story's phone has it, in the settings' own glass (glassShape, scenes/nav.js)
 const glassNav7 = (tabs = NAV7, liq = liquid("navigation_bar"), least) => part7(PARTS.app.navBar, `<div class="gnv7" style="position:absolute;left:5px;right:5px;bottom:3px;height:12px;border-radius:${V("morphe_navigation_bar_glass_round") ? 6 : 3.6}px;box-sizing:border-box;display:flex;justify-content:space-around;align-items:center;${liquidOr(liq, glassRim(), least)}">${barNow(NAV_ORDER, tabs).join("")}</div>`, true, true);
@@ -313,9 +314,9 @@ scen("nav", "liquid_glass_heatmap", (box, on) => { heatStory7(box, heat7(false),
 // Snackbar as liquid glass (LiquidGlassNavBar.drawSnackbar), over the frosted one of Glass snackbar
 scen("nav", "liquid_glass_snackbar", (box, on) => {
   const r = Number(V("morphe_custom_snackbar_corner_radius")) || 0; // (SnackbarPatch: any glass takes the custom corners)
-  box.innerHTML = device("port", pageRows(feed7(big7(0, "Lake at dusk") + big7(7, "Meadow in June") + big7(3, "City lights"))) + nav7()
+  box.innerHTML = device("port", streamPage7(["Lake at dusk", "Meadow in June", "Roof day!", "City lights", "Aurora timelapse"].map((t, i) => big7([0, 7, 5, 3, 6][i], t))) + header7() + nav7()
     + part7("morphe_hide_snackbar", `<div class="gl7" style="position:absolute;left:4px;right:4px;bottom:19px;z-index:3;box-sizing:border-box;padding:5px 6px;border-radius:${r * GLASS_DP}px;white-space:nowrap;font-size:6px;line-height:1.2;display:flex;${liquidOr(false)}"><span style="flex:1">Added to queue</span><b style="color:#3ea6ff;font-weight:500">View</b></div>`, false, true));
-  turnGlass7(box, on && small7(liquidPaint(1, { blur: 5 }))); // (blurred as the miniplayer's: small text over the page's)
+  stream7(box); turnGlass7(box, on && small7(liquidPaint(1, { blur: 5 }))); // (blurred as the miniplayer's: small text over the page's)
   return "";
 });
 // Restore old YouTube font (RestoreOldYouTubeFontPatch turns off YouTube's flags for its Marquee font: the headline and
@@ -370,8 +371,6 @@ expose({
   GLASS_PARTS7: () => GLASS_PARTS7,
   HEAT7: () => HEAT7,
   HEATLINE7: () => HEATLINE7,
-  STREAM7: () => STREAM7,
-  STREAM_MORE: () => STREAM_MORE,
   TOP_NEAR: () => TOP_NEAR,
   TOWN_TITLES: () => TOWN_TITLES,
   WIDE7: () => WIDE7,
@@ -392,8 +391,6 @@ expose({
   playerLand7: () => playerLand7,
   seekLine7: () => seekLine7,
   small7: () => small7,
-  stream7: () => stream7,
-  streamPage7: () => streamPage7,
   styled7: () => styled7,
   topBar7: () => topBar7,
   townPage7: () => townPage7,

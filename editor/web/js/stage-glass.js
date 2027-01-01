@@ -78,17 +78,31 @@ function bendLens(m, w, h, blur) {
   return id;
 }
 // (in the bubble the tint is 35 % as strong)
+const bendMasks = new Map();
 function bendMask(w, h, [l, t, iw, ih, ir]) {
+  const key = [w, h, l, t, iw, ih, ir].join(); if (bendMasks.has(key)) return bendMasks.get(key);
   const cv = document.createElement("canvas"); cv.width = Math.round(w); cv.height = Math.round(h); const cx = cv.getContext("2d");
-  cx.fillRect(0, 0, w, h); cx.globalCompositeOperation = "destination-out"; cx.globalAlpha = .65; cx.beginPath(); cx.roundRect(l, t, iw, ih, ir); cx.fill(); return cv.toDataURL();
+  cx.fillRect(0, 0, w, h); cx.globalCompositeOperation = "destination-out"; cx.globalAlpha = .65; cx.beginPath(); cx.roundRect(l, t, iw, ih, ir); cx.fill();
+  const m = { href: cv.toDataURL(), ready: false }, img = new Image(), done = () => { m.ready = true; bendAll(); }; img.src = m.href; img.decode().then(done, done);
+  bendMasks.set(key, m); bendTrim(bendMasks, (_, o) => o === m); return m;
 }
 // contrastTint, a filter of its own after the lens (inside it, every step before it was worked out twice): darker only
-// where the page is as bright as the words on the glass (smoothstep .35 to .9 of its brightness)
-function bendContrast(c, w, h, ind) {
-  const key = ["contrast", c, w, h, ...(ind || [])].join(), box = `x="0" y="0" width="${w + .5}" height="${h + .5}"`; if (bendLenses.has(key)) return bendLenses.get(key);
-  const id = "bend" + bendN++, body = `<feColorMatrix in="SourceGraphic" values="0 0 0 0 .1 0 0 0 0 .11 0 0 0 0 .13 .2126 .7152 .0722 0 0" result="l"/><feComponentTransfer in="l" result="t"><feFuncA type="table" tableValues="${Array.from({ length: 21 }, (_, i) => { const x = Math.min(1, Math.max(0, (i / 20 - .35) / .55)); return +(x * x * (3 - 2 * x) * c).toFixed(3); }).join(" ")}"/></feComponentTransfer>${ind ? `<feImage href="${bendMask(w, h, ind)}" ${box} preserveAspectRatio="none" result="k"/><feComposite in="t" in2="k" operator="in" result="t"/>` : ""}<feComposite in="t" in2="SourceGraphic" operator="over"/>`;
-  lensDefs().firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" ${box} filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${body}</filter>`);
-  bendLenses.set(key, id); return id;
+// where the page is as bright as the words on the glass (smoothstep .35 to .9 of its brightness).
+// Each glass has one of its own: another strength only changes its numbers, and at another size it keeps the mask it has until
+// the new one is read. (A new filter for every value of Tint's wheel had its mask to read first, and the bar was lighter for a
+// frame each time, Max, Jan 1: "there's a flickering as you switch the wheel live".) A glass that is gone leaves its to the next
+const contrasts = [], contrastTable = c => Array.from({ length: 21 }, (_, i) => +(smooth(.35, .9, i / 20) * c).toFixed(3)).join(" ");
+function bendContrast(e, c, w, h, ind) {
+  let o = contrasts.find(o => o.e === e) || contrasts.find(o => !o.e.isConnected);
+  if (!o) { o = { id: "bend" + bendN++ }; lensDefs().firstChild.insertAdjacentHTML("beforeend", `<filter id="${o.id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"></filter>`); o.f = document.getElementById(o.id); contrasts.push(o); }
+  if (o.e !== e) { o.e = e; o.mask = null; }
+  const mask = ind && bendMask(w, h, ind); if (!mask || mask.ready) o.mask = mask;
+  const box = `x="0" y="0" width="${w + .5}" height="${h + .5}"`, size = box + (o.mask ? o.mask.href : ""), table = contrastTable(c);
+  if (o.size !== size) {
+    o.size = size; o.table = table; [["x", 0], ["y", 0], ["width", w + .5], ["height", h + .5]].forEach(a => o.f.setAttribute(...a));
+    o.f.innerHTML = `<feColorMatrix in="SourceGraphic" values="0 0 0 0 .1 0 0 0 0 .11 0 0 0 0 .13 .2126 .7152 .0722 0 0" result="l"/><feComponentTransfer in="l" result="t"><feFuncA type="table" tableValues="${table}"/></feComponentTransfer>${o.mask ? `<feImage href="${o.mask.href}" ${box} preserveAspectRatio="none" result="k"/><feComposite in="t" in2="k" operator="in" result="t"/>` : ""}<feComposite in="t" in2="SourceGraphic" operator="over"/>`;
+  } else if (o.table !== table) { o.table = table; o.f.querySelector("feFuncA").setAttribute("tableValues", table); }
+  return o.id;
 }
 // What the shader draws over the bent page of a bar, in its order and strengths (main, from adaptiveTint on; the page taken as
 // about a third as bright as white): the tint, the bubble's shadow, tint, shine and edge, then the bar's shine, its light from
@@ -152,26 +166,29 @@ function bubbleOf(bar, w, h, r, k) {
 }
 const BEND_PARTS = '[style*="--bend:"]:not(.ctrls), .ctrls[style*="--bend:"] :is(.pbtn:not(.nobg), .time)'; // (the player's controls share one, scenes/player.js)
 const bendBox = document.querySelector(".stagebox"), bendWas = new Map(); // the last map of each kind, stretched while the next one is made
+// what each glass wears now: kept until its next picture is read. (Two phones side by side shared the last one of their kind, so at
+// every value of a wheel the one being changed looked like the other for a frame)
+const bendWorn = new WeakMap();
 let bendRest = 0;
 const bendSaid = e => (e.style.getPropertyValue("--bend") ? e : e.closest(".ctrls"))?.style.getPropertyValue("--bend"); // (what its glass was drawn from: said otherwise, it is drawn again)
 function bendOne(e, now) {
   e._bent = bendSaid(e);
   const cs = getComputedStyle(e), [kind, contrast, blur, tint, rim] = cs.getPropertyValue("--bend").trim().split(/\s+/), w = e.offsetWidth, h = e.offsetHeight; if (!BENDS[kind] || w < 4 || h < 4 || cs.backdropFilter === "none") return;
-  const k = e.closest(".dev") ? GLASS_DP : 1, near = !!e.closest(".zm7"), r = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2), ind = kind === "bar" ? bubbleOf(e, w, h, r, k) : null, same = kind + k + !!ind + near, was = bendWas.get(same);
+  const k = e.closest(".dev") ? GLASS_DP : 1, near = !!e.closest(".zm7"), r = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, w / 2, h / 2), ind = kind === "bar" ? bubbleOf(e, w, h, r, k) : null, same = kind + k + !!ind + near, worn = bendWorn.get(e) || bendWorn.set(e, {}).get(e), was = worn.map || bendWas.get(same);
   // (a size on its way somewhere, a slider dragged: its map is made once it stands still)
   const known = bendMaps.get(bendKey(kind, w, h, r, ind)); if (!known && was && !now) { clearTimeout(bendRest); bendRest = setTimeout(bendAll, 90, true); }
   const m = known || (was && !now ? null : bendMap(kind, w, h, r, k, ind)), use = m && m.ready ? m : was;
-  if (m && m.ready) bendWas.set(same, m);
-  const v = use && `url("#${bendLens(use, w, h, +blur ? +(blur * k).toFixed(2) : k < 1 ? 0 : .35)}")` + (+contrast ? ` url("#${bendContrast(+contrast, w, h, ind)}")` : "") /* (the bend reads single pixels of the page: a trace of blur keeps thin lines from breaking up) */;
+  if (m && m.ready) bendWas.set(same, worn.map = m);
+  const v = use && `url("#${bendLens(use, w, h, +blur ? +(blur * k).toFixed(2) : k < 1 ? 0 : .35)}")` + (+contrast ? ` url("#${bendContrast(e, +contrast, w, h, ind)}")` : "") /* (the bend reads single pixels of the page: a trace of blur keeps thin lines from breaking up) */;
   if (v && e.style.backdropFilter !== v) e.style.backdropFilter = v;
   if (!tint) return;
   // (until its picture is read a bar keeps the plain look its style gives it, or the picture before; while its size changes it
   // gets a coarser one each frame, so the bubble moves with its button. The shadow falls off as the shader's cube does: full
   // at the edge, half of it 3 dp out)
-  const slot = "light" + same, l = bendLight(kind, w, h, r, k, +tint, +rim, ind, slot, !known && !!was && !now, near), light = l.ready ? l : kind === "button" ? null : bendWas.get(slot); if (!light) return;
+  const slot = "light" + same, l = bendLight(kind, w, h, r, k, +tint, +rim, ind, slot, !known && !!was && !now, near), light = l.ready ? l : kind === "button" ? null : worn.light || bendWas.get(slot); if (!light) return;
   // (a button's tint and the app's background are its own, so choosing a colour draws nothing anew: only the light is a picture)
   if (kind === "button") { if (e._light !== light || !e.style.getPropertyValue("--shine")) { e._light = light; e.style.setProperty("--shine", `url("${light.url}") 0 0 / 100% 100% no-repeat`); e.style.setProperty("--shade", `0 ${k}px ${4 * k}px rgba(0,0,0,.18)`); } return; }
-  bendWas.set(slot, light); if (e._light === light && e.style.background.includes("data:")) return;
+  bendWas.set(slot, worn.light = light); if (e._light === light && e.style.background.includes("data:")) return;
   e._light = light; e.style.setProperty("--bub", "none"); e.style.background = `url("${light.url}") 0 0 / 100% 100% no-repeat`; e.style.boxShadow = `0 ${3 * k}px ${4 * k}px ${2.8 * k}px rgba(0,0,0,${+blur ? .16 : .22})`;
 }
 const bendSize = new ResizeObserver(l => l.forEach(({ target: e }) => e.isConnected ? bendOne(e.closest(BEND_PARTS)) : bendSize.unobserve(e)));
@@ -203,6 +220,7 @@ expose({
   bendMap: () => bendMap,
   bendMaps: () => bendMaps,
   bendMask: () => bendMask,
+  bendMasks: () => bendMasks,
   bendN: () => bendN,
   bendOne: () => bendOne,
   bendRest: () => bendRest,
@@ -210,7 +228,10 @@ expose({
   bendSize: () => bendSize,
   bendTrim: () => bendTrim,
   bendWas: () => bendWas,
+  bendWorn: () => bendWorn,
   bubbleOf: () => bubbleOf,
+  contrastTable: () => contrastTable,
+  contrasts: () => contrasts,
   mixed: () => mixed,
   openBox: () => openBox,
   sideAt: () => sideAt,

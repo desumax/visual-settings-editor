@@ -206,7 +206,7 @@ module.exports = [{
         const was = Object.keys(set).map(k => [k, state[k]]); for (const k in set) setPref(k, set[k]); commit(); await __rt.show(K); await __rt.wait(150);
         const dev = document.querySelector("#canvas .dev"), bar = dev.querySelector(".nb"), d = dev.getBoundingClientRect(), q = bar.getBoundingClientRect();
         out[n] = { btns: [...bar.children].filter(e => !e.classList.contains("orb7") && e.tagName !== "STYLE").length, w: q.width / d.width, h: q.height / d.height, up: (d.bottom - q.bottom) / d.height, orb: !!bar.querySelector(".orb7") };
-        if (n === "plain" || n === "tall" || n === "orb") await __rt.swait(3300), out[n].gone = [...document.querySelectorAll("#canvas .dev")].map(x => x.querySelector(".nb").getBoundingClientRect().top >= x.getBoundingClientRect().bottom - 8);
+        if (n === "plain" || n === "tall" || n === "orb") { /* (the page goes down and up without an end: upAndDown7) */ const gone = out[n].gone = [false, false], t0 = performance.now(); while (performance.now() - t0 < 5000 && !gone.some(Boolean) || performance.now() - t0 < 2500) { await __rt.wait(100); [...document.querySelectorAll("#canvas .dev")].forEach((x, i) => gone[i] ||= x.querySelector(".nb").getBoundingClientRect().top >= x.getBoundingClientRect().bottom - 8); } }
         for (const [k, v] of was) setPref(k, v);
       }
       return out;

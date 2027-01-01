@@ -21,9 +21,11 @@ import {
   at,
   devScale,
   device,
+  filmNow,
   fingerTo,
   later,
   lookOf,
+  ownMove,
   part7,
   samePicture,
   scStretch,
@@ -130,6 +132,27 @@ const views7 = (t, lend) => lend ? ` · ${part7(PARTS.feed.views, `<span>${t}</s
 // (.pl7: the words sit in the middle of the pill, by their letters, not their line box; the filter bars)
 const chip7 = (t, hi) => `<span class="pl7" style="flex:none;padding:2px 5px;border-radius:5px;background:${hi ? "#f1f1f1" : "#272727"};color:${hi ? "#0f0f0f" : "#ddd"};font-size:6px">${t}</span>`;
 const chips7 = (list) => `<div style="display:flex;gap:3px;overflow:hidden">${list.map((t, i) => chip7(t, i === 0)).join("")}</div>`;
+// ---------- A feed that goes by behind the glass and never ends (Max, Jan 1: "for these kinds of settings, continuous scrolling is
+// much more important than a zoom in, scroll, zoom out, loop animation"). streamPage7: its videos, the first of them once more at the
+// end; stream7 moves it by all of them, over and over. Every such feed is where the page's own clock has it (OWN_CLOCK, kit.js), so
+// another option or the setting beside it finds it there, and a pair with one has no rounds to draw anew (endless, section-order.js)
+const STREAM7 = 26, STREAM_MORE = 5; // (px a second, in the phone's own; the videos that fill the screen once more)
+const streamPage7 = (list, gap = 0) => `<div class="gpg7" data-n="${list.length}" style="position:absolute;left:0;right:0;top:0">${pageRows(`<i style="height:${gap}px"></i>` + [...list, ...list.slice(0, STREAM_MORE)].join(""))}</div>`;
+// clocked false: from where it stands (a feed that waits for something first: called in a step of the story). One with the clock
+// begins at its first video: the space above that came by once in every turn, black through a glass top bar
+function stream7(box, clocked = true) {
+  const pg = box.querySelector(".gpg7"), th = pg.querySelectorAll(".th7"), y = th[+pg.dataset.n].offsetTop - th[0].offsetTop, y0 = clocked ? th[0].offsetTop : 0, ms = y / STREAM7 * 1000;
+  pg.classList.add("endless7"); return ownMove(pg, [{ transform: `translateY(${-y0}px)` }, { transform: `translateY(${-y0 - y}px)` }], { duration: ms, delay: clocked ? -(filmNow() % ms) : 0 });
+}
+// upAndDown7: a page scrolled down and back up, over and over, without a beginning to go back to (the same words, "other such
+// locations fixed too?"). page goes by; each of `leave` ([element, where it goes]) is away while the page goes down, as
+// YouTube's bars are, and back while it goes up
+const UPDOWN_MS = 8000;
+function upAndDown7(page, leave) {
+  const ease = "cubic-bezier(.4,0,.6,1)", o = { duration: UPDOWN_MS }, far = Math.min(STREAM7 * UPDOWN_MS / 2000, page.scrollHeight - page.closest(".dev").clientHeight);
+  page.classList.add("endless7"); ownMove(page, [{ transform: "none", easing: ease }, { transform: `translateY(${-far}px)`, easing: ease }, { transform: "none" }], o);
+  for (const [e, to] of leave) ownMove(e, [{ transform: "none" }, { transform: "none", offset: .06, easing: ease }, { transform: to, offset: .11 }, { transform: to, offset: .55, easing: ease }, { transform: "none", offset: .6 }, { transform: "none" }], o);
+}
 const tgt7 = (html, w) => `<div class="tgt7${w ? " w7" : ""}">${html}</div>`;
 // Morphe's settings as this editor redraws them (Max, Dec 9, Settings button action: "make it more obvious in the animation
 // what is default and what is morphe settings ... "morphe" settings should show our redesign anyway. not the old format.
@@ -427,6 +450,8 @@ export {
   short7,
   shortUI7,
   shortsNav7,
+  stream7,
+  streamPage7,
   sv7,
   swipeShort7,
   switch7,
@@ -435,6 +460,7 @@ export {
   tgt7,
   top7,
   topHalf7,
+  upAndDown7,
   views7,
   x7,
   you7,
@@ -449,7 +475,10 @@ expose({
   NAV_ORDER: () => NAV_ORDER,
   PAGE_TURN_MS: () => PAGE_TURN_MS,
   SHORTS7: () => SHORTS7,
+  STREAM7: () => STREAM7,
+  STREAM_MORE: () => STREAM_MORE,
   TOOLBAR_ORDER: () => TOOLBAR_ORDER,
+  UPDOWN_MS: () => UPDOWN_MS,
   YT_SETTINGS: () => YT_SETTINGS,
   acts7: () => acts7,
   asLibrary7: () => asLibrary7,
@@ -496,6 +525,8 @@ expose({
   shortN: () => shortN,
   shortUI7: () => shortUI7,
   shortsNav7: () => shortsNav7,
+  stream7: () => stream7,
+  streamPage7: () => streamPage7,
   sv7: () => sv7,
   swipeShort7: () => swipeShort7,
   switch7: () => switch7,
@@ -504,6 +535,7 @@ expose({
   tgt7: () => tgt7,
   top7: () => top7,
   topHalf7: () => topHalf7,
+  upAndDown7: () => upAndDown7,
   val7: () => val7,
   views7: () => views7,
   x7: () => x7,

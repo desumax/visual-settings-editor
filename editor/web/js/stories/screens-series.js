@@ -7,7 +7,6 @@ import { PARTS } from "../parts.js";
 import { AMB_ART, AMB_GLOW } from "../scenes/ambient.js";
 import {
   KEEP,
-  OWN_CLOCK,
   SCN_HOLD,
   SCN_KNOWS,
   at,
@@ -19,6 +18,7 @@ import {
   later,
   live7,
   now7,
+  ownMove,
   part7,
   replaying,
   scKey,
@@ -57,6 +57,8 @@ import {
   search7,
   shortUI7,
   shortsNav7,
+  stream7,
+  streamPage7,
   sv7,
   swipeShort7,
   tab7,
@@ -289,8 +291,8 @@ scen("ambient", "enhanced_ambient_mode_dim_duration", (box, v, other) => {
   const END = 1600, C = END + wait(Math.max(sec(v), sec(other))) + 1600 + 900 + 600;
   const now = document.timeline.currentTime ?? filmNow(), key = [sec(v), sec(other)].sort((a, b) => a - b).join();
   if (ambDim.key !== key) { ambDim.t0 = replaying() ? now - Math.min((now - ambDim.t0) % ambDim.C, C - 1) : now; ambDim.key = key; ambDim.C = C; } // (both phones drawn in this frame share it)
-  const o = { id: OWN_CLOCK, duration: C, iterations: Infinity, delay: -((now - ambDim.t0) % C) }, at = t => Math.min(1, t / C);
-  const run = (el, frames) => el.animate(frames, o);
+  const o = { duration: C, delay: -((now - ambDim.t0) % C) }, at = t => Math.min(1, t / C);
+  const run = (el, frames) => ownMove(el, frames, o);
   const ease = "cubic-bezier(.3,0,.3,1)", coast = "cubic-bezier(.1,.6,.3,1)", R0 = C - 600, R1 = C - 350, R2 = C - 100;
   // the page: up 46 px under the finger and 12 more on the fling; it fades out, goes back to its top and fades in
   const page = (px, t, op = 1, easing = "linear") => ({ offset: at(t), transform: `translateY(${px}px)`, clipPath: `inset(${-px}px 0 0 0)`, opacity: op, easing });
@@ -718,19 +720,17 @@ scen("ambient", "shorts_ambient_mode", (box, on) => {
 // Interface ambient colors (PageAmbientColors): the top of the home page glows with the main colour of the
 // thumbnails near the top of the screen, and follows them when the page scrolls (taken again while scrolling
 // and once more when it stops); the glow is the background of the whole page and the bar of chips goes
-// transparent. Off: the plain dark page. The page scrolls one video down; the glow takes the next one's colour.
-const IAC_COL = ["#e2456f", "#2f7fd0"];
-SCN_HOLD.morphe_interface_ambient_colors = 4200;
+// transparent. Off: the plain dark page. The feed goes by without an end, and the glow with it, from one video's colour to the next's
+const IAC = [[1, "#e2456f", "Night drive mix"], [2, "#2f7fd0", "Ocean in 4K"], [7, "#7fb04a", "Meadow in June"], [6, "#b0628c", "Aurora timelapse"], [4, "#2f9e8f", "Fjord drive"]];
 scen("ambient", "interface_ambient_colors", (box, on) => {
   box.innerHTML = device("port", `<div class="pg7" style="position:absolute;inset:0;background:#0f0f0f;overflow:hidden">
-    <div class="iag7" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${IAC_COL[0]}b0,${IAC_COL[0]}40 45%,transparent);opacity:${on ? 1 : 0}"></div><div class="iag7 iag7b" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${IAC_COL[1]}b0,${IAC_COL[1]}40 45%,transparent);opacity:0;transition:opacity 1s"></div>
-    <div style="position:relative;padding:4px 6px 0">${top7("YouTube")}${chips7(["All", "Music", "Live", "Gaming"]).replace(/background:#272727/g, on ? "background:rgba(255,255,255,.14)" : "background:#272727")}</div>
-    <div class="iaf7" style="position:relative;padding:4px 6px;display:grid;gap:6px;transition:transform .7s var(--ease),clip-path .7s var(--ease);clip-path:inset(0 0 0 0)">${big7(1, "Night drive mix")}${big7(2, "Ocean in 4K")}${big7(4, "City lights")}</div></div>`);
-  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight;
-  at(0, KEEP);
-  at(900, () => fingerTo(f, W * .5, H * .8));
-  at(1200, () => { f.classList.add("hold"); fingerTo(f, W * .5, H * .45, 700); const fd = dev.querySelector(".iaf7"); fd.style.transform = "translateY(-56px)"; fd.style.clipPath = "inset(56px 0 0 0)"; }); // the rows go out of sight under the chips
-  at(2000, () => { f.classList.remove("hold", "show"); if (on) dev.querySelector(".iag7b").style.opacity = 1; }); // (the next colour fades in over the first: a gradient background does not transition, it was swapped in place)
+    ${on ? IAC.map(([, c], i) => `<div class="iag7" style="position:absolute;left:0;right:0;top:0;height:55%;background:linear-gradient(180deg,${c}b0,${c}40 45%,transparent);opacity:${i ? 0 : 1}"></div>`).join("") : ""}
+    <div class="iah7" style="position:relative;padding:4px 6px 0">${top7("YouTube")}${chips7(["All", "Music", "Live", "Gaming"]).replace(/background:#272727/g, on ? "background:rgba(255,255,255,.14)" : "background:#272727")}</div>
+    <div class="iaf7" style="position:absolute;left:0;right:0;bottom:0;overflow:hidden">${streamPage7(IAC.map(([i, , t]) => big7(i, t))).replace("background:#0f0f0f", "background:none")}</div></div>`);
+  const dev = box.querySelector(".dev"); dev.querySelector(".iaf7").style.top = dev.querySelector(".iah7").offsetHeight + "px"; // (the rows go out of sight under the chips)
+  const { duration, delay } = stream7(box).effect.getTiming(), N = IAC.length;
+  // (the colour of the video at the top, until a little more than half of it is gone)
+  dev.querySelectorAll(".iag7").forEach((g, i) => ownMove(g, [[0, 0], ...IAC.flatMap((_, j) => [[(j + .45) / N, j], [(j + .75) / N, (j + 1) % N]]), [1, 0]].map(([offset, top]) => ({ offset, opacity: +(top === i) })), { duration, delay }));
   return "";
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
@@ -744,7 +744,7 @@ expose({
   AMB_STEP: () => AMB_STEP,
   AMB_T0: () => AMB_T0,
   DEV_INNER: () => DEV_INNER,
-  IAC_COL: () => IAC_COL,
+  IAC: () => IAC,
   INCOG7: () => INCOG7,
   ambDim: () => ambDim,
   ambFilm: () => ambFilm,

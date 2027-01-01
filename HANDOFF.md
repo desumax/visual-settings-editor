@@ -2,13 +2,17 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Flicker while a wheel turns, pages without an end (Jan 1)
+- **Progress:** done on `claude/morphe-2.9-beta`, preview v316; see STATUS.md.
+- **Files:** `stage-glass.js` (`bendContrast`, `bendMask`, `bendWorn`), `stories/kit.js` (`ownMove`), `stories/kit-more.js` (`stream7`, `streamPage7`, `upAndDown7`, moved there from new-glass.js), checks/78.js.
+- **Next action:** what Max says about v316. The two phone checks below still wait for the next test release.
+
 ## Zoom choices, and a camera that stays (Jan 1)
 - **Goal:** Max's answers from the zoom review switched on, no zoom that starts over, and his corrections of Second line, Tint and Launcher actions.
 - **Progress:** done on `claude/morphe-2.9-beta`, preview v315; see STATUS.md.
 - **Files:** `stories/kit.js` (`steady`, `nearStory`), `stories/kit-more.js` (`carrySeen`, `carryOn`), `stories/section-order.js` (`playScenario`), `stories/new-glass.js` (`stream7`), `stories/plan-framing.js` (`PLAN_NEAR`, 12 stories), `list-needs.js` (`moreKeys`), checks/77.js.
 - **Waiting for the next test release, on Max's phone:** Control buttons background opacity (black squares while the wheel is turned), and the remembered search and place (`place.js`, `LastPlace.java`). Neither can be told on a PC. Max, Jan 1: "these need to move to device testing later, when I get the latest test release".
 - **New settings:** the private engine's `near.js --missing`, then `near.js --adopt`, puts the zoom on those the rule takes. What Max says about one goes into its `records/near-verdicts.json` and always wins.
-- **Next action:** what Max says about v315.
 
 ## Max's second list for the New tab (Dec 31)
 - **Goal:** his corrections of v313, each closed for every setting, and the zoom as a part of the engine.

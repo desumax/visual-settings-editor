@@ -19,7 +19,7 @@ import {
 import { SCN_HOLD, at, devScale, device, fingerTo, pairPill, scStretch, scen, situation, tapF } from "./kit.js";
 import { stageSection } from "./misc.js";
 import { holdAt, pageRows } from "../demos/more.js";
-import { ico7, morpheMenu7, nav7, row7, top7, ytSettings7 } from "./kit-more.js";
+import { ico7, morpheMenu7, nav7, row7, top7, upAndDown7, ytSettings7 } from "./kit-more.js";
 
 // (a button folding away, shown off or a pressed-in one leaving, already counts as gone, so the others grow as it folds)
 const folding = e => { const a = e._sizeA, k = a && a.effect && a.effect.getKeyframes(); return !!(k && k.length && k[k.length - 1].width === "0px"); };
@@ -109,8 +109,8 @@ def("nav", "vis", "liquid_glass_detached_search");
 scen("nav", "disable_auto_hide_navigation_bar", (box, on) => {
   situation("Scrolling the home feed");
   // (the bar in its own size, height, bottom margin and with its search button: what slides away is the bar as it is set up)
-  box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;transition:transform 1s var(--ease)">${[0, 1, 2, 3, 4].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7(undefined, true).replace(' style="', ' class="nb" style="transition:transform .35s var(--ease);')}`); // the bar shows its tab icons
-  at(300, () => { box.querySelector(".feedscroll").style.transform = "translateY(-90px)"; if (!on) box.querySelector(".nb").style.transform = "translateY(300%)"; });
+  box.innerHTML = device("port", `<div class="feedscroll" style="position:absolute;left:0;right:0;top:0;display:flow-root">${[0, 1, 2, 3, 4, 5, 6].map(i => `<div style="height:46px;margin:6px;background:${ART[i]};border-radius:4px"></div>`).join("")}</div>${nav7(undefined, true).replace(' style="', ' class="nb" style="')}`); // the bar shows its tab icons
+  upAndDown7(box.querySelector(".feedscroll"), on ? [] : [[box.querySelector(".nb"), "translateY(300%)"]]);
   return on ? "The navigation bar stays while scrolling" : "The navigation bar slides away while scrolling";
 });
 // NavigationBarPatch.useAnimatedNavigationButtons turns on YouTube's own flag 45680008 ("animated navigation

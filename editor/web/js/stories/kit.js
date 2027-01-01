@@ -967,6 +967,13 @@ function startCollected(list, still = false, wait = 0) {
 // its story's own; filmNow: that clock.
 let replay = null; // { t0: when the pass began, at: how far into it the replay is, due: steps, frames: next frames, stands: live7 was asked }
 const OWN_CLOCK = "own7", filmNow = () => performance.now();
+// ownMove: starts such a motion. While a wheel turns, the one that is running there already goes on as it is: ended and begun
+// again at every value, the browser drew the part anew each time and the feed behind Tint flickered (Max, Jan 1)
+function ownMove(el, frames, o) {
+  const says = JSON.stringify([frames, o.duration]), on = replay && [...replay.own].find(a => a.effect.target === el && a._says === says);
+  if (on) { replay.own.delete(on); return on; }
+  const a = el.animate(frames, { ...o, id: OWN_CLOCK, iterations: Infinity }); a._says = says; return a;
+}
 const live7 = () => { if (!scLive) return false; if (replay) replay.stands = true; return true; };
 let stood = false; // whether the story last replayed was such a one
 let hushed = false; // (nothing flashes for the parts a replay changes: the page's observers hear of them right after it)
@@ -978,9 +985,10 @@ const REPLAY_END = 900; // (what its last step sets moving has arrived by then)
 function replayPass(box, ms, draw) { box.querySelectorAll(".dev").forEach(d => d._whole && d._whole()); return keepParts(box, () => replayOn(box, ms, draw)); }
 function replayOn(box, ms, draw) {
   // (still7: what the parts were doing ends, and they take their first look without easing to it; a flash plays on)
-  box.classList.add("still7"); box.getAnimations({ subtree: true }).forEach(a => { if (a.id !== "flash7") a.cancel(); });
+  const own = new Set(); // (motions on their own clock, until the story asks for them again: ownMove)
+  box.classList.add("still7"); box.getAnimations({ subtree: true }).forEach(a => { if (a.id === OWN_CLOCK) own.add(a); else if (a.id !== "flash7") a.cancel(); });
   const born = new Map(), before = new Set(box.getAnimations({ subtree: true }));
-  const fresh = ms === Infinity, me = replay = { t0: fresh ? performance.now() : performance.now() - ms, at: 0, due: [], frames: [], stands: false, fresh };
+  const fresh = ms === Infinity, me = replay = { t0: fresh ? performance.now() : performance.now() - ms, at: 0, due: [], frames: [], stands: false, fresh, own };
   hushed = true;
   // everything moving is brought to moment t; what began since the last call began at the moment the replay is at
   // (what a motion does as it ends, a word fading out and its successor in, is done as the replay passes that end, and what it
@@ -1010,7 +1018,7 @@ function replayOn(box, ms, draw) {
     if (me.frames.length && ms - me.at > REPLAY_FRAME) { move(me.at + REPLAY_FRAME); frames(); }
     move(ms); frames(); fitQueued(); move(ms); return true;
   } finally {
-    box.classList.remove("still7"); stood = me.stands; replay = null; queueMicrotask(() => { hushed = false; });
+    box.classList.remove("still7"); own.forEach(a => a.cancel()); stood = me.stands; replay = null; queueMicrotask(() => { hushed = false; });
     me.due.sort((a, b) => a.t - b.t).forEach(d => clock.after("steps", Math.max(0, d.t - ms), d.fn)); me.frames.forEach(f => clock.life("steps").frame(f));
   }
 }
@@ -1204,7 +1212,6 @@ export {
   KEEP,
   MOVE_MS,
   NEAR_EASE,
-  OWN_CLOCK,
   SCN,
   SCN_HOLD,
   SCN_KNOWS,
@@ -1244,6 +1251,7 @@ export {
   nearPlan,
   nearStory,
   now7,
+  ownMove,
   pairKeep,
   pairPill,
   pairSnap,
@@ -1395,6 +1403,7 @@ expose({
   nearScreen: () => nearScreen,
   nearStory: () => nearStory,
   now7: () => now7,
+  ownMove: () => ownMove,
   pairGlide: () => pairGlide,
   pairKeep: () => pairKeep,
   pairMemo: () => pairMemo,

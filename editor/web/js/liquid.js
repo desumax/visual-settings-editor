@@ -443,6 +443,9 @@ function liquidFrame() {
   }
   if (liquidSessions.size) liquidRaf = requestAnimationFrame(liquidFrame);
 }
+// The cards were drawn anew under a moving glass: it goes over to the new one in the same frame. Left to the next one, the
+// glass was missing for a frame in the middle of a quick tap.
+function liquidCarry() { if (!liquidSessions.size) return; cancelAnimationFrame(liquidRaf); liquidFrame(); }
 function lqDraw(s) {
   if (Math.abs(s.p) < .012) s.p = 0; // (the spring's last tail: a 0.1 px swell left the glass and the words a hair off the part)
   const sw = s.kind.swell ?? (s.kind.single ? BTN_SWELL : SWELL), b = s.box, bub = s.bub, w = s.w, h = s.h, r = Math.min(s.radius, w / 2, h / 2), P = Math.max(0, s.p);
@@ -676,6 +679,7 @@ export {
   ABERR,
   TAB_GLASS_HOLD,
   liquidCancel,
+  liquidCarry,
   liquidEnd,
   liquidGlide,
   liquidKind,
@@ -722,6 +726,7 @@ expose({
   WARP_Y: () => WARP_Y,
   WORD_GAP: () => WORD_GAP,
   liquidCancel: () => liquidCancel,
+  liquidCarry: () => liquidCarry,
   liquidClickOk: () => liquidClickOk,
   liquidEnd: () => liquidEnd,
   liquidFrame: () => liquidFrame,

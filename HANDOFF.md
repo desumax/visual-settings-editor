@@ -2,10 +2,17 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Ready for a test release and a fresh review thread (Jan 2)
+- **Goal (Max, Jan 2):** "when finished with current work, merge code, build new test release, then open a new review thread with the latest preview + the newest patches version and respective new settings."
+- **State:** all his review lists up to Jan 2 are done on `claude/morphe-2.9-beta`, preview v326. The merge and the build belong to the release thread, the newest Morphe version to the new review thread.
+- **Private preview:** built with `visual-editor-preview/build_preview.py <out> v<N> <editor>`; next is v327. Made-up rows are in its `sample/`, stand-in menus in `dev/dummies.js`. After a Morphe update run `dev/check_dummies.js <build>` and add rows Morphe makes at run time to `sample/`. None of it ships.
+- **For Max's phone, with that release:** Control buttons background opacity (black squares while the wheel turns) and the remembered search and place ("these need to move to device testing later, when I get the latest test release").
+- **Open:** with Glass style Liquid the light half of Snackbar shows dark text on dark glass. Every correction also changes the shared code and gets a check; the next free file is checks/86.js.
+
 ## Flicker while a wheel turns, pages without an end (Jan 1)
 - **Progress:** done on `claude/morphe-2.9-beta`, preview v316; see STATUS.md.
 - **Files:** `stage-glass.js` (`bendContrast`, `bendMask`, `bendWorn`), `stories/kit.js` (`ownMove`), `stories/kit-more.js` (`stream7`, `streamPage7`, `upAndDown7`, moved there from new-glass.js), checks/78.js.
-- **Next action:** what Max says about v325 (made-up counters and lists in the private preview only; pills, L-61; no white bar over box names; a group's name once in the New tab and Feed > Home; pills in Watch page > Actions no longer freeze as long, L-60; buttons as wide as the toggles they stand over, outlines in a desktop browser, the square "More" and "Take me", see STATUS.md). The two phone checks below still wait for the next test release.
+- **Next action:** what Max says about v326 (settings in line with their title; stand-ins for what opens outside the editor and made-up counters and lists in the private preview only; pills, L-61; no white bar over box names; a group's name once in the New tab and Feed > Home; pills in Watch page > Actions no longer freeze as long, L-60; buttons as wide as the toggles they stand over, outlines in a desktop browser, the square "More" and "Take me", see STATUS.md). The two phone checks below still wait for the next test release.
 
 ## Zoom choices, and a camera that stays (Jan 1)
 - **Goal:** Max's answers from the zoom review switched on, no zoom that starts over, and his corrections of Second line, Tint and Launcher actions.

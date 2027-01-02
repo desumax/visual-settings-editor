@@ -108,21 +108,26 @@ pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-
 .kids { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--kid-turn) var(--ease); }
 .kids.open { grid-template-rows: 1fr; }
 .kids > .kin { overflow: hidden; min-height: 0; }
-.kids .row { padding-left: 25px; border-top: 1px solid rgba(67,71,78,.35); }
-.kids .row::after { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: rgba(164,201,255,.18); }
+/* The settings right under a card's name start at the list's own left edge, and only their own sub-settings shift right, on
+   a tree line (Max, Jan 2: "to reclaim some space, section titles should not trigger a tree-like offset, only sub settings
+   of setting of the section title"). Inside a named box (.shared) the box's name is the title: a card's sub-settings there
+   are sub-settings of a setting, one step in. --kin: how far the first level stands in. */
+.kids { --kin: 0px; } .shared .kids { --kin: 9px; }
+.kids .row { padding-left: calc(16px + var(--kin)); border-top: 1px solid rgba(67,71,78,.35); }
+:is(.shared .kids .row, .kids .row.deep)::after { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: rgba(164,201,255,.18); }
 .kids .row .ttl { font-size: calc(14px * var(--tx, 1)); }
 .kids .row.peek { display: flex; }
 .kids .row.hide { display: none; }
-.kids .row.deep, .theme-yt .kids .row.deep { padding-left: 35px; } /* sub-settings shift right half as far as before */
-.kids .row.deep::after { left: 26px; }
+.kids .row.deep.deep { padding-left: calc(26px + var(--kin)); }
+.shared .kids .row.deep::after { left: 26px; }
 /* a family of plain switches two to a line, title then toggle (compactWord / familyCard in list-fit.js):
    each cell is a row of its own, so selecting, holding and the switches work as on any row. Every cell keeps
    12px before its title, so the selection line never touches the text (it clipped the left column). */
 :is(.kids, .shared) > .kin.duo2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); position: relative; }
-:is(.kids, .shared[data-area]) > .kin.duo2 { padding-left: 15px; }
+.kids > .kin.duo2 { padding-left: 8px; } .shared .kids > .kin.duo2 { padding-left: 15px; } /* row padding 8 + 8 = the list's 16px edge */
 .shared > .kin.duo2 { padding: 0 0 4px 2px; }
 .shared[data-area] > .kin.duo2 { padding-left: 15px; margin-top: 4px; } /* an area's toggles hang under its name on a tree line, as sub-settings do under their parent (Channel page vs Explore menu) */
-:is(.kids, .shared[data-area]) > .kin.duo2::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: rgba(164,201,255,.18); }
+:is(.shared .kids, .shared[data-area]) > .kin.duo2::before { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: rgba(164,201,255,.18); }
 .theme-yt :is(.kids, .shared[data-area]) > .kin.duo2::before { background: #303030; }
 :is(.kids, .shared) > .kin.duo2 > .row { padding: 8px 10px 8px 8px; min-height: 50px; gap: 6px; } /* the right gap of a lone card's toggle (the right column's toggles touched the card's edge, cut off) */
 :is(.kids, .shared) > .kin.duo2 > .row > .txt { min-width: 0; }
@@ -352,6 +357,12 @@ html #pickGrid .pick.lifted { transition: scale 160ms cubic-bezier(.2,0,0,1) !im
   border-top: 1px solid var(--sec-line); border-bottom: 1px solid var(--sec-line);
   font-size: calc(15px * var(--tx, 1)); font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1.25; }
 .phone.phone.phone :is(.shared > .shead, .subhead, .gtitle) .gn { font-weight: 500; opacity: .7; }
+/* A card that heads its own open settings is their title too (Max, Jan 2: "clearer separation between section titles and
+   respective settings listed"): the same tint and line under it. Not inside a named box, whose name is the title. */
+.phone .group > .unit > .row:has(+ .kids.open):not(.sel, .selout, :hover) { background-color: var(--sec-bg); }
+.phone:not(.theme-glass) .group > .unit > .row:has(+ .kids.open) .kidbtn { background-color: var(--sec-line); } /* (the plain pill has nearly the band's own colour) */
+.phone .group > .unit > .row:has(+ .kids.open) { box-shadow: inset 0 -1px 0 var(--sec-line); }
+.phone .group > .unit > .kids > .kin > .row:first-child { border-top: 0; }
 .phone .shared:has(> .shead) { border-top: 0; } /* the band draws the line */
 .phone.phone .shared > .shead + .row { padding-top: 12px; }
 .phone .shared[data-area] > .kin.duo2 { padding-left: 8px; margin-top: 0; } /* row padding 8 + 8 = the list's 16 px edge */

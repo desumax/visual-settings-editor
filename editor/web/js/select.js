@@ -98,7 +98,7 @@ import {
   wakeRings,
 } from "./interactions.js";
 import { setMode } from "./press.js";
-import { liquidPicking } from "./liquid.js";
+import { liquidCarry, liquidPicking } from "./liquid.js";
 
 // ------------------------------------------------------------------ focus: select, scroll, flash
 // The one path from "this setting is selected" to "you can see it". Every way of getting to a
@@ -426,7 +426,7 @@ function storySoon(k, before) {
 // the glass stood still for both (Max, Jan 2: the pills still hitch). Anything that needs the cards drawn waits for them
 // (cardsDone), and the next change, selection or screen has them drawn first (finishCards)
 let cardsSoon = null;
-function finishCards() { const f = cardsSoon; cardsSoon = null; if (f) f.forEach(fn => fn()); }
+function finishCards() { const f = cardsSoon; cardsSoon = null; if (f) { f.forEach(fn => fn()); liquidCarry(); } }
 const cardsWaiting = () => !!cardsSoon;
 function cardsDone(fn) { if (cardsSoon) cardsSoon.push(fn); else fn(); }
 function afterChange(k, before, sure) {

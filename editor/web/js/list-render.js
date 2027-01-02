@@ -304,7 +304,8 @@ const overOf = k => {
   let o = overMemo.get(k); if (o === undefined) overMemo.set(k, o = overFor(k));
   return o;
 };
-const overFor = k => { const o = overRaw(k); if (!o) return ""; for (let p = DIRECT_PARENT[k] || PARENT_OF[k], n = 0; p && n < 6; p = DIRECT_PARENT[p] || PARENT_OF[p], n++) if (shownTitle(p) === o || title(p) === o) return ""; return o; };
+// (a row made while the app runs stands in the card of its own screen's switch, members.js: that says where it is)
+const overFor = k => { const o = overRaw(k); if (!o) return ""; if (PREF[k].fresh && PREF[PARENT_OF[k]]?.screen === PREF[k].screen) return ""; for (let p = DIRECT_PARENT[k] || PARENT_OF[k], n = 0; p && n < 6; p = DIRECT_PARENT[p] || PARENT_OF[p], n++) if (shownTitle(p) === o || title(p) === o) return ""; return o; };
 // A run of cards under one heading (shareCards) says the part word most of their titles end in once, as a card's
 // sub-settings do (kidWord): "Home tab", "Subscriptions tab", "Search tab" under DeArrow thumbnails read Home,
 // Subscriptions, Search (Max, Dec 9: the clean design drops a word repeated across a group). Worked out on the keys

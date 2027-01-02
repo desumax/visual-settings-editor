@@ -322,15 +322,21 @@ function shareWords(list) {
     if (c >= KIDWORD_MIN) run.forEach(k => { SHARE_WORD[k] = w; });
   }
 }
-function shareCards(cards) {
+// head: the heading the cards stand under. A name that heading just said is not said again, over a run or over a lone row
+// ("AI channel filter" twice on the phone, over rows only Morphe there has: Max, Jan 2); after another run's name it is
+// said, or its rows would read as that one's.
+function shareCards(cards, head = "") {
   const keyOf = t => { const r = /^<div class="row[^"]*" data-row="([^"]+)"/.exec(t); return r ? r[1] : null; };
-  const out = [];
+  const out = [], last = t => t.split(" › ").pop().toLowerCase(); let said = last(head);
   for (let i = 0; i < cards.length;) {
+    const cap = /^<div class="subhead[^"]*" data-h="([^"]*)"/.exec(cards[i]); if (cap) said = last(cap[1]);
     const k = keyOf(cards[i]), o = k && overOf(k);
     let j = i + 1;
     if (o) while (j < cards.length && keyOf(cards[j]) && overOf(keyOf(cards[j])) === o) j++;
+    const drop = `<div class="over">${esc(o || "")}</div>`;
+    if (o && last(esc(o)) === said) { out.push(...cards.slice(i, j).map(t => t.replace(drop, ""))); i = j; continue; }
     if (j - i < 2) { out.push(cards[i]); i = j; continue; }
-    const drop = `<div class="over">${esc(o)}</div>`;
+    said = "";
     out.push(`<div class="shared" data-share="${esc(o)}"><div class="shead">${esc(o)}</div>${cards.slice(i, j).map(t => t.replace(drop, "")).join("")}</div>`);
     i = j;
   }
@@ -870,11 +876,12 @@ function renderList() {
   if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, (shareWords(unreviewed), shareCards(capNew(unreviewed).map(capped))));
   // the preview's places, measured here for the screens ordered by them (stagePositions reads the page)
   const pos = !byPlaceOf(section) && section !== "misc" ? stagePositions() : null;
+  let place = "";
   for (const pt of planList(section, unreviewed, pos)) {
-    if (pt.cards) shareWords(pt.cards), parts.push((mainSwitch() ? x => x : shareCards)(pt.cards.map(capped)));
+    if (pt.cards) shareWords(pt.cards), parts.push((mainSwitch() ? x => x : shareCards)(pt.cards.map(capped), place));
     else if (pt.head === "all") parts.push(`<div class="sechead" data-h="all">Settings</div>`);
     else if (pt.head === "more") parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`);
-    else parts.push(`<div class="gtitle${bandAttrs(pt.place)}" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span>${BAND_PILL}</div>`);
+    else place = esc(pt.place), parts.push(`<div class="gtitle${bandAttrs(pt.place)}" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span>${BAND_PILL}</div>`);
   }
   const list = $("list");
   const was = readList(list, wantOpen), { headsWere, onesWere, duoWere, textsWere, titlesWere } = was;

@@ -243,16 +243,19 @@ scen("ambient", "enhanced_ambient_mode_dim_while_scrolling", (box, on) => {
 // left after that many seconds. The film runs on one clock for every phone, and each phone's light is remembered
 // between redraws, so moving the slider changes how the light follows without starting anything over.
 const AMB_FILM = [["#ff8a3d", "#e2456f", "#3b2a7a"], ["#8fdcff", "#2f7fd0", "#10305c"], ["#d8e86b", "#3f9a4a", "#0f3b2e"]].map(sh => sh.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))));
-const AMB_CUT = 1500, AMB_STEP = 33, AMB_T0 = filmNow(), ambLit = {};
+const AMB_CUT = 1500, AMB_STEP = 33, AMB_FIRST = 600, ambLit = {}; // AMB_FIRST: the first cut after the preview opens
+let ambT0 = 0, ambSeen = -1e9; // when the film began, and when it was last drawn
 const ambGrad = c => `linear-gradient(180deg,${c.map((x, i) => `rgb(${x.map(Math.round).join(",")}) ${[0, 45, 100][i]}%`).join(",")})`;
 function ambFilm(dev, tenths) {
   const vid = dev.querySelector(".apl7 > div"), lit = dev.querySelector(".aml7"), tau = Math.max(0, Number(tenths) || 0) * 100;
+  // (opened anew: the film starts over, just before a cut. It went on unseen, and the first cut came up to 1.5 s later)
+  const open = filmNow(); if (Math.abs(open - ambSeen) > 500) { ambT0 = open - AMB_CUT + AMB_FIRST; for (const k in ambLit) delete ambLit[k]; } ambSeen = open;
   const st = ambLit[scKey + "|" + (scSide ? scSide.i : 0)] ??= { c: null, t: 0 };
   let shot = -1, drawn = "";
   vid.dataset.film7 = lit.dataset.film7 = ""; // a playing film and its light: their pictures change by themselves (animcheck)
   const tick = () => {
     if (!lit.isConnected) return;
-    const now = filmNow(), n = Math.floor((now - AMB_T0) / AMB_CUT) % AMB_FILM.length, to = AMB_FILM[n];
+    const now = ambSeen = filmNow(), n = Math.floor((now - ambT0) / AMB_CUT) % AMB_FILM.length, to = AMB_FILM[n];
     if (n !== shot) { shot = n; vid.style.background = `radial-gradient(circle at ${[72, 30, 55][n]}% 38%,rgba(255,255,255,.75) 0 7%,transparent 8%),${ambGrad(to)}`; }
     if (!st.c || !tau) { st.c = to.map(x => x.slice()); st.t = now; }
     else if (now - st.t >= AMB_STEP) { const keep = Math.exp(-(now - st.t) / tau); st.c = st.c.map((x, i) => x.map((y, j) => to[i][j] + (y - to[i][j]) * keep)); st.t = now; }
@@ -739,10 +742,10 @@ export { ambPage };
 expose({
   AMB_CUT: () => AMB_CUT,
   AMB_FILM: () => AMB_FILM,
+  AMB_FIRST: () => AMB_FIRST,
   AMB_FS: () => AMB_FS,
   AMB_SAVE: () => AMB_SAVE,
   AMB_STEP: () => AMB_STEP,
-  AMB_T0: () => AMB_T0,
   DEV_INNER: () => DEV_INNER,
   IAC: () => IAC,
   INCOG7: () => INCOG7,
@@ -751,6 +754,8 @@ expose({
   ambGrad: () => ambGrad,
   ambLit: () => ambLit,
   ambPage: () => ambPage,
+  ambSeen: () => ambSeen,
+  ambT0: () => ambT0,
   devInnerH: () => devInnerH,
   navL7: () => navL7,
   postPage7: () => postPage7,
@@ -758,4 +763,4 @@ expose({
   serMove: () => serMove,
   seriesRows7: () => seriesRows7,
   seriesRowsUnrecorded7: () => seriesRowsUnrecorded7,
-});
+}, { ambSeen: v => (ambSeen = v), ambT0: v => (ambT0 = v) });

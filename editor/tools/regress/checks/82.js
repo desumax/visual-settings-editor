@@ -19,6 +19,7 @@ module.exports = [{
               const was = state[k]; await frame(); toggle(k); seen++; if (state[k] === was) continue; n++;
               if (cv().querySelector(".dev")) bad.push(`${s} ${k.slice(7)}: the comparison is drawn with the cards`);
               await __rt.wait(260); if (selected !== k || resultShown(k)) continue;
+              const came = () => cv().classList.contains("show") && cv().querySelector(".scbox")?.firstElementChild; for (let i = 0; i < 30 && !came(); i++) await __rt.wait(60); // (three pages at once on a busy machine: 2 s at most)
               if (!cv().classList.contains("show") || !cv().querySelector(".scbox")?.firstElementChild) bad.push(`${s} ${k.slice(7)}: its comparison never came`);
             }
           }

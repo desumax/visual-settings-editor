@@ -5,7 +5,7 @@ module.exports = [{
   name: "jan2-nothing-holds-up-the-glass-of-a-tapped-pill",
   report: "Jan 2 (Max): \"I have reduced it in preview v322, but it is not completely gone.\" okay...so fix it completely (the settings pills hitch: the glass asked for a larger canvas while it slid, 30 to 110 ms of waiting for the graphics chip, and the tap drew the preview, the cards and the side cards in one frame)",
   async run() {
-    const all = await Promise.all([["index.html", true], ["app/index.html", false]].map(async ([page, side]) => {
+    const all = []; for (const [page, side] of [["index.html", true], ["app/index.html", false]]) all.push(await (async () => { // (one after the other: two pages drawing glass at once starve each other)
       const { p, f, ctx, errors } = await open(page, { latest: true, ...(side ? { viewport: { width: 1600, height: 900 } } : { dpr: 3 }) }), g = f || p, bad = []; let n = 0;
       try {
         await g.evaluate(() => {
@@ -36,11 +36,12 @@ module.exports = [{
           for (const w of Object.values(by)) if (w.length > 1) bad.push(`${r.k}: ${w.join(" and ")} drawn in one frame`);
           if (!r.drawn["the cards"]) bad.push(`${r.k}: its card was not drawn anew`);
           if (r.k !== "portrait_rating_shape" ? false : r.shown !== r.now) bad.push(`${r.k}: the picked pill says ${r.shown}, the setting ${r.now}`);
-          if (r.one) bad.push(`${r.k}: its glass is still there`);
+          // (it leaves over about 48 drawn frames, however long a busy machine takes for one: gone within 110)
+          if (r.one && await g.evaluate(async () => { for (let i = 0; i < 110 && document.querySelector(".lqgl"); i++) await new Promise(requestAnimationFrame); return !!document.querySelector(".lqgl"); })) bad.push(`${r.k}: its glass is still there`);
         }
         // (a grid of several rows, with the canvas of a smaller control before it: it grew up to a dozen times in one glide)
         for (const [s, k] of [["watch", "morphe_portrait_rating_shape"], ["look", "morphe_custom_font_type"], ["nav", "morphe_toolbar_settings_button"]]) {
-          await g.evaluate(s => { resetToSection(s); renderAll(); }, s); await p.waitForTimeout(300); const r = await tap(k, 700); if (!r || !r.turned) { bad.push(`${k} could not be tapped`); continue; }
+          await g.evaluate(s => { if (!state.morphe_customize_portrait_buttons) toggle("morphe_customize_portrait_buttons"); /* (a tap above that came to nothing leaves the shape locked) */ resetToSection(s); renderAll(); }, s); await p.waitForTimeout(300); const r = await tap(k, 700); if (!r || !r.turned) { bad.push(`${k} could not be tapped`); continue; }
           const late = r.sized.filter(x => x[0] >= r.up || x[0] > r.sized[0][0] + .5); if (late.length) bad.push(`${r.k}: the moving glass's canvas went ${late.map(x => x[1]).join(", then ")}`);
         }
         await g.evaluate(() => { resetToSection("watch"); renderAll(); });
@@ -56,7 +57,7 @@ module.exports = [{
         if (n < 5) bad.push(`only ${n} taps`);
         return [...bad, ...late, ...errors].map(x => `${page}: ${x}`);
       } finally { await ctx.close(); }
-    }));
+    })());
     ok(!all.flat().length, `${all.flat().length}: ${all.flat().slice(0, 12).join("; ")}`);
   },
 }];

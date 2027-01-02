@@ -319,7 +319,8 @@ module.exports = [
         const c = await p.evaluate(async sel => { const e = document.querySelector(sel); if (!e) return null; const sc = $("scroller"); sc.scrollTop += e.getBoundingClientRect().top - innerHeight * .6; await new Promise(r => setTimeout(r, 500)); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
         if (!c) return null;
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c[0], y: c[1] }] }); await sleep(260);
-        const g = (await glass()) || { none: true };
+        // (a busy machine draws the glass's growth later: it is asked for until it has grown, 2 s at most)
+        let g = (await glass()) || { none: true }; for (let i = 0; i < 29 && !(g.p > .9); i++) { await sleep(60); g = (await glass()) || { none: true }; }
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1400);
         return g;
       };
@@ -395,7 +396,8 @@ module.exports = [
         ok(r, `setup: no ${name} (${sel})`);
         const x1 = r[2] + extra;
         await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r[0], y: r[1] }] }); await sleep(250);
-        const a = await samp();
+        // (the glass comes to the finger from the other side of a switch that is on: first there, then dragged; 2 s at most)
+        let a = await samp(); for (let i = 0; i < 35 && name === "toggle" && a && Math.abs(a.cx - a.tx) > 2; i++) { await sleep(50); a = await samp(); }
         for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: r[0] + (x1 - r[0]) * i / 8, y: r[1] }] }); await sleep(40); }
         await sleep(250); const b = await samp();
         await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1300);

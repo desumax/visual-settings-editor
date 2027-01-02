@@ -157,7 +157,7 @@ module.exports = [
         // these show whole things, and several values in a row come to the same: which of three videos (watched to 34, 61 and
         // 94 %) go; how many speed steps one swipe makes (4 of them from 42 to 50 dp a step)
         if (/watched_video_percentage$|swipe_speed_sensitivity$/.test(k)) return [];
-        const w = wheelOf(__src(k).parentElement.querySelector(".wheel")), d = Number(V(k)), max = isFinite(w.max) ? w.max : Math.max(d * 12, 100), N = Math.min(24, Math.round((max - w.min) / w.step));
+        const w = wheelOf(__src(k).parentElement.querySelector(".wheel")), d = Number(V(k)), max = isFinite(w.max) ? w.max : /_by_views_/.test(k) ? 3e6 : Math.max(d * 12, 100) /* (the videos in its picture have up to 2.9M views) */, N = Math.min(24, Math.round((max - w.min) / w.step));
         const vals = [...new Set([...Array(N + 1)].map((_, i) => +(w.min + Math.round((max - w.min) / w.step * i / N) * w.step).toFixed(4)))];
         select(k, "list"); await __rt.wait(200); stopScenario(); stopDemo();
         const note = v => { __send(k, v); const own = ENDSof(k, v), s = document.querySelector("#stage .spnote"); return own || s && s.textContent || ""; };
@@ -165,7 +165,7 @@ module.exports = [
           // (a corner as round as it can be is the same corner)
           const round = [...document.querySelectorAll('#stage [style*="border-radius"]')].map(e => Math.min(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0, e.offsetHeight / 2, e.offsetWidth / 2).toFixed(1)).join();
           return document.getElementById("stage").innerHTML.replace(/<span class="spnote".*?<\/span>/g, "").replace(/border-radius:[^;"]*| (id|for)="[^"]*"|url\(#[^)]*\)/g, "") + round + document.documentElement.style.cssText; };
-        const pic = v => { setPref(k, v); if (typeof ambLit === "object") Object.keys(ambLit).forEach(x => delete ambLit[x]); return SCN[k] ? __story(k, v, d).join("\n") : DEMOS[k] ? __live(k).join("\n") : scene(); };
+        const pic = v => { setPref(k, v); for (const o of [typeof ambLit === "object" && ambLit, typeof VIEW_WAS === "object" && VIEW_WAS]) for (const x in o) delete o[x]; /* (at rest: what still moves differs from one moment to the next) */ return SCN[k] ? __story(k, v, d).join("\n") : DEMOS[k] ? __live(k).join("\n") : scene(); };
         const pics = vals.map(pic), bad = []; if (new Set(pics).size < 2) return []; // (it has no picture that follows it)
         const same = i => { let n = 0; const s = i ? -1 : 1; while (pics[i + s * (n + 1)] === pics[i]) n++; return n; };
         for (const i of [0, vals.length - 1]) { const n = same(i); if (n < 2) continue; setPref(k, d); if (!note(vals[i])) bad.push(`from ${vals[i ? i - n : n]} to ${vals[i]} its picture stands still and nothing says so`); }

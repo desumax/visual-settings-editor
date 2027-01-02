@@ -28,5 +28,7 @@ async function routeFonts(page) {
 // Text is drawn with grey edges, as on the phone (Android never uses coloured LCD edges). GitHub's runners drew
 // LCD text, so text that came off its own layer at the end of a glide changed its edges in one frame and
 // toggle-glides-land-without-a-jump failed there only.
-const PHONE_TEXT = ["--disable-lcd-text"];
+// And each letter is as wide as the font says, as on the phone: GitHub's Chrome (153) rounded letters to whole pixels, so
+// the smallest words of a preview came out up to a tenth wider there and a line or a switch no longer fitted (Jan 2).
+const PHONE_TEXT = ["--disable-lcd-text", "--font-render-hinting=none"];
 module.exports = { routeFonts, robotoFound: () => !!dir, PHONE_TEXT };

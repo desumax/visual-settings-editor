@@ -66,6 +66,7 @@
     // notifications sit half dimmed (Max, Nov 29 17:11: "still too hidden").
     s.faded = [];
     for (const [, root] of roots) for (const dev of root.querySelectorAll(".dev.crop7.port")) {
+      if (dev.getAnimations().some(a => a.id === "turn")) continue; // (fullscreen.js turn: the fade leaves as the phone turns, and its class only after)
       const cut = +dev.dataset.cut || 44, fade = 12, H = dev.clientHeight, top = dev.classList.contains("ctop7"), d = dev.getBoundingClientRect(), k = d.height / (dev.offsetHeight || 1);
       const edge = top ? d.top + (H - cut - fade + dev.clientTop) * k : d.top + (cut + fade + dev.clientTop) * k;
       for (const el of dev.querySelectorAll(".tgt7:not(.gone7), .new7, .pd7, .show7")) {
@@ -84,7 +85,8 @@
         if (getComputedStyle(el).textOverflow !== "ellipsis") continue;
         const r = el.getBoundingClientRect(); if (r.width < 1 || r.left >= d.right || r.right <= d.right + 1) continue;
         const pw = el.parentElement ? el.parentElement.getBoundingClientRect().width : 0;
-        if (r.width > dw || pw > dw) s.overrun.push((el.textContent || "").trim().slice(0, 28));
+        const zm = el.closest(".zm7"), full = dw * Math.max(1, zm ? zm.getBoundingClientRect().width / (zm.offsetWidth || 1) / (d.width / (dev.offsetWidth || 1)) : 1); // in a close-up (zoom7) the whole screen is this wide
+        if (r.width > full || pw > full) s.overrun.push((el.textContent || "").trim().slice(0, 28));
       }
     }
     for (const [rootName, root] of roots) {
@@ -112,7 +114,7 @@
           r.h = r.b - r.t;
         }
         const m = getComputedStyle(dev).transform.match(/^matrix\(([^,]+), ([^,]+)/);
-        s.devs.push({ id: idOf(dev), r, raw, side, clip: clipOf(dev, stick), turning: !!m && Math.abs(parseFloat(m[2])) > .02, trembling: dev.getAnimations().some(x => /^buzz/.test(x.animationName || "") && x.playState === "running") });
+        s.devs.push({ id: idOf(dev), r, raw, side, clip: clipOf(dev, stick), turning: !!m && Math.abs(parseFloat(m[2])) > .02 || dev.getAnimations().some(a => a.id === "turn" && a.playState === "running"), round: m ? (Math.abs(+m[1]) + Math.abs(+m[2]) - Math.hypot(+m[1], +m[2])) * (parseFloat(getComputedStyle(dev).borderTopLeftRadius) || 0) * (dev.offsetWidth ? r.w / (Math.abs(+m[1]) * dev.offsetWidth + Math.abs(+m[2]) * dev.offsetHeight) : 1) : 0, trembling: dev.getAnimations().some(x => /^buzz/.test(x.animationName || "") && x.playState === "running") });
         artOf(dev, r, s.art);
       });
       // a red "mark" outline drawn outside a part that fills its phone: the phone cuts all but one side,
@@ -129,6 +131,7 @@
         .concat(x.getAnimations({ subtree: true }).filter(a => a.effect.getTiming().iterations === Infinity).map(a => JSON.stringify(a.effect.getKeyframes()))).join(";");
       if (sides.length === 2) s.sides = sides.map(x => x.innerHTML.replace(/ id="[^"]*"/g, "") + "#" + moved(x));
       s.ask = !!canvas.querySelector(".ask7");
+      s.endless = !!canvas.querySelector(".gpg7"); // a feed that never ends (new-glass.js stream7) has no rounds, so no line
       // something in a phone is in motion (the flash that marks the part at the start is not)
       s.moves = q(".dev", canvas).some(d => d.getAnimations({ subtree: true }).some(a => a.playState === "running" && a.effect.getKeyframes && !a.effect.getKeyframes().every(f => "boxShadow" in f)));
     } else {
@@ -168,13 +171,15 @@
     if (s.parts) for (const p of s.parts) sh(p.r);
     return s;
   }
+  // under the copy of a page turn (kit-more.js pageTurn7: the copy comes right after the part): the old picture still covers it
+  const turned = (el, root) => { for (let e = el; e && e !== root; e = e.parentElement) if (e.nextElementSibling?.classList.contains("pt7")) return true; return false; };
   // the pictures of a screen: big parts with a background image (the video, a Short, a page)
   function artOf(root, rr, out) {
     const min = rr.w * rr.h * .35; if (min < 4) return;
     for (const el of [root, ...root.querySelectorAll("*")]) {
       const cs = getComputedStyle(el); if (cs.backgroundImage === "none") continue;
       const r = rect(el); if (r.w * r.h < min) continue;
-      out.push({ id: idOf(el), bg: cs.backgroundImage, r, op: parseFloat(cs.opacity), root: idOf(root), film: el.hasAttribute("data-film7") });
+      out.push({ id: idOf(el), bg: cs.backgroundImage, r, op: parseFloat(cs.opacity), root: idOf(root), film: el.hasAttribute("data-film7"), turned: turned(el, root) });
     }
   }
 
@@ -323,7 +328,8 @@
       if (s.shown && s.t > 500) {
         // (a phone that is turning, or trembling for a haptic buzz (.buzz, 120 ms): its corners sweep a few px past
         // the box for a moment, which is the motion)
-        for (const d of s.devs) { const c = d.clip, cut = Math.max(c.l - d.r.l, d.r.r - c.r, c.t - d.r.t, d.r.b - c.b); if (cut > (d.turning || d.trembling ? 8 : 2.5)) add("phone-clipped", s.t, `a phone is cut by ${Math.round(cut)}px (${c.by})`, "fail", "phone"); }
+        // (d.round: a turned phone's round corner ends before its box does)
+        for (const d of s.devs) { const c = d.clip, cut = Math.max(c.l - d.r.l, d.r.r - c.r, c.t - d.r.t, d.r.b - c.b) - d.round; if (cut > (d.turning || d.trembling ? 8 : 2.5)) add("phone-clipped", s.t, `a phone is cut by ${Math.round(cut)}px (${c.by})`, "fail", "phone"); }
         if (s.prog && s.prog.r.w > 2) for (const d of s.devs) if (!d.turning && inter(d.r, { ...s.prog.r, t: s.prog.r.t - 1 }) > 2) add("progress-covered", s.t, "a phone is drawn over the progress line");
       }
       // a jump cut: something that sat still, moved in one step, and sits still again
@@ -342,6 +348,7 @@
       // a picture replaced in place: the same part shows another picture from one step to the next
       if (prev) for (const a of s.art) {
         const p = prev.art.find(o => o.id === a.id); if (!p || p.bg === a.bg) continue;
+        if (a.turned) continue;
         if (a.film) continue; // a sample film that is playing, or the light that follows it (data-film7): its cuts are the story
         if (Math.abs(p.r.l - a.r.l) < 1 && Math.abs(p.r.t - a.r.t) < 1 && Math.abs(p.r.w - a.r.w) < 1 && a.op > .5 && p.op > .5) add("picture-swap", s.t, "a picture is replaced in place, with no motion");
       }
@@ -391,7 +398,7 @@
         else if (change.t - first > 900) add("slow-start", change.t, `nothing changes in the first ${change.t - first} ms`, "warn");
       }
       const pr = cmp.filter(s => s.prog).map(s => s.prog.r.w);
-      if (!job.ask && (!pr.length || Math.max(...pr) < 8)) add("no-progress", 0, "the progress line never grows");
+      if (!job.ask && !cmp.some(s => s.endless) && (!pr.length || Math.max(...pr) < 8)) add("no-progress", 0, "the progress line never grows");
     }
     { const fr = ss.flatMap(s => s.fingers || []); if (fr.length) { const m = Math.max(...fr); job.finger = m; if (m > FINGER_MAX) add("finger-big", ss.find(s => (s.fingers || []).includes(m)).t, `the hand is ${(m * 100).toFixed(1)}% of its phone's short side (at most ${FINGER_MAX * 100}%)`); } }
     // drag-no-hold (Max, Nov 25: Pinch-to-zoom's fingers had no red hold circle): a finger that moves on the

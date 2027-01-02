@@ -2,6 +2,13 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## A pill as the editor's entrance (branch `claude/entrance-pill`, Jan 2)
+- **Request (Max, Jan 2):** a pill instead of the plain row with a switch: a small before/after preview, a moving mix of YouTube's and Morphe's colours, "Enable" with a switch under the title. His pick: preview a2, lighting b4, on design A1; changes shown: Hide Shorts, Show dislikes, SponsorBlock.
+- **Done:** `EntryCard.java`. A tap opens the editor and leaves the switch alone; the switch only decides whether Morphe's settings open in the editor. `afterAction` no longer switches the editor on when it was opened with the switch off.
+- **Differs from the design page:** it keeps moving with the switch off (with it on, this list is hardly ever seen). No small icon in the top bar after scrolling: since Morphe 2.9 a search field and two buttons fill that bar.
+- **Checked** on the emulator (Android 16, YouTube 21.49.128, Morphe 2.9.0): `saved.js` passes, extended for the pill; dark, light, 320 dp wide with large text, stands still with animations off, no janky frame in 5 s. `check_morphe_api.py`, the bundle check and the changelog check pass. Not the web page's suite (no file of it changed), not a phone, not an older Morphe.
+- **Thread:** first context compaction on Jan 2.
+
 ## The green outline of Snackbar (branch `claude/morphe-2.9-beta`, Jan 1, checks/79.js)
 - **Request (Max, Jan 1):** "the green outline is missalligned. check that it's isolated".
 - **Done, preview v317:** at rest it was right; in the pop after a tap the two snackbars grew 12 % past their halves of the preview, were cut off and their outlines crossed. A part now grows no further than what clips it leaves room for it and its outline (`popOrigin`, `--pop-s`).

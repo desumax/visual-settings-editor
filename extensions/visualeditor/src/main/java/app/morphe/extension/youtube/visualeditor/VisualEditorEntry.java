@@ -8,11 +8,8 @@
 package app.morphe.extension.youtube.visualeditor;
 
 import android.app.Activity;
-import android.content.Context;
-import android.preference.Preference;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceScreen;
-import android.preference.SwitchPreference;
 import android.view.View;
 
 import androidx.annotation.Nullable;
@@ -24,10 +21,9 @@ import app.morphe.extension.shared.Utils;
 
 /**
  * Where the editor joins the regular Morphe settings. The patch calls {@link #onSettingsInitializing}
- * at the start of the Morphe settings fragment's initialize(); the rows are added right after
- * Morphe has built, translated and sorted its own list. Nothing in Morphe's code or resources is changed: one row, the switch,
- * is added to the top of the live list, above About (the old "Open visual editor"
- * row beside it did nothing useful and was removed; the switch opens the editor).
+ * at the start of the Morphe settings fragment's initialize(); the entry is added right after
+ * Morphe has built, translated and sorted its own list. Nothing in Morphe's code or resources is changed: one row,
+ * {@link EntryCard}, is added to the top of the live list, above About.
  */
 @SuppressWarnings({"deprecation", "unused"})
 public final class VisualEditorEntry {
@@ -183,46 +179,17 @@ public final class VisualEditorEntry {
             liveRoot = new WeakReference<>(root);
             if (root.findPreference(KEY_SWITCH) != null) return; // initialize() ran again
 
-            Context context = root.getContext();
-            int top = Integer.MAX_VALUE;
-            Preference model = null;
-            for (int i = 0, n = root.getPreferenceCount(); i < n; i++) {
-                Preference p = root.getPreference(i);
-                if (p.getOrder() < top) {
-                    top = p.getOrder();
-                    model = p;
-                }
-            }
-            if (top == Integer.MAX_VALUE) top = 0;
-
-            SwitchPreference toggle = new EntrySwitch(context);
-            toggle.setKey(KEY_SWITCH);
-            toggle.setPersistent(false);
-            toggle.setTitle("Visual settings editor");
-            toggle.setSummaryOn("On: settings open in the visual editor");
-            toggle.setSummaryOff("Off: settings open as the regular list");
-            toggle.setChecked(VisualEditorSettings.ENABLED.get());
-            toggle.setOrder(top - 1);
-
-            if (model != null) {
-                // Same row look as the entry it now sits above (icon layout or not).
-                // Same row as About: EntrySwitch adds the switch beside it when that row has no
-                // widget frame (test 3 showed no switch; borrowing a switch row misaligned it).
-                toggle.setLayoutResource(model.getLayoutResource());
-                if (model.getIcon() != null) toggle.setIcon(model.getIcon());
-            }
-
-            toggle.setOnPreferenceChangeListener((p, value) -> {
-                boolean on = Boolean.TRUE.equals(value);
-                VisualEditorSettings.ENABLED.save(on);
-                if (on) show(fragment.getActivity());
-                return true;
-            });
-
-            root.addPreference(toggle);
+            int top = 0;
+            for (int i = 0, n = root.getPreferenceCount(); i < n; i++) top = Math.min(top, root.getPreference(i).getOrder());
 
             Activity activity = fragment.getActivity();
-            if (VisualEditorSettings.ENABLED.get() && !webViewTooOld && activity != null && autoOpenedIn.get() != activity) {
+            if (activity == null) return;
+            EntryCard card = new EntryCard(activity);
+            card.setKey(KEY_SWITCH);
+            card.setOrder(top - 1);
+            root.addPreference(card);
+
+            if (VisualEditorSettings.ENABLED.get() && !webViewTooOld && autoOpenedIn.get() != activity) {
                 autoOpenedIn = new WeakReference<>(activity);
                 // Already posted after onCreate, so closing the editor lands on the settings list.
                 show(activity);
@@ -233,63 +200,14 @@ public final class VisualEditorEntry {
         }
     }
 
-    /**
-     * A switch row in any row layout. Morphe's icon rows have no widget frame, so when the row
-     * has none the switch is put at its end, with the id SwitchPreference binds to.
-     */
-    static final class EntrySwitch extends SwitchPreference {
-        EntrySwitch(Context context) {
-            super(context);
-        }
-
-        @Override
-        protected android.view.View onCreateView(android.view.ViewGroup parent) {
-            android.view.View row = super.onCreateView(parent);
-            try {
-                if (row.findViewById(android.R.id.widget_frame) != null) return row;
-                int id = android.content.res.Resources.getSystem().getIdentifier("switch_widget", "id", "android");
-                if (id == 0) return row;
-                Context c = getContext();
-                android.widget.LinearLayout box = new android.widget.LinearLayout(c);
-                box.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-                box.setGravity(android.view.Gravity.CENTER_VERTICAL);
-                box.setLayoutParams(new android.widget.AbsListView.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-                // The entry it copies may be a section header, whose title has more room above than below:
-                // the same room on both sides centers it beside the switch.
-                if (row.findViewById(android.R.id.title) instanceof android.widget.TextView title) {
-                    int room = (title.getPaddingTop() + title.getPaddingBottom()) / 2;
-                    title.setPadding(title.getPaddingLeft(), room, title.getPaddingRight(), room);
-                }
-                box.setMinimumHeight(row.getMinimumHeight());
-                box.addView(row, new android.widget.LinearLayout.LayoutParams(0,
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                android.widget.Switch sw = new android.widget.Switch(c);
-                sw.setId(id);
-                sw.setFocusable(false);
-                sw.setClickable(false);
-                android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.setMarginEnd((int) (16 * c.getResources().getDisplayMetrics().density));
-                box.addView(sw, lp);
-                return box;
-            } catch (Throwable ex) {
-                Logger.printException(() -> "Visual editor: could not add the entry switch", ex);
-                return row;
-            }
-        }
-    }
-
     /** Updates the switch after the editor changed its own on setting. */
     static void syncRows() {
         try {
             PreferenceScreen root = liveRoot.get();
             if (root == null) return;
-            boolean on = VisualEditorSettings.ENABLED.get();
-            Preference sw = root.findPreference(KEY_SWITCH);
-            if (sw instanceof SwitchPreference toggle) toggle.setChecked(on);
+            if (root.findPreference(KEY_SWITCH) instanceof EntryCard card) card.sync();
         } catch (Throwable ex) {
-            Logger.printException(() -> "Visual editor: could not update its rows", ex);
+            Logger.printException(() -> "Visual editor: could not update its entry", ex);
         }
     }
 

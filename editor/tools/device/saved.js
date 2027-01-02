@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The way through the installed app that no desktop check sees: Morphe's settings show the editor's row, the row opens the
+// The way through the installed app that no desktop check sees: Morphe's settings show the editor's pill, the pill opens the
 // editor, a switch tapped there is in Morphe's own file and still set after YouTube starts again. About a minute, adb on
 // the computer, Node 22. It taps real settings and stops YouTube, so it runs on an emulator only, never on a phone; the
 // settings are left as they were, also when it fails. How to put a build on the emulator: README.md.
@@ -23,21 +23,13 @@ const isOn = () => /value="true"/.test(line(ON));
 // the parts Android has on the screen whose description holds a text, with their places
 const parts = text => (sh("uiautomator dump /sdcard/saved-js.xml >/dev/null 2>&1; cat /sdcard/saved-js.xml; rm -f /sdcard/saved-js.xml").match(/<node [^>]*>/g) || []).filter(n => n.includes(text))
   .map(node => { const [l, t, r, b] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1).map(Number); return { l, t, r, b, y: (t + b) / 2, node }; });
-// The row in Morphe's own list: its title and its switch, null while it is not on the screen.
+// The editor's pill in Morphe's own list: its title, the word beside its switch and the switch, null while it is not on the screen.
 function row() {
-  const title = parts('text="Visual settings editor"')[0];
-  if (!title) return null;
-  const sw = parts('resource-id="android:id/switch_widget"').sort((a, b) => Math.abs(a.y - title.y) - Math.abs(b.y - title.y))[0];
-  return { title, sw };
+  const title = parts('text="Visual editor"')[0], word = parts('text="Enable"')[0];
+  if (!title || !word) return null;
+  const sw = parts('resource-id="android:id/switch_widget"').sort((a, b) => Math.abs(a.y - word.y) - Math.abs(b.y - word.y))[0];
+  return { title, word, sw };
 }
-// The middle of the words themselves: the title's box also holds its room above and below, so the box says nothing.
-function wordsY({ l, t, r, b }) {
-  const raw = run("exec-out", "screencap"), w = raw.readUInt32LE(0), head = raw.length - w * raw.readUInt32LE(4) * 4, px = (x, y) => raw[head + (y * w + x) * 4 + 1];
-  const back = px(l, t), rows = [];
-  for (let y = t; y < b; y++) for (let x = l; x < r; x++) if (Math.abs(px(x, y) - back) > 90) { rows.push(y); break; }
-  return (rows[0] + rows.at(-1) + 1) / 2;
-}
-
 let ed;
 const ok = s => console.log("ok    " + s);
 // The editor is there once Android shows it and it has grown in: its page is drawn a moment before, small and unseen, and a
@@ -77,16 +69,18 @@ const disable = async () => { await press("[data-editor-off]"); await press("[da
     await restart();
     if (wasOn) { await editor("Morphe's settings opened without the editor, which is switched on"); ok("Morphe's settings open in the editor"); await disable(); ok("Disable leads back to Morphe's own list"); }
 
-    const r = await until("the row Visual settings editor is missing from Morphe's list", row, 15);
-    if (!r.sw) throw new Error("the row has no switch");
-    if (r.sw.node.includes('checked="true"')) throw new Error("the row's switch is on while the editor is off");
-    // 5 dp: the words of a right row stand 2.3 low, for the tail of the g; those of 0.1.48, which were wrong, 11.4
-    await sleep(800); // (the list comes in with a motion: the words are measured on a still picture)
-    const now = row(), off = (wordsY(now.title) - now.sw.y) / (sh("wm density").match(/\d+/g).at(-1) / 160);
-    if (!(Math.abs(off) <= 5)) throw new Error(`the row's title sits ${Math.abs(off).toFixed(1)} dp ${off > 0 ? "below" : "above"} the middle of its switch`);
-    ok(`the row is in Morphe's list, its title centered beside its switch (${off.toFixed(1)} dp off)`);
-    tap(now.title.l + 40, now.title.y); await editor("a tap on the row did not open the editor");
-    await until("the row did not switch the editor on", isOn, 5); ok("a tap on the row opens the editor");
+    const r = await until("the pill Visual editor is missing from Morphe's list", row, 15);
+    if (!r.sw) throw new Error("the pill has no switch");
+    if (r.sw.node.includes('checked="true"')) throw new Error("the pill's switch is on while the editor is off");
+    await sleep(800); // (the list comes in with a motion: measured and tapped on a still picture)
+    const now = row();
+    if (Math.abs(now.sw.y - now.word.y) > 8 || now.sw.l < now.word.r) throw new Error("the pill's switch does not stand beside its word");
+    ok("the pill is at the top of Morphe's list, its switch beside its word");
+    tap(now.title.l + 40, now.title.y); await editor("a tap on the pill did not open the editor");
+    if (isOn()) throw new Error("a tap on the pill switched the editor on"); ok("a tap on the pill opens the editor and leaves its switch off");
+    ed.close(); ed = null; await sleep(600); sh("input keyevent BACK"); await until("Back from the editor does not lead to Morphe's list", row, 10); await sleep(600);
+    tap((now.sw.l + now.sw.r) / 2, now.sw.y); await until("the pill's switch did not switch the editor on", isOn, 5); ok("the pill's switch switches the editor on");
+    tap(now.title.l + 40, now.title.y); await editor("a tap on the pill did not open the editor");
 
     const feed = () => press("#pickGrid [data-group=g_feed]");
     await feed();
@@ -104,7 +98,7 @@ const disable = async () => { await press("[data-editor-off]"); await press("[da
     await feed(); await press(`#list [data-sw="${own}"]`);
     await until(`${key} was switched back, but Morphe's file did not follow`, () => line(key) === before, 5); await sleep(1000);
     if (await value() !== was) throw new Error(`${key} is saved, and the editor's switch went back to ${shown}`); ok("a second tap puts it back");
-    if (!wasOn) { await press("#btnBack"); await disable(); }
+    if (!wasOn) { sh("input keyevent BACK"); await disable(); } // (its own Back button hides once the list is scrolled)
 
     // what the editor itself reported on the way: it never throws, it logs and lets Morphe's own list go on
     const faults = sh(`logcat -d -T '${since}' '*:E'`).split("\n").filter(l => /visual editor/i.test(l));

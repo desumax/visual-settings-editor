@@ -49,7 +49,7 @@ Whichever flag makes the flash (or the ghost text) go away names the cause.
 ## Is a change saved? The whole way, on an emulator
 
 `node tools/device/saved.js emulator-5554` walks through the installed app like a user, in about a minute: Morphe's settings show
-the row "Visual settings editor" with its title centered beside the switch, a tap on it opens the editor, a switch tapped on Feed
+the pill "Visual editor", a tap on it opens the editor and leaves its switch alone, its switch turns the editor on, a switch tapped on Feed
 is in Morphe's own file, still set after YouTube starts again, and put back by a second tap. It ends with exit code 1 and a
 screenshot at the first thing that is wrong, and when the editor logged an error on the way. The settings are left as they were.
 It takes emulators only (it needs `adb root`, and taps real settings), so it is not part of GitHub's checks: those have no patched YouTube.

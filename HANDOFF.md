@@ -2,6 +2,13 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## A pill as the editor's entrance (Jan 2)
+- **Progress:** done and checked on the emulator, branch `claude/entrance-pill`; see STATUS.md.
+- **Files:** `EntryCard.java` (`Row`, `Pill`, `Scenes`), `VisualEditorEntry.java`, `afterAction` in `WebEditorDialog.java`, `editor/tools/device/saved.js`.
+- **Another change in the preview:** a name in `NAMES` and its picture in `scene()`.
+- **Trap:** Morphe patches 2.9.0 need the Morphe desktop jar 2.10.0; 2.9.0 stops with a missing `RegisterTracerKt`.
+- **Next action:** merge and release (release thread), then what Max says on his phone.
+
 ## Ready for a test release and a fresh review thread (Jan 2)
 - **Goal (Max, Jan 2):** "when finished with current work, merge code, build new test release, then open a new review thread with the latest preview + the newest patches version and respective new settings."
 - **State:** all his review lists up to Jan 2 are done on `claude/morphe-2.9-beta`, preview v326. The merge and the build belong to the release thread, the newest Morphe version to the new review thread.

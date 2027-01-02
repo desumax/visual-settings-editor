@@ -32,6 +32,8 @@
   // the keyframes of an element's running animations; scaleOnly: one that only grows or shrinks it in place
   const anims = el => el.getAnimations().filter(a => a.playState === "running" && a.effect && a.effect.getKeyframes).map(a => a.effect.getKeyframes());
   const scaleOnly = ks => ks.some(k => "scale" in k || "transform" in k) && ks.every(k => (!("transform" in k) || /^(none|scale\([^)]*\))$/.test(k.transform) || /^matrix\(([^,]+), 0, 0, ([^,]+), [^,]+, 0\) scale\(/.test(k.transform)) && !("translate" in k));
+  // its screen is sliding (a transform transition under way on it or on what it lies in, up to its phone)
+  const sliding = el => { for (let e = el; e && !e.matches(".dev, #canvas, #stage"); e = e.parentElement) if (e.getAnimations().some(a => a.transitionProperty === "transform" && a.playState === "running")) return true; return false; };
   const TEXT_SEL = {
     canvas: [["pill", ".dev .toastin, .dev .badge7, .dev .check7, .side > .t7u"], ["label", ".duo7 .dl7 > span"], ["caption", ".dl7 > .sf7, .glide7"], ["line", ".sit, .foot, .cap"]],
     stage: [["pill", ".toastin, .demo-label"]],
@@ -96,7 +98,7 @@
         const op = opacityOf(el, stick); if (op < .12) continue;
         const dev = el.closest(".dev");
         const cover = el.closest(".sm7");
-        s.items.push({ id: idOf(el), kind, root: rootName, text, r, op, clip: clipOf(el, stick), dev: dev ? idOf(dev) : 0, dyn: el.classList.contains("dyn"), host: cover ? idOf(cover) : 0,
+        s.items.push({ id: idOf(el), kind, root: rootName, text, r, op, clip: clipOf(el, stick), dev: dev ? idOf(dev) : 0, dyn: el.classList.contains("dyn"), host: cover ? idOf(cover) : 0, sliding: sliding(el),
           flash: anims(el).some(ks => ks.some(k => "boxShadow" in k)), grow: anims(el).some(scaleOnly), off: [el.offsetLeft, el.offsetTop, el.offsetWidth] });
       }
     }
@@ -305,7 +307,9 @@
       // clipped text: a pill, label or caption cut by its phone or by the preview box
       for (const it of s.items) {
         if (it.op < .3) continue;
-        // only at rest: text that slides out with its screen (a Short's readout) is cut on purpose
+        // only at rest: text that slides out with its screen (a Short's readout) is cut on purpose (a busy machine
+        // may not have drawn a new frame of the slide: same place, still sliding)
+        if (it.sliding) continue;
         const was = prev && prev.items.find(o => o.id === it.id); if (!was) continue;
         { const [x, y] = mid(it.r), [px, py] = mid(was.r); if (Math.hypot(x - px, y - py) > 1) continue; }
         const c = it.clip, cut = Math.max(c.l - it.r.l, it.r.r - c.r, c.t - it.r.t, it.r.b - c.b);

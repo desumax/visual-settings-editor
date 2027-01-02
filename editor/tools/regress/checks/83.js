@@ -28,4 +28,21 @@ module.exports = [{
       ok(!r.bad.length && !errors.length, [...r.bad, ...errors].slice(0, 15).join("; "));
     } finally { await ctx.close(); }
   },
+}, {
+  name: "jan2-a-box-name-is-the-top-of-its-card",
+  report: "Jan 2 (Max): \"now there's this white bar artifact on the top edge of the setting, on top of the title. unwanted.\" (Blocklist: High confidence; four more boxes had it)",
+  async run() {
+    const all = await Promise.all(["index.html", "app/index.html"].map(async page => {
+      const { p, ctx, errors } = await open(page, { latest: true });
+      try {
+        const r = await p.evaluate(async () => { setPicker(false); const bad = []; let n = 0;
+          for (const t of ["glass", "m3"]) { setTheme(t); applyTheme(); for (const s of SECTIONS.map(x => x.id)) { resetToSection(s); renderAll(); await __rt.wait(40);
+            document.querySelectorAll("#list .shared > .shead:first-child").forEach(h => { if (!h.getClientRects().length) return; n++; const a = h.parentElement.getBoundingClientRect(), b = h.getBoundingClientRect();
+              if (b.top - a.top > 1.1 || Math.abs(b.left - a.left) > 1.1 || Math.abs(b.right - a.right) > 1.1) bad.push(`${t} ${s}: "${h.textContent}" starts ${(b.top - a.top).toFixed(1)} px under the top of its card`); }); } }
+          return { bad, n }; });
+        return [...(r.n < 40 ? [`only ${r.n} names`] : []), ...r.bad, ...errors].map(x => `${page}: ${x}`);
+      } finally { await ctx.close(); }
+    }));
+    ok(!all.flat().length, all.flat().slice(0, 12).join("; "));
+  },
 }];

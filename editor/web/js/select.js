@@ -72,9 +72,10 @@ import {
   setPeekPar,
 } from "./list-render.js";
 import { GLIDE_REDUCED, modeButtons, unfoldFor, unlockFx } from "./list-glide.js";
-import { commit, renderAll, renderInspector, searching } from "./list-search.js";
+import { commit, commitList, commitPreview, renderAll, renderInspector, searching } from "./list-search.js";
 import { flushWarning, holdWarning, leavesHeld, progScrollUntil, setProgScrollUntil } from "./list-changes.js";
 import {
+  afterBusy,
   fitRing,
   flashParents,
   flashRow,
@@ -97,6 +98,7 @@ import {
   wakeRings,
 } from "./interactions.js";
 import { setMode } from "./press.js";
+import { liquidPicking } from "./liquid.js";
 
 // ------------------------------------------------------------------ focus: select, scroll, flash
 // The one path from "this setting is selected" to "you can see it". Every way of getting to a
@@ -139,6 +141,7 @@ function focusSetting(k, { from, arrive = false } = {}) {
 }
 let drawnSel = null; // the preview was just drawn with this setting selected (afterChange)
 function select(k, from, arrive = false) {
+  if (k !== selected) finishCards();
   const prevSel = selected;
   if (leavesHeld(k)) flushWarning(); // another card: the left card's question (holdWarning)
   if (!unsupported(k)) previewToastOff(); // its picture is drawn: an earlier toast goes
@@ -330,14 +333,17 @@ function holdRow(k) {
   // Rebuilding the list can clamp or nudge the scroll position for a moment. That must not read as
   // the user scrolling, or the hidden top bar slides back in and pushes the whole list down.
   setProgScrollUntil(Math.max(progScrollUntil, performance.now() + 950));
-  const row = document.querySelector(`#list [data-row="${k}"]`), sc = $("scroller"); if (!row || !sc || searching) return () => {};
+  const row = document.querySelector(`#list [data-row="${k}"]`), sc = $("scroller"); if (!row || !sc || searching) return { grow() {}, hold() {} };
   const top = pxRect(row).top, h = row.offsetHeight, bar0 = pxRect($("stick")).bottom;
-  return () => {
+  // grow: once its card is drawn anew; hold: as soon as anything has moved it
+  return { grow() {
     const r0 = document.querySelector(`#list [data-row="${k}"]`); if (!r0) return;
     // the height it grows to is the one it ends at: a description the change made long unfolds two frames later
     // (unfold), so it is measured unfolded here; measured folded, the card grew to the short height and then
     // jumped the rest at the end (App name's Custom adds a line to the description)
     const [h2, unfoldMs] = unfoldedHeight(r0); if (Math.abs(h2 - h) > .5 && !GLIDE_REDUCED.matches) r0.animate([{ height: h + "px", overflow: "hidden" }, { height: h2 + "px", overflow: "hidden" }], { duration: Math.max(220, unfoldMs), easing: "cubic-bezier(.2,0,0,1)" });
+  }, hold() {
+    const r0 = document.querySelector(`#list [data-row="${k}"]`); if (!r0) return;
     // held for a moment, frame by frame: the preview resizing, a demo or comparison starting and late
     // redraws all land after this call; a finger or wheel on the list lets go at once
     const until = performance.now() + 900; let stop = false;
@@ -362,7 +368,7 @@ function holdRow(k) {
     // (and until cards that locked have folded and the toggles beside them have found their places)
     const end = () => { if ((performance.now() < until || relockRedraw || duoGoing(list).length) && !stop) return requestAnimationFrame(end); ears.abort(); if (ro) ro.disconnect(); }; // (a phone never sends a wheel: one listener stayed behind per change)
     requestAnimationFrame(end);
-  };
+  } };
 }
 // Morphe's own rows check some values and say why they refuse one, or that they took it ("All toasts
 // morphe settings natively shows should show in our redesign menus too"). The catalogue names the row's class and
@@ -413,9 +419,18 @@ const ancestorsOf = k => { const out = []; for (let p = PARENT_OF[k], n = 0; p &
 // or what it covers would show for a frame. (Booked as a story's own steps are: another one, or a stop, drops it)
 function storySoon(k, before) {
   if ($("canvas").classList.contains("show")) return playScenario(k, before);
-  requestAnimationFrame(() => { if (selected === k) clock.after("scenario", 0, () => { if (selected === k) playScenario(k, before); }); });
+  const play = () => { if (selected === k) clock.after("scenario", 0, () => { if (selected === k) playScenario(k, before, true); }); };
+  if (cardsWaiting()) cardsDone(play); else requestAnimationFrame(play);
 }
+// The pick of a moving glass (liquid.js) is drawn in two frames: the preview in the tap's own, the cards in the next. In one,
+// the glass stood still for both (Max, Jan 2: the pills still hitch). Anything that needs the cards drawn waits for them
+// (cardsDone), and the next change, selection or screen has them drawn first (finishCards)
+let cardsSoon = null;
+function finishCards() { const f = cardsSoon; cardsSoon = null; if (f) f.forEach(fn => fn()); }
+const cardsWaiting = () => !!cardsSoon;
+function cardsDone(fn) { if (cardsSoon) cardsSoon.push(fn); else fn(); }
 function afterChange(k, before, sure) {
+  finishCards();
   if (changeRefused(k, before)) return;
   // a setting Morphe asks about before it leaves its default: the editor asks in its own dialog once the card is
   // left (holdWarning, list-changes.js)
@@ -428,7 +443,7 @@ function afterChange(k, before, sure) {
   const sought = peekKid && peekKid !== k && !(returnTo && returnTo.key === peekKid) && (dependsOn(peekKid, k) || ancestorsOf(peekKid).includes(k)) && kidVisible(peekKid) ? peekKid : null;
   if (peekKid && kidVisible(peekKid)) setPeekKid(null);
   if (peekPar && sectionKeys().filter(x => PARENT_OF[x] === peekPar || DIRECT_PARENT[x] === peekPar).every(kidVisible)) setPeekPar(null); // unlocked: shown as usual
-  const settle = holdRow(k);
+  const held = holdRow(k);
   if (k === "morphe_change_form_factor") buildMembers(); // a Tablet layout brings back tablet-only settings (offDevice)
   const own = inlineSwOf(k); // a switch drawn among a list's toggles (LIST_SWITCHES): its list's card stays selected and its picture shows it
   // a value or setting the preview isn't drawn for yet says so, and plays and lights up nothing (interactions.js unsupported)
@@ -437,12 +452,15 @@ function afterChange(k, before, sure) {
   // (not while a hidden part is shown for the last selection, the button tray is open or a fold holds the preview: those
   // steps of select() start from the picture before)
   const next = own || k, once = !sought && !stageHold && !trayOpen && !(selected && selected !== next && ghosts.has(selected)) && !!SCENE_SEL[section] && SCENE_SEL[section](next, selected);
-  commit(once ? next : undefined);
+  // (not where the change does more than redraw the cards and the picture: a way back, a list's own switch)
+  commitPreview(once ? next : undefined);
+  const soon = liquidPicking() && !sought && !unsup && !own && !returnTo && !searching && selected === next;
+  if (!soon) commitList(); else { const sec = section; held.hold(); cardsSoon = [() => { if (section === sec) { commitList(); held.grow(); } }]; afterBusy(finishCards); } // (two frames on: the first one asked for in a tap is still the tap's own)
   // (the switch's own row is not held in place: the centring glide follows the sought card while the unlocked cards open)
   if (sought) { tapFeel("toggle"); select(sought, "list", true); return; }
   drawnSel = once ? next : null;
   try { (unsup ? selectQuiet : select)(next); } finally { drawnSel = null; }
-  settle();
+  if (!soon) { held.grow(); held.hold(); }
   tapFeel("toggle");
   // a comparison still up shows the value picked before, under its label (Startup animation: Glow, not drawn, left the
   // last pair up and read as Disabled picked): it closes, and the preview says the value isn't drawn
@@ -615,10 +633,13 @@ export {
   afterChange,
   canToggle,
   cancelSwitch,
+  cardsDone,
+  cardsWaiting,
   changeRefused,
   coerce,
   ensureMod,
   fT,
+  finishCards,
   fromColor,
   ghost,
   ghostTimers,
@@ -650,12 +671,16 @@ expose({
   axisOf: () => axisOf,
   canToggle: () => canToggle,
   cancelSwitch: () => cancelSwitch,
+  cardsDone: () => cardsDone,
+  cardsSoon: () => cardsSoon,
+  cardsWaiting: () => cardsWaiting,
   changeRefused: () => changeRefused,
   clearGhost: () => clearGhost,
   coerce: () => coerce,
   drawnSel: () => drawnSel,
   ensureMod: () => ensureMod,
   fT: () => fT,
+  finishCards: () => finishCards,
   focusControl: () => focusControl,
   focusSetting: () => focusSetting,
   fromColor: () => fromColor,
@@ -691,6 +716,7 @@ expose({
   unfoldedHeight: () => unfoldedHeight,
   unghost: () => unghost,
 }, {
+  cardsSoon: v => (cardsSoon = v),
   drawnSel: v => (drawnSel = v),
   previewResize: v => (previewResize = v),
   selQuiet: v => (selQuiet = v),

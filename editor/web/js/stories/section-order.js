@@ -238,7 +238,9 @@ function standsStill(box) {
   const look = e => e.innerHTML.replace(/ (id|for)="[^"]*"/g, "");
   return look(a) === look(b) && !box.getAnimations({ subtree: true }).some(x => x.playState === "running");
 }
-function playScenario(k, prevValue) {
+// soon: opened by a tap whose glass is moving: its phones are drawn in one frame and given their size in the next, out of
+// sight till then (the picture fades in from nothing), as both together held the glass up
+function playScenario(k, prevValue, soon) {
   const fn = SCN[k]; if (!fn) return;
   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
   const canvas = $("canvas"), stick = $("stick"), showing = canvas.classList.contains("show") && scRun;
@@ -303,8 +305,9 @@ function playScenario(k, prevValue) {
     if (!self) endNote(k, vals[1][0]);
     if (sized) box.firstElementChild.style.setProperty("--dsc", sized);
     if (replaying()) pairKeep();
-    fitDev();
-    if (!self && !SCN_NO_FLASH.has(look) && !scLive && !replaying()) diffFlash(box); // a slider step redraws without a flash (it read as starting over)
+    const flash = !self && !SCN_NO_FLASH.has(look) && !scLive && !replaying(), fit = () => { fitDev(); if (flash) diffFlash(box); }; // a slider step redraws without a flash (it read as starting over)
+    if (!soon || showing || had || opens || drawn > 1 || replaying()) return fit();
+    box.style.visibility = "hidden"; requestAnimationFrame(() => { if (!box.isConnected) return; box.style.visibility = ""; if (clock.alive("scenario", run)) fit(); });
   };
   // The waiting side, drawn with the pair (before it is laid out, so the pair is laid out once with it:
   // Nov 24, the second report: it was added after, and the layout picked without it, labels beside

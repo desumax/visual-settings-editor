@@ -12,7 +12,7 @@ import { blockerOf, editorRuleUnmet } from "./list-needs.js";
 import { fitLines } from "./list-fit.js";
 import { folded, keepFold, rowHid } from "./list-render.js";
 import { LOCK_COVER, lockClosed, lockHost, lockLens, lockOpening } from "./list-lock.js";
-import { sizeAnim } from "./select.js";
+import { cardsDone, sizeAnim } from "./select.js";
 import { liquidGlide } from "./liquid.js";
 
 // Option pills: as many columns as the longest label allows on this screen width, then the rows evened
@@ -529,8 +529,8 @@ function optSnap(btn) {
   setTimeout(() => { if (optFrom === f) optFrom = null; });
   glideStop(box);
 }
-function optGlide() {
-  const f = optFrom; optFrom = null;
+function optGlide() { const f = optFrom; optFrom = null; cardsDone(() => optGlideFrom(f)); }
+function optGlideFrom(f) {
   if (!f) return;
   const scope = f.pop ? document.querySelector("#dlgBox .dlglist") : $("list");
   const on = scope && [...scope.querySelectorAll(`.opt[data-set="${f.k}"][aria-pressed="true"]`)].find(o => o.offsetParent);
@@ -1007,6 +1007,7 @@ expose({
   optCtx: () => optCtx,
   optFrom: () => optFrom,
   optGlide: () => optGlide,
+  optGlideFrom: () => optGlideFrom,
   optSnap: () => optSnap,
   pickGlide: () => pickGlide,
   pickSnap: () => pickSnap,

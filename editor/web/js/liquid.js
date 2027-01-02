@@ -24,6 +24,7 @@ import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { isMove } from "./motion.js";
 import { GLIDE_REDUCED, TOGGLE_PACE } from "./list-glide.js";
+import { cardsWaiting } from "./select.js";
 import { glassGL, glassWarm } from "./morpheglass.js";
 import { GLASS_LOOK_PROPS, glassSample, glassStyled, liquidSoon, theme, ytDark } from "./layout.js";
 
@@ -363,6 +364,7 @@ function lqRebind(s) {
   return true;
 }
 function lqSettle(s) {
+  if (cardsWaiting()) { s.resettle = true; return; } // (its cards are drawn in the next frame: aimed now, it would go back to the old part)
   if (!lqRebind(s)) { liquidEnd(s); return; }
   const f = s.kind.fill(s.box); if (!f) return;
   const r = lqFillRect(s, f); s.tx = lmid(r); s.ty = r.y + r.h / 2; s.tw = r.w; s.th = r.h; s.settling = true; lqStyle(s, f); s.radius = Math.min(s.radius, r.w / 2, r.h / 2);
@@ -502,10 +504,17 @@ function lqDraw(s) {
   // (as large from its first frame as the press will need it: the whole control and the full swell)
   const full = v => (g || sw * v) * z / 2 + 3, right = (cl + bw) * z + full(w);
   const first = !s.sized; s.sized = true;
-  if (first) { cw = Math.max(cw, Math.ceil((bw * z + 2 * full(w)) / 32) * 32); ch = Math.max(ch, Math.ceil((h * z + 2 * full(h)) / 32) * 32); }
+  // (and half as large again, up to the phone's width: the card the press changes may be drawn anew with wider pills under
+  // the moving glass, 72 px to 94 for Customize portrait buttons. A grid of several rows: the three rows a glass passing
+  // from one to another can touch)
+  let rw = cw, rh = ch;
+  if (first) { const up = v => Math.ceil(v / 32) * 32, most = Math.max(w, ...R.map(q => q.w)), tall = Math.max(h, ...R.map(q => q.h)), wide = bw * z + 2 * full(most) + 4;
+    rw = Math.max(cw, up(wide), up(Math.min(wide * 1.5, $("phone").clientWidth * z))); rh = Math.max(ch, up(Math.max(tall * 1.25, Math.min(b.clientHeight, tall * 3.5)) * z + 2 * full(tall) + 4)); }
   if (room) { cw = Math.min(cw, room[0]); ch = Math.min(ch, room[1]); }
-  G.fit(cw, ch, first);
+  G.fit(cw, ch, first, rw, rh, ...(room || []));
+  // (what it has to spare lies left of and above the control, where it can't make the list longer or wider)
   if (right > x1) x0 = Math.min(x0, Math.ceil(right) - G.cv.width);
+  y0 = Math.min(y0, Math.ceil((ct + b.clientHeight) * z + full(h)) - G.cv.height);
   if (room) { x0 = Math.max(0, Math.min(x0, room[0] - G.cv.width)); y0 = Math.max(0, Math.min(y0, room[1] - G.cv.height)); }
   const k = s.kind.rim ?? 1, split = 1.6 * ABERR * P * z;
   // the words' bend, and how much the word the glass goes to grows about its own middle as the glass reaches it
@@ -568,6 +577,7 @@ function liquidGlide(box, f, t, o) {
 // choice) is held back and made when the glass lets go on the part under its middle (lqRelease). A scroll that takes
 // the finger lets the glass go without a choice. A button's click runs at once (its glass only plays the press).
 let lqPressed = null, liquidClickOk = false;
+const liquidPicking = () => liquidClickOk; // a glass is making its pick right now
 addEventListener("pointerdown", e => {
   if (e.button > 0 || liquidTier() < 0) return;
   // (a press anywhere on a section band plays on its arrow pill, the band's own control: Dec 11 16:50, Max: the bands
@@ -669,6 +679,7 @@ export {
   liquidEnd,
   liquidGlide,
   liquidKind,
+  liquidPicking,
   liquidPress,
   liquidSessions,
   liquidStart,
@@ -719,6 +730,7 @@ expose({
   liquidKind: () => liquidKind,
   liquidLand: () => liquidLand,
   liquidMove: () => liquidMove,
+  liquidPicking: () => liquidPicking,
   liquidPress: () => liquidPress,
   liquidRaf: () => liquidRaf,
   liquidSessions: () => liquidSessions,

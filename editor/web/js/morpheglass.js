@@ -134,10 +134,15 @@ function glassMake() {
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   const at = {}, pic = document.createElement("canvas"), G = { cv, pic, ink: pic.getContext("2d"), lost: false, last: "",
     ok() { if (G.checked) return true; if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.error("glass: " + gl.getProgramInfoLog(P)); return false; } return G.checked = true; },
-    // sizes only grow while a glass is on, in steps of 32: each change makes the browser a new buffer, milliseconds of the
-    // frame, so a glass put away keeps its own, and the next press on a control of the same size needs none (first: its
-    // first frame, which takes exactly the size it needs)
-    fit(w, h, first) { if (first ? w !== cv.width || h !== cv.height : w > cv.width || h > cv.height) { cv.width = first ? w : Math.max(cv.width, w); cv.height = first ? h : Math.max(cv.height, h); gl.viewport(0, 0, cv.width, cv.height); G.last = ""; } },
+    // a new size makes the browser a new buffer: 1 or 2 ms while the graphics chip rests, as at a press, but 30 to 110 ms in
+    // the middle of a motion, when it has to wait for the frames before (Max, Jan 2: the pills hitch). So the size is settled
+    // in a glass's first frame, with room to spare (roomW, roomH) for a control its own change makes bigger, and a glass put
+    // away keeps its own: the next press needs a new one only when it is too small for the whole motion, or over twice as large as it needs, or
+    // larger than it may be (mostW, mostH). (checks/84.js)
+    fit(w, h, first, roomW = w, roomH = h, mostW = Infinity, mostH = Infinity) {
+      const { width: a, height: b } = cv, small = first ? Math.min(mostW, roomW) > a || Math.min(mostH, roomH) > b : w > a || h > b; if (!small && !(first && (a > 2 * roomW || b > 2 * roomH || a > mostW || b > mostH))) return;
+      if (first) { const big = a > 2 * roomW || b > 2 * roomH; cv.width = Math.min(mostW, big ? roomW : Math.max(a, roomW)); cv.height = Math.min(mostH, big ? roomH : Math.max(b, roomH)); } else { cv.width = Math.max(a, w); cv.height = Math.max(b, h); }
+      gl.viewport(0, 0, cv.width, cv.height); G.last = ""; },
     // the words' picture has changed
     words() { G.last = ""; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); },
     // (a glass held still is not drawn again: the browser keeps showing the last picture)

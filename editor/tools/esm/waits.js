@@ -98,6 +98,7 @@ const LISTED = [
   ["web/js/list-glide.js", "row.classList.remove(\"unlock\"), ULK_MS - el)", "motion", "the unlock animation's rest, then its class goes"],
   ["web/js/list-glide.js", "setTimeout(() => { lockClosed(host, u)", "motion", "the unlock animation's rest, then the lock closes"],
   ["web/js/list-glide.js", "setTimeout(once, 700)", "net", "the moving rows' finished promises are the signal"],
+  ["web/js/list-search.js", "inspectorT = setTimeout(", "pause", "the cards beside the phone are drawn once a tap and its glide are over, when the page rests"],
   ["web/js/list-search.js", "setTimeout(() => { $(\"q\").focus()", "pause", "focus once search shows"],
   ["web/js/place.js", "placeT = setTimeout(placeKeep, 300)", "pause", "where the user is, kept once the page has stood a moment"],
   ["web/js/place.js", "setTimeout(placeFree, 2500)", "pause", "the last place is held while late fonts and rows settle, a touch ends it sooner"],

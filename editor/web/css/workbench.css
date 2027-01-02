@@ -414,6 +414,8 @@ html .phone.phone.phone:not(.theme-glass) .band:active:not(.touchwait) > .bandbt
 .phone.phone.phone.theme-m3 :is(.subhead, .gtitle).band.bandshut { border-radius: 22px; margin-bottom: 2px; }
 .phone.phone.phone.theme-m3 :is(:is(.subhead, .gtitle).band:not(.bandshut) + :is(.row, .unit, .shared), .gtitle.band:not(.bandshut) + .group > :is(.row, .unit, .shared, .subhead):first-child), /* (the cards by name: "any first part" had the whole group styled again whenever a heading was drawn, Dec 24) */ /* (by the markup too: a card drawn after the band never shows round for a frame) */
 .phone.phone.phone.theme-m3 .bandjoin { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; margin-top: 0 !important; }
-/* an area box's name is its card's top already */
-.phone.phone.phone.theme-m3 .shared > .band:first-child { margin-top: 0; border-top-color: transparent; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* a box's name is its card's top already, foldable or not (Jan 2, Max: a "white bar" over Blocklist: High confidence, the
+   margin of a name that does not fold showing the card) */
+.phone.phone.phone.theme-m3 .shared > .shead:first-child { margin-top: 0; border-top-color: transparent; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.phone.phone.phone.theme-m3 .shared.bandjoin > .shead:not(.band):first-child { border-top-color: var(--sec-line); } /* (under another name: the line between the two) */
 .phone.phone.phone.theme-m3 .shared > .band.bandshut:first-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; border-bottom-color: transparent; }

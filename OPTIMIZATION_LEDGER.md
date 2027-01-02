@@ -749,6 +749,15 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
   apart, 8 rounds: style passes 752 to 670, layouts 346 to 306, 95th percentile 71 and 78 ms, longest gap 102 and 119 ms, no clear difference.
 - **Not covered:** stories in the web view and at 412x896, light theme for the times, and anything on a phone.
 
+### L-61 · The moving glass keeps one canvas size, and a pick draws in frames of its own · Jan 2 · RETAINED, not tried on a phone
+- **Interaction:** the same taps as L-60, Glass. Max: "it is not completely gone ... fix it completely".
+- **Cause:** the glass canvas was made larger while it moved (3 of 44 taps in a desktop window, up to 12 times in one tap for the toolbar's settings button), and the preview, the cards and the comparison still shared frames with the motion.
+- **Change:** `fit` (morpheglass.js) and `lqDraw` (liquid.js) take the whole motion's room at the press; `cardsSoon` / `finishCards` (select.js) draw the preview, the cards and the comparison in separate frames.
+- **Result:** the canvas grew in 0 of 192 taps at phone size and 0 of 43 in a desktop window. Longest frame after a tap 16 to 46 ms (PC, checks running beside it), before up to 54.
+- **Left as it is:** one frame of 64 to 83 ms about 0.6 s after the first tap. It is the browser preparing its graphics programs, which it keeps on disk: with one browser profile it came on the first visit (74 ms) and not on the second or third (at most 46).
+- **Visual equivalence:** same pictures and motions. Not compared picture by picture.
+- **Guard:** checks/84.js.
+
 ### L-60 · A change's comparison comes one frame after the cards · Jan 2 · RETAINED, not tried on a phone
 - **Interaction:** a tap on a pill or toggle whose setting has a comparison. Max: the pills of Watch page > Actions "are lagging/hitching for me in the preview".
 - **Baseline:** PC with its own graphics chip, no slowing, 1600x900, Glass. Longest frame after the tap, median: Customize portrait buttons (unlocks six cards) 83 ms, the settings under it 38 to 50, Video scale button 67.

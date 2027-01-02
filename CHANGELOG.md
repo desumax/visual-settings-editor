@@ -1,3 +1,59 @@
+## [0.1.61](https://github.com/desumax/visual-settings-editor/compare/v0.1.60...v0.1.61) (2027-01-02)
+
+### ✨ New Features
+
+* Clearer previews for captions by channel, Ignore audio focus, Prebuffer while casting and Open channel ([6b023f4](https://github.com/desumax/visual-settings-editor/commit/6b023f4e27b927b369b4b38d70ef507cfe144aba))
+* Eleven approved settings leave the New tab for their own places ([790ba13](https://github.com/desumax/visual-settings-editor/commit/790ba138be470a178854d660c8ad545ef2c5f924))
+* Morphe 2.9.0-dev.7's settings, with Glass style and the merged lists in the live preview ([7d34aba](https://github.com/desumax/visual-settings-editor/commit/7d34aba28d85a826d36c1219a8d7e0e93986b4f8))
+* Nineteen more approved settings leave the New tab for their own places ([133ffed](https://github.com/desumax/visual-settings-editor/commit/133ffedf9d517da6c4a1dfe4ec0feebf0dfcacb9))
+* Previews for the last 29 settings new in Morphe 2.9.0-dev.7, and portrait button settings on the watch page ([9064980](https://github.com/desumax/visual-settings-editor/commit/9064980b76e1b15f3a65d03d1a4ff83ef0277bd4))
+
+### 🔧 Improvements
+
+* Tapping a pill no longer freezes or hitches while its preview is drawn ([edf6891](https://github.com/desumax/visual-settings-editor/commit/edf689167a41e873a4898bdefb19b98a8d0cb62d))
+
+### 🐛 Bug Fixes
+
+* A lock that needs one of two settings names their screen once ([9b39f57](https://github.com/desumax/visual-settings-editor/commit/9b39f57e0ac0a3f57b133c9bca158c023cd5ffdb))
+* A locked setting names only what is still missing, no longer a Glass style that is already on ([838259f](https://github.com/desumax/visual-settings-editor/commit/838259fd8cf1ea7a3d17e2c46c6bea76195d08c3))
+* A locked setting names the value that unlocks it, never the one it already has, and Take me goes to what is still missing ([e2e9d8d](https://github.com/desumax/visual-settings-editor/commit/e2e9d8d48abb0518ce84ce314a513d7fe643abe1))
+* A number whose picture stops changing says so on its preview, and three previews show values they left out ([e95762c](https://github.com/desumax/visual-settings-editor/commit/e95762c38e36e97e242ba9e76ec1e58f9224bd24))
+* Autoplay mode's preview slides from the Mix to the playlist instead of fading their words over each other ([db440aa](https://github.com/desumax/visual-settings-editor/commit/db440aabcc3fe5b4543d8a9b41644173296e9f42))
+* Close-ups in previews stay near instead of starting over with every choice ([f8fbb25](https://github.com/desumax/visual-settings-editor/commit/f8fbb25b7ad2e83b9a7c078f3e579dca6aa0920e))
+* Glass no longer flickers in a preview while a value wheel turns, and its page keeps scrolling ([db65844](https://github.com/desumax/visual-settings-editor/commit/db65844dfa201afe1f7d374278dddce7165e3175))
+* Glass opacity of the top bar and of the menus is locked on Liquid glass, which Morphe draws with its own tint ([0bd0c32](https://github.com/desumax/visual-settings-editor/commit/0bd0c32793a58fcff0d656b63f509abfdb395274))
+* Glass opacity's wheel is as tall as its card again ([8438ab3](https://github.com/desumax/visual-settings-editor/commit/8438ab3277b1e919e83b4fb25af0fc5156431ae8))
+* In Show timed comments each comment is lit only in its own second ([62a2378](https://github.com/desumax/visual-settings-editor/commit/62a2378a37a8a379d3692a138472e5bede67b433))
+* Known languages and the other caption language lists hold Morphe 2.9's 156 languages again ([07f3688](https://github.com/desumax/visual-settings-editor/commit/07f36881b09077ecea9f83267ffee46d6357a593))
+* Known languages and the other language lists are read from Morphe 2.9 again, and a list that loses its choices is reported ([9dff10f](https://github.com/desumax/visual-settings-editor/commit/9dff10f25d7f19c00e657c03acf187833c73eb67))
+* Light smoothing starts its sample film as its preview opens, so the first change comes at once ([0c6a372](https://github.com/desumax/visual-settings-editor/commit/0c6a372656e52ed3e9c97ce850c94ce03fae2205))
+* Liquid glass bends plainly in its previews, its tints stay glass, and the edge shows ([ef83250](https://github.com/desumax/visual-settings-editor/commit/ef832508c7614614e2780246b914d6d05fa02b03))
+* Maximum width and Button spacing of the glass navigation bar reach the preview without the Liquid glass patch ([a4f7cd2](https://github.com/desumax/visual-settings-editor/commit/a4f7cd2f342dd54466f804d3f501d54aeeff0964))
+* Morphe Manager shows only Morphe's own list of YouTube versions, and the editor goes with any of them ([57664a3](https://github.com/desumax/visual-settings-editor/commit/57664a35b68471801bdf9c7967d721053f9e67dc))
+* No comparison stands still for more than a second before something happens ([98bb8f4](https://github.com/desumax/visual-settings-editor/commit/98bb8f449c984f40bc3e8b0366cbb0206d84acdc))
+* No word is broken over two lines in any pop-up on a narrow phone with large text, and no switch or button runs out of one ([2937104](https://github.com/desumax/visual-settings-editor/commit/2937104017df8fcbc6c9650823550f4615257246))
+* Optional 16:9 offset compares 0 px with 100 px, and two checks after the merge ([8d69462](https://github.com/desumax/visual-settings-editor/commit/8d69462ff25692f85b1c48b1f939debdb4e89efe))
+* Playback buffer size and 14 other video settings play their previews again ([fad5af3](https://github.com/desumax/visual-settings-editor/commit/fad5af380a48f4bc576c0cd719e100038aaf1728))
+* Pop-ups never cut their words off ([593e4a4](https://github.com/desumax/visual-settings-editor/commit/593e4a46576a451d1502e1ed2f6b788d27840a7a))
+* Portrait button settings are compared on two upright phones ([832b293](https://github.com/desumax/visual-settings-editor/commit/832b2931ebcbdedf61e3385b8e5d4eaf43a8a8eb))
+* Reduce button spacing says when Reduce single-row spacing has already done it ([e818fc2](https://github.com/desumax/visual-settings-editor/commit/e818fc2d5b8f18abf03853027da581596e2a3bd7))
+* Reset channel caption choices and bilingual choices ask Morphe's question, and lock when nothing is saved ([777c95b](https://github.com/desumax/visual-settings-editor/commit/777c95b5c17ec6e7b53bb9fee89944749dd2e498))
+* Settings line up with their section title, and only their own sub-settings step in ([a1f2dbd](https://github.com/desumax/visual-settings-editor/commit/a1f2dbdb8203f67d46aa526c9d4798d968ff9c7c))
+* Show timed comments can be read, the full post text is there from the start, and Morphe's own launcher ([cd3ab1f](https://github.com/desumax/visual-settings-editor/commit/cd3ab1f87da2f2c5517cf2f32b8eca87bf903419))
+* The "Added to queue" message no longer covers the queue button it was tapped on ([df3884d](https://github.com/desumax/visual-settings-editor/commit/df3884ddd5556a2e670846a1086c27e53aa90f52))
+* The Ambient tint of the heatmap and skip button stories takes its colour from the meadow behind them ([900900f](https://github.com/desumax/visual-settings-editor/commit/900900f09df3eede582e8f9ed71dc2aaeb5cf655))
+* The bilingual captions preview shows Morphe's own switch, and it slides off when pressed ([78a65f5](https://github.com/desumax/visual-settings-editor/commit/78a65f58df6acfa12d1f61354a10f744f1d7498b))
+* The compact bell shows YouTube's own chevron whole, and the channel's name stays whole beside a long subscriber count ([c88a76f](https://github.com/desumax/visual-settings-editor/commit/c88a76f045d41892fe85b3d36aa94492efce074e))
+* The editor opens where you left it, until YouTube restarts ([6b2984f](https://github.com/desumax/visual-settings-editor/commit/6b2984faa6e19e517b519db3dbeab3737059e914))
+* The hold gesture's haptic feedback preview also shows the vibration of the hold itself ([cf65552](https://github.com/desumax/visual-settings-editor/commit/cf6555227618a7a2ff8ebbe90c1602e89daec692))
+* The Liquid glass top bar bends the feed at its lower edge in the large preview too ([a2b9f51](https://github.com/desumax/visual-settings-editor/commit/a2b9f512570a9a6aaec4562afb8dfbaef42fcb70))
+* The More and Take me buttons use the room beside the title and are as wide as the toggles they line up with ([d099c13](https://github.com/desumax/visual-settings-editor/commit/d099c1377a3de9225b8477e7cc4026ad522c3e61))
+* The More link of a card stands right of its title and takes no room from the choices ([da2ed51](https://github.com/desumax/visual-settings-editor/commit/da2ed517f4755b726d237083333ba26c1e43ebcc))
+* The More pop-up of a setting shows what it depends on now, and no choice that locks it ([83ebef1](https://github.com/desumax/visual-settings-editor/commit/83ebef1a68872bf2ab81e3521e6dc18c2c29d752))
+* The picture stays upright and grows into fullscreen while a phone turns in a preview ([3e3932b](https://github.com/desumax/visual-settings-editor/commit/3e3932bcfee2643f5b3418e0c29af460d4241954))
+* The portrait button settings are shown on the whole page, ringed in blue, then close up ([10d83df](https://github.com/desumax/visual-settings-editor/commit/10d83dfd19ffab92ff7fd0ef0bd7fe2dda8755c7))
+* Turning a value wheel or slider no longer starts its preview over or makes its parts again ([70521f5](https://github.com/desumax/visual-settings-editor/commit/70521f555089fb1fada72d6ac6c2607d0edd968e))
+
 ## [0.1.60](https://github.com/desumax/visual-settings-editor/compare/v0.1.59...v0.1.60) (2026-12-31)
 
 ### 🐛 Bug Fixes

@@ -32,7 +32,7 @@ jobs:
       UPSTREAM: MorpheApp/morphe-patches
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the catalogue's history: the last reviewed version is the baseline
 

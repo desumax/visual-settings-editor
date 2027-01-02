@@ -122,6 +122,8 @@ final class WebEditorDialog extends Dialog {
      * import replaces everything) can be told apart from edits made in the editor.
      */
     @Nullable private java.util.Map<String, String> beforeAction;
+    /** The entry's switch as this editor opened: its card opens the editor with the switch off too. */
+    private final boolean wasEnabled = VisualEditorSettings.ENABLED.get();
     /** The last row that ran was Morphe's Import / Export. */
     private boolean importRan;
     /** The editor's whole screen (dark background and page): invisible until the page is ready. */
@@ -1503,9 +1505,8 @@ final class WebEditorDialog extends Dialog {
         java.util.Map<String, String> before = beforeAction;
         if (before == null) return;
         try {
-            // The switch was on, or this editor would not be open. Morphe's toggle row can still
-            // turn it off: that goes through disableEditor, which closes the editor first.
-            if (!VisualEditorSettings.ENABLED.get()) {
+            // Only an import switches it off behind an open editor: disableEditor closes the editor first.
+            if (wasEnabled && !VisualEditorSettings.ENABLED.get()) {
                 VisualEditorSettings.ENABLED.save(true);
                 VisualEditorEntry.syncRows();
             }
